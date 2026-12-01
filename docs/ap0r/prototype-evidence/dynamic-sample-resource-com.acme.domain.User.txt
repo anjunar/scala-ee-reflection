@@ -1,0 +1,49 @@
+anjunar-spec 2
+c com/acme/domain/User# com.acme.domain.User com.acme.domain.User Class 0
+C java/lang/Object#
+C ~
+C scala/Matchable#
+C scala/Any#
+C java/util/UUID#
+C java/lang/String#
+C scala/collection/immutable/Map#
+C scala/Option#
+C scala/collection/immutable/List#
+A 8 5
+A 7 9
+A 6 5 10
+C scala/Int#
+p 0
+b 1 0 2 3
+a com/acme/domain/Entity# 0 table s users
+k ~`<init>`(). 0 1
+l p
+q id 4 1
+q name 5 2
+q tags 11 3
+v ~id. id Val 4 1 0 -
+v ~name. name Var 5 2 1 1
+v ~tags. tags Val 11 3 2 -
+m ~greet(). greet 0 5
+l p
+q prefix 5 2
+m ~greet(+1). greet 1 5
+l p
+q times 12 4
+z 25C414B2
+anjunar-jvm 1
+c com.acme.domain.User -
+t com.acme.domain.User
+t java.util.UUID
+t java.lang.String
+t scala.collection.immutable.Map
+t int
+k 0 p (Ljava/util/UUID;Ljava/lang/String;Lscala/collection/immutable/Map;)V
+g 0 p m - id ()Ljava/util/UUID;
+g 1 p m - name ()Ljava/lang/String;
+s 1 p m - name_$eq (Ljava/lang/String;)V
+g 2 p m - tags ()Lscala/collection/immutable/Map;
+m 0 p greet (Ljava/lang/String;)Ljava/lang/String;
+m 1 p greet (I)Ljava/lang/String;
+n 0 com.acme.domain.Entity (Ljava/lang/String;)V s users
+z CE5584D6

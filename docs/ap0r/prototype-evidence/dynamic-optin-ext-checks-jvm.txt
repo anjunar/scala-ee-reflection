@@ -1,0 +1,17 @@
+AP0-R extension checks, backend dynamic
+[ran]     opaque type parameter: Accounts.describe(id: Ids.UserId): "user#41"
+[ran]     opaque type result: Accounts.next(id: Ids.UserId): Ids.UserId: 42 (Long)
+[refused] opaque type parameter rejects widening: Accounts.describe with an Int: ArgumentTypeException: ext.Accounts.describe(id: UserId): parameter 'id' expects long, got java.lang.Integer
+[ran]     F-bounded type parameter: Ranking.max[A <: Comparable[A]]: "pear"
+[ran]     higher-kinded type parameter: Ranking.sizeOf[F[_] <: Iterable[?]]: 3 (Integer)
+[ran]     top-level definitions: ext.TopLevel$package: "HELLO!", answer = 42 (Integer)
+[ran]     private constructor and private var: Vault: "s3cr3t" -> "changed"; summary "alice:7:7"
+[ran]     private secondary constructor: Vault(): "nobody:6:7"
+[ran]     private method and protected method: Vault.reveal, Vault.hint: "open-bobopen-bob", "o"
+[ran]     private val is read-only (never written, JEP 500): Vault.created: 7 (Long); writable false; set -> ReadOnlyPropertyException: property ext.Vault.created is read-only
+[ran]     (a) hydrate 1000 Order rows through the public primary constructor: sum of amounts 249750.0; first Order(0, customer-0, 0.0, true)
+[ran]     (b) hydrate 1000 OrderRecord rows through the private constructor and private var fields: sum of unpaid totals 166333.5; first OrderRecord(0, customer-0, 0.0, true, v1); version writable false, set -> ReadOnlyPropertyException: property ext.OrderRecord.version is read-only
+RESULT: no unexpected failure
+# # (a) 1000 rows in 10,99 ms
+# # (b) 1000 rows in 9,03 ms
+# exit code 0

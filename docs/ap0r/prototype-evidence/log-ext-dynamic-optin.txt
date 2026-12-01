@@ -1,0 +1,215 @@
+[info] Defining ThisBuild / reflectionBackend
+[info] The new value will be used by ap0App / reflectionBackendName, ap0Domain / reflectionBackendName and 12 others.
+[info] 	Run `last` for details.
+[info] Reapplying settings...
+[info] set current project to scala-ee-reflection (in build file:/C:/Users/Patrick/IdeaProjects/scala-ee-reflection/.claude/worktrees/reflection-prototype-15ee32/)
+[info] Defining ThisBuild / reflectionDynamicExtensions
+[info] The new value will be used by ap0App / Reflect / reflectionBench, ap0App / Reflect / reflectionGenerate and 21 others.
+[info] 	Run `last` for details.
+[info] Reapplying settings...
+[info] set current project to scala-ee-reflection (in build file:/C:/Users/Patrick/IdeaProjects/scala-ee-reflection/.claude/worktrees/reflection-prototype-15ee32/)
+[warn] multiple main classes detected: run 'show discoveredMainClasses' to see the list
+[info] [ext-checks-jvm] AP0-R extension checks, backend dynamic
+[info] [ext-checks-jvm] [ran]     opaque type parameter: Accounts.describe(id: Ids.UserId): "user#41"
+[info] [ext-checks-jvm] [ran]     opaque type result: Accounts.next(id: Ids.UserId): Ids.UserId: 42 (Long)
+[info] [ext-checks-jvm] [refused] opaque type parameter rejects widening: Accounts.describe with an Int: ArgumentTypeException: ext.Accounts.describe(id: UserId): parameter 'id' expects long, got java.lang.Integer
+[info] [ext-checks-jvm] [ran]     F-bounded type parameter: Ranking.max[A <: Comparable[A]]: "pear"
+[info] [ext-checks-jvm] [ran]     higher-kinded type parameter: Ranking.sizeOf[F[_] <: Iterable[?]]: 3 (Integer)
+[info] [ext-checks-jvm] [ran]     top-level definitions: ext.TopLevel$package: "HELLO!", answer = 42 (Integer)
+[info] [ext-checks-jvm] [ran]     private constructor and private var: Vault: "s3cr3t" -> "changed"; summary "alice:7:7"
+[info] [ext-checks-jvm] [ran]     private secondary constructor: Vault(): "nobody:6:7"
+[info] [ext-checks-jvm] [ran]     private method and protected method: Vault.reveal, Vault.hint: "open-bobopen-bob", "o"
+[info] [ext-checks-jvm] [ran]     private val is read-only (never written, JEP 500): Vault.created: 7 (Long); writable false; set -> ReadOnlyPropertyException: property ext.Vault.created is read-only
+[info] [ext-checks-jvm] [ran]     (a) hydrate 1000 Order rows through the public primary constructor: sum of amounts 249750.0; first Order(0, customer-0, 0.0, true)
+[info] [ext-checks-jvm] [ran]     (b) hydrate 1000 OrderRecord rows through the private constructor and private var fields: sum of unpaid totals 166333.5; first OrderRecord(0, customer-0, 0.0, true, v1); version writable false, set -> ReadOnlyPropertyException: property ext.OrderRecord.version is read-only
+[info] [ext-checks-jvm] RESULT: no unexpected failure
+[info] [ext-checks-jvm stderr] # (a) 1000 rows in 10,99 ms
+[info] [ext-checks-jvm stderr] # (b) 1000 rows in 9,03 ms
+[info] [ext-checks-jvm] exit code 0, process wall time 405 ms
+[info] native-image -cp -J-Xmx8g --exact-reachability-metadata -H:+ReportExceptionStackTraces -o C:\Users\Patrick\IdeaProjects\scala-ee-reflection\.claude\worktrees\reflection-prototype-15ee32\target\out\jvm\scala-3.9.0\ap0-dynamic-ext-app\ap0\ext\ext-checks ext.app.Checks (classpath: 7 entries)
+[info] [native-image] ========================================================================================================================
+[info] [native-image] GraalVM Native Image: Generating 'ext-checks.exe' (executable)...
+[info] [native-image] ========================================================================================================================
+[info] [native-image] For detailed information and explanations on the build output, visit:
+[info] [native-image] https://github.com/oracle/graal/blob/master/docs/reference-manual/native-image/BuildOutput.md
+[info] [native-image] ------------------------------------------------------------------------------------------------------------------------
+[info] [native-image] [1/8] Initializing...                                                                                   (3,4s @ 0,27GiB)
+[info] [native-image]  Builder configuration:
+[info] [native-image]  - Java version: 25.0.4.1+1-LTS, vendor version: Oracle GraalVM 25.3.4.1+1.1
+[info] [native-image]  - Graal compiler: optimization level: 2, target machine: x86-64-v3, PGO: ML-inferred
+[info] [native-image]  - C compiler: cl.exe (microsoft, x64, 19.44.35229)
+[info] [native-image]  - Assertions: disabled, system assertions: disabled
+[info] [native-image]  Image configuration:
+[info] [native-image]  - Garbage collector: Serial GC (max heap size: 80% of RAM)
+[info] [native-image]  - Assertions: disabled (class-specific config may apply), system assertions: disabled
+[info] [native-image] ------------------------------------------------------------------------------------------------------------------------
+[info] [native-image] Build resources:
+[info] [native-image]  - 8.00GiB of memory (25.2% of system memory, set via '-Xmx8g')
+[info] [native-image]  - 28 thread(s) (100,0% of 28 available processor(s), determined at start)
+[info] [native-image] [2/8] Performing analysis...  [*****]                                                                   (2,8s @ 0,49GiB)
+[info] [native-image]     4.269 types,   4.623 fields, and  20.876 methods found reachable
+[info] [native-image]       108 types,      68 fields, and     379 methods registered for reflection
+[info] [native-image]        62 types,      52 fields, and      52 methods registered for JNI access
+[info] [native-image]        70 resource accesses registered with 177,67KiB total size
+[info] [native-image]         1 native library: version
+[info] [native-image] [3/8] Building universe...                                                                              (0,6s @ 0,57GiB)
+[info] [native-image] [4/8] Parsing methods...      [*]                                                                       (1,3s @ 0,46GiB)
+[info] [native-image] [5/8] Inlining methods...     [***]                                                                     (0,1s @ 0,51GiB)
+[info] [native-image] [6/8] Compiling methods...    [***]                                                                     (5,3s @ 1,01GiB)
+[info] [native-image] [7/8] Laying out methods...   [*]                                                                       (1,0s @ 1,06GiB)
+[info] [native-image] [8/8] Creating image...       [*]                                                                       (1,0s @ 0,54GiB)
+[info] [native-image]    6,87MiB (47,07%) for code area:    10.257 compilation units
+[info] [native-image]    7,31MiB (50,11%) for image heap:  109.115 objects and 18 resources
+[info] [native-image]  422,50KiB ( 2,83%) for other data
+[info] [native-image]   14,59MiB in total image size, 14,59MiB in total file size
+[info] [native-image] ------------------------------------------------------------------------------------------------------------------------
+[info] [native-image] Top 10 origins of code area:                                Top 10 object types in image heap:
+[info] [native-image]  780,38KiB java.base/java.util                                 1,61MiB byte[] for code metadata
+[info] [native-image]  580,12KiB o.g.n.runtime/com.oracle.svm.core.code              1,43MiB byte[] for string data
+[info] [native-image]  385,53KiB java.base/java.lang                               823,55KiB java.base/java.lang.String
+[info] [native-image]  350,95KiB scala.collection.immutable                        534,37KiB java.base/java.lang.Class
+[info] [native-image]  315,31KiB java.base/java.util.stream                        483,59KiB heap alignment
+[info] [native-image]  263,14KiB java.base/java.text                               466,92KiB o.g.n.runtime/c.o.s.core.hub.DynamicHubCompanion
+[info] [native-image]  262,99KiB java.base/java.util.concurrent                    349,06KiB byte[] for general heap data
+[info] [native-image]  260,68KiB o.g.n.runtime/com.oracle.svm.core.genscavenge     243,71KiB java.base/java.lang.Object[]
+[info] [native-image]  206,42KiB java.base/java.util.regex                         177,95KiB byte[] for embedded resources
+[info] [native-image]  176,41KiB java.base/java.math                               147,03KiB java.base/char[]
+[info] [native-image]    3,37MiB for 166 more packages                               1,12MiB for 1145 more object types
+[info] [native-image]                             Use '--emit build-report' to create a report with more details.
+[info] [native-image] ------------------------------------------------------------------------------------------------------------------------
+[info] [native-image] Security report:
+[info] [native-image]  - Binary includes Java deserialization.
+[info] [native-image]  - CycloneDX SBOM with 10 component(s) is embedded in binary (712B). 21 type(s) could not be associated to a component.
+[info] [native-image]  - Advanced obfuscation not enabled; enable with '-H:AdvancedObfuscation=""' (experimental support).
+[info] [native-image] ------------------------------------------------------------------------------------------------------------------------
+[info] [native-image] Recommendations:
+[info] [native-image]  G1GC: Use the G1 GC ('--gc=G1') for improved latency and throughput.
+[info] [native-image]  PGO:  Use Profile-Guided Optimizations ('--pgo') for improved throughput.
+[info] [native-image]  FUTR: Use '--future-defaults=all' to prepare for future releases.
+[info] [native-image]  HEAP: Set max heap for improved and more predictable memory usage.
+[info] [native-image]  CPU:  Enable more CPU features with '-march=native' for improved performance.
+[info] [native-image] ------------------------------------------------------------------------------------------------------------------------
+[info] [native-image]                        1,5s (8,8% of total time) in 402 GCs | Peak RSS: 2,06GiB | CPU load: 15,80
+[info] [native-image] ------------------------------------------------------------------------------------------------------------------------
+[info] [native-image] Build artifacts:
+[info] [native-image]  C:\Users\Patrick\IdeaProjects\scala-ee-reflection\.claude\worktrees\reflection-prototype-15ee32\target\out\jvm\scala-3.9.0\ap0-dynamic-ext-app\ap0\ext\ext-checks.exe (executable, 14,59MiB)
+[info] [native-image] ========================================================================================================================
+[info] [native-image] Finished generating 'ext-checks' in 16,3s.
+[info] [native-image] 
+[info] [native-image] The build process encountered 2 warnings.
+[info] [native-image] 
+[info] native build: 18,4 s, executable 14,6 MiB (C:\Users\Patrick\IdeaProjects\scala-ee-reflection\.claude\worktrees\reflection-prototype-15ee32\target\out\jvm\scala-3.9.0\ap0-dynamic-ext-app\ap0\ext\ext-checks.exe)
+[info] [ext-checks-native] AP0-R extension checks, backend dynamic
+[info] [ext-checks-native] [ran]     opaque type parameter: Accounts.describe(id: Ids.UserId): "user#41"
+[info] [ext-checks-native] [ran]     opaque type result: Accounts.next(id: Ids.UserId): Ids.UserId: 42 (Long)
+[info] [ext-checks-native] [refused] opaque type parameter rejects widening: Accounts.describe with an Int: ArgumentTypeException: ext.Accounts.describe(id: UserId): parameter 'id' expects long, got java.lang.Integer
+[info] [ext-checks-native] [ran]     F-bounded type parameter: Ranking.max[A <: Comparable[A]]: "pear"
+[info] [ext-checks-native] [ran]     higher-kinded type parameter: Ranking.sizeOf[F[_] <: Iterable[?]]: 3 (Integer)
+[info] [ext-checks-native] [ran]     top-level definitions: ext.TopLevel$package: "HELLO!", answer = 42 (Integer)
+[info] [ext-checks-native] [ran]     private constructor and private var: Vault: "s3cr3t" -> "changed"; summary "alice:7:7"
+[info] [ext-checks-native] [ran]     private secondary constructor: Vault(): "nobody:6:7"
+[info] [ext-checks-native] [ran]     private method and protected method: Vault.reveal, Vault.hint: "open-bobopen-bob", "o"
+[info] [ext-checks-native] [ran]     private val is read-only (never written, JEP 500): Vault.created: 7 (Long); writable false; set -> ReadOnlyPropertyException: property ext.Vault.created is read-only
+[info] [ext-checks-native] [ran]     (a) hydrate 1000 Order rows through the public primary constructor: sum of amounts 249750.0; first Order(0, customer-0, 0.0, true)
+[info] [ext-checks-native] [ran]     (b) hydrate 1000 OrderRecord rows through the private constructor and private var fields: sum of unpaid totals 166333.5; first OrderRecord(0, customer-0, 0.0, true, v1); version writable false, set -> ReadOnlyPropertyException: property ext.OrderRecord.version is read-only
+[info] [ext-checks-native] RESULT: no unexpected failure
+[info] [ext-checks-native stderr] # (a) 1000 rows in 0,38 ms
+[info] [ext-checks-native stderr] # (b) 1000 rows in 0,54 ms
+[info] [ext-checks-native] exit code 0, process wall time 63 ms
+[success] ext.app.Checks: JVM and native result lines identical (14 lines)
+[success] elapsed time: 26 s, cache 81%, 31 disk cache hits, 7 onsite tasks, 3 errors
+[warn] multiple main classes detected: run 'show discoveredMainClasses' to see the list
+[info] [calls-jvm] synthetic module: 1112 described classes in modules com_anjunar_ap0_synthetic
+[info] [calls-jvm] C0500: 12 members; greet(String, Int) -> xfive hundredfive hundred; score -> 1.5; @Tag Map(name -> Str(c0500), weight -> Integral(500,Int))
+[info] [calls-jvm] differential calls: 1112 classes, 16137 calls, digest of the call lines 717a3423
+[info] [calls-jvm stderr] # first invocation (construct C0500, call greet(String, Int)): 16999 us
+[info] [calls-jvm stderr] # registry bootstrap: 2 us
+[info] [calls-jvm stderr] # time to first descriptor with members (12 members of C0500): 8025 us
+[info] [calls-jvm stderr] # call lines written to C:\Users\Patrick\IdeaProjects\scala-ee-reflection\.claude\worktrees\reflection-prototype-15ee32\target\out\jvm\scala-3.9.0\ap0-synthetic-diff\ap0\calls\calls-jvm-output.txt
+[info] [calls-jvm stderr] # differential calls took 736 ms
+[info] [calls-jvm] exit code 0, process wall time 1066 ms
+[info] native-image -cp -J-Xmx8g --exact-reachability-metadata -H:+ReportExceptionStackTraces -o C:\Users\Patrick\IdeaProjects\scala-ee-reflection\.claude\worktrees\reflection-prototype-15ee32\target\out\jvm\scala-3.9.0\ap0-synthetic-diff\ap0\calls\calls synth.diff.Calls (classpath: 8 entries)
+[info] [native-image] ========================================================================================================================
+[info] [native-image] GraalVM Native Image: Generating 'calls.exe' (executable)...
+[info] [native-image] ========================================================================================================================
+[info] [native-image] For detailed information and explanations on the build output, visit:
+[info] [native-image] https://github.com/oracle/graal/blob/master/docs/reference-manual/native-image/BuildOutput.md
+[info] [native-image] ------------------------------------------------------------------------------------------------------------------------
+[info] [native-image] [1/8] Initializing...                                                                                   (3,7s @ 0,21GiB)
+[info] [native-image]  Builder configuration:
+[info] [native-image]  - Java version: 25.0.4.1+1-LTS, vendor version: Oracle GraalVM 25.3.4.1+1.1
+[info] [native-image]  - Graal compiler: optimization level: 2, target machine: x86-64-v3, PGO: ML-inferred
+[info] [native-image]  - C compiler: cl.exe (microsoft, x64, 19.44.35229)
+[info] [native-image]  - Assertions: disabled, system assertions: disabled
+[info] [native-image]  Image configuration:
+[info] [native-image]  - Garbage collector: Serial GC (max heap size: 80% of RAM)
+[info] [native-image]  - Assertions: disabled (class-specific config may apply), system assertions: disabled
+[info] [native-image] ------------------------------------------------------------------------------------------------------------------------
+[info] [native-image] Build resources:
+[info] [native-image]  - 8.00GiB of memory (25.2% of system memory, set via '-Xmx8g')
+[info] [native-image]  - 28 thread(s) (100,0% of 28 available processor(s), determined at start)
+[info] [native-image] [2/8] Performing analysis...  [*****]                                                                   (3,9s @ 0,65GiB)
+[info] [native-image]     5.609 types,  10.936 fields, and  40.486 methods found reachable
+[info] [native-image]     1.214 types,     159 fields, and  14.481 methods registered for reflection
+[info] [native-image]        62 types,      52 fields, and      52 methods registered for JNI access
+[info] [native-image]     1.173 resource accesses registered with 2,10MiB total size
+[info] [native-image]         1 native library: version
+[info] [native-image] [3/8] Building universe...                                                                              (0,9s @ 0,74GiB)
+[info] [native-image] [4/8] Parsing methods...      [*]                                                                       (1,8s @ 0,82GiB)
+[info] [native-image] [5/8] Inlining methods...     [***]                                                                     (0,2s @ 0,89GiB)
+[info] [native-image] [6/8] Compiling methods...    [***]                                                                     (9,4s @ 1,34GiB)
+[info] [native-image] [7/8] Laying out methods...   [**]                                                                      (2,2s @ 1,56GiB)
+[info] [native-image] [8/8] Creating image...       [*]                                                                       (1,4s @ 0,83GiB)
+[info] [native-image]   14,56MiB (48,49%) for code area:    29.077 compilation units
+[info] [native-image]   14,69MiB (48,92%) for image heap:  172.106 objects and 1.121 resources
+[info] [native-image]  795,00KiB ( 2,59%) for other data
+[info] [native-image]   30,02MiB in total image size, 30,02MiB in total file size
+[info] [native-image] ------------------------------------------------------------------------------------------------------------------------
+[info] [native-image] Top 10 origins of code area:                                Top 10 object types in image heap:
+[info] [native-image]  952,86KiB o.g.n.runtime/com.oracle.svm.core.code              3,39MiB byte[] for code metadata
+[info] [native-image]  810,34KiB java.base/java.util                                 2,31MiB byte[] for string data
+[info] [native-image]  735,16KiB scala.collection.immutable                          2,11MiB byte[] for embedded resources
+[info] [native-image]  631,16KiB synth.p3                                            1,37MiB byte[] for reflection metadata
+[info] [native-image]  631,16KiB synth.p7                                            1,21MiB java.base/java.lang.String
+[info] [native-image]  631,16KiB synth.p4                                          729,42KiB java.base/java.lang.Class
+[info] [native-image]  631,16KiB synth.p8                                          627,47KiB o.g.n.runtime/c.o.s.c.r.SubstrateMethodAccessor
+[info] [native-image]  631,16KiB synth.p5                                          613,48KiB o.g.n.runtime/c.o.s.core.hub.DynamicHubCompanion
+[info] [native-image]  631,16KiB synth.p9                                          432,28KiB byte[] for general heap data
+[info] [native-image]  631,16KiB synth.p2                                          342,89KiB java.base/java.lang.Object[]
+[info] [native-image]    7,81MiB for 179 more packages                               1,61MiB for 1296 more object types
+[info] [native-image]                             Use '--emit build-report' to create a report with more details.
+[info] [native-image] ------------------------------------------------------------------------------------------------------------------------
+[info] [native-image] Security report:
+[info] [native-image]  - Binary includes Java deserialization.
+[info] [native-image]  - CycloneDX SBOM with 11 component(s) is embedded in binary (745B). 21 type(s) could not be associated to a component.
+[info] [native-image]  - Advanced obfuscation not enabled; enable with '-H:AdvancedObfuscation=""' (experimental support).
+[info] [native-image] ------------------------------------------------------------------------------------------------------------------------
+[info] [native-image] Recommendations:
+[info] [native-image]  G1GC: Use the G1 GC ('--gc=G1') for improved latency and throughput.
+[info] [native-image]  PGO:  Use Profile-Guided Optimizations ('--pgo') for improved throughput.
+[info] [native-image]  FUTR: Use '--future-defaults=all' to prepare for future releases.
+[info] [native-image]  HEAP: Set max heap for improved and more predictable memory usage.
+[info] [native-image]  CPU:  Enable more CPU features with '-march=native' for improved performance.
+[info] [native-image] ------------------------------------------------------------------------------------------------------------------------
+[info] [native-image]                        2,3s (9,0% of total time) in 533 GCs | Peak RSS: 2,70GiB | CPU load: 16,19
+[info] [native-image] ------------------------------------------------------------------------------------------------------------------------
+[info] [native-image] Build artifacts:
+[info] [native-image]  C:\Users\Patrick\IdeaProjects\scala-ee-reflection\.claude\worktrees\reflection-prototype-15ee32\target\out\jvm\scala-3.9.0\ap0-synthetic-diff\ap0\calls\calls.exe (executable, 30,02MiB)
+[info] [native-image] ========================================================================================================================
+[info] [native-image] Finished generating 'calls' in 25,0s.
+[info] [native-image] 
+[info] [native-image] The build process encountered 2 warnings.
+[info] [native-image] 
+[info] native build: 27,3 s, executable 30,0 MiB (C:\Users\Patrick\IdeaProjects\scala-ee-reflection\.claude\worktrees\reflection-prototype-15ee32\target\out\jvm\scala-3.9.0\ap0-synthetic-diff\ap0\calls\calls.exe)
+[info] [calls-native] synthetic module: 1112 described classes in modules com_anjunar_ap0_synthetic
+[info] [calls-native] C0500: 12 members; greet(String, Int) -> xfive hundredfive hundred; score -> 1.5; @Tag Map(name -> Str(c0500), weight -> Integral(500,Int))
+[info] [calls-native] differential calls: 1112 classes, 16137 calls, digest of the call lines 717a3423
+[info] [calls-native stderr] # first invocation (construct C0500, call greet(String, Int)): 564 us
+[info] [calls-native stderr] # registry bootstrap: 0 us
+[info] [calls-native stderr] # time to first descriptor with members (12 members of C0500): 379 us
+[info] [calls-native stderr] # call lines written to C:\Users\Patrick\IdeaProjects\scala-ee-reflection\.claude\worktrees\reflection-prototype-15ee32\target\out\jvm\scala-3.9.0\ap0-synthetic-diff\ap0\calls\calls-native-output.txt
+[info] [calls-native stderr] # differential calls took 305 ms
+[info] [calls-native] exit code 0, process wall time 379 ms
+[success] synth.diff.Calls: JVM and native result lines identical (3 lines)
+[success] elapsed time: 37 s, cache 80%, 37 disk cache hits, 9 onsite tasks, 4 errors
+client wall time: 64.44 s

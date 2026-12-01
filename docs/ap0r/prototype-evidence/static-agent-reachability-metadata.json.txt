@@ -1,0 +1,13 @@
+{
+  "resources": [
+    {
+      "glob": "META-INF/services/anjunar.reflection.spi.MetadataModule"
+    },
+    {
+      "glob": "META-INF/services/anjunar.reflection.spi.MetadataModuleSource"
+    },
+    {
+      "glob": "META-INF/services/anjunar.reflection.spi.ReflectionProvider"
+    }
+  ]
+}
