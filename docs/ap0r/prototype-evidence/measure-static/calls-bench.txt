@@ -1,0 +1,69 @@
+AP0-R bench, backend static, HotSpot (Java HotSpot(TM) 64-Bit Server VM), rounds of 100 ms, 5 warm-up and 9 measured
+construct Target(Int, String): direct                     4,91 ns/op (range 4,79 to 8,08), 24,0 bytes/op
+construct Target(Int, String): descriptor               176,18 ns/op (range 103,04 to 230,21), 528,0 bytes/op
+property get name: direct                                11,05 ns/op (range 10,02 to 17,90), 0,0 bytes/op
+property get name: descriptor                            24,51 ns/op (range 23,55 to 26,07), 40,0 bytes/op
+property set name: direct                                 0,38 ns/op (range 0,36 to 0,67), 0,0 bytes/op
+property set name: descriptor (setAny)                   34,28 ns/op (range 33,37 to 45,18), 80,0 bytes/op
+invoke zero(): direct                                    13,48 ns/op (range 12,95 to 20,31), 0,0 bytes/op
+invoke zero(): descriptor                                50,33 ns/op (range 49,42 to 52,33), 168,0 bytes/op
+invoke one(Int): direct                                  13,06 ns/op (range 12,93 to 13,75), 0,0 bytes/op
+invoke one(Int): descriptor                             130,84 ns/op (range 112,29 to 210,75), 296,0 bytes/op
+invoke four(Int, Int, Int, Int): direct                  13,13 ns/op (range 12,91 to 13,62), 0,0 bytes/op
+invoke four(Int, Int, Int, Int): descriptor             366,01 ns/op (range 357,48 to 409,77), 936,0 bytes/op
+(a) hydrate Order from a row: direct                     15,51 ns/op (range 15,16 to 24,94), 40,0 bytes/op
+(a) hydrate Order from a row: descriptor                395,59 ns/op (range 376,29 to 568,59), 1032,0 bytes/op
+construct Target(Int, String): SPI                       14,86 ns/op (range 14,43 to 17,00), 24,0 bytes/op
+property get name: SPI                                   12,84 ns/op (range 12,73 to 14,10), 0,0 bytes/op
+property set name: SPI                                    8,50 ns/op (range 8,39 to 8,67), 0,0 bytes/op
+invoke zero(): SPI                                       13,42 ns/op (range 13,34 to 14,05), 0,0 bytes/op
+invoke one(Int): SPI                                     13,88 ns/op (range 13,68 to 14,39), 0,0 bytes/op
+invoke four(Int, Int, Int, Int): SPI                     15,13 ns/op (range 15,00 to 16,75), 0,0 bytes/op
+(a) hydrate Order from a row: SPI                        15,75 ns/op (range 15,64 to 16,09), 40,0 bytes/op
+
+AP0-R bench, backend static, HotSpot (Java HotSpot(TM) 64-Bit Server VM), rounds of 100 ms, 5 warm-up and 9 measured
+construct Target(Int, String): direct                     4,90 ns/op (range 4,85 to 8,14), 24,0 bytes/op
+construct Target(Int, String): descriptor               112,37 ns/op (range 108,60 to 213,59), 568,0 bytes/op
+property get name: direct                                11,82 ns/op (range 11,70 to 13,32), 0,0 bytes/op
+property get name: descriptor                            30,42 ns/op (range 30,06 to 31,14), 40,0 bytes/op
+property set name: direct                                 8,56 ns/op (range 8,45 to 8,67), 0,0 bytes/op
+property set name: descriptor (setAny)                   45,00 ns/op (range 44,18 to 46,73), 80,0 bytes/op
+invoke zero(): direct                                    13,09 ns/op (range 12,90 to 13,34), 0,0 bytes/op
+invoke zero(): descriptor                                55,82 ns/op (range 55,17 to 58,33), 160,0 bytes/op
+invoke one(Int): direct                                  12,76 ns/op (range 12,73 to 13,16), 0,0 bytes/op
+invoke one(Int): descriptor                             131,06 ns/op (range 128,15 to 133,46), 312,0 bytes/op
+invoke four(Int, Int, Int, Int): direct                  12,98 ns/op (range 12,86 to 13,55), 0,0 bytes/op
+invoke four(Int, Int, Int, Int): descriptor             375,30 ns/op (range 366,22 to 379,57), 832,0 bytes/op
+(a) hydrate Order from a row: direct                     15,76 ns/op (range 15,59 to 17,55), 40,0 bytes/op
+(a) hydrate Order from a row: descriptor                400,13 ns/op (range 389,62 to 446,34), 1048,0 bytes/op
+construct Target(Int, String): SPI                       15,04 ns/op (range 14,73 to 17,02), 24,0 bytes/op
+property get name: SPI                                   13,39 ns/op (range 13,08 to 17,79), 0,0 bytes/op
+property set name: SPI                                    9,00 ns/op (range 8,91 to 9,79), 0,0 bytes/op
+invoke zero(): SPI                                       13,43 ns/op (range 13,28 to 14,09), 0,0 bytes/op
+invoke one(Int): SPI                                     14,22 ns/op (range 13,99 to 14,51), 0,0 bytes/op
+invoke four(Int, Int, Int, Int): SPI                     21,77 ns/op (range 21,49 to 22,42), 0,0 bytes/op
+(a) hydrate Order from a row: SPI                        16,16 ns/op (range 15,97 to 16,74), 40,0 bytes/op
+
+AP0-R bench, backend static, native image, rounds of 100 ms, 5 warm-up and 9 measured
+construct Target(Int, String): direct                     5,93 ns/op (range 5,92 to 5,95), 16,0 bytes/op
+construct Target(Int, String): descriptor               222,34 ns/op (range 220,58 to 393,94), 488,0 bytes/op
+property get name: direct                                 6,94 ns/op (range 6,84 to 7,13), 0,0 bytes/op
+property get name: descriptor                            66,40 ns/op (range 65,16 to 67,44), 48,0 bytes/op
+property set name: direct                                 2,37 ns/op (range 2,26 to 2,41), 0,0 bytes/op
+property set name: descriptor (setAny)                  132,67 ns/op (range 128,41 to 136,14), 96,0 bytes/op
+invoke zero(): direct                                     7,33 ns/op (range 7,26 to 7,50), 0,0 bytes/op
+invoke zero(): descriptor                                62,38 ns/op (range 61,07 to 64,28), 144,0 bytes/op
+invoke one(Int): direct                                   7,37 ns/op (range 7,23 to 7,48), 0,0 bytes/op
+invoke one(Int): descriptor                             198,38 ns/op (range 195,10 to 209,00), 272,0 bytes/op
+invoke four(Int, Int, Int, Int): direct                   7,32 ns/op (range 7,28 to 8,24), 0,0 bytes/op
+invoke four(Int, Int, Int, Int): descriptor             666,37 ns/op (range 659,95 to 725,63), 712,0 bytes/op
+(a) hydrate Order from a row: direct                     12,05 ns/op (range 11,94 to 12,16), 32,0 bytes/op
+(a) hydrate Order from a row: descriptor                747,29 ns/op (range 731,08 to 793,55), 912,0 bytes/op
+construct Target(Int, String): SPI                       11,53 ns/op (range 11,42 to 11,82), 16,0 bytes/op
+property get name: SPI                                    9,34 ns/op (range 9,21 to 9,48), 0,0 bytes/op
+property set name: SPI                                    4,52 ns/op (range 4,49 to 4,63), 0,0 bytes/op
+invoke zero(): SPI                                       10,29 ns/op (range 10,08 to 11,38), 0,0 bytes/op
+invoke one(Int): SPI                                     10,68 ns/op (range 10,56 to 11,11), 0,0 bytes/op
+invoke four(Int, Int, Int, Int): SPI                     13,61 ns/op (range 13,25 to 14,94), 0,0 bytes/op
+(a) hydrate Order from a row: SPI                        13,31 ns/op (range 13,14 to 13,80), 32,0 bytes/op
+

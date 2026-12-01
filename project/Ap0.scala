@@ -29,6 +29,30 @@ object Ap0 {
   @transient val registryDump         = taskKey[Seq[File]]("Equivalence oracle: full registry dump through the public API (docs/phase1/abi2.md)")
   @transient val largeCheck           = taskKey[Unit]("10.7: a class with 1,000 members or a module with 10,000 classes builds and its registry loads on the JVM")
 
+  // AP0-R prototype (docs/ap0r/prototype.md)
+  @transient val registryDumpNative   = taskKey[Seq[File]]("Registry dump of the synthetic module on the JVM and in a native image")
+  @transient val differentialCalls    = taskKey[Seq[File]]("Calls every member of the registry on the JVM and in a native image; result lines per call")
+  @transient val extChecks            = taskKey[Unit]("Extension checks (dynamic-only categories, persistence scenario) on the JVM and in a native image")
+  @transient val benchRun             = taskKey[Unit]("Warm cost per operation: HotSpot with the Graal JIT, HotSpot with C2, native image")
+  @transient val memoryRun            = taskKey[Unit]("Heap and metaspace retained by the registry of the synthetic module")
+
+  /** Runs `mainClass` on the JVM and as a native executable built from the same classpath and writes both outputs to
+    * `<out>/<label>-jvm.txt` and `<out>/<label>-native.txt`; fails if the result lines differ (diagnostics on standard
+    * error are not compared) or a run fails.
+    */
+  def jvmAndNative(cp: Seq[File], mainClass: String, label: String, out: File, log: Logger, programArgs: File => Seq[String] = _ => Nil): Seq[File] = {
+    val jvm    = runJvm(cp, out, log, mainClass, s"$label-jvm", programArgs(out / s"$label-jvm-output.txt"))
+    val build  = buildNative(cp, out, log, mainClass, label)
+    val native = runNative(build, out, log, s"$label-native", programArgs(out / s"$label-native-output.txt"))
+    val files  = Seq(out / s"$label-jvm.txt", out / s"$label-native.txt")
+    IO.write(files(0), (jvm.stdout ++ jvm.stderr.map("# " + _)).mkString("", "\n", "\n") + s"# exit code ${jvm.exitCode}\n")
+    IO.write(files(1), (native.stdout ++ native.stderr.map("# " + _)).mkString("", "\n", "\n") + s"# exit code ${native.exitCode}, executable ${build.sizeBytes} bytes\n")
+    if (jvm.exitCode != 0 || native.exitCode != 0) sys.error(s"$mainClass failed: JVM exit ${jvm.exitCode}, native exit ${native.exitCode}; see $out")
+    if (jvm.stdout != native.stdout) sys.error(s"$mainClass: JVM and native result lines differ; see ${files.mkString(", ")}")
+    log.success(s"$mainClass: JVM and native result lines identical (${jvm.stdout.size} lines)")
+    files
+  }
+
   final case class RunResult(label: String, stdout: Seq[String], stderr: Seq[String], exitCode: Int, wallMillis: Long)
   final case class NativeBuild(executable: File, buildMillis: Long, sizeBytes: Long)
 
@@ -67,9 +91,9 @@ object Ap0 {
   private def lines(file: File): Seq[String] =
     if (file.isFile) Files.readAllLines(file.toPath, StandardCharsets.UTF_8).asScala.toSeq else Seq.empty
 
-  def runJvm(cp: Seq[File], out: File, log: Logger, mainClass: String = ConformanceMain, label: String = "jvm", programArgs: Seq[String] = Nil): RunResult = {
+  def runJvm(cp: Seq[File], out: File, log: Logger, mainClass: String = ConformanceMain, label: String = "jvm", programArgs: Seq[String] = Nil, jvmOptions: Seq[String] = Nil): RunResult = {
     IO.createDirectory(out)
-    val args          = argFile(out / (label + ".args"), Seq("-cp", classpathString(cp), mainClass) ++ programArgs)
+    val args          = argFile(out / (label + ".args"), jvmOptions ++ Seq("-cp", classpathString(cp), mainClass) ++ programArgs)
     val java          = new File(javaHome, if (isWindows) "bin/java.exe" else "bin/java")
     val (exit, wall)  = exec(Seq(java.getAbsolutePath, "@" + args.getAbsolutePath), out / (label + "-stdout.txt"), out / (label + "-stderr.txt"))
     val result        = RunResult(label, lines(out / (label + "-stdout.txt")), lines(out / (label + "-stderr.txt")), exit, wall)
@@ -98,12 +122,17 @@ object Ap0 {
     val json      = IO.read(dir / "recorded" / "reachability-metadata.json")
     json.linesIterator.foreach(l => log.info("[agent] " + l))
     val globs    = "\"glob\"\\s*:\\s*\"([^\"]+)\"".r.findAllMatchIn(json).map(_.group(1)).toSeq.sorted
-    val expected = Seq("META-INF/services/anjunar.reflection.spi.MetadataModule", "META-INF/services/anjunar.reflection.spi.ReflectionProvider")
+    // AP0-R prototype: the runtime also looks up MetadataModuleSource providers (the dynamic backend's entry point).
+    val expected = Seq(
+      "META-INF/services/anjunar.reflection.spi.MetadataModule",
+      "META-INF/services/anjunar.reflection.spi.MetadataModuleSource",
+      "META-INF/services/anjunar.reflection.spi.ReflectionProvider"
+    )
     val other    = Seq("reflection", "jni", "serialization", "bundles", "foreign").filter(k => json.contains("\"" + k + "\""))
     if (exit != 0) sys.error(s"conformance main failed under the agent (exit code $exit)")
     if (globs != expected || other.nonEmpty)
       sys.error(s"agent recorded more than the ServiceLoader resources: resources $globs, other sections $other")
-    log.success("agent trace: framework and application code made no reflective access; only the two ServiceLoader resources were recorded")
+    log.success("agent trace: framework and application code made no reflective access; only the ServiceLoader resources of the three provider types were recorded")
   }
 
   def buildNative(cp: Seq[File], out: File, log: Logger, mainClass: String = ConformanceMain, name: String = "ap0-conformance"): NativeBuild = {
@@ -193,10 +222,11 @@ object Ap0 {
     def series(results: Seq[RunResult]): String = {
       val boot  = results.flatMap(r => micros(r.stderr, "# registry bootstrap"))
       val first = results.flatMap(r => micros(r.stderr, "# time to first descriptor"))
+      val invoke = results.flatMap(r => micros(r.stderr, "# first invocation"))
       val wall  = results.map(_.wallMillis)
       def fmt(xs: Seq[Long], unit: String) =
         if (xs.isEmpty) "n/a" else { val s = xs.sorted; s"median ${s(s.size / 2)} $unit (min ${s.head}, max ${s.last}; all ${xs.mkString(",")})" }
-      s"registry bootstrap ${fmt(boot, "us")}; first descriptor ${fmt(first, "us")}; process wall ${fmt(wall, "ms")}; exit codes ${results.map(_.exitCode).distinct.mkString(",")}"
+      s"registry bootstrap ${fmt(boot, "us")}; first descriptor ${fmt(first, "us")}; first invocation ${fmt(invoke, "us")}; process wall ${fmt(wall, "ms")}; exit codes ${results.map(_.exitCode).distinct.mkString(",")}"
     }
     val jvmWith    = (1 to runs).map(i => runJvm(withMetadata, out, log, mainClass, s"$label-jvm-with-$i"))
     val jvmWithout = (1 to runs).map(i => runJvm(withoutMetadata, out, log, mainClass, s"$label-jvm-without-$i"))
@@ -225,6 +255,11 @@ object Ap0 {
     report += s"native, without metadata:  ${series(runsWithout)}"
     runsReach.foreach(rs => report += s"native, reachable:         ${series(rs)}")
     report += s"native stdout (with):      ${runsWith.head.stdout.mkString(" | ")}"
+    // AP0-R prototype: the image builder's own summary line (peak RSS, CPU load) of every build.
+    for (n <- Seq(s"$label-with-metadata", s"$label-without-metadata") ++ reachable.map(_ => s"$label-reachable-without-metadata")) {
+      val peak = lines(out / (n + ".native-image-build.log")).find(_.contains("Peak RSS")).map(_.trim).getOrElse("n/a")
+      report += s"builder $n: $peak"
+    }
     val text = report.result()
     IO.write(out / s"$label-measurements.txt", text.mkString("", "\n", "\n"))
     text.foreach(l => log.info("[measure] " + l))

@@ -18,6 +18,10 @@ import java.nio.file.Paths
   *       [--chunk-size <n>]       longest string constant of encoded text (default and maximum 65535)
   *       [--dispatch-range <n>]   cases per dispatch method before it is split into ranges (default 64)
   *       [--load-range <n>]       cases of the module loader before it is split into ranges (default 512)
+  *       [--backend <b>]          static (default): generated dispatchers; dynamic: resources for the Java-reflection
+  *                                backend of the AP0-R prototype (no sources), checked against the class files
+  *       [--extensions <bool>]    dynamic backend: enable members only it can execute (default false)
+  *       [--availability <file>]  dynamic backend: which backend can execute each member
   * }}}
   *
   * The inspector must be the one of the Scala version that compiled the module (A-6). The generator owns both output
@@ -54,7 +58,7 @@ object Main:
       case List(k, v) if k.startsWith("--") => k.drop(2) -> v
       case other                           => throw new GeneratorException("bad option: " + other.mkString(" "))
     }.toMap
-    val known = Set("classes", "classpath", "sources-out", "resources-out", "module-id", "diagnostics", "report", "chunk-size", "dispatch-range", "load-range")
+    val known = Set("classes", "classpath", "sources-out", "resources-out", "module-id", "diagnostics", "report", "chunk-size", "dispatch-range", "load-range", "backend", "extensions", "availability")
     map.keys.find(k => !known(k)).foreach(k => throw new GeneratorException("unknown option --" + k))
     def required(k: String) = map.getOrElse(k, throw new GeneratorException("missing option --" + k))
     Options(
@@ -69,7 +73,10 @@ object Main:
         chunkSize = number(map, "chunk-size").getOrElse(anjunar.reflection.spi.SpecCodec.MaxChunk),
         dispatchRange = number(map, "dispatch-range").getOrElse(Emitter.DispatchRange),
         loadRange = number(map, "load-range").getOrElse(Emitter.LoadRange)
-      )
+      ),
+      backend = map.getOrElse("backend", "static"),
+      extensions = map.get("extensions").contains("true"),
+      availability = map.get("availability").map(Paths.get(_))
     )
 
   private def number(map: Map[String, String], key: String): Option[Int] =

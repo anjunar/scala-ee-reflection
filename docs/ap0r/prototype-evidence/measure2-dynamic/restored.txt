@@ -1,0 +1,29 @@
+[info] Total time: 10306 ms
+[info]   ap0Synthetic / Compile / compileIncremental      : 2861 ms
+[info]   ap0Synthetic / Reflect / reflectionGenerate      : 2557 ms
+[info]   ap0RegistryDump / Compile / packageInternal      : 2076 ms
+[info]   reflectionApi / Compile / packageInternal        : 2075 ms
+[info]   ap0Synthetic / Compile / compile / compileOptions:  274 ms
+[info]   ap0Synthetic / Reflect / reflectionClassDirectory:  188 ms
+[info]   reflectionCompiler / allDependencies             :  123 ms
+[info]   ap0Synthetic / allDependencies                   :  107 ms
+[info]   reflectionApi / updateCacheName                  :  107 ms
+[success] elapsed time: 10 s, cache 86%, 26 disk cache hits, 4 onsite tasks, 2 errors
+[info] Total time: 7039 ms
+[info]   reflectionApi / Compile / packageInternal                  : 2281 ms
+[info]   ap0RegistryDump / Compile / packageInternal                : 2273 ms
+[info]   ap0SyntheticReach / update                                 : 1015 ms
+[info]   ap0Synthetic / Compile / packageInternal                   :  426 ms
+[info]   ap0Synthetic / Compile / packageBin / mappings             :  294 ms
+[info]   ap0Synthetic / Compile / compile / compileOptions          :  232 ms
+[info]   ap0Synthetic / Reflect / reflectionClassDirectory          :  194 ms
+[info]   ap0Synthetic / Compile / compileIncremental                :  131 ms
+[info]   ap0Synthetic / allDependencies                             :  120 ms
+[info]   ap0SyntheticReach / allDependencies                        :  120 ms
+[info]   ap0SyntheticReach / updateCacheName                        :  120 ms
+[info]   ap0Synthetic / Reflect / reflectionGenerate                :  116 ms
+[info]   ap0Synthetic / Compile / sourcesVF                         :   84 ms
+[info]   reflectionApi / Compile / compile / compileOptions         :   64 ms
+[info]   ap0Synthetic / Compile / unmanagedSources / inputFileStamps:   62 ms
+[success] elapsed time: 7 s, cache 88%, 30 disk cache hits, 4 onsite tasks, 2 errors
+client wall time: 17.71 s

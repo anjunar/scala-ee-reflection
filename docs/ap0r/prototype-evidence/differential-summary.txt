@@ -1,0 +1,28 @@
+# differential-ap0r.ps1, 2026-12-01T14:14:50, git 9197090 AP0-R prototype: JMH benchmark, SPI-level workloads, binding codec suite
+SWITCH 1 static: conformance 10 passed, 0 failed; check 07: 2 metadata modules, backend static: com_anjunar_ap0_app (ABI 2, 2 classes), com_anjunar_ap0_domain (ABI 2, 4 classes); ap0-domain JAR: generated class files 5, service file 1, dynamic-backend resources 0
+SWITCH 2 dynamic: conformance 10 passed, 0 failed; check 07: 2 metadata modules, backend dynamic: com_anjunar_ap0_app (ABI 2, 2 classes), com_anjunar_ap0_domain (ABI 2, 4 classes); ap0-domain JAR: generated class files 0, service file 0, dynamic-backend resources 6
+SWITCH 3 static: conformance 10 passed, 0 failed; check 07: 2 metadata modules, backend static: com_anjunar_ap0_app (ABI 2, 2 classes), com_anjunar_ap0_domain (ABI 2, 4 classes); ap0-domain JAR: generated class files 5, service file 1, dynamic-backend resources 0
+ISOLATION static conformance executable (16084992 bytes): occurrences of anjunar.reflection.dynamic 0 (for comparison, anjunar.reflection.runtime 83)
+ISOLATION static image classpath contains reflection-backend-dynamic: False
+CHECKS static: conformance 10 passed, 0 failed / 10 passed, 0 failed / 10 passed, 0 failed / 10 passed, 0 failed; 15 sbt commands succeeded
+ISOLATION dynamic conformance executable: occurrences of anjunar.reflection.dynamic 38
+CHECKS dynamic: conformance 10 passed, 0 failed / 10 passed, 0 failed / 10 passed, 0 failed / 10 passed, 0 failed; 7 sbt commands succeeded
+COMPARE conformance-jvm                  static     12 lines, dynamic     12 lines; lines that differ: 2 unmasked, 0 with the backend name masked
+COMPARE conformance-native               static     12 lines, dynamic     12 lines; lines that differ: 2 unmasked, 0 with the backend name masked
+COMPARE fixture-registry-dump-jvm        static    162 lines, dynamic    162 lines; lines that differ: 2 unmasked, 0 with the backend name masked
+COMPARE fixture-registry-dump-native     static    162 lines, dynamic    162 lines; lines that differ: 2 unmasked, 0 with the backend name masked
+COMPARE synthetic-registry-dump-jvm      static  61371 lines, dynamic  61371 lines; lines that differ: 1 unmasked, 0 with the backend name masked
+COMPARE synthetic-registry-dump-native   static  61371 lines, dynamic  61371 lines; lines that differ: 1 unmasked, 0 with the backend name masked
+COMPARE synthetic-calls-jvm              static  17249 lines, dynamic  17249 lines; lines that differ: 1 unmasked, 0 with the backend name masked
+COMPARE synthetic-calls-native           static  17249 lines, dynamic  17249 lines; lines that differ: 1 unmasked, 0 with the backend name masked
+COMPARE synthetic calls, dynamic without the opt-in (<=) and with it (=>): 9 lines only on one side
+  =>   invoke synth/edge/Edge#refined(). -> ok 0 : java.lang.Integer
+  =>   invoke synth/edge/Edge#bounded(). -> ok 0 : java.lang.Integer
+  =>   new synth/edge/Ranked#`<init>`(). -> ok synth.edge.Ranked@<hash> : synth.edge.Ranked
+  =>   get synth/edge/Ranked#item. -> ok c : java.lang.String
+  =>   invoke synth/edge/Ranked#better(). -> ok false : java.lang.Boolean
+  <=   invoke synth/edge/Edge#refined(). -> throws anjunar.reflection.NotInvocableException: synth.edge.Edge.refined(x: <unsupported: refinement synth.edge.Shape {\n  def extra: scala.Int\n}>) is not invocable: parameter x: <unsupported: refinement synth.edge.Shape {\n  def extra: scala.Int\n}> is outside the renderable subset
+  <=   invoke synth/edge/Edge#bounded(). -> throws anjunar.reflection.NotInvocableException: synth.edge.Edge.bounded(a: bounded()#0, b: bounded()#0) is not invocable: type parameter bound Comparable[bounded()#0] is outside the renderable subset
+  <=   new synth/edge/Ranked#`<init>`(). -> throws anjunar.reflection.NotInvocableException: synth.edge.Ranked.<init>(item: Ranked#0) is not invocable: type parameter T has a bound outside the renderable subset
+  <=   invoke synth/edge/Ranked#better(). -> throws anjunar.reflection.NotInvocableException: synth.edge.Ranked.better(other: Ranked#0) is not invocable: parameter other: Ranked#0 is outside the renderable subset
+# done 2026-12-01T14:25:34

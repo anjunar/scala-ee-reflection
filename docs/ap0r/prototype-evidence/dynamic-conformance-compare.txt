@@ -1,0 +1,2 @@
+JVM exit code 0, wall 418 ms; native exit code 0, wall 58 ms
+result lines identical: true

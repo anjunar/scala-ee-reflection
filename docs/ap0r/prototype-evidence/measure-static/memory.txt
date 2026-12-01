@@ -1,0 +1,38 @@
+[info] [ap0SyntheticDiff] compiling 2 Scala sources to C:\Users\Patrick\AppData\Local\Temp\claude\76faf4d2f2c12082\c06a2ac6-8de0-4382-8261-733df02fbf74\scratchpad\m-ap0r\target\out\jvm\scala-3.9.0\ap0-synthetic-diff\classes ...
+[info] [ap0SyntheticDiff] done compiling
+[warn] multiple main classes detected: run 'show discoveredMainClasses' to see the list
+[info] [memory] memory, backend static: 1112 classes, 12140 members materialised, 1106 classes with one member executed
+[info] [memory] registry bootstrap:          heap     1028,4 KiB, metaspace     2140,8 KiB, classes loaded 220
+[info] [memory] after materialisation:       heap     9825,9 KiB, metaspace    19610,5 KiB, classes loaded 2613
+[info] [memory] per described class:         heap       8,84 KiB, metaspace      17,64 KiB
+[info] [memory] exit code 0, process wall time 1381 ms
+[info] Total time: 47261 ms
+[info]   ap0Synthetic / Compile / packageInternal                   : 31228 ms
+[info]   ap0Synthetic / Reflect / managedSources                    :  6756 ms
+[info]   ap0Synthetic / Compile / packageBin                        :  3193 ms
+[info]   reflectionApi / Compile / packageInternal                  :  2331 ms
+[info]   ap0RegistryDump / Compile / packageInternal                :  2265 ms
+[info]   ap0SyntheticDiff / memoryRun                               :  1397 ms
+[info]   ap0SyntheticDiff / Compile / compileIncremental            :   800 ms
+[info]   ap0Synthetic / Compile / unmanagedSources / inputFileStamps:   401 ms
+[info]   ap0Synthetic / Reflect / compile / compileOptions          :   395 ms
+[info]   ap0Synthetic / Compile / compile / compileOptions          :   326 ms
+[info]   ap0SyntheticDiff / update                                  :   266 ms
+[info]   ap0Synthetic / Compile / packageBin / mappings             :   232 ms
+[info]   ap0Synthetic / updateCacheName                             :   231 ms
+[info]   ap0Synthetic / Reflect / packageBin / mappings             :   226 ms
+[info]   ap0Synthetic / Reflect / reflectionClassDirectory          :   163 ms
+[info]   ap0Synthetic / Reflect / compileIncremental                :   156 ms
+[info]   ap0Synthetic / Compile / compileIncremental                :   152 ms
+[info]   ap0Synthetic / allDependencies                             :   124 ms
+[info]   reflectionRuntime / allDependencies                        :   123 ms
+[info]   ap0RegistryDump / updateCacheName                          :   122 ms
+[info]   ap0SyntheticDiff / Compile / packageBin                    :   106 ms
+[info]   ap0Synthetic / Reflect / reflectionGenerate                :    92 ms
+[info]   ap0Synthetic / Compile / sourcesVF                         :    70 ms
+[info]   ap0Synthetic / Reflect / sourcesVF                         :    64 ms
+[info]   reflectionApi / Compile / compile / compileOptions         :    58 ms
+[info]   reflectionApi / Compile / packageBin / mappings            :    52 ms
+[info]   reflectionApi / Compile / packageBin                       :    52 ms
+[success] elapsed time: 48 s, cache 77%, 35 disk cache hits, 10 onsite tasks, 3 errors
+client wall time: 48.02 s

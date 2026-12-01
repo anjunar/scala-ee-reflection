@@ -1,0 +1,24 @@
+[info] [bench] module com_anjunar_ap0_synthetic: classes=1112 written=1014 unchanged=0 deleted=0 warnings=6 infos=3 encoded-bytes=1131969 generator-ms=7301
+[info] [bench] cold, forked JVM (JVM start + class loading + run):  5200 ms
+[info] [bench] cold, new class loader in the sbt server:           7523 ms
+[info] [bench] warm-up, cached class loader:                       5393, 3814, 3857 ms
+[info] [bench] warm, cached class loader, 5 runs (sorted):         3579, 3663, 3724, 3754, 3798 ms; median 3724 ms
+[info] Total time: 53763 ms
+[info]   ap0Synthetic / Reflect / reflectionBench                   : 48404 ms
+[info]   reflectionApi / Compile / packageInternal                  :  2302 ms
+[info]   ap0RegistryDump / Compile / packageInternal                :  2218 ms
+[info]   ap0Synthetic / Reflect / compile / compileOptions          :   282 ms
+[info]   ap0Synthetic / Compile / compile / compileOptions          :   265 ms
+[info]   reflectionBackendDynamic / updateCacheName                 :   227 ms
+[info]   ap0Synthetic / Reflect / reflectionClassDirectory          :   190 ms
+[info]   ap0Synthetic / Reflect / compileIncremental                :   159 ms
+[info]   ap0Synthetic / Compile / compileIncremental                :   148 ms
+[info]   ap0Synthetic / Reflect / managedSources                    :   130 ms
+[info]   ap0RegistryDump / updateCacheName                          :   125 ms
+[info]   reflectionCompiler / updateCacheName                       :   118 ms
+[info]   ap0Synthetic / Compile / sourcesVF                         :   113 ms
+[info]   ap0Synthetic / Reflect / reflectionGenerate                :   105 ms
+[info]   ap0Synthetic / Reflect / sourcesVF                         :    81 ms
+[info]   ap0Synthetic / Compile / unmanagedSources / inputFileStamps:    58 ms
+[success] elapsed time: 54 s, cache 86%, 26 disk cache hits, 4 onsite tasks, 2 errors
+client wall time: 54.58 s

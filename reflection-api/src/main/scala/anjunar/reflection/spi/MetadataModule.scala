@@ -78,9 +78,34 @@ abstract class MetadataModule:
     */
   def load(slot: Int): ClassMetadata[?]
 
+  /** The execution backend that serves this module: `static` for generated module classes (the default, never
+    * overridden by generated code), `dynamic` for the modules of the Java-reflection backend of the AP0-R prototype
+    * (docs/ap0r/prototype.md). Reported by `ModuleInfo.backend`. Additive: ABI 2 code generated before it existed
+    * inherits the default.
+    */
+  def backend: String = "static"
+
   /** Default case of [[load]]. */
   protected final def noSuchSlot(slot: Int): Nothing =
     throw new IndexOutOfBoundsException(s"Metadata module '$id' has no slot $slot")
+
+/** A provider of metadata modules that are not classes of their own (AP0-R prototype, docs/ap0r/prototype.md): the
+  * dynamic backend reads its modules from named resources and returns one [[MetadataModule]] per module.
+  *
+  * Found through `java.util.ServiceLoader` like [[MetadataModule]] (ADR-005), in
+  * `META-INF/services/anjunar.reflection.spi.MetadataModuleSource`. The registry adds the modules of every source to
+  * those found directly, then sorts all of them by id and refuses duplicate ids, whatever their origin. As for
+  * `MetadataModule`, `reflection-runtime` names an anchor provider for this service, so that a native image without
+  * any source starts (13.2); the registry skips it by its type.
+  *
+  * Additive to ABI 2: a runtime that does not know this type ignores the service file.
+  */
+abstract class MetadataModuleSource:
+
+  /** The modules of this source, in any order. Called once, at registry assembly; must not load any metadata or
+    * application class.
+    */
+  def modules: Array[MetadataModule]
 
 /** Binds the runtime to the API (ADR-020). `reflection-runtime` registers exactly one implementation in
   * `META-INF/services/anjunar.reflection.spi.ReflectionProvider`; it must be a public class with a public no-argument

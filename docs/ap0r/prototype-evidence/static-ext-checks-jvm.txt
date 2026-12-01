@@ -1,0 +1,16 @@
+AP0-R extension checks, backend static
+[refused] opaque type parameter: Accounts.describe(id: Ids.UserId): NotInvocableException: ext.Accounts.describe(id: UserId) is not invocable: parameter id: UserId is outside the renderable subset
+[refused] opaque type result: Accounts.next(id: Ids.UserId): Ids.UserId: NotInvocableException: ext.Accounts.next(id: UserId) is not invocable: parameter id: UserId is outside the renderable subset
+[refused] opaque type parameter rejects widening: Accounts.describe with an Int: NotInvocableException: ext.Accounts.describe(id: UserId) is not invocable: parameter id: UserId is outside the renderable subset
+[refused] F-bounded type parameter: Ranking.max[A <: Comparable[A]]: NotInvocableException: ext.Ranking.max(a: max()#0, b: max()#0) is not invocable: type parameter bound Comparable[max()#0] is outside the renderable subset
+[refused] higher-kinded type parameter: Ranking.sizeOf[F[_] <: Iterable[?]]: NotInvocableException: ext.Ranking.sizeOf(items: sizeOf()#0[Int]) is not invocable: type parameter bound <unsupported: type lambda [_$1 >: scala.Nothing <: scala.Any] =>> scala.collection.Iterable[_ >: scala.Nothing <: scala.Any]> is outside the renderable subset
+[refused] top-level definitions: ext.TopLevel$package: UnknownTypeException: ext.TopLevel$package is not described
+[refused] private constructor and private var: Vault: not described: None.get
+[refused] private secondary constructor: Vault(): not described: None.get
+[refused] private method and protected method: Vault.reveal, Vault.hint: not described: empty.head
+[refused] private val is read-only (never written, JEP 500): Vault.created: not described: ext.Vault has no property created
+[ran]     (a) hydrate 1000 Order rows through the public primary constructor: sum of amounts 249750.0; first Order(0, customer-0, 0.0, true)
+[refused] (b) hydrate 1000 OrderRecord rows through the private constructor and private var fields: not described: empty.head
+RESULT: no unexpected failure
+# # (a) 1000 rows in 6,38 ms
+# exit code 0

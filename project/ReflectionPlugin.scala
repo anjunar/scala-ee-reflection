@@ -67,6 +67,21 @@ object ReflectionPlugin extends AutoPlugin:
     /** AP0 measurement (17.5): generator time cold and warm, written to `target/.../reflect-bench/<config>.txt`. */
     @transient
     val reflectionBench = taskKey[Unit]("Times the generator: forked JVM, new class loader, cached class loader.")
+
+    /** AP0-R prototype (docs/ap0r/prototype.md): the execution backend the module's metadata is built for. */
+    val reflectionBackend = settingKey[ReflectionBackend]("Execution backend: ReflectionBackend.Static (generated dispatchers, default) or ReflectionBackend.Dynamic (Java reflection).")
+
+    /** AP0-R prototype: with the dynamic backend, enable the members only it can execute (opaque types, F-bounded and
+      * higher-kinded type parameters, other signatures outside the static backend's renderable subset, top-level
+      * definitions, and private and protected members of classes annotated `@privateAccess`).
+      */
+    val reflectionDynamicExtensions = settingKey[Boolean]("Dynamic backend: execute members the static backend cannot (opt-in).")
+
+    /** The backend as a plain string, part of the generator's cache key. */
+    val reflectionBackendName = settingKey[String]("static or dynamic, derived from reflectionBackend.")
+
+    /** The files the generator wrote into the resource directory, as packaging mappings (dynamic backend). */
+    val reflectionResourceMappings = taskKey[Seq[(HashedVirtualFileRef, String)]]("Generated resources with their paths in the JAR.")
   end autoImport
 
   import autoImport.*
@@ -80,9 +95,21 @@ object ReflectionPlugin extends AutoPlugin:
   def moduleIdOf(organization: String, name: String): String =
     (organization + "_" + name).toLowerCase(java.util.Locale.ROOT).map(c => if (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '_' then c else '_')
 
+  /** Defaults of the AP0-R prototype. The environment variables let CI and the measurement scripts select the backend
+    * without editing the build: SCALA_EE_REFLECTION_BACKEND=dynamic, SCALA_EE_REFLECTION_EXTENSIONS=true. Inside one
+    * server: `set ThisBuild / reflectionBackend := ReflectionBackend.Dynamic`.
+    */
+  override def globalSettings: Seq[Setting[?]] = Seq(
+    reflectionBackend :=
+      (if sys.env.get("SCALA_EE_REFLECTION_BACKEND").map(_.toLowerCase(java.util.Locale.ROOT)).contains("dynamic") then ReflectionBackend.Dynamic
+       else ReflectionBackend.Static),
+    reflectionDynamicExtensions := sys.env.get("SCALA_EE_REFLECTION_EXTENSIONS").contains("true")
+  )
+
   override def projectSettings: Seq[Setting[?]] =
     toolSettings ++ pass(Compile, Reflect) ++ pass(Test, ReflectTest) ++ Seq(
-      reflectionFork := sys.env.get("SCALA_EE_REFLECTION_FORK").contains("true")
+      reflectionFork := sys.env.get("SCALA_EE_REFLECTION_FORK").contains("true"),
+      reflectionBackendName := reflectionBackend.value.toString.toLowerCase(java.util.Locale.ROOT)
     )
 
   /** Resolves the TASTy Inspector for the project's Scala version, not for the metabuild's. */
@@ -101,8 +128,13 @@ object ReflectionPlugin extends AutoPlugin:
   /** All settings of one pass: `cfg` compiles what the generator emits for the classes of `base`. */
   private def pass(base: Configuration, cfg: Configuration): Seq[Setting[?]] =
     inConfig(cfg)(Defaults.configSettings ++ passSettings(base)) ++ Seq(
-      // Products of the pass go into the JAR of the base configuration.
-      base / packageBin / mappings ++= (cfg / packageBin / mappings).value
+      // Products of the pass go into the JAR of the base configuration. With the dynamic backend (AP0-R prototype)
+      // there is no second pass: only the generated resources go into the JAR, never the classes a static build may
+      // have left in the pass's class directory.
+      base / packageBin / mappings ++= Def.uncachedTask {
+        if (cfg / reflectionBackendName).value == "dynamic" then (cfg / reflectionResourceMappings).value
+        else (cfg / packageBin / mappings).value
+      }.value
     )
 
   private def generatorArgs(classDir: Path, deps: Seq[Path], srcOut: Path, resOut: Path, moduleId: String, diagnostics: Option[Path]): Vector[String] =
@@ -113,6 +145,11 @@ object ReflectionPlugin extends AutoPlugin:
       "--resources-out", resOut.toString,
       "--module-id", moduleId
     ) ++ diagnostics.toVector.flatMap(d => Vector("--diagnostics", d.toString))
+
+  /** The generator options of the dynamic backend; none for the static one, whose invocation is unchanged. */
+  private def backendArgs(backend: String, extensions: Boolean, availability: Path): Vector[String] =
+    if backend == "dynamic" then Vector("--backend", "dynamic", "--extensions", extensions.toString, "--availability", availability.toString)
+    else Vector.empty
 
   private def passSettings(base: Configuration): Seq[Setting[?]] = Seq(
     unmanagedSourceDirectories   := Nil,
@@ -148,8 +185,13 @@ object ReflectionPlugin extends AutoPlugin:
       val resOut    = (reflectionResourceOutput.value: @scala.annotation.nowarn("msg=transient"))
       val diagOut   = (reflectionDiagnosticsOutput.value: @scala.annotation.nowarn("msg=transient"))
       val fork      = (reflectionFork.value: @scala.annotation.nowarn("msg=transient"))
+      val backend   = reflectionBackendName.value
+      val extensions = reflectionDynamicExtensions.value
       val diagFile  = diagOut.toPath.resolve(moduleId + ".txt")
-      val args = generatorArgs(c.toPath(classDir), deps.map(c.toPath(_)), srcOut.toPath, resOut.toPath, moduleId, Some(diagFile))
+      val args = generatorArgs(c.toPath(classDir), deps.map(c.toPath(_)), srcOut.toPath, resOut.toPath, moduleId, Some(diagFile)) ++
+        backendArgs(backend, extensions, diagOut.toPath.resolve(moduleId + "-availability.txt"))
+      // The dynamic backend writes no sources; the directory must still exist to be declared as an output.
+      java.nio.file.Files.createDirectories(srcOut.toPath)
       val runCp      = (generator ++ tool).map(r => (c.toPath(r), r.contentHashStr))
       val t0         = System.nanoTime()
       val (mode, out) = GeneratorRunner.run(runCp, args, fork)
@@ -200,8 +242,22 @@ object ReflectionPlugin extends AutoPlugin:
       (classDir ++ baseDeps ++ own).distinctBy(_.data.id)
     },
     // `compile` of the base configuration also runs generation and this pass, so that errors in generated code
-    // surface on `compile` and not only on `package`, `run` or `test`.
-    compile := Def.uncached(compile.triggeredBy(base / compile).value),
+    // surface on `compile` and not only on `package`, `run` or `test`. With the dynamic backend (AP0-R prototype) the
+    // pass compiles nothing and the compiler is not invoked: only the generator runs.
+    compile := Def.uncached(Def.uncachedTask {
+      if reflectionBackendName.value == "dynamic" then
+        val _ = reflectionGenerate.value
+        (sbt.internal.inc.Analysis.Empty: xsbti.compile.CompileAnalysis)
+      else compile.value
+    }.triggeredBy(base / compile).value),
+    reflectionResourceMappings := Def.uncached {
+      val c   = fileConverter.value
+      val dir = reflectionResourceOutput.value.toPath.toAbsolutePath.normalize
+      reflectionGenerate.value.flatMap { r =>
+        val p = c.toPath(r).toAbsolutePath.normalize
+        if p.startsWith(dir) then Some((r, dir.relativize(p).toString.replace('\\', '/'))) else None
+      }
+    },
     reflectionBench := {
       val s        = streams.value
       val c        = fileConverter.value
@@ -209,11 +265,14 @@ object ReflectionPlugin extends AutoPlugin:
       val deps     = reflectionDependencyClasspath.value.map(c.toPath(_))
       val runCp    = (reflectionGeneratorClasspath.value ++ reflectionToolClasspath.value).map(r => (c.toPath(r), r.contentHashStr))
       val moduleId = reflectionModuleId.value
+      val backend  = reflectionBackendName.value
+      val extensions = reflectionDynamicExtensions.value
       val root     = target.value.toPath.resolve("reflect-bench").resolve(configuration.value.name)
       def once(mode: String): (Long, String) =
         IO.delete(root.resolve("src").toFile)
         IO.delete(root.resolve("res").toFile)
-        val args = generatorArgs(classDir, deps, root.resolve("src"), root.resolve("res"), moduleId, None)
+        val args = generatorArgs(classDir, deps, root.resolve("src"), root.resolve("res"), moduleId, None) ++
+          backendArgs(backend, extensions, root.resolve("availability.txt"))
         val t0   = System.nanoTime()
         val out = mode match
           case "fork"   => GeneratorRunner.run(runCp, args, fork = true)._2
@@ -315,3 +374,13 @@ object GeneratorRunner:
       try s.iterator.asScala.filter(Files.isRegularFile(_)).toVector.sortBy(_.toString)
       finally s.close()
 end GeneratorRunner
+
+/** The execution backend a module's reflection metadata is built for (AP0-R prototype, docs/ap0r/prototype.md).
+  *
+  *  - `Static`: generated dispatchers compiled in the second pass (ABI 2, ADR-024); the default.
+  *  - `Dynamic`: no second pass and no generated class; the generator writes the ABI 2 specifications, the JVM
+  *    binding of every member (checked against the class files) and the native-image registrations as resources, and
+  *    `reflection-backend-dynamic` executes through cached Java reflection.
+  */
+enum ReflectionBackend:
+  case Static, Dynamic

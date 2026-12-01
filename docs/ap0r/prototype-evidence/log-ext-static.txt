@@ -1,0 +1,119 @@
+[info] Defining ThisBuild / reflectionBackend
+[info] The new value will be used by ap0App / reflectionBackendName, ap0Domain / reflectionBackendName and 12 others.
+[info] 	Run `last` for details.
+[info] Reapplying settings...
+[info] set current project to scala-ee-reflection (in build file:/C:/Users/Patrick/IdeaProjects/scala-ee-reflection/.claude/worktrees/reflection-prototype-15ee32/)
+[info] Defining ThisBuild / reflectionDynamicExtensions
+[info] The new value will be used by ap0App / Reflect / reflectionBench, ap0App / Reflect / reflectionGenerate and 21 others.
+[info] 	Run `last` for details.
+[info] Reapplying settings...
+[info] set current project to scala-ee-reflection (in build file:/C:/Users/Patrick/IdeaProjects/scala-ee-reflection/.claude/worktrees/reflection-prototype-15ee32/)
+[warn] multiple main classes detected: run 'show discoveredMainClasses' to see the list
+[info] [ext-checks-jvm] AP0-R extension checks, backend static
+[info] [ext-checks-jvm] [refused] opaque type parameter: Accounts.describe(id: Ids.UserId): NotInvocableException: ext.Accounts.describe(id: UserId) is not invocable: parameter id: UserId is outside the renderable subset
+[info] [ext-checks-jvm] [refused] opaque type result: Accounts.next(id: Ids.UserId): Ids.UserId: NotInvocableException: ext.Accounts.next(id: UserId) is not invocable: parameter id: UserId is outside the renderable subset
+[info] [ext-checks-jvm] [refused] opaque type parameter rejects widening: Accounts.describe with an Int: NotInvocableException: ext.Accounts.describe(id: UserId) is not invocable: parameter id: UserId is outside the renderable subset
+[info] [ext-checks-jvm] [refused] F-bounded type parameter: Ranking.max[A <: Comparable[A]]: NotInvocableException: ext.Ranking.max(a: max()#0, b: max()#0) is not invocable: type parameter bound Comparable[max()#0] is outside the renderable subset
+[info] [ext-checks-jvm] [refused] higher-kinded type parameter: Ranking.sizeOf[F[_] <: Iterable[?]]: NotInvocableException: ext.Ranking.sizeOf(items: sizeOf()#0[Int]) is not invocable: type parameter bound <unsupported: type lambda [_$1 >: scala.Nothing <: scala.Any] =>> scala.collection.Iterable[_ >: scala.Nothing <: scala.Any]> is outside the renderable subset
+[info] [ext-checks-jvm] [refused] top-level definitions: ext.TopLevel$package: UnknownTypeException: ext.TopLevel$package is not described
+[info] [ext-checks-jvm] [refused] private constructor and private var: Vault: not described: None.get
+[info] [ext-checks-jvm] [refused] private secondary constructor: Vault(): not described: None.get
+[info] [ext-checks-jvm] [refused] private method and protected method: Vault.reveal, Vault.hint: not described: empty.head
+[info] [ext-checks-jvm] [refused] private val is read-only (never written, JEP 500): Vault.created: not described: ext.Vault has no property created
+[info] [ext-checks-jvm] [ran]     (a) hydrate 1000 Order rows through the public primary constructor: sum of amounts 249750.0; first Order(0, customer-0, 0.0, true)
+[info] [ext-checks-jvm] [refused] (b) hydrate 1000 OrderRecord rows through the private constructor and private var fields: not described: empty.head
+[info] [ext-checks-jvm] RESULT: no unexpected failure
+[info] [ext-checks-jvm stderr] # (a) 1000 rows in 6,38 ms
+[info] [ext-checks-jvm] exit code 0, process wall time 411 ms
+[info] native-image -cp -J-Xmx8g --exact-reachability-metadata -H:+ReportExceptionStackTraces -o C:\Users\Patrick\IdeaProjects\scala-ee-reflection\.claude\worktrees\reflection-prototype-15ee32\target\out\jvm\scala-3.9.0\ap0-dynamic-ext-app\ap0\ext\ext-checks ext.app.Checks (classpath: 6 entries)
+[info] [native-image] ========================================================================================================================
+[info] [native-image] GraalVM Native Image: Generating 'ext-checks.exe' (executable)...
+[info] [native-image] ========================================================================================================================
+[info] [native-image] For detailed information and explanations on the build output, visit:
+[info] [native-image] https://github.com/oracle/graal/blob/master/docs/reference-manual/native-image/BuildOutput.md
+[info] [native-image] ------------------------------------------------------------------------------------------------------------------------
+[info] [native-image] [1/8] Initializing...                                                                                   (3,7s @ 0,27GiB)
+[info] [native-image]  Builder configuration:
+[info] [native-image]  - Java version: 25.0.4.1+1-LTS, vendor version: Oracle GraalVM 25.3.4.1+1.1
+[info] [native-image]  - Graal compiler: optimization level: 2, target machine: x86-64-v3, PGO: ML-inferred
+[info] [native-image]  - C compiler: cl.exe (microsoft, x64, 19.44.35229)
+[info] [native-image]  - Assertions: disabled, system assertions: disabled
+[info] [native-image]  Image configuration:
+[info] [native-image]  - Garbage collector: Serial GC (max heap size: 80% of RAM)
+[info] [native-image]  - Assertions: disabled (class-specific config may apply), system assertions: disabled
+[info] [native-image] ------------------------------------------------------------------------------------------------------------------------
+[info] [native-image] Build resources:
+[info] [native-image]  - 8.00GiB of memory (25.2% of system memory, set via '-Xmx8g')
+[info] [native-image]  - 28 thread(s) (100,0% of 28 available processor(s), determined at start)
+[info] [native-image] [2/8] Performing analysis...  [*****]                                                                   (2,9s @ 0,56GiB)
+[info] [native-image]     4.182 types,   4.542 fields, and  20.424 methods found reachable
+[info] [native-image]        93 types,      57 fields, and     340 methods registered for reflection
+[info] [native-image]        62 types,      52 fields, and      52 methods registered for JNI access
+[info] [native-image]        59 resource accesses registered with 171,51KiB total size
+[info] [native-image]         1 native library: version
+[info] [native-image] [3/8] Building universe...                                                                              (0,6s @ 0,59GiB)
+[info] [native-image] [4/8] Parsing methods...      [*]                                                                       (1,2s @ 0,45GiB)
+[info] [native-image] [5/8] Inlining methods...     [***]                                                                     (0,1s @ 0,48GiB)
+[info] [native-image] [6/8] Compiling methods...    [***]                                                                     (5,4s @ 0,97GiB)
+[info] [native-image] [7/8] Laying out methods...   [*]                                                                       (1,0s @ 1,08GiB)
+[info] [native-image] [8/8] Creating image...       [*]                                                                       (0,9s @ 0,57GiB)
+[info] [native-image]    6,72MiB (48,21%) for code area:    10.022 compilation units
+[info] [native-image]    6,81MiB (48,87%) for image heap:  107.123 objects and 7 resources
+[info] [native-image]  417,06KiB ( 2,92%) for other data
+[info] [native-image]   13,94MiB in total image size, 13,94MiB in total file size
+[info] [native-image] ------------------------------------------------------------------------------------------------------------------------
+[info] [native-image] Top 10 origins of code area:                                Top 10 object types in image heap:
+[info] [native-image]  785,38KiB java.base/java.util                                 1,57MiB byte[] for code metadata
+[info] [native-image]  553,00KiB o.g.n.runtime/com.oracle.svm.core.code              1,40MiB byte[] for string data
+[info] [native-image]  379,27KiB java.base/java.lang                               804,84KiB java.base/java.lang.String
+[info] [native-image]  338,41KiB scala.collection.immutable                        521,94KiB java.base/java.lang.Class
+[info] [native-image]  325,29KiB java.base/java.util.stream                        457,41KiB o.g.n.runtime/c.o.s.core.hub.DynamicHubCompanion
+[info] [native-image]  264,11KiB java.base/java.util.concurrent                    347,01KiB byte[] for general heap data
+[info] [native-image]  263,14KiB java.base/java.text                               242,74KiB java.base/java.lang.Object[]
+[info] [native-image]  260,69KiB o.g.n.runtime/com.oracle.svm.core.genscavenge     171,62KiB byte[] for embedded resources
+[info] [native-image]  206,42KiB java.base/java.util.regex                         147,03KiB java.base/char[]
+[info] [native-image]  176,41KiB java.base/java.math                               142,59KiB java.base/java.util.HashMap$Node
+[info] [native-image]    3,25MiB for 164 more packages                               1,08MiB for 1138 more object types
+[info] [native-image]                             Use '--emit build-report' to create a report with more details.
+[info] [native-image] ------------------------------------------------------------------------------------------------------------------------
+[info] [native-image] Security report:
+[info] [native-image]  - Binary includes Java deserialization.
+[info] [native-image]  - CycloneDX SBOM with 10 component(s) is embedded in binary (713B).
+[info] [native-image]  - Advanced obfuscation not enabled; enable with '-H:AdvancedObfuscation=""' (experimental support).
+[info] [native-image] ------------------------------------------------------------------------------------------------------------------------
+[info] [native-image] Recommendations:
+[info] [native-image]  G1GC: Use the G1 GC ('--gc=G1') for improved latency and throughput.
+[info] [native-image]  PGO:  Use Profile-Guided Optimizations ('--pgo') for improved throughput.
+[info] [native-image]  FUTR: Use '--future-defaults=all' to prepare for future releases.
+[info] [native-image]  HEAP: Set max heap for improved and more predictable memory usage.
+[info] [native-image]  CPU:  Enable more CPU features with '-march=native' for improved performance.
+[info] [native-image] ------------------------------------------------------------------------------------------------------------------------
+[info] [native-image]                        1,4s (8,3% of total time) in 332 GCs | Peak RSS: 2,06GiB | CPU load: 15,22
+[info] [native-image] ------------------------------------------------------------------------------------------------------------------------
+[info] [native-image] Build artifacts:
+[info] [native-image]  C:\Users\Patrick\IdeaProjects\scala-ee-reflection\.claude\worktrees\reflection-prototype-15ee32\target\out\jvm\scala-3.9.0\ap0-dynamic-ext-app\ap0\ext\ext-checks.exe (executable, 13,94MiB)
+[info] [native-image] ========================================================================================================================
+[info] [native-image] Finished generating 'ext-checks' in 16,7s.
+[info] [native-image] 
+[info] [native-image] The build process encountered 2 warnings.
+[info] [native-image] 
+[info] native build: 18,9 s, executable 13,9 MiB (C:\Users\Patrick\IdeaProjects\scala-ee-reflection\.claude\worktrees\reflection-prototype-15ee32\target\out\jvm\scala-3.9.0\ap0-dynamic-ext-app\ap0\ext\ext-checks.exe)
+[info] [ext-checks-native] AP0-R extension checks, backend static
+[info] [ext-checks-native] [refused] opaque type parameter: Accounts.describe(id: Ids.UserId): NotInvocableException: ext.Accounts.describe(id: UserId) is not invocable: parameter id: UserId is outside the renderable subset
+[info] [ext-checks-native] [refused] opaque type result: Accounts.next(id: Ids.UserId): Ids.UserId: NotInvocableException: ext.Accounts.next(id: UserId) is not invocable: parameter id: UserId is outside the renderable subset
+[info] [ext-checks-native] [refused] opaque type parameter rejects widening: Accounts.describe with an Int: NotInvocableException: ext.Accounts.describe(id: UserId) is not invocable: parameter id: UserId is outside the renderable subset
+[info] [ext-checks-native] [refused] F-bounded type parameter: Ranking.max[A <: Comparable[A]]: NotInvocableException: ext.Ranking.max(a: max()#0, b: max()#0) is not invocable: type parameter bound Comparable[max()#0] is outside the renderable subset
+[info] [ext-checks-native] [refused] higher-kinded type parameter: Ranking.sizeOf[F[_] <: Iterable[?]]: NotInvocableException: ext.Ranking.sizeOf(items: sizeOf()#0[Int]) is not invocable: type parameter bound <unsupported: type lambda [_$1 >: scala.Nothing <: scala.Any] =>> scala.collection.Iterable[_ >: scala.Nothing <: scala.Any]> is outside the renderable subset
+[info] [ext-checks-native] [refused] top-level definitions: ext.TopLevel$package: UnknownTypeException: ext.TopLevel$package is not described
+[info] [ext-checks-native] [refused] private constructor and private var: Vault: not described: None.get
+[info] [ext-checks-native] [refused] private secondary constructor: Vault(): not described: None.get
+[info] [ext-checks-native] [refused] private method and protected method: Vault.reveal, Vault.hint: not described: empty.head
+[info] [ext-checks-native] [refused] private val is read-only (never written, JEP 500): Vault.created: not described: ext.Vault has no property created
+[info] [ext-checks-native] [ran]     (a) hydrate 1000 Order rows through the public primary constructor: sum of amounts 249750.0; first Order(0, customer-0, 0.0, true)
+[info] [ext-checks-native] [refused] (b) hydrate 1000 OrderRecord rows through the private constructor and private var fields: not described: empty.head
+[info] [ext-checks-native] RESULT: no unexpected failure
+[info] [ext-checks-native stderr] # (a) 1000 rows in 0,40 ms
+[info] [ext-checks-native] exit code 0, process wall time 59 ms
+[success] ext.app.Checks: JVM and native result lines identical (14 lines)
+[success] elapsed time: 26 s, cache 84%, 32 disk cache hits, 6 onsite tasks, 3 errors
+client wall time: 27.15 s

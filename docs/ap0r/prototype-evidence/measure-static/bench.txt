@@ -1,0 +1,29 @@
+[info] [bench] module com_anjunar_ap0_synthetic: classes=1112 written=1014 unchanged=0 deleted=0 warnings=6 infos=3 encoded-bytes=1131969 generator-ms=12466
+[info] [bench] cold, forked JVM (JVM start + class loading + run):  18519 ms
+[info] [bench] cold, new class loader in the sbt server:           12662 ms
+[info] [bench] warm-up, cached class loader:                       24742, 3725, 3641 ms
+[info] [bench] warm, cached class loader, 5 runs (sorted):         3577, 3616, 3626, 3671, 3727 ms; median 3626 ms
+[info] Total time: 91823 ms
+[info]   ap0Synthetic / Reflect / reflectionBench                        : 84900 ms
+[info]   ap0Synthetic / Reflect / managedSources                         :  8238 ms
+[info]   reflectionApi / Compile / packageInternal                       :  3562 ms
+[info]   ap0RegistryDump / Compile / packageInternal                     :  2282 ms
+[info]   ap0Synthetic / Reflect / compile / compileOptions               :   559 ms
+[info]   ap0Synthetic / Compile / unmanagedSources / inputFileStamps     :   487 ms
+[info]   ap0Synthetic / Compile / compile / compileOptions               :   486 ms
+[info]   ap0Synthetic / Compile / sourcesVF                              :   445 ms
+[info]   reflectionBackendDynamic / allDependencies                      :   236 ms
+[info]   ap0Synthetic / Reflect / compileIncremental                     :   188 ms
+[info]   ap0Synthetic / Reflect / reflectionClassDirectory               :   160 ms
+[info]   ap0Synthetic / Compile / compileIncremental                     :   158 ms
+[info]   ap0RegistryDump / Compile / unmanagedSources / inputFileStamps  :   133 ms
+[info]   ap0Synthetic / allDependencies                                  :   133 ms
+[info]   ap0RegistryDump / Compile / unmanagedResources / inputFileStamps:   130 ms
+[info]   ap0Synthetic / Reflect / reflectionGenerate                     :    95 ms
+[info]   reflectionApi / Compile / compile / compileOptions              :    78 ms
+[info]   ap0Synthetic / Reflect / sourcesVF                              :    75 ms
+[info]   reflectionApi / Compile / packageBin / mappings                 :    63 ms
+[info]   reflectionApi / Compile / packageBin                            :    62 ms
+[info]   reflectionApi / Compile / packageBin / packageOptions           :    57 ms
+[success] elapsed time: 92 s (0:01:32.0), cache 83%, 25 disk cache hits, 5 onsite tasks, 2 errors
+client wall time: 92.5 s

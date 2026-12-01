@@ -1,0 +1,29 @@
+[warn] multiple main classes detected: run 'show discoveredMainClasses' to see the list
+[info] [memory] memory, backend dynamic: 1112 classes, 12140 members materialised, 1106 classes with one member executed
+[info] [memory] registry bootstrap:          heap      967,9 KiB, metaspace     2404,1 KiB, classes loaded 252
+[info] [memory] after materialisation:       heap    14955,0 KiB, metaspace    12989,5 KiB, classes loaded 1617
+[info] [memory] per described class:         heap      13,45 KiB, metaspace      11,68 KiB
+[info] [memory] exit code 0, process wall time 1430 ms
+[info] Total time: 7273 ms
+[info]   reflectionApi / Compile / packageInternal                  : 2329 ms
+[info]   reflectionBackendDynamic / Compile / packageInternal       : 2224 ms
+[info]   ap0RegistryDump / Compile / packageInternal                : 2217 ms
+[info]   ap0SyntheticDiff / memoryRun                               : 1446 ms
+[info]   ap0SyntheticDiff / update                                  :  604 ms
+[info]   ap0Synthetic / Compile / packageBin / mappings             :  243 ms
+[info]   ap0Synthetic / Compile / compile / compileOptions          :  236 ms
+[info]   ap0Synthetic / Reflect / reflectionClassDirectory          :  179 ms
+[info]   ap0Synthetic / Compile / packageInternal                   :  154 ms
+[info]   ap0Synthetic / Compile / compileIncremental                :  151 ms
+[info]   ap0Synthetic / Compile / packageBin                        :  147 ms
+[info]   ap0SyntheticDiff / allDependencies                         :  129 ms
+[info]   reflectionApi / updateCacheName                            :  129 ms
+[info]   ap0SyntheticDiff / updateCacheName                         :  113 ms
+[info]   reflectionApi / Compile / packageBin / mappings            :  104 ms
+[info]   ap0Synthetic / Reflect / reflectionGenerate                :   91 ms
+[info]   ap0SyntheticDiff / Compile / packageBin                    :   91 ms
+[info]   ap0Synthetic / Compile / sourcesVF                         :   71 ms
+[info]   ap0Synthetic / Compile / unmanagedSources / inputFileStamps:   57 ms
+[info]   ap0SyntheticDiff / Compile / compileIncremental            :   53 ms
+[success] elapsed time: 7 s, cache 80%, 36 disk cache hits, 9 onsite tasks, 3 errors
+client wall time: 7.68 s

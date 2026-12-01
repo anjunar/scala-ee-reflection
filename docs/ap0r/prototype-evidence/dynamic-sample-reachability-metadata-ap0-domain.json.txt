@@ -1,0 +1,34 @@
+{
+  "reflection": [
+    {"type": "com.acme.domain.Entity", "methods": [
+        {"name": "<init>", "parameterTypes": ["java.lang.String"]},
+        {"name": "table", "parameterTypes": []}
+      ]},
+    {"type": "com.acme.domain.Repository", "methods": [
+        {"name": "findById", "parameterTypes": ["java.util.UUID"]}
+      ]},
+    {"type": "com.acme.domain.User", "methods": [
+        {"name": "<init>", "parameterTypes": ["java.util.UUID", "java.lang.String", "scala.collection.immutable.Map"]},
+        {"name": "greet", "parameterTypes": ["int"]},
+        {"name": "greet", "parameterTypes": ["java.lang.String"]},
+        {"name": "id", "parameterTypes": []},
+        {"name": "name", "parameterTypes": []},
+        {"name": "name_$eq", "parameterTypes": ["java.lang.String"]},
+        {"name": "tags", "parameterTypes": []}
+      ]},
+    {"type": "com.acme.domain.UserRepository", "methods": [
+        {"name": "<init>", "parameterTypes": []}
+      ]},
+    {"type": "java.lang.String"},
+    {"type": "java.util.UUID"},
+    {"type": "scala.Option"},
+    {"type": "scala.collection.immutable.Map"}
+  ],
+  "resources": [
+    {"glob": "META-INF/scala-ee-reflection/com_anjunar_ap0_domain/0"},
+    {"glob": "META-INF/scala-ee-reflection/com_anjunar_ap0_domain/1"},
+    {"glob": "META-INF/scala-ee-reflection/com_anjunar_ap0_domain/2"},
+    {"glob": "META-INF/scala-ee-reflection/com_anjunar_ap0_domain/3"},
+    {"glob": "META-INF/scala-ee-reflection/com_anjunar_ap0_domain/index"}
+  ]
+}

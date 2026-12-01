@@ -1,0 +1,59 @@
+# Backend availability of every member of module com_anjunar_ap0_dynamic_ext (AP0-R prototype, docs/ap0r/prototype.md)
+# both: both backends execute it; static: only generated dispatchers; dynamic: only Java reflection (needs the opt-in);
+# neither: no backend. Dynamic-only members are executable only with reflectionDynamicExtensions := true;
+# opt-in on. Totals: both=22 dynamic=24
+class ext/Accounts#
+constructor ext/Accounts#`<init>`(). both
+method ext/Accounts#describe(). dynamic (static: parameter id: UserId is outside the renderable subset); enabled by the opt-in
+method ext/Accounts#next(). dynamic (static: parameter id: UserId is outside the renderable subset); enabled by the opt-in
+method ext/Accounts#plain(). both
+class ext/Ids.
+getter ext/Ids.UserId. both
+method ext/Ids.raw(). dynamic (static: parameter id: UserId is outside the renderable subset); enabled by the opt-in
+class ext/Order#
+constructor ext/Order#`<init>`(). both
+getter ext/Order#id. both
+getter ext/Order#customer. both
+getter ext/Order#amount. both
+getter ext/Order#paid. both
+getter ext/Order#toString(). both
+class ext/OrderRecord#
+constructor ext/OrderRecord#`<init>`(). dynamic (static: private or protected member: the static backend never executes it (ADR-008)); enabled by the opt-in
+getter ext/OrderRecord#total(). both
+getter ext/OrderRecord#toString(). both
+getter ext/OrderRecord#id. dynamic (static: private or protected member: the static backend never executes it (ADR-008)); enabled by the opt-in
+setter ext/OrderRecord#id. dynamic (static: private or protected member: the static backend never executes it (ADR-008)); enabled by the opt-in
+getter ext/OrderRecord#customer. dynamic (static: private or protected member: the static backend never executes it (ADR-008)); enabled by the opt-in
+setter ext/OrderRecord#customer. dynamic (static: private or protected member: the static backend never executes it (ADR-008)); enabled by the opt-in
+getter ext/OrderRecord#amount. dynamic (static: private or protected member: the static backend never executes it (ADR-008)); enabled by the opt-in
+setter ext/OrderRecord#amount. dynamic (static: private or protected member: the static backend never executes it (ADR-008)); enabled by the opt-in
+getter ext/OrderRecord#paid. dynamic (static: private or protected member: the static backend never executes it (ADR-008)); enabled by the opt-in
+setter ext/OrderRecord#paid. dynamic (static: private or protected member: the static backend never executes it (ADR-008)); enabled by the opt-in
+getter ext/OrderRecord#version. dynamic (static: private or protected member: the static backend never executes it (ADR-008)); enabled by the opt-in
+class ext/Ranking#
+constructor ext/Ranking#`<init>`(). both
+method ext/Ranking#max(). dynamic (static: type parameter bound Comparable[max()#0] is outside the renderable subset); enabled by the opt-in
+method ext/Ranking#sizeOf(). dynamic (static: type parameter bound <unsupported: type lambda [_$1 >: scala.Nothing <: scala.Any] =>> scala.collection.Iterable[_ >: scala.Nothing <: scala.Any]> is outside the renderable subset); enabled by the opt-in
+class ext/Target#
+constructor ext/Target#`<init>`(). both
+getter ext/Target#seed. both
+getter ext/Target#name. both
+setter ext/Target#name. both
+method ext/Target#zero(). both
+method ext/Target#one(). both
+method ext/Target#four(). both
+class ext/TopLevel$package. (top-level definitions: described for the dynamic backend only)
+getter ext/TopLevel$package.answer. dynamic (static: top-level definitions are not described by the static backend); enabled by the opt-in
+method ext/TopLevel$package.shout(). dynamic (static: top-level definitions are not described by the static backend); enabled by the opt-in
+class ext/Vault#
+constructor ext/Vault#`<init>`(). dynamic (static: private or protected member: the static backend never executes it (ADR-008)); enabled by the opt-in
+constructor ext/Vault#`<init>`(+1). dynamic (static: private or protected member: the static backend never executes it (ADR-008)); enabled by the opt-in
+getter ext/Vault#owner. both
+getter ext/Vault#summary(). both
+getter ext/Vault#secret. dynamic (static: private or protected member: the static backend never executes it (ADR-008)); enabled by the opt-in
+setter ext/Vault#secret. dynamic (static: private or protected member: the static backend never executes it (ADR-008)); enabled by the opt-in
+getter ext/Vault#created. dynamic (static: private or protected member: the static backend never executes it (ADR-008)); enabled by the opt-in
+getter ext/Vault#hint(). dynamic (static: private or protected member: the static backend never executes it (ADR-008)); enabled by the opt-in
+method ext/Vault#reveal(). dynamic (static: private or protected member: the static backend never executes it (ADR-008)); enabled by the opt-in
+class ext/Vault.
+method ext/Vault.open(). both

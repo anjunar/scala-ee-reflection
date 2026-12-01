@@ -1,0 +1,33 @@
+[info] Defining ThisBuild / reflectionBackend
+[info] The new value will be used by ap0App / reflectionBackendName, ap0Domain / reflectionBackendName and 19 others.
+[info] 	Run `last` for details.
+[info] Reapplying settings...
+[info] set current project to scala-ee-reflection (in build file:/C:/Users/Patrick/AppData/Local/Temp/claude/76faf4d2f2c12082/c06a2ac6-8de0-4382-8261-733df02fbf74/scratchpad/m-ap0r/)
+[info] [ap0Synthetic] compiling 1 Scala source to C:\Users\Patrick\AppData\Local\Temp\claude\76faf4d2f2c12082\c06a2ac6-8de0-4382-8261-733df02fbf74\scratchpad\m-ap0r\target\out\jvm\scala-3.9.0\ap0-synthetic\classes ...
+[info] [ap0Synthetic] done compiling
+[info] reflectionGenerate[com_anjunar_ap0_synthetic]: classes=1112 written=1115 unchanged=0 deleted=1014 warnings=6 infos=3 encoded-bytes=2021953 generator-ms=4147 backend=dynamic extract-ms=2518 check-ms=314 write-ms=1314 availability: both=14133 dynamic=4 neither=5 in 4147 ms (class loader, cached, layout ${OUT}/jvm/scala-3.9.0/ap0-synthetic/src_managed/reflect;${OUT}/jvm/scala-3.9.0/ap0-synthetic/resource_managed/reflect;${OUT}/jvm/scala-3.9.0/ap0-synthetic/reflect-diagnostics/reflect)
+[info] [reflection] info R101 ap0/synthetic/src/main/scala/synth/edge/Edge.scala:17:14: method synth/edge/Edge#twice(). is not invocable: inline method
+[warn] [reflection] warning R101 ap0/synthetic/src/main/scala/synth/edge/Edge.scala:18:7: method synth/edge/Edge#refined(). is not invocable: parameter x: <unsupported: refinement synth.edge.Shape { def extra: scala.Int }> is outside the renderable subset
+[warn] [reflection] warning R101 ap0/synthetic/src/main/scala/synth/edge/Edge.scala:19:7: method synth/edge/Edge#bounded(). is not invocable: type parameter bound Comparable[bounded()#0] is outside the renderable subset
+[warn] [reflection] warning R101 ap0/synthetic/src/main/scala/synth/edge/Edge.scala:23:7: method synth/edge/Edge#lazily(). is not invocable: by-name parameter x: the call would need a closure, and generated code contains no lambdas (ADR-006)
+[warn] [reflection] warning R102 ap0/synthetic/src/main/scala/synth/edge/Edge.scala:27:57: @synth.base.Tag on synth.edge.Edge.annotatedWithComputation: no typed instance, argument outside the supported subset: synth.edge.Limits.computed
+[info] [reflection] info R103 ap0/synthetic/src/main/scala/synth/edge/Edge.scala:28:29: Java annotation @java.lang.Deprecated on synth.edge.Edge.javaAnnotated is not modelled (ADR-022)
+[info] [reflection] info R104 ap0/synthetic/src/main/scala/synth/edge/Edge.scala:31:9: nested class synth.edge.Edge.Inner is not described (AP0 describes top-level classes only)
+[warn] [reflection] warning R101 ap0/synthetic/src/main/scala/synth/edge/Edge.scala:39:13: constructor synth/edge/Ranked#`<init>`(). is not invocable: type parameter T has a bound outside the renderable subset
+[warn] [reflection] warning R101 ap0/synthetic/src/main/scala/synth/edge/Edge.scala:40:7: method synth/edge/Ranked#better(). is not invocable: parameter other: Ranked#0 is outside the renderable subset
+[info] reflectionGenerate[com_anjunar_ap0_synthetic]: declared the output directories in 5183 ms (sources 7 ms)
+[info] reflectionGenerate[com_anjunar_ap0_synthetic]: listed 1115 output files in 109 ms; body 9442 ms
+[info] Total time: 20530 ms
+[info]   ap0Synthetic / Reflect / reflectionGenerate      : 9890 ms
+[info]   ap0Synthetic / Reflect / compileIncremental      : 3419 ms
+[info]   reflectionApi / Compile / packageInternal        : 2284 ms
+[info]   ap0RegistryDump / Compile / packageInternal      : 2229 ms
+[info]   ap0Synthetic / Compile / compileIncremental      : 1891 ms
+[info]   ap0Synthetic / Compile / compile / compileOptions:  219 ms
+[info]   ap0Synthetic / Reflect / reflectionClassDirectory:  178 ms
+[info]   ap0Synthetic / Reflect / compile / compileOptions:  154 ms
+[info]   reflectionApi / updateCacheName                  :  120 ms
+[info]   reflectionRuntime / allDependencies              :  115 ms
+[info]   ap0Synthetic / Compile / sourcesVF               :   70 ms
+[success] elapsed time: 21 s, cache 73%, 22 disk cache hits, 8 onsite tasks, 2 errors
+client wall time: 22.26 s

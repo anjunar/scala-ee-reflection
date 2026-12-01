@@ -17,12 +17,25 @@
 # -Root is the checkout to build (default: the one holding this script), so that a snapshot can be measured in its
 # own worktree while work continues elsewhere. Evidence goes to docs/phase1/evidence/measure-<tag>/ of the checkout
 # holding this script (-Evidence overrides it); file names end in .txt because .gitignore ignores *.log.
+#
+# AP0-R prototype (docs/ap0r/prototype.md): -Backend static|dynamic selects the execution backend through
+# SCALA_EE_REFLECTION_BACKEND before the server starts (static, the default, measures exactly what it measured before).
+# Every build line also records sbt's own "Total time" (the "sbt total" of docs/ap0r/decision-rule.md) and the
+# generator's internal phases (extract, class-file check, write; dynamic backend). Further parts:
+#   jars     sizes of the synthetic module's JAR and of the framework JARs a program needs at run time
+#   rss      peak working set of the three native executables of the native part, five runs each
+#   calls    warm cost per operation (ap0DynamicExtApp/benchRun: HotSpot Graal JIT, HotSpot C2, native image)
+#   memory   heap and metaspace retained by the registry (ap0SyntheticDiff/memoryRun)
+# The native part also reports the first invocation (synth.Main constructs C0500 and calls greet) on the cold JVM and
+# in the native image.
 param(
   [Parameter(Mandatory)][string]$Tag,
   [string]$Root = (Split-Path -Parent $PSScriptRoot),
   [int]$Runs = 5,
   [string[]]$Parts = @('clean', 'edit', 'static', 'native', 'bench'),
-  [string]$Evidence = (Join-Path (Split-Path -Parent $PSScriptRoot) "docs/phase1/evidence/measure-$Tag")
+  [string]$Evidence = (Join-Path (Split-Path -Parent $PSScriptRoot) "docs/phase1/evidence/measure-$Tag"),
+  [ValidateSet('static', 'dynamic')][string]$Backend = 'static',
+  [string]$SbtJvmOptions = ''
 )
 
 $ErrorActionPreference = 'Stop'
@@ -47,7 +60,15 @@ function Invoke-Sbt([string]$Log, [string]$Commands) {
   if ($text -match '\[error\] \(' -or $text -match 'failed to connect to server') { throw "sbt failed: $Log" }
   $tasks = @{}
   foreach ($m in [regex]::Matches($text, '(?m)^\[info\]\s+(\S[^:\r\n]*?)\s*:\s+(\d+) ms\s*$')) { $tasks[$m.Groups[1].Value] = [int]$m.Groups[2].Value }
-  return [pscustomobject]@{ Text = $text; Tasks = $tasks; Wall = [math]::Round($sw.Elapsed.TotalMilliseconds) }
+  $total = [regex]::Match($text, 'Total time: (\d+) ms')
+  $gen = @{}
+  foreach ($k in 'generator-ms', 'extract-ms', 'check-ms', 'write-ms') {
+    $g = [regex]::Match($text, "reflectionGenerate\[com_anjunar_ap0_synthetic\]: [^\r\n]*$k=(\d+)")
+    $gen[$k] = if ($g.Success) { [int]$g.Groups[1].Value } else { 0 }
+  }
+  $decl = [regex]::Match($text, 'reflectionGenerate\[com_anjunar_ap0_synthetic\]: declared the output directories in (\d+) ms')
+  $gen['declare-ms'] = if ($decl.Success) { [int]$decl.Groups[1].Value } else { 0 }
+  return [pscustomobject]@{ Text = $text; Tasks = $tasks; Wall = [math]::Round($sw.Elapsed.TotalMilliseconds); Total = $(if ($total.Success) { [int]$total.Groups[1].Value } else { 0 }); Gen = $gen }
 }
 
 function Get-Phase($r, [string]$Key) { $v = $r.Tasks["ap0Synthetic / $Key"]; if ($v) { $v } else { 0 } }
@@ -74,8 +95,10 @@ Add-Line "# git: $(git -C $Root rev-parse --short HEAD) $(git -C $Root log -1 --
 # A fresh server with a private, empty action cache and task timings.
 & sbt --client shutdown 2>&1 | Out-Null
 $env:SBT_LOCAL_CACHE = Join-Path ([IO.Path]::GetTempPath()) ("scala-ee-measure-$Tag-" + (Get-Date -Format 'yyyyMMddHHmmss'))
-$env:SBT_OPTS = '-Dsbt.task.timings=true -Dsbt.task.timings.threshold=50'
-Add-Line "sbt server restarted; private action cache $env:SBT_LOCAL_CACHE; SBT_OPTS $env:SBT_OPTS"
+$env:SBT_OPTS = ('-Dsbt.task.timings=true -Dsbt.task.timings.threshold=50 ' + $SbtJvmOptions).Trim()
+$env:SCALA_EE_REFLECTION_BACKEND = $Backend
+$env:SCALA_EE_REFLECTION_EXTENSIONS = 'false'
+Add-Line "sbt server restarted; private action cache $env:SBT_LOCAL_CACHE; SBT_OPTS $env:SBT_OPTS; backend $Backend"
 Save-Load 'start'
 
 try {
@@ -83,7 +106,7 @@ try {
   Add-Line "warm-up build: client wall $($warm.Wall) ms (not counted)"
 
   if ($Parts -contains 'clean') {
-    $plain = @(); $gen = @(); $second = @(); $ratio = @()
+    $plain = @(); $gen = @(); $second = @(); $ratio = @(); $totals = @(); $genOwn = @(); $checks = @(); $declares = @()
     for ($r = 0; $r -le $Runs; $r++) {
       # A comment marker makes every clean build a state that was never built; the generated code does not change.
       $marker = Get-Random -Maximum 100000000
@@ -92,19 +115,23 @@ try {
       $b = Invoke-Sbt "clean-$r-build" 'ap0Synthetic/compile'
       $p = Get-Phase $b 'Compile / compileIncremental'; $g = Get-Phase $b 'Reflect / reflectionGenerate'; $s = Get-Phase $b 'Reflect / compileIncremental'
       $label = if ($r -eq 0) { 'cold (discarded)' } else { "run $r" }
-      Add-Line ('clean build {0,-17} plain compile {1,6} ms, generator {2,6} ms, second pass {3,6} ms, (generator + second pass) / plain = {4:N2}; client wall {5} ms' -f $label, $p, $g, $s, (($g + $s) / [math]::Max(1, $p)), $b.Wall)
-      if ($r -gt 0) { $plain += $p; $gen += $g; $second += $s; $ratio += (($g + $s) / [math]::Max(1, $p)) }
+      Add-Line ('clean build {0,-17} plain compile {1,6} ms, generator task {2,6} ms (generator {6} ms, of which class-file check {7} ms; declaring outputs {8} ms), second pass {3,6} ms, (generator + second pass) / plain = {4:N2}; sbt total {9} ms; client wall {5} ms' -f $label, $p, $g, $s, (($g + $s) / [math]::Max(1, $p)), $b.Wall, $b.Gen['generator-ms'], $b.Gen['check-ms'], $b.Gen['declare-ms'], $b.Total)
+      if ($r -gt 0) { $plain += $p; $gen += $g; $second += $s; $ratio += (($g + $s) / [math]::Max(1, $p)); $totals += $b.Total; $genOwn += $b.Gen['generator-ms']; $checks += $b.Gen['check-ms']; $declares += $b.Gen['declare-ms'] }
     }
     Add-Line "CLEAN plain compile:            $(Format-Series $plain 'ms')"
-    Add-Line "CLEAN generator:                $(Format-Series $gen 'ms')"
+    Add-Line "CLEAN generator task:           $(Format-Series $gen 'ms')"
+    Add-Line "CLEAN generator itself:         $(Format-Series $genOwn 'ms')"
+    Add-Line "CLEAN of which class-file check: $(Format-Series $checks 'ms')"
+    Add-Line "CLEAN declaring outputs (sbt):  $(Format-Series $declares 'ms')"
     Add-Line "CLEAN second pass:              $(Format-Series $second 'ms')"
     Add-Line "CLEAN (generator + 2nd) / plain: $(Format-Series $ratio 'x')"
+    Add-Line "CLEAN sbt total:                $(Format-Series $totals 'ms')"
   }
 
   if ($Parts -contains 'edit') {
     [IO.File]::WriteAllText($C0500Path, $C0500, $Utf8)
     Invoke-Sbt 'edit-base' 'ap0Synthetic/compile' | Out-Null
-    $plain = @(); $gen = @(); $second = @(); $both = @()
+    $plain = @(); $gen = @(); $second = @(); $both = @(); $totals = @(); $walls = @(); $genOwn = @(); $checks = @()
     for ($r = 1; $r -le $Runs; $r++) {
       $name = 'p' + (Get-Random -Maximum 100000000)
       [IO.File]::WriteAllText($C0500Path, $C0500.Replace("  var score: Double = 0.0`n", "  var score: Double = 0.0`n  val ${name}: Int = 1`n"), $Utf8)
@@ -112,13 +139,17 @@ try {
       $p = Get-Phase $b 'Compile / compileIncremental'; $g = Get-Phase $b 'Reflect / reflectionGenerate'; $s = Get-Phase $b 'Reflect / compileIncremental'
       $written = ([regex]::Match($b.Text, 'reflectionGenerate\[\w+\]: classes=\d+ written=(\d+)')).Groups[1].Value
       $compiled = ([regex]::Matches($b.Text, '\[ap0Synthetic\] compiling (\d+) Scala sources? to [^ ]*[\\/](classes|reflect-classes)') | ForEach-Object { "$($_.Groups[2].Value): $($_.Groups[1].Value)" }) -join ', '
-      Add-Line ('edit C0500 (add val {0,-10}) plain compile {1,5} ms, generator {2,5} ms, second pass {3,5} ms, generator + second pass {4,5} ms; files written {5}; compiled {6}' -f $name, $p, $g, $s, ($g + $s), $written, $compiled)
-      $plain += $p; $gen += $g; $second += $s; $both += ($g + $s)
+      Add-Line ('edit C0500 (add val {0,-10}) plain compile {1,5} ms, generator {2,5} ms (itself {7} ms, class-file check {8} ms), second pass {3,5} ms, generator + second pass {4,5} ms; sbt total {9} ms, client wall {10} ms; files written {5}; compiled {6}' -f $name, $p, $g, $s, ($g + $s), $written, $compiled, $b.Gen['generator-ms'], $b.Gen['check-ms'], $b.Total, $b.Wall)
+      $plain += $p; $gen += $g; $second += $s; $both += ($g + $s); $totals += $b.Total; $walls += $b.Wall; $genOwn += $b.Gen['generator-ms']; $checks += $b.Gen['check-ms']
     }
     Add-Line "EDIT plain compile:             $(Format-Series $plain 'ms')"
     Add-Line "EDIT generator:                 $(Format-Series $gen 'ms')"
+    Add-Line "EDIT generator itself:          $(Format-Series $genOwn 'ms')"
+    Add-Line "EDIT of which class-file check: $(Format-Series $checks 'ms')"
     Add-Line "EDIT second pass:               $(Format-Series $second 'ms')"
     Add-Line "EDIT generator + second pass:   $(Format-Series $both 'ms')"
+    Add-Line "EDIT sbt total:                 $(Format-Series $totals 'ms')"
+    Add-Line "EDIT client wall:               $(Format-Series $walls 'ms')"
   }
 }
 finally {
@@ -163,6 +194,80 @@ if ($Parts -contains 'native') {
 if ($Parts -contains 'bench') {
   Invoke-Sbt 'bench' 'ap0Synthetic/Reflect/reflectionBench' | Out-Null
   Get-Content (Join-Path $Out 'ap0-synthetic/reflect-bench/reflect/bench.txt') | ForEach-Object { Add-Line "BENCH $_" }
+}
+
+# ---- AP0-R prototype parts -------------------------------------------------------------------------------------------
+
+if ($Parts -contains 'static') {
+  $res = @(Get-ChildItem -Recurse -File -ErrorAction SilentlyContinue (Join-Path $Out 'ap0-synthetic/resource_managed/reflect'))
+  $resBytes = ($res | Measure-Object -Property Length -Sum).Sum
+  Add-Line "STATIC generated resources: $($res.Count) files, $resBytes bytes"
+}
+
+if ($Parts -contains 'jars') {
+  Invoke-Sbt 'jars' 'ap0Synthetic/packageBin; reflectionApi/packageBin; reflectionRuntime/packageBin; reflectionBackendDynamic/packageBin' | Out-Null
+  foreach ($n in 'ap0-synthetic', 'reflection-api', 'reflection-runtime', 'reflection-backend-dynamic') {
+    $j = Join-Path $Out "$n/${n}_3-0.1.0-SNAPSHOT.jar"
+    if (Test-Path $j) {
+      $entries = [IO.Compression.ZipFile]::OpenRead($j)
+      try { $count = $entries.Entries.Count; $uncompressed = ($entries.Entries | Measure-Object -Property Length -Sum).Sum } finally { $entries.Dispose() }
+      Add-Line "JAR $n`: $((Get-Item $j).Length) bytes, $count entries, $uncompressed bytes uncompressed"
+    }
+  }
+}
+
+if ($Parts -contains 'rss') {
+  Add-Type -TypeDefinition @'
+using System;
+using System.Runtime.InteropServices;
+public static class ScalaEePsapi {
+  [StructLayout(LayoutKind.Sequential)]
+  public struct Counters { public uint cb; public uint PageFaultCount; public UIntPtr PeakWorkingSetSize; public UIntPtr WorkingSetSize;
+    public UIntPtr QuotaPeakPagedPoolUsage; public UIntPtr QuotaPagedPoolUsage; public UIntPtr QuotaPeakNonPagedPoolUsage;
+    public UIntPtr QuotaNonPagedPoolUsage; public UIntPtr PagefileUsage; public UIntPtr PeakPagefileUsage; }
+  [DllImport("psapi.dll", SetLastError = true)]
+  static extern bool GetProcessMemoryInfo(IntPtr process, out Counters counters, uint size);
+  public static long PeakWorkingSet(IntPtr process) {
+    Counters c; c.cb = (uint)Marshal.SizeOf(typeof(Counters));
+    return GetProcessMemoryInfo(process, out c, c.cb) ? (long)c.PeakWorkingSetSize.ToUInt64() : -1;
+  }
+}
+'@ -ErrorAction SilentlyContinue
+  foreach ($n in 'synthetic-with-metadata', 'synthetic-without-metadata', 'synthetic-reachable-without-metadata') {
+    $exe = Join-Path $Out "ap0-synthetic/ap0/measure/$n.exe"
+    if (Test-Path $exe) {
+      $peaks = @()
+      for ($i = 1; $i -le $Runs; $i++) {
+        $p = Start-Process -FilePath $exe -PassThru -NoNewWindow -RedirectStandardOutput (Join-Path $Evidence "rss-$n-$i-stdout.txt") -RedirectStandardError (Join-Path $Evidence "rss-$n-$i-stderr.txt")
+        $h = $p.Handle  # keeps the process object, and its counters, alive after exit
+        $p.WaitForExit()
+        $peaks += [math]::Round([ScalaEePsapi]::PeakWorkingSet($h) / 1MB, 2)
+      }
+      Add-Line "RSS $n (peak working set): $(Format-Series $peaks 'MiB')"
+    }
+  }
+}
+
+if ($Parts -contains 'calls') {
+  Save-Load 'before-calls'
+  Invoke-Sbt 'calls' 'ap0DynamicExtApp/benchRun' | Out-Null
+  Copy-Item (Join-Path $Out 'ap0-dynamic-ext-app/ap0/bench/bench.txt') (Join-Path $Evidence 'calls-bench.txt')
+  Get-Content (Join-Path $Out 'ap0-dynamic-ext-app/ap0/bench/bench.txt') | Where-Object { $_ -notmatch '^#' -and $_.Trim() -ne '' } | ForEach-Object { Add-Line "CALLS $_" }
+}
+
+if ($Parts -contains 'jmh') {
+  # JMH on HotSpot (sbt-jmh), Graal JIT (the default of Oracle GraalVM) and C2, with the GC profiler.
+  foreach ($jit in @(@('graal', ''), @('c2', ' -jvmArgsAppend -XX:-UseJVMCICompiler'))) {
+    $file = (Join-Path $Evidence "jmh-$($jit[0]).txt").Replace('\', '/')
+    Save-Load "before-jmh-$($jit[0])"
+    Invoke-Sbt "jmh-$($jit[0])-run" "ap0Jmh/Jmh/run -prof gc -rf text -rff $file$($jit[1])" | Out-Null
+    Get-Content $file | Where-Object { $_ -match 'avgt' -and $_ -notmatch 'gc\.(count|time|alloc\.rate )' } | ForEach-Object { Add-Line "JMH $($jit[0]) $_" }
+  }
+}
+
+if ($Parts -contains 'memory') {
+  Invoke-Sbt 'memory' 'ap0SyntheticDiff/memoryRun' | Out-Null
+  Get-Content (Join-Path $Out 'ap0-synthetic-diff/ap0/memory/memory.txt') | ForEach-Object { Add-Line "MEMORY $_" }
 }
 Save-Load 'end'
 Add-Line "# done $(Get-Date -Format s)"

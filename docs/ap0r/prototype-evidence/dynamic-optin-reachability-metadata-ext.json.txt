@@ -1,0 +1,75 @@
+{
+  "reflection": [
+    {"type": "anjunar.reflection.annotation.privateAccess", "methods": [
+        {"name": "<init>", "parameterTypes": []}
+      ]},
+    {"type": "ext.Accounts", "methods": [
+        {"name": "<init>", "parameterTypes": []},
+        {"name": "describe", "parameterTypes": ["long"]},
+        {"name": "next", "parameterTypes": ["long"]},
+        {"name": "plain", "parameterTypes": ["long"]}
+      ]},
+    {"type": "ext.Ids$", "methods": [
+        {"name": "raw", "parameterTypes": ["long"]}
+      ], "fields": [{"name": "MODULE$"}]},
+    {"type": "ext.Ids$UserId$", "fields": [{"name": "MODULE$"}]},
+    {"type": "ext.Order", "methods": [
+        {"name": "<init>", "parameterTypes": ["long", "java.lang.String", "double", "boolean"]},
+        {"name": "amount", "parameterTypes": []},
+        {"name": "customer", "parameterTypes": []},
+        {"name": "id", "parameterTypes": []},
+        {"name": "paid", "parameterTypes": []},
+        {"name": "toString", "parameterTypes": []}
+      ]},
+    {"type": "ext.OrderRecord", "methods": [
+        {"name": "<init>", "parameterTypes": []},
+        {"name": "toString", "parameterTypes": []},
+        {"name": "total", "parameterTypes": []}
+      ], "fields": [{"name": "amount"}, {"name": "customer"}, {"name": "id"}, {"name": "paid"}, {"name": "version"}]},
+    {"type": "ext.Ranking", "methods": [
+        {"name": "<init>", "parameterTypes": []},
+        {"name": "max", "parameterTypes": ["java.lang.Comparable", "java.lang.Comparable"]},
+        {"name": "sizeOf", "parameterTypes": ["scala.collection.Iterable"]}
+      ]},
+    {"type": "ext.Target", "methods": [
+        {"name": "<init>", "parameterTypes": ["int", "java.lang.String"]},
+        {"name": "four", "parameterTypes": ["int", "int", "int", "int"]},
+        {"name": "name", "parameterTypes": []},
+        {"name": "name_$eq", "parameterTypes": ["java.lang.String"]},
+        {"name": "one", "parameterTypes": ["int"]},
+        {"name": "seed", "parameterTypes": []},
+        {"name": "zero", "parameterTypes": []}
+      ]},
+    {"type": "ext.TopLevel$package$", "methods": [
+        {"name": "answer", "parameterTypes": []},
+        {"name": "shout", "parameterTypes": ["java.lang.String"]}
+      ], "fields": [{"name": "MODULE$"}]},
+    {"type": "ext.Vault", "methods": [
+        {"name": "<init>", "parameterTypes": ["java.lang.String", "java.lang.String"]},
+        {"name": "<init>", "parameterTypes": []},
+        {"name": "hint", "parameterTypes": []},
+        {"name": "owner", "parameterTypes": []},
+        {"name": "reveal", "parameterTypes": ["int"]},
+        {"name": "summary", "parameterTypes": []}
+      ], "fields": [{"name": "created"}, {"name": "secret"}]},
+    {"type": "ext.Vault$", "methods": [
+        {"name": "open", "parameterTypes": ["java.lang.String"]}
+      ], "fields": [{"name": "MODULE$"}]},
+    {"type": "java.lang.Comparable"},
+    {"type": "java.lang.Object"},
+    {"type": "java.lang.String"},
+    {"type": "scala.collection.Iterable"}
+  ],
+  "resources": [
+    {"glob": "META-INF/scala-ee-reflection/com_anjunar_ap0_dynamic_ext/0"},
+    {"glob": "META-INF/scala-ee-reflection/com_anjunar_ap0_dynamic_ext/1"},
+    {"glob": "META-INF/scala-ee-reflection/com_anjunar_ap0_dynamic_ext/2"},
+    {"glob": "META-INF/scala-ee-reflection/com_anjunar_ap0_dynamic_ext/3"},
+    {"glob": "META-INF/scala-ee-reflection/com_anjunar_ap0_dynamic_ext/4"},
+    {"glob": "META-INF/scala-ee-reflection/com_anjunar_ap0_dynamic_ext/5"},
+    {"glob": "META-INF/scala-ee-reflection/com_anjunar_ap0_dynamic_ext/6"},
+    {"glob": "META-INF/scala-ee-reflection/com_anjunar_ap0_dynamic_ext/7"},
+    {"glob": "META-INF/scala-ee-reflection/com_anjunar_ap0_dynamic_ext/8"},
+    {"glob": "META-INF/scala-ee-reflection/com_anjunar_ap0_dynamic_ext/index"}
+  ]
+}

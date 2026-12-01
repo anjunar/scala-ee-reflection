@@ -1,0 +1,2 @@
+# registry bootstrap: 1134 us
+# time to first descriptor with members (0 members of C0500): 1137 us

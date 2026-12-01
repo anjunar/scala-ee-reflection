@@ -1,0 +1,19 @@
+# Backend availability of every member of module com_anjunar_ap0_domain (AP0-R prototype, docs/ap0r/prototype.md)
+# both: both backends execute it; static: only generated dispatchers; dynamic: only Java reflection (needs the opt-in);
+# neither: no backend. Dynamic-only members are executable only with reflectionDynamicExtensions := true;
+# opt-in off. Totals: both=11
+class com/acme/domain/Entity#
+constructor com/acme/domain/Entity#`<init>`(). both
+getter com/acme/domain/Entity#table. both
+class com/acme/domain/Repository#
+method com/acme/domain/Repository#findById(). both
+class com/acme/domain/User#
+constructor com/acme/domain/User#`<init>`(). both
+getter com/acme/domain/User#id. both
+getter com/acme/domain/User#name. both
+setter com/acme/domain/User#name. both
+getter com/acme/domain/User#tags. both
+method com/acme/domain/User#greet(). both
+method com/acme/domain/User#greet(+1). both
+class com/acme/domain/UserRepository#
+constructor com/acme/domain/UserRepository#`<init>`(). both

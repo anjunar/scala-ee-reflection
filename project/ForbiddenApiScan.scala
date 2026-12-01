@@ -16,7 +16,31 @@ import sbt.util.Logger
   */
 object ForbiddenApiScan {
 
-  final case class Target(label: String, classDirectory: File, generated: Boolean)
+  /** @param dynamicBackend the dynamic backend of the AP0-R prototype: the one module where reflective execution is
+    *                       allowed (a deviation from ADR-007, docs/ap0r/prototype.md); every other target must not
+    *                       refer to it
+    */
+  final case class Target(label: String, classDirectory: File, generated: Boolean, dynamicBackend: Boolean = false)
+
+  /** AP0-R prototype: what the dynamic backend module may use and no other target may. Lookup by name and parameter
+    * classes, execution, `setAccessible`, the three-argument `Class.forName` and named resources; enumeration of
+    * members, the one-argument `Class.forName`, `MethodHandles` lookups, `java.lang.reflect.Array` and `Proxy`, file
+    * system and JAR access stay forbidden there too.
+    */
+  private val dynamicAllowedClasses: Set[String] = Set(
+    "java/lang/reflect/Method", "java/lang/reflect/Constructor", "java/lang/reflect/Field", "java/lang/reflect/AccessibleObject",
+    "java/lang/reflect/Executable", "java/lang/reflect/Member", "java/lang/reflect/InvocationTargetException", "java/lang/reflect/Modifier"
+  )
+  private val dynamicAllowedMembers: Set[String] = Set(
+    "java/lang/Class.forName", "java/lang/Class.getDeclaredMethod", "java/lang/Class.getDeclaredConstructor", "java/lang/Class.getDeclaredField",
+    "java/lang/ClassLoader.getResources", "java/lang/ClassLoader.getResourceAsStream"
+  )
+  private val ForNameWithoutInitialisation = "java/lang/Class.forName:(Ljava/lang/String;ZLjava/lang/ClassLoader;)Ljava/lang/Class;"
+
+  private def allowedInDynamicBackend(reference: String): Boolean = {
+    val owner = reference.takeWhile(_ != '.')
+    dynamicAllowedClasses(owner) || dynamicAllowedMembers(reference)
+  }
 
   /** Packages whose classes run only inside the compiler (the TypeToken macro). ADR-007 does not restrict build-time
     * code, so findings there are listed but do not fail the check.
@@ -99,8 +123,19 @@ object ForbiddenApiScan {
         indy += indyHere
         if (refs.exists(_.startsWith("java/lang/invoke/LambdaMetafactory"))) lambdaClasses += 1
         if (refs.exists(_.startsWith("java/lang/invoke/StringConcatFactory"))) concatClasses += 1
-        for (r <- refs.distinct; reason <- check(r))
+        for (r <- refs.distinct; reason <- check(r) if !(t.dynamicBackend && allowedInDynamicBackend(r)))
           findings += Finding(t.label, name, r, reason, exempt)
+        // AP0-R prototype: static artifacts contain no code of the dynamic backend.
+        if (!t.dynamicBackend)
+          for (r <- refs.distinct if r.startsWith("anjunar/reflection/dynamic/"))
+            findings += Finding(t.label, name, r, "dynamic backend code referenced from a static artifact (docs/ap0r/prototype.md)", exempt = false)
+        if (t.dynamicBackend)
+          for (r <- refs.distinct if check(r).nonEmpty && allowedInDynamicBackend(r) && r.contains('.'))
+            notes += s"${t.label}: uses $r (allowed in the dynamic backend module only)"
+        // In the dynamic backend, Class.forName only without initialisation (rule 9 of docs/ap0r/prestudy.md).
+        if (t.dynamicBackend)
+          for (m <- read.memberReferences().asScala.distinct if m.startsWith("java/lang/Class.forName:") && m != ForNameWithoutInitialisation)
+            findings += Finding(t.label, name, m, "Class.forName that initialises the class (pre-study rule 9)", exempt = false)
         if (t.generated && indyHere > 0)
           findings += Finding(t.label, name, s"$indyHere invokedynamic constant(s)", "lambda or indy in generated code (ADR-006)", exempt = false)
         if (t.generated && refs.exists(_.startsWith("java/util/ServiceLoader")))

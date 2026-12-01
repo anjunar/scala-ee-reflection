@@ -1,0 +1,12 @@
+[info] Defining ThisBuild / reflectionBackend
+[info] The new value will be used by ap0App / reflectionBackendName, ap0Domain / reflectionBackendName and 12 others.
+[info] 	Run `last` for details.
+[info] Reapplying settings...
+[info] set current project to scala-ee-reflection (in build file:/C:/Users/Patrick/IdeaProjects/scala-ee-reflection/.claude/worktrees/reflection-prototype-15ee32/)
+[info] Defining ThisBuild / reflectionDynamicExtensions
+[info] The new value will be used by ap0App / Reflect / reflectionBench, ap0App / Reflect / reflectionGenerate and 21 others.
+[info] 	Run `last` for details.
+[info] Reapplying settings...
+[info] set current project to scala-ee-reflection (in build file:/C:/Users/Patrick/IdeaProjects/scala-ee-reflection/.claude/worktrees/reflection-prototype-15ee32/)
+[success] elapsed time: 7 s, cache 82%, 39 disk cache hits, 8 onsite tasks, 4 errors
+client wall time: 8.46 s
