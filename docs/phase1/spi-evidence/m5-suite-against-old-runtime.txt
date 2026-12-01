@@ -1,0 +1,17 @@
+# Milestone 5: reflection-runtime's new DescriptorCallSuite run against the descriptor code of milestone 3 (the code of draft 0.7,
+# before milestone 5), on the snapshot of milestones 1 to 3, 2026-12-01. The one line that refers to Arguments.Empty, which does
+# not exist there, was commented out.
+#
+# Expected and observed: the test of the error model (22 messages of 7.5 for methods, constructors and properties, in the order of
+# checks) passes against the old code, so the messages it expects are draft 0.7's; the test that the caller's array reaches the
+# dispatcher without a copy fails against the old code, which copied every argument array.
+
+==> X anjunar.reflection.runtime.DescriptorCallSuite.successful calls: the caller's array reaches the dispatcher unchanged  0.034s munit.FailException:
+reflection-runtime\src\test\scala\anjunar\reflection\runtime\DescriptorCallSuite.scala:104 the varargs array of the call site is passed on, not copied
+104:    assert(metadata.received eq args, "the varargs array of the call site is passed on, not copied")
+  + a sequence that is not an array sequence (a List, a Vector) is copied once, so that what is validated is dispatched 0.003s
+  + properties: get, set, setAny 0.001s
+  + the error model of 7.5: every message of draft 0.7, in its order of checks 0.014s
+
+# The same suite against milestone 5 (reflectionRuntime/testFull in the working checkout): all 4 tests of DescriptorCallSuite and
+# all 5 of RegistryAssemblySuite pass.

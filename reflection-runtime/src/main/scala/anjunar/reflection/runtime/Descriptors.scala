@@ -63,8 +63,8 @@ private[runtime] class ClassDescriptorImpl[T](val registry: Registry, val slot: 
       spec.baseTypes.toVector,
       spec.annotations.iterator.map(a => new AnnotationImpl(a, metadata)).toVector,
       spec.constructors.iterator.map(c => new ConstructorImpl[T](this, c, metadata, classes)).toVector,
-      spec.properties.iterator.map(p => new PropertyImpl[T](this, p, metadata, classes)).toVector,
-      spec.methods.iterator.map(m => new MethodImpl[T](this, m, metadata, classes)).toVector
+      spec.properties.iterator.map(p => new PropertyImpl[T](this, p, metadata, classes, classes(spec.runtimeClass))).toVector,
+      spec.methods.iterator.map(m => new MethodImpl[T](this, m, metadata, classes, classes(spec.runtimeClass))).toVector
     )
 
   final val id: SymbolId           = SymbolId(slot.entry.id)
@@ -167,7 +167,9 @@ private def parametersOf(specs: Seq[ParameterSpec], metadata: ClassMetadata, cla
   }
   b.result()
 
-/** `Owner.name(p1: T1, p2: T2)`, for messages. */
+/** `Owner.name(p1: T1, p2: T2)`, for messages. Built only when a message needs it (docs/phase1/spi-finalisation.md,
+  * milestone 5).
+  */
 private def signature(owner: ClassDescriptor[?], name: String, parameters: Vector[ParameterImpl]): String =
   val b = new StringBuilder(owner.fullName).append('.').append(name).append('(')
   var i = 0
@@ -177,7 +179,89 @@ private def signature(owner: ClassDescriptor[?], name: String, parameters: Vecto
     i += 1
   b.append(')').toString
 
-private[runtime] final class PropertyImpl[T](owner: ClassDescriptorImpl[T], spec: PropertySpec, metadata: ClassMetadata, classes: Array[Class[?]])
+/** The run-time check of one value against a parameter or property class (10.3), computed once per member
+  * (docs/phase1/spi-finalisation.md, milestone 5): `null` is accepted for reference types only, primitives are compared
+  * through their boxes, no numeric widening.
+  *
+  * `cls` is the class a non-null value must be an instance of (the box for a primitive), or `null` when every value,
+  * `null` included, passes: a parameter whose run-time class is `Object` (`Any`, `AnyRef`, a type parameter, a union).
+  * `primitive` rejects `null`.
+  */
+private[runtime] final class ValueCheck(declared: Class[?]):
+  val primitive: Boolean = Primitives.isPrimitive(declared)
+  val cls: Class[?]      = if declared eq classOf[Object] then null else Primitives.boxed(declared)
+
+  /** Whether `v` passes; the same decision as `Validation.value`. */
+  def accepts(v: Any): Boolean =
+    if v == null then !primitive
+    else (cls eq null) || cls.isInstance(v)
+
+/** The precomputed checks of the arguments of one constructor or method. */
+private[runtime] final class ArgumentChecks(parameters: Vector[ParameterImpl]):
+
+  val count: Int = parameters.length
+
+  // Parallel arrays rather than one object per parameter: the loop below reads two arrays and calls `isInstance`.
+  private val classes: Array[Class[?]] =
+    val a = new Array[Class[?]](count)
+    var i = 0
+    while i < count do
+      a(i) = ValueCheck(parameters(i).runtimeClass).cls
+      i += 1
+    a
+
+  private val primitive: Array[Boolean] =
+    val a = new Array[Boolean](count)
+    var i = 0
+    while i < count do
+      a(i) = Primitives.isPrimitive(parameters(i).runtimeClass)
+      i += 1
+    a
+
+  /** The position of the first argument that fails its check, `-1` if every argument passes. `args.length == count`. */
+  def firstFailure(args: Array[Any]): Int =
+    var i = 0
+    while i < count do
+      val v = args(i)
+      if v == null then
+        if primitive(i) then return i
+      else
+        val c = classes(i)
+        if (c ne null) && !c.isInstance(v) then return i
+      i += 1
+    -1
+
+/** Arguments as the dispatch methods take them (docs/phase1/spi-finalisation.md, milestone 5). */
+private[runtime] object Arguments:
+
+  /** Shared by every call without arguments: generated code and the dynamic backend only read the array. */
+  val Empty: Array[Any] = new Array[Any](0)
+
+  /** The array passed to the dispatcher. A call site `m.invoke(t, a, b)` passes its arguments as an immutable
+    * `ArraySeq` over a fresh array: that array is passed on as it is, after validation, and nobody writes it (generated
+    * code and the dynamic backend only read it). Any other sequence (`list*`, `vector*`; varargs are immutable
+    * sequences) is copied once, element by element, so that what is validated is what is dispatched.
+    *
+    * `arr*` with the caller's own `Array[Any]` also arrives as an `ArraySeq` over that array, without a copy: a caller
+    * that changes the array from another thread during the call races with its own call, as with any argument it
+    * shares; the dispatcher's cast then fails as user code would (ADR-014), and on Scala.js in `fullLinkJS` it is not
+    * checked at all (docs/platforms/spike.md, PF6).
+    */
+  def array(args: Seq[Any]): Array[Any] = args match
+    case a: scala.collection.immutable.ArraySeq.ofRef[?] => a.unsafeArray.asInstanceOf[Array[Any]]
+    case _ =>
+      val n = args.length
+      if n == 0 then Empty
+      else
+        val copy = new Array[Any](n)
+        val it   = args.iterator
+        var i    = 0
+        while i < n do
+          copy(i) = it.next()
+          i += 1
+        copy
+
+private[runtime] final class PropertyImpl[T](owner: ClassDescriptorImpl[T], spec: PropertySpec, metadata: ClassMetadata, classes: Array[Class[?]], ownerClass: Class[?])
     extends Property[T, Any],
       AnnotationSupport:
 
@@ -190,19 +274,26 @@ private[runtime] final class PropertyImpl[T](owner: ClassDescriptorImpl[T], spec
   def isWritable: Boolean                = spec.setter >= 0
   val annotations: Seq[Annotation]       = spec.annotations.iterator.map(a => new AnnotationImpl(a, metadata)).toVector
 
-  private def where = s"property ${owner.fullName}.${spec.name}"
+  private val getter: Int   = spec.getter
+  private val setter: Int   = spec.setter
+  private val check         = ValueCheck(runtimeClass)
+  private def where: String = s"property ${owner.fullName}.${spec.name}"
 
   def get(target: T): Any =
-    Validation.target(owner, where, target)
-    metadata.get(spec.getter, target.asInstanceOf[AnyRef])
+    if (target == null) || !ownerClass.isInstance(target) then Validation.target(owner, where, target)
+    metadata.get(getter, target.asInstanceOf[AnyRef])
 
   def set(target: T, value: Any): Unit = setAny(target, value)
 
   def setAny(target: T, value: Any): Unit =
-    if spec.setter < 0 then throw new ReadOnlyPropertyException(s"$where is read-only")
+    if (setter < 0) || (target == null) || !ownerClass.isInstance(target) || !check.accepts(value) then rejectSet(target, value)
+    metadata.set(setter, target.asInstanceOf[AnyRef], value)
+
+  /** The checks of `setAny` in the order of draft 0.7, with their messages; returns only if all of them pass. */
+  private def rejectSet(target: Any, value: Any): Unit =
+    if setter < 0 then throw new ReadOnlyPropertyException(s"$where is read-only")
     Validation.target(owner, where, target)
     Validation.value(where, "value", runtimeClass, value)
-    metadata.set(spec.setter, target.asInstanceOf[AnyRef], value)
 
   override def toString: String = s"$where: ${tpe.show}"
 
@@ -218,14 +309,23 @@ private[runtime] final class ConstructorImpl[T](owner: ClassDescriptorImpl[T], s
   def parameters: Seq[Parameter]         = params
   val annotations: Seq[Annotation]       = spec.annotations.iterator.map(a => new AnnotationImpl(a, metadata)).toVector
 
+  private val index: Int = spec.index
+  private val checks     = new ArgumentChecks(params)
+
   def newInstance(args: Any*): T =
-    if spec.index < 0 then throw new NotInvocableException(signature(owner, "<init>", params) + " is not invocable: " + spec.notInvocable.getOrElse("no reason recorded"))
-    val values = Validation.arguments(signature(owner, "<init>", params), params, args)
-    metadata.construct(spec.index, values).asInstanceOf[T]
+    val values = Arguments.array(args)
+    if (index < 0) || (values.length != checks.count) || (checks.firstFailure(values) >= 0) then reject(values)
+    metadata.construct(index, values).asInstanceOf[T]
+
+  /** The checks of `newInstance` in the order of draft 0.7, with their messages; returns only if all of them pass. */
+  private def reject(values: Array[Any]): Unit =
+    val where = signature(owner, "<init>", params)
+    if index < 0 then throw new NotInvocableException(where + " is not invocable: " + spec.notInvocable.getOrElse("no reason recorded"))
+    Validation.arguments(where, params, values)
 
   override def toString: String = signature(owner, "<init>", params)
 
-private[runtime] final class MethodImpl[T](owner: ClassDescriptorImpl[T], spec: MethodSpec, metadata: ClassMetadata, classes: Array[Class[?]])
+private[runtime] final class MethodImpl[T](owner: ClassDescriptorImpl[T], spec: MethodSpec, metadata: ClassMetadata, classes: Array[Class[?]], ownerClass: Class[?])
     extends Method[T],
       AnnotationSupport:
 
@@ -237,15 +337,28 @@ private[runtime] final class MethodImpl[T](owner: ClassDescriptorImpl[T], spec: 
   def parameters: Seq[Parameter]         = params
   val annotations: Seq[Annotation]       = spec.annotations.iterator.map(a => new AnnotationImpl(a, metadata)).toVector
 
+  private val index: Int = spec.index
+  private val checks     = new ArgumentChecks(params)
+
   def invoke(target: T, args: Any*): Any =
+    val values = Arguments.array(args)
+    if (index < 0) || (target == null) || !ownerClass.isInstance(target) || (values.length != checks.count) || (checks.firstFailure(values) >= 0) then
+      reject(target, values)
+    metadata.invoke(index, target.asInstanceOf[AnyRef], values)
+
+  /** The checks of `invoke` in the order of draft 0.7, with their messages; returns only if all of them pass. */
+  private def reject(target: Any, values: Array[Any]): Unit =
     val where = signature(owner, spec.name, params)
-    if spec.index < 0 then throw new NotInvocableException(where + " is not invocable: " + spec.notInvocable.getOrElse("no reason recorded"))
+    if index < 0 then throw new NotInvocableException(where + " is not invocable: " + spec.notInvocable.getOrElse("no reason recorded"))
     Validation.target(owner, where, target)
-    metadata.invoke(spec.index, target.asInstanceOf[AnyRef], Validation.arguments(where, params, args))
+    Validation.arguments(where, params, values)
 
   override def toString: String = signature(owner, spec.name, params)
 
-/** Argument validation before dispatch (10.3, ADR-014). */
+/** Argument validation before dispatch (10.3, ADR-014). The members decide with their precomputed checks and call these
+  * methods only when a check fails: they repeat the checks of draft 0.7 in its order and throw its exceptions with its
+  * messages, which are built here and nowhere on the successful path.
+  */
 private[runtime] object Validation:
 
   def target(owner: ClassDescriptorImpl[?], where: String, target: Any): Unit =
@@ -253,18 +366,15 @@ private[runtime] object Validation:
     if !owner.runtimeClass.isInstance(target) then
       throw new ArgumentTypeException(s"$where: target must be a ${owner.fullName}, got ${className(target)}")
 
-  /** Checks count and run-time classes and copies the arguments into the array passed to generated code. */
-  def arguments(where: String, parameters: Vector[ParameterImpl], args: Seq[Any]): Array[Any] =
+  /** Checks count and run-time classes, in order, and throws for the first that fails. */
+  def arguments(where: String, parameters: Vector[ParameterImpl], args: Array[Any]): Unit =
     if args.length != parameters.length then
       throw new ArgumentCountException(s"$where: expected ${parameters.length} argument(s), got ${args.length}")
-    val values = new Array[Any](parameters.length)
-    var i      = 0
+    var i = 0
     while i < parameters.length do
       val p = parameters(i)
       value(where, s"parameter '${p.name}'", p.runtimeClass, args(i))
-      values(i) = args(i)
       i += 1
-    values
 
   /** `null` is accepted for reference types only; no numeric widening (an `Int` is not a `Long`). */
   def value(where: String, what: String, cls: Class[?], v: Any): Unit =
