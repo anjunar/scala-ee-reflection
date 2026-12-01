@@ -1,0 +1,87 @@
+# Continuous integration of the AP0 checks on ABI 2 (docs/phase1/abi2.md, section 9; architecture document 14.2, 19).
+# Linux and Windows, GraalVM for JDK 25 with native-image, sbt 2.1.2 (project/build.properties). Each check is one
+# one-shot sbt invocation (`sbt --server -batch`, no thin client), so that a failing step names the failing check.
+# Action versions and inputs as documented on 2026-12-01: actions/checkout v7, graalvm/setup-graalvm v1, sbt/setup-sbt
+# v1, actions/upload-artifact v7.
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: checks (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    env:
+      # The synthetic module (1,005 sources) and the in-process generator run inside sbt.
+      SBT_OPTS: -Xmx4g -Xss4M
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+
+      - name: GraalVM for JDK 25 with native-image
+        uses: graalvm/setup-graalvm@v1
+        with:
+          java-version: '25'
+          distribution: 'graalvm'
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          cache: 'sbt'
+
+      - name: sbt launcher
+        uses: sbt/setup-sbt@v1
+        with:
+          sbt-runner-version: 2.1.2
+          # Dependencies are cached by setup-graalvm; one cache mechanism only.
+          disk-cache: false
+
+      - name: Native toolchain (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y build-essential zlib1g-dev
+
+      - name: Toolchain versions
+        run: |
+          java -version
+          native-image --version
+          git config --get core.autocrlf || true
+
+      - name: Compile everything and run the unit tests (codec, registry assembly)
+        run: sbt --server -batch compile ap0Synthetic/compile reflectionApi/test reflectionRuntime/test
+
+      - name: Golden test (generated sources and decoded model, fixture and synth/edge)
+        run: sbt --server -batch ap0GoldenTest
+
+      - name: Forbidden-API scans (framework and generated classes, no invokedynamic in generated code)
+        run: sbt --server -batch forbiddenApiCheck ap0Synthetic/forbiddenApiCheck
+
+      - name: Agent trace (JVM run under native-image-agent records only the two ServiceLoader resources)
+        run: sbt --server -batch ap0Native/agentTrace
+
+      - name: Conformance on the JVM and in a native image, result lines compared
+        run: sbt --server -batch ap0Native/nativeCompare
+
+      - name: Upload the check reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: check-reports-${{ matrix.os }}
+          path: |
+            target/out/jvm/scala-3.9.0/scala-ee-reflection/ap0/
+            target/out/jvm/scala-3.9.0/ap0-synthetic/ap0/forbidden-api-scan.txt
+            target/out/jvm/scala-3.9.0/ap0-native/ap0/*.txt
+            target/out/jvm/scala-3.9.0/ap0-native/ap0/*.log
+            target/out/jvm/scala-3.9.0/ap0-native/ap0/agent/
+          if-no-files-found: warn
+          retention-days: 14
