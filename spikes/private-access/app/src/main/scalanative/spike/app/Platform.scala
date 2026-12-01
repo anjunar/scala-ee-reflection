@@ -8,5 +8,4 @@ object Platform:
 
   def allocated(): Long = -1L
 
-  def reflectiveWorkloads(row: Array[Any], existing: ext.OrderRecord, sink: Any => Unit): Vector[(String, () => Unit)] =
-    Vector.empty
+  def probeReflection(className: String): String = "no java.lang.reflect on this platform"

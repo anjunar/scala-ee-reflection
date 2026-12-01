@@ -1,0 +1,40 @@
+# sbt --client "unchecked/run"
+# started 2026-12-01 17:53:23, exit code 0
+
+[info] [unchecked] compiling 2 Scala sources to <spike>\target\out\jvm\scala-3.9.0\unchecked\classes ...
+[warn] -- Warning: <spike>\unchecked\src\main\scala\uc\Unchecked.scala:14:9 
+[warn] 14 |  private[this] val declaredLocal: Int = 3
+[warn]    |         ^^^^^^
+[warn]    |Ignoring [this] qualifier.
+[warn]    |The syntax `private[this]` will be deprecated in the future; just write `private` instead.
+[warn]    |See: https://docs.scala-lang.org/scala3/reference/dropped-features/this-qualifier.html
+[warn]    |This construct can be rewritten automatically under -rewrite -source 3.4-migration.
+[warn] one warning found
+[info] [unchecked] done compiling
+[info] running (fork) uc.Main 
+uc.Infer at inlining phase:
+  <init>: Flags.Method | Flags.Private
+  onlyThis: Flags.Local | Flags.Private | Flags.PrivateLocal
+  viaOther: Flags.Private
+  declaredLocal: Flags.Local | Flags.Private | Flags.PrivateLocal
+  helper: Flags.Local | Flags.Method | Flags.Private | Flags.PrivateLocal
+  neverUsed: Flags.Local | Flags.Method | Flags.Private | Flags.PrivateLocal
+  sum: Flags.Method
+uc.Params at inlining phase:
+  plainUsed: Flags.Local | Flags.ParamAccessor | Flags.Private | Flags.PrivateLocal
+  plainUnused: Flags.Local | Flags.ParamAccessor | Flags.Private | Flags.PrivateLocal
+  privOnlyThis: Flags.ParamAccessor | Flags.Private
+  privViaOther: Flags.ParamAccessor | Flags.Private
+  privVar: Flags.Mutable | Flags.ParamAccessor | Flags.Private
+  pub: Flags.ParamAccessor
+  <init>: Flags.Method | Flags.StableRealizable
+  use: Flags.Method
+strict layout:    c0 private <init>(): uc.Infer; p0 private onlyThis: scala.Int r; p1 private viaOther: scala.Int r; p2 private declaredLocal: scala.Int r; m0 private helper(scala.Int): scala.Int; m1 private neverUsed(scala.Int): scala.Int
+unchecked layout: c0 private <init>(): uc.Infer; p0 private onlyThis: scala.Int r; p1 private viaOther: scala.Int r; p2 private declaredLocal: scala.Int r; m0 private helper(scala.Int): scala.Int; m1 private neverUsed(scala.Int): scala.Int
+  get 0 -> ok 1
+  get 1 -> ok 2
+  get 2 -> ok 3
+  invoke 0 helper(10) -> ok 14
+  invoke 1 neverUsed(2) -> ok 200
+  construct 0, then sum -> ok 7
+[success] elapsed time: 7 s

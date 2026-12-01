@@ -21,7 +21,7 @@ final class Descriptor[T](val name: String, val metadata: ClassMetadata[T]):
 
   val hasPrivateAccess: Boolean = lines.exists(_.startsWith("access "))
 
-  if hasPrivateAccess then metadata.verifyPrivateAccess()
+  if hasPrivateAccess && Registry.verify then metadata.verifyPrivateAccess()
 
   def construct(index: Int, args: Any*): T = metadata.construct(index, args.toArray[Any])
 
@@ -37,6 +37,9 @@ final class Descriptor[T](val name: String, val metadata: ClassMetadata[T]):
   def invoke(index: Int, target: T, args: Any*): Any = metadata.invoke(index, target, args.toArray[Any])
 
 object Registry:
+  /** `--no-verify` (question 6 only): skip the layout check, to show what a stale accessor does without it. */
+  var verify: Boolean = true
+
   private val modules = new spike.generated.Modules
 
   def metadata[T](name: String): ClassMetadata[T] = modules.load(name).asInstanceOf[ClassMetadata[T]]

@@ -1,0 +1,75 @@
+# native-image -J-Xmx8g --exact-reachability-metadata -H:+ReportExceptionStackTraces -o target/native/q10-app spike.app.Main
+# classpath: the JARs of app/writeClasspath; no reachability-metadata.json anywhere on it
+# started 2026-12-01 17:53:59, exit code 0, wall time 24 s
+
+========================================================================================================================
+GraalVM Native Image: Generating 'q10-app.exe' (executable)...
+========================================================================================================================
+For detailed information and explanations on the build output, visit:
+https://github.com/oracle/graal/blob/master/docs/reference-manual/native-image/BuildOutput.md
+------------------------------------------------------------------------------------------------------------------------
+[1/8] Initializing...                                                                                   (6,2s @ 0,26GiB)
+ Builder configuration:
+ - Java version: 25.0.4.1+1-LTS, vendor version: Oracle GraalVM 25.3.4.1+1.1
+ - Graal compiler: optimization level: 2, target machine: x86-64-v3, PGO: ML-inferred
+ - C compiler: cl.exe (microsoft, x64, 19.44.35229)
+ - Assertions: disabled, system assertions: disabled
+ Image configuration:
+ - Garbage collector: Serial GC (max heap size: 80% of RAM)
+ - Assertions: disabled (class-specific config may apply), system assertions: disabled
+------------------------------------------------------------------------------------------------------------------------
+Build resources:
+ - 8.00GiB of memory (25.2% of system memory, set via '-Xmx8g')
+ - 28 thread(s) (100,0% of 28 available processor(s), determined at start)
+[2/8] Performing analysis...  [*****]                                                                   (3,5s @ 0,50GiB)
+    4.049 types,   4.342 fields, and  19.435 methods found reachable
+       89 types,      57 fields, and     338 methods registered for reflection
+       62 types,      52 fields, and      52 methods registered for JNI access
+       56 resource accesses registered with 171,30KiB total size
+        2 native libraries: psapi, version
+[3/8] Building universe...                                                                              (0,8s @ 0,51GiB)
+[4/8] Parsing methods...      [*]                                                                       (1,5s @ 0,46GiB)
+[5/8] Inlining methods...     [***]                                                                     (0,2s @ 0,47GiB)
+[6/8] Compiling methods...    [***]                                                                     (6,1s @ 0,90GiB)
+[7/8] Laying out methods...   [*]                                                                       (1,4s @ 0,94GiB)
+[8/8] Creating image...       [*]                                                                       (1,0s @ 0,98GiB)
+   6,52MiB (47,67%) for code area:     9.549 compilation units
+   6,75MiB (49,37%) for image heap:  105.684 objects and 4 resources
+ 414,28KiB ( 2,96%) for other data
+  13,67MiB in total image size, 13,67MiB in total file size
+------------------------------------------------------------------------------------------------------------------------
+Top 10 origins of code area:                                Top 10 object types in image heap:
+ 783,33KiB java.base/java.util                                 1,52MiB byte[] for code metadata
+ 567,79KiB o.g.n.runtime/com.oracle.svm.core.code              1,37MiB byte[] for string data
+ 379,11KiB java.base/java.lang                               791,84KiB java.base/java.lang.String
+ 321,84KiB scala.collection.immutable                        489,15KiB java.base/java.lang.Class
+ 319,93KiB java.base/java.util.stream                        442,86KiB o.g.n.runtime/c.o.s.core.hub.DynamicHubCompanion
+ 265,82KiB java.base/java.util.concurrent                    345,41KiB byte[] for general heap data
+ 263,98KiB java.base/java.text                               242,63KiB java.base/java.lang.Object[]
+ 260,48KiB o.g.n.runtime/com.oracle.svm.core.genscavenge     214,46KiB heap alignment
+ 206,42KiB java.base/java.util.regex                         171,37KiB byte[] for embedded resources
+ 176,41KiB java.base/java.math                               147,03KiB java.base/char[]
+   3,06MiB for 168 more packages                               1,08MiB for 1145 more object types
+                            Use '--emit build-report' to create a report with more details.
+------------------------------------------------------------------------------------------------------------------------
+Security report:
+ - Binary includes Java deserialization.
+ - CycloneDX SBOM with 10 component(s) is embedded in binary (697B).
+ - Advanced obfuscation not enabled; enable with '-H:AdvancedObfuscation=""' (experimental support).
+------------------------------------------------------------------------------------------------------------------------
+Recommendations:
+ G1GC: Use the G1 GC ('--gc=G1') for improved latency and throughput.
+ PGO:  Use Profile-Guided Optimizations ('--pgo') for improved throughput.
+ FUTR: Use '--future-defaults=all' to prepare for future releases.
+ HEAP: Set max heap for improved and more predictable memory usage.
+ CPU:  Enable more CPU features with '-march=native' for improved performance.
+------------------------------------------------------------------------------------------------------------------------
+                       1,5s (7,0% of total time) in 428 GCs | Peak RSS: 1,83GiB | CPU load: 12,19
+------------------------------------------------------------------------------------------------------------------------
+Build artifacts:
+ <spike>\target\native\q10-app.exe (executable, 13,67MiB)
+========================================================================================================================
+Finished generating 'q10-app' in 21,5s.
+
+The build process encountered 2 warnings.
+

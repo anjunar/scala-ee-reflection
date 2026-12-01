@@ -1,0 +1,123 @@
+class file                                            indy  lazy  classtag  reflect
+# target/out/jvm/scala-3.9.0/fixture/classes
+ext/Base$$anon$7.class                                   0     0         0        0
+ext/Base$.class                                          0    41         0       11
+ext/Base.class                                           0     0         0        0
+ext/Box$$anon$1.class                                    0     0         0        0
+ext/Box$.class                                           0     0         0        0
+ext/Box.class                                            0     0         0        0
+ext/FlagsProbe$.class                                    0     0         0        0
+ext/FlagsProbe.class                                     0     0         0        0
+ext/Guarded$$anon$6.class                                0     0         0        0
+ext/Guarded$.class                                       0    41         0       11
+ext/Guarded.class                                        1    41         0       16
+ext/Lonely$$anon$5.class                                 0     0         0        0
+ext/Lonely$.class                                        0    41         0       11
+ext/Lonely.class                                         0     0         0        0
+ext/Meters$$anon$3.class                                 0     0         0        0
+ext/Meters$.class                                        1    41         0       16
+ext/Meters.class                                         0     0         0        0
+ext/Money$$anon$2.class                                  0     0         0        0
+ext/Money$.class                                         0    41         0       11
+ext/Money.class                                          1     0         0       10
+ext/Order.class                                          1     0         0       10
+ext/OrderRecord$$anon$1.class                            0     0         0        0
+ext/OrderRecord$.class                                   0    41         0       11
+ext/OrderRecord.class                                    1     0         0       10
+ext/Outer$.class                                         0     0         0        0
+ext/Outer$Inner$$anon$4.class                            0     0         0        0
+ext/Outer$Inner$.class                                   0    41         0       11
+ext/Outer$Inner.class                                    0     0         0        0
+ext/Outer.class                                          0     0         0        0
+ext/Shape$$anon$9.class                                  0     0         0        0
+ext/Shape$.class                                         0    41         0       11
+ext/Shape.class                                          0     0         0        0
+ext/Sub$$anon$8.class                                    0     0         0        0
+ext/Sub$.class                                           0    41         0       11
+ext/Sub.class                                            0     0         0        0
+ext/Triangle.class                                       0     0         0        0
+ext/Vault$$anon$2.class                                  0     0         0        0
+ext/Vault$.class                                         1    41         0       16
+ext/Vault.class                                          1     0         0       10
+# target/out/jvm/scala-3.9.0/meta/classes
+ext/Order$$Reflection.class                              0     0         0        0
+ext/OrderRecord$$Reflection.class                        0     0         0        0
+ext/Vault$$Reflection.class                              0     0         0        0
+spike/generated/Modules.class                            0     0         0        0
+# target/out/jvm/scala-3.9.0/annotuse/classes
+annotuse/Ledger$$anon$1.class                            0     0         0        0
+annotuse/Ledger$.class                                   0     0         0        0
+annotuse/Ledger.class                                    1     0         0       10
+
+# invokedynamic sites, with the method that contains them
+ext/Guarded.class: public java.lang.String describe(); ->          4: invokedynamic #108,  0            // InvokeDynamic #0:makeConcatWithConstants:(I)Ljava/lang/String;
+ext/Meters$.class: public final java.lang.String show$extension(double); ->          1: invokedynamic #135,  0            // InvokeDynamic #0:makeConcatWithConstants:(D)Ljava/lang/String;
+ext/Money.class: public java.lang.String show(); ->          8: invokedynamic #139,  0            // InvokeDynamic #0:makeConcatWithConstants:(JLjava/lang/String;)Ljava/lang/String;
+ext/Order.class: public java.lang.String toString(); ->         16: invokedynamic #59,  0             // InvokeDynamic #0:makeConcatWithConstants:(JLjava/lang/String;DZ)Ljava/lang/String;
+ext/OrderRecord.class: public java.lang.String toString(); ->         20: invokedynamic #80,  0             // InvokeDynamic #0:makeConcatWithConstants:(JLjava/lang/String;DZI)Ljava/lang/String;
+ext/Vault$.class: public ext.Vault open(java.lang.String); ->          5: invokedynamic #78,  0             // InvokeDynamic #0:makeConcatWithConstants:(Ljava/lang/String;)Ljava/lang/String;
+ext/Vault.class: public java.lang.String summary(); ->         15: invokedynamic #96,  0             // InvokeDynamic #0:makeConcatWithConstants:(Ljava/lang/String;IJ)Ljava/lang/String;
+
+# The lazy given of a companion (javap -p), as an example
+Compiled from "Persistence.scala"
+public final class ext.OrderRecord$ {
+  public static final ext.OrderRecord$ MODULE$;
+  private static final java.lang.invoke.VarHandle derived$PrivateAccess$lzy1$lzyHandle;
+  private volatile java.lang.Object derived$PrivateAccess$lzy1;
+  private ext.OrderRecord$();
+  private static {};
+  private java.lang.Object writeReplace();
+  public ext.OrderRecord hydrateDirect(java.lang.Object[]);
+  public spike.pa.PrivateAccess<ext.OrderRecord> derived$PrivateAccess();
+  private java.lang.Object derived$PrivateAccess$lzyINIT1();
+}
+
+# Members of a class after the expansion (javap -p): what the accessor made public
+Compiled from "Persistence.scala"
+public final class ext.OrderRecord {
+  private long id;
+  private java.lang.String customer;
+  private double amount;
+  private boolean paid;
+  private final int version;
+  public ext.OrderRecord();
+  public long ext$OrderRecord$$id();
+  public void ext$OrderRecord$$id_$eq(long);
+  public java.lang.String ext$OrderRecord$$customer();
+  public void ext$OrderRecord$$customer_$eq(java.lang.String);
+  public double ext$OrderRecord$$amount();
+  public void ext$OrderRecord$$amount_$eq(double);
+  public boolean ext$OrderRecord$$paid();
+  public void ext$OrderRecord$$paid_$eq(boolean);
+  public int ext$OrderRecord$$version();
+  public double total();
+  public java.lang.String toString();
+  public static spike.pa.PrivateAccess<ext.OrderRecord> derived$PrivateAccess();
+  public static ext.OrderRecord hydrateDirect(java.lang.Object[]);
+}
+Compiled from "Persistence.scala"
+public class ext.Vault {
+  private java.lang.String secret;
+  private final java.lang.String owner;
+  private final long created;
+  public ext.Vault(java.lang.String, java.lang.String);
+  public java.lang.String ext$Vault$$secret();
+  public void ext$Vault$$secret_$eq(java.lang.String);
+  public java.lang.String owner();
+  public long ext$Vault$$created();
+  public ext.Vault();
+  public java.lang.String hint();
+  public java.lang.String ext$Vault$$reveal(int);
+  public java.lang.String summary();
+  public static spike.pa.PrivateAccess<ext.Vault> derived$PrivateAccess();
+  public static ext.Vault open(java.lang.String);
+}
+Compiled from "Categories.scala"
+public final class ext.Lonely {
+  private int x;
+  public ext.Lonely(int);
+  public int ext$Lonely$$x();
+  public void ext$Lonely$$x_$eq(int);
+  public int value();
+  public static spike.pa.PrivateAccess<ext.Lonely> derived$PrivateAccess();
+}

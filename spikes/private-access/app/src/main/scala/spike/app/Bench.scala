@@ -15,7 +15,7 @@ object Bench:
 
   final case class Row(label: String, medianNs: Double, minNs: Double, maxNs: Double, bytesPerOp: Double)
 
-  def run(quick: Boolean): Unit =
+  def run(quick: Boolean, extra: Vector[(String, () => Unit)] = Vector.empty): Unit =
     val roundNs  = if quick then 10_000_000L else 100_000_000L
     val warmups  = if quick then 1 else 5
     val measured = if quick then 3 else 9
@@ -51,7 +51,7 @@ object Bench:
       "get private var amount: SPI"      -> (() => sink = record.get(3, existing)),
       "get private val version: SPI"     -> (() => sink = record.get(5, existing)),
       "get public def total: SPI"        -> (() => sink = record.get(0, existing))
-    ) ++ Platform.reflectiveWorkloads(row, existing, v => sink = v)
+    ) ++ extra
 
     val rows = workloads.map((label, body) => measure(label, body, roundNs, warmups, measured))
     rows.foreach { r =>
