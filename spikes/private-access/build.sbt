@@ -68,9 +68,6 @@ lazy val unchecked = (projectMatrix in file("unchecked"))
   .settings(Compile / mainClass := Some("uc.Main"))
   .jvmPlatform(scalaVersions = Seq(V))
 
-// Compilations that must fail. Each prints its messages with `sbt <name>/compile`; README.md lists them.
-def neg(name: String, dir: String) = sbt.ProjectMatrix(name, file(dir))
-  .dependsOn(fixture)
-  .jvmPlatform(scalaVersions = Seq(V))
-
-lazy val negOutside = neg("negOutside", "neg/outside")
+// Compilations that must fail. Each prints its messages with `sbt <name>/compile`; README.md lists them. (A projectMatrix
+// must be assigned to a val directly, so each is spelled out.)
+lazy val negOutside = (projectMatrix in file("neg/outside")).dependsOn(fixture).jvmPlatform(scalaVersions = Seq(V))

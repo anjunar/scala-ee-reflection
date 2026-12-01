@@ -69,38 +69,62 @@ object PrivateAccessMacro:
         s"PrivateAccess: ${cls.fullName} is generic; derive PrivateAccess[${cls.name}[...]] for the class applied to " +
           s"the upper bounds of its type parameters, e.g. `given PrivateAccess[${cls.name}[Any]] = PrivateAccess.derived`"
       )
-
     val layoutText = Layout.render(cls, rule)
-    val ctors   = Layout.constructors(cls, rule)
-    val props   = Layout.properties(cls, rule)
-    val methods = Layout.methods(cls, rule)
 
-    def cast(term: Term, to: TypeRepr): Term = to.asType match
-      case '[t] => '{ ${ term.asExpr }.asInstanceOf[t] }.asTerm
+    // Each dispatch body is built by a fresh `Bodies` inside its own splice, with that splice's `Quotes`: an Expr of
+    // the splice (`index`, `target`, `args`) may only be used in quotes built with it (-Xcheck-macros checks this).
+    '{
+      new PrivateAccess[T] {
+        def layout: String = ${ Expr(layoutText) }
+        override def construct(index: Int, args: Array[Any]): T = ${ Bodies[T](rule).construct('index, 'args) }
+        override def get(index: Int, target: T): Any = ${ Bodies[T](rule).get('index, 'target) }
+        override def set(index: Int, target: T, value: Any): Unit = ${ Bodies[T](rule).set('index, 'target, 'value) }
+        override def invoke(index: Int, target: T, args: Array[Any]): Any = ${ Bodies[T](rule).invoke('index, 'target, 'args) }
+      }
+    }
 
-    def asAny(term: Term): Term = Typed(term, Inferred(TypeRepr.of[Any]))
+  /** The four dispatch bodies, built with the `Quotes` of the splice they are spliced into. */
+  private final class Bodies[T: Type](rule: Layout.Rule)(using val q: Quotes):
+    import q.reflect.*
+
+    private val tpe = TypeRepr.of[T].dealias
+    private val cls = tpe.classSymbol.get
+    private val targs = tpe match
+      case AppliedType(_, args) => args
+      case _                    => Nil
+    private val layoutText = Layout.render(cls, rule)
+
+    private def cast(term: Term, to: TypeRepr): Term = to.asType match
+      case '[t] =>
+        val e = term.asExpr
+        '{ $e.asInstanceOf[t] }.asTerm
+
+    private def asAny(term: Term): Term = Typed(term, Inferred(TypeRepr.of[Any]))
 
     /** Applies `fun` to the arguments `args(from)`, `args(from + 1)`, ... clause by clause, following `mt`. */
-    def applyAll(fun: Term, mt: TypeRepr, args: Expr[Array[Any]], from: Int): Term = mt match
+    private def applyAll(fun: Term, mt: TypeRepr, args: Expr[Array[Any]], from: Int): Term = mt match
       case MethodType(_, paramTypes, res) =>
-        val terms = paramTypes.zipWithIndex.map((p, i) => cast('{ $args(${ Expr(from + i) }) }.asTerm, p))
+        val terms = paramTypes.zipWithIndex.map { (p, i) =>
+          val position = Literal(IntConstant(from + i)).asExprOf[Int]
+          cast('{ $args($position) }.asTerm, p)
+        }
         applyAll(Apply(fun, terms), res, args, from + paramTypes.size)
       case _ => fun
 
     /** Method type of `sym` as seen from `T`, with method type parameters instantiated to their upper bounds. */
-    def instantiate(fun: Term, sym: Symbol): (Term, TypeRepr) = tpe.memberType(sym) match
+    private def instantiate(fun: Term, sym: Symbol): (Term, TypeRepr) = tpe.memberType(sym) match
       case pt: PolyType =>
         val his = pt.paramBounds.map(_.hi)
         (TypeApply(fun, his.map(Inferred(_))), pt.appliedTo(his))
       case other => (fun, other)
 
-    def dispatch(index: Expr[Int], cases: List[(Int, Term)], fallback: Term): Term =
+    private def dispatch(index: Expr[Int], cases: List[(Int, Term)]): Term =
+      val text     = Literal(StringConstant(layoutText)).asExprOf[String]
+      val fallback = '{ PrivateAccess.noSuchMember($text, $index) }.asTerm
       Match(index.asTerm, cases.map((i, body) => CaseDef(Literal(IntConstant(i)), None, body)) :+ CaseDef(Wildcard(), None, fallback))
 
-    def fallback(index: Expr[Int]): Term = '{ PrivateAccess.noSuchMember(${ Expr(layoutText) }, $index) }.asTerm
-
-    def constructBody(index: Expr[Int], args: Expr[Array[Any]]): Expr[T] =
-      val cases = ctors.zipWithIndex.collect {
+    def construct(index: Expr[Int], args: Expr[Array[Any]]): Expr[T] =
+      val cases = Layout.constructors(cls, rule).zipWithIndex.collect {
         case (c, i) if Layout.notInvocable(c).isEmpty =>
           val sel = Select(New(Inferred(tpe)), c)
           val (fun, mt) =
@@ -111,32 +135,22 @@ object PrivateAccessMacro:
                 case other        => (sel, other)
           i -> applyAll(fun, mt, args, 0)
       }
-      dispatch(index, cases, fallback(index)).asExprOf[T]
+      dispatch(index, cases).asExprOf[T]
 
-    def getBody(index: Expr[Int], target: Expr[T]): Expr[Any] =
-      val cases = props.zipWithIndex.map((p, i) => i -> asAny(Select(target.asTerm, p)))
-      dispatch(index, cases, fallback(index)).asExprOf[Any]
+    def get(index: Expr[Int], target: Expr[T]): Expr[Any] =
+      val cases = Layout.properties(cls, rule).zipWithIndex.map((p, i) => i -> asAny(Select(target.asTerm, p)))
+      dispatch(index, cases).asExprOf[Any]
 
-    def setBody(index: Expr[Int], target: Expr[T], value: Expr[Any]): Expr[Unit] =
-      val cases = props.zipWithIndex.collect {
+    def set(index: Expr[Int], target: Expr[T], value: Expr[Any]): Expr[Unit] =
+      val cases = Layout.properties(cls, rule).zipWithIndex.collect {
         case (p, i) if Layout.isWritable(p) => i -> Assign(Select(target.asTerm, p), cast(value.asTerm, tpe.memberType(p)))
       }
-      dispatch(index, cases, fallback(index)).asExprOf[Unit]
+      dispatch(index, cases).asExprOf[Unit]
 
-    def invokeBody(index: Expr[Int], target: Expr[T], args: Expr[Array[Any]]): Expr[Any] =
-      val cases = methods.zipWithIndex.collect {
+    def invoke(index: Expr[Int], target: Expr[T], args: Expr[Array[Any]]): Expr[Any] =
+      val cases = Layout.methods(cls, rule).zipWithIndex.collect {
         case (m, i) if Layout.notInvocable(m).isEmpty =>
           val (fun, mt) = instantiate(Select(target.asTerm, m), m)
           i -> asAny(applyAll(fun, mt, args, 0))
       }
-      dispatch(index, cases, fallback(index)).asExprOf[Any]
-
-    '{
-      new PrivateAccess[T] {
-        def layout: String = ${ Expr(layoutText) }
-        override def construct(index: Int, args: Array[Any]): T = ${ constructBody('index, 'args) }
-        override def get(index: Int, target: T): Any = ${ getBody('index, 'target) }
-        override def set(index: Int, target: T, value: Any): Unit = ${ setBody('index, 'target, 'value) }
-        override def invoke(index: Int, target: T, args: Array[Any]): Any = ${ invokeBody('index, 'target, 'args) }
-      }
-    }
+      dispatch(index, cases).asExprOf[Any]
