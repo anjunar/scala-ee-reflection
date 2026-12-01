@@ -1,0 +1,335 @@
+fx/access/Access	method	make	(I)Lfx/access/Access;	public	static	static forwarder to the companion object
+fx/access/Access	method	objPkg	()I	public	static	static forwarder to the companion object
+fx/access/Access	method	peek	(Lfx/access/Access;)I	public	static	static forwarder to the companion object
+fx/access/Access	method	peekVal	(Lfx/access/Access;)Ljava/lang/String;	public	static	static forwarder to the companion object
+fx/access/Access	method	useObjSecret	()I	public	static	static forwarder to the companion object
+fx/access/Access$	method	<clinit>	()V	public	static	class initialiser
+fx/bridges/Dog	method	self	()Lfx/bridges/Animal;	public	bridge,synthetic	bridge
+fx/bridges/Dog	method	name	()Ljava/lang/Object;	public	bridge,synthetic	bridge
+fx/bridges/IntKeys	method	key	(Ljava/lang/Object;)Ljava/lang/Object;	public	bridge,synthetic	bridge
+fx/bridges/Level1	method	me	()Ljava/lang/Object;	public	bridge,synthetic	bridge
+fx/bridges/Level2	method	me	()Lfx/bridges/Level1;	public	bridge,synthetic	bridge
+fx/bridges/Level2	method	me	()Ljava/lang/Object;	public	bridge,synthetic	bridge
+fx/bridges/Numbers	method	next	()Ljava/lang/Object;	public	bridge,synthetic	bridge
+fx/bridges/Repo	method	all$	(Lfx/bridges/Repo;)Lscala/collection/immutable/List;	public	static	static trait method body
+fx/bridges/Square	method	productIterator	()Lscala/collection/Iterator;	public	-	synthetic member added after TASTy (case class, enum, value class)
+fx/bridges/Square	method	productElementNames	()Lscala/collection/Iterator;	public	-	synthetic member added after TASTy (case class, enum, value class)
+fx/bridges/Square	method	copyShape	()Lfx/bridges/Shape;	public	bridge,synthetic	bridge
+fx/bridges/Square	method	apply	(D)Lfx/bridges/Square;	public	static	static forwarder to the companion object
+fx/bridges/Square	method	fromProduct	(Lscala/Product;)Lfx/bridges/Square;	public	static	static forwarder to the companion object
+fx/bridges/Square	method	unapply	(Lfx/bridges/Square;)Lfx/bridges/Square;	public	static	static forwarder to the companion object
+fx/bridges/Square$	method	<clinit>	()V	public	static	class initialiser
+fx/bridges/Square$	method	fromProduct	(Lscala/Product;)Ljava/lang/Object;	public	bridge,synthetic	bridge
+fx/bridges/StringRepo	method	all	()Lscala/collection/immutable/List;	public	-	mixin: trait member implemented or forwarded in the class
+fx/bridges/StringRepo	method	save	(Ljava/lang/Object;)Ljava/lang/Object;	public	bridge,synthetic	bridge
+fx/ctors/Holder$	method	<clinit>	()V	public	static	class initialiser
+fx/ctors/Holder$	field	NestedWithDefault	Lfx/ctors/Holder$NestedWithDefault$;	public	static,final	backing field of a val/var/case/object (accessed through its getter)
+fx/ctors/Holder$NestedWithDefault	method	$lessinit$greater$default$1	()I	public	static	static forwarder to the companion object
+fx/ctors/Holder$NestedWithDefault$	method	<clinit>	()V	public	static	class initialiser
+fx/ctors/Outer2$InnerCtor	method	fx$ctors$Outer2$InnerCtor$$$outer	()Lfx/ctors/Outer2;	public	final,synthetic	outer accessor
+fx/ctors/Outer2$InnerCtor	field	$outer	Lfx/ctors/Outer2;	private	final,synthetic	outer reference field
+fx/ctors/Outer2$InnerFinalUnused	method	fx$ctors$Outer2$InnerFinalUnused$$$outer	()Lfx/ctors/Outer2;	public	final,synthetic	outer accessor
+fx/ctors/Outer2$InnerFinalUnused	field	$outer	Lfx/ctors/Outer2;	private	final,synthetic	outer reference field
+fx/ctors/Outer2$InnerFinalUsed	method	fx$ctors$Outer2$InnerFinalUsed$$$outer	()Lfx/ctors/Outer2;	public	final,synthetic	outer accessor
+fx/ctors/Outer2$InnerFinalUsed	field	$outer	Lfx/ctors/Outer2;	private	final,synthetic	outer reference field
+fx/ctors/Outer2$InnerUnused	method	fx$ctors$Outer2$InnerUnused$$$outer	()Lfx/ctors/Outer2;	public	final,synthetic	outer accessor
+fx/ctors/Outer2$InnerUnused	field	$outer	Lfx/ctors/Outer2;	private	final,synthetic	outer reference field
+fx/ctors/PrivateCtor	method	of	(I)Lfx/ctors/PrivateCtor;	public	static	static forwarder to the companion object
+fx/ctors/PrivateCtor$	method	<clinit>	()V	public	static	class initialiser
+fx/domain/Account	method	productIterator	()Lscala/collection/Iterator;	public	-	synthetic member added after TASTy (case class, enum, value class)
+fx/domain/Account	method	productElementNames	()Lscala/collection/Iterator;	public	-	synthetic member added after TASTy (case class, enum, value class)
+fx/domain/Account	method	apply	(Ljava/lang/String;JLscala/collection/immutable/List;)Lfx/domain/Account;	public	static	static forwarder to the companion object
+fx/domain/Account	method	fromProduct	(Lscala/Product;)Lfx/domain/Account;	public	static	static forwarder to the companion object
+fx/domain/Account	method	unapply	(Lfx/domain/Account;)Lfx/domain/Account;	public	static	static forwarder to the companion object
+fx/domain/Account	method	$lessinit$greater$default$2	()J	public	static	static forwarder to the companion object
+fx/domain/Account	method	$lessinit$greater$default$3	()Lscala/collection/immutable/List;	public	static	static forwarder to the companion object
+fx/domain/Account$	method	<clinit>	()V	public	static	class initialiser
+fx/domain/Account$	method	fromProduct	(Lscala/Product;)Ljava/lang/Object;	public	bridge,synthetic	bridge
+fx/domain/Counter$	method	<clinit>	()V	public	static	class initialiser
+fx/domain/Entity	method	$lessinit$greater$default$1	()Ljava/lang/String;	public	static	static forwarder to the companion object
+fx/domain/Entity	method	$lessinit$greater$default$2	()Lfx/domain/Level;	public	static	static forwarder to the companion object
+fx/domain/Entity	method	$lessinit$greater$default$3	()[Ljava/lang/String;	public	static	static forwarder to the companion object
+fx/domain/Entity	method	$lessinit$greater$default$4	()Ljava/lang/Class;	public	static	static forwarder to the companion object
+fx/domain/Entity	method	$lessinit$greater$default$5	()I	public	static	static forwarder to the companion object
+fx/domain/Entity$	method	<clinit>	()V	public	static	class initialiser
+fx/domain/Level	method	productIterator	()Lscala/collection/Iterator;	public	-	synthetic member added after TASTy (case class, enum, value class)
+fx/domain/Level	method	productPrefix	()Ljava/lang/String;	public	-	synthetic member added after TASTy (case class, enum, value class)
+fx/domain/Level	method	productElementName	(I)Ljava/lang/String;	public	-	synthetic member added after TASTy (case class, enum, value class)
+fx/domain/Level	method	productElementNames	()Lscala/collection/Iterator;	public	-	synthetic member added after TASTy (case class, enum, value class)
+fx/domain/Level	method	fromOrdinal	(I)Lfx/domain/Level;	public	static	static forwarder to the companion object
+fx/domain/Level	method	valueOf	(Ljava/lang/String;)Lfx/domain/Level;	public	static	static forwarder to the companion object
+fx/domain/Level	method	values	()[Lfx/domain/Level;	public	static	static forwarder to the companion object
+fx/domain/Level$	method	<clinit>	()V	public	static	class initialiser
+fx/domain/Level$	method	ordinal	(Ljava/lang/Object;)I	public	bridge,synthetic	bridge
+fx/domain/Note	method	$lessinit$greater$default$2	()Lfx/domain/Entity;	public	static	static forwarder to the companion object
+fx/domain/Note$	method	<clinit>	()V	public	static	class initialiser
+fx/domain/Tagged	method	$lessinit$greater$default$2	()[I	public	static	static forwarder to the companion object
+fx/domain/Tagged$	method	<clinit>	()V	public	static	class initialiser
+fx/domain/User	method	<clinit>	()V	private	static	class initialiser
+fx/domain/User	method	profile$lzyINIT1	()Ljava/lang/Object;	private	-	lazy val internals
+fx/domain/User	method	notRegistered	()Ljava/lang/String;	public	-	UNCLASSIFIED
+fx/domain/User	method	guest	()Lfx/domain/User;	public	static	static forwarder to the companion object
+fx/domain/User	method	initCount	()I	public	static	static forwarder to the companion object
+fx/domain/User	method	initCount_$eq	(I)V	public	static	static forwarder to the companion object
+fx/domain/User	method	$lessinit$greater$default$3	()D	public	static	static forwarder to the companion object
+fx/domain/User	field	profile$lzy1$lzyHandle	Ljava/lang/invoke/VarHandle;	private	static,final	lazy val internals
+fx/domain/User	field	profile$lzy1	Ljava/lang/Object;	private	volatile	lazy val internals
+fx/domain/User$	method	<clinit>	()V	public	static	class initialiser
+fx/domain/Vault	method	code_$eq	(I)V	private	-	setter of a private var (not in TASTy)
+fx/domain/Vault	method	open	(I)Lfx/domain/Vault;	public	static	static forwarder to the companion object
+fx/domain/Vault$	method	<clinit>	()V	public	static	class initialiser
+fx/generics/Signatures$	method	<clinit>	()V	public	static	class initialiser
+fx/init/Eager$	method	<clinit>	()V	public	static	class initialiser
+fx/init/Holder	method	make	(I)Lfx/init/Holder;	public	static	static forwarder to the companion object
+fx/init/Holder$	method	<clinit>	()V	public	static	class initialiser
+fx/init/InitLog$	method	<clinit>	()V	public	static	class initialiser
+fx/init/Lazy$	method	<clinit>	()V	public	static	class initialiser
+fx/init/WithDefault	method	base	()I	public	static	static forwarder to the companion object
+fx/init/WithDefault	method	$lessinit$greater$default$1	()I	public	static	static forwarder to the companion object
+fx/init/WithDefault$	method	<clinit>	()V	public	static	class initialiser
+fx/nesting/Ext$	method	<clinit>	()V	public	static	class initialiser
+fx/nesting/Host	method	<clinit>	()V	private	static	class initialiser
+fx/nesting/Host	method	Local$lzyINIT1	()Ljava/lang/Object;	private	-	lazy val internals
+fx/nesting/Host	field	Local$lzy1$lzyHandle	Ljava/lang/invoke/VarHandle;	private	static,final	lazy val internals
+fx/nesting/Host	field	Local$lzy1	Ljava/lang/Object;	private	volatile	lazy val internals
+fx/nesting/Host$Detached	method	fx$nesting$Host$Detached$$$outer	()Lfx/nesting/Host;	public	final,synthetic	outer accessor
+fx/nesting/Host$Detached	field	$outer	Lfx/nesting/Host;	private	final,synthetic	outer reference field
+fx/nesting/Host$Member	method	fx$nesting$Host$Member$$$outer	()Lfx/nesting/Host;	public	final,synthetic	outer accessor
+fx/nesting/Host$Member	field	$outer	Lfx/nesting/Host;	private	final,synthetic	outer reference field
+fx/nesting/Host$Plain	method	fx$nesting$Host$Plain$$$outer	()Lfx/nesting/Host;	public	final,synthetic	outer accessor
+fx/nesting/Host$Plain	field	$outer	Lfx/nesting/Host;	private	final,synthetic	outer reference field
+fx/nesting/Outer$	method	<clinit>	()V	public	static	class initialiser
+fx/nesting/Outer$	field	Deep	Lfx/nesting/Outer$Deep$;	public	static,final	backing field of a val/var/case/object (accessed through its getter)
+fx/nesting/Outer$	field	Pair	Lfx/nesting/Outer$Pair$;	public	static,final	backing field of a val/var/case/object (accessed through its getter)
+fx/nesting/Outer$Deep$	method	<clinit>	()V	public	static	class initialiser
+fx/nesting/Outer$Deep$	field	Deepest	Lfx/nesting/Outer$Deep$Deepest$;	public	static,final	backing field of a val/var/case/object (accessed through its getter)
+fx/nesting/Outer$Deep$Deepest$	method	<clinit>	()V	public	static	class initialiser
+fx/nesting/Outer$Pair	method	productIterator	()Lscala/collection/Iterator;	public	-	synthetic member added after TASTy (case class, enum, value class)
+fx/nesting/Outer$Pair	method	productElementNames	()Lscala/collection/Iterator;	public	-	synthetic member added after TASTy (case class, enum, value class)
+fx/nesting/Outer$Pair	method	apply	(II)Lfx/nesting/Outer$Pair;	public	static	static forwarder to the companion object
+fx/nesting/Outer$Pair	method	fromProduct	(Lscala/Product;)Lfx/nesting/Outer$Pair;	public	static	static forwarder to the companion object
+fx/nesting/Outer$Pair	method	unapply	(Lfx/nesting/Outer$Pair;)Lfx/nesting/Outer$Pair;	public	static	static forwarder to the companion object
+fx/nesting/Outer$Pair$	method	<clinit>	()V	public	static	class initialiser
+fx/nesting/Outer$Pair$	method	fromProduct	(Lscala/Product;)Ljava/lang/Object;	public	bridge,synthetic	bridge
+fx/nesting/nesting$package$	method	<clinit>	()V	public	static	class initialiser
+fx/objects/Color	method	productIterator	()Lscala/collection/Iterator;	public	-	synthetic member added after TASTy (case class, enum, value class)
+fx/objects/Color	method	productPrefix	()Ljava/lang/String;	public	-	synthetic member added after TASTy (case class, enum, value class)
+fx/objects/Color	method	productElementName	(I)Ljava/lang/String;	public	-	synthetic member added after TASTy (case class, enum, value class)
+fx/objects/Color	method	productElementNames	()Lscala/collection/Iterator;	public	-	synthetic member added after TASTy (case class, enum, value class)
+fx/objects/Color	method	fromOrdinal	(I)Lfx/objects/Color;	public	static	static forwarder to the companion object
+fx/objects/Color	method	valueOf	(Ljava/lang/String;)Lfx/objects/Color;	public	static	static forwarder to the companion object
+fx/objects/Color	method	values	()[Lfx/objects/Color;	public	static	static forwarder to the companion object
+fx/objects/Color$	method	<clinit>	()V	public	static	class initialiser
+fx/objects/Color$	method	ordinal	(Ljava/lang/Object;)I	public	bridge,synthetic	bridge
+fx/objects/Companion	method	apply	(Ljava/lang/String;)Lfx/objects/Companion;	public	static	static forwarder to the companion object
+fx/objects/Companion	method	create	(I)Lfx/objects/Companion;	public	static	static forwarder to the companion object
+fx/objects/Companion	method	default	()Lfx/objects/Companion;	public	static	static forwarder to the companion object
+fx/objects/Companion$	method	<clinit>	()V	public	static	class initialiser
+fx/objects/Curried	method	productIterator	()Lscala/collection/Iterator;	public	-	synthetic member added after TASTy (case class, enum, value class)
+fx/objects/Curried	method	productElementNames	()Lscala/collection/Iterator;	public	-	synthetic member added after TASTy (case class, enum, value class)
+fx/objects/Curried	method	apply	(ILjava/lang/String;)Lfx/objects/Curried;	public	static	static forwarder to the companion object
+fx/objects/Curried	method	unapply	(Lfx/objects/Curried;)Lfx/objects/Curried;	public	static	static forwarder to the companion object
+fx/objects/Curried$	method	<clinit>	()V	public	static	class initialiser
+fx/objects/Gen	method	productIterator	()Lscala/collection/Iterator;	public	-	synthetic member added after TASTy (case class, enum, value class)
+fx/objects/Gen	method	productElementNames	()Lscala/collection/Iterator;	public	-	synthetic member added after TASTy (case class, enum, value class)
+fx/objects/Gen	method	apply	(Ljava/lang/Object;Lscala/collection/immutable/List;)Lfx/objects/Gen;	public	static	static forwarder to the companion object
+fx/objects/Gen	method	fromProduct	(Lscala/Product;)Lfx/objects/Gen;	public	static	static forwarder to the companion object
+fx/objects/Gen	method	unapply	(Lfx/objects/Gen;)Lfx/objects/Gen;	public	static	static forwarder to the companion object
+fx/objects/Gen	method	$lessinit$greater$default$2	()Lscala/collection/immutable/Nil$;	public	static	static forwarder to the companion object
+fx/objects/Gen$	method	<clinit>	()V	public	static	class initialiser
+fx/objects/Gen$	method	fromProduct	(Lscala/Product;)Ljava/lang/Object;	public	bridge,synthetic	bridge
+fx/objects/Marker	method	mark	()Ljava/lang/String;	public	static	static forwarder to the companion object
+fx/objects/Marker$	method	<clinit>	()V	public	static	class initialiser
+fx/objects/Planet	method	<clinit>	()V	private	static	class initialiser
+fx/objects/Planet	method	productIterator	()Lscala/collection/Iterator;	public	-	synthetic member added after TASTy (case class, enum, value class)
+fx/objects/Planet	method	productPrefix	()Ljava/lang/String;	public	-	synthetic member added after TASTy (case class, enum, value class)
+fx/objects/Planet	method	productElementName	(I)Ljava/lang/String;	public	-	synthetic member added after TASTy (case class, enum, value class)
+fx/objects/Planet	method	productElementNames	()Lscala/collection/Iterator;	public	-	synthetic member added after TASTy (case class, enum, value class)
+fx/objects/Planet	method	fromOrdinal	(I)Lfx/objects/Planet;	public	static	static forwarder to the companion object
+fx/objects/Planet	method	valueOf	(Ljava/lang/String;)Lfx/objects/Planet;	public	static	static forwarder to the companion object
+fx/objects/Planet	method	values	()[Lfx/objects/Planet;	public	static	static forwarder to the companion object
+fx/objects/Planet	field	Earth	Lfx/objects/Planet;	public	static,enum	Java enum constant (static field of the enum class)
+fx/objects/Planet	field	Mars	Lfx/objects/Planet;	public	static,enum	Java enum constant (static field of the enum class)
+fx/objects/Planet$	method	<clinit>	()V	public	static	class initialiser
+fx/objects/Planet$	method	ordinal	(Ljava/lang/Object;)I	public	bridge,synthetic	bridge
+fx/objects/Point	method	productIterator	()Lscala/collection/Iterator;	public	-	synthetic member added after TASTy (case class, enum, value class)
+fx/objects/Point	method	productElementNames	()Lscala/collection/Iterator;	public	-	synthetic member added after TASTy (case class, enum, value class)
+fx/objects/Point	method	apply	(II)Lfx/objects/Point;	public	static	static forwarder to the companion object
+fx/objects/Point	method	fromProduct	(Lscala/Product;)Lfx/objects/Point;	public	static	static forwarder to the companion object
+fx/objects/Point	method	unapply	(Lfx/objects/Point;)Lfx/objects/Point;	public	static	static forwarder to the companion object
+fx/objects/Point	method	$lessinit$greater$default$2	()I	public	static	static forwarder to the companion object
+fx/objects/Point$	method	<clinit>	()V	public	static	class initialiser
+fx/objects/Point$	method	fromProduct	(Lscala/Product;)Ljava/lang/Object;	public	bridge,synthetic	bridge
+fx/objects/Registry$	method	<clinit>	()V	private	static	class initialiser
+fx/objects/Registry$	method	heavy$lzyINIT1	()Ljava/lang/Object;	private	-	lazy val internals
+fx/objects/Registry$	field	heavy$lzy1$lzyHandle	Ljava/lang/invoke/VarHandle;	private	static,final	lazy val internals
+fx/objects/Registry$	field	heavy$lzy1	Ljava/lang/Object;	private	volatile	lazy val internals
+fx/objects/Shape	method	productIterator	()Lscala/collection/Iterator;	public	-	synthetic member added after TASTy (case class, enum, value class)
+fx/objects/Shape	method	productPrefix	()Ljava/lang/String;	public	-	synthetic member added after TASTy (case class, enum, value class)
+fx/objects/Shape	method	productElementName	(I)Ljava/lang/String;	public	-	synthetic member added after TASTy (case class, enum, value class)
+fx/objects/Shape	method	productElementNames	()Lscala/collection/Iterator;	public	-	synthetic member added after TASTy (case class, enum, value class)
+fx/objects/Shape	method	fromOrdinal	(I)Lfx/objects/Shape;	public	static	static forwarder to the companion object
+fx/objects/Shape$	method	<clinit>	()V	public	static	class initialiser
+fx/objects/Shape$	method	ordinal	(Ljava/lang/Object;)I	public	bridge,synthetic	bridge
+fx/objects/Shape$	field	Circle	Lfx/objects/Shape$Circle$;	public	static,final	backing field of a val/var/case/object (accessed through its getter)
+fx/objects/Shape$	field	Rect	Lfx/objects/Shape$Rect$;	public	static,final	backing field of a val/var/case/object (accessed through its getter)
+fx/objects/Shape$Circle	method	apply	(D)Lfx/objects/Shape$Circle;	public	static	static forwarder to the companion object
+fx/objects/Shape$Circle	method	fromProduct	(Lscala/Product;)Lfx/objects/Shape$Circle;	public	static	static forwarder to the companion object
+fx/objects/Shape$Circle	method	unapply	(Lfx/objects/Shape$Circle;)Lfx/objects/Shape$Circle;	public	static	static forwarder to the companion object
+fx/objects/Shape$Circle$	method	<clinit>	()V	public	static	class initialiser
+fx/objects/Shape$Circle$	method	fromProduct	(Lscala/Product;)Ljava/lang/Object;	public	bridge,synthetic	bridge
+fx/objects/Shape$Rect	method	apply	(DD)Lfx/objects/Shape$Rect;	public	static	static forwarder to the companion object
+fx/objects/Shape$Rect	method	fromProduct	(Lscala/Product;)Lfx/objects/Shape$Rect;	public	static	static forwarder to the companion object
+fx/objects/Shape$Rect	method	unapply	(Lfx/objects/Shape$Rect;)Lfx/objects/Shape$Rect;	public	static	static forwarder to the companion object
+fx/objects/Shape$Rect$	method	<clinit>	()V	public	static	class initialiser
+fx/objects/Shape$Rect$	method	fromProduct	(Lscala/Product;)Ljava/lang/Object;	public	bridge,synthetic	bridge
+fx/objects/Singleton$	method	<clinit>	()V	public	static	class initialiser
+fx/objects/Singleton$	method	productIterator	()Lscala/collection/Iterator;	public	-	synthetic member added after TASTy (case class, enum, value class)
+fx/objects/Singleton$	method	productElementNames	()Lscala/collection/Iterator;	public	-	synthetic member added after TASTy (case class, enum, value class)
+fx/objects/Singleton$	method	fromProduct	(Lscala/Product;)Lscala/deriving/Mirror$Singleton;	public	-	synthetic member added after TASTy (case class, enum, value class)
+fx/objects/Singleton$	method	fromProduct	(Lscala/Product;)Ljava/lang/Object;	public	bridge,synthetic	bridge
+fx/params/CtorDefaults	method	$lessinit$greater$default$2	()Ljava/lang/String;	public	static	static forwarder to the companion object
+fx/params/CtorDefaults	method	$lessinit$greater$default$3	()I	public	static	static forwarder to the companion object
+fx/params/CtorDefaults$	method	<clinit>	()V	public	static	class initialiser
+fx/params/DependentCtor	method	$lessinit$greater$default$2	(I)I	public	static	static forwarder to the companion object
+fx/params/DependentCtor$	method	<clinit>	()V	public	static	class initialiser
+fx/params/GenericCtorDefault	method	$lessinit$greater$default$2	()Lscala/collection/immutable/Nil$;	public	static	static forwarder to the companion object
+fx/params/GenericCtorDefault$	method	<clinit>	()V	public	static	class initialiser
+fx/params/IntShow$	method	<clinit>	()V	public	static	class initialiser
+fx/params/IntShow$	method	show	(Ljava/lang/Object;)Ljava/lang/String;	public	bridge,synthetic	bridge
+fx/params/Params	method	javaVarargs	([Ljava/lang/String;)I	public	varargs	@varargs Java forwarder
+fx/params/Params	method	javaVarargsInt	(I[I)I	public	varargs	@varargs Java forwarder
+fx/params/Show	method	intShow	()Lfx/params/Show;	public	static	static forwarder to the companion object
+fx/params/Show$	method	<clinit>	()V	private	static	class initialiser
+fx/params/Show$	method	intShow$lzyINIT1	()Ljava/lang/Object;	private	-	lazy val internals
+fx/params/Show$	field	intShow$lzy1$lzyHandle	Ljava/lang/invoke/VarHandle;	private	static,final	lazy val internals
+fx/params/Show$	field	intShow$lzy1	Ljava/lang/Object;	private	volatile	lazy val internals
+fx/props/Props	method	<clinit>	()V	private	static	class initialiser
+fx/props/Props	method	expensive$lzyINIT1	()Ljava/lang/Object;	private	-	lazy val internals
+fx/props/Props	method	secretVar_$eq	(I)V	private	-	setter of a private var (not in TASTy)
+fx/props/Props	method	readSecret	(Lfx/props/Props;)I	public	static	static forwarder to the companion object
+fx/props/Props	field	expensive$lzy1$lzyHandle	Ljava/lang/invoke/VarHandle;	private	static,final	lazy val internals
+fx/props/Props	field	expensive$lzy1	Ljava/lang/Object;	private	volatile	lazy val internals
+fx/props/Props$	method	<clinit>	()V	public	static	class initialiser
+fx/px/Base	method	describe$	(Lfx/px/Base;)Ljava/lang/String;	public	static	static trait method body
+fx/px/Dog	method	bark$	(Lfx/px/Dog;I)Ljava/lang/String;	public	static	static trait method body
+fx/px/DogImpl	method	bark	(I)Ljava/lang/String;	public	-	mixin: trait member implemented or forwarded in the class
+fx/px/DogImpl	method	productIterator	()Lscala/collection/Iterator;	public	-	synthetic member added after TASTy (case class, enum, value class)
+fx/px/DogImpl	method	productElementNames	()Lscala/collection/Iterator;	public	-	synthetic member added after TASTy (case class, enum, value class)
+fx/px/DogImpl	method	self	()Lfx/px/Animal;	public	bridge,synthetic	bridge
+fx/px/DogImpl	method	apply	(Ljava/lang/String;)Lfx/px/DogImpl;	public	static	static forwarder to the companion object
+fx/px/DogImpl	method	fromProduct	(Lscala/Product;)Lfx/px/DogImpl;	public	static	static forwarder to the companion object
+fx/px/DogImpl	method	unapply	(Lfx/px/DogImpl;)Lfx/px/DogImpl;	public	static	static forwarder to the companion object
+fx/px/DogImpl$	method	<clinit>	()V	public	static	class initialiser
+fx/px/DogImpl$	method	fromProduct	(Lscala/Product;)Ljava/lang/Object;	public	bridge,synthetic	bridge
+fx/px/UserRepo	method	$init$	(Lfx/px/UserRepo;)V	public	static	trait initialiser ($init$)
+fx/px/UserRepo	method	fx$px$UserRepo$_setter_$origin_$eq	(Ljava/lang/String;)V	public	abstract	trait val initialiser setter
+fx/px/UserRepoImpl	method	describe	()Ljava/lang/String;	public	-	mixin: trait member implemented or forwarded in the class
+fx/px/UserRepoImpl	method	origin	()Ljava/lang/String;	public	-	mixin: trait member implemented or forwarded in the class
+fx/px/UserRepoImpl	method	fx$px$UserRepo$_setter_$origin_$eq	(Ljava/lang/String;)V	public	-	trait val initialiser setter
+fx/px/UserRepoImpl	method	save	(Ljava/lang/Object;)Ljava/lang/String;	public	bridge,synthetic	bridge
+fx/px/UserRepoImpl	field	origin	Ljava/lang/String;	private	-	backing field of a val/var/case/object (accessed through its getter)
+fx/traits/Both	method	shout	(Ljava/lang/String;)Ljava/lang/String;	public	-	mixin: trait member implemented or forwarded in the class
+fx/traits/Both	method	fx$traits$Stacked$$super$shout	(Ljava/lang/String;)Ljava/lang/String;	public	synthetic	super accessor for a stacked trait call
+fx/traits/Friendly	method	<clinit>	()V	private	static	class initialiser
+fx/traits/Friendly	method	greeting	()Ljava/lang/String;	public	-	mixin: trait member implemented or forwarded in the class
+fx/traits/Friendly	method	concreteVar	()Ljava/lang/String;	public	-	mixin: trait member implemented or forwarded in the class
+fx/traits/Friendly	method	lazyOne	()Ljava/lang/String;	public	-	mixin: trait member implemented or forwarded in the class
+fx/traits/Friendly	method	lazyOne$lzyINIT1	()Ljava/lang/Object;	private	-	lazy val internals
+fx/traits/Friendly	method	concreteVar_$eq	(Ljava/lang/String;)V	public	-	mixin: trait member implemented or forwarded in the class
+fx/traits/Friendly	method	fx$traits$Greeter$_setter_$greeting_$eq	(Ljava/lang/String;)V	public	-	trait val initialiser setter
+fx/traits/Friendly	method	shout	(Ljava/lang/String;)Ljava/lang/String;	public	-	mixin: trait member implemented or forwarded in the class
+fx/traits/Friendly	method	param	()Ljava/lang/String;	public	-	mixin: trait member implemented or forwarded in the class
+fx/traits/Friendly	method	prot	()I	public	-	mixin: trait member implemented or forwarded in the class
+fx/traits/Friendly	method	usePriv	()I	public	-	mixin: trait member implemented or forwarded in the class
+fx/traits/Friendly	method	fin	()I	public	final	mixin: trait member implemented or forwarded in the class
+fx/traits/Friendly	field	lazyOne$lzy1$lzyHandle	Ljava/lang/invoke/VarHandle;	private	static,final	lazy val internals
+fx/traits/Friendly	field	greeting	Ljava/lang/String;	private	-	backing field of a val/var/case/object (accessed through its getter)
+fx/traits/Friendly	field	concreteVar	Ljava/lang/String;	private	-	backing field of a val/var/case/object (accessed through its getter)
+fx/traits/Friendly	field	lazyOne$lzy1	Ljava/lang/Object;	private	volatile	lazy val internals
+fx/traits/Greeter	method	$init$	(Lfx/traits/Greeter;)V	public	static	trait initialiser ($init$)
+fx/traits/Greeter	method	shout$	(Lfx/traits/Greeter;Ljava/lang/String;)Ljava/lang/String;	public	static	static trait method body
+fx/traits/Greeter	method	fx$traits$Greeter$_setter_$greeting_$eq	(Ljava/lang/String;)V	public	abstract	trait val initialiser setter
+fx/traits/Greeter	method	lazyOne$	(Lfx/traits/Greeter;)Ljava/lang/String;	public	static	static trait method body
+fx/traits/Greeter	method	param$	(Lfx/traits/Greeter;)Ljava/lang/String;	public	static	static trait method body
+fx/traits/Greeter	method	prot$	(Lfx/traits/Greeter;)I	public	static	static trait method body
+fx/traits/Greeter	method	usePriv$	(Lfx/traits/Greeter;)I	public	static	static trait method body
+fx/traits/Greeter	method	fin$	(Lfx/traits/Greeter;)I	public	static	static trait method body
+fx/traits/Stacked	method	shout$	(Lfx/traits/Stacked;Ljava/lang/String;)Ljava/lang/String;	public	static	static trait method body
+fx/values/ArrayVC	method	equals$extension	([ILjava/lang/Object;)Z	public	static	value-class extension method
+fx/values/ArrayVC	method	hashCode$extension	([I)I	public	static	value-class extension method
+fx/values/ArrayVC	method	size$extension	([I)I	public	static	value-class extension method
+fx/values/ArrayVC$	method	<clinit>	()V	public	static	class initialiser
+fx/values/ArrayVC$	method	hashCode$extension	([I)I	public	final	value-class extension method
+fx/values/ArrayVC$	method	equals$extension	([ILjava/lang/Object;)Z	public	final	value-class extension method
+fx/values/ArrayVC$	method	size$extension	([I)I	public	final	value-class extension method
+fx/values/GenericVC	method	equals$extension	(Ljava/lang/Object;Ljava/lang/Object;)Z	public	static	value-class extension method
+fx/values/GenericVC	method	hashCode$extension	(Ljava/lang/Object;)I	public	static	value-class extension method
+fx/values/GenericVC$	method	<clinit>	()V	public	static	class initialiser
+fx/values/GenericVC$	method	hashCode$extension	(Ljava/lang/Object;)I	public	final	value-class extension method
+fx/values/GenericVC$	method	equals$extension	(Ljava/lang/Object;Ljava/lang/Object;)Z	public	final	value-class extension method
+fx/values/Hidden	method	of	(I)I	public	static	static forwarder to the companion object
+fx/values/Hidden	method	equals$extension	(ILjava/lang/Object;)Z	public	static	value-class extension method
+fx/values/Hidden	method	hashCode$extension	(I)I	public	static	value-class extension method
+fx/values/Hidden$	method	<clinit>	()V	public	static	class initialiser
+fx/values/Hidden$	method	hashCode$extension	(I)I	public	final	value-class extension method
+fx/values/Hidden$	method	equals$extension	(ILjava/lang/Object;)Z	public	final	value-class extension method
+fx/values/Id	method	productIterator	()Lscala/collection/Iterator;	public	-	synthetic member added after TASTy (case class, enum, value class)
+fx/values/Id	method	productElementNames	()Lscala/collection/Iterator;	public	-	synthetic member added after TASTy (case class, enum, value class)
+fx/values/Id	method	apply	(J)J	public	static	static forwarder to the companion object
+fx/values/Id	method	unapply	(J)J	public	static	static forwarder to the companion object
+fx/values/Id	method	_1$extension	(J)J	public	static	value-class extension method
+fx/values/Id	method	canEqual$extension	(JLjava/lang/Object;)Z	public	static	value-class extension method
+fx/values/Id	method	copy$extension	(JJ)J	public	static	value-class extension method
+fx/values/Id	method	equals$extension	(JLjava/lang/Object;)Z	public	static	value-class extension method
+fx/values/Id	method	hashCode$extension	(J)I	public	static	value-class extension method
+fx/values/Id	method	productArity$extension	(J)I	public	static	value-class extension method
+fx/values/Id	method	productElement$extension	(JI)Ljava/lang/Object;	public	static	value-class extension method
+fx/values/Id	method	productElementName$extension	(JI)Ljava/lang/String;	public	static	value-class extension method
+fx/values/Id	method	productPrefix$extension	(J)Ljava/lang/String;	public	static	value-class extension method
+fx/values/Id	method	toString$extension	(J)Ljava/lang/String;	public	static	value-class extension method
+fx/values/Id	method	copy$default$1$extension	(J)J	public	static	value-class extension method
+fx/values/Id$	method	<clinit>	()V	public	static	class initialiser
+fx/values/Id$	method	hashCode$extension	(J)I	public	final	value-class extension method
+fx/values/Id$	method	equals$extension	(JLjava/lang/Object;)Z	public	final	value-class extension method
+fx/values/Id$	method	toString$extension	(J)Ljava/lang/String;	public	final	value-class extension method
+fx/values/Id$	method	canEqual$extension	(JLjava/lang/Object;)Z	public	final	value-class extension method
+fx/values/Id$	method	productArity$extension	(J)I	public	final	value-class extension method
+fx/values/Id$	method	productPrefix$extension	(J)Ljava/lang/String;	public	final	value-class extension method
+fx/values/Id$	method	productElement$extension	(JI)Ljava/lang/Object;	public	final	value-class extension method
+fx/values/Id$	method	productElementName$extension	(JI)Ljava/lang/String;	public	final	value-class extension method
+fx/values/Id$	method	copy$extension	(JJ)J	public	final	value-class extension method
+fx/values/Id$	method	copy$default$1$extension	(J)J	public	final	value-class extension method
+fx/values/Id$	method	_1$extension	(J)J	public	final	value-class extension method
+fx/values/Meters	method	apply	(D)D	public	static	static forwarder to the companion object
+fx/values/Meters	method	$plus$extension	(DD)D	public	static	value-class extension method
+fx/values/Meters	method	equals$extension	(DLjava/lang/Object;)Z	public	static	value-class extension method
+fx/values/Meters	method	hashCode$extension	(D)I	public	static	value-class extension method
+fx/values/Meters	method	scaled$extension	(DI)D	public	static	value-class extension method
+fx/values/Meters	method	toString$extension	(D)Ljava/lang/String;	public	static	value-class extension method
+fx/values/Meters$	method	<clinit>	()V	public	static	class initialiser
+fx/values/Meters$	method	hashCode$extension	(D)I	public	final	value-class extension method
+fx/values/Meters$	method	equals$extension	(DLjava/lang/Object;)Z	public	final	value-class extension method
+fx/values/Meters$	method	$plus$extension	(DD)D	public	final	value-class extension method
+fx/values/Meters$	method	scaled$extension	(DI)D	public	final	value-class extension method
+fx/values/Meters$	method	toString$extension	(D)Ljava/lang/String;	public	final	value-class extension method
+fx/values/Units$	method	<clinit>	()V	public	static	class initialiser
+fx/values/Units$	field	Celsius	Lfx/values/Units$Celsius$;	public	static,final	backing field of a val/var/case/object (accessed through its getter)
+fx/values/Units$	field	Kelvin	Lfx/values/Units$Kelvin$;	public	static,final	backing field of a val/var/case/object (accessed through its getter)
+fx/values/Units$	field	Name	Lfx/values/Units$Name$;	public	static,final	backing field of a val/var/case/object (accessed through its getter)
+fx/values/Units$	field	Pos	Lfx/values/Units$Pos$;	public	static,final	backing field of a val/var/case/object (accessed through its getter)
+fx/values/Units$Celsius	method	equals$extension	(DLjava/lang/Object;)Z	public	static	value-class extension method
+fx/values/Units$Celsius	method	hashCode$extension	(D)I	public	static	value-class extension method
+fx/values/Units$Celsius$	method	<clinit>	()V	public	static	class initialiser
+fx/values/Units$Celsius$	method	hashCode$extension	(D)I	public	final	value-class extension method
+fx/values/Units$Celsius$	method	equals$extension	(DLjava/lang/Object;)Z	public	final	value-class extension method
+fx/values/Units$Kelvin$	method	<clinit>	()V	public	static	class initialiser
+fx/values/Units$Name$	method	<clinit>	()V	public	static	class initialiser
+fx/values/Units$Pos$	method	<clinit>	()V	public	static	class initialiser
+fx/values/Wrapped	method	equals$extension	(Ljava/lang/String;Ljava/lang/Object;)Z	public	static	value-class extension method
+fx/values/Wrapped	method	hashCode$extension	(Ljava/lang/String;)I	public	static	value-class extension method
+fx/values/Wrapped	method	length$extension	(Ljava/lang/String;)I	public	static	value-class extension method
+fx/values/Wrapped$	method	<clinit>	()V	public	static	class initialiser
+fx/values/Wrapped$	method	hashCode$extension	(Ljava/lang/String;)I	public	final	value-class extension method
+fx/values/Wrapped$	method	equals$extension	(Ljava/lang/String;Ljava/lang/Object;)Z	public	final	value-class extension method
+fx/values/Wrapped$	method	length$extension	(Ljava/lang/String;)I	public	final	value-class extension method

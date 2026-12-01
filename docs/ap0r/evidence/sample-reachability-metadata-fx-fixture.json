@@ -1,0 +1,1221 @@
+{
+  "reflection": [
+    {"type": {"proxy": ["fx.px.Dog"]}},
+    {"type": {"proxy": ["fx.px.UserRepo"]}},
+    {"type": "boolean[]"},
+    {"type": "fx.access.Access", "methods": [
+        {"name": "a", "parameterTypes": []},
+        {"name": "pub", "parameterTypes": ["int"]}
+      ]},
+    {"type": "fx.access.Access$", "methods": [
+        {"name": "make", "parameterTypes": ["int"]},
+        {"name": "peek", "parameterTypes": ["fx.access.Access"]},
+        {"name": "peekVal", "parameterTypes": ["fx.access.Access"]},
+        {"name": "useObjSecret", "parameterTypes": []}
+      ], "fields": [{"name": "MODULE$"}]},
+    {"type": "fx.access.Access[]"},
+    {"type": "fx.access.Base2", "methods": [
+        {"name": "<init>", "parameterTypes": []}
+      ]},
+    {"type": "fx.access.Base2[]"},
+    {"type": "fx.access.Child", "methods": [
+        {"name": "<init>", "parameterTypes": []},
+        {"name": "callProt", "parameterTypes": []}
+      ]},
+    {"type": "fx.access.Child[]"},
+    {"type": "fx.bridges.Animal", "methods": [
+        {"name": "self", "parameterTypes": []},
+        {"name": "name", "parameterTypes": []}
+      ]},
+    {"type": "fx.bridges.Animal[]"},
+    {"type": "fx.bridges.Base", "methods": [
+        {"name": "key", "parameterTypes": ["java.lang.Object"]}
+      ]},
+    {"type": "fx.bridges.Base[]"},
+    {"type": "fx.bridges.Dog", "methods": [
+        {"name": "<init>", "parameterTypes": []},
+        {"name": "self", "parameterTypes": []},
+        {"name": "name", "parameterTypes": []}
+      ]},
+    {"type": "fx.bridges.Dog[]"},
+    {"type": "fx.bridges.IntKeys", "methods": [
+        {"name": "<init>", "parameterTypes": []},
+        {"name": "key", "parameterTypes": ["int"]}
+      ]},
+    {"type": "fx.bridges.IntKeys[]"},
+    {"type": "fx.bridges.Level0", "methods": [
+        {"name": "<init>", "parameterTypes": []},
+        {"name": "me", "parameterTypes": []}
+      ]},
+    {"type": "fx.bridges.Level0[]"},
+    {"type": "fx.bridges.Level1", "methods": [
+        {"name": "<init>", "parameterTypes": []},
+        {"name": "me", "parameterTypes": []}
+      ]},
+    {"type": "fx.bridges.Level1[]"},
+    {"type": "fx.bridges.Level2", "methods": [
+        {"name": "<init>", "parameterTypes": []},
+        {"name": "me", "parameterTypes": []}
+      ]},
+    {"type": "fx.bridges.Level2[]"},
+    {"type": "fx.bridges.Numbers", "methods": [
+        {"name": "<init>", "parameterTypes": []},
+        {"name": "next", "parameterTypes": []}
+      ]},
+    {"type": "fx.bridges.Numbers[]"},
+    {"type": "fx.bridges.Repo", "methods": [
+        {"name": "save", "parameterTypes": ["java.lang.Object"]},
+        {"name": "all", "parameterTypes": []}
+      ]},
+    {"type": "fx.bridges.Shape", "methods": [
+        {"name": "area", "parameterTypes": []},
+        {"name": "copyShape", "parameterTypes": []}
+      ]},
+    {"type": "fx.bridges.Source", "methods": [
+        {"name": "next", "parameterTypes": []}
+      ]},
+    {"type": "fx.bridges.Square", "methods": [
+        {"name": "side", "parameterTypes": []},
+        {"name": "<init>", "parameterTypes": ["double"]},
+        {"name": "hashCode", "parameterTypes": []},
+        {"name": "equals", "parameterTypes": ["java.lang.Object"]},
+        {"name": "toString", "parameterTypes": []},
+        {"name": "canEqual", "parameterTypes": ["java.lang.Object"]},
+        {"name": "productArity", "parameterTypes": []},
+        {"name": "productPrefix", "parameterTypes": []},
+        {"name": "productElement", "parameterTypes": ["int"]},
+        {"name": "productElementName", "parameterTypes": ["int"]},
+        {"name": "area", "parameterTypes": []},
+        {"name": "copyShape", "parameterTypes": []},
+        {"name": "copy", "parameterTypes": ["double"]},
+        {"name": "copy$default$1", "parameterTypes": []},
+        {"name": "_1", "parameterTypes": []}
+      ]},
+    {"type": "fx.bridges.Square$", "methods": [
+        {"name": "apply", "parameterTypes": ["double"]},
+        {"name": "unapply", "parameterTypes": ["fx.bridges.Square"]},
+        {"name": "toString", "parameterTypes": []},
+        {"name": "fromProduct", "parameterTypes": ["scala.Product"]}
+      ], "fields": [{"name": "MODULE$"}]},
+    {"type": "fx.bridges.Square[]"},
+    {"type": "fx.bridges.StringRepo", "methods": [
+        {"name": "<init>", "parameterTypes": []},
+        {"name": "save", "parameterTypes": ["java.lang.String"]}
+      ]},
+    {"type": "fx.bridges.StringRepo[]"},
+    {"type": "fx.ctors.Abstract", "methods": [
+        {"name": "x", "parameterTypes": []}
+      ]},
+    {"type": "fx.ctors.Abstract[]"},
+    {"type": "fx.ctors.Empty", "methods": [
+        {"name": "<init>", "parameterTypes": []}
+      ]},
+    {"type": "fx.ctors.Empty[]"},
+    {"type": "fx.ctors.Holder$", "fields": [{"name": "MODULE$"}]},
+    {"type": "fx.ctors.Holder$NestedCtor", "methods": [
+        {"name": "n", "parameterTypes": []},
+        {"name": "<init>", "parameterTypes": ["int"]}
+      ]},
+    {"type": "fx.ctors.Holder$NestedCtor[]"},
+    {"type": "fx.ctors.Holder$NestedWithDefault", "methods": [
+        {"name": "n", "parameterTypes": []},
+        {"name": "<init>", "parameterTypes": ["int"]}
+      ]},
+    {"type": "fx.ctors.Holder$NestedWithDefault$", "methods": [
+        {"name": "$lessinit$greater$default$1", "parameterTypes": []}
+      ], "fields": [{"name": "MODULE$"}]},
+    {"type": "fx.ctors.Holder$NestedWithDefault[]"},
+    {"type": "fx.ctors.Outer2", "methods": [
+        {"name": "o", "parameterTypes": []},
+        {"name": "<init>", "parameterTypes": ["int"]}
+      ]},
+    {"type": "fx.ctors.Outer2$InnerCtor", "methods": [
+        {"name": "i", "parameterTypes": []},
+        {"name": "total", "parameterTypes": []}
+      ]},
+    {"type": "fx.ctors.Outer2$InnerCtor[]"},
+    {"type": "fx.ctors.Outer2$InnerFinalUnused", "methods": [
+        {"name": "i", "parameterTypes": []}
+      ]},
+    {"type": "fx.ctors.Outer2$InnerFinalUnused[]"},
+    {"type": "fx.ctors.Outer2$InnerFinalUsed", "methods": [
+        {"name": "i", "parameterTypes": []},
+        {"name": "total", "parameterTypes": []}
+      ]},
+    {"type": "fx.ctors.Outer2$InnerFinalUsed[]"},
+    {"type": "fx.ctors.Outer2$InnerUnused", "methods": [
+        {"name": "i", "parameterTypes": []}
+      ]},
+    {"type": "fx.ctors.Outer2$InnerUnused[]"},
+    {"type": "fx.ctors.Outer2[]"},
+    {"type": "fx.ctors.Primary", "methods": [
+        {"name": "a", "parameterTypes": []},
+        {"name": "b", "parameterTypes": []},
+        {"name": "<init>", "parameterTypes": ["int", "java.lang.String"]}
+      ]},
+    {"type": "fx.ctors.Primary[]"},
+    {"type": "fx.ctors.PrivateCtor", "methods": [
+        {"name": "a", "parameterTypes": []}
+      ]},
+    {"type": "fx.ctors.PrivateCtor$", "methods": [
+        {"name": "of", "parameterTypes": ["int"]}
+      ], "fields": [{"name": "MODULE$"}]},
+    {"type": "fx.ctors.PrivateCtor[]"},
+    {"type": "fx.ctors.ProtectedCtor", "methods": [
+        {"name": "a", "parameterTypes": []}
+      ]},
+    {"type": "fx.ctors.ProtectedCtor[]"},
+    {"type": "fx.ctors.QualifiedCtor", "methods": [
+        {"name": "a", "parameterTypes": []}
+      ]},
+    {"type": "fx.ctors.QualifiedCtor[]"},
+    {"type": "fx.ctors.Secondary", "methods": [
+        {"name": "a", "parameterTypes": []},
+        {"name": "b", "parameterTypes": []},
+        {"name": "<init>", "parameterTypes": ["int", "java.lang.String"]},
+        {"name": "<init>", "parameterTypes": ["int"]},
+        {"name": "<init>", "parameterTypes": []}
+      ]},
+    {"type": "fx.ctors.Secondary[]"},
+    {"type": "fx.domain.Account", "methods": [
+        {"name": "owner", "parameterTypes": []},
+        {"name": "balance", "parameterTypes": []},
+        {"name": "tags", "parameterTypes": []},
+        {"name": "<init>", "parameterTypes": ["java.lang.String", "long", "scala.collection.immutable.List"]},
+        {"name": "hashCode", "parameterTypes": []},
+        {"name": "equals", "parameterTypes": ["java.lang.Object"]},
+        {"name": "toString", "parameterTypes": []},
+        {"name": "canEqual", "parameterTypes": ["java.lang.Object"]},
+        {"name": "productArity", "parameterTypes": []},
+        {"name": "productPrefix", "parameterTypes": []},
+        {"name": "productElement", "parameterTypes": ["int"]},
+        {"name": "productElementName", "parameterTypes": ["int"]},
+        {"name": "copy", "parameterTypes": ["java.lang.String", "long", "scala.collection.immutable.List"]},
+        {"name": "copy$default$1", "parameterTypes": []},
+        {"name": "copy$default$2", "parameterTypes": []},
+        {"name": "copy$default$3", "parameterTypes": []},
+        {"name": "_1", "parameterTypes": []},
+        {"name": "_2", "parameterTypes": []},
+        {"name": "_3", "parameterTypes": []}
+      ]},
+    {"type": "fx.domain.Account$", "methods": [
+        {"name": "apply", "parameterTypes": ["java.lang.String", "long", "scala.collection.immutable.List"]},
+        {"name": "unapply", "parameterTypes": ["fx.domain.Account"]},
+        {"name": "toString", "parameterTypes": []},
+        {"name": "$lessinit$greater$default$2", "parameterTypes": []},
+        {"name": "$lessinit$greater$default$3", "parameterTypes": []},
+        {"name": "fromProduct", "parameterTypes": ["scala.Product"]}
+      ], "fields": [{"name": "MODULE$"}]},
+    {"type": "fx.domain.Account[]"},
+    {"type": "fx.domain.Closed", "methods": [
+        {"name": "<init>", "parameterTypes": ["int"]},
+        {"name": "visible", "parameterTypes": []}
+      ]},
+    {"type": "fx.domain.Closed[]"},
+    {"type": "fx.domain.Counter$", "methods": [
+        {"name": "calls", "parameterTypes": []},
+        {"name": "calls_$eq", "parameterTypes": ["int"]},
+        {"name": "next", "parameterTypes": []}
+      ], "fields": [{"name": "MODULE$"}]},
+    {"type": "fx.domain.Entity", "methods": [
+        {"name": "table", "parameterTypes": []},
+        {"name": "level", "parameterTypes": []},
+        {"name": "tags", "parameterTypes": []},
+        {"name": "target", "parameterTypes": []},
+        {"name": "weight", "parameterTypes": []},
+        {"name": "<init>", "parameterTypes": ["java.lang.String", "fx.domain.Level", "java.lang.String[]", "java.lang.Class", "int"]}
+      ]},
+    {"type": "fx.domain.Entity$", "methods": [
+        {"name": "$lessinit$greater$default$1", "parameterTypes": []},
+        {"name": "$lessinit$greater$default$2", "parameterTypes": []},
+        {"name": "$lessinit$greater$default$3", "parameterTypes": []},
+        {"name": "$lessinit$greater$default$4", "parameterTypes": []},
+        {"name": "$lessinit$greater$default$5", "parameterTypes": []}
+      ], "fields": [{"name": "MODULE$"}]},
+    {"type": "fx.domain.Entity[]"},
+    {"type": "fx.domain.Level"},
+    {"type": "fx.domain.Level$", "methods": [
+        {"name": "values", "parameterTypes": []},
+        {"name": "valueOf", "parameterTypes": ["java.lang.String"]},
+        {"name": "fromOrdinal", "parameterTypes": ["int"]},
+        {"name": "ordinal", "parameterTypes": ["fx.domain.Level"]}
+      ], "fields": [{"name": "High"}, {"name": "Low"}, {"name": "MODULE$"}]},
+    {"type": "fx.domain.Level[]"},
+    {"type": "fx.domain.Note", "methods": [
+        {"name": "text", "parameterTypes": []},
+        {"name": "inner", "parameterTypes": []},
+        {"name": "<init>", "parameterTypes": ["java.lang.String", "fx.domain.Entity"]}
+      ]},
+    {"type": "fx.domain.Note$", "methods": [
+        {"name": "$lessinit$greater$default$2", "parameterTypes": []}
+      ], "fields": [{"name": "MODULE$"}]},
+    {"type": "fx.domain.Note[]"},
+    {"type": "fx.domain.Tagged", "methods": [
+        {"name": "values", "parameterTypes": []},
+        {"name": "numbers", "parameterTypes": []},
+        {"name": "<init>", "parameterTypes": ["fx.domain.Entity[]", "int[]"]}
+      ]},
+    {"type": "fx.domain.Tagged$", "methods": [
+        {"name": "$lessinit$greater$default$2", "parameterTypes": []}
+      ], "fields": [{"name": "MODULE$"}]},
+    {"type": "fx.domain.Tagged[]"},
+    {"type": "fx.domain.User", "methods": [
+        {"name": "id", "parameterTypes": []},
+        {"name": "name", "parameterTypes": []},
+        {"name": "height", "parameterTypes": []},
+        {"name": "<init>", "parameterTypes": ["long", "java.lang.String", "double"]},
+        {"name": "name_$eq", "parameterTypes": ["java.lang.String"]},
+        {"name": "nickname", "parameterTypes": []},
+        {"name": "nickname_$eq", "parameterTypes": ["java.lang.String"]},
+        {"name": "touched", "parameterTypes": []},
+        {"name": "touched_$eq", "parameterTypes": ["int"]},
+        {"name": "profile", "parameterTypes": []},
+        {"name": "greet", "parameterTypes": ["java.lang.String", "int"]},
+        {"name": "greet$default$2", "parameterTypes": []},
+        {"name": "grow", "parameterTypes": ["double"]},
+        {"name": "touch", "parameterTypes": []},
+        {"name": "fail", "parameterTypes": ["java.lang.String"]},
+        {"name": "failChecked", "parameterTypes": []},
+        {"name": "scale", "parameterTypes": ["long"]},
+        {"name": "tall", "parameterTypes": []},
+        {"name": "zero", "parameterTypes": []},
+        {"name": "one", "parameterTypes": ["int"]},
+        {"name": "four", "parameterTypes": ["int", "int", "int", "int"]},
+        {"name": "oneRef", "parameterTypes": ["java.lang.String"]},
+        {"name": "toString", "parameterTypes": []}
+      ]},
+    {"type": "fx.domain.User$", "methods": [
+        {"name": "$lessinit$greater$default$3", "parameterTypes": []},
+        {"name": "initCount", "parameterTypes": []},
+        {"name": "initCount_$eq", "parameterTypes": ["int"]},
+        {"name": "guest", "parameterTypes": []}
+      ], "fields": [{"name": "MODULE$"}]},
+    {"type": "fx.domain.User[]"},
+    {"type": "fx.domain.Vault", "methods": [
+        {"name": "code", "parameterTypes": []},
+        {"name": "<init>", "parameterTypes": ["int"]},
+        {"name": "reveal", "parameterTypes": []},
+        {"name": "check", "parameterTypes": []}
+      ], "fields": [{"name": "code"}, {"name": "label"}]},
+    {"type": "fx.domain.Vault$", "methods": [
+        {"name": "open", "parameterTypes": ["int"]}
+      ], "fields": [{"name": "MODULE$"}]},
+    {"type": "fx.domain.Vault[]"},
+    {"type": "fx.generics.Box", "methods": [
+        {"name": "value", "parameterTypes": []},
+        {"name": "<init>", "parameterTypes": ["java.lang.Object"]},
+        {"name": "get", "parameterTypes": []},
+        {"name": "map", "parameterTypes": ["scala.Function1"]},
+        {"name": "replace", "parameterTypes": ["java.lang.Object"]},
+        {"name": "arr", "parameterTypes": ["java.lang.Object"]},
+        {"name": "same", "parameterTypes": ["java.lang.Object"]}
+      ]},
+    {"type": "fx.generics.Box[]"},
+    {"type": "fx.generics.NumBox", "methods": [
+        {"name": "n", "parameterTypes": []},
+        {"name": "<init>", "parameterTypes": ["java.lang.Number"]},
+        {"name": "int", "parameterTypes": []},
+        {"name": "put", "parameterTypes": ["java.lang.Number"]}
+      ]},
+    {"type": "fx.generics.NumBox[]"},
+    {"type": "fx.generics.Signatures", "methods": [
+        {"name": "<init>", "parameterTypes": []},
+        {"name": "upper", "parameterTypes": ["java.lang.CharSequence"]},
+        {"name": "upperNum", "parameterTypes": ["java.lang.Number"]},
+        {"name": "lower", "parameterTypes": ["java.lang.Object"]},
+        {"name": "fbound", "parameterTypes": ["java.lang.Comparable", "java.lang.Comparable"]},
+        {"name": "interBound", "parameterTypes": ["java.lang.CharSequence"]},
+        {"name": "union", "parameterTypes": ["java.lang.Object"]},
+        {"name": "union2", "parameterTypes": ["java.lang.CharSequence"]},
+        {"name": "union3", "parameterTypes": ["java.io.Serializable"]},
+        {"name": "unionResult", "parameterTypes": ["boolean"]},
+        {"name": "inter", "parameterTypes": ["java.lang.AutoCloseable"]},
+        {"name": "inter2", "parameterTypes": ["java.lang.AutoCloseable"]},
+        {"name": "higher", "parameterTypes": ["java.lang.Object"]},
+        {"name": "nullable", "parameterTypes": ["java.lang.String"]},
+        {"name": "generic2", "parameterTypes": ["java.lang.Object", "java.lang.Object"]},
+        {"name": "wildcard", "parameterTypes": ["scala.collection.immutable.List"]},
+        {"name": "tuple", "parameterTypes": ["scala.Tuple2"]},
+        {"name": "func", "parameterTypes": ["scala.Function1"]},
+        {"name": "ctxFunc", "parameterTypes": ["scala.Function1"]},
+        {"name": "seqs", "parameterTypes": ["scala.collection.immutable.Seq", "scala.collection.mutable.Seq"]},
+        {"name": "any", "parameterTypes": ["java.lang.Object", "java.lang.Object", "java.lang.Object", "java.lang.Object"]},
+        {"name": "singleton", "parameterTypes": ["java.lang.String"]},
+        {"name": "alias", "parameterTypes": ["java.lang.String"]},
+        {"name": "javaList", "parameterTypes": ["java.util.List"]},
+        {"name": "refined", "parameterTypes": ["java.lang.CharSequence"]}
+      ]},
+    {"type": "fx.generics.Signatures$", "fields": [{"name": "MODULE$"}]},
+    {"type": "fx.generics.Signatures[]"},
+    {"type": "fx.init.Eager$", "methods": [
+        {"name": "x", "parameterTypes": []}
+      ], "fields": [{"name": "MODULE$"}]},
+    {"type": "fx.init.Holder", "methods": [
+        {"name": "v", "parameterTypes": []},
+        {"name": "<init>", "parameterTypes": ["int"]},
+        {"name": "get", "parameterTypes": []}
+      ]},
+    {"type": "fx.init.Holder$", "methods": [
+        {"name": "make", "parameterTypes": ["int"]}
+      ], "fields": [{"name": "MODULE$"}]},
+    {"type": "fx.init.Holder[]"},
+    {"type": "fx.init.InitLog$", "methods": [
+        {"name": "events", "parameterTypes": []},
+        {"name": "add", "parameterTypes": ["java.lang.String"]},
+        {"name": "show", "parameterTypes": []}
+      ], "fields": [{"name": "MODULE$"}]},
+    {"type": "fx.init.Lazy$", "methods": [
+        {"name": "answer", "parameterTypes": []},
+        {"name": "ping", "parameterTypes": []}
+      ], "fields": [{"name": "MODULE$"}]},
+    {"type": "fx.init.WithDefault", "methods": [
+        {"name": "v", "parameterTypes": []},
+        {"name": "<init>", "parameterTypes": ["int"]}
+      ]},
+    {"type": "fx.init.WithDefault$", "methods": [
+        {"name": "$lessinit$greater$default$1", "parameterTypes": []},
+        {"name": "base", "parameterTypes": []}
+      ], "fields": [{"name": "MODULE$"}]},
+    {"type": "fx.init.WithDefault[]"},
+    {"type": "fx.meta.ignore", "methods": [
+        {"name": "<init>", "parameterTypes": []}
+      ]},
+    {"type": "fx.meta.ignore[]"},
+    {"type": "fx.meta.privateAccess", "methods": [
+        {"name": "<init>", "parameterTypes": []}
+      ]},
+    {"type": "fx.meta.privateAccess[]"},
+    {"type": "fx.meta.proxied", "methods": [
+        {"name": "<init>", "parameterTypes": []}
+      ]},
+    {"type": "fx.meta.proxied[]"},
+    {"type": "fx.names.Names", "methods": [
+        {"name": "<init>", "parameterTypes": []},
+        {"name": "$plus", "parameterTypes": ["int"]},
+        {"name": "$plus$plus", "parameterTypes": ["scala.collection.immutable.List"]},
+        {"name": "unary_$minus", "parameterTypes": []},
+        {"name": "odd$u0020name", "parameterTypes": ["int"]},
+        {"name": "with$minusdash", "parameterTypes": []},
+        {"name": "$colon$colon", "parameterTypes": ["int"]},
+        {"name": "$eq$eq$greater", "parameterTypes": ["java.lang.String"]},
+        {"name": "plusAll", "parameterTypes": ["scala.collection.immutable.Seq"]},
+        {"name": "concat", "parameterTypes": ["java.lang.String", "java.lang.String"]},
+        {"name": "renamedDef", "parameterTypes": []},
+        {"name": "renamedVar", "parameterTypes": []},
+        {"name": "counter_$eq", "parameterTypes": ["int"]},
+        {"name": "renamedVal", "parameterTypes": []},
+        {"name": "update", "parameterTypes": ["int", "java.lang.String"]},
+        {"name": "apply", "parameterTypes": ["int"]},
+        {"name": "type", "parameterTypes": []},
+        {"name": "\u00e9t\u00e9", "parameterTypes": ["int"]}
+      ]},
+    {"type": "fx.names.Names[]"},
+    {"type": "fx.names.Overloads", "methods": [
+        {"name": "<init>", "parameterTypes": []},
+        {"name": "find", "parameterTypes": ["int"]},
+        {"name": "find", "parameterTypes": ["long"]},
+        {"name": "find", "parameterTypes": ["java.lang.String"]},
+        {"name": "find", "parameterTypes": ["long", "boolean"]},
+        {"name": "find", "parameterTypes": ["int[]"]},
+        {"name": "find", "parameterTypes": ["scala.collection.immutable.List"]},
+        {"name": "pick", "parameterTypes": ["int"]},
+        {"name": "pick", "parameterTypes": ["java.lang.Integer"]},
+        {"name": "pick", "parameterTypes": ["int", "scala.collection.immutable.Seq"]}
+      ]},
+    {"type": "fx.names.Overloads[]"},
+    {"type": "fx.nesting.Ext$", "methods": [
+        {"name": "squared", "parameterTypes": ["int"]},
+        {"name": "second", "parameterTypes": ["scala.collection.immutable.List"]},
+        {"name": "half", "parameterTypes": ["double"]}
+      ], "fields": [{"name": "MODULE$"}]},
+    {"type": "fx.nesting.Host", "methods": [
+        {"name": "base", "parameterTypes": []},
+        {"name": "<init>", "parameterTypes": ["int"]},
+        {"name": "member", "parameterTypes": ["int"]},
+        {"name": "Local", "parameterTypes": []}
+      ]},
+    {"type": "fx.nesting.Host$Detached", "methods": [
+        {"name": "z", "parameterTypes": []},
+        {"name": "get", "parameterTypes": []}
+      ]},
+    {"type": "fx.nesting.Host$Detached[]"},
+    {"type": "fx.nesting.Host$Local$", "methods": [
+        {"name": "hi", "parameterTypes": []}
+      ]},
+    {"type": "fx.nesting.Host$Member", "methods": [
+        {"name": "y", "parameterTypes": []},
+        {"name": "sum", "parameterTypes": []}
+      ]},
+    {"type": "fx.nesting.Host$Member[]"},
+    {"type": "fx.nesting.Host$Plain", "methods": [
+        {"name": "w", "parameterTypes": []}
+      ]},
+    {"type": "fx.nesting.Host$Plain[]"},
+    {"type": "fx.nesting.Host[]"},
+    {"type": "fx.nesting.Outer$", "methods": [
+        {"name": "make", "parameterTypes": ["int"]},
+        {"name": "nested", "parameterTypes": ["fx.nesting.Outer$Inner"]}
+      ], "fields": [{"name": "MODULE$"}]},
+    {"type": "fx.nesting.Outer$Deep$", "fields": [{"name": "MODULE$"}]},
+    {"type": "fx.nesting.Outer$Deep$Deeper", "methods": [
+        {"name": "s", "parameterTypes": []},
+        {"name": "<init>", "parameterTypes": ["java.lang.String"]}
+      ]},
+    {"type": "fx.nesting.Outer$Deep$Deeper[]"},
+    {"type": "fx.nesting.Outer$Deep$Deepest$", "methods": [
+        {"name": "ping", "parameterTypes": []}
+      ], "fields": [{"name": "MODULE$"}]},
+    {"type": "fx.nesting.Outer$Inner", "methods": [
+        {"name": "x", "parameterTypes": []},
+        {"name": "<init>", "parameterTypes": ["int"]},
+        {"name": "twice", "parameterTypes": []}
+      ]},
+    {"type": "fx.nesting.Outer$Inner[]"},
+    {"type": "fx.nesting.Outer$Pair", "methods": [
+        {"name": "a", "parameterTypes": []},
+        {"name": "b", "parameterTypes": []},
+        {"name": "<init>", "parameterTypes": ["int", "int"]},
+        {"name": "hashCode", "parameterTypes": []},
+        {"name": "equals", "parameterTypes": ["java.lang.Object"]},
+        {"name": "toString", "parameterTypes": []},
+        {"name": "canEqual", "parameterTypes": ["java.lang.Object"]},
+        {"name": "productArity", "parameterTypes": []},
+        {"name": "productPrefix", "parameterTypes": []},
+        {"name": "productElement", "parameterTypes": ["int"]},
+        {"name": "productElementName", "parameterTypes": ["int"]},
+        {"name": "copy", "parameterTypes": ["int", "int"]},
+        {"name": "copy$default$1", "parameterTypes": []},
+        {"name": "copy$default$2", "parameterTypes": []},
+        {"name": "_1", "parameterTypes": []},
+        {"name": "_2", "parameterTypes": []}
+      ]},
+    {"type": "fx.nesting.Outer$Pair$", "methods": [
+        {"name": "apply", "parameterTypes": ["int", "int"]},
+        {"name": "unapply", "parameterTypes": ["fx.nesting.Outer$Pair"]},
+        {"name": "toString", "parameterTypes": []},
+        {"name": "fromProduct", "parameterTypes": ["scala.Product"]}
+      ], "fields": [{"name": "MODULE$"}]},
+    {"type": "fx.nesting.Outer$Pair[]"},
+    {"type": "fx.nesting.nesting$package$", "methods": [
+        {"name": "shout", "parameterTypes": ["java.lang.String"]},
+        {"name": "repeat", "parameterTypes": ["java.lang.String", "int"]},
+        {"name": "topLevel", "parameterTypes": ["int"]},
+        {"name": "topVal", "parameterTypes": []},
+        {"name": "topVar", "parameterTypes": []},
+        {"name": "topVar_$eq", "parameterTypes": ["int"]}
+      ], "fields": [{"name": "MODULE$"}]},
+    {"type": "fx.objects.Color", "methods": [
+        {"name": "hex", "parameterTypes": []}
+      ]},
+    {"type": "fx.objects.Color$", "methods": [
+        {"name": "values", "parameterTypes": []},
+        {"name": "valueOf", "parameterTypes": ["java.lang.String"]},
+        {"name": "fromOrdinal", "parameterTypes": ["int"]},
+        {"name": "ordinal", "parameterTypes": ["fx.objects.Color"]}
+      ], "fields": [{"name": "Red"}, {"name": "Green"}, {"name": "Blue"}, {"name": "MODULE$"}]},
+    {"type": "fx.objects.Color[]"},
+    {"type": "fx.objects.Companion", "methods": [
+        {"name": "x", "parameterTypes": []},
+        {"name": "<init>", "parameterTypes": ["int"]},
+        {"name": "plus", "parameterTypes": ["int"]}
+      ]},
+    {"type": "fx.objects.Companion$", "methods": [
+        {"name": "create", "parameterTypes": ["int"]},
+        {"name": "default", "parameterTypes": []},
+        {"name": "apply", "parameterTypes": ["java.lang.String"]},
+        {"name": "plus", "parameterTypes": ["int", "int"]}
+      ], "fields": [{"name": "MODULE$"}]},
+    {"type": "fx.objects.Companion[]"},
+    {"type": "fx.objects.Curried", "methods": [
+        {"name": "a", "parameterTypes": []},
+        {"name": "b", "parameterTypes": []},
+        {"name": "<init>", "parameterTypes": ["int", "java.lang.String"]},
+        {"name": "hashCode", "parameterTypes": []},
+        {"name": "equals", "parameterTypes": ["java.lang.Object"]},
+        {"name": "toString", "parameterTypes": []},
+        {"name": "canEqual", "parameterTypes": ["java.lang.Object"]},
+        {"name": "productArity", "parameterTypes": []},
+        {"name": "productPrefix", "parameterTypes": []},
+        {"name": "productElement", "parameterTypes": ["int"]},
+        {"name": "productElementName", "parameterTypes": ["int"]},
+        {"name": "copy", "parameterTypes": ["int", "java.lang.String"]},
+        {"name": "copy$default$1", "parameterTypes": []},
+        {"name": "_1", "parameterTypes": []}
+      ]},
+    {"type": "fx.objects.Curried$", "methods": [
+        {"name": "apply", "parameterTypes": ["int", "java.lang.String"]},
+        {"name": "unapply", "parameterTypes": ["fx.objects.Curried"]},
+        {"name": "toString", "parameterTypes": []}
+      ], "fields": [{"name": "MODULE$"}]},
+    {"type": "fx.objects.Curried[]"},
+    {"type": "fx.objects.Gen", "methods": [
+        {"name": "value", "parameterTypes": []},
+        {"name": "more", "parameterTypes": []},
+        {"name": "<init>", "parameterTypes": ["java.lang.Object", "scala.collection.immutable.List"]},
+        {"name": "hashCode", "parameterTypes": []},
+        {"name": "equals", "parameterTypes": ["java.lang.Object"]},
+        {"name": "toString", "parameterTypes": []},
+        {"name": "canEqual", "parameterTypes": ["java.lang.Object"]},
+        {"name": "productArity", "parameterTypes": []},
+        {"name": "productPrefix", "parameterTypes": []},
+        {"name": "productElement", "parameterTypes": ["int"]},
+        {"name": "productElementName", "parameterTypes": ["int"]},
+        {"name": "copy", "parameterTypes": ["java.lang.Object", "scala.collection.immutable.List"]},
+        {"name": "copy$default$1", "parameterTypes": []},
+        {"name": "copy$default$2", "parameterTypes": []},
+        {"name": "_1", "parameterTypes": []},
+        {"name": "_2", "parameterTypes": []}
+      ]},
+    {"type": "fx.objects.Gen$", "methods": [
+        {"name": "apply", "parameterTypes": ["java.lang.Object", "scala.collection.immutable.List"]},
+        {"name": "unapply", "parameterTypes": ["fx.objects.Gen"]},
+        {"name": "toString", "parameterTypes": []},
+        {"name": "$lessinit$greater$default$2", "parameterTypes": []},
+        {"name": "fromProduct", "parameterTypes": ["scala.Product"]}
+      ], "fields": [{"name": "MODULE$"}]},
+    {"type": "fx.objects.Gen[]"},
+    {"type": "fx.objects.Marker"},
+    {"type": "fx.objects.Marker$", "methods": [
+        {"name": "mark", "parameterTypes": []}
+      ], "fields": [{"name": "MODULE$"}]},
+    {"type": "fx.objects.Planet", "methods": [
+        {"name": "mass", "parameterTypes": []}
+      ]},
+    {"type": "fx.objects.Planet$", "methods": [
+        {"name": "values", "parameterTypes": []},
+        {"name": "valueOf", "parameterTypes": ["java.lang.String"]},
+        {"name": "fromOrdinal", "parameterTypes": ["int"]},
+        {"name": "ordinal", "parameterTypes": ["fx.objects.Planet"]}
+      ], "fields": [{"name": "Earth"}, {"name": "Mars"}, {"name": "MODULE$"}]},
+    {"type": "fx.objects.Planet[]"},
+    {"type": "fx.objects.Point", "methods": [
+        {"name": "x", "parameterTypes": []},
+        {"name": "y", "parameterTypes": []},
+        {"name": "<init>", "parameterTypes": ["int", "int"]},
+        {"name": "hashCode", "parameterTypes": []},
+        {"name": "equals", "parameterTypes": ["java.lang.Object"]},
+        {"name": "toString", "parameterTypes": []},
+        {"name": "canEqual", "parameterTypes": ["java.lang.Object"]},
+        {"name": "productArity", "parameterTypes": []},
+        {"name": "productPrefix", "parameterTypes": []},
+        {"name": "productElement", "parameterTypes": ["int"]},
+        {"name": "productElementName", "parameterTypes": ["int"]},
+        {"name": "moved", "parameterTypes": ["int"]},
+        {"name": "copy", "parameterTypes": ["int", "int"]},
+        {"name": "copy$default$1", "parameterTypes": []},
+        {"name": "copy$default$2", "parameterTypes": []},
+        {"name": "_1", "parameterTypes": []},
+        {"name": "_2", "parameterTypes": []}
+      ]},
+    {"type": "fx.objects.Point$", "methods": [
+        {"name": "apply", "parameterTypes": ["int", "int"]},
+        {"name": "unapply", "parameterTypes": ["fx.objects.Point"]},
+        {"name": "toString", "parameterTypes": []},
+        {"name": "$lessinit$greater$default$2", "parameterTypes": []},
+        {"name": "fromProduct", "parameterTypes": ["scala.Product"]}
+      ], "fields": [{"name": "MODULE$"}]},
+    {"type": "fx.objects.Point[]"},
+    {"type": "fx.objects.Registry$", "methods": [
+        {"name": "name", "parameterTypes": []},
+        {"name": "count", "parameterTypes": []},
+        {"name": "count_$eq", "parameterTypes": ["int"]},
+        {"name": "bump", "parameterTypes": []},
+        {"name": "heavy", "parameterTypes": []}
+      ], "fields": [{"name": "MODULE$"}]},
+    {"type": "fx.objects.Shape", "methods": [
+        {"name": "sides", "parameterTypes": []},
+        {"name": "describe", "parameterTypes": []}
+      ]},
+    {"type": "fx.objects.Shape$", "methods": [
+        {"name": "fromOrdinal", "parameterTypes": ["int"]},
+        {"name": "ordinal", "parameterTypes": ["fx.objects.Shape"]}
+      ], "fields": [{"name": "Dot"}, {"name": "MODULE$"}]},
+    {"type": "fx.objects.Shape$Circle", "methods": [
+        {"name": "r", "parameterTypes": []},
+        {"name": "<init>", "parameterTypes": ["double"]},
+        {"name": "hashCode", "parameterTypes": []},
+        {"name": "equals", "parameterTypes": ["java.lang.Object"]},
+        {"name": "toString", "parameterTypes": []},
+        {"name": "canEqual", "parameterTypes": ["java.lang.Object"]},
+        {"name": "productArity", "parameterTypes": []},
+        {"name": "productPrefix", "parameterTypes": []},
+        {"name": "productElement", "parameterTypes": ["int"]},
+        {"name": "productElementName", "parameterTypes": ["int"]},
+        {"name": "copy", "parameterTypes": ["double"]},
+        {"name": "copy$default$1", "parameterTypes": []},
+        {"name": "ordinal", "parameterTypes": []},
+        {"name": "_1", "parameterTypes": []}
+      ]},
+    {"type": "fx.objects.Shape$Circle$", "methods": [
+        {"name": "apply", "parameterTypes": ["double"]},
+        {"name": "unapply", "parameterTypes": ["fx.objects.Shape$Circle"]},
+        {"name": "toString", "parameterTypes": []},
+        {"name": "fromProduct", "parameterTypes": ["scala.Product"]}
+      ], "fields": [{"name": "MODULE$"}]},
+    {"type": "fx.objects.Shape$Circle[]"},
+    {"type": "fx.objects.Shape$Rect", "methods": [
+        {"name": "w", "parameterTypes": []},
+        {"name": "h", "parameterTypes": []},
+        {"name": "<init>", "parameterTypes": ["double", "double"]},
+        {"name": "hashCode", "parameterTypes": []},
+        {"name": "equals", "parameterTypes": ["java.lang.Object"]},
+        {"name": "toString", "parameterTypes": []},
+        {"name": "canEqual", "parameterTypes": ["java.lang.Object"]},
+        {"name": "productArity", "parameterTypes": []},
+        {"name": "productPrefix", "parameterTypes": []},
+        {"name": "productElement", "parameterTypes": ["int"]},
+        {"name": "productElementName", "parameterTypes": ["int"]},
+        {"name": "copy", "parameterTypes": ["double", "double"]},
+        {"name": "copy$default$1", "parameterTypes": []},
+        {"name": "copy$default$2", "parameterTypes": []},
+        {"name": "ordinal", "parameterTypes": []},
+        {"name": "_1", "parameterTypes": []},
+        {"name": "_2", "parameterTypes": []}
+      ]},
+    {"type": "fx.objects.Shape$Rect$", "methods": [
+        {"name": "apply", "parameterTypes": ["double", "double"]},
+        {"name": "unapply", "parameterTypes": ["fx.objects.Shape$Rect"]},
+        {"name": "toString", "parameterTypes": []},
+        {"name": "fromProduct", "parameterTypes": ["scala.Product"]}
+      ], "fields": [{"name": "MODULE$"}]},
+    {"type": "fx.objects.Shape$Rect[]"},
+    {"type": "fx.objects.Shape[]"},
+    {"type": "fx.objects.Singleton$", "methods": [
+        {"name": "hashCode", "parameterTypes": []},
+        {"name": "toString", "parameterTypes": []},
+        {"name": "canEqual", "parameterTypes": ["java.lang.Object"]},
+        {"name": "productArity", "parameterTypes": []},
+        {"name": "productPrefix", "parameterTypes": []},
+        {"name": "productElement", "parameterTypes": ["int"]},
+        {"name": "productElementName", "parameterTypes": ["int"]},
+        {"name": "ping", "parameterTypes": []}
+      ], "fields": [{"name": "MODULE$"}]},
+    {"type": "fx.params.CtorDefaults", "methods": [
+        {"name": "a", "parameterTypes": []},
+        {"name": "b", "parameterTypes": []},
+        {"name": "c", "parameterTypes": []},
+        {"name": "<init>", "parameterTypes": ["int", "java.lang.String", "int"]},
+        {"name": "<init>", "parameterTypes": ["java.lang.String"]}
+      ]},
+    {"type": "fx.params.CtorDefaults$", "methods": [
+        {"name": "$lessinit$greater$default$2", "parameterTypes": []},
+        {"name": "$lessinit$greater$default$3", "parameterTypes": []}
+      ], "fields": [{"name": "MODULE$"}]},
+    {"type": "fx.params.CtorDefaults[]"},
+    {"type": "fx.params.DependentCtor", "methods": [
+        {"name": "a", "parameterTypes": []},
+        {"name": "b", "parameterTypes": []},
+        {"name": "<init>", "parameterTypes": ["int", "int"]}
+      ]},
+    {"type": "fx.params.DependentCtor$", "methods": [
+        {"name": "$lessinit$greater$default$2", "parameterTypes": ["int"]}
+      ], "fields": [{"name": "MODULE$"}]},
+    {"type": "fx.params.DependentCtor[]"},
+    {"type": "fx.params.GenericCtorDefault", "methods": [
+        {"name": "x", "parameterTypes": []},
+        {"name": "xs", "parameterTypes": []},
+        {"name": "<init>", "parameterTypes": ["java.lang.Object", "scala.collection.immutable.List"]}
+      ]},
+    {"type": "fx.params.GenericCtorDefault$", "methods": [
+        {"name": "$lessinit$greater$default$2", "parameterTypes": []}
+      ], "fields": [{"name": "MODULE$"}]},
+    {"type": "fx.params.GenericCtorDefault[]"},
+    {"type": "fx.params.IntShow$", "methods": [
+        {"name": "show", "parameterTypes": ["int"]}
+      ], "fields": [{"name": "MODULE$"}]},
+    {"type": "fx.params.Params", "methods": [
+        {"name": "<init>", "parameterTypes": []},
+        {"name": "curried", "parameterTypes": ["int", "java.lang.String", "boolean"]},
+        {"name": "using1", "parameterTypes": ["int", "fx.params.Show"]},
+        {"name": "ctxBound", "parameterTypes": ["java.lang.Object", "fx.params.Show"]},
+        {"name": "implicit1", "parameterTypes": ["int", "fx.params.Show"]},
+        {"name": "anonUsing", "parameterTypes": ["int", "fx.params.Show"]},
+        {"name": "defaults", "parameterTypes": ["int", "java.lang.String", "int"]},
+        {"name": "defaults$default$2", "parameterTypes": []},
+        {"name": "defaults$default$3", "parameterTypes": []},
+        {"name": "dependent", "parameterTypes": ["int", "int", "int", "java.lang.String"]},
+        {"name": "dependent$default$2", "parameterTypes": ["int"]},
+        {"name": "dependent$default$3", "parameterTypes": ["int", "int"]},
+        {"name": "dependent$default$4", "parameterTypes": ["int", "int"]},
+        {"name": "genericDefault", "parameterTypes": ["java.lang.Object", "scala.collection.immutable.List"]},
+        {"name": "genericDefault$default$2", "parameterTypes": []},
+        {"name": "byName", "parameterTypes": ["scala.Function0"]},
+        {"name": "byNameGeneric", "parameterTypes": ["scala.Function0"]},
+        {"name": "repeated", "parameterTypes": ["scala.collection.immutable.Seq"]},
+        {"name": "repeatedRef", "parameterTypes": ["java.lang.String", "scala.collection.immutable.Seq"]},
+        {"name": "javaVarargs", "parameterTypes": ["scala.collection.immutable.Seq"]},
+        {"name": "javaVarargsInt", "parameterTypes": ["int", "scala.collection.immutable.Seq"]},
+        {"name": "mixed", "parameterTypes": ["int", "scala.Function0", "scala.collection.immutable.Seq"]},
+        {"name": "typeParamsOnly", "parameterTypes": []},
+        {"name": "emptyLists", "parameterTypes": []}
+      ]},
+    {"type": "fx.params.Params[]"},
+    {"type": "fx.params.Show", "methods": [
+        {"name": "show", "parameterTypes": ["java.lang.Object"]}
+      ]},
+    {"type": "fx.params.Show$", "methods": [
+        {"name": "intShow", "parameterTypes": []}
+      ], "fields": [{"name": "MODULE$"}]},
+    {"type": "fx.params.UsingCtor", "methods": [
+        {"name": "n", "parameterTypes": []},
+        {"name": "show", "parameterTypes": []},
+        {"name": "<init>", "parameterTypes": ["int", "fx.params.Show"]}
+      ]},
+    {"type": "fx.params.UsingCtor[]"},
+    {"type": "fx.props.Props", "methods": [
+        {"name": "name", "parameterTypes": []},
+        {"name": "age", "parameterTypes": []},
+        {"name": "<init>", "parameterTypes": ["long", "java.lang.String", "int", "java.lang.String", "int"]},
+        {"name": "age_$eq", "parameterTypes": ["int"]},
+        {"name": "computedOnce", "parameterTypes": []},
+        {"name": "counter", "parameterTypes": []},
+        {"name": "counter_$eq", "parameterTypes": ["int"]},
+        {"name": "expensive", "parameterTypes": []},
+        {"name": "derived", "parameterTypes": []},
+        {"name": "withParens", "parameterTypes": []},
+        {"name": "unit", "parameterTypes": []},
+        {"name": "unitVar", "parameterTypes": []},
+        {"name": "unitVar_$eq", "parameterTypes": ["scala.runtime.BoxedUnit"]},
+        {"name": "constant", "parameterTypes": []},
+        {"name": "constStr", "parameterTypes": []},
+        {"name": "hiddenPlus", "parameterTypes": []},
+        {"name": "tr", "parameterTypes": []},
+        {"name": "tr_$eq", "parameterTypes": ["int"]},
+        {"name": "vol", "parameterTypes": []},
+        {"name": "vol_$eq", "parameterTypes": ["int"]},
+        {"name": "pa", "parameterTypes": []},
+        {"name": "pb", "parameterTypes": []}
+      ]},
+    {"type": "fx.props.Props$", "methods": [
+        {"name": "readSecret", "parameterTypes": ["fx.props.Props"]}
+      ], "fields": [{"name": "MODULE$"}]},
+    {"type": "fx.props.Props[]"},
+    {"type": "fx.px.Animal", "methods": [
+        {"name": "self", "parameterTypes": []},
+        {"name": "kind", "parameterTypes": []}
+      ]},
+    {"type": "fx.px.Base", "methods": [
+        {"name": "save", "parameterTypes": ["java.lang.Object"]},
+        {"name": "describe", "parameterTypes": []}
+      ]},
+    {"type": "fx.px.Dog", "methods": [
+        {"name": "self", "parameterTypes": []},
+        {"name": "bark", "parameterTypes": ["int"]}
+      ]},
+    {"type": "fx.px.DogImpl", "methods": [
+        {"name": "name", "parameterTypes": []},
+        {"name": "<init>", "parameterTypes": ["java.lang.String"]},
+        {"name": "hashCode", "parameterTypes": []},
+        {"name": "equals", "parameterTypes": ["java.lang.Object"]},
+        {"name": "toString", "parameterTypes": []},
+        {"name": "canEqual", "parameterTypes": ["java.lang.Object"]},
+        {"name": "productArity", "parameterTypes": []},
+        {"name": "productPrefix", "parameterTypes": []},
+        {"name": "productElement", "parameterTypes": ["int"]},
+        {"name": "productElementName", "parameterTypes": ["int"]},
+        {"name": "self", "parameterTypes": []},
+        {"name": "kind", "parameterTypes": []},
+        {"name": "copy", "parameterTypes": ["java.lang.String"]},
+        {"name": "copy$default$1", "parameterTypes": []},
+        {"name": "_1", "parameterTypes": []}
+      ]},
+    {"type": "fx.px.DogImpl$", "methods": [
+        {"name": "apply", "parameterTypes": ["java.lang.String"]},
+        {"name": "unapply", "parameterTypes": ["fx.px.DogImpl"]},
+        {"name": "toString", "parameterTypes": []},
+        {"name": "fromProduct", "parameterTypes": ["scala.Product"]}
+      ], "fields": [{"name": "MODULE$"}]},
+    {"type": "fx.px.DogImpl[]"},
+    {"type": "fx.px.UserRepo", "methods": [
+        {"name": "save", "parameterTypes": ["java.lang.String"]},
+        {"name": "find", "parameterTypes": ["int"]},
+        {"name": "find", "parameterTypes": ["java.lang.String", "boolean"]},
+        {"name": "origin", "parameterTypes": []},
+        {"name": "note", "parameterTypes": []},
+        {"name": "note_$eq", "parameterTypes": ["java.lang.String"]},
+        {"name": "length", "parameterTypes": ["double"]},
+        {"name": "fail", "parameterTypes": []}
+      ]},
+    {"type": "fx.px.UserRepoImpl", "methods": [
+        {"name": "<init>", "parameterTypes": []},
+        {"name": "save", "parameterTypes": ["java.lang.String"]},
+        {"name": "find", "parameterTypes": ["int"]},
+        {"name": "find", "parameterTypes": ["java.lang.String", "boolean"]},
+        {"name": "note", "parameterTypes": []},
+        {"name": "note_$eq", "parameterTypes": ["java.lang.String"]},
+        {"name": "length", "parameterTypes": ["double"]},
+        {"name": "fail", "parameterTypes": []},
+        {"name": "equals", "parameterTypes": ["java.lang.Object"]},
+        {"name": "hashCode", "parameterTypes": []},
+        {"name": "toString", "parameterTypes": []}
+      ]},
+    {"type": "fx.px.UserRepoImpl[]"},
+    {"type": "fx.results.Results", "methods": [
+        {"name": "<init>", "parameterTypes": []},
+        {"name": "unit", "parameterTypes": []},
+        {"name": "unitVal", "parameterTypes": []},
+        {"name": "nothing", "parameterTypes": []},
+        {"name": "nul", "parameterTypes": []},
+        {"name": "int", "parameterTypes": []},
+        {"name": "long", "parameterTypes": []},
+        {"name": "double", "parameterTypes": []},
+        {"name": "float", "parameterTypes": []},
+        {"name": "char", "parameterTypes": []},
+        {"name": "byte", "parameterTypes": []},
+        {"name": "short", "parameterTypes": []},
+        {"name": "bool", "parameterTypes": []},
+        {"name": "any", "parameterTypes": []},
+        {"name": "anyVal", "parameterTypes": []},
+        {"name": "anyRef", "parameterTypes": []},
+        {"name": "unitParam", "parameterTypes": ["scala.runtime.BoxedUnit"]},
+        {"name": "nothingParam", "parameterTypes": ["scala.runtime.Nothing$"]},
+        {"name": "nullParam", "parameterTypes": ["scala.runtime.Null$"]},
+        {"name": "option", "parameterTypes": []},
+        {"name": "boxedInt", "parameterTypes": []},
+        {"name": "unitFunc", "parameterTypes": ["scala.Function0"]}
+      ]},
+    {"type": "fx.results.Results[]"},
+    {"type": "fx.traits.Both", "methods": [
+        {"name": "<init>", "parameterTypes": []}
+      ]},
+    {"type": "fx.traits.Both[]"},
+    {"type": "fx.traits.Friendly", "methods": [
+        {"name": "<init>", "parameterTypes": []},
+        {"name": "greet", "parameterTypes": ["java.lang.String"]},
+        {"name": "abstractVal", "parameterTypes": []},
+        {"name": "mutable", "parameterTypes": []},
+        {"name": "mutable_$eq", "parameterTypes": ["int"]}
+      ]},
+    {"type": "fx.traits.Friendly[]"},
+    {"type": "fx.traits.Greeter", "methods": [
+        {"name": "greet", "parameterTypes": ["java.lang.String"]},
+        {"name": "shout", "parameterTypes": ["java.lang.String"]},
+        {"name": "greeting", "parameterTypes": []},
+        {"name": "abstractVal", "parameterTypes": []},
+        {"name": "mutable", "parameterTypes": []},
+        {"name": "mutable_$eq", "parameterTypes": ["int"]},
+        {"name": "concreteVar", "parameterTypes": []},
+        {"name": "concreteVar_$eq", "parameterTypes": ["java.lang.String"]},
+        {"name": "lazyOne", "parameterTypes": []},
+        {"name": "param", "parameterTypes": []},
+        {"name": "usePriv", "parameterTypes": []},
+        {"name": "fin", "parameterTypes": []}
+      ]},
+    {"type": "fx.traits.Stacked", "methods": [
+        {"name": "fx$traits$Stacked$$super$shout", "parameterTypes": ["java.lang.String"]},
+        {"name": "shout", "parameterTypes": ["java.lang.String"]}
+      ]},
+    {"type": "fx.values.ArrayVC", "methods": [
+        {"name": "xs", "parameterTypes": []},
+        {"name": "<init>", "parameterTypes": ["int[]"]},
+        {"name": "hashCode", "parameterTypes": []},
+        {"name": "equals", "parameterTypes": ["java.lang.Object"]},
+        {"name": "size", "parameterTypes": []}
+      ]},
+    {"type": "fx.values.ArrayVC$", "fields": [{"name": "MODULE$"}]},
+    {"type": "fx.values.ArrayVC[]"},
+    {"type": "fx.values.Arrays", "methods": [
+        {"name": "<init>", "parameterTypes": []},
+        {"name": "prim", "parameterTypes": ["int[]"]},
+        {"name": "prim2", "parameterTypes": ["long[][]"]},
+        {"name": "ref", "parameterTypes": ["java.lang.String[]"]},
+        {"name": "nested", "parameterTypes": ["java.lang.String[][]"]},
+        {"name": "generic", "parameterTypes": ["java.lang.Object"]},
+        {"name": "genericRef", "parameterTypes": ["java.lang.Object[]"]},
+        {"name": "genericNested", "parameterTypes": ["java.lang.Object[]"]},
+        {"name": "obj", "parameterTypes": ["java.lang.Object[]"]},
+        {"name": "anyRefArr", "parameterTypes": ["java.lang.Object[]"]},
+        {"name": "unitArr", "parameterTypes": ["scala.runtime.BoxedUnit[]"]},
+        {"name": "bools", "parameterTypes": ["boolean[]"]},
+        {"name": "nestedCls", "parameterTypes": ["fx.nesting.Outer$Inner[]"]},
+        {"name": "arrOfList", "parameterTypes": ["scala.collection.immutable.List[]"]}
+      ]},
+    {"type": "fx.values.Arrays[]"},
+    {"type": "fx.values.GenericVC", "methods": [
+        {"name": "t", "parameterTypes": []},
+        {"name": "<init>", "parameterTypes": ["java.lang.Object"]},
+        {"name": "hashCode", "parameterTypes": []},
+        {"name": "equals", "parameterTypes": ["java.lang.Object"]}
+      ]},
+    {"type": "fx.values.GenericVC$", "fields": [{"name": "MODULE$"}]},
+    {"type": "fx.values.GenericVC[]"},
+    {"type": "fx.values.Hidden", "methods": [
+        {"name": "secret", "parameterTypes": []},
+        {"name": "<init>", "parameterTypes": ["int"]},
+        {"name": "hashCode", "parameterTypes": []},
+        {"name": "equals", "parameterTypes": ["java.lang.Object"]}
+      ]},
+    {"type": "fx.values.Hidden$", "methods": [
+        {"name": "of", "parameterTypes": ["int"]}
+      ], "fields": [{"name": "MODULE$"}]},
+    {"type": "fx.values.Hidden[]"},
+    {"type": "fx.values.Id", "methods": [
+        {"name": "raw", "parameterTypes": []},
+        {"name": "<init>", "parameterTypes": ["long"]},
+        {"name": "hashCode", "parameterTypes": []},
+        {"name": "equals", "parameterTypes": ["java.lang.Object"]},
+        {"name": "toString", "parameterTypes": []},
+        {"name": "canEqual", "parameterTypes": ["java.lang.Object"]},
+        {"name": "productArity", "parameterTypes": []},
+        {"name": "productPrefix", "parameterTypes": []},
+        {"name": "productElement", "parameterTypes": ["int"]},
+        {"name": "productElementName", "parameterTypes": ["int"]},
+        {"name": "copy", "parameterTypes": ["long"]},
+        {"name": "copy$default$1", "parameterTypes": []},
+        {"name": "_1", "parameterTypes": []}
+      ]},
+    {"type": "fx.values.Id$", "methods": [
+        {"name": "apply", "parameterTypes": ["long"]},
+        {"name": "unapply", "parameterTypes": ["long"]},
+        {"name": "toString", "parameterTypes": []}
+      ], "fields": [{"name": "MODULE$"}]},
+    {"type": "fx.values.Id[]"},
+    {"type": "fx.values.Measure", "methods": [
+        {"name": "length", "parameterTypes": []},
+        {"name": "id", "parameterTypes": []},
+        {"name": "<init>", "parameterTypes": ["double", "long"]},
+        {"name": "length_$eq", "parameterTypes": ["double"]},
+        {"name": "maybe", "parameterTypes": []},
+        {"name": "maybe_$eq", "parameterTypes": ["scala.Option"]},
+        {"name": "celsius", "parameterTypes": []},
+        {"name": "double", "parameterTypes": ["double"]},
+        {"name": "ids", "parameterTypes": ["scala.collection.immutable.List"]},
+        {"name": "option", "parameterTypes": ["scala.Option"]},
+        {"name": "arr", "parameterTypes": ["fx.values.Meters[]"]},
+        {"name": "arrResult", "parameterTypes": []},
+        {"name": "nestedVC", "parameterTypes": ["double"]},
+        {"name": "kelvin", "parameterTypes": ["double"]},
+        {"name": "name", "parameterTypes": ["java.lang.String"]},
+        {"name": "pos", "parameterTypes": ["double"]},
+        {"name": "hidden", "parameterTypes": ["int"]},
+        {"name": "wrapped", "parameterTypes": ["java.lang.String"]},
+        {"name": "generic", "parameterTypes": ["java.lang.String"]},
+        {"name": "genericInt", "parameterTypes": ["java.lang.Integer"]},
+        {"name": "arrayVC", "parameterTypes": ["int[]"]},
+        {"name": "vcResult", "parameterTypes": []},
+        {"name": "tupled", "parameterTypes": ["scala.Tuple2"]},
+        {"name": "func", "parameterTypes": ["scala.Function1"]}
+      ]},
+    {"type": "fx.values.Measure[]"},
+    {"type": "fx.values.Meters", "methods": [
+        {"name": "value", "parameterTypes": []},
+        {"name": "<init>", "parameterTypes": ["double"]},
+        {"name": "hashCode", "parameterTypes": []},
+        {"name": "equals", "parameterTypes": ["java.lang.Object"]},
+        {"name": "$plus", "parameterTypes": ["double"]},
+        {"name": "scaled", "parameterTypes": ["int"]},
+        {"name": "toString", "parameterTypes": []}
+      ]},
+    {"type": "fx.values.Meters$", "methods": [
+        {"name": "apply", "parameterTypes": ["double"]}
+      ], "fields": [{"name": "MODULE$"}]},
+    {"type": "fx.values.Meters[]"},
+    {"type": "fx.values.Units$", "fields": [{"name": "MODULE$"}]},
+    {"type": "fx.values.Units$Celsius", "methods": [
+        {"name": "deg", "parameterTypes": []},
+        {"name": "<init>", "parameterTypes": ["double"]},
+        {"name": "hashCode", "parameterTypes": []},
+        {"name": "equals", "parameterTypes": ["java.lang.Object"]}
+      ]},
+    {"type": "fx.values.Units$Celsius$", "fields": [{"name": "MODULE$"}]},
+    {"type": "fx.values.Units$Celsius[]"},
+    {"type": "fx.values.Units$Kelvin$", "methods": [
+        {"name": "apply", "parameterTypes": ["double"]},
+        {"name": "value", "parameterTypes": ["double"]}
+      ], "fields": [{"name": "MODULE$"}]},
+    {"type": "fx.values.Units$Name$", "methods": [
+        {"name": "apply", "parameterTypes": ["java.lang.String"]}
+      ], "fields": [{"name": "MODULE$"}]},
+    {"type": "fx.values.Units$Pos$", "methods": [
+        {"name": "apply", "parameterTypes": ["double"]}
+      ], "fields": [{"name": "MODULE$"}]},
+    {"type": "fx.values.Wrapped", "methods": [
+        {"name": "fx$values$Wrapped$$inner", "parameterTypes": []},
+        {"name": "<init>", "parameterTypes": ["java.lang.String"]},
+        {"name": "hashCode", "parameterTypes": []},
+        {"name": "equals", "parameterTypes": ["java.lang.Object"]},
+        {"name": "length", "parameterTypes": []}
+      ]},
+    {"type": "fx.values.Wrapped$", "fields": [{"name": "MODULE$"}]},
+    {"type": "fx.values.Wrapped[]"},
+    {"type": "int[]"},
+    {"type": "java.io.Serializable"},
+    {"type": "java.lang.AutoCloseable"},
+    {"type": "java.lang.CharSequence"},
+    {"type": "java.lang.Class"},
+    {"type": "java.lang.Comparable"},
+    {"type": "java.lang.Integer"},
+    {"type": "java.lang.Number"},
+    {"type": "java.lang.Object"},
+    {"type": "java.lang.Object[]"},
+    {"type": "java.lang.String"},
+    {"type": "java.lang.String[]"},
+    {"type": "java.lang.String[][]"},
+    {"type": "java.util.List"},
+    {"type": "long[][]"},
+    {"type": "scala.Function0"},
+    {"type": "scala.Function1"},
+    {"type": "scala.Option"},
+    {"type": "scala.Product"},
+    {"type": "scala.Tuple2"},
+    {"type": "scala.collection.immutable.List"},
+    {"type": "scala.collection.immutable.List[]"},
+    {"type": "scala.collection.immutable.Seq"},
+    {"type": "scala.collection.mutable.Seq"},
+    {"type": "scala.runtime.BoxedUnit"},
+    {"type": "scala.runtime.BoxedUnit[]"},
+    {"type": "scala.runtime.Nothing$"},
+    {"type": "scala.runtime.Null$"}
+  ],
+  "resources": [
+    {"glob": "META-INF/scala-ee-reflection/module.index"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.access.Access.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.access.Access$.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.access.Base2.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.access.Child.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.bridges.Animal.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.bridges.Base.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.bridges.Dog.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.bridges.IntKeys.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.bridges.Level0.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.bridges.Level1.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.bridges.Level2.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.bridges.Numbers.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.bridges.Repo.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.bridges.Shape.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.bridges.Source.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.bridges.Square.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.bridges.Square$.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.bridges.StringRepo.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.ctors.Abstract.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.ctors.Empty.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.ctors.Holder$.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.ctors.Holder$NestedCtor.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.ctors.Holder$NestedWithDefault.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.ctors.Holder$NestedWithDefault$.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.ctors.Outer2.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.ctors.Outer2$InnerCtor.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.ctors.Outer2$InnerUnused.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.ctors.Outer2$InnerFinalUnused.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.ctors.Outer2$InnerFinalUsed.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.ctors.Primary.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.ctors.PrivateCtor.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.ctors.PrivateCtor$.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.ctors.ProtectedCtor.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.ctors.QualifiedCtor.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.ctors.Secondary.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.domain.Account.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.domain.Account$.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.domain.Closed.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.domain.Counter$.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.domain.Entity.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.domain.Entity$.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.domain.Level.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.domain.Level$.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.domain.Note.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.domain.Note$.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.domain.Tagged.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.domain.Tagged$.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.domain.User.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.domain.User$.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.domain.Vault.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.domain.Vault$.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.generics.Box.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.generics.NumBox.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.generics.Signatures.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.generics.Signatures$.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.init.Eager$.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.init.Holder.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.init.Holder$.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.init.InitLog$.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.init.Lazy$.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.init.WithDefault.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.init.WithDefault$.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.meta.ignore.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.meta.privateAccess.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.meta.proxied.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.names.Names.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.names.Overloads.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.nesting.Ext$.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.nesting.Host.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.nesting.Host$Member.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.nesting.Host$Detached.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.nesting.Host$Plain.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.nesting.Host$Local$.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.nesting.Outer$.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.nesting.Outer$Inner.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.nesting.Outer$Deep$.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.nesting.Outer$Deep$Deeper.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.nesting.Outer$Deep$Deepest$.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.nesting.Outer$Pair.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.nesting.Outer$Pair$.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.nesting.nesting$package$.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.objects.Color.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.objects.Color$.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.objects.Companion.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.objects.Companion$.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.objects.Curried.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.objects.Curried$.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.objects.Gen.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.objects.Gen$.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.objects.Marker.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.objects.Marker$.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.objects.Planet.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.objects.Planet$.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.objects.Point.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.objects.Point$.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.objects.Registry$.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.objects.Shape.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.objects.Shape$.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.objects.Shape$Circle.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.objects.Shape$Circle$.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.objects.Shape$Rect.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.objects.Shape$Rect$.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.objects.Singleton$.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.params.CtorDefaults.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.params.CtorDefaults$.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.params.DependentCtor.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.params.DependentCtor$.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.params.GenericCtorDefault.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.params.GenericCtorDefault$.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.params.IntShow$.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.params.Params.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.params.Show.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.params.Show$.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.params.UsingCtor.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.props.Props.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.props.Props$.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.px.Animal.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.px.Base.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.px.Dog.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.px.DogImpl.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.px.DogImpl$.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.px.UserRepo.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.px.UserRepoImpl.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.results.Results.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.traits.Both.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.traits.Friendly.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.traits.Greeter.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.traits.Stacked.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.values.ArrayVC.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.values.ArrayVC$.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.values.Arrays.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.values.GenericVC.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.values.GenericVC$.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.values.Hidden.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.values.Hidden$.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.values.Id.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.values.Id$.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.values.Measure.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.values.Meters.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.values.Meters$.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.values.Units$.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.values.Units$Celsius.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.values.Units$Celsius$.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.values.Units$Kelvin$.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.values.Units$Name$.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.values.Units$Pos$.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.values.Wrapped.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.values.Wrapped$.meta"}
+  ]
+}

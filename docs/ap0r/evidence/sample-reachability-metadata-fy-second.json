@@ -1,0 +1,24 @@
+{
+  "reflection": [
+    {"type": "fy.Order", "methods": [
+        {"name": "id", "parameterTypes": []},
+        {"name": "item", "parameterTypes": []},
+        {"name": "<init>", "parameterTypes": ["int", "java.lang.String"]},
+        {"name": "total", "parameterTypes": ["int"]}
+      ]},
+    {"type": "fy.Order$", "methods": [
+        {"name": "$lessinit$greater$default$2", "parameterTypes": []}
+      ], "fields": [{"name": "MODULE$"}]},
+    {"type": "fy.Order[]"},
+    {"type": "fy.Orders$", "methods": [
+        {"name": "first", "parameterTypes": []}
+      ], "fields": [{"name": "MODULE$"}]},
+    {"type": "java.lang.String"}
+  ],
+  "resources": [
+    {"glob": "META-INF/scala-ee-reflection/module.index"},
+    {"glob": "META-INF/scala-ee-reflection/fy-second/fy.Order.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fy-second/fy.Order$.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fy-second/fy.Orders$.meta"}
+  ]
+}

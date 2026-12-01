@@ -1,0 +1,90 @@
+== baseline
+    4.018 types,   4.349 fields, and  19.414 methods found reachable
+       89 types,      57 fields, and     338 methods registered for reflection
+       63 resource accesses registered with 171,30KiB total size
+   6,52MiB (47,68%) for code area:     9.590 compilation units
+   6,75MiB (49,39%) for image heap:  105.177 objects and 4 resources
+                       2,6s (6,6% of total time) in 520 GCs | Peak RSS: 1,89GiB | CPU load: 8,25
+ C:\Users\Patrick\IdeaProjects\scala-ee-reflection\.claude\worktrees\elegant-franklin-b53ad5\spikes\java-reflection\out\size\baseline\image.exe (executable, 13,67MiB)
+Finished generating 'image' in 38,7s.
+The build process encountered 2 warnings.
+== resources
+    4.018 types,   4.349 fields, and  19.414 methods found reachable
+       89 types,      57 fields, and     338 methods registered for reflection
+    1.168 resource accesses registered with 10,13MiB total size
+   6,52MiB (26,98%) for code area:     9.593 compilation units
+  17,25MiB (71,36%) for image heap:  118.570 objects and 1.109 resources
+                       1,5s (7,6% of total time) in 336 GCs | Peak RSS: 2,12GiB | CPU load: 14,04
+ C:\Users\Patrick\IdeaProjects\scala-ee-reflection\.claude\worktrees\elegant-franklin-b53ad5\spikes\java-reflection\out\size\resources\image.exe (executable, 24,17MiB)
+Finished generating 'image' in 19,6s.
+The build process encountered 2 warnings.
+== registrations
+    6.185 types,  10.463 fields, and  37.826 methods found reachable
+    2.201 types,     158 fields, and  14.451 methods registered for reflection
+       64 resource accesses registered with 306,53KiB total size
+  14,20MiB (51,50%) for code area:    27.743 compilation units
+  12,63MiB (45,78%) for image heap:  157.164 objects and 5 resources
+                       2,2s (8,6% of total time) in 536 GCs | Peak RSS: 2,62GiB | CPU load: 15,88
+ C:\Users\Patrick\IdeaProjects\scala-ee-reflection\.claude\worktrees\elegant-franklin-b53ad5\spikes\java-reflection\out\size\registrations\image.exe (executable, 27,58MiB)
+Finished generating 'image' in 24,8s.
+The build process encountered 2 warnings.
+== full
+    6.185 types,  10.463 fields, and  37.826 methods found reachable
+    2.201 types,     158 fields, and  14.450 methods registered for reflection
+    1.168 resource accesses registered with 10,13MiB total size
+  14,20MiB (37,79%) for code area:    27.742 compilation units
+  22,63MiB (60,20%) for image heap:  170.545 objects and 1.109 resources
+                       2,2s (8,7% of total time) in 603 GCs | Peak RSS: 2,70GiB | CPU load: 15,64
+ C:\Users\Patrick\IdeaProjects\scala-ee-reflection\.claude\worktrees\elegant-franklin-b53ad5\spikes\java-reflection\out\size\full\image.exe (executable, 37,58MiB)
+Finished generating 'image' in 24,9s.
+The build process encountered 2 warnings.
+== condReached
+    6.185 types,  10.464 fields, and  37.829 methods found reachable
+    2.201 types,     158 fields, and  14.450 methods registered for reflection
+    1.168 resource accesses registered with 10,13MiB total size
+  14,21MiB (37,81%) for code area:    27.751 compilation units
+  22,63MiB (60,19%) for image heap:  170.564 objects and 1.109 resources
+                       2,3s (8,3% of total time) in 601 GCs | Peak RSS: 2,70GiB | CPU load: 14,71
+ C:\Users\Patrick\IdeaProjects\scala-ee-reflection\.claude\worktrees\elegant-franklin-b53ad5\spikes\java-reflection\out\size\condReached\image.exe (executable, 37,59MiB)
+Finished generating 'image' in 26,9s.
+The build process encountered 2 warnings.
+== condNotReached
+    4.017 types,   4.348 fields, and  19.411 methods found reachable
+       89 types,      57 fields, and     337 methods registered for reflection
+       64 resource accesses registered with 306,53KiB total size
+   6,52MiB (47,69%) for code area:     9.592 compilation units
+   6,75MiB (49,39%) for image heap:  105.169 objects and 5 resources
+                       1,9s (6,1% of total time) in 398 GCs | Peak RSS: 2,01GiB | CPU load: 9,05
+ C:\Users\Patrick\IdeaProjects\scala-ee-reflection\.claude\worktrees\elegant-franklin-b53ad5\spikes\java-reflection\out\size\condNotReached\image.exe (executable, 13,67MiB)
+Finished generating 'image' in 28,8s.
+The build process encountered 2 warnings.
+== noBackendBaseline
+    4.017 types,   4.348 fields, and  19.411 methods found reachable
+       89 types,      57 fields, and     336 methods registered for reflection
+       63 resource accesses registered with 171,30KiB total size
+   6,53MiB (47,73%) for code area:     9.596 compilation units
+   6,75MiB (49,36%) for image heap:  105.193 objects and 4 resources
+                       2,0s (7,5% of total time) in 416 GCs | Peak RSS: 2,03GiB | CPU load: 9,90
+ C:\Users\Patrick\IdeaProjects\scala-ee-reflection\.claude\worktrees\elegant-franklin-b53ad5\spikes\java-reflection\out\size\noBackendBaseline\image.exe (executable, 13,68MiB)
+Finished generating 'image' in 26,2s.
+The build process encountered 2 warnings.
+== condAbsent
+    4.018 types,   4.349 fields, and  19.414 methods found reachable
+       89 types,      57 fields, and     337 methods registered for reflection
+       64 resource accesses registered with 306,53KiB total size
+   6,51MiB (47,67%) for code area:     9.592 compilation units
+   6,75MiB (49,40%) for image heap:  105.190 objects and 5 resources
+                       1,6s (7,5% of total time) in 336 GCs | Peak RSS: 1,96GiB | CPU load: 12,68
+ C:\Users\Patrick\IdeaProjects\scala-ee-reflection\.claude\worktrees\elegant-franklin-b53ad5\spikes\java-reflection\out\size\condAbsent\image.exe (executable, 13,66MiB)
+Finished generating 'image' in 20,6s.
+The build process encountered 2 warnings.
+== aggregated
+    6.185 types,  10.463 fields, and  37.826 methods found reachable
+    2.201 types,     158 fields, and  14.450 methods registered for reflection
+    1.170 resource accesses registered with 10,13MiB total size
+  14,20MiB (37,79%) for code area:    27.743 compilation units
+  22,63MiB (60,21%) for image heap:  170.557 objects and 1.109 resources
+                       2,3s (8,2% of total time) in 569 GCs | Peak RSS: 2,69GiB | CPU load: 14,54
+ C:\Users\Patrick\IdeaProjects\scala-ee-reflection\.claude\worktrees\elegant-franklin-b53ad5\spikes\java-reflection\out\size\aggregated\image.exe (executable, 37,57MiB)
+Finished generating 'image' in 26,3s.
+The build process encountered 2 warnings.

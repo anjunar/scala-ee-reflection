@@ -1,0 +1,32 @@
+runtime: Substrate VM 25.0.4.1+1-LTS, native image
+0 args  direct call                                 0,34 ns/call
+0 args  Method.invoke, constant                    13,04 ns/call
+0 args  Method.invoke, holder                      12,99 ns/call
+0 args  MethodHandle.invokeExact, constant         28,35 ns/call
+0 args  MethodHandle generic, holder              378,89 ns/call
+0 args  framework Member.invoke                    45,39 ns/call
+1 arg   direct call                                 0,93 ns/call
+1 arg   Method.invoke, constant                    13,57 ns/call
+1 arg   Method.invoke, holder                      13,33 ns/call
+1 arg   MethodHandle.invokeExact, constant         36,85 ns/call
+1 arg   MethodHandle generic, holder              917,10 ns/call
+1 arg   framework Member.invoke                    46,86 ns/call
+4 args  direct call                                 0,86 ns/call
+4 args  Method.invoke, constant                    15,49 ns/call
+4 args  Method.invoke, holder                      15,35 ns/call
+4 args  MethodHandle.invokeExact, constant         51,71 ns/call
+4 args  MethodHandle generic, holder             2025,43 ns/call
+4 args  framework Member.invoke                    58,95 ns/call
+new()   direct                                      2,18 ns/call
+new()   Constructor.newInstance, holder             7,43 ns/call
+new()   MethodHandle generic, holder              131,94 ns/call
+new()   framework newInstance                      34,13 ns/call
+new(2)  direct                                      2,51 ns/call
+new(2)  Constructor.newInstance, holder             9,06 ns/call
+new(2)  MethodHandle generic, holder              774,22 ns/call
+new(2)  framework newInstance                      42,65 ns/call
+getter  direct                                      1,41 ns/call
+getter  Method.invoke, holder                       7,87 ns/call
+getter  MethodHandle generic, holder              282,44 ns/call
+getter  framework Property.get                     48,34 ns/call
+sink 0

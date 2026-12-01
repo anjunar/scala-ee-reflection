@@ -1,0 +1,32 @@
+runtime: Java HotSpot(TM) 64-Bit Server VM 25.0.4.1+1-LTS-jvmci-25.3-b22, HotSpot
+0 args  direct call                                 0,00 ns/call
+0 args  Method.invoke, constant                     0,39 ns/call
+0 args  Method.invoke, holder                       6,02 ns/call
+0 args  MethodHandle.invokeExact, constant          0,00 ns/call
+0 args  MethodHandle generic, holder                4,00 ns/call
+0 args  framework Member.invoke                    17,54 ns/call
+1 arg   direct call                                 0,14 ns/call
+1 arg   Method.invoke, constant                     1,69 ns/call
+1 arg   Method.invoke, holder                       7,39 ns/call
+1 arg   MethodHandle.invokeExact, constant          0,14 ns/call
+1 arg   MethodHandle generic, holder                4,99 ns/call
+1 arg   framework Member.invoke                    18,02 ns/call
+4 args  direct call                                 0,14 ns/call
+4 args  Method.invoke, constant                     2,68 ns/call
+4 args  Method.invoke, holder                      10,55 ns/call
+4 args  MethodHandle.invokeExact, constant          0,14 ns/call
+4 args  MethodHandle generic, holder                6,72 ns/call
+4 args  framework Member.invoke                    25,52 ns/call
+new()   direct                                      6,08 ns/call
+new()   Constructor.newInstance, holder            12,37 ns/call
+new()   MethodHandle generic, holder                9,67 ns/call
+new()   framework newInstance                      19,89 ns/call
+new(2)  direct                                      6,66 ns/call
+new(2)  Constructor.newInstance, holder            13,20 ns/call
+new(2)  MethodHandle generic, holder               10,53 ns/call
+new(2)  framework newInstance                      22,21 ns/call
+getter  direct                                      0,00 ns/call
+getter  Method.invoke, holder                       7,05 ns/call
+getter  MethodHandle generic, holder                3,97 ns/call
+getter  framework Property.get                     19,12 ns/call
+sink 0

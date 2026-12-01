@@ -1,0 +1,33 @@
+{
+  "reflection": [
+    {"type": "java.lang.String"},
+    {"type": "scala.Option"},
+    {"type": "scala.collection.immutable.List"},
+    {"type": "scala.collection.immutable.Map"},
+    {"type": "scala.collection.immutable.Seq"},
+    {"type": "synth.base.Base", "methods": [
+        {"name": "key", "parameterTypes": []},
+        {"name": "describe", "parameterTypes": ["java.lang.String"]}
+      ]},
+    {"type": "synth.base.Base[]"},
+    {"type": "synth.base.Repo", "methods": [
+        {"name": "find", "parameterTypes": ["long"]},
+        {"name": "all", "parameterTypes": []}
+      ]},
+    {"type": "synth.base.Tag", "methods": [
+        {"name": "name", "parameterTypes": []},
+        {"name": "weight", "parameterTypes": []},
+        {"name": "<init>", "parameterTypes": ["java.lang.String", "int"]}
+      ]},
+    {"type": "synth.base.Tag$", "methods": [
+        {"name": "$lessinit$greater$default$1", "parameterTypes": []},
+        {"name": "$lessinit$greater$default$2", "parameterTypes": []}
+      ], "fields": [{"name": "MODULE$"}]},
+    {"type": "synth.base.Tag[]"},
+    {"type": "synth.p0.C0000", "methods": [
+        {"name": "name", "parameterTypes": []},
+        {"name": "tags", "parameterTypes": []},
+        {"name": "prev", "parameterTypes": []},
+        {"name": "<init>", "parameterTypes": ["long", "java.lang.String", "scala.collection.immutable.Map", "scala.Option"]},
+        {"name": "name_$eq", "parameterTypes": ["java.lang.String"]},
+        {"name": "score", "parameterT

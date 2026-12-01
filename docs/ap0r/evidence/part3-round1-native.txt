@@ -1,0 +1,32 @@
+runtime: Substrate VM 25.0.4.1+1-LTS, native image
+0 args  direct call                                 0,34 ns/call
+0 args  Method.invoke, constant                    13,43 ns/call
+0 args  Method.invoke, holder                      13,04 ns/call
+0 args  MethodHandle.invokeExact, constant         27,48 ns/call
+0 args  MethodHandle generic, holder              402,47 ns/call
+0 args  framework Member.invoke                    55,44 ns/call
+1 arg   direct call                                 0,93 ns/call
+1 arg   Method.invoke, constant                    14,30 ns/call
+1 arg   Method.invoke, holder                      16,57 ns/call
+1 arg   MethodHandle.invokeExact, constant         35,87 ns/call
+1 arg   MethodHandle generic, holder              841,13 ns/call
+1 arg   framework Member.invoke                   109,83 ns/call
+4 args  direct call                                 1,13 ns/call
+4 args  Method.invoke, constant                    16,01 ns/call
+4 args  Method.invoke, holder                      19,10 ns/call
+4 args  MethodHandle.invokeExact, constant         58,40 ns/call
+4 args  MethodHandle generic, holder             2271,31 ns/call
+4 args  framework Member.invoke                   320,20 ns/call
+new()   direct                                      4,75 ns/call
+new()   Constructor.newInstance, holder            10,86 ns/call
+new()   MethodHandle generic, holder              160,20 ns/call
+new()   framework newInstance                      46,75 ns/call
+new(2)  direct                                      0,66 ns/call
+new(2)  Constructor.newInstance, holder             8,06 ns/call
+new(2)  MethodHandle generic, holder              803,47 ns/call
+new(2)  framework newInstance                     553,38 ns/call
+getter  direct                                      1,37 ns/call
+getter  Method.invoke, holder                       7,85 ns/call
+getter  MethodHandle generic, holder              319,08 ns/call
+getter  framework Property.get                    102,80 ns/call
+sink 1

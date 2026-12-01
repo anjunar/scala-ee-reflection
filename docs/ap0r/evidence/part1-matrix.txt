@@ -1,0 +1,106 @@
+category                           members  TASTy  +eras  conv.  cfile    n/s  MISM.  explanation (notes and reasons, deduplicated)
+access.private                          72     60      3      0      4      5      0  private: may be name-expanded by the back end; result from own erasure (no erased result in Symbol.signature); private val/var in a class body: no getter unless used outside the class, then name-expanded; constructor proxy (synthetic inline apply)
+access.privateThis                      15      4      3      0      8      0      0  result from own erasure (no erased result in Symbol.signature); private val/var in a class body: no getter unless used outside the class, then name-expanded; private: may be name-expanded by the back end; constructor parameter without accessor: at most a private field
+access.protected                         5      4      1      0      0      0      0  result from own erasure (no erased result in Symbol.signature)
+access.qualifiedPrivate                  4      2      2      0      0      0      0  result from own erasure (no erased result in Symbol.signature)
+array.generic                            4      4      0      0      0      0      0  
+array.nested                             3      3      0      0      0      0      0  
+array.primitive                         12      7      3      0      0      2      0  result from own erasure (no erased result in Symbol.signature); constructor proxy (synthetic inline apply)
+array.reference                         19      8      6      0      3      2      0  result from own erasure (no erased result in Symbol.signature); private val/var in a class body: no getter unless used outside the class, then name-expanded; private: may be name-expanded by the back end; constructor proxy (synthetic inline apply)
+bridge.overrideWithOtherErasure         25     17      8      0      0      0      0  result from own erasure (no erased result in Symbol.signature)
+case.apply                              10     10      0      0      0      0      0  
+case.copy                               10     10      0      0      0      0      0  
+case.copyDefault                        16      2     14      0      0      0      0  result from own erasure (no erased result in Symbol.signature)
+case.unapply                            10     10      0      0      0      0      0  
+ctor.inner                               8      1      0      7      0      0      0  inner class: outer instance prepended to the constructor parameters; constructor of an inner class: takes the outer instance (inner classes are unsupported, architecture 16.6); constructor of an object: the instance is MODULE$
+ctor.nested                             18     18      0      0      0      0      0  constructor of an object: the instance is MODULE$
+ctor.primary                           148    129      0      8      0     11      0  private: may be name-expanded by the back end; inner class: outer instance prepended to the constructor parameters; Java enum: the back end appends (String name, int ordinal) to the constructor; constructor of an object: the instance is MODULE$
+ctor.private                             5      5      0      0      0      0      0  private: may be name-expanded by the back end
+ctor.secondary                           4      4      0      0      0      0      0  private: may be name-expanded by the back end
+default.ctorWithDefaults                12     12      0      0      0      0      0  
+default.dependent                        4      4      0      0      0      0      0  
+default.getter                          41      9     32      0      0      0      0  result from own erasure (no erased result in Symbol.signature)
+default.methodWithDefaults              17     17      0      0      0      0      0  
+enum.case                                8      0      0      8      0      0      0  result from own erasure (no erased result in Symbol.signature); enum case value: public static final field of the enum's module class
+enum.fromOrdinal                         4      4      0      0      0      0      0  
+enum.valueOf                             3      3      0      0      0      0      0  
+enum.values                              3      0      3      0      0      0      0  result from own erasure (no erased result in Symbol.signature)
+extension                                6      6      0      0      0      0      0  
+field.stored                           117      0      0    114      3      0      0  backing field named like the val/var (@targetName applies); fields of objects are static; Unit-typed: no storage expected; not in the class file: class file differs
+generic.bounded                          8      8      0      0      0      0      0  
+generic.erasure                         47     33     12      0      0      2      0  result from own erasure (no erased result in Symbol.signature); constructor proxy (synthetic inline apply)
+generic.methodTypeParams                38     32      0      0      0      6      0  constructor of an abstract class; trait: the interface has no constructor (initialisation is the static $init$); constructor proxy (synthetic inline apply)
+inline                                  25      0      0      0      0     25      0  result from own erasure (no erased result in Symbol.signature); private: may be name-expanded by the back end; inline method; constructor proxy (synthetic inline apply)
+name.symbolicOrEncoded                  11      8      1      2      0      0      0  result from own erasure (no erased result in Symbol.signature); JVM name from @targetName
+name.targetName                          7      0      0      7      0      0      0  JVM name from @targetName; result from own erasure (no erased result in Symbol.signature); backing field named like the val/var (@targetName applies)
+object.moduleInstance                   56      0      0     55      0      1      0  module instance in the static field MODULE$; object nested in a class instance: no static instance, reached through the outer instance's accessor; object nested in a class instance
+opaque                                   7      7      0      0      0      0      0  
+overload                                17     13      0      0      0      4      0  private: may be name-expanded by the back end; constructor proxy (synthetic inline apply)
+owner.caseClass                        173     83     73     17      0      0      0  result from own erasure (no erased result in Symbol.signature); backing field named like the val/var (@targetName applies)
+owner.companion                        249    133     37     52      3     24      0  private: may be name-expanded by the back end; result from own erasure (no erased result in Symbol.signature); module instance in the static field MODULE$; backing field named like the val/var (@targetName applies)
+owner.enum                              10      3      4      3      0      0      0  result from own erasure (no erased result in Symbol.signature); Java enum: the back end appends (String name, int ordinal) to the constructor; backing field named like the val/var (@targetName applies); constructor of an abstract class
+owner.enumCase                          34     16     15      3      0      0      0  result from own erasure (no erased result in Symbol.signature); backing field named like the val/var (@targetName applies)
+owner.innerClass                        28      1     12     14      0      1      0  result from own erasure (no erased result in Symbol.signature); inner class: outer instance prepended to the constructor parameters; backing field named like the val/var (@targetName applies); object nested in a class instance: no static instance, reached through the outer instance's accessor
+owner.nestedInObject                   122     64     34     20      0      4      0  result from own erasure (no erased result in Symbol.signature); backing field named like the val/var (@targetName applies); private: may be name-expanded by the back end; module instance in the static field MODULE$
+owner.object                           349    187     50     73      3     36      0  private: may be name-expanded by the back end; result from own erasure (no erased result in Symbol.signature); module instance in the static field MODULE$; backing field named like the val/var (@targetName applies)
+owner.topLevel                          11      6      2      3      0      0      0  private: may be name-expanded by the back end; result from own erasure (no erased result in Symbol.signature); module instance in the static field MODULE$; backing field named like the val/var (@targetName applies)
+owner.trait                             47     16     20      0      0     11      0  result from own erasure (no erased result in Symbol.signature); private: may be name-expanded by the back end; trait: the interface has no constructor (initialisation is the static $init$)
+owner.valueClass                        49     28     13      7      1      0      0  result from own erasure (no erased result in Symbol.signature); backing field named like the val/var (@targetName applies); private: may be name-expanded by the back end; name-expanded private member
+params.byName                            3      3      0      0      0      0      0  
+params.contextBound                      1      1      0      0      0      0      0  
+params.multipleLists                    16     15      0      0      0      1      0  constructor proxy (synthetic inline apply)
+params.repeated                          7      6      0      1      0      0      0  JVM name from @targetName
+params.using                             5      5      0      0      0      0      0  
+params.varargs                           2      2      0      0      0      0      0  
+prop.ctorParamAccessor                  80      0     79      0      1      0      0  result from own erasure (no erased result in Symbol.signature); private: may be name-expanded by the back end; name-expanded private member
+prop.ctorParamNoAccessor                 2      0      0      0      2      0      0  result from own erasure (no erased result in Symbol.signature); constructor parameter without accessor: at most a private field; private: may be name-expanded by the back end; constructor parameter without accessor
+prop.lazyVal                             5      0      5      0      0      0      0  result from own erasure (no erased result in Symbol.signature)
+prop.parameterlessDef                   81      1     78      1      0      1      0  result from own erasure (no erased result in Symbol.signature); private: may be name-expanded by the back end; JVM name from @targetName; inline method
+prop.setter                             19     19      0      0      0      0      0  
+prop.unitVal                             4      0      2      0      2      0      0  result from own erasure (no erased result in Symbol.signature); backing field named like the val/var (@targetName applies); Unit-typed: no storage expected; not in the class file: class file differs
+prop.val                                24      0     18      1      5      0      0  result from own erasure (no erased result in Symbol.signature); private val/var in a class body: no getter unless used outside the class, then name-expanded; private: may be name-expanded by the back end; JVM name from @targetName
+prop.var                                19      0     15      1      3      0      0  result from own erasure (no erased result in Symbol.signature); private val/var in a class body: no getter unless used outside the class, then name-expanded; private: may be name-expanded by the back end; JVM name from @targetName
+result.nothing                           2      2      0      0      0      0      0  
+result.primitive                       273    118    144      4      4      3      0  result from own erasure (no erased result in Symbol.signature); private: may be name-expanded by the back end; private val/var in a class body: no getter unless used outside the class, then name-expanded; JVM name from @targetName
+result.unit                             30     27      3      0      0      0      0  result from own erasure (no erased result in Symbol.signature)
+sig.intersection                         2      2      0      0      0      0      0  
+sig.union                                5      5      0      0      0      0      0  
+synthetic                              292    185     67      0      3     37      0  private: may be name-expanded by the back end; result from own erasure (no erased result in Symbol.signature); object member of an object: no accessor, reached through its own MODULE$; private val/var in a class body: no getter unless used outside the class, then name-expanded
+trait.abstractMethod                    18     12      6      0      0      0      0  result from own erasure (no erased result in Symbol.signature)
+trait.concreteMethod                    11      4      7      0      0      0      0  result from own erasure (no erased result in Symbol.signature); private: may be name-expanded by the back end
+trait.lazyVal                            1      0      1      0      0      0      0  result from own erasure (no erased result in Symbol.signature)
+trait.val                                3      0      3      0      0      0      0  result from own erasure (no erased result in Symbol.signature)
+trait.var                                3      0      3      0      0      0      0  result from own erasure (no erased result in Symbol.signature)
+vc.array                                 2      0      1      1      0      0      0  Array[value class]: own erasure instead of Symbol.signature; result from own erasure (no erased result in Symbol.signature)
+vc.genericPosition                       6      5      1      0      0      0      0  result from own erasure (no erased result in Symbol.signature)
+vc.member                               35     21     13      0      1      0      0  result from own erasure (no erased result in Symbol.signature); private: may be name-expanded by the back end; name-expanded private member
+vc.param                                18     17      0      0      0      1      0  constructor proxy (synthetic inline apply)
+vc.property                              4      0      4      0      0      0      0  result from own erasure (no erased result in Symbol.signature)
+vc.result                               26     19      2      0      0      5      0  result from own erasure (no erased result in Symbol.signature); private: may be name-expanded by the back end; constructor proxy (synthetic inline apply)
+ALL MEMBERS                           1061    517    281    191     15     57      0
+
+verdicts: ABSENT_EXPECTED=66, NONE=1, VERIFIED=990, VERIFIED_ALT=4
+executable (verified, executable by construction): 923; not executable with a reason: 138
+erasure cross-check (own erasure vs Symbol.signature): agree=872
+
+MISMATCHES:
+
+class-file members without a TASTy reference, by explanation:
+     76  static forwarder to the companion object
+     60  class initialiser
+     56  value-class extension method
+     35  synthetic member added after TASTy (case class, enum, value class)
+     25  bridge
+     18  lazy val internals
+     14  mixin: trait member implemented or forwarded in the class
+     13  backing field of a val/var/case/object (accessed through its getter)
+     10  static trait method body
+      7  outer accessor
+      7  outer reference field
+      4  trait val initialiser setter
+      2  trait initialiser ($init$)
+      2  Java enum constant (static field of the enum class)
+      2  setter of a private var (not in TASTy)
+      2  @varargs Java forwarder
+      1  UNCLASSIFIED
+      1  super accessor for a stacked trait call
