@@ -73,10 +73,11 @@ would no longer hold with 9.3 step 1 and 10.1 as written (sections 4 and 7).
 | clang/LLVM | Not installed. Scala Native needs LLVM/Clang (16 or newer recommended); on Windows also the Visual Studio "Desktop development with C++" workload, which this machine has (native-image uses it) | [D] Scala Native `docs/user/setup.md` |
 
 **Installing what Scala Native needs** (the user decides; nothing was installed): the `LLVM-<version>-win64.exe` installer
-(16 or newer) from <https://github.com/llvm/llvm-project/releases>, or `winget install LLVM.LLVM` [A: package id from
-memory, not checked], then `clang` on the `PATH` or `LLVM_BIN` set to LLVM's `bin` directory [D]. Then remove the
-`Global / nativeConfig` setting from `spikes/scala-js-native/build.sbt` (it points at a stub) and run the `nativeLink`
-commands of the README. `java.util.zip` would also need zlib on Windows [D]; the spike does not use it.
+(16 or newer) from <https://github.com/llvm/llvm-project/releases>, or `winget install --id LLVM.LLVM --exact` (the package
+exists; winget offers 20.x to 23.1.6 [V]; Scala Native 0.5.13 sets no upper version bound, only a minimum of 6 and a warning
+below 16 [V, `Discover.scala`]), then `clang` on the `PATH` or `LLVM_BIN` set to LLVM's `bin` directory [D]. The spike's
+build then uses the real clang by itself (it falls back to the stub only when Scala Native's discovery finds none); the
+README lists the Scala Native run commands. `java.util.zip` would also need zlib on Windows [D]; the spike does not use it.
 
 **How the Scala Native part was done without clang.** `nativeConfig` points at `tools/no-clang/clang.cmd`, a stub that
 answers `clang --version` and fails on every other call. The toolchain then runs NIR linking (which reports every missing
