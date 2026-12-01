@@ -5,7 +5,7 @@ package synth.edge
 final class `Template$$Reflection` extends _root_.anjunar.reflection.spi.ClassMetadata[_root_.synth.edge.Template]:
 
   override def encoded: _root_.scala.Array[_root_.java.lang.String] =
-    _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc synth/edge/Template# synth.edge.Template synth.edge.Template Class 0\nC java/lang/Object#\nC ~\nC scala/Matchable#\nC scala/Any#\nC java/lang/String#\np 0\nb 1 0 2 3\nk ~`<init>`(). - 1\nl p\nq name 4 1\nv ~name. name Val 4 1 0 -\nv ~render(). render Def 4 1 1 -\nz 421D29B5\n")
+    _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc synth/edge/Template# synth.edge.Template synth.edge.Template Class 0\nC java/lang/Object#\nC ~\nC scala/Matchable#\nC scala/Any#\nC java/lang/String#\np 0\nb 1 0 2 3\nk ~`<init>`(). - 1 abstract%20class\nl p\nq name 4 1\nv ~name. name Val 4 1 0 -\nv ~render(). render Def 4 1 1 -\nz B9D7035C\n")
 
   override def classes: _root_.scala.Array[_root_.java.lang.Class[?]] =
     _root_.scala.Array[_root_.java.lang.Class[?]](_root_.scala.Predef.classOf[_root_.synth.edge.Template], _root_.scala.Predef.classOf[_root_.java.lang.String])

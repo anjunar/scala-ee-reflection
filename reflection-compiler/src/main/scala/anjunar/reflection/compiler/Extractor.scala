@@ -134,7 +134,6 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, o
     val classEnv = Renderer.Env.empty.withOwner(classId, typeParameters.map(_.upperBound))
 
     val positions = Map.newBuilder[String, String]
-    val reasons   = Map.newBuilder[String, String]
 
     val constructors =
       if kind == ClassKind.Class || kind == ClassKind.Enum then
@@ -142,13 +141,14 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, o
         val secondaries = cd.body.collect { case d: DefDef if d.symbol.isClassConstructor && d.symbol != primary.symbol => d }
         (primary :: secondaries).filter(d => isPublic(d.symbol)).zipWithIndex.map { (d, i) =>
           positions += id(d.symbol) -> position(d.symbol, tasty)
-          if f.is(Flags.Abstract) then reasons += id(d.symbol) -> "abstract class"
+          val reason = if f.is(Flags.Abstract) then Some("abstract class") else None
           ConstructorSpec(
             id = id(d.symbol),
-            index = i,
+            index = if reason.isDefined then -1 else i,
             primary = d.symbol == primary.symbol,
             clauses = clauses(d, tasty, classEnv, tokens),
-            annotations = annotationsOf(d.symbol, tasty)
+            annotations = annotationsOf(d.symbol, tasty),
+            notInvocable = reason
           )
         }
       else Nil
@@ -200,7 +200,7 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, o
     val methodSpecs = methodDefs.zipWithIndex.map { (d, i) =>
       val mid = id(d.symbol)
       positions += mid -> position(d.symbol, tasty)
-      if d.symbol.flags.is(Flags.Inline) then reasons += mid -> "inline method"
+      val reason = if d.symbol.flags.is(Flags.Inline) then Some("inline method") else None
       val typeParams = d.paramss.collect { case c: TypeParamClause =>
         c.params.map { td =>
           val (lo, hi) = bounds(td.symbol)
@@ -210,11 +210,12 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, o
       MethodSpec(
         id = mid,
         name = d.name,
-        index = i,
+        index = if reason.isDefined then -1 else i,
         typeParameters = typeParams,
         clauses = clauses(d, tasty, classEnv.withOwner(mid, typeParams.map(_.upperBound)), tokens),
         returnType = toType(d.returnTpt.tpe),
-        annotations = annotationsOf(d.symbol, tasty)
+        annotations = annotationsOf(d.symbol, tasty),
+        notInvocable = reason
       )
     }
 
@@ -233,7 +234,7 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, o
       methods = methodSpecs
     )
     val entry = IndexEntry(classId, fullName, binaryName, kind, annotations.map(_.annotationType), baseIds)
-    Described(entry, spec, tokens.result, tasty, stem, positions.result(), reasons.result())
+    Described(entry, spec, tokens.result, tasty, stem, positions.result())
 
   /** A property as found in the class body, before setters are paired with parameterless defs. */
   private final case class RawProperty(symbol: Symbol, name: String, kind: PropertyKind, tpe: Type, writable: Boolean)

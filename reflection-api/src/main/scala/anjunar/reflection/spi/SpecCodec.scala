@@ -41,10 +41,13 @@ import anjunar.reflection.*
   * p t*                                                           parents
   * b t*                                                           base types
   * a sym:type idx:instance (str:name value)*                      annotation of the class
-  * k sym:id idx:index primary                                     constructor (primary: 1 or 0), then its block
+  * k sym:id idx:index primary [str:reason]                        constructor (primary: 1 or 0), then its block
   * v sym:id str:name kind t:type c:class nat:getter idx:setter    property (kind: a PropertyKind name), then its block
-  * m sym:id str:name idx:index t:result                           method, then its block
+  * m sym:id str:name idx:index t:result [str:reason]              method, then its block
   * }}}
+  *
+  * A constructor or method whose index is `-` (not invocable) carries the reason as its last field; an invocable one
+  * carries none.
   *
   * Constructors come first, then properties, then methods, each in model order. A constructor's block is its
   * annotations (`a`), then its clauses; a method's block is its type parameters (`g`), its annotations, then its
@@ -122,7 +125,7 @@ object SpecCodec:
     w.tag('b'); spec.baseTypes.foreach(t => w.nat(types(t))); w.end()
     spec.annotations.foreach(a => annotation(w, a, types))
     spec.constructors.foreach { k =>
-      w.tag('k'); w.sym(k.id); w.idx(k.index); w.word(if k.primary then "1" else "0"); w.end()
+      w.tag('k'); w.sym(k.id); w.idx(k.index); w.word(if k.primary then "1" else "0"); reason(w, k.id, k.index, k.notInvocable); w.end()
       k.annotations.foreach(a => annotation(w, a, types))
       k.clauses.foreach(c => clause(w, c, types))
     }
@@ -131,7 +134,7 @@ object SpecCodec:
       p.annotations.foreach(a => annotation(w, a, types))
     }
     spec.methods.foreach { m =>
-      w.tag('m'); w.sym(m.id); w.str(m.name); w.idx(m.index); w.nat(types(m.returnType)); w.end()
+      w.tag('m'); w.sym(m.id); w.str(m.name); w.idx(m.index); w.nat(types(m.returnType)); reason(w, m.id, m.index, m.notInvocable); w.end()
       m.typeParameters.foreach(tp => typeParameter(w, tp, types))
       m.annotations.foreach(a => annotation(w, a, types))
       m.clauses.foreach(c => clause(w, c, types))
@@ -175,6 +178,12 @@ object SpecCodec:
 
   private def typeParameter(w: Writer, tp: TypeParameterSpec, types: TypeTable): Unit =
     w.tag('g'); w.str(tp.name); w.word(variance(tp.variance)); w.nat(types(tp.lowerBound)); w.nat(types(tp.upperBound)); w.end()
+
+  /** The reason field of a constructor or method: present exactly when it is not invocable (index `-1`). */
+  private def reason(w: Writer, id: String, index: Int, reason: Option[String]): Unit =
+    if (index == -1) != reason.exists(_.nonEmpty) then
+      throw new IllegalArgumentException(id + ": a member has dispatch index -1 exactly when it has a non-empty reason why it is not invocable")
+    reason.foreach(w.str)
 
   private def clause(w: Writer, c: ParameterClause, types: TypeTable): Unit =
     w.tag('l')
@@ -450,10 +459,11 @@ object SpecCodec:
             case "1" => true
             case "0" => false
             case w   => r.fail("primary flag must be 1 or 0, not '" + w + "'")
+          val reason = notInvocable(r, index)
           r.end()
           val annotations = Vector.newBuilder[AnnotationSpec]
           while r.peek == 'a' do annotations += annotation(r, table)
-          constructors += ConstructorSpec(kid, index, primary, clauses(r, table, classCount), annotations.result())
+          constructors += ConstructorSpec(kid, index, primary, clauses(r, table, classCount), annotations.result(), reason)
         case 'v' =>
           if section > 1 then r.fail("property after methods")
           section = 1
@@ -476,12 +486,13 @@ object SpecCodec:
           val name   = r.str()
           val index  = r.idx()
           val result = table.ref()
+          val reason = notInvocable(r, index)
           r.end()
           val typeParameters = Vector.newBuilder[TypeParameterSpec]
           while r.peek == 'g' do typeParameters += typeParameter(r, table)
           val annotations = Vector.newBuilder[AnnotationSpec]
           while r.peek == 'a' do annotations += annotation(r, table)
-          methods += MethodSpec(mid, name, index, typeParameters.result(), clauses(r, table, classCount), result, annotations.result())
+          methods += MethodSpec(mid, name, index, typeParameters.result(), clauses(r, table, classCount), result, annotations.result(), reason)
         case 'x' => r.skip()
         case 0   => r.fail("unexpected end of text")
         case t   => r.fail("unexpected record '" + t + "' (expected a constructor 'k', property 'v' or method 'm')")
@@ -631,6 +642,14 @@ object SpecCodec:
       values += annotationValue(r, table)
       i += 1
     AnnotationData(SymbolId(tpe), names.result(), values.result())
+
+  /** The reason field after the index of a constructor or method: required for index `-`, absent otherwise. */
+  private def notInvocable(r: Reader, index: Int): Option[String] =
+    if index >= 0 then None
+    else if !r.more then r.fail("a member that is not invocable needs the reason")
+    else
+      val reason = r.str()
+      if reason.isEmpty then r.fail("empty reason") else Some(reason)
 
   private def bool(r: Reader): Boolean = r.word() match
     case "1" => true

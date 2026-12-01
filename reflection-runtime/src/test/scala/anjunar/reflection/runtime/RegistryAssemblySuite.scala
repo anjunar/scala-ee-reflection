@@ -26,7 +26,7 @@ class RegistryAssemblySuite extends munit.FunSuite:
     annotations = Seq.empty,
     constructors = Seq(ConstructorSpec(pointId + "`<init>`().", 0, true, Seq(ParameterClause(ClauseKind.Plain, Seq(ParameterSpec("label", Str, 1, Seq.empty)))), Seq.empty)),
     properties = Seq(PropertySpec(pointId + "label.", "label", PropertyKind.Var, Str, 1, 0, 0, Seq.empty)),
-    methods = Seq(MethodSpec(pointId + "inline().", "inline", -1, Seq.empty, Seq(ParameterClause(ClauseKind.Plain, Seq.empty)), Str, Seq.empty))
+    methods = Seq(MethodSpec(pointId + "inline().", "inline", -1, Seq.empty, Seq(ParameterClause(ClauseKind.Plain, Seq.empty)), Str, Seq.empty, Some("inline method")))
   )
 
   private val pointEntry = IndexEntry(pointId, "test.Point", classOf[Point].getName, ClassKind.Class, Seq.empty, Seq("java/lang/Object#"))
@@ -78,7 +78,7 @@ class RegistryAssemblySuite extends munit.FunSuite:
     label.setAny(p, "b")
     assertEquals(label.get(p): Any, "b": Any)
     val e = intercept[NotInvocableException](d.methods.head.invoke(p))
-    assert(e.getMessage.contains("test.Point.inline()"), e.getMessage)
+    assertEquals(e.getMessage, "test.Point.inline() is not invocable: inline method")
   }
 
   test("a malformed specification fails on first member access with the module and slot, not at assembly") {

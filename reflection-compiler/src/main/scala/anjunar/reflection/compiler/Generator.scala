@@ -153,21 +153,21 @@ object Generator:
         .orElse(byName.map(p => "by-name parameter " + p.name + ": the call would need a closure, and generated code contains no lambdas (ADR-006)"))
 
     val constructors = spec.constructors.map { k =>
-      val reason = c.reasons.get(k.id)
+      val reason = k.notInvocable
         .orElse(if unboundedClassParams.nonEmpty then Some("type parameter " + unboundedClassParams.head.name + " has a bound outside the renderable subset") else None)
         .orElse(signatureProblem(k.parameters, Nil, env))
       reason.foreach { r =>
         if r != "abstract class" then report(Diagnostic.NotInvocable, "warning", c.position(k.id), "constructor " + k.id + " is not invocable: " + r)
       }
-      if reason.isDefined then k.copy(index = -1) else k
+      if reason.isDefined then k.copy(index = -1, notInvocable = reason) else k
     }
     val methods = spec.methods.map { m =>
-      val reason = c.reasons.get(m.id).orElse(signatureProblem(m.parameters, m.typeParameters.map(_.upperBound), Emitter.methodEnv(spec, m)))
+      val reason = m.notInvocable.orElse(signatureProblem(m.parameters, m.typeParameters.map(_.upperBound), Emitter.methodEnv(spec, m)))
       reason.foreach { r =>
         val severity = if r == "inline method" then "info" else "warning"
         report(Diagnostic.NotInvocable, severity, c.position(m.id), "method " + m.id + " is not invocable: " + r)
       }
-      if reason.isDefined then m.copy(index = -1) else m
+      if reason.isDefined then m.copy(index = -1, notInvocable = reason) else m
     }
     val properties = spec.properties.map { p =>
       if p.setter >= 0 && Renderer.source(p.tpe, env).isEmpty then

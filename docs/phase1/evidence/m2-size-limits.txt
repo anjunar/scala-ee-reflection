@@ -1,0 +1,26 @@
+# Milestone 2: size limits of 10.7 (sbt ap0LargeClass/largeCheck, ap0LargeModule/largeCheck)
+
+## A class with 1,000 members: large.Wide (667 properties, 333 methods, every member annotated)
+large.Wide: 667 properties (334 writable), 333 methods, 1000 annotation instances; 2334 dispatch checks, 0 failed
+# registry and members of large.Wide: 125976 us; all dispatch checks: 37567 us
+exit code 0, process wall time 294 ms
+generated Wide$$Reflection.scala: 2589 lines; encoded specification in 2 string constants (longest source line 67733 characters)
+dispatch methods split into ranges: 11 get, 11 set, 6 invoke, 16 annotationInstance
+
+## A module with 10,000 classes: big.p000.C00000 to big.p099.C09999 plus big.Main
+big: 10001 described classes in modules com_anjunar_ap0_large_module (10001)
+big: C00000 greet -> pn7, id -> 7, forClass true
+big: C05000 greet -> pn7, id -> 7, forClass true
+big: C09999 greet -> pn7, id -> 7, forClass true
+# registry bootstrap: 615045 us
+# three descriptors with members, invoked: 42520 us
+exit code 0, process wall time 830 ms
+[info] [ap0LargeModule] compiling 10001 Scala sources to C:\Users\Patrick\IdeaProjects\scala-ee-reflection\.claude\worktrees\abi2-encoded-specs-0ca551\target\out\jvm\scala-3.9.0\ap0-large-module\class
+[info] [ap0LargeModule] done compiling
+[info] reflectionGenerate[com_anjunar_ap0_large_module]: classes=10001 written=10003 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=3909261 generator-ms=13677 in 13679 ms (class loader, cached
+[info] [ap0LargeModule] compiling 10002 Scala sources to C:\Users\Patrick\IdeaProjects\scala-ee-reflection\.claude\worktrees\abi2-encoded-specs-0ca551\target\out\jvm\scala-3.9.0\ap0-large-module\refle
+[info] [ap0LargeModule] done compiling
+[info] [large-module] exit code 0, process wall time 830 ms
+[success] elapsed time: 649 s (0:10:49.0), cache 66%, 16 disk cache hits, 8 onsite tasks, 1 error
+wall 648.9269454 s
+generated Module.scala: 10129 lines; index in 11 string constants; loader split into 20 ranges

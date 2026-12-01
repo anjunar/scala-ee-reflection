@@ -38,7 +38,7 @@ class synth/edge/Box# (296 bytes encoded)
   method replace(). replace index 0 returns synth/edge/Box#[synth/edge/Box#{0}]
     clause plain
       parameter other: synth/edge/Box#{0} class #1
-class synth/edge/Color# (269 bytes encoded)
+class synth/edge/Color# (286 bytes encoded)
   fullName synth.edge.Color; binaryName synth.edge.Color; kind Enum; runtimeClass #0
   classes #0 _root_.synth.edge.Color
   parent java/lang/Object#
@@ -51,9 +51,9 @@ class synth/edge/Color# (269 bytes encoded)
   base java/lang/Object#
   base scala/Matchable#
   base scala/Any#
-  constructor `<init>`(). index - primary
+  constructor `<init>`(). index - primary (not invocable: abstract class)
     clause plain
-class synth/edge/Edge# (1239 bytes encoded)
+class synth/edge/Edge# (1628 bytes encoded)
   fullName synth.edge.Edge; binaryName synth.edge.Edge; kind Class; runtimeClass #0
   classes #0 _root_.synth.edge.Edge, #1 _root_.scala.collection.immutable.List[?], #2 _root_.scala.Int, #3 _root_.java.lang.Object, #4 _root_.java.lang.Comparable[?], #5 _root_.scala.collection.immutable.Seq[?], #6 _root_.scala.Array[_root_.scala.Int], #7 _root_.scala.Array[_root_.java.lang.String]
   parent java/lang/Object#
@@ -67,13 +67,49 @@ class synth/edge/Edge# (1239 bytes encoded)
       parameter shapes: scala/collection/immutable/List#[synth/edge/Shape#] class #1
   property shapes. shapes Val: scala/collection/immutable/List#[synth/edge/Shape#] class #1 get 0 set -
   property x(). x Def: scala/Int# class #2 get 1 set 1
-  method twice(). twice index - returns scala/Int#
+  method twice(). twice index - returns scala/Int# (not invocable: inline method)
     clause plain
       parameter x: scala/Int# class #2
-  method refined(). refined index - returns scala/Int#
+  method refined(). refined index - returns scala/Int# (not invocable: parameter x: <unsupported: refinement synth.edge.Shape {\n  def extra: scala.Int\n}> is outside the renderable subset)
     clause plain
-      parameter x: unsupported:refinement synth.edge.Shape {
-  def extra: scala.Int
+      parameter x: unsupported:refinement synth.edge.Shape {\n  def extra: scala.Int\n} class #3
+  method bounded(). bounded index - returns scala/Int# (not invocable: type parameter bound Comparable[bounded()#0] is outside the renderable subset)
+    typeParameter A Invariant >: scala/Nothing# <: java/lang/Comparable#[synth/edge/Edge#bounded().{0}]
+    clause plain
+      parameter a: synth/edge/Edge#bounded().{0} class #4
+      parameter b: synth/edge/Edge#bounded().{0} class #4
+  method curried(). curried index 3 returns scala/Int#
+    clause plain
+      parameter a: scala/Int# class #2
+    clause plain
+      parameter b: scala/Int# class #2
+  method contextual(). contextual index 4 returns scala/Int#
+    clause plain
+      parameter a: scala/Int# class #2
+    clause using
+      parameter scale: scala/Int# class #2
+  method varargs(). varargs index 5 returns scala/Int#
+    clause plain
+      parameter xs: java/lang/String#* class #5
+  method lazily(). lazily index - returns scala/Int# (not invocable: by-name parameter x: the call would need a closure, and generated code contains no lambdas (ADR-006))
+    clause plain
+      parameter x: =>scala/Int# class #2
+  method arrays(). arrays index 7 returns scala/Int#
+    clause plain
+      parameter xs: scala/Array#[scala/Int#] class #6
+      parameter ys: scala/Array#[java/lang/String#] class #7
+  method union(). union index 8 returns java/lang/String#
+    clause plain
+      parameter x: (java/lang/String#|scala/Int#) class #3
+  method generic(). generic index 9 returns scala/Int#
+    typeParameter A Invariant >: scala/Nothing# <: scala/Any#
+    clause plain
+      parameter items: scala/collection/immutable/List#[synth/edge/Edge#generic().{0}] class #1
+  method annotatedWithComputation(). annotatedWithComputation index 10 returns scala/Unit#
+    annotation synth/base/Tag# instance - (name = Str(computed), weight = Unevaluated(synth.edge.Limits.computed))
+    clause plain
+  method javaAnnotated(). javaAnnotated index 11 returns scala/Unit#
+    clause plain
 class synth/edge/Limits. (243 bytes encoded)
   fullName synth.edge.Limits; binaryName synth.edge.Limits$; kind Object; runtimeClass #0
   classes #0 _root_.synth.edge.Limits.type, #1 _root_.scala.Int
@@ -103,7 +139,7 @@ class synth/edge/Point# (317 bytes encoded)
       parameter y: scala/Int# class #1
   property x. x Val: scala/Int# class #1 get 0 set -
   property y. y Val: scala/Int# class #1 get 1 set -
-class synth/edge/Ranked# (347 bytes encoded)
+class synth/edge/Ranked# (497 bytes encoded)
   fullName synth.edge.Ranked; binaryName synth.edge.Ranked; kind Class; runtimeClass #0
   classes #0 _root_.synth.edge.Ranked[?], #1 _root_.java.lang.Comparable[?]
   typeParameter T Invariant >: scala/Nothing# <: java/lang/Comparable#[synth/edge/Ranked#{0}]
@@ -112,11 +148,11 @@ class synth/edge/Ranked# (347 bytes encoded)
   base java/lang/Object#
   base scala/Matchable#
   base scala/Any#
-  constructor `<init>`(). index - primary
+  constructor `<init>`(). index - primary (not invocable: type parameter T has a bound outside the renderable subset)
     clause plain
       parameter item: synth/edge/Ranked#{0} class #1
   property item. item Val: synth/edge/Ranked#{0} class #1 get 0 set -
-  method better(). better index - returns scala/Boolean#
+  method better(). better index - returns scala/Boolean# (not invocable: parameter other: Ranked#0 is outside the renderable subset)
     clause plain
       parameter other: synth/edge/Ranked#{0} class #1
 class synth/edge/Shape# (202 bytes encoded)
@@ -128,7 +164,7 @@ class synth/edge/Shape# (202 bytes encoded)
   base scala/Matchable#
   base scala/Any#
   property area(). area Def: scala/Double# class #1 get 0 set -
-class synth/edge/Template# (279 bytes encoded)
+class synth/edge/Template# (296 bytes encoded)
   fullName synth.edge.Template; binaryName synth.edge.Template; kind Class; runtimeClass #0
   classes #0 _root_.synth.edge.Template, #1 _root_.java.lang.String
   parent java/lang/Object#
@@ -136,7 +172,7 @@ class synth/edge/Template# (279 bytes encoded)
   base java/lang/Object#
   base scala/Matchable#
   base scala/Any#
-  constructor `<init>`(). index - primary
+  constructor `<init>`(). index - primary (not invocable: abstract class)
     clause plain
       parameter name: java/lang/String# class #1
   property name. name Val: java/lang/String# class #1 get 0 set -

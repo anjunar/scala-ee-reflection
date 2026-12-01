@@ -1,0 +1,3 @@
+# Milestone 2: the reason why a member is not invocable is in the specification and in NotInvocableException.
+# diff of the synthetic registry dump: ABI 1 baseline (<) against ABI 2 after milestone 2 (>), module line omitted. Nothing else differs.
+# The fixture dump is unchanged (class section digest f0208f5a): no fixture member is non-invocable.

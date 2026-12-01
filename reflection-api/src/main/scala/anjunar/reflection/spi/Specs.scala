@@ -61,14 +61,16 @@ final case class TypeParameterSpec(name: String, variance: Variance, lowerBound:
   * @param index      dispatch index for [[ClassMetadata.construct]]: the position in `ClassSpec.constructors`, or `-1`
   *                   if the constructor is not invocable (abstract class, signature outside the renderable subset)
   * @param primary    `true` for the primary constructor
-  * @param clauses    parameter clauses in order
+  * @param clauses      parameter clauses in order
+  * @param notInvocable why no dispatch case exists; defined exactly when `index` is `-1` (10.3)
   */
 final case class ConstructorSpec(
     id: String,
     index: Int,
     primary: Boolean,
     clauses: Seq[ParameterClause],
-    annotations: Seq[AnnotationSpec]
+    annotations: Seq[AnnotationSpec],
+    notInvocable: Option[String] = None
 ):
   /** Parameters of all clauses, flattened: the order in which dispatch arguments are passed. */
   def parameters: Seq[ParameterSpec] = ParameterClause.flatten(clauses)
@@ -81,6 +83,7 @@ final case class ConstructorSpec(
   * @param typeParameters the method's own type parameters; `Type.Param(id, i)` refers to element `i`
   * @param clauses        parameter clauses in order; a method declared with `()` has one clause without parameters
   * @param returnType     declared result type, normalised
+  * @param notInvocable   why no dispatch case exists; defined exactly when `index` is `-1` (10.3)
   */
 final case class MethodSpec(
     id: String,
@@ -89,7 +92,8 @@ final case class MethodSpec(
     typeParameters: Seq[TypeParameterSpec],
     clauses: Seq[ParameterClause],
     returnType: Type,
-    annotations: Seq[AnnotationSpec]
+    annotations: Seq[AnnotationSpec],
+    notInvocable: Option[String] = None
 ):
   /** Parameters of all clauses, flattened: the order in which dispatch arguments are passed. */
   def parameters: Seq[ParameterSpec] = ParameterClause.flatten(clauses)

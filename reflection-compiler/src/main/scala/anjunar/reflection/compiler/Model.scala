@@ -16,8 +16,6 @@ import anjunar.reflection.spi.{ClassSpec, IndexEntry}
   * @param fileStem    name of the `.tasty` file without extension; the generated file is `<fileStem>$$Reflection.scala`
   * @param positions   source position (`path:line:column`) of each constructor, property and method, by `SymbolId`,
   *                    for diagnostics
-  * @param reasons     why a constructor or method cannot be invoked, by `SymbolId`, as far as extraction knows it
-  *                    (abstract class, inline method); validation adds the reasons that depend on rendering
   */
 final case class Described(
     entry: IndexEntry,
@@ -25,8 +23,7 @@ final case class Described(
     classTokens: Vector[String],
     tasty: String,
     fileStem: String,
-    positions: Map[String, String],
-    reasons: Map[String, String]
+    positions: Map[String, String]
 ):
   def id: String         = spec.id
   def isObject: Boolean  = spec.kind == ClassKind.Object

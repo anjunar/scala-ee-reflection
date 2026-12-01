@@ -201,6 +201,45 @@ lazy val ap0SyntheticReach = project
     Compile / mainClass := Some("synth.reach.Main")
   )
 
+// Size limits of 10.7 (docs/phase1/abi2.md): a class with 1,000 members and a module with 10,000 classes. Their sources
+// are written at build time by scripts/GenerateSynthetic.java (not kept in git); `largeCheck` runs the main on the
+// JVM. Not aggregated by root.
+lazy val ap0LargeClass = project
+  .in(file("ap0/large-class"))
+  .enablePlugins(ReflectionPlugin)
+  .dependsOn(reflectionApi, reflectionRuntime % "runtime->compile")
+  .settings(
+    name := "ap0-large-class",
+    reflected,
+    Compile / sourceGenerators += Def.task {
+      Ap0.scriptSources((ThisBuild / baseDirectory).value / "scripts" / "GenerateSynthetic.java", "--large-class", 1000, (Compile / sourceManaged).value / "large", streams.value.log)
+    }.taskValue,
+    Ap0.largeCheck := {
+      val _         = (Reflect / compile).value
+      val converter = fileConverter.value
+      val cp        = (Runtime / fullClasspath).value.map(entry => converter.toPath(entry.data).toFile)
+      Ap0.largeRun(cp, "large.Main", "large-class", target.value / "ap0" / "large", streams.value.log)
+    }
+  )
+
+lazy val ap0LargeModule = project
+  .in(file("ap0/large-module"))
+  .enablePlugins(ReflectionPlugin)
+  .dependsOn(reflectionApi, reflectionRuntime % "runtime->compile")
+  .settings(
+    name := "ap0-large-module",
+    reflected,
+    Compile / sourceGenerators += Def.task {
+      Ap0.scriptSources((ThisBuild / baseDirectory).value / "scripts" / "GenerateSynthetic.java", "--large-module", 10000, (Compile / sourceManaged).value / "big", streams.value.log)
+    }.taskValue,
+    Ap0.largeCheck := {
+      val _         = (Reflect / compile).value
+      val converter = fileConverter.value
+      val cp        = (Runtime / fullClasspath).value.map(entry => converter.toPath(entry.data).toFile)
+      Ap0.largeRun(cp, "big.Main", "large-module", target.value / "ap0" / "large", streams.value.log)
+    }
+  )
+
 lazy val root = project
   .in(file("."))
   .aggregate(

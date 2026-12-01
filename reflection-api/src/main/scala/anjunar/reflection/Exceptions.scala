@@ -27,7 +27,8 @@ final class MetadataAbiException(message: String) extends ReflectionException(me
 final class RegistryConflictException(message: String) extends ReflectionException(message)
 
 /** The constructor or method is described, but the build could not generate a dispatch case for it: its signature is
-  * outside the renderable subset, it is an inline method, or it belongs to an abstract class. The generator records
-  * the reason as a build diagnostic; in the metadata the member's dispatch index is `-1`.
+  * outside the renderable subset, it is an inline method, it takes a by-name parameter, or it belongs to an abstract
+  * class. The generator reports the reason as a build diagnostic and records it in the specification (ABI 2); the
+  * message names the member and that reason.
   */
 final class NotInvocableException(message: String) extends ReflectionException(message)

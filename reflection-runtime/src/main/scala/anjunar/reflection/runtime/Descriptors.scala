@@ -219,7 +219,7 @@ private[runtime] final class ConstructorImpl[T](owner: ClassDescriptorImpl[T], s
   val annotations: Seq[Annotation]       = spec.annotations.iterator.map(a => new AnnotationImpl(a, metadata)).toVector
 
   def newInstance(args: Any*): T =
-    if spec.index < 0 then throw new NotInvocableException(signature(owner, "<init>", params) + " is not invocable (see the build diagnostics)")
+    if spec.index < 0 then throw new NotInvocableException(signature(owner, "<init>", params) + " is not invocable: " + spec.notInvocable.getOrElse("no reason recorded"))
     val values = Validation.arguments(signature(owner, "<init>", params), params, args)
     metadata.construct(spec.index, values).asInstanceOf[T]
 
@@ -239,7 +239,7 @@ private[runtime] final class MethodImpl[T](owner: ClassDescriptorImpl[T], spec: 
 
   def invoke(target: T, args: Any*): Any =
     val where = signature(owner, spec.name, params)
-    if spec.index < 0 then throw new NotInvocableException(where + " is not invocable (see the build diagnostics)")
+    if spec.index < 0 then throw new NotInvocableException(where + " is not invocable: " + spec.notInvocable.getOrElse("no reason recorded"))
     Validation.target(owner, where, target)
     metadata.invoke(spec.index, target, Validation.arguments(where, params, args))
 

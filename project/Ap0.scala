@@ -27,6 +27,7 @@ object Ap0 {
   @transient val measureNative        = taskKey[Unit]("17.5: native build time and size with and without metadata; time to first descriptor on JVM and native")
   @transient val noModuleCheck        = taskKey[Unit]("F10: runtime without any metadata module behaves the same on the JVM and in a native image")
   @transient val registryDump         = taskKey[Seq[File]]("Equivalence oracle: full registry dump through the public API (docs/phase1/abi2.md)")
+  @transient val largeCheck           = taskKey[Unit]("10.7: a class with 1,000 members or a module with 10,000 classes builds and its registry loads on the JVM")
 
   final case class RunResult(label: String, stdout: Seq[String], stderr: Seq[String], exitCode: Int, wallMillis: Long)
   final case class NativeBuild(executable: File, buildMillis: Long, sizeBytes: Long)
@@ -247,6 +248,37 @@ object Ap0 {
       f
     }
     Seq(jvmFile) ++ nativeFile
+  }
+
+  /** Sources that `scripts/GenerateSynthetic.java <mode> <out> <count>` writes, generated once per mode and count (a
+    * marker file records them) and listed on every call. For the size limits of 10.7, whose thousands of sources are
+    * not kept in version control.
+    */
+  def scriptSources(script: File, mode: String, count: Int, out: File, log: Logger): Seq[File] = {
+    val marker = out / s".generated$mode-$count"
+    if (!marker.isFile) {
+      IO.delete(out)
+      IO.createDirectory(out)
+      val java = new File(javaHome, if (isWindows) "bin/java.exe" else "bin/java")
+      val (exit, wall) = exec(
+        Seq(java.getAbsolutePath, script.getAbsolutePath, mode, out.getAbsolutePath, count.toString),
+        out.getParentFile / (out.getName + "-generate-stdout.txt"),
+        out.getParentFile / (out.getName + "-generate-stderr.txt")
+      )
+      if (exit != 0) sys.error(s"$script $mode failed with exit code $exit; see ${out.getParentFile}")
+      IO.touch(marker)
+      log.info(s"generated the sources of $mode $count in $wall ms into $out")
+    }
+    val s = Files.walk(out.toPath)
+    try s.iterator.asScala.filter(_.toString.endsWith(".scala")).map(_.toFile).toVector.sortBy(_.getPath)
+    finally s.close()
+  }
+
+  /** Runs a size-limit main on the JVM; its output goes to `<out>/<label>.txt`. */
+  def largeRun(cp: Seq[File], mainClass: String, label: String, out: File, log: Logger): Unit = {
+    val r = runJvm(cp, out, log, mainClass, label)
+    IO.write(out / s"$label.txt", (r.stdout ++ r.stderr).mkString("", "\n", "\n") + s"exit code ${r.exitCode}, process wall time ${r.wallMillis} ms\n")
+    if (r.exitCode != 0) sys.error(s"$mainClass failed with exit code ${r.exitCode}; see ${out / s"$label.txt"}")
   }
 
   /** The run-time classpath with every JAR of `modules` replaced by the module's Compile class directory. */

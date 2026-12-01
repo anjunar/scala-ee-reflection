@@ -110,7 +110,8 @@ class SpecCodecSuite extends munit.FunSuite:
           ParameterClause(ClauseKind.Using, Seq(param("ctx", Str, 1, ann("a/P#", 2, Seq(AnnotationValue.Str("p")))))),
           ParameterClause(ClauseKind.Implicit, Seq(param("ev", IntT, 2)))
         ),
-        Seq.empty
+        Seq.empty,
+        Some("abstract class")
       )
     ),
     properties = Seq(
@@ -131,7 +132,7 @@ class SpecCodecSuite extends munit.FunSuite:
         ap(c("scala/Option#"), Type.Param(SymbolId(Id + "pick()."), 0)),
         Seq(ann("a/M#", -1, Seq(AnnotationValue.Unevaluated("x + 1"))))
       ),
-      MethodSpec(Id + "lazily().", "lazily", -1, Seq.empty, Seq(ParameterClause(ClauseKind.Plain, Seq(param("x", Type.ByName(IntT), 2)))), IntT, Seq.empty),
+      MethodSpec(Id + "lazily().", "lazily", -1, Seq.empty, Seq(ParameterClause(ClauseKind.Plain, Seq(param("x", Type.ByName(IntT), 2)))), IntT, Seq.empty, Some("by-name parameter x: 100% ~closure, \"quoted\"")),
       MethodSpec(Id + "varargs().", "varargs", 3, Seq.empty, Seq(ParameterClause(ClauseKind.Plain, Seq(param("xs", Type.Repeated(Str), 5)))), IntT, Seq.empty),
       MethodSpec(Id + "noArgs().", "noArgs", 4, Seq.empty, Seq(ParameterClause(ClauseKind.Plain, Seq.empty)), Type.Class(SymbolId("scala/Unit#")), Seq.empty),
       MethodSpec(Id + "tparamOnly().", "tparamOnly", 5, Seq(TypeParameterSpec("T", Variance.Invariant, NothingT, Str)), Seq.empty, Str, Seq.empty),
@@ -303,4 +304,19 @@ class SpecCodecSuite extends munit.FunSuite:
     broken(_.replace(" 1 1 2\n", " 3 1 2\n"), "expected 3 annotation symbols")
     broken(_.replace("e Class", "e Klass"), "unknown class kind")
     intercept[MetadataAbiException](SpecCodec.decodeIndex(Array(text.dropRight(3)), "truncated"))
+  }
+
+  test("a member that is not invocable carries its reason; the writer and the reader enforce index -1 exactly with a reason") {
+    val text = SpecCodec.encodeClass(rich)
+    assert(text.contains(" - 0 abstract%20class\n"), text)
+    assertEquals(decode(text).methods.find(_.name == "lazily").flatMap(_.notInvocable), Some("by-name parameter x: 100% ~closure, \"quoted\""))
+    val m = rich.methods.head
+    intercept[IllegalArgumentException](SpecCodec.encodeClass(objectSpec.copy(methods = Seq(m.copy(index = -1)))))
+    intercept[IllegalArgumentException](SpecCodec.encodeClass(objectSpec.copy(methods = Seq(m.copy(notInvocable = Some("why"))))))
+    intercept[IllegalArgumentException](SpecCodec.encodeClass(objectSpec.copy(methods = Seq(m.copy(index = -1, notInvocable = Some(""))))))
+    val good = SpecCodec.encodeClass(objectSpec)
+    val body = good.substring(0, good.lastIndexOf("z "))
+    malformed(SpecCodec.seal(body + "m ~f(). f - 0\n"), "needs the reason")
+    malformed(SpecCodec.seal(body + "m ~f(). f 0 0 why\n"), "unexpected field")
+    malformed(SpecCodec.seal(body + "k ~`<init>`(). - 1 %\n"), "empty reason")
   }
