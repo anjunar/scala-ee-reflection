@@ -1,0 +1,107 @@
+# Stage orig, Scala Native 0.5.13 (sbt-scala-native_sbt2_3), Scala 3.9.0, sbt 2.1.2; 2026-12-01
+# Command (spikes/scala-js-native): sbt --server -batch origReachNative/nativeLink, then origServicesNative/nativeLink
+# clang/LLVM is not installed. nativeConfig points at tools/no-clang/clang.cmd, a stub that answers --version and fails on every other call.
+# So NIR linking (with its check for missing classes and methods), optimisation and LLVM IR generation run; the build stops at the first clang -c.
+# The stub's one line per .ll file is reduced to a count. 'Cannot cache task' lines are sbt 2 noise for project targets outside target/out.
+
+## origReachNative/nativeLink (unchanged sources, no service providers configured)
+clang version 17.0.0 [no-clang stub, not a compiler]
+Target: x86_64-pc-windows-msvc
+[info] set current project to scala-js-native-root (in build file:/C:/Users/Patrick/IdeaProjects/scala-ee-reflection/.claude/worktrees/musing-wilson-9889b8/spikes/scala-js-native/)
+[info] Linking (multithreadingEnabled=detect) (1472 ms)
+[info] Discovered 1763 classes and 12005 methods after classloading
+[info] Loaded 0 service provider(s) for 2 referenced service(s):
+[info] |----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+[info] |                  Service                  |                                                   Service Provider                                                   |       Status        |
+[info] |----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+[info] |   anjunar.reflection.spi.MetadataModule   | # Anchor only (docs/ap0/report.md, finding F10): never instantiated, skipped by the registry. It keeps this resource | NotFoundOnClasspath |
+[info] |                                           |                      # Every module with generated metadata adds its own entry in its own JAR.                       | NotFoundOnClasspath |
+[info] |                                           | # registered in native images built with --exact-reachability-metadata when no module on the classpath has metadata. | NotFoundOnClasspath |
+[info] |                                           |                                  anjunar.reflection.runtime.NoMetadataModuleAnchor                                   |      Available      |
+[info] |                                           |                                                                                                                      |                     |
+[info] | anjunar.reflection.spi.ReflectionProvider |                                      anjunar.reflection.runtime.RuntimeProvider                                      |      Available      |
+[info] |----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+[info] Checking intermediate code (quick) (59 ms)
+[info] Multithreading was not explicitly enabled - initial class loading has not detected any usage of system threads. Multithreading support will be disabled to improve performance.
+[info] Linking (multithreadingEnabled=false) (851 ms)
+[info] Discovered 1733 classes and 11744 methods after classloading
+[info] Loaded 0 service provider(s) for 2 referenced service(s):
+[info] |----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+[info] |                  Service                  |                                                   Service Provider                                                   |       Status        |
+[info] |----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+[info] |   anjunar.reflection.spi.MetadataModule   | # Anchor only (docs/ap0/report.md, finding F10): never instantiated, skipped by the registry. It keeps this resource | NotFoundOnClasspath |
+[info] |                                           |                      # Every module with generated metadata adds its own entry in its own JAR.                       | NotFoundOnClasspath |
+[info] |                                           | # registered in native images built with --exact-reachability-metadata when no module on the classpath has metadata. | NotFoundOnClasspath |
+[info] |                                           |                                  anjunar.reflection.runtime.NoMetadataModuleAnchor                                   |      Available      |
+[info] |                                           |                                                                                                                      |                     |
+[info] | anjunar.reflection.spi.ReflectionProvider |                                      anjunar.reflection.runtime.RuntimeProvider                                      |      Available      |
+[info] |----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+[info] Checking intermediate code (quick) (15 ms)
+[info] Discovered 1703 classes and 8798 methods after optimization
+[info] Optimizing (debug mode) (1252 ms)
+[info] Produced 70 LLVM IR files
+[info] Generating intermediate code (1742 ms)
+
+real	0m13.968s
+user	0m0.332s
+sys	0m0.381s
+(stub calls 'clang -c <file>.ll': 112)
+
+## origServicesNative/nativeLink (all four providers listed in nativeConfig.withServiceProviders)
+[info] set current project to scala-js-native-root (in build file:/C:/Users/Patrick/IdeaProjects/scala-ee-reflection/.claude/worktrees/musing-wilson-9889b8/spikes/scala-js-native/)
+[info] [origServicesNative] compiling 1 Scala source to C:\Users\Patrick\IdeaProjects\scala-ee-reflection\.claude\worktrees\musing-wilson-9889b8\spikes\scala-js-native\target\projects\orig-services-native\classes ...
+[info] [origServicesNative] done compiling
+[success] elapsed time: 7 s, cache 64%, 20 disk cache hits, 11 onsite tasks, 2 errors
+[info] Linking (multithreadingEnabled=detect) (1490 ms)
+[info] Discovered 1764 classes and 12018 methods after classloading
+[info] Loaded 2 service provider(s) for 2 referenced service(s):
+[info] |----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+[info] |                  Service                  |                                                   Service Provider                                                   |       Status        |
+[info] |----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+[info] |   anjunar.reflection.spi.MetadataModule   | # Anchor only (docs/ap0/report.md, finding F10): never instantiated, skipped by the registry. It keeps this resource | NotFoundOnClasspath |
+[info] |                                           |                      # Every module with generated metadata adds its own entry in its own JAR.                       | NotFoundOnClasspath |
+[info] |                                           | # registered in native images built with --exact-reachability-metadata when no module on the classpath has metadata. | NotFoundOnClasspath |
+[info] |                                           |                               anjunar.reflection.generated.com_anjunar_ap0_app.Module                                | UnknownConfigEntry  |
+[info] |                                           |                              anjunar.reflection.generated.com_anjunar_ap0_domain.Module                              | UnknownConfigEntry  |
+[info] |                                           |                                  anjunar.reflection.runtime.NoMetadataModuleAnchor                                   |       Loaded        |
+[info] |                                           |                                                                                                                      |                     |
+[info] | anjunar.reflection.spi.ReflectionProvider |                                      anjunar.reflection.runtime.RuntimeProvider                                      |       Loaded        |
+[info] |----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+[info] Checking intermediate code (quick) (57 ms)
+[info] Multithreading was not explicitly enabled - initial class loading has not detected any usage of system threads. Multithreading support will be disabled to improve performance.
+[info] Linking (multithreadingEnabled=false) (870 ms)
+[info] Discovered 1734 classes and 11757 methods after classloading
+[info] Loaded 2 service provider(s) for 2 referenced service(s):
+[info] |----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+[info] |                  Service                  |                                                   Service Provider                                                   |       Status        |
+[info] |----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+[info] |   anjunar.reflection.spi.MetadataModule   | # Anchor only (docs/ap0/report.md, finding F10): never instantiated, skipped by the registry. It keeps this resource | NotFoundOnClasspath |
+[info] |                                           |                      # Every module with generated metadata adds its own entry in its own JAR.                       | NotFoundOnClasspath |
+[info] |                                           | # registered in native images built with --exact-reachability-metadata when no module on the classpath has metadata. | NotFoundOnClasspath |
+[info] |                                           |                               anjunar.reflection.generated.com_anjunar_ap0_app.Module                                | UnknownConfigEntry  |
+[info] |                                           |                              anjunar.reflection.generated.com_anjunar_ap0_domain.Module                              | UnknownConfigEntry  |
+[info] |                                           |                                  anjunar.reflection.runtime.NoMetadataModuleAnchor                                   |       Loaded        |
+[info] |                                           |                                                                                                                      |                     |
+[info] | anjunar.reflection.spi.ReflectionProvider |                                      anjunar.reflection.runtime.RuntimeProvider                                      |       Loaded        |
+[info] |----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+[info] Checking intermediate code (quick) (11 ms)
+[info] Discovered 1708 classes and 8845 methods after optimization
+[info] Optimizing (debug mode) (1330 ms)
+[info] Produced 70 LLVM IR files
+[info] Generating intermediate code (1812 ms)
+[info] Compiling to native code (4573 ms)
+[info] Total (9748 ms)
+[error] java.util.concurrent.RejectedExecutionException: Task Future(<not completed>) rejected from java.util.concurrent.ThreadPoolExecutor@229018d[Shutting down, pool size = 13, active threads = 13, queued tasks = 0, completed tasks = 41329]
+[error] java.util.concurrent.RejectedExecutionException: Task Future(<not completed>) rejected from java.util.concurrent.ThreadPoolExecutor@229018d[Shutting down, pool size = 12, active threads = 12, queued tasks = 0, completed tasks = 41330]
+[error] java.util.concurrent.RejectedExecutionException: Task Future(<not completed>) rejected from java.util.concurrent.ThreadPoolExecutor@229018d[Shutting down, pool size = 11, active threads = 11, queued tasks = 0, completed tasks = 41331]
+[error] java.util.concurrent.RejectedExecutionException: Task Future(<not completed>) rejected from java.util.concurrent.ThreadPoolExecutor@229018d[Shutting down, pool size = 10, active threads = 10, queued tasks = 0, completed tasks = 41332]
+[error] java.util.concurrent.RejectedExecutionException: Task Future(<not completed>) rejected from java.util.concurrent.ThreadPoolExecutor@229018d[Shutting down, pool size = 9, active threads = 9, queued tasks = 0, completed tasks = 41333]
+[error] java.util.concurrent.RejectedExecutionException: Task Future(<not completed>) rejected from java.util.concurrent.ThreadPoolExecutor@229018d[Shutting down, pool size = 8, active threads = 8, queued tasks = 0, completed tasks = 41334]
+[error] java.util.concurrent.RejectedExecutionException: Task Future(<not completed>) rejected from java.util.concurrent.ThreadPoolExecutor@229018d[Shutting down, pool size = 7, active threads = 7, queued tasks = 0, completed tasks = 41335]
+[error] java.util.concurrent.RejectedExecutionException: Task Future(<not completed>) rejected from java.util.concurrent.ThreadPoolExecutor@229018d[Shutting down, pool size = 6, active threads = 6, queued tasks = 0, completed tasks = 41336]
+[error] java.util.concurrent.RejectedExecutionException: Task Future(<not completed>) rejected from java.util.concurrent.ThreadPoolExecutor@229018d[Shutting down, pool size = 5, active threads = 5, queued tasks = 0, completed tasks = 41337]
+[error] java.util.concurrent.RejectedExecutionException: Task Future(<not completed>) rejected from java.util.concurrent.ThreadPoolExecutor@229018d[Shutting down, pool size = 4, active threads = 4, queued tasks = 0, completed tasks = 41338]
+[error] Failed to compile C:/Users/Patrick/IdeaProjects/scala-ee-reflection/.claude/worktrees/musing-wilson-9889b8/spikes/scala-js-native/target/projects/orig-services-native/native/generated/359a0dae.ll
+[error] (origServicesNative / Compile / nativeLink) Failed to compile C:/Users/Patrick/IdeaProjects/scala-ee-reflection/.claude/worktrees/musing-wilson-9889b8/spikes/scala-js-native/target/projects/orig-services-native/native/generated/359a0dae.ll
+[error] elapsed time: 17 s, cache 50%, 14 disk cache hits, 14 onsite tasks, 6 errors
+(stub calls 'clang -c <file>.ll': 251)
