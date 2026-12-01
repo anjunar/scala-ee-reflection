@@ -25,15 +25,36 @@ def sourcesFrom(dirs: String*) = Seq(
   publish / skip := true
 )
 
-// Scala Native: clang/LLVM is not installed on this machine (docs/platforms/spike.md, question 1). Compilation to NIR
-// needs no clang.
-// The plugin's default (Global / nativeConfig) calls Discover.clang(), which fails without clang, and the toolchain checks
-// that the configured clang exists. tools/no-clang holds two stub scripts that print their arguments and fail: the
-// toolchain then runs NIR linking, optimisation and LLVM IR generation and stops at the first clang call.
-Global / nativeConfig := scala.scalanative.build.NativeConfig.empty
-  .withClang((repo / "spikes/scala-js-native/tools/no-clang/clang.cmd").toPath)
-  .withClangPP((repo / "spikes/scala-js-native/tools/no-clang/clang++.cmd").toPath)
-  .withTargetTriple("x86_64-pc-windows-msvc")
+// Scala Native needs clang/LLVM (docs/platforms/spike.md, question 1). Compilation to NIR needs no clang.
+//
+// With clang: if Scala Native's own discovery finds it (on the PATH, or LLVM_BIN set to LLVM's bin directory), the
+// configuration is the plugin's default, built from the same Discover calls.
+//
+// Without clang: the plugin's default calls Discover.clang(), which fails, and the toolchain checks that the configured
+// clang exists. tools/no-clang holds two stub scripts that answer --version and fail on every other call: the toolchain
+// then runs NIR linking, optimisation and LLVM IR generation and stops at the first clang call. That is how the spike
+// ran on 2026-12-01.
+val clangFound: Boolean = scala.util.Try(scala.scalanative.build.Discover.clang()).isSuccess
+
+// Def.uncached: the result depends on clangFound, which sbt 2's task cache would not see (PF8 of the report).
+Global / nativeConfig := Def.uncached {
+  import scala.scalanative.build.{Discover, NativeConfig}
+  if clangFound then
+    NativeConfig.empty
+      .withClang(Discover.clang())
+      .withClangPP(Discover.clangpp())
+      .withCompileOptions(_ ++ Discover.compileOptions())
+      .withLinkingOptions(_ ++ Discover.linkingOptions())
+      .withLTO(Discover.LTO())
+      .withGC(Discover.GC())
+      .withMode(Discover.mode())
+      .withOptimize(Discover.optimize())
+  else
+    NativeConfig.empty
+      .withClang((repo / "spikes/scala-js-native/tools/no-clang/clang.cmd").toPath)
+      .withClangPP((repo / "spikes/scala-js-native/tools/no-clang/clang++.cmd").toPath)
+      .withTargetTriple("x86_64-pc-windows-msvc")
+}
 
 val noClang = Seq.empty[Setting[?]]
 
@@ -346,6 +367,8 @@ def dumpProgram = Seq(
 lazy val synthDumpJVM = project.in(file("target/projects/synth-dump-jvm")).dependsOn(synthMetaJVM).settings(dumpProgram, run / fork := true)
 lazy val synthDumpJS  = project.in(file("target/projects/synth-dump-js")).enablePlugins(ScalaJSPlugin).dependsOn(synthMetaJS)
   .settings(dumpProgram, scalaJSUseMainModuleInitializer := true)
+lazy val synthDumpNative = project.in(file("target/projects/synth-dump-native")).enablePlugins(ScalaNativePlugin).dependsOn(synthMetaNative)
+  .settings(dumpProgram)
 
 // Question 2: a proxy entry point with java.lang.reflect types in the SPI class, unused and used (experiments/).
 def proxySignature(called: Boolean) = Seq(

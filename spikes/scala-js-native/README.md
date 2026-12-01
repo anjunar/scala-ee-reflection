@@ -23,11 +23,23 @@ every Scala Native `nativeLink` fails at the stub clang, so run one `nativeLink`
 
 ### Scala Native without clang
 
-The Scala Native toolchain needs clang to compile the LLVM IR it generates. `build.sbt` points `nativeConfig` at
+The Scala Native toolchain needs clang to compile the LLVM IR it generates. If Scala Native's own discovery does not find
+clang (on the `PATH`, or `LLVM_BIN` set to LLVM's `bin` directory), `build.sbt` points `nativeConfig` at
 `tools/no-clang/clang.cmd`, a stub that answers `--version` and fails on every other call. So `nativeLink` runs NIR
 linking with its check for missing classes and methods, the optimiser and LLVM IR generation, and stops at the first
-`clang -c`. Nothing is executed. With LLVM installed (see the report, question 1), delete the `Global / nativeConfig`
-setting in `build.sbt` and `nativeLink` / `run` build and run real executables.
+`clang -c`. Nothing is executed. That is how the spike ran on 2026-12-01.
+
+Once LLVM is installed (`winget install --id LLVM.LLVM --exact`, report question 1), the build uses it with the
+plugin's default configuration; nothing has to be edited. A shell started before the installation does not see the new
+`PATH`; set `LLVM_BIN` for the command then (`LLVM_BIN="C:/Program Files/LLVM/bin" sbt --server -batch ...`).
+`sbt --server -batch "show Global/nativeConfig"` shows which clang is used. The Scala Native runs:
+
+```bash
+sbt --server -batch portAppNative/run          # conformance; result lines on stdout, registry dump on stderr
+sbt --server -batch portProbeNative/run        # platform probe
+sbt --server -batch synthMetaNative/run synthDumpNative/run
+for p in synthBareNative synthReachNative synthMetaNative synthMetaReachNative; do sbt --server -batch $p/nativeLink; done
+```
 
 ## Layout
 
