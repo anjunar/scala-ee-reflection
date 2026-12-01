@@ -149,11 +149,12 @@ object Conformance:
     println(s"RESULT: $passed passed, $failed failed")
     System.err.println(s"# registry bootstrap (ServiceLoader, index merge): ${(bootstrapped - start) / 1000} us")
     System.err.println(s"# time to first descriptor with members ($memberCount members of User): ${(materialised - start) / 1000} us")
-    // Equivalence oracle (docs/phase1/abi2.md): `--dump <file>` writes the full registry dump after the checks.
-    args.toList match
-      case "--dump" :: file :: Nil => System.err.println("# " + ap0.dump.RegistryDump.write(registry, file))
-      case _                       => ()
-    if failed > 0 then System.exit(1)
+    // Spike (docs/platforms/spike.md): the equivalence oracle of docs/phase1/abi2.md goes to standard error, one line
+    // per dump line, because Scala.js has no java.nio.file. System.exit does not exist on Scala.js either.
+    System.err.println("# platform: " + anjunar.reflection.spi.Discovery.platform)
+    System.err.println("# " + ap0.dump.RegistryDump.summary(registry))
+    ap0.dump.RegistryDump.lines(registry).foreach(l => System.err.println("# dump: " + l))
+    if failed > 0 then throw new IllegalStateException(s"$failed conformance check(s) failed")
 
   /** `TypeToken` composition: `A` is abstract here, its token comes from the context bound. */
   private def listOf[A: TypeToken]: Type = TypeToken[List[A]].tpe

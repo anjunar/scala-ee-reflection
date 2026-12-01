@@ -86,6 +86,6 @@ abstract class MetadataModule:
   * `META-INF/services/anjunar.reflection.spi.ReflectionProvider`; it must be a public class with a public no-argument
   * constructor.
   */
-abstract class ReflectionProvider:
+abstract class ReflectionProvider extends ReflectivelyInstantiable: // spike: instantiable by name on Scala.js and Scala Native
   /** The registry. Called once, during initialisation of `anjunar.reflection.Reflection`'s holder. */
   def registry: ClassRegistry

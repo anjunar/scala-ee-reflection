@@ -1,8 +1,8 @@
 package anjunar.reflection
 
-import java.util.ServiceLoader
+// Spike: no java.util.ServiceLoader here (see Discovery)
 
-import anjunar.reflection.spi.ReflectionProvider
+import anjunar.reflection.spi.{Discovery, ReflectionProvider}
 
 /** Entry point (architecture document 7.1). A thin facade over the [[ReflectionProvider]] that `reflection-runtime`
   * registers through `ServiceLoader` (ADR-020).
@@ -30,18 +30,18 @@ private[reflection] object ProviderHolder:
 
   val registry: ClassRegistry = load()
 
+  // Spike: the lookup moved behind the platform seam anjunar.reflection.spi.Discovery (ServiceLoader on the JVM).
   private def load(): ClassRegistry =
-    val providers = ServiceLoader.load(classOf[ReflectionProvider]).iterator()
-    if !providers.hasNext then
+    val providers = Discovery.reflectionProviders()
+    if providers.isEmpty then
       throw new ReflectionException(
         "No anjunar.reflection.spi.ReflectionProvider found: reflection-runtime must be on the run-time classpath"
       )
-    val provider = providers.next()
-    if providers.hasNext then
+    if providers.size > 1 then
       throw new RegistryConflictException(
-        s"More than one anjunar.reflection.spi.ReflectionProvider on the classpath (${provider.getClass.getName} and ${providers.next().getClass.getName})"
+        s"More than one anjunar.reflection.spi.ReflectionProvider on the classpath (${providers(0).getClass.getName} and ${providers(1).getClass.getName})"
       )
-    provider.registry
+    providers.head.registry
 
 /** The closed set of described classes (architecture document 9.4), AP0 subset. All sequence results are ordered by
   * [[SymbolId]].

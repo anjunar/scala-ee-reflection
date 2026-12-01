@@ -1,0 +1,147 @@
+# Question 4: platform probe (port/fixture/probe/src/main/scala/spike/probe/PlatformProbe.scala); 2026-12-01
+# Command (spikes/scala-js-native): sbt --server -batch portProbeJVM/run portProbeJS/run 'set Global / scalaJSStage := FullOptStage' portProbeJS/run
+# One line per probe; the same program on the JVM, on Scala.js fastLinkJS and on Scala.js fullLinkJS (Node.js v26.4.0).
+
+## jvm
+P01 classOf names: [com.acme.domain.User, int, [Ljava.lang.String;, com.acme.app.Conformance$, java.lang.Integer]
+P02 getClass.getName of boxed 1, 1b, 1000, 100000, 1.5, 0.1, 1.0, 1e300, 1L, 'c', true, (), "s": [java.lang.Integer, java.lang.Byte, java.lang.Integer, java.lang.Integer, java.lang.Double, java.lang.Double, java.lang.Double, java.lang.Double, java.lang.Long, java.lang.Character, java.lang.Boolean, scala.runtime.BoxedUnit, java.lang.String]
+P03 isInstance Integer(3.0) Byte(3) Short(3) Double(3) Float(1.5) Float(0.1) Long(3): [false, false, false, false, false, false, false]
+P04 classOf[Int].isInstance(1), classOf[Int].isPrimitive: [false, true]
+P05 greet(Int) with 3.0: throws anjunar.reflection.ArgumentTypeException: com.acme.domain.User.greet(times: Int): parameter 'times' expects int, got java.lang.Double
+P06 greet(Int) with 3.toByte: throws anjunar.reflection.ArgumentTypeException: com.acme.domain.User.greet(times: Int): parameter 'times' expects int, got java.lang.Byte
+P07 greet(Int) with 3.5: throws anjunar.reflection.ArgumentTypeException: com.acme.domain.User.greet(times: Int): parameter 'times' expects int, got java.lang.Double
+P08 greet(Int) with 3L: throws anjunar.reflection.ArgumentTypeException: com.acme.domain.User.greet(times: Int): parameter 'times' expects int, got java.lang.Long
+P09 greet(Int) with 'c': throws anjunar.reflection.ArgumentTypeException: com.acme.domain.User.greet(times: Int): parameter 'times' expects int, got java.lang.Character
+P10 name.setAny(bob, 1): throws anjunar.reflection.ArgumentTypeException: property com.acme.domain.User.name: value expects java.lang.String, got java.lang.Integer
+P11 name.setAny(bob, 0.1): throws anjunar.reflection.ArgumentTypeException: property com.acme.domain.User.name: value expects java.lang.String, got java.lang.Double
+P12 toString 1.0, 1.5f, 0.1f, 0.1f.toDouble, 1e21, 1e-7, 100.0: [1.0, 1.5, 0.1, 0.10000000149011612, 1.0E21, 1.0E-7, 100.0]
+P13 java.lang.Double.toString 1.0, Float.toString 1.0f: [1.0, 1.0]
+P14 Constant show of 1, 1b, 1L, 1.0, 1.0f, 'a', 2.5: [1, 1, 1L, 1.0, 1.0f, 'a', 2.5]
+P15 Constant(1)==Constant(1b), Constant(1)==Constant(1.0), Constant(1.0)==Constant(1.0f), Constant(1)==Constant(1L): [false, false, false, false]
+P16 TypeToken[1], [1.0], [1L], ['a']: [Constant(1), Constant(1.0), Constant(1), Constant(a)]
+P17 AnnotationValue Floating(1.0) Floating(1.5f) Integral(1, Byte): [Floating(1.0,false), Floating(1.5,true), Integral(1,Byte)]
+P18 encoded constant records: [K i 1, K b 1, K j 1, K d 1.0, K f 1.0, K c 97, K d 2.5]
+P18b encoded text, lines joined by |: anjunar-spec 2|c p/C# p.C p.C Class 0|K i 1|K b 1|K j 1|K d 1.0|K f 1.0|K c 97|K d 2.5|p|b|v ~c0. c0 Val 0 0 0 -|v ~c1. c1 Val 1 0 1 -|v ~c2. c2 Val 2 0 2 -|v ~c3. c3 Val 3 0 3 -|v ~c4. c4 Val 4 0 4 -|v ~c5. c5 Val 5 0 5 -|v ~c6. c6 Val 6 0 6 -|z CD0E3856|
+P19 decode(encode(spec)) == spec, decoded constants: [true, Vector(1, 1, 1L, 1.0, 1.0f, 'a', 2.5)]
+P20 decode of the JVM's text: == spec, decoded constants: ok List(true, Vector(Constant(1)/1, Constant(1)/1, Constant(1)/1L, Constant(1.0)/1.0, Constant(1.0)/1.0f, Constant(a)/'a', Constant(2.5)/2.5))
+P20b registry-wide interning of the decoded constants (distinct instances): ok 7
+P21 ("x": Any).asInstanceOf[UUID]: throws java.lang.ClassCastException: class java.lang.String cannot be cast to class java.util.UUID (java.lang.String and java.util.UUID are in module java.base of loader 'bootstrap')
+P22 Array(1)(5): throws java.lang.ArrayIndexOutOfBoundsException: Index 5 out of bounds for length 1
+P23 (null: String).length: throws java.lang.NullPointerException: Cannot invoke "String.length()" because "null" is null
+P24 Integer.toHexString(-1), Long.MaxValue, Int.MinValue / -1: [ffffffff, 9223372036854775807, -2147483648]
+
+## jsfast
+P01 classOf names: [com.acme.domain.User, int, [Ljava.lang.String;, com.acme.app.Conformance$, java.lang.Integer]
+P02 getClass.getName of boxed 1, 1b, 1000, 100000, 1.5, 0.1, 1.0, 1e300, 1L, 'c', true, (), "s": [java.lang.Byte, java.lang.Byte, java.lang.Short, java.lang.Integer, java.lang.Float, java.lang.Double, java.lang.Byte, java.lang.Double, java.lang.Long, java.lang.Character, java.lang.Boolean, java.lang.Void, java.lang.String]
+P03 isInstance Integer(3.0) Byte(3) Short(3) Double(3) Float(1.5) Float(0.1) Long(3): [true, true, true, true, true, false, false]
+P04 classOf[Int].isInstance(1), classOf[Int].isPrimitive: [false, true]
+P05 greet(Int) with 3.0: ok BobBobBob
+P06 greet(Int) with 3.toByte: ok BobBobBob
+P07 greet(Int) with 3.5: throws anjunar.reflection.ArgumentTypeException: com.acme.domain.User.greet(times: Int): parameter 'times' expects int, got java.lang.Float
+P08 greet(Int) with 3L: throws anjunar.reflection.ArgumentTypeException: com.acme.domain.User.greet(times: Int): parameter 'times' expects int, got java.lang.Long
+P09 greet(Int) with 'c': throws anjunar.reflection.ArgumentTypeException: com.acme.domain.User.greet(times: Int): parameter 'times' expects int, got java.lang.Character
+P10 name.setAny(bob, 1): throws anjunar.reflection.ArgumentTypeException: property com.acme.domain.User.name: value expects java.lang.String, got java.lang.Byte
+P11 name.setAny(bob, 0.1): throws anjunar.reflection.ArgumentTypeException: property com.acme.domain.User.name: value expects java.lang.String, got java.lang.Double
+P12 toString 1.0, 1.5f, 0.1f, 0.1f.toDouble, 1e21, 1e-7, 100.0: [1, 1.5, 0.10000000149011612, 0.10000000149011612, 1e+21, 1e-7, 100]
+P13 java.lang.Double.toString 1.0, Float.toString 1.0f: [1, 1]
+P14 Constant show of 1, 1b, 1L, 1.0, 1.0f, 'a', 2.5: [1f, 1f, 1L, 1f, 1f, 'a', 2.5f]
+P15 Constant(1)==Constant(1b), Constant(1)==Constant(1.0), Constant(1.0)==Constant(1.0f), Constant(1)==Constant(1L): [true, true, true, false]
+P16 TypeToken[1], [1.0], [1L], ['a']: [Constant(1), Constant(1), Constant(1), Constant(a)]
+P17 AnnotationValue Floating(1.0) Floating(1.5f) Integral(1, Byte): [Floating(1,false), Floating(1.5,true), Integral(1,Byte)]
+P18 encoded constant records: [K b 1, K j 1, K c 97, K f 2.5]
+P18b encoded text, lines joined by |: anjunar-spec 2|c p/C# p.C p.C Class 0|K b 1|K j 1|K c 97|K f 2.5|p|b|v ~c0. c0 Val 0 0 0 -|v ~c1. c1 Val 0 0 1 -|v ~c2. c2 Val 1 0 2 -|v ~c3. c3 Val 0 0 3 -|v ~c4. c4 Val 0 0 4 -|v ~c5. c5 Val 2 0 5 -|v ~c6. c6 Val 3 0 6 -|z 9A280FF6|
+P19 decode(encode(spec)) == spec, decoded constants: [true, Vector(1f, 1f, 1L, 1f, 1f, 'a', 2.5f)]
+P20 decode of the JVM's text: == spec, decoded constants: ok List(true, Vector(Constant(1)/1f, Constant(1)/1f, Constant(1)/1L, Constant(1)/1f, Constant(1)/1f, Constant(a)/'a', Constant(2.5)/2.5f))
+P20b registry-wide interning of the decoded constants (distinct instances): ok 4
+P21 ("x": Any).asInstanceOf[UUID]: throws org.scalajs.linker.runtime.UndefinedBehaviorError: java.lang.ClassCastException: string cannot be cast to java.util.UUID
+P22 Array(1)(5): throws org.scalajs.linker.runtime.UndefinedBehaviorError: java.lang.ArrayIndexOutOfBoundsException: 5
+P23 (null: String).length: throws org.scalajs.linker.runtime.UndefinedBehaviorError: java.lang.NullPointerException
+P24 Integer.toHexString(-1), Long.MaxValue, Int.MinValue / -1: [ffffffff, 9223372036854775807, -2147483648]
+
+## jsfull
+P01 classOf names: [com.acme.domain.User, int, [Ljava.lang.String;, com.acme.app.Conformance$, java.lang.Integer]
+P02 getClass.getName of boxed 1, 1b, 1000, 100000, 1.5, 0.1, 1.0, 1e300, 1L, 'c', true, (), "s": [java.lang.Byte, java.lang.Byte, java.lang.Short, java.lang.Integer, java.lang.Float, java.lang.Double, java.lang.Byte, java.lang.Double, java.lang.Long, java.lang.Character, java.lang.Boolean, java.lang.Void, java.lang.String]
+P03 isInstance Integer(3.0) Byte(3) Short(3) Double(3) Float(1.5) Float(0.1) Long(3): [true, true, true, true, true, false, false]
+P04 classOf[Int].isInstance(1), classOf[Int].isPrimitive: [false, true]
+P05 greet(Int) with 3.0: ok BobBobBob
+P06 greet(Int) with 3.toByte: ok BobBobBob
+P07 greet(Int) with 3.5: throws anjunar.reflection.ArgumentTypeException: com.acme.domain.User.greet(times: Int): parameter 'times' expects int, got java.lang.Float
+P08 greet(Int) with 3L: throws anjunar.reflection.ArgumentTypeException: com.acme.domain.User.greet(times: Int): parameter 'times' expects int, got java.lang.Long
+P09 greet(Int) with 'c': throws anjunar.reflection.ArgumentTypeException: com.acme.domain.User.greet(times: Int): parameter 'times' expects int, got java.lang.Character
+P10 name.setAny(bob, 1): throws anjunar.reflection.ArgumentTypeException: property com.acme.domain.User.name: value expects java.lang.String, got java.lang.Byte
+P11 name.setAny(bob, 0.1): throws anjunar.reflection.ArgumentTypeException: property com.acme.domain.User.name: value expects java.lang.String, got java.lang.Double
+P12 toString 1.0, 1.5f, 0.1f, 0.1f.toDouble, 1e21, 1e-7, 100.0: [1, 1.5, 0.10000000149011612, 0.10000000149011612, 1e+21, 1e-7, 100]
+P13 java.lang.Double.toString 1.0, Float.toString 1.0f: [1, 1]
+P14 Constant show of 1, 1b, 1L, 1.0, 1.0f, 'a', 2.5: [1f, 1f, 1L, 1f, 1f, 'a', 2.5f]
+P15 Constant(1)==Constant(1b), Constant(1)==Constant(1.0), Constant(1.0)==Constant(1.0f), Constant(1)==Constant(1L): [true, true, true, false]
+P16 TypeToken[1], [1.0], [1L], ['a']: [Constant(1), Constant(1), Constant(1), Constant(a)]
+P17 AnnotationValue Floating(1.0) Floating(1.5f) Integral(1, Byte): [Floating(1,false), Floating(1.5,true), Integral(1,Byte)]
+P18 encoded constant records: [K b 1, K j 1, K c 97, K f 2.5]
+P18b encoded text, lines joined by |: anjunar-spec 2|c p/C# p.C p.C Class 0|K b 1|K j 1|K c 97|K f 2.5|p|b|v ~c0. c0 Val 0 0 0 -|v ~c1. c1 Val 0 0 1 -|v ~c2. c2 Val 1 0 2 -|v ~c3. c3 Val 0 0 3 -|v ~c4. c4 Val 0 0 4 -|v ~c5. c5 Val 2 0 5 -|v ~c6. c6 Val 3 0 6 -|z 9A280FF6|
+P19 decode(encode(spec)) == spec, decoded constants: [true, Vector(1f, 1f, 1L, 1f, 1f, 'a', 2.5f)]
+P20 decode of the JVM's text: == spec, decoded constants: ok List(true, Vector(Constant(1)/1f, Constant(1)/1f, Constant(1)/1L, Constant(1)/1f, Constant(1)/1f, Constant(a)/'a', Constant(2.5)/2.5f))
+P20b registry-wide interning of the decoded constants (distinct instances): ok 4
+P21 ("x": Any).asInstanceOf[UUID]: ok null
+P22 Array(1)(5): ok undefined
+P23 (null: String).length: ok null
+P24 Integer.toHexString(-1), Long.MaxValue, Int.MinValue / -1: [ffffffff, 9223372036854775807, -2147483648]
+
+## diff jvm jsfast
+2,3c2,3
+< P02 getClass.getName of boxed 1, 1b, 1000, 100000, 1.5, 0.1, 1.0, 1e300, 1L, 'c', true, (), "s": [java.lang.Integer, java.lang.Byte, java.lang.Integer, java.lang.Integer, java.lang.Double, java.lang.Double, java.lang.Double, java.lang.Double, java.lang.Long, java.lang.Character, java.lang.Boolean, scala.runtime.BoxedUnit, java.lang.String]
+< P03 isInstance Integer(3.0) Byte(3) Short(3) Double(3) Float(1.5) Float(0.1) Long(3): [false, false, false, false, false, false, false]
+---
+> P02 getClass.getName of boxed 1, 1b, 1000, 100000, 1.5, 0.1, 1.0, 1e300, 1L, 'c', true, (), "s": [java.lang.Byte, java.lang.Byte, java.lang.Short, java.lang.Integer, java.lang.Float, java.lang.Double, java.lang.Byte, java.lang.Double, java.lang.Long, java.lang.Character, java.lang.Boolean, java.lang.Void, java.lang.String]
+> P03 isInstance Integer(3.0) Byte(3) Short(3) Double(3) Float(1.5) Float(0.1) Long(3): [true, true, true, true, true, false, false]
+5,7c5,7
+< P05 greet(Int) with 3.0: throws anjunar.reflection.ArgumentTypeException: com.acme.domain.User.greet(times: Int): parameter 'times' expects int, got java.lang.Double
+< P06 greet(Int) with 3.toByte: throws anjunar.reflection.ArgumentTypeException: com.acme.domain.User.greet(times: Int): parameter 'times' expects int, got java.lang.Byte
+< P07 greet(Int) with 3.5: throws anjunar.reflection.ArgumentTypeException: com.acme.domain.User.greet(times: Int): parameter 'times' expects int, got java.lang.Double
+---
+> P05 greet(Int) with 3.0: ok BobBobBob
+> P06 greet(Int) with 3.toByte: ok BobBobBob
+> P07 greet(Int) with 3.5: throws anjunar.reflection.ArgumentTypeException: com.acme.domain.User.greet(times: Int): parameter 'times' expects int, got java.lang.Float
+10c10
+< P10 name.setAny(bob, 1): throws anjunar.reflection.ArgumentTypeException: property com.acme.domain.User.name: value expects java.lang.String, got java.lang.Integer
+---
+> P10 name.setAny(bob, 1): throws anjunar.reflection.ArgumentTypeException: property com.acme.domain.User.name: value expects java.lang.String, got java.lang.Byte
+12,25c12,25
+< P12 toString 1.0, 1.5f, 0.1f, 0.1f.toDouble, 1e21, 1e-7, 100.0: [1.0, 1.5, 0.1, 0.10000000149011612, 1.0E21, 1.0E-7, 100.0]
+< P13 java.lang.Double.toString 1.0, Float.toString 1.0f: [1.0, 1.0]
+< P14 Constant show of 1, 1b, 1L, 1.0, 1.0f, 'a', 2.5: [1, 1, 1L, 1.0, 1.0f, 'a', 2.5]
+< P15 Constant(1)==Constant(1b), Constant(1)==Constant(1.0), Constant(1.0)==Constant(1.0f), Constant(1)==Constant(1L): [false, false, false, false]
+< P16 TypeToken[1], [1.0], [1L], ['a']: [Constant(1), Constant(1.0), Constant(1), Constant(a)]
+< P17 AnnotationValue Floating(1.0) Floating(1.5f) Integral(1, Byte): [Floating(1.0,false), Floating(1.5,true), Integral(1,Byte)]
+< P18 encoded constant records: [K i 1, K b 1, K j 1, K d 1.0, K f 1.0, K c 97, K d 2.5]
+< P18b encoded text, lines joined by |: anjunar-spec 2|c p/C# p.C p.C Class 0|K i 1|K b 1|K j 1|K d 1.0|K f 1.0|K c 97|K d 2.5|p|b|v ~c0. c0 Val 0 0 0 -|v ~c1. c1 Val 1 0 1 -|v ~c2. c2 Val 2 0 2 -|v ~c3. c3 Val 3 0 3 -|v ~c4. c4 Val 4 0 4 -|v ~c5. c5 Val 5 0 5 -|v ~c6. c6 Val 6 0 6 -|z CD0E3856|
+< P19 decode(encode(spec)) == spec, decoded constants: [true, Vector(1, 1, 1L, 1.0, 1.0f, 'a', 2.5)]
+< P20 decode of the JVM's text: == spec, decoded constants: ok List(true, Vector(Constant(1)/1, Constant(1)/1, Constant(1)/1L, Constant(1.0)/1.0, Constant(1.0)/1.0f, Constant(a)/'a', Constant(2.5)/2.5))
+< P20b registry-wide interning of the decoded constants (distinct instances): ok 7
+< P21 ("x": Any).asInstanceOf[UUID]: throws java.lang.ClassCastException: class java.lang.String cannot be cast to class java.util.UUID (java.lang.String and java.util.UUID are in module java.base of loader 'bootstrap')
+< P22 Array(1)(5): throws java.lang.ArrayIndexOutOfBoundsException: Index 5 out of bounds for length 1
+< P23 (null: String).length: throws java.lang.NullPointerException: Cannot invoke "String.length()" because "null" is null
+---
+> P12 toString 1.0, 1.5f, 0.1f, 0.1f.toDouble, 1e21, 1e-7, 100.0: [1, 1.5, 0.10000000149011612, 0.10000000149011612, 1e+21, 1e-7, 100]
+> P13 java.lang.Double.toString 1.0, Float.toString 1.0f: [1, 1]
+> P14 Constant show of 1, 1b, 1L, 1.0, 1.0f, 'a', 2.5: [1f, 1f, 1L, 1f, 1f, 'a', 2.5f]
+> P15 Constant(1)==Constant(1b), Constant(1)==Constant(1.0), Constant(1.0)==Constant(1.0f), Constant(1)==Constant(1L): [true, true, true, false]
+> P16 TypeToken[1], [1.0], [1L], ['a']: [Constant(1), Constant(1), Constant(1), Constant(a)]
+> P17 AnnotationValue Floating(1.0) Floating(1.5f) Integral(1, Byte): [Floating(1,false), Floating(1.5,true), Integral(1,Byte)]
+> P18 encoded constant records: [K b 1, K j 1, K c 97, K f 2.5]
+> P18b encoded text, lines joined by |: anjunar-spec 2|c p/C# p.C p.C Class 0|K b 1|K j 1|K c 97|K f 2.5|p|b|v ~c0. c0 Val 0 0 0 -|v ~c1. c1 Val 0 0 1 -|v ~c2. c2 Val 1 0 2 -|v ~c3. c3 Val 0 0 3 -|v ~c4. c4 Val 0 0 4 -|v ~c5. c5 Val 2 0 5 -|v ~c6. c6 Val 3 0 6 -|z 9A280FF6|
+> P19 decode(encode(spec)) == spec, decoded constants: [true, Vector(1f, 1f, 1L, 1f, 1f, 'a', 2.5f)]
+> P20 decode of the JVM's text: == spec, decoded constants: ok List(true, Vector(Constant(1)/1f, Constant(1)/1f, Constant(1)/1L, Constant(1)/1f, Constant(1)/1f, Constant(a)/'a', Constant(2.5)/2.5f))
+> P20b registry-wide interning of the decoded constants (distinct instances): ok 4
+> P21 ("x": Any).asInstanceOf[UUID]: throws org.scalajs.linker.runtime.UndefinedBehaviorError: java.lang.ClassCastException: string cannot be cast to java.util.UUID
+> P22 Array(1)(5): throws org.scalajs.linker.runtime.UndefinedBehaviorError: java.lang.ArrayIndexOutOfBoundsException: 5
+> P23 (null: String).length: throws org.scalajs.linker.runtime.UndefinedBehaviorError: java.lang.NullPointerException
+
+## diff jsfast jsfull
+23,25c23,25
+< P21 ("x": Any).asInstanceOf[UUID]: throws org.scalajs.linker.runtime.UndefinedBehaviorError: java.lang.ClassCastException: string cannot be cast to java.util.UUID
+< P22 Array(1)(5): throws org.scalajs.linker.runtime.UndefinedBehaviorError: java.lang.ArrayIndexOutOfBoundsException: 5
+< P23 (null: String).length: throws org.scalajs.linker.runtime.UndefinedBehaviorError: java.lang.NullPointerException
+---
+> P21 ("x": Any).asInstanceOf[UUID]: ok null
+> P22 Array(1)(5): ok undefined
+> P23 (null: String).length: ok null

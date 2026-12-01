@@ -1,6 +1,5 @@
 package anjunar.reflection.runtime
 
-import java.util.ServiceLoader
 import java.util.concurrent.ConcurrentHashMap
 
 import scala.collection.mutable.ArrayBuffer
@@ -52,13 +51,9 @@ private[runtime] object RegistryAssembly:
     * class and no application class.
     */
   def assemble(): Registry =
-    val found     = ArrayBuffer.empty[MetadataModule]
-    val providers = ServiceLoader.load(classOf[MetadataModule]).stream().iterator()
-    while providers.hasNext do
-      val provider = providers.next()
-      // The runtime's own anchor entry (F10) is recognised by its type and never instantiated.
-      if provider.`type`() != classOf[NoMetadataModuleAnchor] then found += provider.get()
-    assemble(found.toVector)
+    // Spike: discovery moved behind the platform seam anjunar.reflection.spi.Discovery (on the JVM: ServiceLoader, the
+    // anchor of F10 skipped by its type as before).
+    assemble(Discovery.metadataModules())
 
   /** Assembly from given modules; the ServiceLoader-free part, also used by tests. */
   def assemble(found: Vector[MetadataModule]): Registry =

@@ -145,3 +145,86 @@ lazy val origServicesNative = project
     ))),
     publish / skip := true
   )
+
+// ---------------------------------------------------------------------------------------------------------------
+// Stage "port": the copies in port/ with the platform seams of the spike, for the JVM, Scala.js and Scala Native.
+// Layout as in a cross project: <module>/shared/src/main/scala plus <module>/<platform>/src/main/scala.
+// The fixture's application sources and its golden generated metadata are read from the main build, unchanged; the
+// conformance main and the registry dump are the spike's copies; the module list (port/fixture/aggregate) is the
+// one source the build of a linked program would generate.
+// ---------------------------------------------------------------------------------------------------------------
+
+val port = file("port").getAbsoluteFile
+
+/** `platform` is "jvm", "js" or "native". */
+def crossSources(module: String, platform: String) = Seq(
+  Compile / unmanagedSourceDirectories := Seq(port / module / "shared/src/main/scala", port / module / platform / "src/main/scala").filter(_.exists),
+  Compile / unmanagedResourceDirectories := Seq(port / module / platform / "src/main/resources").filter(_.exists),
+  Test / unmanagedSourceDirectories := Nil,
+  publish / skip := true
+)
+
+def fixtureDomain = Seq(
+  Compile / unmanagedSourceDirectories := Seq(repo / "ap0/domain/src/main/scala", repo / "ap0/domain-metadata/src/main/scala"),
+  Compile / unmanagedResourceDirectories := Nil,
+  Test / unmanagedSourceDirectories := Nil,
+  publish / skip := true
+)
+
+def fixtureApp(platform: String) = Seq(
+  Compile / unmanagedSourceDirectories := Seq(
+    repo / "ap0/app/src/main/scala/com/acme/app/AuditEntry.scala", // a single file is not a directory: see below
+    repo / "ap0/app-metadata/src/main/scala",
+    port / "fixture/app/src/main/scala",
+    port / "fixture/registry-dump/src/main/scala"
+  ).filter(_.isDirectory) ++ (if platform == "jvm" then Nil else Seq(port / "fixture/aggregate/src/main/scala")),
+  Compile / unmanagedSources += repo / "ap0/app/src/main/scala/com/acme/app/AuditEntry.scala",
+  Compile / unmanagedResourceDirectories := Nil,
+  Test / unmanagedSourceDirectories := Nil,
+  Compile / mainClass := Some("com.acme.app.Conformance"),
+  publish / skip := true
+)
+
+// The JVM's ServiceLoader needs the service files of the generated modules; the main build's plugin writes them.
+def fixtureServices(dir: String) = Compile / unmanagedResourceDirectories := Seq(repo / dir / "src/main/resources")
+
+lazy val portApiJVM    = project.in(file("target/projects/port-api-jvm")).settings(crossSources("api", "jvm"))
+lazy val portApiJS     = project.in(file("target/projects/port-api-js")).enablePlugins(ScalaJSPlugin).settings(crossSources("api", "js"))
+lazy val portApiNative = project.in(file("target/projects/port-api-native")).enablePlugins(ScalaNativePlugin).settings(crossSources("api", "native"))
+
+lazy val portRuntimeJVM    = project.in(file("target/projects/port-runtime-jvm")).dependsOn(portApiJVM).settings(crossSources("runtime", "jvm"))
+lazy val portRuntimeJS     = project.in(file("target/projects/port-runtime-js")).enablePlugins(ScalaJSPlugin).dependsOn(portApiJS).settings(crossSources("runtime", "js"))
+lazy val portRuntimeNative = project.in(file("target/projects/port-runtime-native")).enablePlugins(ScalaNativePlugin).dependsOn(portApiNative).settings(crossSources("runtime", "native"))
+
+lazy val portDomainJVM    = project.in(file("target/projects/port-domain-jvm")).dependsOn(portApiJVM).settings(fixtureDomain, fixtureServices("ap0/domain-metadata"))
+lazy val portDomainJS     = project.in(file("target/projects/port-domain-js")).enablePlugins(ScalaJSPlugin).dependsOn(portApiJS).settings(fixtureDomain)
+lazy val portDomainNative = project.in(file("target/projects/port-domain-native")).enablePlugins(ScalaNativePlugin).dependsOn(portApiNative).settings(fixtureDomain)
+
+lazy val portAppJVM = project
+  .in(file("target/projects/port-app-jvm"))
+  .dependsOn(portDomainJVM, portRuntimeJVM)
+  .settings(fixtureApp("jvm"), fixtureServices("ap0/app-metadata"), run / fork := true)
+
+lazy val portAppJS = project
+  .in(file("target/projects/port-app-js"))
+  .enablePlugins(ScalaJSPlugin)
+  .dependsOn(portDomainJS, portRuntimeJS)
+  .settings(fixtureApp("js"), scalaJSUseMainModuleInitializer := true)
+
+lazy val portAppNative = project
+  .in(file("target/projects/port-app-native"))
+  .enablePlugins(ScalaNativePlugin)
+  .dependsOn(portDomainNative, portRuntimeNative)
+  .settings(fixtureApp("native"))
+
+// The platform probe (question 4): run against the fixture, not described by metadata.
+def probe = Seq(
+  Compile / unmanagedSourceDirectories := Seq(port / "fixture/probe/src/main/scala"),
+  Compile / unmanagedResourceDirectories := Nil,
+  Test / unmanagedSourceDirectories := Nil,
+  Compile / mainClass := Some("spike.probe.PlatformProbe"),
+  publish / skip := true
+)
+lazy val portProbeJVM    = project.in(file("target/projects/port-probe-jvm")).dependsOn(portAppJVM).settings(probe, run / fork := true)
+lazy val portProbeJS     = project.in(file("target/projects/port-probe-js")).enablePlugins(ScalaJSPlugin).dependsOn(portAppJS).settings(probe, scalaJSUseMainModuleInitializer := true)
+lazy val portProbeNative = project.in(file("target/projects/port-probe-native")).enablePlugins(ScalaNativePlugin).dependsOn(portAppNative).settings(probe)

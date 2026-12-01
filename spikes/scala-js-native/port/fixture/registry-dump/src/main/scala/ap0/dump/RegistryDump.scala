@@ -1,8 +1,5 @@
 package ap0.dump
 
-import java.nio.charset.StandardCharsets.UTF_8
-import java.nio.file.{Files, Path}
-
 import scala.util.hashing.MurmurHash3
 
 import anjunar.reflection.*
@@ -21,15 +18,14 @@ import anjunar.reflection.*
   */
 object RegistryDump:
 
-  /** Writes the dump to `file` and returns a one-line summary with the digests of the class section and of the whole. */
-  def write(registry: ClassRegistry, file: String): String =
+  /** Spike (docs/platforms/spike.md): `write` (java.nio.file, which Scala.js lacks) replaced by a summary; the caller
+    * prints the lines. A one-line summary with the digests of the class section and of the whole.
+    */
+  def summary(registry: ClassRegistry): String =
     val all     = lines(registry)
     val classes = all.filterNot(_.startsWith("module "))
-    val path    = Path.of(file)
-    if path.getParent != null then Files.createDirectories(path.getParent)
-    Files.write(path, all.mkString("", "\n", "\n").getBytes(UTF_8))
     "registry dump: " + all.size + " lines, class section digest " + hex(MurmurHash3.stringHash(classes.mkString("\n"))) +
-      ", full digest " + hex(MurmurHash3.stringHash(all.mkString("\n"))) + ", " + file
+      ", full digest " + hex(MurmurHash3.stringHash(all.mkString("\n")))
 
   def lines(registry: ClassRegistry): Vector[String] =
     val out = Vector.newBuilder[String]
