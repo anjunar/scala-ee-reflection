@@ -1,0 +1,209 @@
+# Decoded model of module com_anjunar_ap0_ext (ABI 3, format 2): 10 classes
+index (616 bytes encoded)
+  slot 0 ext/Accounts# Class ext.Accounts ext.Accounts
+    annotations []
+    baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
+  slot 1 ext/Box# Class ext.Box ext.Box
+    annotations []
+    baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
+  slot 2 ext/Box. Object ext.Box ext.Box$
+    annotations []
+    baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
+  slot 3 ext/Ids. Object ext.Ids ext.Ids$
+    annotations []
+    baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
+  slot 4 ext/Order# Class ext.Order ext.Order
+    annotations []
+    baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
+  slot 5 ext/OrderRecord# Class ext.OrderRecord ext.OrderRecord
+    annotations []
+    baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
+  slot 6 ext/Ranking# Class ext.Ranking ext.Ranking
+    annotations []
+    baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
+  slot 7 ext/Target# Class ext.Target ext.Target
+    annotations []
+    baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
+  slot 8 ext/Vault# Class ext.Vault ext.Vault
+    annotations []
+    baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
+  slot 9 ext/Vault. Object ext.Vault ext.Vault$
+    annotations []
+    baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
+class ext/Accounts# (466 bytes encoded)
+  fullName ext.Accounts; binaryName ext.Accounts; kind Class; runtimeClass #0
+  classes #0 _root_.ext.Accounts, #1 _root_.java.lang.Object, #2 _root_.scala.Long
+  parent java/lang/Object#
+  base ext/Accounts#
+  base java/lang/Object#
+  base scala/Matchable#
+  base scala/Any#
+  constructor `<init>`(). index 0 primary
+    clause plain
+  method describe(). describe index - returns java/lang/String# (not invocable: parameter id: UserId is outside the renderable subset)
+    clause plain
+      parameter id: ext/Ids.UserId#[] class #1
+  method next(). next index - returns ext/Ids.UserId#[] (not invocable: parameter id: UserId is outside the renderable subset)
+    clause plain
+      parameter id: ext/Ids.UserId#[] class #1
+  method plain(). plain index 2 returns java/lang/String#
+    clause plain
+      parameter id: scala/Long# class #2
+class ext/Box# (467 bytes encoded)
+  fullName ext.Box; binaryName ext.Box; kind Class; runtimeClass #0
+  classes #0 _root_.ext.Box[?], #1 _root_.java.lang.Object
+  typeParameter A Invariant >: scala/Nothing# <: scala/Any#
+  parent java/lang/Object#
+  base ext/Box#[ext/Box#{0}]
+  base java/lang/Object#
+  base scala/Matchable#
+  base scala/Any#
+  privateAccess c0 private <init>[A](A): ext.Box[A]; p0 private value: ext.Box#A rw; m0 private swap(ext.Box#A): ext.Box#A
+  constructor `<init>`(). index 0 primary private
+    clause plain
+      parameter value: ext/Box#{0} class #1
+  property value. value Var: ext/Box#{0} class #1 get 0 set 0 private
+  property peek(). peek Def: ext/Box#{0} class #1 get 1 set -
+  method swap(). swap index 0 returns ext/Box#{0} private
+    clause plain
+      parameter next: ext/Box#{0} class #1
+class ext/Box. (295 bytes encoded)
+  fullName ext.Box; binaryName ext.Box$; kind Object; runtimeClass #0
+  classes #0 _root_.ext.Box.type, #1 _root_.anjunar.reflection.PrivateAccess[?], #2 _root_.java.lang.Object
+  parent java/lang/Object#
+  base ext/Box.type
+  base java/lang/Object#
+  base scala/Matchable#
+  base scala/Any#
+  property access. access Val: anjunar/reflection/PrivateAccess#[ext/Box#[scala/Any#]] class #1 get 0 set -
+  method of(). of index 0 returns ext/Box#[ext/Box.of().{0}]
+    typeParameter A Invariant >: scala/Nothing# <: scala/Any#
+    clause plain
+      parameter a: ext/Box.of().{0} class #2
+class ext/Ids. (302 bytes encoded)
+  fullName ext.Ids; binaryName ext.Ids$; kind Object; runtimeClass #0
+  classes #0 _root_.ext.Ids.type, #1 _root_.ext.Ids.UserId.type, #2 _root_.java.lang.Object
+  parent java/lang/Object#
+  base ext/Ids.type
+  base java/lang/Object#
+  base scala/Matchable#
+  base scala/Any#
+  property UserId. UserId LazyVal: ext/Ids.UserId.type class #1 get 0 set -
+  method raw(). raw index - returns scala/Long# (not invocable: parameter id: UserId is outside the renderable subset)
+    clause plain
+      parameter id: ext/Ids.UserId#[] class #2
+class ext/Order# (423 bytes encoded)
+  fullName ext.Order; binaryName ext.Order; kind Class; runtimeClass #0
+  classes #0 _root_.ext.Order, #1 _root_.scala.Long, #2 _root_.java.lang.String, #3 _root_.scala.Double, #4 _root_.scala.Boolean
+  parent java/lang/Object#
+  base ext/Order#
+  base java/lang/Object#
+  base scala/Matchable#
+  base scala/Any#
+  constructor `<init>`(). index 0 primary
+    clause plain
+      parameter id: scala/Long# class #1
+      parameter customer: java/lang/String# class #2
+      parameter amount: scala/Double# class #3
+      parameter paid: scala/Boolean# class #4
+  property id. id Val: scala/Long# class #1 get 0 set -
+  property customer. customer Val: java/lang/String# class #2 get 1 set -
+  property amount. amount Val: scala/Double# class #3 get 2 set -
+  property paid. paid Val: scala/Boolean# class #4 get 3 set -
+  property toString(). toString Def: java/lang/String# class #2 get 4 set -
+class ext/OrderRecord# (816 bytes encoded)
+  fullName ext.OrderRecord; binaryName ext.OrderRecord; kind Class; runtimeClass #0
+  classes #0 _root_.ext.OrderRecord, #1 _root_.scala.Long, #2 _root_.java.lang.String, #3 _root_.scala.Double, #4 _root_.scala.Boolean, #5 _root_.scala.Int
+  parent java/lang/Object#
+  base ext/OrderRecord#
+  base java/lang/Object#
+  base scala/Matchable#
+  base scala/Any#
+  privateAccess c0 private <init>(): ext.OrderRecord; p0 private id: scala.Long rw; p1 private customer: scala.Predef.String rw; p2 private amount: scala.Double rw; p3 private paid: scala.Boolean rw; p4 private version: scala.Int r
+  constructor `<init>`(). index 0 primary private
+    clause plain
+  property id. id Var: scala/Long# class #1 get 0 set 0 private
+  property customer. customer Var: java/lang/String# class #2 get 1 set 1 private
+  property amount. amount Var: scala/Double# class #3 get 2 set 2 private
+  property paid. paid Var: scala/Boolean# class #4 get 3 set 3 private
+  property version. version Val: scala/Int# class #5 get 4 set - private
+  property total(). total Def: scala/Double# class #3 get 5 set -
+  property toString(). toString Def: java/lang/String# class #2 get 6 set -
+class ext/Ranking# (808 bytes encoded)
+  fullName ext.Ranking; binaryName ext.Ranking; kind Class; runtimeClass #0
+  classes #0 _root_.ext.Ranking, #1 _root_.java.lang.Comparable[?], #2 _root_.java.lang.Object
+  parent java/lang/Object#
+  base ext/Ranking#
+  base java/lang/Object#
+  base scala/Matchable#
+  base scala/Any#
+  constructor `<init>`(). index 0 primary
+    clause plain
+  method max(). max index - returns ext/Ranking#max().{0} (not invocable: type parameter bound Comparable[max()#0] is outside the renderable subset)
+    typeParameter A Invariant >: scala/Nothing# <: java/lang/Comparable#[ext/Ranking#max().{0}]
+    clause plain
+      parameter a: ext/Ranking#max().{0} class #1
+      parameter b: ext/Ranking#max().{0} class #1
+  method sizeOf(). sizeOf index - returns scala/Int# (not invocable: type parameter bound <unsupported: type lambda [_$1 >: scala.Nothing <: scala.Any] =>> scala.collection.Iterable[_ >: scala.Nothing <: scala.Any]> is outside the renderable subset)
+    typeParameter F Invariant >: scala/Nothing# <: unsupported:type lambda [_$1 >: scala.Nothing <: scala.Any] =>> scala.collection.Iterable[_ >: scala.Nothing <: scala.Any]
+    clause plain
+      parameter items: ext/Ranking#sizeOf().{0}[scala/Int#] class #2
+class ext/Target# (380 bytes encoded)
+  fullName ext.Target; binaryName ext.Target; kind Class; runtimeClass #0
+  classes #0 _root_.ext.Target, #1 _root_.scala.Int, #2 _root_.java.lang.String
+  parent java/lang/Object#
+  base ext/Target#
+  base java/lang/Object#
+  base scala/Matchable#
+  base scala/Any#
+  constructor `<init>`(). index 0 primary
+    clause plain
+      parameter seed: scala/Int# class #1
+      parameter name: java/lang/String# class #2
+  property seed. seed Val: scala/Int# class #1 get 0 set -
+  property name. name Var: java/lang/String# class #2 get 1 set 1
+  method zero(). zero index 0 returns scala/Int#
+    clause plain
+  method one(). one index 1 returns scala/Int#
+    clause plain
+      parameter a: scala/Int# class #1
+  method four(). four index 2 returns scala/Int#
+    clause plain
+      parameter a: scala/Int# class #1
+      parameter b: scala/Int# class #1
+      parameter c: scala/Int# class #1
+      parameter d: scala/Int# class #1
+class ext/Vault# (854 bytes encoded)
+  fullName ext.Vault; binaryName ext.Vault; kind Class; runtimeClass #0
+  classes #0 _root_.ext.Vault, #1 _root_.java.lang.String, #2 _root_.scala.Long, #3 _root_.scala.Int
+  parent java/lang/Object#
+  base ext/Vault#
+  base java/lang/Object#
+  base scala/Matchable#
+  base scala/Any#
+  privateAccess c0 private <init>(scala.Predef.String, scala.Predef.String): ext.Vault; c1 private <init>(): ext.Vault; p0 private secret: scala.Predef.String rw; p1 private created: scala.Long r; p2 protected hint: scala.Predef.String r; m0 private reveal(scala.Int): scala.Predef.String
+  constructor `<init>`(). index 0 primary private
+    clause plain
+      parameter secret: java/lang/String# class #1
+      parameter owner: java/lang/String# class #1
+  constructor `<init>`(+1). index 1 private
+    clause plain
+  property secret. secret Var: java/lang/String# class #1 get 0 set 0 private
+  property owner. owner Val: java/lang/String# class #1 get 1 set -
+  property created. created Val: scala/Long# class #2 get 2 set - private
+  property hint(). hint Def: java/lang/String# class #1 get 3 set - protected
+  property summary(). summary Def: java/lang/String# class #1 get 4 set -
+  method reveal(). reveal index 0 returns java/lang/String# private
+    clause plain
+      parameter times: scala/Int# class #3
+class ext/Vault. (208 bytes encoded)
+  fullName ext.Vault; binaryName ext.Vault$; kind Object; runtimeClass #0
+  classes #0 _root_.ext.Vault.type, #1 _root_.java.lang.String
+  parent java/lang/Object#
+  base ext/Vault.type
+  base java/lang/Object#
+  base scala/Matchable#
+  base scala/Any#
+  method open(). open index 0 returns ext/Vault#
+    clause plain
+      parameter owner: java/lang/String# class #1

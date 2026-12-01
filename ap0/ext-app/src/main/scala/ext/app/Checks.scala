@@ -71,6 +71,20 @@ object Checks:
       val vault = ext.Vault.open("bob")
       show(method(v, "reveal").invoke(vault, 2)) + ", " + show(property(v, "hint").get(vault))
     }
+    check("visibility of the members of Vault (Member.visibility)") {
+      val v = cls("ext.Vault")
+      (v.constructors.map(c => c.toString + " " + c.visibility) ++ v.properties.map(p => p.name + " " + p.visibility) ++
+        v.methods.map(m => m.name + " " + m.visibility)).mkString("; ")
+    }
+    check("generic class with the val form: Box[Any] through its private constructor, var and method") {
+      val b     = cls("ext.Box")
+      val box   = b.constructors.head.newInstance("first")
+      val value = property(b, "value")
+      val swap  = method(b, "swap")
+      val old   = swap.invoke(box, "second")
+      value.setAny(box, Integer.valueOf(3))
+      show(old) + " -> " + show(property(b, "peek").get(box)) + "; value " + value.visibility + " writable " + value.isWritable
+    }
     check("private val is read-only (never written, JEP 500): Vault.created") {
       val v       = cls("ext.Vault")
       val created = property(v, "created")

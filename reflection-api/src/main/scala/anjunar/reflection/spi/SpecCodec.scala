@@ -98,6 +98,18 @@ import anjunar.reflection.*
   * The records of a member follow its block; `x c` records follow the class annotations. Declared annotations (`a`)
   * are written in source order.
   *
+  * =Extension records of format 2: private access (ADR-027)=
+  *
+  * {{{
+  * x a str:layout                                                  the layout of the class author's private accessor
+  *                                                                 (before the first member record and any `x c`)
+  * x v private|protected                                           visibility of the preceding constructor, property or
+  *                                                                 method; public members have none
+  * }}}
+  *
+  * A reader without them would take private members for public ones and could not compare the layout, so a module with
+  * such a class declares ABI 3 ([[Abi]]); the format version stays 2.
+  *
   * =Module index=
   *
   * {{{
@@ -150,16 +162,19 @@ object SpecCodec:
     w.tag('p'); spec.parents.foreach(t => w.nat(types(t))); w.end()
     w.tag('b'); spec.baseTypes.foreach(t => w.nat(types(t))); w.end()
     spec.annotations.foreach(a => annotation(w, a, types))
+    spec.accessorLayout.foreach { l => w.tag('x'); w.word("a"); w.str(l); w.end() }
     spec.copiedAnnotations.foreach(a => copied(w, 'c', a, types))
     spec.constructors.foreach { k =>
       w.tag('k'); w.sym(k.id); w.idx(k.index); w.word(if k.primary then "1" else "0"); reason(w, k.id, k.index, k.notInvocable); w.end()
       k.annotations.foreach(a => annotation(w, a, types))
       k.clauses.foreach(c => clause(w, c, types))
+      visibility(w, k.visibility)
     }
     spec.properties.foreach { p =>
       w.tag('v'); w.sym(p.id); w.str(p.name); w.word(p.kind.toString); w.nat(types(p.tpe)); w.nat(p.runtimeClass); w.nat(p.getter); w.idx(p.setter); w.end()
       p.annotations.foreach(a => annotation(w, a, types))
       inheritance(w, p.overrides, p.copiedAnnotations, Nil, types)
+      visibility(w, p.visibility)
     }
     spec.methods.foreach { m =>
       w.tag('m'); w.sym(m.id); w.str(m.name); w.idx(m.index); w.nat(types(m.returnType)); reason(w, m.id, m.index, m.notInvocable); w.end()
@@ -167,6 +182,7 @@ object SpecCodec:
       m.annotations.foreach(a => annotation(w, a, types))
       m.clauses.foreach(c => clause(w, c, types))
       inheritance(w, m.overrides, m.copiedAnnotations, m.clauses, types)
+      visibility(w, m.visibility)
     }
     w.result
 
@@ -188,6 +204,12 @@ object SpecCodec:
         }
         i += 1
       c += 1
+
+  /** `x v`: the visibility of the preceding member, for a private or protected one (ADR-027). */
+  private def visibility(w: Writer, v: Visibility): Unit = v match
+    case Visibility.Public    => ()
+    case Visibility.Private   => w.tag('x'); w.word("v"); w.word("private"); w.end()
+    case Visibility.Protected => w.tag('x'); w.word("v"); w.word("protected"); w.end()
 
   /** `x c` or `x d`: a copied annotation with its source. */
   private def copied(w: Writer, sub: Char, a: AnnotationSpec, types: TypeTable): Unit =
@@ -524,13 +546,15 @@ object SpecCodec:
     val classAnnotations = Vector.newBuilder[AnnotationSpec]
     while r.peek == 'a' do classAnnotations += annotation(r, table)
 
-    val constructors = Vector.newBuilder[ConstructorSpec]
+    val constructors = mutable.ArrayBuffer.empty[ConstructorSpec]
     val properties   = mutable.ArrayBuffer.empty[PropertySpec]
     val methods      = mutable.ArrayBuffer.empty[MethodSpec]
     val classCopies  = Vector.newBuilder[AnnotationSpec]
     var section      = 0 // 0 constructors, 1 properties, 2 methods
     var last         = ' ' // the member record whose block was read last: ' ' none, 'k', 'v', 'm'
     var overridesSet = false
+    var visibilitySet = false
+    var accessorLayout: Option[String] = None
     while !r.atEnd do
       r.peek match
         case 'k' =>
@@ -548,11 +572,13 @@ object SpecCodec:
           val annotations = Vector.newBuilder[AnnotationSpec]
           while r.peek == 'a' do annotations += annotation(r, table)
           constructors += ConstructorSpec(kid, index, primary, clauses(r, table, classCount), annotations.result(), reason)
+          visibilitySet = false
         case 'v' =>
           if section > 1 then r.fail("property after methods")
           section = 1
           last = 'v'
           overridesSet = false
+          visibilitySet = false
           r.record()
           val pid    = r.sym()
           val name   = r.str()
@@ -569,6 +595,7 @@ object SpecCodec:
           section = 2
           last = 'm'
           overridesSet = false
+          visibilitySet = false
           r.record()
           val mid    = r.sym()
           val name   = r.str()
@@ -622,11 +649,29 @@ object SpecCodec:
               val updated = cl.copy(parameters = cl.parameters.updated(i, p.copy(copiedAnnotations = p.copiedAnnotations :+ a)))
               methods(methods.length - 1) = m.copy(clauses = m.clauses.updated(c, updated))
               r.end()
+            case "v" =>
+              if last == ' ' then r.fail("a visibility without a preceding member")
+              if visibilitySet then r.fail("a second visibility for one member")
+              visibilitySet = true
+              val v = r.word() match
+                case "private"   => Visibility.Private
+                case "protected" => Visibility.Protected
+                case w           => r.fail("visibility must be private or protected, not '" + w + "'")
+              last match
+                case 'k' => constructors(constructors.length - 1) = constructors.last.copy(visibility = v)
+                case 'v' => properties(properties.length - 1) = properties.last.copy(visibility = v)
+                case _   => methods(methods.length - 1) = methods.last.copy(visibility = v)
+              r.end()
+            case "a" =>
+              if last != ' ' then r.fail("the accessor layout after a member")
+              if accessorLayout.isDefined then r.fail("a second accessor layout")
+              accessorLayout = Some(r.str())
+              r.end()
             case _ => r.skip() // an extension this reader does not know
         case 0   => r.fail("unexpected end of text")
         case t   => r.fail("unexpected record '" + t + "' (expected a constructor 'k', property 'v' or method 'm')")
     ClassSpec(id, fullName, binaryName, kind, runtimeClass, classTypeParameters.result(), parents.result(), bases.result(),
-      classAnnotations.result(), constructors.result(), properties.toVector, methods.toVector, classCopies.result())
+      classAnnotations.result(), constructors.toVector, properties.toVector, methods.toVector, classCopies.result(), accessorLayout)
 
   /** The fields of a copied annotation after its sub-tag: `sym:source` and the annotation. */
   private def copiedAnnotation(r: Reader, table: TypeReader): AnnotationSpec =

@@ -90,8 +90,11 @@ jobs:
       - name: No-module check (JVM and native image)
         run: sbt --server -batch ap0Synthetic/noModuleCheck
 
-      # The extension corpus: categories the dispatchers refuse (reported, not failed) and persistence scenario (a).
-      - name: Extension corpus (JVM and native image)
+      # The extension corpus: categories the dispatchers refuse (reported, not failed), persistence scenario (a), and
+      # private access through `derives PrivateAccess` (ADR-027): private constructors, vars, a private val read and never
+      # written, a protected member, a private method, a generic class with the val form, scenario (b). The native
+      # image has no reflection registration.
+      - name: Extension corpus and private access (JVM and native image)
         run: sbt --server -batch ap0ExtApp/extChecks
 
       # Effective annotations (8.7, ADR-025): classes, traits, diamonds, override chains, parameters by position, a
@@ -105,6 +108,15 @@ jobs:
       - name: Effective annotations - incremental scenarios across modules
         shell: pwsh
         run: scripts/verify-annotations-incremental.ps1 -Evidence target/evidence/annotations-incremental
+
+      # ADR-027: a private member changes (rename, insert); then a stale pair of metadata class and accessor must fail
+      # with the layout message at run time and at compile time, never return a value. Needs scala-cli for the second.
+      - name: scala-cli (compiles a stale generated source in the next step)
+        uses: VirtusLab/scala-cli-setup@v1
+
+      - name: Private access - incremental scenarios and stale pairs
+        shell: pwsh
+        run: scripts/verify-private-incremental.ps1 -Evidence target/evidence/private-incremental
 
       - name: Upload the check reports
         if: always()

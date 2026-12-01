@@ -55,12 +55,12 @@ class RegistryAssemblySuite extends munit.FunSuite:
       case _ => noSuchSlot(slot)
 
   test("a module generated for another ABI is rejected with its id and the supported range, before its index is read") {
-    for version <- Seq(1, 3) do
+    for version <- Seq(1, 4) do
       val module = new TestModule("com_acme_old", version)
       val e      = intercept[MetadataAbiException](RegistryAssembly.assemble(Vector(module)))
       assert(e.getMessage.contains("'com_acme_old'"), e.getMessage)
       assert(e.getMessage.contains("ABI " + version), e.getMessage)
-      assert(e.getMessage.contains("supports ABI 2 to 2"), e.getMessage)
+      assert(e.getMessage.contains("supports ABI 2 to 3"), e.getMessage)
       assertEquals(module.indexCalls, 0)
   }
 

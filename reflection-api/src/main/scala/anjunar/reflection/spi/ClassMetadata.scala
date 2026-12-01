@@ -117,6 +117,14 @@ abstract class ClassMetadata:
   /** Creates the typed instance of annotation occurrence `index`. */
   def annotationInstance(index: Int): Any = noSuchMember(index)
 
+  /** The layout of the private accessor the generated class delegates to (ADR-027): `access.layout` in the metadata
+    * class of a class that derives `anjunar.reflection.PrivateAccess`, `null` otherwise. The runtime compares it once
+    * per class, when it first decodes the specification, with the layout the generator recorded there (`x a`), and
+    * refuses a stale pair with a `MetadataAbiException` that shows both. Added in ABI 3 with a default, so classes
+    * generated for ABI 2 override nothing.
+    */
+  def accessorLayout: String = null
+
   /** Default case of every dispatch method. Reaching it means the runtime and the generated code disagree. */
   protected final def noSuchMember(index: Int): Nothing =
     throw new IndexOutOfBoundsException(s"${getClass.getName} has no member with index $index")

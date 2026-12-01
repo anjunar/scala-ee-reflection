@@ -267,6 +267,16 @@ lazy val ap0ExtApp = project
       Ap0.jvmAndNative(cp, "ext.app.Checks", "ext-checks", target.value / "ap0" / "ext", streams.value.log)
       ()
     },
+    // The same checks on the JVM only; the argument file it writes (ext-checks-jvm-only.args) holds the run-time
+    // classpath that scripts/verify-private-incremental.ps1 reuses to run a stale pair.
+    Ap0.extChecksJvm := {
+      val converter = fileConverter.value
+      val cp        = (Runtime / fullClasspath).value.map(entry => converter.toPath(entry.data).toFile)
+      val out       = target.value / "ap0" / "ext"
+      val r         = Ap0.runJvm(cp, out, streams.value.log, "ext.app.Checks", "ext-checks-jvm-only")
+      IO.write(out / "ext-checks-jvm-only.txt", r.stdout.mkString("", "\n", "\n"))
+      if (r.exitCode != 0) sys.error("extension checks failed on the JVM")
+    },
     Ap0.benchRun := {
       val converter = fileConverter.value
       val cp        = (Runtime / fullClasspath).value.map(entry => converter.toPath(entry.data).toFile)
@@ -407,6 +417,7 @@ lazy val root = project
       val _   = (ap0App / Reflect / compile).value
       val _   = (ap0AnnBase / Reflect / compile).value
       val _   = (ap0AnnApp / Reflect / compile).value
+      val _   = (ap0Ext / Reflect / compile).value
       ForbiddenApiScan.run(
         Seq(
           ForbiddenApiScan.Target("reflection-api", (reflectionApi / Compile / classDirectory).value, generated = false),
@@ -414,7 +425,11 @@ lazy val root = project
           ForbiddenApiScan.Target("ap0-domain (generated)", (ap0Domain / Reflect / classDirectory).value, generated = true),
           ForbiddenApiScan.Target("ap0-app (generated)", (ap0App / Reflect / classDirectory).value, generated = true),
           ForbiddenApiScan.Target("ap0-ann-base (generated)", (ap0AnnBase / Reflect / classDirectory).value, generated = true),
-          ForbiddenApiScan.Target("ap0-ann-app (generated)", (ap0AnnApp / Reflect / classDirectory).value, generated = true)
+          ForbiddenApiScan.Target("ap0-ann-app (generated)", (ap0AnnApp / Reflect / classDirectory).value, generated = true),
+          ForbiddenApiScan.Target("ap0-ext (generated)", (ap0Ext / Reflect / classDirectory).value, generated = true),
+          // ADR-027: the macro output of `PrivateAccess.derived` (anonymous classes in the companions) follows 13.1; the
+          // companion itself, where `derives` compiles to a lazy given, is the author's code and not scanned.
+          ForbiddenApiScan.Target("ap0-ext (PrivateAccess expansions)", (ap0Ext / Compile / classDirectory).value, generated = true, include = """.*\$\$anon\$\d+""")
         ),
         target.value / "ap0" / "forbidden-api-scan.txt",
         log
@@ -428,6 +443,7 @@ lazy val root = project
       val _ = (ap0Synthetic / Reflect / compile).value
       val _ = (ap0AnnBase / Reflect / compile).value
       val _ = (ap0AnnApp / Reflect / compile).value
+      val _ = (ap0Ext / Reflect / compile).value
       Ap0Golden.run(goldenModules.value, goldenGenerator.value, target.value / "ap0" / "golden", streams.value.log)
     },
     Ap0Golden.goldenUpdate := {
@@ -436,6 +452,7 @@ lazy val root = project
       val _ = (ap0Synthetic / Reflect / compile).value
       val _ = (ap0AnnBase / Reflect / compile).value
       val _ = (ap0AnnApp / Reflect / compile).value
+      val _ = (ap0Ext / Reflect / compile).value
       Ap0Golden.update(goldenModules.value, goldenGenerator.value, target.value / "ap0" / "golden", streams.value.log)
     }
   )
@@ -495,6 +512,16 @@ lazy val goldenModules = Def.task {
       (ap0AnnApp / Reflect / reflectionModuleId).value,
       (ap0AnnApp / Reflect / reflectionSourceOutput).value,
       (ap0AnnApp / Reflect / reflectionResourceOutput).value,
+      None
+    ),
+    module(
+      "ap0-ext",
+      "ap0/ext-metadata",
+      (ap0Ext / Compile / classDirectory).value,
+      (ap0Ext / Reflect / reflectionDependencyClasspath).value,
+      (ap0Ext / Reflect / reflectionModuleId).value,
+      (ap0Ext / Reflect / reflectionSourceOutput).value,
+      (ap0Ext / Reflect / reflectionResourceOutput).value,
       None
     )
   )

@@ -1,6 +1,6 @@
 package anjunar.reflection.spi
 
-import anjunar.reflection.{AnnotationValue, ClassKind, PropertyKind, Type, Variance}
+import anjunar.reflection.{AnnotationValue, ClassKind, PropertyKind, Type, Variance, Visibility}
 
 /** The specification model of one described class (architecture document 4.2 item 3, 10.9, ADR-024).
   *
@@ -32,6 +32,9 @@ import anjunar.reflection.{AnnotationValue, ClassKind, PropertyKind, Type, Varia
   * @param constructors   public constructors; the primary constructor first
   * @param properties     public properties: `val`, `var`, parameterless `def` (7.4)
   * @param methods        public methods other than property accessors, including overloads, in declaration order
+  * @param accessorLayout the layout of the class author's private accessor (ADR-027), as `PrivateLayout.render` computed
+  *                       it from TASTy; defined exactly when the class derives `PrivateAccess`. The runtime compares it
+  *                       with `ClassMetadata.accessorLayout` once per class. Encoded as an `x a` record (format 2).
   * @param copiedAnnotations class-level annotations of base classes that have no descriptor (8.7, ADR-025), copied at
   *                       build time with `source` naming the base class, in linearisation order and source order
   *                       within one base class; annotations whose class carries `@notInherited` are not copied.
@@ -50,7 +53,8 @@ final case class ClassSpec(
     constructors: Seq[ConstructorSpec],
     properties: Seq[PropertySpec],
     methods: Seq[MethodSpec],
-    copiedAnnotations: Seq[AnnotationSpec] = Nil
+    copiedAnnotations: Seq[AnnotationSpec] = Nil,
+    accessorLayout: Option[String] = None
 )
 
 /** A type parameter of a class or of a method. Method type parameters are always `Invariant`.
@@ -67,7 +71,9 @@ final case class TypeParameterSpec(name: String, variance: Variance, lowerBound:
   * @param index      dispatch index for [[ClassMetadata.construct]]: the position in `ClassSpec.constructors`, or `-1`
   *                   if the constructor is not invocable (abstract class, signature outside the renderable subset)
   * @param primary    `true` for the primary constructor
-  * @param clauses      parameter clauses in order
+  * @param notInvocable why no dispatch case exists; defined exactly when `index` is `-1` (10.3)
+  * @param visibility   `Public`, or `Private`/`Protected` for a member reached through the class author's private
+  *                     accessor (ADR-027); encoded as an `x v` record after the member's block (format 2)
   * @param notInvocable why no dispatch case exists; defined exactly when `index` is `-1` (10.3)
   */
 final case class ConstructorSpec(
@@ -76,7 +82,8 @@ final case class ConstructorSpec(
     primary: Boolean,
     clauses: Seq[ParameterClause],
     annotations: Seq[AnnotationSpec],
-    notInvocable: Option[String] = None
+    notInvocable: Option[String] = None,
+    visibility: Visibility = Visibility.Public
 ):
   /** Parameters of all clauses, flattened: the order in which dispatch arguments are passed. */
   def parameters: Seq[ParameterSpec] = ParameterClause.flatten(clauses)
@@ -109,7 +116,8 @@ final case class MethodSpec(
     annotations: Seq[AnnotationSpec],
     notInvocable: Option[String] = None,
     overrides: Seq[String] = Nil,
-    copiedAnnotations: Seq[AnnotationSpec] = Nil
+    copiedAnnotations: Seq[AnnotationSpec] = Nil,
+    visibility: Visibility = Visibility.Public
 ):
   /** Parameters of all clauses, flattened: the order in which dispatch arguments are passed. */
   def parameters: Seq[ParameterSpec] = ParameterClause.flatten(clauses)
@@ -171,7 +179,8 @@ final case class PropertySpec(
     setter: Int,
     annotations: Seq[AnnotationSpec],
     overrides: Seq[String] = Nil,
-    copiedAnnotations: Seq[AnnotationSpec] = Nil
+    copiedAnnotations: Seq[AnnotationSpec] = Nil,
+    visibility: Visibility = Visibility.Public
 )
 
 /** One annotation occurrence.

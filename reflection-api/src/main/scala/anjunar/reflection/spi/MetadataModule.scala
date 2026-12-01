@@ -8,10 +8,20 @@ import anjunar.reflection.ClassRegistry
   * ABI 1 was the AP0 layout: the specification of a class built by generated code. ABI 2 is the encoded layout of
   * ADR-024: specifications and the module index are text in string constants, read by [[SpecCodec]]; generated code
   * contains only what executes. The format of that text is part of the ABI; its version is [[SpecCodec.FormatVersion]].
+  *
+  * ABI 3 (docs/phase1/annotations-and-private-access.md, milestone 3; ADR-027) adds private access: a metadata class
+  * may delegate the dispatch of private and protected members to the class author's `PrivateAccess`, and reports the
+  * accessor's layout through [[ClassMetadata.accessorLayout]], which the runtime must compare with the layout in the
+  * specification before it dispatches anything. A runtime of ABI 2 knows neither and would dispatch without the
+  * comparison, so a module that contains such a class declares ABI 3 and such a runtime rejects it at start-up. A module
+  * without one still declares ABI 2, which it is: its generated code is unchanged. The encoded format stays version 2.
   */
 object Abi:
   /** The ABI described by this package. Generated code writes the literal value, not a reference to this constant. */
-  final val Version = 2
+  final val Version = 3
+
+  /** What a module declares that contains no class with a private accessor: its code is ABI 2 code. */
+  final val WithoutPrivateAccess = 2
 
 /** The metadata of one build module, found at run time through `java.util.ServiceLoader` (9.2, 9.3, ADR-005).
   *

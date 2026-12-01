@@ -80,6 +80,16 @@ trait Member extends AnnotatedElement:
   def name: String
   def declaringClass: ClassDescriptor[?]
 
+  /** `Public` for every member of a class without private access; `Private` or `Protected` for the members a class
+    * that derives [[PrivateAccess]] lets the generated metadata reach (ADR-027). Operations on them go through the
+    * class author's accessor; validation and the error model are those of public members.
+    */
+  def visibility: Visibility
+
+/** Visibility of a described member (7.3). Qualified-private members (`private[pkg]`) are not described. */
+enum Visibility:
+  case Public, Protected, Private
+
 /** A named member read without arguments: `val`, `var`, parameterless `def` (7.4). */
 trait Property[T, V] extends Member:
 

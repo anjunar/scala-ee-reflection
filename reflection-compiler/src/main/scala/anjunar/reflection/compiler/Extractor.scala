@@ -9,9 +9,9 @@ import scala.quoted.*
 import scala.tasty.inspector.*
 import scala.util.Using
 
-import anjunar.reflection.{AnnotationValue, ClassKind, IntegralWidth, PropertyKind, Type, Variance}
+import anjunar.reflection.{AnnotationValue, ClassKind, IntegralWidth, PropertyKind, Type, Variance, Visibility}
 import anjunar.reflection.spi.{AnnotationSpec, ClassSpec, ClauseKind, ConstructorSpec, IndexEntry, MethodSpec, ParameterClause, ParameterSpec, PropertySpec, TypeParameterSpec}
-import anjunar.reflection.internal.quoted.TypeConversion
+import anjunar.reflection.internal.quoted.{PrivateLayout, TypeConversion}
 
 /** Stages 1 and 2 of the pipeline (architecture document 4.1, 4.2, 9.1): discovers the public top-level classes,
   * traits and objects of the inspected `.tasty` files and extracts them into the specification model of
@@ -191,6 +191,21 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
     // 8.7: the annotations of base classes without a descriptor, copied in linearisation order.
     val classCopies = bases.drop(1).filterNot(hasDescriptor).flatMap(b => copiesOf(b, s, tasty))
 
+    // ADR-027: the class author's private accessor in the companion, and what it reaches (PrivateLayout, the function
+    // the macro used).
+    val accessor =
+      if kind == ClassKind.Class || kind == ClassKind.Enum then accessorOf(s, classId, typeParameters, tasty) else None
+    val privateConstructors = accessor.fold(List.empty[Symbol])(_ => PrivateLayout.constructors(using q)(s))
+    val privateProperties   = accessor.fold(List.empty[Symbol])(_ => PrivateLayout.properties(using q)(s))
+    val privateMethods      = accessor.fold(List.empty[Symbol])(_ => PrivateLayout.methods(using q)(s))
+    val privateIndex        = Map.newBuilder[String, Int]
+    Seq(privateConstructors, privateProperties, privateMethods).foreach(_.zipWithIndex.foreach((m, i) => privateIndex += id(m) -> i))
+    val privateMembers = (privateConstructors ++ privateProperties ++ privateMethods).toSet
+    def reached(m: Symbol): Boolean = privateMembers.contains(m)
+    def visibilityOf(m: Symbol): Visibility =
+      if isPublic(m) then Visibility.Public else if m.flags.is(Flags.Protected) then Visibility.Protected else Visibility.Private
+    def privateReason(m: Symbol): Option[String] = if isPublic(m) then None else PrivateLayout.notInvocable(using q)(m)
+
     // Class tokens: position 0 is the described class itself; every other erased class gets the next position on
     // first use (10.3, 6.9). The environment replaces type parameters by their upper bounds (10.5).
     val tokens = new ClassTokens
@@ -203,16 +218,17 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
       if kind == ClassKind.Class || kind == ClassKind.Enum then
         val primary     = cd.constructor
         val secondaries = cd.body.collect { case d: DefDef if d.symbol.isClassConstructor && d.symbol != primary.symbol => d }
-        (primary :: secondaries).filter(d => isPublic(d.symbol)).zipWithIndex.map { (d, i) =>
+        (primary :: secondaries).filter(d => isPublic(d.symbol) || reached(d.symbol)).zipWithIndex.map { (d, i) =>
           positions += id(d.symbol) -> position(d.symbol, tasty)
-          val reason = if f.is(Flags.Abstract) then Some("abstract class") else None
+          val reason = if f.is(Flags.Abstract) then Some("abstract class") else privateReason(d.symbol)
           ConstructorSpec(
             id = id(d.symbol),
             index = if reason.isDefined then -1 else i,
             primary = d.symbol == primary.symbol,
             clauses = clauses(d, tasty, classEnv, tokens, None),
             annotations = annotationsOf(List(d.symbol), tasty),
-            notInvocable = reason
+            notInvocable = reason,
+            visibility = visibilityOf(d.symbol)
           )
         }
       else Nil
@@ -222,14 +238,17 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
     val setters    = ArrayBuffer.empty[DefDef]
     val varSetters = mutable.HashMap.empty[String, Symbol]
     cd.body.foreach {
-      case v: ValDef if describable(v.symbol) =>
+      case v: ValDef if describable(v.symbol) || reached(v.symbol) =>
         val vf = v.symbol.flags
         val pkind =
           if vf.is(Flags.Mutable) then PropertyKind.Var
           else if vf.is(Flags.Lazy) then PropertyKind.LazyVal
           else PropertyKind.Val
         properties += RawProperty(v.symbol, v.name, pkind, toType(v.tpt.tpe), vf.is(Flags.Mutable))
-      case d: DefDef if describable(d.symbol) && !d.symbol.isClassConstructor =>
+      case d: DefDef if d.symbol.flags.is(Flags.FieldAccessor) && d.name.endsWith("_=") && reached(d.symbol.owner.fieldMember(d.name.stripSuffix("_="))) =>
+        // The setter of a private var the accessor reaches: folded into its property, like a public var's.
+        varSetters(d.name.stripSuffix("_=")) = d.symbol
+      case d: DefDef if (describable(d.symbol) || reached(d.symbol)) && !d.symbol.isClassConstructor =>
         if d.name.endsWith("_=") then
           // Setters of vars (FieldAccessor) are folded into the property; user-written setters pair with a def.
           if !d.symbol.flags.is(Flags.FieldAccessor) then setters += d
@@ -266,10 +285,11 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
         tpe = p.tpe,
         runtimeClass = tokens(Renderer.erasure(p.tpe, classEnv).getOrElse(Renderer.ObjectClass)),
         getter = i,
-        setter = if p.writable || writableDefs(p.name) then i else -1,
+        setter = if p.writable || (isPublic(p.symbol) && writableDefs(p.name)) then i else -1,
         annotations = annotationsOf(sites, tasty),
         overrides = overrides,
-        copiedAnnotations = copies
+        copiedAnnotations = copies,
+        visibility = visibilityOf(p.symbol)
       )
     }
     val methodDefs = cd.body.collect {
@@ -278,7 +298,7 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
     val methodSpecs = methodDefs.zipWithIndex.map { (d, i) =>
       val mid = id(d.symbol)
       positions += mid -> position(d.symbol, tasty)
-      val reason = if d.symbol.flags.is(Flags.Inline) then Some("inline method") else None
+      val reason = if d.symbol.flags.is(Flags.Inline) then Some("inline method") else privateReason(d.symbol)
       val typeParams = d.paramss.collect { case c: TypeParamClause =>
         c.params.map { td =>
           val (lo, hi) = bounds(td.symbol)
@@ -296,7 +316,8 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
         annotations = annotationsOf(List(d.symbol), tasty),
         notInvocable = reason,
         overrides = overrides,
-        copiedAnnotations = copies
+        copiedAnnotations = copies,
+        visibility = visibilityOf(d.symbol)
       )
     }
 
@@ -313,10 +334,57 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
       constructors = constructors,
       properties = propertySpecs,
       methods = methodSpecs,
-      copiedAnnotations = classCopies
+      copiedAnnotations = classCopies,
+      accessorLayout = accessor.map(_._2)
     )
     val entry = IndexEntry(classId, fullName, binaryName, kind, annotations.map(_.annotationType), baseIds, classCopies.map(_.annotationType))
-    Described(entry, spec, tokens.result, tasty, stem, positions.result())
+    Described(entry, spec, tokens.result, tasty, stem, positions.result(), accessor.map(_._1), privateIndex.result())
+
+  /** The class author's `PrivateAccess` in the companion of `cls` (ADR-027), found by its type: a public `val`, `given`
+    * or parameterless `def` of the companion whose type has the base type `PrivateAccess[C]`, `C` the class applied to
+    * the upper bounds of its type parameters. Returns its source text and the layout `PrivateLayout` computes from
+    * TASTy. A polymorphic given (`derives` on a generic class), an accessor of another type, or a second accessor is
+    * reported (R106).
+    */
+  private def accessorOf(cls: Symbol, classId: String, typeParameters: List[TypeParameterSpec], tasty: String): Option[(String, String)] =
+    val module = cls.companionModule
+    if module.isNoSymbol then None
+    else
+      val expected =
+        if typeParameters.isEmpty then Type.Class(anjunar.reflection.SymbolId(classId))
+        else Type.Applied(Type.Class(anjunar.reflection.SymbolId(classId)), typeParameters.map(_.upperBound))
+      def privateAccessArgument(t: TypeRepr): Option[TypeRepr] =
+        val widened = t match
+          case ByNameType(u) => u
+          case other         => other
+        widened.baseClasses.find(_.fullName == PrivateAccessClass).flatMap { pa =>
+          widened.baseType(pa) match
+            case AppliedType(_, List(arg)) => Some(arg)
+            case _                         => None
+        }
+      val members = module.moduleClass.declarations.filter(m => m.isTerm && !m.isClassConstructor && isPublic(m))
+      members.filter(m => m.isDefDef && m.paramSymss.nonEmpty && m.name == "derived$PrivateAccess").foreach { m =>
+        report(Diagnostic.PrivateAccessUnusable, "warning", cls, tasty,
+          cls.fullName + ": `derives PrivateAccess` on a generic class gives a polymorphic given that no accessor can be built from; " +
+            "declare `val access: PrivateAccess[" + cls.name + typeParameters.map(_ => "Any").mkString("[", ", ", "]") + "] = PrivateAccess.derived` in its companion (ADR-027)")
+      }
+      val candidates = members.filter(m => m.isValDef || (m.isDefDef && m.paramSymss.isEmpty)).flatMap { m =>
+        privateAccessArgument(module.termRef.memberType(m)).map(arg => (m, toType(arg)))
+      }
+      val (usable, other) = candidates.partition(_._2 == expected)
+      other.foreach { (m, t) =>
+        report(Diagnostic.PrivateAccessUnusable, "warning", m, tasty,
+          m.fullName + " is a PrivateAccess[" + t.show + "]; the generated metadata of " + cls.fullName + " needs PrivateAccess[" + expected.show + "]")
+      }
+      if usable.size > 1 then
+        report(Diagnostic.PrivateAccessUnusable, "warning", cls, tasty,
+          cls.fullName + " has more than one PrivateAccess in its companion (" + usable.map(_._1.name).mkString(", ") + "); using " + usable.head._1.name)
+      usable.headOption.map { (m, _) =>
+        val path = Renderer.path(id(module)).getOrElse(throw new GeneratorException("no source path for " + module.fullName))
+        (path + "." + Renderer.name(m.name), PrivateLayout.render(using q)(cls))
+      }
+
+  private val PrivateAccessClass = "anjunar.reflection.PrivateAccess"
 
   /** A property as found in the class body, before setters are paired with parameterless defs. */
   private final case class RawProperty(symbol: Symbol, name: String, kind: PropertyKind, tpe: Type, writable: Boolean)

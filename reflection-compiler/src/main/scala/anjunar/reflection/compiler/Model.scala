@@ -16,6 +16,9 @@ import anjunar.reflection.spi.{ClassSpec, IndexEntry}
   * @param fileStem    name of the `.tasty` file without extension; the generated file is `<fileStem>$$Reflection.scala`
   * @param positions   source position (`path:line:column`) of each constructor, property and method, by `SymbolId`,
   *                    for diagnostics
+  * @param accessor    source text of the class author's private accessor in the companion (ADR-027), for example
+  *                    `_root_.ext.OrderRecord.`derived$PrivateAccess``; defined exactly when `spec.accessorLayout` is
+  * @param privateIndex the accessor's index of every private or protected member, by `SymbolId` (`PrivateLayout`)
   */
 final case class Described(
     entry: IndexEntry,
@@ -23,7 +26,9 @@ final case class Described(
     classTokens: Vector[String],
     tasty: String,
     fileStem: String,
-    positions: Map[String, String]
+    positions: Map[String, String],
+    accessor: Option[String] = None,
+    privateIndex: Map[String, Int] = Map.empty
 ):
   def id: String         = spec.id
   def isObject: Boolean  = spec.kind == ClassKind.Object
@@ -57,3 +62,8 @@ object Diagnostic:
 
   /** A property type cannot be rendered for its setter; the property is described as read-only. */
   val NotWritable = "R105"
+
+  /** The companion holds a `PrivateAccess` the generator cannot use (ADR-027): a polymorphic given from `derives` on a
+    * generic class, an accessor for another type, or more than one accessor. Private members stay undescribed.
+    */
+  val PrivateAccessUnusable = "R106"

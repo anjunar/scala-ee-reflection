@@ -50,6 +50,16 @@ private[runtime] class ClassDescriptorImpl[T](val registry: Registry, val slot: 
         throw new MetadataAbiException(
           s"Metadata module '${slot.module.id}', slot ${slot.local}: index names ${slot.entry.id}, metadata class describes ${spec.id}"
         )
+      // ADR-027: the generated class delegates private members to the class author's accessor, which is compiled with
+      // the class; both must have been made for the same layout, compared once per class before anything dispatches.
+      spec.accessorLayout.foreach { expected =>
+        val actual = metadata.accessorLayout
+        if actual != expected then
+          throw new MetadataAbiException(
+            "stale private accessor for " + slot.entry.fullName + " (module '" + slot.module.id + "'): the generated metadata expects the layout [" +
+              expected + "], the accessor in the companion was expanded for [" + actual + "]; compile the module again"
+          )
+      }
       loaded = build(metadata, spec, classes)
     loaded
   }
@@ -418,6 +428,7 @@ private[runtime] final class PropertyImpl[T](owner: ClassDescriptorImpl[T], spec
   val id: SymbolId                       = SymbolId(spec.id)
   def name: String                       = spec.name
   def declaringClass: ClassDescriptor[?] = owner
+  def visibility: Visibility             = spec.visibility
   def tpe: Type                          = spec.tpe
   val runtimeClass: Class[?]             = classes(spec.runtimeClass)
   def kind: PropertyKind                 = spec.kind
@@ -465,6 +476,7 @@ private[runtime] final class ConstructorImpl[T](owner: ClassDescriptorImpl[T], s
   val id: SymbolId                       = SymbolId(spec.id)
   def name: String                       = "<init>"
   def declaringClass: ClassDescriptor[?] = owner
+  def visibility: Visibility             = spec.visibility
   def isPrimary: Boolean                 = spec.primary
   private val params                     = parametersOf(spec.clauses, metadata, classes, id, owner.registry, Nil)
   def parameters: Seq[Parameter]         = params
@@ -496,6 +508,7 @@ private[runtime] final class MethodImpl[T](owner: ClassDescriptorImpl[T], spec: 
   val id: SymbolId                       = SymbolId(spec.id)
   def name: String                       = spec.name
   def declaringClass: ClassDescriptor[?] = owner
+  def visibility: Visibility             = spec.visibility
   def returnType: Type                   = spec.returnType
   private val params                     = parametersOf(spec.clauses, metadata, classes, id, owner.registry, spec.overrides)
   def parameters: Seq[Parameter]         = params

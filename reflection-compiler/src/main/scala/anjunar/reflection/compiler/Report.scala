@@ -14,11 +14,11 @@ import anjunar.reflection.spi.*
   */
 object Report:
 
-  def render(moduleId: String, index: ModuleIndex, classes: Seq[(ClassSpec, Vector[String], Int)], indexBytes: Int): String =
+  def render(moduleId: String, abi: Int, index: ModuleIndex, classes: Seq[(ClassSpec, Vector[String], Int)], indexBytes: Int): String =
     val sb = new StringBuilder
     // One record per line: line ends and other control characters in names, types and reasons are escaped.
     def line(indent: Int, text: String): Unit = sb ++= " " * indent ++= escapeControl(text) ++= "\n"
-    line(0, "# Decoded model of module " + moduleId + " (ABI " + Abi.Version + ", format " + SpecCodec.FormatVersion + "): " + index.entries.size + " classes")
+    line(0, "# Decoded model of module " + moduleId + " (ABI " + abi + ", format " + SpecCodec.FormatVersion + "): " + index.entries.size + " classes")
     line(0, "index (" + indexBytes + " bytes encoded)")
     if index.notInherited.nonEmpty then line(2, "notInherited " + index.notInherited.mkString("[", ", ", "]"))
     index.entries.zipWithIndex.foreach { (e, slot) =>
@@ -59,20 +59,21 @@ object Report:
       spec.baseTypes.foreach(t => line(2, "base " + tpe(t)))
       annotations(2, spec.annotations)
       annotations(2, spec.copiedAnnotations)
+      spec.accessorLayout.foreach(l => line(2, "privateAccess " + l))
       spec.constructors.foreach { k =>
-        line(2, "constructor " + rel(k.id) + " index " + idx(k.index) + (if k.primary then " primary" else "") + why(k.notInvocable))
+        line(2, "constructor " + rel(k.id) + " index " + idx(k.index) + (if k.primary then " primary" else "") + vis(k.visibility) + why(k.notInvocable))
         annotations(4, k.annotations)
         clauses(4, k.clauses)
       }
       spec.properties.foreach { p =>
         line(2, "property " + rel(p.id) + " " + p.name + " " + p.kind + ": " + tpe(p.tpe) + " class " + cls(p.runtimeClass) +
-          " get " + idx(p.getter) + " set " + idx(p.setter))
+          " get " + idx(p.getter) + " set " + idx(p.setter) + vis(p.visibility))
         annotations(4, p.annotations)
         overrides(4, p.overrides)
         annotations(4, p.copiedAnnotations)
       }
       spec.methods.foreach { m =>
-        line(2, "method " + rel(m.id) + " " + m.name + " index " + idx(m.index) + " returns " + tpe(m.returnType) + why(m.notInvocable))
+        line(2, "method " + rel(m.id) + " " + m.name + " index " + idx(m.index) + " returns " + tpe(m.returnType) + vis(m.visibility) + why(m.notInvocable))
         m.typeParameters.foreach(typeParameter(4, _))
         annotations(4, m.annotations)
         overrides(4, m.overrides)
@@ -83,6 +84,8 @@ object Report:
     sb.toString
 
   private def idx(i: Int): String = if i < 0 then "-" else i.toString
+
+  private def vis(v: anjunar.reflection.Visibility): String = if v == anjunar.reflection.Visibility.Public then "" else " " + v.toString.toLowerCase
 
   private def why(reason: Option[String]): String = reason.fold("")(r => " (not invocable: " + r + ")")
 

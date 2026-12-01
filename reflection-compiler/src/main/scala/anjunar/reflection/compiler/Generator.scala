@@ -101,10 +101,10 @@ object Generator:
     if classes.nonEmpty then
       classes.groupBy(c => (c.packageName, c.fileStem, c.tasty)).toList.sortBy(_._1._3).foreach { case ((pkg, stem, tasty), cs) =>
         val dir = pkg.split('.').filter(_.nonEmpty).foldLeft(opts.sourcesOut)(_.resolve(_))
-        files(dir.resolve(stem + "$$Reflection.scala")) = Emitter.classFile(tasty, pkg, cs.sortBy(_.id), encoded, opts.layout)
+        files(dir.resolve(stem + "$$Reflection.scala")) = Emitter.classFile(tasty, pkg, cs.sortBy(_.id), encoded, opts.layout, Emitter.abiVersion(classes))
       }
       val moduleDir = Emitter.modulePackage(opts.moduleId).split('.').foldLeft(opts.sourcesOut)(_.resolve(_))
-      files(moduleDir.resolve("Module.scala")) = Emitter.moduleFile(opts.moduleId, classes, indexChunks, opts.layout)
+      files(moduleDir.resolve("Module.scala")) = Emitter.moduleFile(opts.moduleId, classes, indexChunks, opts.layout, Emitter.abiVersion(classes))
       files(opts.resourcesOut.resolve("META-INF").resolve("services").resolve("anjunar.reflection.spi.MetadataModule")) =
         Emitter.serviceFile(opts.moduleId)
 
@@ -123,7 +123,7 @@ object Generator:
       val decoded = classes.map { c =>
         (SpecCodec.decodeClass(encoded(c.id).toArray, new TypeFactory, c.classTokens.size, c.id), c.classTokens, encoded(c.id).map(_.length).sum)
       }
-      replace(f, Report.render(opts.moduleId, decodedIndex, decoded, indexText.length).getBytes(UTF_8))
+      replace(f, Report.render(opts.moduleId, Emitter.abiVersion(classes), decodedIndex, decoded, indexText.length).getBytes(UTF_8))
     }
     Result(classes.size, written, unchanged, deleted, sortedDiagnostics, (System.nanoTime() - start) / 1000000L, bytes)
 
@@ -154,17 +154,30 @@ object Generator:
         .orElse(badParam.map(p => "parameter " + p.name + ": " + p.tpe.show + " is outside the renderable subset"))
         .orElse(byName.map(p => "by-name parameter " + p.name + ": the call would need a closure, and generated code contains no lambdas (ADR-006)"))
 
+    // A private or protected member is dispatched by the class author's accessor (ADR-027), which casts the arguments
+    // itself: the generated case passes the argument array on, so only the run-time classes of the parameters, which
+    // the runtime validates against, must exist. The accessor's own reasons (inline, by-name, repeated, F-bounded) are
+    // in `notInvocable` already.
+    def privateProblem(parameters: Seq[anjunar.reflection.spi.ParameterSpec], eenv: Env): Option[String] =
+      parameters.find(p => Renderer.erasure(p.tpe, eenv).isEmpty).map(p => "parameter " + p.name + ": " + p.tpe.show + " has no run-time class")
+    def isPrivate(v: anjunar.reflection.Visibility): Boolean = v != anjunar.reflection.Visibility.Public
+
     val constructors = spec.constructors.map { k =>
-      val reason = k.notInvocable
-        .orElse(if unboundedClassParams.nonEmpty then Some("type parameter " + unboundedClassParams.head.name + " has a bound outside the renderable subset") else None)
-        .orElse(signatureProblem(k.parameters, Nil, env))
+      val reason =
+        if isPrivate(k.visibility) then k.notInvocable.orElse(privateProblem(k.parameters, env))
+        else
+          k.notInvocable
+            .orElse(if unboundedClassParams.nonEmpty then Some("type parameter " + unboundedClassParams.head.name + " has a bound outside the renderable subset") else None)
+            .orElse(signatureProblem(k.parameters, Nil, env))
       reason.foreach { r =>
         if r != "abstract class" then report(Diagnostic.NotInvocable, "warning", c.position(k.id), "constructor " + k.id + " is not invocable: " + r)
       }
       if reason.isDefined then k.copy(index = -1, notInvocable = reason) else k
     }
     val methods = spec.methods.map { m =>
-      val reason = m.notInvocable.orElse(signatureProblem(m.parameters, m.typeParameters.map(_.upperBound), Emitter.methodEnv(spec, m)))
+      val reason =
+        if isPrivate(m.visibility) then m.notInvocable.orElse(privateProblem(m.parameters, Emitter.methodEnv(spec, m)))
+        else m.notInvocable.orElse(signatureProblem(m.parameters, m.typeParameters.map(_.upperBound), Emitter.methodEnv(spec, m)))
       reason.foreach { r =>
         val severity = if r == "inline method" then "info" else "warning"
         report(Diagnostic.NotInvocable, severity, c.position(m.id), "method " + m.id + " is not invocable: " + r)
@@ -172,7 +185,7 @@ object Generator:
       if reason.isDefined then m.copy(index = -1, notInvocable = reason) else m
     }
     val properties = spec.properties.map { p =>
-      if p.setter >= 0 && Renderer.source(p.tpe, env).isEmpty then
+      if p.setter >= 0 && !isPrivate(p.visibility) && Renderer.source(p.tpe, env).isEmpty then
         report(Diagnostic.NotWritable, "warning", c.position(p.id), "property " + p.id + " is described as read-only: its type " + p.tpe.show + " is outside the renderable subset")
         p.copy(setter = -1)
       else p

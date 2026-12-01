@@ -16,7 +16,11 @@ import sbt.util.Logger
   */
 object ForbiddenApiScan {
 
-  final case class Target(label: String, classDirectory: File, generated: Boolean)
+  /** @param include only class files whose name (without directory and `.class`) matches this pattern, for example the
+    *                anonymous classes that `PrivateAccess.derived` expands into a companion (ADR-027), held to the rules of
+    *                generated code (13.1); all class files if empty
+    */
+  final case class Target(label: String, classDirectory: File, generated: Boolean, include: String = "")
 
   /** Packages whose classes run only inside the compiler (the TypeToken macro). ADR-007 does not restrict build-time
     * code, so findings there are listed but do not fail the check.
@@ -81,7 +85,10 @@ object ForbiddenApiScan {
         if (!t.classDirectory.isDirectory) Nil
         else {
           val stream = Files.walk(t.classDirectory.toPath)
-          try stream.iterator().asScala.filter(_.toString.endsWith(".class")).map(_.toFile).toList.sortBy(_.getPath)
+          try
+            stream.iterator().asScala.filter(_.toString.endsWith(".class"))
+              .filter(p => t.include.isEmpty || p.getFileName.toString.stripSuffix(".class").matches(t.include))
+              .map(_.toFile).toList.sortBy(_.getPath)
           finally stream.close()
         }
       if (files.isEmpty) sys.error(s"forbiddenApiCheck: no class files in ${t.classDirectory}")
