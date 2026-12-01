@@ -1,0 +1,56 @@
+[info] [ap0Synthetic] compiling 1 Scala source to C:\Users\Patrick\AppData\Local\Temp\claude\c445e473e5558535\db877b1f-e75f-4c0a-9f72-8a1f196c6a13\scratchpad\base\target\out\jvm\scala-3.9.0\ap0-synthetic\classes ...
+[info] [ap0Synthetic] done compiling
+[info] reflectionGenerate[com_anjunar_ap0_synthetic]: classes=1112 written=0 unchanged=1014 deleted=0 warnings=6 infos=3 encoded-bytes=1131969 generator-ms=4048 in 4049 ms (class loader, cached, layout ${OUT}/jvm/scala-3.9.0/ap0-synthetic/src_managed/reflect;${OUT}/jvm/scala-3.9.0/ap0-synthetic/resource_managed/reflect;${OUT}/jvm/scala-3.9.0/ap0-synthetic/reflect-diagnostics/reflect)
+[info] [reflection] info R101 ap0/synthetic/src/main/scala/synth/edge/Edge.scala:17:14: method synth/edge/Edge#twice(). is not invocable: inline method
+[warn] [reflection] warning R101 ap0/synthetic/src/main/scala/synth/edge/Edge.scala:18:7: method synth/edge/Edge#refined(). is not invocable: parameter x: <unsupported: refinement synth.edge.Shape { def extra: scala.Int }> is outside the renderable subset
+[warn] [reflection] warning R101 ap0/synthetic/src/main/scala/synth/edge/Edge.scala:19:7: method synth/edge/Edge#bounded(). is not invocable: type parameter bound Comparable[bounded()#0] is outside the renderable subset
+[warn] [reflection] warning R101 ap0/synthetic/src/main/scala/synth/edge/Edge.scala:23:7: method synth/edge/Edge#lazily(). is not invocable: by-name parameter x: the call would need a closure, and generated code contains no lambdas (ADR-006)
+[warn] [reflection] warning R102 ap0/synthetic/src/main/scala/synth/edge/Edge.scala:27:57: @synth.base.Tag on synth.edge.Edge.annotatedWithComputation: no typed instance, argument outside the supported subset: synth.edge.Limits.computed
+[info] [reflection] info R103 ap0/synthetic/src/main/scala/synth/edge/Edge.scala:28:29: Java annotation @java.lang.Deprecated on synth.edge.Edge.javaAnnotated is not modelled (ADR-022)
+[info] [reflection] info R104 ap0/synthetic/src/main/scala/synth/edge/Edge.scala:31:9: nested class synth.edge.Edge.Inner is not described (AP0 describes top-level classes only)
+[warn] [reflection] warning R101 ap0/synthetic/src/main/scala/synth/edge/Edge.scala:39:13: constructor synth/edge/Ranked#`<init>`(). is not invocable: type parameter T has a bound outside the renderable subset
+[warn] [reflection] warning R101 ap0/synthetic/src/main/scala/synth/edge/Edge.scala:40:7: method synth/edge/Ranked#better(). is not invocable: parameter other: Ranked#0 is outside the renderable subset
+[info] reflectionGenerate[com_anjunar_ap0_synthetic]: declared the output directories in 673 ms (sources 639 ms)
+[info] reflectionGenerate[com_anjunar_ap0_synthetic]: listed 1014 output files in 95 ms; body 4821 ms
+[info] Total time: 14041 ms
+[info]   ap0Synthetic / Reflect / reflectionGenerate                : 5070 ms
+[info]   ap0Synthetic / Compile / compileIncremental                : 2515 ms
+[info]   reflectionApi / Compile / packageInternal                  : 2361 ms
+[info]   ap0RegistryDump / Compile / packageInternal                : 2230 ms
+[info]   ap0Synthetic / Reflect / compileIncremental                :  408 ms
+[info]   ap0Synthetic / Compile / compile / compileOptions          :  233 ms
+[info]   ap0Synthetic / Reflect / compile / compileOptions          :  232 ms
+[info]   ap0Synthetic / Reflect / reflectionClassDirectory          :  215 ms
+[info]   ap0Synthetic / updateCacheName                             :  161 ms
+[info]   ap0RegistryDump / updateCacheName                          :  158 ms
+[info]   reflectionApi / updateCacheName                            :  153 ms
+[info]   ap0Synthetic / allDependencies                             :  132 ms
+[info]   ap0Synthetic / Compile / sourcesVF                         :  114 ms
+[info]   reflectionCompiler / updateCacheName                       :  111 ms
+[info]   ap0Synthetic / Reflect / managedSources                    :  104 ms
+[info]   reflectionRuntime / updateCacheName                        :   85 ms
+[info]   ap0Synthetic / Compile / unmanagedSources / inputFileStamps:   78 ms
+[info]   reflectionApi / allDependencies                            :   74 ms
+[info]   ap0Synthetic / Reflect / sourcesVF                         :   65 ms
+[info]   reflectionRuntime / update                                 :   57 ms
+[success] elapsed time: 14 s, cache 76%, 23 disk cache hits, 7 onsite tasks, 2 errors
+[info] Total time: 9782 ms
+[info]   ap0Synthetic / Compile / packageInternal          : 3264 ms
+[info]   reflectionApi / Compile / packageInternal         : 2293 ms
+[info]   ap0RegistryDump / Compile / packageInternal       : 2238 ms
+[info]   ap0Synthetic / Compile / packageBin / mappings    :  269 ms
+[info]   ap0Synthetic / Reflect / compile / compileOptions :  236 ms
+[info]   ap0Synthetic / Reflect / packageBin / mappings    :  234 ms
+[info]   ap0Synthetic / Compile / compile / compileOptions :  214 ms
+[info]   ap0Synthetic / Reflect / reflectionClassDirectory :  182 ms
+[info]   ap0SyntheticReach / Compile / compileIncremental  :  179 ms
+[info]   ap0Synthetic / Compile / compileIncremental       :  149 ms
+[info]   ap0Synthetic / Reflect / compileIncremental       :  147 ms
+[info]   ap0RegistryDump / allDependencies                 :  115 ms
+[info]   ap0Synthetic / Reflect / managedSources           :  108 ms
+[info]   ap0Synthetic / Reflect / reflectionGenerate       :  108 ms
+[info]   ap0Synthetic / Compile / sourcesVF                :   85 ms
+[info]   reflectionApi / Compile / compile / compileOptions:   65 ms
+[info]   ap0Synthetic / Reflect / sourcesVF                :   64 ms
+[success] elapsed time: 10 s, cache 75%, 27 disk cache hits, 9 onsite tasks, 4 errors
+client wall time: 24.34 s

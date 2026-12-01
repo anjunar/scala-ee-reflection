@@ -1,0 +1,1300 @@
+[info] [ap0Jmh] compiling 1 Scala source to C:\Users\Patrick\AppData\Local\Temp\claude\c445e473e5558535\db877b1f-e75f-4c0a-9f72-8a1f196c6a13\scratchpad\m6final\target\out\jvm\scala-3.9.0\ap0-jmh\classes ...
+[info] [ap0Jmh] done compiling
+[info] running (fork) org.openjdk.jmh.generators.bytecode.JmhBytecodeGenerator C:\Users\Patrick\AppData\Local\Temp\claude\c445e473e5558535\db877b1f-e75f-4c0a-9f72-8a1f196c6a13\scratchpad\m6final\target\out\jvm\scala-3.9.0\ap0-jmh\classes C:\Users\Patrick\AppData\Local\Temp\claude\c445e473e5558535\db877b1f-e75f-4c0a-9f72-8a1f196c6a13\scratchpad\m6final\target\out\jvm\scala-3.9.0\ap0-jmh\src_managed\jmh C:\Users\Patrick\AppData\Local\Temp\claude\c445e473e5558535\db877b1f-e75f-4c0a-9f72-8a1f196c6a13\scratchpad\m6final\target\out\jvm\scala-3.9.0\ap0-jmh\resource_managed\jmh default
+[info] Processing 1 classes from C:\Users\Patrick\AppData\Local\Temp\claude\c445e473e5558535\db877b1f-e75f-4c0a-9f72-8a1f196c6a13\scratchpad\m6final\target\out\jvm\scala-3.9.0\ap0-jmh\classes with "reflection" generator
+[info] Writing out Java source to C:\Users\Patrick\AppData\Local\Temp\claude\c445e473e5558535\db877b1f-e75f-4c0a-9f72-8a1f196c6a13\scratchpad\m6final\target\out\jvm\scala-3.9.0\ap0-jmh\src_managed\jmh and resources to C:\Users\Patrick\AppData\Local\Temp\claude\c445e473e5558535\db877b1f-e75f-4c0a-9f72-8a1f196c6a13\scratchpad\m6final\target\out\jvm\scala-3.9.0\ap0-jmh\resource_managed\jmh
+[info] [ap0Jmh] compiling 25 Java sources to C:\Users\Patrick\AppData\Local\Temp\claude\c445e473e5558535\db877b1f-e75f-4c0a-9f72-8a1f196c6a13\scratchpad\m6final\target\out\jvm\scala-3.9.0\ap0-jmh\classes ...
+[info] [ap0Jmh] done compiling
+[info] running (fork) org.openjdk.jmh.Main -prof gc -rf json -rff <scratch>/evidence-m6/measure-final-static/jmh-graal.json.txt
+# JMH version: 1.37
+# VM version: JDK 25.0.4.1, Java HotSpot(TM) 64-Bit Server VM, 25.0.4.1+1-LTS-jvmci-25.3-b22
+# VM invoker: D:\Development\graalvm-25.3.4.1+1.1\bin\java.exe
+# VM options: -XX:ThreadPriorityPolicy=1 -XX:+UnlockExperimentalVMOptions -XX:+EnableJVMCIProduct -XX:+EnableJVMCI -XX:-UnlockExperimentalVMOptions
+# Blackhole mode: compiler (auto-detected, use -Djmh.blackhole.autoDetect=false to disable)
+# Warmup: 5 iterations, 1 s each
+# Measurement: 5 iterations, 1 s each
+# Timeout: 10 min per iteration
+# Threads: 1 thread, will synchronize iterations
+# Benchmark mode: Average time, time/op
+# Benchmark: ap0r.jmh.CallBenchmark.construct_descriptor
+# Run progress: 0,00% complete, ETA 00:03:30
+# Fork: 1 of 1
+# backend static
+# Warmup Iteration   1: 4,798 ns/op
+# Warmup Iteration   2: 4,500 ns/op
+# Warmup Iteration   3: 4,411 ns/op
+# Warmup Iteration   4: 4,421 ns/op
+# Warmup Iteration   5: 4,470 ns/op
+Iteration   1: 4,556 ns/op
+                 gc.alloc.rate:      10046,342 MB/sec
+                 gc.alloc.rate.norm: 48,000 B/op
+                 gc.count:           16,000 counts
+                 gc.time:            11,000 ms
+Iteration   2: 4,474 ns/op
+                 gc.alloc.rate:      10230,372 MB/sec
+                 gc.alloc.rate.norm: 48,000 B/op
+                 gc.count:           17,000 counts
+                 gc.time:            11,000 ms
+Iteration   3: 4,422 ns/op
+                 gc.alloc.rate:      10349,386 MB/sec
+                 gc.alloc.rate.norm: 48,000 B/op
+                 gc.count:           18,000 counts
+                 gc.time:            11,000 ms
+Iteration   4: 4,393 ns/op
+                 gc.alloc.rate:      10418,766 MB/sec
+                 gc.alloc.rate.norm: 48,000 B/op
+                 gc.count:           17,000 counts
+                 gc.time:            10,000 ms
+Iteration   5: 4,449 ns/op
+                 gc.alloc.rate:      10286,602 MB/sec
+                 gc.alloc.rate.norm: 48,000 B/op
+                 gc.count:           17,000 counts
+                 gc.time:            10,000 ms
+Result "ap0r.jmh.CallBenchmark.construct_descriptor":
+  4,459 ±(99.9%) 0,238 ns/op [Average]
+  (min, avg, max) = (4,393, 4,459, 4,556), stdev = 0,062
+  CI (99.9%): [4,220, 4,697] (assumes normal distribution)
+Secondary result "ap0r.jmh.CallBenchmark.construct_descriptor:gc.alloc.rate":
+  10266,293 ±(99.9%) 545,358 MB/sec [Average]
+  (min, avg, max) = (10046,342, 10266,293, 10418,766), stdev = 141,628
+  CI (99.9%): [9720,935, 10811,652] (assumes normal distribution)
+Secondary result "ap0r.jmh.CallBenchmark.construct_descriptor:gc.alloc.rate.norm":
+  48,000 ±(99.9%) 0,001 B/op [Average]
+  (min, avg, max) = (48,000, 48,000, 48,000), stdev = 0,001
+  CI (99.9%): [48,000, 48,000] (assumes normal distribution)
+Secondary result "ap0r.jmh.CallBenchmark.construct_descriptor:gc.count":
+  85,000 ±(99.9%) 0,001 counts [Sum]
+  (min, avg, max) = (16,000, 17,000, 18,000), stdev = 0,707
+  CI (99.9%): [85,000, 85,000] (assumes normal distribution)
+Secondary result "ap0r.jmh.CallBenchmark.construct_descriptor:gc.time":
+  53,000 ±(99.9%) 0,001 ms [Sum]
+  (min, avg, max) = (10,000, 10,600, 11,000), stdev = 0,548
+  CI (99.9%): [53,000, 53,000] (assumes normal distribution)
+# JMH version: 1.37
+# VM version: JDK 25.0.4.1, Java HotSpot(TM) 64-Bit Server VM, 25.0.4.1+1-LTS-jvmci-25.3-b22
+# VM invoker: D:\Development\graalvm-25.3.4.1+1.1\bin\java.exe
+# VM options: -XX:ThreadPriorityPolicy=1 -XX:+UnlockExperimentalVMOptions -XX:+EnableJVMCIProduct -XX:+EnableJVMCI -XX:-UnlockExperimentalVMOptions
+# Blackhole mode: compiler (auto-detected, use -Djmh.blackhole.autoDetect=false to disable)
+# Warmup: 5 iterations, 1 s each
+# Measurement: 5 iterations, 1 s each
+# Timeout: 10 min per iteration
+# Threads: 1 thread, will synchronize iterations
+# Benchmark mode: Average time, time/op
+# Benchmark: ap0r.jmh.CallBenchmark.construct_direct
+# Run progress: 4,76% complete, ETA 00:03:26
+# Fork: 1 of 1
+# backend static
+# Warmup Iteration   1: 2,211 ns/op
+# Warmup Iteration   2: 2,026 ns/op
+# Warmup Iteration   3: 2,027 ns/op
+# Warmup Iteration   4: 2,041 ns/op
+# Warmup Iteration   5: 2,030 ns/op
+Iteration   1: 2,024 ns/op
+                 gc.alloc.rate:      11308,116 MB/sec
+                 gc.alloc.rate.norm: 24,000 B/op
+                 gc.count:           19,000 counts
+                 gc.time:            12,000 ms
+Iteration   2: 2,025 ns/op
+                 gc.alloc.rate:      11303,406 MB/sec
+                 gc.alloc.rate.norm: 24,000 B/op
+                 gc.count:           18,000 counts
+                 gc.time:            11,000 ms
+Iteration   3: 2,038 ns/op
+                 gc.alloc.rate:      11228,769 MB/sec
+                 gc.alloc.rate.norm: 24,000 B/op
+                 gc.count:           19,000 counts
+                 gc.time:            11,000 ms
+Iteration   4: 2,018 ns/op
+                 gc.alloc.rate:      11332,645 MB/sec
+                 gc.alloc.rate.norm: 24,000 B/op
+                 gc.count:           19,000 counts
+                 gc.time:            11,000 ms
+Iteration   5: 2,021 ns/op
+                 gc.alloc.rate:      11324,950 MB/sec
+                 gc.alloc.rate.norm: 24,000 B/op
+                 gc.count:           18,000 counts
+                 gc.time:            13,000 ms
+Result "ap0r.jmh.CallBenchmark.construct_direct":
+  2,025 ±(99.9%) 0,030 ns/op [Average]
+  (min, avg, max) = (2,018, 2,025, 2,038), stdev = 0,008
+  CI (99.9%): [1,995, 2,055] (assumes normal distribution)
+Secondary result "ap0r.jmh.CallBenchmark.construct_direct:gc.alloc.rate":
+  11299,577 ±(99.9%) 159,218 MB/sec [Average]
+  (min, avg, max) = (11228,769, 11299,577, 11332,645), stdev = 41,348
+  CI (99.9%): [11140,360, 11458,795] (assumes normal distribution)
+Secondary result "ap0r.jmh.CallBenchmark.construct_direct:gc.alloc.rate.norm":
+  24,000 ±(99.9%) 0,001 B/op [Average]
+  (min, avg, max) = (24,000, 24,000, 24,000), stdev = 0,001
+  CI (99.9%): [24,000, 24,000] (assumes normal distribution)
+Secondary result "ap0r.jmh.CallBenchmark.construct_direct:gc.count":
+  93,000 ±(99.9%) 0,001 counts [Sum]
+  (min, avg, max) = (18,000, 18,600, 19,000), stdev = 0,548
+  CI (99.9%): [93,000, 93,000] (assumes normal distribution)
+Secondary result "ap0r.jmh.CallBenchmark.construct_direct:gc.time":
+  58,000 ±(99.9%) 0,001 ms [Sum]
+  (min, avg, max) = (11,000, 11,600, 13,000), stdev = 0,894
+  CI (99.9%): [58,000, 58,000] (assumes normal distribution)
+# JMH version: 1.37
+# VM version: JDK 25.0.4.1, Java HotSpot(TM) 64-Bit Server VM, 25.0.4.1+1-LTS-jvmci-25.3-b22
+# VM invoker: D:\Development\graalvm-25.3.4.1+1.1\bin\java.exe
+# VM options: -XX:ThreadPriorityPolicy=1 -XX:+UnlockExperimentalVMOptions -XX:+EnableJVMCIProduct -XX:+EnableJVMCI -XX:-UnlockExperimentalVMOptions
+# Blackhole mode: compiler (auto-detected, use -Djmh.blackhole.autoDetect=false to disable)
+# Warmup: 5 iterations, 1 s each
+# Measurement: 5 iterations, 1 s each
+# Timeout: 10 min per iteration
+# Threads: 1 thread, will synchronize iterations
+# Benchmark mode: Average time, time/op
+# Benchmark: ap0r.jmh.CallBenchmark.construct_spi
+# Run progress: 9,52% complete, ETA 00:03:16
+# Fork: 1 of 1
+# backend static
+# Warmup Iteration   1: 2,378 ns/op
+# Warmup Iteration   2: 2,228 ns/op
+# Warmup Iteration   3: 2,229 ns/op
+# Warmup Iteration   4: 2,208 ns/op
+# Warmup Iteration   5: 2,222 ns/op
+Iteration   1: 2,232 ns/op
+                 gc.alloc.rate:      10254,604 MB/sec
+                 gc.alloc.rate.norm: 24,000 B/op
+                 gc.count:           18,000 counts
+                 gc.time:            11,000 ms
+Iteration   2: 2,226 ns/op
+                 gc.alloc.rate:      10281,891 MB/sec
+                 gc.alloc.rate.norm: 24,000 B/op
+                 gc.count:           17,000 counts
+                 gc.time:            10,000 ms
+Iteration   3: 2,210 ns/op
+                 gc.alloc.rate:      10356,863 MB/sec
+                 gc.alloc.rate.norm: 24,000 B/op
+                 gc.count:           18,000 counts
+                 gc.time:            11,000 ms
+Iteration   4: 2,208 ns/op
+                 gc.alloc.rate:      10363,385 MB/sec
+                 gc.alloc.rate.norm: 24,000 B/op
+                 gc.count:           18,000 counts
+                 gc.time:            10,000 ms
+Iteration   5: 2,220 ns/op
+                 gc.alloc.rate:      10306,880 MB/sec
+                 gc.alloc.rate.norm: 24,000 B/op
+                 gc.count:           17,000 counts
+                 gc.time:            11,000 ms
+Result "ap0r.jmh.CallBenchmark.construct_spi":
+  2,219 ±(99.9%) 0,039 ns/op [Average]
+  (min, avg, max) = (2,208, 2,219, 2,232), stdev = 0,010
+  CI (99.9%): [2,180, 2,258] (assumes normal distribution)
+Secondary result "ap0r.jmh.CallBenchmark.construct_spi:gc.alloc.rate":
+  10312,725 ±(99.9%) 181,406 MB/sec [Average]
+  (min, avg, max) = (10254,604, 10312,725, 10363,385), stdev = 47,110
+  CI (99.9%): [10131,319, 10494,130] (assumes normal distribution)
+Secondary result "ap0r.jmh.CallBenchmark.construct_spi:gc.alloc.rate.norm":
+  24,000 ±(99.9%) 0,001 B/op [Average]
+  (min, avg, max) = (24,000, 24,000, 24,000), stdev = 0,001
+  CI (99.9%): [24,000, 24,000] (assumes normal distribution)
+Secondary result "ap0r.jmh.CallBenchmark.construct_spi:gc.count":
+  88,000 ±(99.9%) 0,001 counts [Sum]
+  (min, avg, max) = (17,000, 17,600, 18,000), stdev = 0,548
+  CI (99.9%): [88,000, 88,000] (assumes normal distribution)
+Secondary result "ap0r.jmh.CallBenchmark.construct_spi:gc.time":
+  53,000 ±(99.9%) 0,001 ms [Sum]
+  (min, avg, max) = (10,000, 10,600, 11,000), stdev = 0,548
+  CI (99.9%): [53,000, 53,000] (assumes normal distribution)
+# JMH version: 1.37
+# VM version: JDK 25.0.4.1, Java HotSpot(TM) 64-Bit Server VM, 25.0.4.1+1-LTS-jvmci-25.3-b22
+# VM invoker: D:\Development\graalvm-25.3.4.1+1.1\bin\java.exe
+# VM options: -XX:ThreadPriorityPolicy=1 -XX:+UnlockExperimentalVMOptions -XX:+EnableJVMCIProduct -XX:+EnableJVMCI -XX:-UnlockExperimentalVMOptions
+# Blackhole mode: compiler (auto-detected, use -Djmh.blackhole.autoDetect=false to disable)
+# Warmup: 5 iterations, 1 s each
+# Measurement: 5 iterations, 1 s each
+# Timeout: 10 min per iteration
+# Threads: 1 thread, will synchronize iterations
+# Benchmark mode: Average time, time/op
+# Benchmark: ap0r.jmh.CallBenchmark.get_descriptor
+# Run progress: 14,29% complete, ETA 00:03:05
+# Fork: 1 of 1
+# backend static
+# Warmup Iteration   1: 0,861 ns/op
+# Warmup Iteration   2: 1,076 ns/op
+# Warmup Iteration   3: 1,071 ns/op
+# Warmup Iteration   4: 1,070 ns/op
+# Warmup Iteration   5: 1,075 ns/op
+Iteration   1: 1,074 ns/op
+                 gc.alloc.rate:      0,007 MB/sec
+                 gc.alloc.rate.norm: ≈ 10⁻⁵ B/op
+                 gc.count:           ≈ 0 counts
+Iteration   2: 1,067 ns/op
+                 gc.alloc.rate:      0,007 MB/sec
+                 gc.alloc.rate.norm: ≈ 10⁻⁵ B/op
+                 gc.count:           ≈ 0 counts
+Iteration   3: 1,072 ns/op
+                 gc.alloc.rate:      0,007 MB/sec
+                 gc.alloc.rate.norm: ≈ 10⁻⁵ B/op
+                 gc.count:           ≈ 0 counts
+Iteration   4: 1,066 ns/op
+                 gc.alloc.rate:      0,007 MB/sec
+                 gc.alloc.rate.norm: ≈ 10⁻⁵ B/op
+                 gc.count:           ≈ 0 counts
+Iteration   5: 1,065 ns/op
+                 gc.alloc.rate:      0,007 MB/sec
+                 gc.alloc.rate.norm: ≈ 10⁻⁵ B/op
+                 gc.count:           ≈ 0 counts
+Result "ap0r.jmh.CallBenchmark.get_descriptor":
+  1,069 ±(99.9%) 0,016 ns/op [Average]
+  (min, avg, max) = (1,065, 1,069, 1,074), stdev = 0,004
+  CI (99.9%): [1,053, 1,085] (assumes normal distribution)
+Secondary result "ap0r.jmh.CallBenchmark.get_descriptor:gc.alloc.rate":
+  0,007 ±(99.9%) 0,001 MB/sec [Average]
+  (min, avg, max) = (0,007, 0,007, 0,007), stdev = 0,001
+  CI (99.9%): [0,007, 0,007] (assumes normal distribution)
+Secondary result "ap0r.jmh.CallBenchmark.get_descriptor:gc.alloc.rate.norm":
+  ≈ 10⁻⁵ B/op
+Secondary result "ap0r.jmh.CallBenchmark.get_descriptor:gc.count":
+  ≈ 0 counts
+# JMH version: 1.37
+# VM version: JDK 25.0.4.1, Java HotSpot(TM) 64-Bit Server VM, 25.0.4.1+1-LTS-jvmci-25.3-b22
+# VM invoker: D:\Development\graalvm-25.3.4.1+1.1\bin\java.exe
+# VM options: -XX:ThreadPriorityPolicy=1 -XX:+UnlockExperimentalVMOptions -XX:+EnableJVMCIProduct -XX:+EnableJVMCI -XX:-UnlockExperimentalVMOptions
+# Blackhole mode: compiler (auto-detected, use -Djmh.blackhole.autoDetect=false to disable)
+# Warmup: 5 iterations, 1 s each
+# Measurement: 5 iterations, 1 s each
+# Timeout: 10 min per iteration
+# Threads: 1 thread, will synchronize iterations
+# Benchmark mode: Average time, time/op
+# Benchmark: ap0r.jmh.CallBenchmark.get_direct
+# Run progress: 19,05% complete, ETA 00:02:55
+# Fork: 1 of 1
+# backend static
+# Warmup Iteration   1: 0,278 ns/op
+# Warmup Iteration   2: 0,315 ns/op
+# Warmup Iteration   3: 0,312 ns/op
+# Warmup Iteration   4: 0,322 ns/op
+# Warmup Iteration   5: 0,314 ns/op
+Iteration   1: 0,311 ns/op
+                 gc.alloc.rate:      0,007 MB/sec
+                 gc.alloc.rate.norm: ≈ 10⁻⁶ B/op
+                 gc.count:           ≈ 0 counts
+Iteration   2: 0,318 ns/op
+                 gc.alloc.rate:      0,007 MB/sec
+                 gc.alloc.rate.norm: ≈ 10⁻⁶ B/op
+                 gc.count:           ≈ 0 counts
+Iteration   3: 0,313 ns/op
+                 gc.alloc.rate:      0,007 MB/sec
+                 gc.alloc.rate.norm: ≈ 10⁻⁶ B/op
+                 gc.count:           ≈ 0 counts
+Iteration   4: 0,328 ns/op
+                 gc.alloc.rate:      0,007 MB/sec
+                 gc.alloc.rate.norm: ≈ 10⁻⁶ B/op
+                 gc.count:           ≈ 0 counts
+Iteration   5: 0,312 ns/op
+                 gc.alloc.rate:      0,007 MB/sec
+                 gc.alloc.rate.norm: ≈ 10⁻⁶ B/op
+                 gc.count:           ≈ 0 counts
+Result "ap0r.jmh.CallBenchmark.get_direct":
+  0,316 ±(99.9%) 0,028 ns/op [Average]
+  (min, avg, max) = (0,311, 0,316, 0,328), stdev = 0,007
+  CI (99.9%): [0,289, 0,344] (assumes normal distribution)
+Secondary result "ap0r.jmh.CallBenchmark.get_direct:gc.alloc.rate":
+  0,007 ±(99.9%) 0,001 MB/sec [Average]
+  (min, avg, max) = (0,007, 0,007, 0,007), stdev = 0,001
+  CI (99.9%): [0,007, 0,007] (assumes normal distribution)
+Secondary result "ap0r.jmh.CallBenchmark.get_direct:gc.alloc.rate.norm":
+  ≈ 10⁻⁶ B/op
+Secondary result "ap0r.jmh.CallBenchmark.get_direct:gc.count":
+  ≈ 0 counts
+# JMH version: 1.37
+# VM version: JDK 25.0.4.1, Java HotSpot(TM) 64-Bit Server VM, 25.0.4.1+1-LTS-jvmci-25.3-b22
+# VM invoker: D:\Development\graalvm-25.3.4.1+1.1\bin\java.exe
+# VM options: -XX:ThreadPriorityPolicy=1 -XX:+UnlockExperimentalVMOptions -XX:+EnableJVMCIProduct -XX:+EnableJVMCI -XX:-UnlockExperimentalVMOptions
+# Blackhole mode: compiler (auto-detected, use -Djmh.blackhole.autoDetect=false to disable)
+# Warmup: 5 iterations, 1 s each
+# Measurement: 5 iterations, 1 s each
+# Timeout: 10 min per iteration
+# Threads: 1 thread, will synchronize iterations
+# Benchmark mode: Average time, time/op
+# Benchmark: ap0r.jmh.CallBenchmark.get_spi
+# Run progress: 23,81% complete, ETA 00:02:45
+# Fork: 1 of 1
+# backend static
+# Warmup Iteration   1: 0,559 ns/op
+# Warmup Iteration   2: 0,588 ns/op
+# Warmup Iteration   3: 0,581 ns/op
+# Warmup Iteration   4: 0,590 ns/op
+# Warmup Iteration   5: 0,586 ns/op
+Iteration   1: 0,582 ns/op
+                 gc.alloc.rate:      0,007 MB/sec
+                 gc.alloc.rate.norm: ≈ 10⁻⁵ B/op
+                 gc.count:           ≈ 0 counts
+Iteration   2: 0,581 ns/op
+                 gc.alloc.rate:      0,007 MB/sec
+                 gc.alloc.rate.norm: ≈ 10⁻⁵ B/op
+                 gc.count:           ≈ 0 counts
+Iteration   3: 0,588 ns/op
+                 gc.alloc.rate:      0,007 MB/sec
+                 gc.alloc.rate.norm: ≈ 10⁻⁵ B/op
+                 gc.count:           ≈ 0 counts
+Iteration   4: 0,583 ns/op
+                 gc.alloc.rate:      0,007 MB/sec
+                 gc.alloc.rate.norm: ≈ 10⁻⁵ B/op
+                 gc.count:           ≈ 0 counts
+Iteration   5: 0,585 ns/op
+                 gc.alloc.rate:      0,007 MB/sec
+                 gc.alloc.rate.norm: ≈ 10⁻⁵ B/op
+                 gc.count:           ≈ 0 counts
+Result "ap0r.jmh.CallBenchmark.get_spi":
+  0,584 ±(99.9%) 0,012 ns/op [Average]
+  (min, avg, max) = (0,581, 0,584, 0,588), stdev = 0,003
+  CI (99.9%): [0,573, 0,596] (assumes normal distribution)
+Secondary result "ap0r.jmh.CallBenchmark.get_spi:gc.alloc.rate":
+  0,007 ±(99.9%) 0,001 MB/sec [Average]
+  (min, avg, max) = (0,007, 0,007, 0,007), stdev = 0,001
+  CI (99.9%): [0,007, 0,007] (assumes normal distribution)
+Secondary result "ap0r.jmh.CallBenchmark.get_spi:gc.alloc.rate.norm":
+  ≈ 10⁻⁵ B/op
+Secondary result "ap0r.jmh.CallBenchmark.get_spi:gc.count":
+  ≈ 0 counts
+# JMH version: 1.37
+# VM version: JDK 25.0.4.1, Java HotSpot(TM) 64-Bit Server VM, 25.0.4.1+1-LTS-jvmci-25.3-b22
+# VM invoker: D:\Development\graalvm-25.3.4.1+1.1\bin\java.exe
+# VM options: -XX:ThreadPriorityPolicy=1 -XX:+UnlockExperimentalVMOptions -XX:+EnableJVMCIProduct -XX:+EnableJVMCI -XX:-UnlockExperimentalVMOptions
+# Blackhole mode: compiler (auto-detected, use -Djmh.blackhole.autoDetect=false to disable)
+# Warmup: 5 iterations, 1 s each
+# Measurement: 5 iterations, 1 s each
+# Timeout: 10 min per iteration
+# Threads: 1 thread, will synchronize iterations
+# Benchmark mode: Average time, time/op
+# Benchmark: ap0r.jmh.CallBenchmark.hydrate_descriptor
+# Run progress: 28,57% complete, ETA 00:02:34
+# Fork: 1 of 1
+# backend static
+# Warmup Iteration   1: 7,322 ns/op
+# Warmup Iteration   2: 8,363 ns/op
+# Warmup Iteration   3: 6,804 ns/op
+# Warmup Iteration   4: 7,038 ns/op
+# Warmup Iteration   5: 6,840 ns/op
+Iteration   1: 6,680 ns/op
+                 gc.alloc.rate:      10277,921 MB/sec
+                 gc.alloc.rate.norm: 72,000 B/op
+                 gc.count:           18,000 counts
+                 gc.time:            10,000 ms
+Iteration   2: 6,667 ns/op
+                 gc.alloc.rate:      10297,561 MB/sec
+                 gc.alloc.rate.norm: 72,000 B/op
+                 gc.count:           18,000 counts
+                 gc.time:            11,000 ms
+Iteration   3: 6,729 ns/op
+                 gc.alloc.rate:      10202,499 MB/sec
+                 gc.alloc.rate.norm: 72,000 B/op
+                 gc.count:           17,000 counts
+                 gc.time:            10,000 ms
+Iteration   4: 6,729 ns/op
+                 gc.alloc.rate:      10202,922 MB/sec
+                 gc.alloc.rate.norm: 72,000 B/op
+                 gc.count:           18,000 counts
+                 gc.time:            11,000 ms
+Iteration   5: 6,704 ns/op
+                 gc.alloc.rate:      10240,013 MB/sec
+                 gc.alloc.rate.norm: 72,000 B/op
+                 gc.count:           17,000 counts
+                 gc.time:            10,000 ms
+Result "ap0r.jmh.CallBenchmark.hydrate_descriptor":
+  6,702 ±(99.9%) 0,108 ns/op [Average]
+  (min, avg, max) = (6,667, 6,702, 6,729), stdev = 0,028
+  CI (99.9%): [6,593, 6,810] (assumes normal distribution)
+Secondary result "ap0r.jmh.CallBenchmark.hydrate_descriptor:gc.alloc.rate":
+  10244,183 ±(99.9%) 166,124 MB/sec [Average]
+  (min, avg, max) = (10202,499, 10244,183, 10297,561), stdev = 43,142
+  CI (99.9%): [10078,059, 10410,308] (assumes normal distribution)
+Secondary result "ap0r.jmh.CallBenchmark.hydrate_descriptor:gc.alloc.rate.norm":
+  72,000 ±(99.9%) 0,001 B/op [Average]
+  (min, avg, max) = (72,000, 72,000, 72,000), stdev = 0,001
+  CI (99.9%): [72,000, 72,000] (assumes normal distribution)
+Secondary result "ap0r.jmh.CallBenchmark.hydrate_descriptor:gc.count":
+  88,000 ±(99.9%) 0,001 counts [Sum]
+  (min, avg, max) = (17,000, 17,600, 18,000), stdev = 0,548
+  CI (99.9%): [88,000, 88,000] (assumes normal distribution)
+Secondary result "ap0r.jmh.CallBenchmark.hydrate_descriptor:gc.time":
+  52,000 ±(99.9%) 0,001 ms [Sum]
+  (min, avg, max) = (10,000, 10,400, 11,000), stdev = 0,548
+  CI (99.9%): [52,000, 52,000] (assumes normal distribution)
+# JMH version: 1.37
+# VM version: JDK 25.0.4.1, Java HotSpot(TM) 64-Bit Server VM, 25.0.4.1+1-LTS-jvmci-25.3-b22
+# VM invoker: D:\Development\graalvm-25.3.4.1+1.1\bin\java.exe
+# VM options: -XX:ThreadPriorityPolicy=1 -XX:+UnlockExperimentalVMOptions -XX:+EnableJVMCIProduct -XX:+EnableJVMCI -XX:-UnlockExperimentalVMOptions
+# Blackhole mode: compiler (auto-detected, use -Djmh.blackhole.autoDetect=false to disable)
+# Warmup: 5 iterations, 1 s each
+# Measurement: 5 iterations, 1 s each
+# Timeout: 10 min per iteration
+# Threads: 1 thread, will synchronize iterations
+# Benchmark mode: Average time, time/op
+# Benchmark: ap0r.jmh.CallBenchmark.hydrate_direct
+# Run progress: 33,33% complete, ETA 00:02:24
+# Fork: 1 of 1
+# backend static
+# Warmup Iteration   1: 3,685 ns/op
+# Warmup Iteration   2: 3,494 ns/op
+# Warmup Iteration   3: 3,450 ns/op
+# Warmup Iteration   4: 3,455 ns/op
+# Warmup Iteration   5: 3,428 ns/op
+Iteration   1: 3,459 ns/op
+                 gc.alloc.rate:      11025,500 MB/sec
+                 gc.alloc.rate.norm: 40,000 B/op
+                 gc.count:           18,000 counts
+                 gc.time:            11,000 ms
+Iteration   2: 3,418 ns/op
+                 gc.alloc.rate:      11159,445 MB/sec
+                 gc.alloc.rate.norm: 40,000 B/op
+                 gc.count:           19,000 counts
+                 gc.time:            12,000 ms
+Iteration   3: 3,427 ns/op
+                 gc.alloc.rate:      11129,312 MB/sec
+                 gc.alloc.rate.norm: 40,000 B/op
+                 gc.count:           18,000 counts
+                 gc.time:            11,000 ms
+Iteration   4: 3,416 ns/op
+                 gc.alloc.rate:      11165,088 MB/sec
+                 gc.alloc.rate.norm: 40,000 B/op
+                 gc.count:           19,000 counts
+                 gc.time:            11,000 ms
+Iteration   5: 3,455 ns/op
+                 gc.alloc.rate:      11039,257 MB/sec
+                 gc.alloc.rate.norm: 40,000 B/op
+                 gc.count:           18,000 counts
+                 gc.time:            10,000 ms
+Result "ap0r.jmh.CallBenchmark.hydrate_direct":
+  3,435 ±(99.9%) 0,080 ns/op [Average]
+  (min, avg, max) = (3,416, 3,435, 3,459), stdev = 0,021
+  CI (99.9%): [3,355, 3,515] (assumes normal distribution)
+Secondary result "ap0r.jmh.CallBenchmark.hydrate_direct:gc.alloc.rate":
+  11103,720 ±(99.9%) 256,871 MB/sec [Average]
+  (min, avg, max) = (11025,500, 11103,720, 11165,088), stdev = 66,709
+  CI (99.9%): [10846,849, 11360,592] (assumes normal distribution)
+Secondary result "ap0r.jmh.CallBenchmark.hydrate_direct:gc.alloc.rate.norm":
+  40,000 ±(99.9%) 0,001 B/op [Average]
+  (min, avg, max) = (40,000, 40,000, 40,000), stdev = 0,001
+  CI (99.9%): [40,000, 40,000] (assumes normal distribution)
+Secondary result "ap0r.jmh.CallBenchmark.hydrate_direct:gc.count":
+  92,000 ±(99.9%) 0,001 counts [Sum]
+  (min, avg, max) = (18,000, 18,400, 19,000), stdev = 0,548
+  CI (99.9%): [92,000, 92,000] (assumes normal distribution)
+Secondary result "ap0r.jmh.CallBenchmark.hydrate_direct:gc.time":
+  55,000 ±(99.9%) 0,001 ms [Sum]
+  (min, avg, max) = (10,000, 11,000, 12,000), stdev = 0,707
+  CI (99.9%): [55,000, 55,000] (assumes normal distribution)
+# JMH version: 1.37
+# VM version: JDK 25.0.4.1, Java HotSpot(TM) 64-Bit Server VM, 25.0.4.1+1-LTS-jvmci-25.3-b22
+# VM invoker: D:\Development\graalvm-25.3.4.1+1.1\bin\java.exe
+# VM options: -XX:ThreadPriorityPolicy=1 -XX:+UnlockExperimentalVMOptions -XX:+EnableJVMCIProduct -XX:+EnableJVMCI -XX:-UnlockExperimentalVMOptions
+# Blackhole mode: compiler (auto-detected, use -Djmh.blackhole.autoDetect=false to disable)
+# Warmup: 5 iterations, 1 s each
+# Measurement: 5 iterations, 1 s each
+# Timeout: 10 min per iteration
+# Threads: 1 thread, will synchronize iterations
+# Benchmark mode: Average time, time/op
+# Benchmark: ap0r.jmh.CallBenchmark.hydrate_spi
+# Run progress: 38,10% complete, ETA 00:02:14
+# Fork: 1 of 1
+# backend static
+# Warmup Iteration   1: 3,756 ns/op
+# Warmup Iteration   2: 3,518 ns/op
+# Warmup Iteration   3: 3,525 ns/op
+# Warmup Iteration   4: 3,542 ns/op
+# Warmup Iteration   5: 3,506 ns/op
+Iteration   1: 3,486 ns/op
+                 gc.alloc.rate:      10940,262 MB/sec
+                 gc.alloc.rate.norm: 40,000 B/op
+                 gc.count:           17,000 counts
+                 gc.time:            10,000 ms
+Iteration   2: 3,545 ns/op
+                 gc.alloc.rate:      10758,691 MB/sec
+                 gc.alloc.rate.norm: 40,000 B/op
+                 gc.count:           18,000 counts
+                 gc.time:            10,000 ms
+Iteration   3: 3,540 ns/op
+                 gc.alloc.rate:      10772,742 MB/sec
+                 gc.alloc.rate.norm: 40,000 B/op
+                 gc.count:           18,000 counts
+                 gc.time:            11,000 ms
+Iteration   4: 3,524 ns/op
+                 gc.alloc.rate:      10822,630 MB/sec
+                 gc.alloc.rate.norm: 40,000 B/op
+                 gc.count:           17,000 counts
+                 gc.time:            10,000 ms
+Iteration   5: 3,523 ns/op
+                 gc.alloc.rate:      10824,817 MB/sec
+                 gc.alloc.rate.norm: 40,000 B/op
+                 gc.count:           18,000 counts
+                 gc.time:            10,000 ms
+Result "ap0r.jmh.CallBenchmark.hydrate_spi":
+  3,524 ±(99.9%) 0,089 ns/op [Average]
+  (min, avg, max) = (3,486, 3,524, 3,545), stdev = 0,023
+  CI (99.9%): [3,435, 3,613] (assumes normal distribution)
+Secondary result "ap0r.jmh.CallBenchmark.hydrate_spi:gc.alloc.rate":
+  10823,828 ±(99.9%) 275,071 MB/sec [Average]
+  (min, avg, max) = (10758,691, 10823,828, 10940,262), stdev = 71,435
+  CI (99.9%): [10548,757, 11098,900] (assumes normal distribution)
+Secondary result "ap0r.jmh.CallBenchmark.hydrate_spi:gc.alloc.rate.norm":
+  40,000 ±(99.9%) 0,001 B/op [Average]
+  (min, avg, max) = (40,000, 40,000, 40,000), stdev = 0,001
+  CI (99.9%): [40,000, 40,000] (assumes normal distribution)
+Secondary result "ap0r.jmh.CallBenchmark.hydrate_spi:gc.count":
+  88,000 ±(99.9%) 0,001 counts [Sum]
+  (min, avg, max) = (17,000, 17,600, 18,000), stdev = 0,548
+  CI (99.9%): [88,000, 88,000] (assumes normal distribution)
+Secondary result "ap0r.jmh.CallBenchmark.hydrate_spi:gc.time":
+  51,000 ±(99.9%) 0,001 ms [Sum]
+  (min, avg, max) = (10,000, 10,200, 11,000), stdev = 0,447
+  CI (99.9%): [51,000, 51,000] (assumes normal distribution)
+# JMH version: 1.37
+# VM version: JDK 25.0.4.1, Java HotSpot(TM) 64-Bit Server VM, 25.0.4.1+1-LTS-jvmci-25.3-b22
+# VM invoker: D:\Development\graalvm-25.3.4.1+1.1\bin\java.exe
+# VM options: -XX:ThreadPriorityPolicy=1 -XX:+UnlockExperimentalVMOptions -XX:+EnableJVMCIProduct -XX:+EnableJVMCI -XX:-UnlockExperimentalVMOptions
+# Blackhole mode: compiler (auto-detected, use -Djmh.blackhole.autoDetect=false to disable)
+# Warmup: 5 iterations, 1 s each
+# Measurement: 5 iterations, 1 s each
+# Timeout: 10 min per iteration
+# Threads: 1 thread, will synchronize iterations
+# Benchmark mode: Average time, time/op
+# Benchmark: ap0r.jmh.CallBenchmark.invoke0_descriptor
+# Run progress: 42,86% complete, ETA 00:02:03
+# Fork: 1 of 1
+# backend static
+# Warmup Iteration   1: 1,114 ns/op
+# Warmup Iteration   2: 1,135 ns/op
+# Warmup Iteration   3: 1,105 ns/op
+# Warmup Iteration   4: 1,107 ns/op
+# Warmup Iteration   5: 1,116 ns/op
+Iteration   1: 1,127 ns/op
+                 gc.alloc.rate:      0,007 MB/sec
+                 gc.alloc.rate.norm: ≈ 10⁻⁵ B/op
+                 gc.count:           ≈ 0 counts
+Iteration   2: 1,119 ns/op
+                 gc.alloc.rate:      0,007 MB/sec
+                 gc.alloc.rate.norm: ≈ 10⁻⁵ B/op
+                 gc.count:           ≈ 0 counts
+Iteration   3: 1,138 ns/op
+                 gc.alloc.rate:      0,007 MB/sec
+                 gc.alloc.rate.norm: ≈ 10⁻⁵ B/op
+                 gc.count:           ≈ 0 counts
+Iteration   4: 1,145 ns/op
+                 gc.alloc.rate:      0,007 MB/sec
+                 gc.alloc.rate.norm: ≈ 10⁻⁵ B/op
+                 gc.count:           ≈ 0 counts
+Iteration   5: 1,128 ns/op
+                 gc.alloc.rate:      0,007 MB/sec
+                 gc.alloc.rate.norm: ≈ 10⁻⁵ B/op
+                 gc.count:           ≈ 0 counts
+Result "ap0r.jmh.CallBenchmark.invoke0_descriptor":
+  1,131 ±(99.9%) 0,039 ns/op [Average]
+  (min, avg, max) = (1,119, 1,131, 1,145), stdev = 0,010
+  CI (99.9%): [1,093, 1,170] (assumes normal distribution)
+Secondary result "ap0r.jmh.CallBenchmark.invoke0_descriptor:gc.alloc.rate":
+  0,007 ±(99.9%) 0,001 MB/sec [Average]
+  (min, avg, max) = (0,007, 0,007, 0,007), stdev = 0,001
+  CI (99.9%): [0,007, 0,007] (assumes normal distribution)
+Secondary result "ap0r.jmh.CallBenchmark.invoke0_descriptor:gc.alloc.rate.norm":
+  ≈ 10⁻⁵ B/op
+Secondary result "ap0r.jmh.CallBenchmark.invoke0_descriptor:gc.count":
+  ≈ 0 counts
+# JMH version: 1.37
+# VM version: JDK 25.0.4.1, Java HotSpot(TM) 64-Bit Server VM, 25.0.4.1+1-LTS-jvmci-25.3-b22
+# VM invoker: D:\Development\graalvm-25.3.4.1+1.1\bin\java.exe
+# VM options: -XX:ThreadPriorityPolicy=1 -XX:+UnlockExperimentalVMOptions -XX:+EnableJVMCIProduct -XX:+EnableJVMCI -XX:-UnlockExperimentalVMOptions
+# Blackhole mode: compiler (auto-detected, use -Djmh.blackhole.autoDetect=false to disable)
+# Warmup: 5 iterations, 1 s each
+# Measurement: 5 iterations, 1 s each
+# Timeout: 10 min per iteration
+# Threads: 1 thread, will synchronize iterations
+# Benchmark mode: Average time, time/op
+# Benchmark: ap0r.jmh.CallBenchmark.invoke0_direct
+# Run progress: 47,62% complete, ETA 00:01:53
+# Fork: 1 of 1
+# backend static
+# Warmup Iteration   1: 0,229 ns/op
+# Warmup Iteration   2: 0,319 ns/op
+# Warmup Iteration   3: 0,319 ns/op
+# Warmup Iteration   4: 0,323 ns/op
+# Warmup Iteration   5: 0,320 ns/op
+Iteration   1: 0,317 ns/op
+                 gc.alloc.rate:      0,007 MB/sec
+                 gc.alloc.rate.norm: ≈ 10⁻⁶ B/op
+                 gc.count:           ≈ 0 counts
+Iteration   2: 0,316 ns/op
+                 gc.alloc.rate:      0,007 MB/sec
+                 gc.alloc.rate.norm: ≈ 10⁻⁶ B/op
+                 gc.count:           ≈ 0 counts
+Iteration   3: 0,316 ns/op
+                 gc.alloc.rate:      0,007 MB/sec
+                 gc.alloc.rate.norm: ≈ 10⁻⁶ B/op
+                 gc.count:           ≈ 0 counts
+Iteration   4: 0,346 ns/op
+                 gc.alloc.rate:      0,007 MB/sec
+                 gc.alloc.rate.norm: ≈ 10⁻⁶ B/op
+                 gc.count:           ≈ 0 counts
+Iteration   5: 0,322 ns/op
+                 gc.alloc.rate:      0,007 MB/sec
+                 gc.alloc.rate.norm: ≈ 10⁻⁶ B/op
+                 gc.count:           ≈ 0 counts
+Result "ap0r.jmh.CallBenchmark.invoke0_direct":
+  0,323 ±(99.9%) 0,050 ns/op [Average]
+  (min, avg, max) = (0,316, 0,323, 0,346), stdev = 0,013
+  CI (99.9%): [0,273, 0,373] (assumes normal distribution)
+Secondary result "ap0r.jmh.CallBenchmark.invoke0_direct:gc.alloc.rate":
+  0,007 ±(99.9%) 0,001 MB/sec [Average]
+  (min, avg, max) = (0,007, 0,007, 0,007), stdev = 0,001
+  CI (99.9%): [0,007, 0,007] (assumes normal distribution)
+Secondary result "ap0r.jmh.CallBenchmark.invoke0_direct:gc.alloc.rate.norm":
+  ≈ 10⁻⁶ B/op
+Secondary result "ap0r.jmh.CallBenchmark.invoke0_direct:gc.count":
+  ≈ 0 counts
+# JMH version: 1.37
+# VM version: JDK 25.0.4.1, Java HotSpot(TM) 64-Bit Server VM, 25.0.4.1+1-LTS-jvmci-25.3-b22
+# VM invoker: D:\Development\graalvm-25.3.4.1+1.1\bin\java.exe
+# VM options: -XX:ThreadPriorityPolicy=1 -XX:+UnlockExperimentalVMOptions -XX:+EnableJVMCIProduct -XX:+EnableJVMCI -XX:-UnlockExperimentalVMOptions
+# Blackhole mode: compiler (auto-detected, use -Djmh.blackhole.autoDetect=false to disable)
+# Warmup: 5 iterations, 1 s each
+# Measurement: 5 iterations, 1 s each
+# Timeout: 10 min per iteration
+# Threads: 1 thread, will synchronize iterations
+# Benchmark mode: Average time, time/op
+# Benchmark: ap0r.jmh.CallBenchmark.invoke0_spi
+# Run progress: 52,38% complete, ETA 00:01:43
+# Fork: 1 of 1
+# backend static
+# Warmup Iteration   1: 0,574 ns/op
+# Warmup Iteration   2: 0,578 ns/op
+# Warmup Iteration   3: 0,559 ns/op
+# Warmup Iteration   4: 0,564 ns/op
+# Warmup Iteration   5: 0,557 ns/op
+Iteration   1: 0,560 ns/op
+                 gc.alloc.rate:      0,007 MB/sec
+                 gc.alloc.rate.norm: ≈ 10⁻⁵ B/op
+                 gc.count:           ≈ 0 counts
+Iteration   2: 0,561 ns/op
+                 gc.alloc.rate:      0,007 MB/sec
+                 gc.alloc.rate.norm: ≈ 10⁻⁵ B/op
+                 gc.count:           ≈ 0 counts
+Iteration   3: 0,559 ns/op
+                 gc.alloc.rate:      0,007 MB/sec
+                 gc.alloc.rate.norm: ≈ 10⁻⁵ B/op
+                 gc.count:           ≈ 0 counts
+Iteration   4: 0,557 ns/op
+                 gc.alloc.rate:      0,007 MB/sec
+                 gc.alloc.rate.norm: ≈ 10⁻⁵ B/op
+                 gc.count:           ≈ 0 counts
+Iteration   5: 0,561 ns/op
+                 gc.alloc.rate:      0,007 MB/sec
+                 gc.alloc.rate.norm: ≈ 10⁻⁵ B/op
+                 gc.count:           ≈ 0 counts
+Result "ap0r.jmh.CallBenchmark.invoke0_spi":
+  0,560 ±(99.9%) 0,007 ns/op [Average]
+  (min, avg, max) = (0,557, 0,560, 0,561), stdev = 0,002
+  CI (99.9%): [0,553, 0,566] (assumes normal distribution)
+Secondary result "ap0r.jmh.CallBenchmark.invoke0_spi:gc.alloc.rate":
+  0,007 ±(99.9%) 0,001 MB/sec [Average]
+  (min, avg, max) = (0,007, 0,007, 0,007), stdev = 0,001
+  CI (99.9%): [0,007, 0,007] (assumes normal distribution)
+Secondary result "ap0r.jmh.CallBenchmark.invoke0_spi:gc.alloc.rate.norm":
+  ≈ 10⁻⁵ B/op
+Secondary result "ap0r.jmh.CallBenchmark.invoke0_spi:gc.count":
+  ≈ 0 counts
+# JMH version: 1.37
+# VM version: JDK 25.0.4.1, Java HotSpot(TM) 64-Bit Server VM, 25.0.4.1+1-LTS-jvmci-25.3-b22
+# VM invoker: D:\Development\graalvm-25.3.4.1+1.1\bin\java.exe
+# VM options: -XX:ThreadPriorityPolicy=1 -XX:+UnlockExperimentalVMOptions -XX:+EnableJVMCIProduct -XX:+EnableJVMCI -XX:-UnlockExperimentalVMOptions
+# Blackhole mode: compiler (auto-detected, use -Djmh.blackhole.autoDetect=false to disable)
+# Warmup: 5 iterations, 1 s each
+# Measurement: 5 iterations, 1 s each
+# Timeout: 10 min per iteration
+# Threads: 1 thread, will synchronize iterations
+# Benchmark mode: Average time, time/op
+# Benchmark: ap0r.jmh.CallBenchmark.invoke1_descriptor
+# Run progress: 57,14% complete, ETA 00:01:32
+# Fork: 1 of 1
+# backend static
+# Warmup Iteration   1: 3,024 ns/op
+# Warmup Iteration   2: 2,834 ns/op
+# Warmup Iteration   3: 2,703 ns/op
+# Warmup Iteration   4: 2,682 ns/op
+# Warmup Iteration   5: 2,691 ns/op
+Iteration   1: 2,700 ns/op
+                 gc.alloc.rate:      8476,102 MB/sec
+                 gc.alloc.rate.norm: 24,000 B/op
+                 gc.count:           16,000 counts
+                 gc.time:            10,000 ms
+Iteration   2: 2,656 ns/op
+                 gc.alloc.rate:      8616,626 MB/sec
+                 gc.alloc.rate.norm: 24,000 B/op
+                 gc.count:           15,000 counts
+                 gc.time:            9,000 ms
+Iteration   3: 2,678 ns/op
+                 gc.alloc.rate:      8543,324 MB/sec
+                 gc.alloc.rate.norm: 24,000 B/op
+                 gc.count:           16,000 counts
+                 gc.time:            10,000 ms
+Iteration   4: 2,680 ns/op
+                 gc.alloc.rate:      8540,637 MB/sec
+                 gc.alloc.rate.norm: 24,000 B/op
+                 gc.count:           15,000 counts
+                 gc.time:            9,000 ms
+Iteration   5: 2,674 ns/op
+                 gc.alloc.rate:      8559,054 MB/sec
+                 gc.alloc.rate.norm: 24,000 B/op
+                 gc.count:           16,000 counts
+                 gc.time:            10,000 ms
+Result "ap0r.jmh.CallBenchmark.invoke1_descriptor":
+  2,677 ±(99.9%) 0,060 ns/op [Average]
+  (min, avg, max) = (2,656, 2,677, 2,700), stdev = 0,016
+  CI (99.9%): [2,617, 2,737] (assumes normal distribution)
+Secondary result "ap0r.jmh.CallBenchmark.invoke1_descriptor:gc.alloc.rate":
+  8547,149 ±(99.9%) 193,239 MB/sec [Average]
+  (min, avg, max) = (8476,102, 8547,149, 8616,626), stdev = 50,183
+  CI (99.9%): [8353,910, 8740,387] (assumes normal distribution)
+Secondary result "ap0r.jmh.CallBenchmark.invoke1_descriptor:gc.alloc.rate.norm":
+  24,000 ±(99.9%) 0,001 B/op [Average]
+  (min, avg, max) = (24,000, 24,000, 24,000), stdev = 0,001
+  CI (99.9%): [24,000, 24,000] (assumes normal distribution)
+Secondary result "ap0r.jmh.CallBenchmark.invoke1_descriptor:gc.count":
+  78,000 ±(99.9%) 0,001 counts [Sum]
+  (min, avg, max) = (15,000, 15,600, 16,000), stdev = 0,548
+  CI (99.9%): [78,000, 78,000] (assumes normal distribution)
+Secondary result "ap0r.jmh.CallBenchmark.invoke1_descriptor:gc.time":
+  48,000 ±(99.9%) 0,001 ms [Sum]
+  (min, avg, max) = (9,000, 9,600, 10,000), stdev = 0,548
+  CI (99.9%): [48,000, 48,000] (assumes normal distribution)
+# JMH version: 1.37
+# VM version: JDK 25.0.4.1, Java HotSpot(TM) 64-Bit Server VM, 25.0.4.1+1-LTS-jvmci-25.3-b22
+# VM invoker: D:\Development\graalvm-25.3.4.1+1.1\bin\java.exe
+# VM options: -XX:ThreadPriorityPolicy=1 -XX:+UnlockExperimentalVMOptions -XX:+EnableJVMCIProduct -XX:+EnableJVMCI -XX:-UnlockExperimentalVMOptions
+# Blackhole mode: compiler (auto-detected, use -Djmh.blackhole.autoDetect=false to disable)
+# Warmup: 5 iterations, 1 s each
+# Measurement: 5 iterations, 1 s each
+# Timeout: 10 min per iteration
+# Threads: 1 thread, will synchronize iterations
+# Benchmark mode: Average time, time/op
+# Benchmark: ap0r.jmh.CallBenchmark.invoke1_direct
+# Run progress: 61,90% complete, ETA 00:01:22
+# Fork: 1 of 1
+# backend static
+# Warmup Iteration   1: 0,264 ns/op
+# Warmup Iteration   2: 0,370 ns/op
+# Warmup Iteration   3: 0,369 ns/op
+# Warmup Iteration   4: 0,372 ns/op
+# Warmup Iteration   5: 0,370 ns/op
+Iteration   1: 0,370 ns/op
+                 gc.alloc.rate:      0,007 MB/sec
+                 gc.alloc.rate.norm: ≈ 10⁻⁶ B/op
+                 gc.count:           ≈ 0 counts
+Iteration   2: 0,369 ns/op
+                 gc.alloc.rate:      0,007 MB/sec
+                 gc.alloc.rate.norm: ≈ 10⁻⁶ B/op
+                 gc.count:           ≈ 0 counts
+Iteration   3: 0,370 ns/op
+                 gc.alloc.rate:      0,007 MB/sec
+                 gc.alloc.rate.norm: ≈ 10⁻⁶ B/op
+                 gc.count:           ≈ 0 counts
+Iteration   4: 0,371 ns/op
+                 gc.alloc.rate:      0,007 MB/sec
+                 gc.alloc.rate.norm: ≈ 10⁻⁶ B/op
+                 gc.count:           ≈ 0 counts
+Iteration   5: 0,381 ns/op
+                 gc.alloc.rate:      0,007 MB/sec
+                 gc.alloc.rate.norm: ≈ 10⁻⁶ B/op
+                 gc.count:           ≈ 0 counts
+Result "ap0r.jmh.CallBenchmark.invoke1_direct":
+  0,372 ±(99.9%) 0,018 ns/op [Average]
+  (min, avg, max) = (0,369, 0,372, 0,381), stdev = 0,005
+  CI (99.9%): [0,354, 0,390] (assumes normal distribution)
+Secondary result "ap0r.jmh.CallBenchmark.invoke1_direct:gc.alloc.rate":
+  0,007 ±(99.9%) 0,001 MB/sec [Average]
+  (min, avg, max) = (0,007, 0,007, 0,007), stdev = 0,001
+  CI (99.9%): [0,007, 0,007] (assumes normal distribution)
+Secondary result "ap0r.jmh.CallBenchmark.invoke1_direct:gc.alloc.rate.norm":
+  ≈ 10⁻⁶ B/op
+Secondary result "ap0r.jmh.CallBenchmark.invoke1_direct:gc.count":
+  ≈ 0 counts
+# JMH version: 1.37
+# VM version: JDK 25.0.4.1, Java HotSpot(TM) 64-Bit Server VM, 25.0.4.1+1-LTS-jvmci-25.3-b22
+# VM invoker: D:\Development\graalvm-25.3.4.1+1.1\bin\java.exe
+# VM options: -XX:ThreadPriorityPolicy=1 -XX:+UnlockExperimentalVMOptions -XX:+EnableJVMCIProduct -XX:+EnableJVMCI -XX:-UnlockExperimentalVMOptions
+# Blackhole mode: compiler (auto-detected, use -Djmh.blackhole.autoDetect=false to disable)
+# Warmup: 5 iterations, 1 s each
+# Measurement: 5 iterations, 1 s each
+# Timeout: 10 min per iteration
+# Threads: 1 thread, will synchronize iterations
+# Benchmark mode: Average time, time/op
+# Benchmark: ap0r.jmh.CallBenchmark.invoke1_spi
+# Run progress: 66,67% complete, ETA 00:01:12
+# Fork: 1 of 1
+# backend static
+# Warmup Iteration   1: 0,988 ns/op
+# Warmup Iteration   2: 0,985 ns/op
+# Warmup Iteration   3: 0,998 ns/op
+# Warmup Iteration   4: 0,966 ns/op
+# Warmup Iteration   5: 0,957 ns/op
+Iteration   1: 0,957 ns/op
+                 gc.alloc.rate:      0,007 MB/sec
+                 gc.alloc.rate.norm: ≈ 10⁻⁵ B/op
+                 gc.count:           ≈ 0 counts
+Iteration   2: 0,984 ns/op
+                 gc.alloc.rate:      0,007 MB/sec
+                 gc.alloc.rate.norm: ≈ 10⁻⁵ B/op
+                 gc.count:           ≈ 0 counts
+Iteration   3: 0,966 ns/op
+                 gc.alloc.rate:      0,007 MB/sec
+                 gc.alloc.rate.norm: ≈ 10⁻⁵ B/op
+                 gc.count:           ≈ 0 counts
+Iteration   4: 0,967 ns/op
+                 gc.alloc.rate:      0,007 MB/sec
+                 gc.alloc.rate.norm: ≈ 10⁻⁵ B/op
+                 gc.count:           ≈ 0 counts
+Iteration   5: 0,964 ns/op
+                 gc.alloc.rate:      0,007 MB/sec
+                 gc.alloc.rate.norm: ≈ 10⁻⁵ B/op
+                 gc.count:           ≈ 0 counts
+Result "ap0r.jmh.CallBenchmark.invoke1_spi":
+  0,968 ±(99.9%) 0,038 ns/op [Average]
+  (min, avg, max) = (0,957, 0,968, 0,984), stdev = 0,010
+  CI (99.9%): [0,929, 1,006] (assumes normal distribution)
+Secondary result "ap0r.jmh.CallBenchmark.invoke1_spi:gc.alloc.rate":
+  0,007 ±(99.9%) 0,001 MB/sec [Average]
+  (min, avg, max) = (0,007, 0,007, 0,007), stdev = 0,001
+  CI (99.9%): [0,007, 0,007] (assumes normal distribution)
+Secondary result "ap0r.jmh.CallBenchmark.invoke1_spi:gc.alloc.rate.norm":
+  ≈ 10⁻⁵ B/op
+Secondary result "ap0r.jmh.CallBenchmark.invoke1_spi:gc.count":
+  ≈ 0 counts
+# JMH version: 1.37
+# VM version: JDK 25.0.4.1, Java HotSpot(TM) 64-Bit Server VM, 25.0.4.1+1-LTS-jvmci-25.3-b22
+# VM invoker: D:\Development\graalvm-25.3.4.1+1.1\bin\java.exe
+# VM options: -XX:ThreadPriorityPolicy=1 -XX:+UnlockExperimentalVMOptions -XX:+EnableJVMCIProduct -XX:+EnableJVMCI -XX:-UnlockExperimentalVMOptions
+# Blackhole mode: compiler (auto-detected, use -Djmh.blackhole.autoDetect=false to disable)
+# Warmup: 5 iterations, 1 s each
+# Measurement: 5 iterations, 1 s each
+# Timeout: 10 min per iteration
+# Threads: 1 thread, will synchronize iterations
+# Benchmark mode: Average time, time/op
+# Benchmark: ap0r.jmh.CallBenchmark.invoke4_descriptor
+# Run progress: 71,43% complete, ETA 00:01:01
+# Fork: 1 of 1
+# backend static
+# Warmup Iteration   1: 5,907 ns/op
+# Warmup Iteration   2: 5,629 ns/op
+# Warmup Iteration   3: 5,558 ns/op
+# Warmup Iteration   4: 5,466 ns/op
+# Warmup Iteration   5: 5,473 ns/op
+Iteration   1: 5,514 ns/op
+                 gc.alloc.rate:      5533,172 MB/sec
+                 gc.alloc.rate.norm: 32,000 B/op
+                 gc.count:           11,000 counts
+                 gc.time:            6,000 ms
+Iteration   2: 5,470 ns/op
+                 gc.alloc.rate:      5578,107 MB/sec
+                 gc.alloc.rate.norm: 32,000 B/op
+                 gc.count:           10,000 counts
+                 gc.time:            6,000 ms
+Iteration   3: 5,509 ns/op
+                 gc.alloc.rate:      5538,207 MB/sec
+                 gc.alloc.rate.norm: 32,000 B/op
+                 gc.count:           11,000 counts
+                 gc.time:            7,000 ms
+Iteration   4: 5,434 ns/op
+                 gc.alloc.rate:      5615,142 MB/sec
+                 gc.alloc.rate.norm: 32,000 B/op
+                 gc.count:           10,000 counts
+                 gc.time:            6,000 ms
+Iteration   5: 5,475 ns/op
+                 gc.alloc.rate:      5573,036 MB/sec
+                 gc.alloc.rate.norm: 32,000 B/op
+                 gc.count:           11,000 counts
+                 gc.time:            7,000 ms
+Result "ap0r.jmh.CallBenchmark.invoke4_descriptor":
+  5,481 ±(99.9%) 0,126 ns/op [Average]
+  (min, avg, max) = (5,434, 5,481, 5,514), stdev = 0,033
+  CI (99.9%): [5,355, 5,607] (assumes normal distribution)
+Secondary result "ap0r.jmh.CallBenchmark.invoke4_descriptor:gc.alloc.rate":
+  5567,533 ±(99.9%) 128,427 MB/sec [Average]
+  (min, avg, max) = (5533,172, 5567,533, 5615,142), stdev = 33,352
+  CI (99.9%): [5439,106, 5695,960] (assumes normal distribution)
+Secondary result "ap0r.jmh.CallBenchmark.invoke4_descriptor:gc.alloc.rate.norm":
+  32,000 ±(99.9%) 0,001 B/op [Average]
+  (min, avg, max) = (32,000, 32,000, 32,000), stdev = 0,001
+  CI (99.9%): [32,000, 32,000] (assumes normal distribution)
+Secondary result "ap0r.jmh.CallBenchmark.invoke4_descriptor:gc.count":
+  53,000 ±(99.9%) 0,001 counts [Sum]
+  (min, avg, max) = (10,000, 10,600, 11,000), stdev = 0,548
+  CI (99.9%): [53,000, 53,000] (assumes normal distribution)
+Secondary result "ap0r.jmh.CallBenchmark.invoke4_descriptor:gc.time":
+  32,000 ±(99.9%) 0,001 ms [Sum]
+  (min, avg, max) = (6,000, 6,400, 7,000), stdev = 0,548
+  CI (99.9%): [32,000, 32,000] (assumes normal distribution)
+# JMH version: 1.37
+# VM version: JDK 25.0.4.1, Java HotSpot(TM) 64-Bit Server VM, 25.0.4.1+1-LTS-jvmci-25.3-b22
+# VM invoker: D:\Development\graalvm-25.3.4.1+1.1\bin\java.exe
+# VM options: -XX:ThreadPriorityPolicy=1 -XX:+UnlockExperimentalVMOptions -XX:+EnableJVMCIProduct -XX:+EnableJVMCI -XX:-UnlockExperimentalVMOptions
+# Blackhole mode: compiler (auto-detected, use -Djmh.blackhole.autoDetect=false to disable)
+# Warmup: 5 iterations, 1 s each
+# Measurement: 5 iterations, 1 s each
+# Timeout: 10 min per iteration
+# Threads: 1 thread, will synchronize iterations
+# Benchmark mode: Average time, time/op
+# Benchmark: ap0r.jmh.CallBenchmark.invoke4_direct
+# Run progress: 76,19% complete, ETA 00:00:51
+# Fork: 1 of 1
+# backend static
+# Warmup Iteration   1: 0,333 ns/op
+# Warmup Iteration   2: 0,371 ns/op
+# Warmup Iteration   3: 0,372 ns/op
+# Warmup Iteration   4: 0,372 ns/op
+# Warmup Iteration   5: 0,369 ns/op
+Iteration   1: 0,373 ns/op
+                 gc.alloc.rate:      0,007 MB/sec
+                 gc.alloc.rate.norm: ≈ 10⁻⁶ B/op
+                 gc.count:           ≈ 0 counts
+Iteration   2: 0,383 ns/op
+                 gc.alloc.rate:      0,007 MB/sec
+                 gc.alloc.rate.norm: ≈ 10⁻⁶ B/op
+                 gc.count:           ≈ 0 counts
+Iteration   3: 0,372 ns/op
+                 gc.alloc.rate:      0,007 MB/sec
+                 gc.alloc.rate.norm: ≈ 10⁻⁶ B/op
+                 gc.count:           ≈ 0 counts
+Iteration   4: 0,371 ns/op
+                 gc.alloc.rate:      0,007 MB/sec
+                 gc.alloc.rate.norm: ≈ 10⁻⁶ B/op
+                 gc.count:           ≈ 0 counts
+Iteration   5: 0,372 ns/op
+                 gc.alloc.rate:      0,007 MB/sec
+                 gc.alloc.rate.norm: ≈ 10⁻⁶ B/op
+                 gc.count:           ≈ 0 counts
+Result "ap0r.jmh.CallBenchmark.invoke4_direct":
+  0,374 ±(99.9%) 0,019 ns/op [Average]
+  (min, avg, max) = (0,371, 0,374, 0,383), stdev = 0,005
+  CI (99.9%): [0,355, 0,394] (assumes normal distribution)
+Secondary result "ap0r.jmh.CallBenchmark.invoke4_direct:gc.alloc.rate":
+  0,007 ±(99.9%) 0,001 MB/sec [Average]
+  (min, avg, max) = (0,007, 0,007, 0,007), stdev = 0,001
+  CI (99.9%): [0,007, 0,007] (assumes normal distribution)
+Secondary result "ap0r.jmh.CallBenchmark.invoke4_direct:gc.alloc.rate.norm":
+  ≈ 10⁻⁶ B/op
+Secondary result "ap0r.jmh.CallBenchmark.invoke4_direct:gc.count":
+  ≈ 0 counts
+# JMH version: 1.37
+# VM version: JDK 25.0.4.1, Java HotSpot(TM) 64-Bit Server VM, 25.0.4.1+1-LTS-jvmci-25.3-b22
+# VM invoker: D:\Development\graalvm-25.3.4.1+1.1\bin\java.exe
+# VM options: -XX:ThreadPriorityPolicy=1 -XX:+UnlockExperimentalVMOptions -XX:+EnableJVMCIProduct -XX:+EnableJVMCI -XX:-UnlockExperimentalVMOptions
+# Blackhole mode: compiler (auto-detected, use -Djmh.blackhole.autoDetect=false to disable)
+# Warmup: 5 iterations, 1 s each
+# Measurement: 5 iterations, 1 s each
+# Timeout: 10 min per iteration
+# Threads: 1 thread, will synchronize iterations
+# Benchmark mode: Average time, time/op
+# Benchmark: ap0r.jmh.CallBenchmark.invoke4_spi
+# Run progress: 80,95% complete, ETA 00:00:41
+# Fork: 1 of 1
+# backend static
+# Warmup Iteration   1: 1,954 ns/op
+# Warmup Iteration   2: 1,955 ns/op
+# Warmup Iteration   3: 1,862 ns/op
+# Warmup Iteration   4: 1,874 ns/op
+# Warmup Iteration   5: 1,861 ns/op
+Iteration   1: 1,878 ns/op
+                 gc.alloc.rate:      0,007 MB/sec
+                 gc.alloc.rate.norm: ≈ 10⁻⁵ B/op
+                 gc.count:           ≈ 0 counts
+Iteration   2: 1,864 ns/op
+                 gc.alloc.rate:      0,007 MB/sec
+                 gc.alloc.rate.norm: ≈ 10⁻⁵ B/op
+                 gc.count:           ≈ 0 counts
+Iteration   3: 1,892 ns/op
+                 gc.alloc.rate:      0,007 MB/sec
+                 gc.alloc.rate.norm: ≈ 10⁻⁵ B/op
+                 gc.count:           ≈ 0 counts
+Iteration   4: 1,913 ns/op
+                 gc.alloc.rate:      0,007 MB/sec
+                 gc.alloc.rate.norm: ≈ 10⁻⁵ B/op
+                 gc.count:           ≈ 0 counts
+Iteration   5: 1,858 ns/op
+                 gc.alloc.rate:      0,007 MB/sec
+                 gc.alloc.rate.norm: ≈ 10⁻⁵ B/op
+                 gc.count:           ≈ 0 counts
+Result "ap0r.jmh.CallBenchmark.invoke4_spi":
+  1,881 ±(99.9%) 0,085 ns/op [Average]
+  (min, avg, max) = (1,858, 1,881, 1,913), stdev = 0,022
+  CI (99.9%): [1,797, 1,966] (assumes normal distribution)
+Secondary result "ap0r.jmh.CallBenchmark.invoke4_spi:gc.alloc.rate":
+  0,007 ±(99.9%) 0,001 MB/sec [Average]
+  (min, avg, max) = (0,007, 0,007, 0,007), stdev = 0,001
+  CI (99.9%): [0,007, 0,007] (assumes normal distribution)
+Secondary result "ap0r.jmh.CallBenchmark.invoke4_spi:gc.alloc.rate.norm":
+  ≈ 10⁻⁵ B/op
+Secondary result "ap0r.jmh.CallBenchmark.invoke4_spi:gc.count":
+  ≈ 0 counts
+# JMH version: 1.37
+# VM version: JDK 25.0.4.1, Java HotSpot(TM) 64-Bit Server VM, 25.0.4.1+1-LTS-jvmci-25.3-b22
+# VM invoker: D:\Development\graalvm-25.3.4.1+1.1\bin\java.exe
+# VM options: -XX:ThreadPriorityPolicy=1 -XX:+UnlockExperimentalVMOptions -XX:+EnableJVMCIProduct -XX:+EnableJVMCI -XX:-UnlockExperimentalVMOptions
+# Blackhole mode: compiler (auto-detected, use -Djmh.blackhole.autoDetect=false to disable)
+# Warmup: 5 iterations, 1 s each
+# Measurement: 5 iterations, 1 s each
+# Timeout: 10 min per iteration
+# Threads: 1 thread, will synchronize iterations
+# Benchmark mode: Average time, time/op
+# Benchmark: ap0r.jmh.CallBenchmark.set_descriptor
+# Run progress: 85,71% complete, ETA 00:00:30
+# Fork: 1 of 1
+# backend static
+# Warmup Iteration   1: 1,842 ns/op
+# Warmup Iteration   2: 1,922 ns/op
+# Warmup Iteration   3: 1,881 ns/op
+# Warmup Iteration   4: 1,884 ns/op
+# Warmup Iteration   5: 1,894 ns/op
+Iteration   1: 1,860 ns/op
+                 gc.alloc.rate:      0,007 MB/sec
+                 gc.alloc.rate.norm: ≈ 10⁻⁵ B/op
+                 gc.count:           ≈ 0 counts
+Iteration   2: 1,894 ns/op
+                 gc.alloc.rate:      0,007 MB/sec
+                 gc.alloc.rate.norm: ≈ 10⁻⁵ B/op
+                 gc.count:           ≈ 0 counts
+Iteration   3: 1,877 ns/op
+                 gc.alloc.rate:      0,007 MB/sec
+                 gc.alloc.rate.norm: ≈ 10⁻⁵ B/op
+                 gc.count:           ≈ 0 counts
+Iteration   4: 1,864 ns/op
+                 gc.alloc.rate:      0,007 MB/sec
+                 gc.alloc.rate.norm: ≈ 10⁻⁵ B/op
+                 gc.count:           ≈ 0 counts
+Iteration   5: 1,860 ns/op
+                 gc.alloc.rate:      0,007 MB/sec
+                 gc.alloc.rate.norm: ≈ 10⁻⁵ B/op
+                 gc.count:           ≈ 0 counts
+Result "ap0r.jmh.CallBenchmark.set_descriptor":
+  1,871 ±(99.9%) 0,055 ns/op [Average]
+  (min, avg, max) = (1,860, 1,871, 1,894), stdev = 0,014
+  CI (99.9%): [1,816, 1,926] (assumes normal distribution)
+Secondary result "ap0r.jmh.CallBenchmark.set_descriptor:gc.alloc.rate":
+  0,007 ±(99.9%) 0,001 MB/sec [Average]
+  (min, avg, max) = (0,007, 0,007, 0,007), stdev = 0,001
+  CI (99.9%): [0,007, 0,007] (assumes normal distribution)
+Secondary result "ap0r.jmh.CallBenchmark.set_descriptor:gc.alloc.rate.norm":
+  ≈ 10⁻⁵ B/op
+Secondary result "ap0r.jmh.CallBenchmark.set_descriptor:gc.count":
+  ≈ 0 counts
+# JMH version: 1.37
+# VM version: JDK 25.0.4.1, Java HotSpot(TM) 64-Bit Server VM, 25.0.4.1+1-LTS-jvmci-25.3-b22
+# VM invoker: D:\Development\graalvm-25.3.4.1+1.1\bin\java.exe
+# VM options: -XX:ThreadPriorityPolicy=1 -XX:+UnlockExperimentalVMOptions -XX:+EnableJVMCIProduct -XX:+EnableJVMCI -XX:-UnlockExperimentalVMOptions
+# Blackhole mode: compiler (auto-detected, use -Djmh.blackhole.autoDetect=false to disable)
+# Warmup: 5 iterations, 1 s each
+# Measurement: 5 iterations, 1 s each
+# Timeout: 10 min per iteration
+# Threads: 1 thread, will synchronize iterations
+# Benchmark mode: Average time, time/op
+# Benchmark: ap0r.jmh.CallBenchmark.set_direct
+# Run progress: 90,48% complete, ETA 00:00:20
+# Fork: 1 of 1
+# backend static
+# Warmup Iteration   1: 0,920 ns/op
+# Warmup Iteration   2: 0,927 ns/op
+# Warmup Iteration   3: 0,903 ns/op
+# Warmup Iteration   4: 0,916 ns/op
+# Warmup Iteration   5: 0,905 ns/op
+Iteration   1: 0,901 ns/op
+                 gc.alloc.rate:      0,007 MB/sec
+                 gc.alloc.rate.norm: ≈ 10⁻⁵ B/op
+                 gc.count:           ≈ 0 counts
+Iteration   2: 0,895 ns/op
+                 gc.alloc.rate:      0,007 MB/sec
+                 gc.alloc.rate.norm: ≈ 10⁻⁵ B/op
+                 gc.count:           ≈ 0 counts
+Iteration   3: 0,915 ns/op
+                 gc.alloc.rate:      0,007 MB/sec
+                 gc.alloc.rate.norm: ≈ 10⁻⁵ B/op
+                 gc.count:           ≈ 0 counts
+Iteration   4: 0,909 ns/op
+                 gc.alloc.rate:      0,007 MB/sec
+                 gc.alloc.rate.norm: ≈ 10⁻⁵ B/op
+                 gc.count:           ≈ 0 counts
+Iteration   5: 0,900 ns/op
+                 gc.alloc.rate:      0,007 MB/sec
+                 gc.alloc.rate.norm: ≈ 10⁻⁵ B/op
+                 gc.count:           ≈ 0 counts
+Result "ap0r.jmh.CallBenchmark.set_direct":
+  0,904 ±(99.9%) 0,030 ns/op [Average]
+  (min, avg, max) = (0,895, 0,904, 0,915), stdev = 0,008
+  CI (99.9%): [0,874, 0,934] (assumes normal distribution)
+Secondary result "ap0r.jmh.CallBenchmark.set_direct:gc.alloc.rate":
+  0,007 ±(99.9%) 0,001 MB/sec [Average]
+  (min, avg, max) = (0,007, 0,007, 0,007), stdev = 0,001
+  CI (99.9%): [0,007, 0,007] (assumes normal distribution)
+Secondary result "ap0r.jmh.CallBenchmark.set_direct:gc.alloc.rate.norm":
+  ≈ 10⁻⁵ B/op
+Secondary result "ap0r.jmh.CallBenchmark.set_direct:gc.count":
+  ≈ 0 counts
+# JMH version: 1.37
+# VM version: JDK 25.0.4.1, Java HotSpot(TM) 64-Bit Server VM, 25.0.4.1+1-LTS-jvmci-25.3-b22
+# VM invoker: D:\Development\graalvm-25.3.4.1+1.1\bin\java.exe
+# VM options: -XX:ThreadPriorityPolicy=1 -XX:+UnlockExperimentalVMOptions -XX:+EnableJVMCIProduct -XX:+EnableJVMCI -XX:-UnlockExperimentalVMOptions
+# Blackhole mode: compiler (auto-detected, use -Djmh.blackhole.autoDetect=false to disable)
+# Warmup: 5 iterations, 1 s each
+# Measurement: 5 iterations, 1 s each
+# Timeout: 10 min per iteration
+# Threads: 1 thread, will synchronize iterations
+# Benchmark mode: Average time, time/op
+# Benchmark: ap0r.jmh.CallBenchmark.set_spi
+# Run progress: 95,24% complete, ETA 00:00:10
+# Fork: 1 of 1
+# backend static
+# Warmup Iteration   1: 1,109 ns/op
+# Warmup Iteration   2: 1,121 ns/op
+# Warmup Iteration   3: 1,026 ns/op
+# Warmup Iteration   4: 1,032 ns/op
+# Warmup Iteration   5: 1,025 ns/op
+Iteration   1: 1,028 ns/op
+                 gc.alloc.rate:      0,007 MB/sec
+                 gc.alloc.rate.norm: ≈ 10⁻⁵ B/op
+                 gc.count:           ≈ 0 counts
+Iteration   2: 1,035 ns/op
+                 gc.alloc.rate:      0,007 MB/sec
+                 gc.alloc.rate.norm: ≈ 10⁻⁵ B/op
+                 gc.count:           ≈ 0 counts
+Iteration   3: 1,024 ns/op
+                 gc.alloc.rate:      0,007 MB/sec
+                 gc.alloc.rate.norm: ≈ 10⁻⁵ B/op
+                 gc.count:           ≈ 0 counts
+Iteration   4: 1,021 ns/op
+                 gc.alloc.rate:      0,007 MB/sec
+                 gc.alloc.rate.norm: ≈ 10⁻⁵ B/op
+                 gc.count:           ≈ 0 counts
+Iteration   5: 1,018 ns/op
+                 gc.alloc.rate:      0,007 MB/sec
+                 gc.alloc.rate.norm: ≈ 10⁻⁵ B/op
+                 gc.count:           ≈ 0 counts
+Result "ap0r.jmh.CallBenchmark.set_spi":
+  1,025 ±(99.9%) 0,025 ns/op [Average]
+  (min, avg, max) = (1,018, 1,025, 1,035), stdev = 0,006
+  CI (99.9%): [1,000, 1,050] (assumes normal distribution)
+Secondary result "ap0r.jmh.CallBenchmark.set_spi:gc.alloc.rate":
+  0,007 ±(99.9%) 0,001 MB/sec [Average]
+  (min, avg, max) = (0,007, 0,007, 0,007), stdev = 0,001
+  CI (99.9%): [0,007, 0,007] (assumes normal distribution)
+Secondary result "ap0r.jmh.CallBenchmark.set_spi:gc.alloc.rate.norm":
+  ≈ 10⁻⁵ B/op
+Secondary result "ap0r.jmh.CallBenchmark.set_spi:gc.count":
+  ≈ 0 counts
+# Run complete. Total time: 00:03:36
+REMEMBER: The numbers below are just data. To gain reusable insights, you need to follow up on
+why the numbers are the way they are. Use profilers (see -prof, -lprof), design factorial
+experiments, perform baseline and negative tests that provide experimental control, make sure
+the benchmarking environment is safe on JVM/OS/HW level, ask for reviews from the domain experts.
+Do not assume the numbers tell you what you want them to tell.
+NOTE: Current JVM experimentally supports Compiler Blackholes, and they are in use. Please exercise
+extra caution when trusting the results, look into the generated code to check the benchmark still
+works, and factor in a small probability of new VM bugs. Additionally, while comparisons between
+different JVMs are already problematic, the performance difference caused by different Blackhole
+modes can be very significant. Please make sure you use the consistent Blackhole mode for comparisons.
+Benchmark                                              Mode  Cnt      Score     Error   Units
+CallBenchmark.construct_descriptor                     avgt    5      4,459 ±   0,238   ns/op
+CallBenchmark.construct_descriptor:gc.alloc.rate       avgt    5  10266,293 ± 545,358  MB/sec
+CallBenchmark.construct_descriptor:gc.alloc.rate.norm  avgt    5     48,000 ±   0,001    B/op
+CallBenchmark.construct_descriptor:gc.count            avgt    5     85,000            counts
+CallBenchmark.construct_descriptor:gc.time             avgt    5     53,000                ms
+CallBenchmark.construct_direct                         avgt    5      2,025 ±   0,030   ns/op
+CallBenchmark.construct_direct:gc.alloc.rate           avgt    5  11299,577 ± 159,218  MB/sec
+CallBenchmark.construct_direct:gc.alloc.rate.norm      avgt    5     24,000 ±   0,001    B/op
+CallBenchmark.construct_direct:gc.count                avgt    5     93,000            counts
+CallBenchmark.construct_direct:gc.time                 avgt    5     58,000                ms
+CallBenchmark.construct_spi                            avgt    5      2,219 ±   0,039   ns/op
+CallBenchmark.construct_spi:gc.alloc.rate              avgt    5  10312,725 ± 181,406  MB/sec
+CallBenchmark.construct_spi:gc.alloc.rate.norm         avgt    5     24,000 ±   0,001    B/op
+CallBenchmark.construct_spi:gc.count                   avgt    5     88,000            counts
+CallBenchmark.construct_spi:gc.time                    avgt    5     53,000                ms
+CallBenchmark.get_descriptor                           avgt    5      1,069 ±   0,016   ns/op
+CallBenchmark.get_descriptor:gc.alloc.rate             avgt    5      0,007 ±   0,001  MB/sec
+CallBenchmark.get_descriptor:gc.alloc.rate.norm        avgt    5     ≈ 10⁻⁵              B/op
+CallBenchmark.get_descriptor:gc.count                  avgt    5        ≈ 0            counts
+CallBenchmark.get_direct                               avgt    5      0,316 ±   0,028   ns/op
+CallBenchmark.get_direct:gc.alloc.rate                 avgt    5      0,007 ±   0,001  MB/sec
+CallBenchmark.get_direct:gc.alloc.rate.norm            avgt    5     ≈ 10⁻⁶              B/op
+CallBenchmark.get_direct:gc.count                      avgt    5        ≈ 0            counts
+CallBenchmark.get_spi                                  avgt    5      0,584 ±   0,012   ns/op
+CallBenchmark.get_spi:gc.alloc.rate                    avgt    5      0,007 ±   0,001  MB/sec
+CallBenchmark.get_spi:gc.alloc.rate.norm               avgt    5     ≈ 10⁻⁵              B/op
+CallBenchmark.get_spi:gc.count                         avgt    5        ≈ 0            counts
+CallBenchmark.hydrate_descriptor                       avgt    5      6,702 ±   0,108   ns/op
+CallBenchmark.hydrate_descriptor:gc.alloc.rate         avgt    5  10244,183 ± 166,124  MB/sec
+CallBenchmark.hydrate_descriptor:gc.alloc.rate.norm    avgt    5     72,000 ±   0,001    B/op
+CallBenchmark.hydrate_descriptor:gc.count              avgt    5     88,000            counts
+CallBenchmark.hydrate_descriptor:gc.time               avgt    5     52,000                ms
+CallBenchmark.hydrate_direct                           avgt    5      3,435 ±   0,080   ns/op
+CallBenchmark.hydrate_direct:gc.alloc.rate             avgt    5  11103,720 ± 256,871  MB/sec
+CallBenchmark.hydrate_direct:gc.alloc.rate.norm        avgt    5     40,000 ±   0,001    B/op
+CallBenchmark.hydrate_direct:gc.count                  avgt    5     92,000            counts
+CallBenchmark.hydrate_direct:gc.time                   avgt    5     55,000                ms
+CallBenchmark.hydrate_spi                              avgt    5      3,524 ±   0,089   ns/op
+CallBenchmark.hydrate_spi:gc.alloc.rate                avgt    5  10823,828 ± 275,071  MB/sec
+CallBenchmark.hydrate_spi:gc.alloc.rate.norm           avgt    5     40,000 ±   0,001    B/op
+CallBenchmark.hydrate_spi:gc.count                     avgt    5     88,000            counts
+CallBenchmark.hydrate_spi:gc.time                      avgt    5     51,000                ms
+CallBenchmark.invoke0_descriptor                       avgt    5      1,131 ±   0,039   ns/op
+CallBenchmark.invoke0_descriptor:gc.alloc.rate         avgt    5      0,007 ±   0,001  MB/sec
+CallBenchmark.invoke0_descriptor:gc.alloc.rate.norm    avgt    5     ≈ 10⁻⁵              B/op
+CallBenchmark.invoke0_descriptor:gc.count              avgt    5        ≈ 0            counts
+CallBenchmark.invoke0_direct                           avgt    5      0,323 ±   0,050   ns/op
+CallBenchmark.invoke0_direct:gc.alloc.rate             avgt    5      0,007 ±   0,001  MB/sec
+CallBenchmark.invoke0_direct:gc.alloc.rate.norm        avgt    5     ≈ 10⁻⁶              B/op
+CallBenchmark.invoke0_direct:gc.count                  avgt    5        ≈ 0            counts
+CallBenchmark.invoke0_spi                              avgt    5      0,560 ±   0,007   ns/op
+CallBenchmark.invoke0_spi:gc.alloc.rate                avgt    5      0,007 ±   0,001  MB/sec
+CallBenchmark.invoke0_spi:gc.alloc.rate.norm           avgt    5     ≈ 10⁻⁵              B/op
+CallBenchmark.invoke0_spi:gc.count                     avgt    5        ≈ 0            counts
+CallBenchmark.invoke1_descriptor                       avgt    5      2,677 ±   0,060   ns/op
+CallBenchmark.invoke1_descriptor:gc.alloc.rate         avgt    5   8547,149 ± 193,239  MB/sec
+CallBenchmark.invoke1_descriptor:gc.alloc.rate.norm    avgt    5     24,000 ±   0,001    B/op
+CallBenchmark.invoke1_descriptor:gc.count              avgt    5     78,000            counts
+CallBenchmark.invoke1_descriptor:gc.time               avgt    5     48,000                ms
+CallBenchmark.invoke1_direct                           avgt    5      0,372 ±   0,018   ns/op
+CallBenchmark.invoke1_direct:gc.alloc.rate             avgt    5      0,007 ±   0,001  MB/sec
+CallBenchmark.invoke1_direct:gc.alloc.rate.norm        avgt    5     ≈ 10⁻⁶              B/op
+CallBenchmark.invoke1_direct:gc.count                  avgt    5        ≈ 0            counts
+CallBenchmark.invoke1_spi                              avgt    5      0,968 ±   0,038   ns/op
+CallBenchmark.invoke1_spi:gc.alloc.rate                avgt    5      0,007 ±   0,001  MB/sec
+CallBenchmark.invoke1_spi:gc.alloc.rate.norm           avgt    5     ≈ 10⁻⁵              B/op
+CallBenchmark.invoke1_spi:gc.count                     avgt    5        ≈ 0            counts
+CallBenchmark.invoke4_descriptor                       avgt    5      5,481 ±   0,126   ns/op
+CallBenchmark.invoke4_descriptor:gc.alloc.rate         avgt    5   5567,533 ± 128,427  MB/sec
+CallBenchmark.invoke4_descriptor:gc.alloc.rate.norm    avgt    5     32,000 ±   0,001    B/op
+CallBenchmark.invoke4_descriptor:gc.count              avgt    5     53,000            counts
+CallBenchmark.invoke4_descriptor:gc.time               avgt    5     32,000                ms
+CallBenchmark.invoke4_direct                           avgt    5      0,374 ±   0,019   ns/op
+CallBenchmark.invoke4_direct:gc.alloc.rate             avgt    5      0,007 ±   0,001  MB/sec
+CallBenchmark.invoke4_direct:gc.alloc.rate.norm        avgt    5     ≈ 10⁻⁶              B/op
+CallBenchmark.invoke4_direct:gc.count                  avgt    5        ≈ 0            counts
+CallBenchmark.invoke4_spi                              avgt    5      1,881 ±   0,085   ns/op
+CallBenchmark.invoke4_spi:gc.alloc.rate                avgt    5      0,007 ±   0,001  MB/sec
+CallBenchmark.invoke4_spi:gc.alloc.rate.norm           avgt    5     ≈ 10⁻⁵              B/op
+CallBenchmark.invoke4_spi:gc.count                     avgt    5        ≈ 0            counts
+CallBenchmark.set_descriptor                           avgt    5      1,871 ±   0,055   ns/op
+CallBenchmark.set_descriptor:gc.alloc.rate             avgt    5      0,007 ±   0,001  MB/sec
+CallBenchmark.set_descriptor:gc.alloc.rate.norm        avgt    5     ≈ 10⁻⁵              B/op
+CallBenchmark.set_descriptor:gc.count                  avgt    5        ≈ 0            counts
+CallBenchmark.set_direct                               avgt    5      0,904 ±   0,030   ns/op
+CallBenchmark.set_direct:gc.alloc.rate                 avgt    5      0,007 ±   0,001  MB/sec
+CallBenchmark.set_direct:gc.alloc.rate.norm            avgt    5     ≈ 10⁻⁵              B/op
+CallBenchmark.set_direct:gc.count                      avgt    5        ≈ 0            counts
+CallBenchmark.set_spi                                  avgt    5      1,025 ±   0,025   ns/op
+CallBenchmark.set_spi:gc.alloc.rate                    avgt    5      0,007 ±   0,001  MB/sec
+CallBenchmark.set_spi:gc.alloc.rate.norm               avgt    5     ≈ 10⁻⁵              B/op
+CallBenchmark.set_spi:gc.count                         avgt    5        ≈ 0            counts
+Benchmark result is saved to <scratch>/evidence-m6/measure-final-static/jmh-graal.json.txt
+[info] Total time: 8683 ms
+[info]   ap0DynamicExt / Compile / packageInternal           : 2207 ms
+[info]   reflectionApi / Compile / packageInternal           : 2084 ms
+[info]   reflectionBackendDynamic / Compile / packageInternal: 2045 ms
+[info]   ap0Jmh / Jmh / compileIncremental                   :  993 ms
+[info]   ap0Jmh / Jmh / generateJmhSourcesAndResources       :  370 ms
+[info]   ap0Jmh / Compile / compileIncremental               :  244 ms
+[info]   ap0Jmh / update                                     :  177 ms
+[info]   reflectionRuntime / allDependencies                 :  108 ms
+[info]   ap0Jmh / Test / compileIncremental                  :   53 ms
+[success] elapsed time: 226 s (0:03:46.0)
+client wall time: 226.26 s
