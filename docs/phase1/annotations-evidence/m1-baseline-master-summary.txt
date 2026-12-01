@@ -1,4 +1,4 @@
-# verify-static.ps1, 2026-12-01T21:24:22, root C:\Users\Patrick\AppData\Local\Temp\claude\bf7c7971b260bddb\f78d14c3-cfe7-41e6-8612-1e5782d3a751\scratchpad\snap-master
+# verify-static.ps1, 2026-12-01T21:24:22, root <scratch>\snap-master
 # git 591cabe Merge the Q-10 spike: private access through companion-expanded derivation
 # sbt server started with a private, empty action cache: C:\Users\Patrick\AppData\Local\Temp\scala-ee-verify-20261201212423
 STEP unit           ok     in 38 s: reflectionApi/test; reflectionRuntime/test

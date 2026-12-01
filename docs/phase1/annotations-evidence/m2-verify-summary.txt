@@ -1,0 +1,97 @@
+# verify-static.ps1, 2026-12-01T22:04:56, root <scratch>\snap-m2b
+# git 4015dad Milestone 2, correction: serialise the generator's loader copies; fix a variable clash in the annotation scenario script
+# sbt server started with a private, empty action cache: <temp>\scala-ee-verify-20261201220456
+STEP unit           ok     in 33 s: reflectionApi/test; reflectionRuntime/test
+UNIT test summaries: 2/0 failed, 2/0 failed, 3/0 failed, 3/0 failed
+STEP golden         ok     in 81 s: ap0GoldenTest
+STEP scan           ok     in 12 s: forbiddenApiCheck; ap0Synthetic/forbiddenApiCheck
+STEP large          ok     in 4 s: ap0LargeClass/largeCheck
+STEP agent          ok     in 6 s: ap0Native/agentTrace
+STEP conformance    ok     in 56 s: all ap0Native/nativeCompare ap0Native/registryDump
+STEP synthetic      ok     in 45 s: ap0Synthetic/registryDumpNative
+STEP calls          ok     in 36 s: ap0SyntheticDiff/differentialCalls
+STEP no-module      ok     in 25 s: ap0Synthetic/noModuleCheck
+STEP ext            ok     in 25 s: ap0ExtApp/extChecks
+STEP annotations    ok     in 29 s: ap0AnnChecks/annotationChecks
+EXECUTABLE ap0-ann-checks/ap0/annotations/annotation-checks.exe                       15454208 bytes
+EXECUTABLE ap0-ext-app/ap0/ext/ext-checks.exe                                         14651392 bytes
+EXECUTABLE ap0-native/ap0/ap0-conformance.exe                                         16142336 bytes
+EXECUTABLE ap0-synthetic-diff/ap0/calls/calls.exe                                     27803648 bytes
+EXECUTABLE ap0-synthetic/ap0/dump-native/synthetic-dump.exe                           27631616 bytes
+EXECUTABLE ap0-synthetic/ap0/no-module/no-module.exe                                  14565376 bytes
+RESULT agent-reachability-metadata.json.txt              10 lines  sha256 6C64D5E6EBEC0EDD
+RESULT annotation-checks-jvm.txt                         15 lines  sha256 D462BF5DB29B1ACE
+RESULT annotation-checks-native.txt                      15 lines  sha256 0A02873CDE32B77A
+RESULT conformance-compare.txt                            2 lines  sha256 A6EEAF171D1D06D5
+RESULT conformance-jvm.txt                               12 lines  sha256 F7086F4B76699D76
+RESULT conformance-native.txt                            12 lines  sha256 F7086F4B76699D76
+RESULT ext-checks-jvm.txt                                16 lines  sha256 2640E6941E0DA4C9
+RESULT ext-checks-native.txt                             16 lines  sha256 CBC838E2E00DB2E5
+RESULT fixture-registry-dump-jvm.txt                    163 lines  sha256 438EEC9804AA04DC
+RESULT fixture-registry-dump-native.txt                 163 lines  sha256 438EEC9804AA04DC
+RESULT forbidden-api-scan-synthetic.txt                   3 lines  sha256 5A9D4DB5AFB345D3
+RESULT forbidden-api-scan.txt                            23 lines  sha256 CD47DDB604DF5DE1
+RESULT golden-test.txt                                   42 lines  sha256 4FDF0842483251FE
+RESULT large-class.txt                                    3 lines  sha256 73236B0AEE0B4293
+RESULT no-module.txt                                      5 lines  sha256 CB67F649180F9D1A
+RESULT synthetic-calls-jvm.txt                        17248 lines  sha256 75AFE084B1E38E05
+RESULT synthetic-calls-native.txt                     17248 lines  sha256 75AFE084B1E38E05
+RESULT synthetic-registry-dump-jvm.txt                61372 lines  sha256 76E6C77A4660302B
+RESULT synthetic-registry-dump-native.txt             61372 lines  sha256 76E6C77A4660302B
+COMPARE agent-reachability-metadata.json.txt         identical
+COMPARE annotation-checks-jvm.txt                    only in this run
+COMPARE annotation-checks-native.txt                 only in this run
+COMPARE conformance-compare.txt                      2 lines differ (<= <scratch>\verify-m1, => this run)
+  <= JVM exit code 0, wall 429 ms; native exit code 0, wall 59 ms
+COMPARE conformance-jvm.txt                          identical
+COMPARE conformance-native.txt                       identical
+COMPARE ext-checks-jvm.txt                           identical
+COMPARE ext-checks-native.txt                        identical
+COMPARE fixture-registry-dump-jvm.txt                37 lines differ (<= <scratch>\verify-m1, => this run)
+  <=   annotation com/acme/domain/Entity# values=[table=Str(audit_log)] explicit=[table] instance=ok Some(com.acme.domain.Entity)
+  <=   annotation com/acme/domain/Entity# values=[table=Str(users)] explicit=[table] instance=ok Some(com.acme.domain.Entity)
+  <= query subtypesOf com/acme/app/AuditEntry# = []
+  <= query subtypesOf com/acme/app/Conformance. = []
+  <= query subtypesOf com/acme/domain/Entity# = []
+  <= query subtypesOf com/acme/domain/Repository# = [com/acme/domain/UserRepository#]
+COMPARE fixture-registry-dump-native.txt             37 lines differ (<= <scratch>\verify-m1, => this run)
+  <=   annotation com/acme/domain/Entity# values=[table=Str(audit_log)] explicit=[table] instance=ok Some(com.acme.domain.Entity)
+  <=   annotation com/acme/domain/Entity# values=[table=Str(users)] explicit=[table] instance=ok Some(com.acme.domain.Entity)
+  <= query subtypesOf com/acme/app/AuditEntry# = []
+  <= query subtypesOf com/acme/app/Conformance. = []
+  <= query subtypesOf com/acme/domain/Entity# = []
+  <= query subtypesOf com/acme/domain/Repository# = [com/acme/domain/UserRepository#]
+COMPARE forbidden-api-scan-synthetic.txt             identical
+COMPARE forbidden-api-scan.txt                       38 lines differ (<= <scratch>\verify-m1, => this run)
+  <= reflection-api          147 class files,  14786 references checked, 225 invokedynamic constants (classes with lambdas: 9, with indy string concatenation: 21)
+  <= reflection-runtime       27 class files,   3817 references checked,  84 invokedynamic constants (classes with lambdas: 11, with indy string concatenation: 10)
+  <= note: reflection-api: anjunar/reflection/internal/Discovery$ uses java.util.ServiceLoader (allowed for the two provider interfaces, ADR-007)
+  <= exempt (compile time only): reflection-api: anjunar/reflection/internal/quoted/TypeLifter$ -> scala/runtime/LazyVals$Evaluating$: lazy val (13.1 rule 2)
+  <= exempt (compile time only): reflection-api: anjunar/reflection/internal/quoted/TypeLifter$ -> scala/runtime/LazyVals: lazy val (13.1 rule 2)
+  <= exempt (compile time only): reflection-api: anjunar/reflection/internal/quoted/TypeLifter$ -> scala/runtime/LazyVals$LazyValControlState: lazy val (13.1 rule 2)
+COMPARE golden-test.txt                              30 lines differ (<= <scratch>\verify-m1, => this run)
+  <= ap0-domain: command-line run 1: classes=4 written=6 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=2052 generator-ms=863 (forked JVM, 1068 ms)
+  <= ap0-domain: command-line run 2: classes=4 written=6 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=2052 generator-ms=871 (forked JVM, 1061 ms)
+  <= ap0-app: command-line run 1: classes=2 written=4 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=980 generator-ms=1061 (forked JVM, 1240 ms)
+  <= ap0-app: command-line run 2: classes=2 written=4 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=980 generator-ms=1111 (forked JVM, 1312 ms)
+  <= ap0-synthetic (synth/edge): command-line run 1: classes=1112 written=1014 unchanged=0 deleted=0 warnings=6 infos=3 encoded-bytes=1131969 generator-ms=3642 (forked JVM, 3833 ms)
+  <= ap0-synthetic (synth/edge): command-line run 2: classes=1112 written=1014 unchanged=0 deleted=0 warnings=6 infos=3 encoded-bytes=1131969 generator-ms=3618 (forked JVM, 3810 ms)
+COMPARE large-class.txt                              identical
+COMPARE no-module.txt                                identical
+COMPARE synthetic-calls-jvm.txt                      identical
+COMPARE synthetic-calls-native.txt                   identical
+COMPARE synthetic-registry-dump-jvm.txt              6285 lines differ (<= <scratch>\verify-m1, => this run)
+  <=   annotation synth/base/Tag# values=[name=Str(edge), weight=Integral(10,Int)] explicit=[name,weight] instance=ok Some(synth.base.Tag)
+  <=     annotation synth/base/Tag# values=[name=Str(computed), weight=Unevaluated(synth.edge.Limits.computed)] explicit=[name,weight] instance=ok None
+  <=   annotation synth/base/Tag# values=[name=Str(c0000), weight=Integral(0,Int)] explicit=[name,weight] instance=ok Some(synth.base.Tag)
+  <=   annotation synth/base/Tag# values=[name=Str(c0001), weight=Integral(1,Int)] explicit=[name,weight] instance=ok Some(synth.base.Tag)
+  <=   annotation synth/base/Tag# values=[name=Str(c0002), weight=Integral(2,Int)] explicit=[name,weight] instance=ok Some(synth.base.Tag)
+  <=   annotation synth/base/Tag# values=[name=Str(c0003), weight=Integral(3,Int)] explicit=[name,weight] instance=ok Some(synth.base.Tag)
+COMPARE synthetic-registry-dump-native.txt           6285 lines differ (<= <scratch>\verify-m1, => this run)
+  <=   annotation synth/base/Tag# values=[name=Str(edge), weight=Integral(10,Int)] explicit=[name,weight] instance=ok Some(synth.base.Tag)
+  <=     annotation synth/base/Tag# values=[name=Str(computed), weight=Unevaluated(synth.edge.Limits.computed)] explicit=[name,weight] instance=ok None
+  <=   annotation synth/base/Tag# values=[name=Str(c0000), weight=Integral(0,Int)] explicit=[name,weight] instance=ok Some(synth.base.Tag)
+  <=   annotation synth/base/Tag# values=[name=Str(c0001), weight=Integral(1,Int)] explicit=[name,weight] instance=ok Some(synth.base.Tag)
+  <=   annotation synth/base/Tag# values=[name=Str(c0002), weight=Integral(2,Int)] explicit=[name,weight] instance=ok Some(synth.base.Tag)
+  <=   annotation synth/base/Tag# values=[name=Str(c0003), weight=Integral(3,Int)] explicit=[name,weight] instance=ok Some(synth.base.Tag)
+# done 2026-12-01T22:10:55; failed steps: none

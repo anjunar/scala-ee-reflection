@@ -1,0 +1,29 @@
+extension checks (static backend)
+[refused] opaque type parameter: Accounts.describe(id: Ids.UserId): NotInvocableException: ext.Accounts.describe(id: UserId) is not invocable: parameter id: UserId is outside the renderable subset
+[refused] opaque type result: Accounts.next(id: Ids.UserId): Ids.UserId: NotInvocableException: ext.Accounts.next(id: UserId) is not invocable: parameter id: UserId is outside the renderable subset
+[refused] opaque type parameter rejects widening: Accounts.describe with an Int: NotInvocableException: ext.Accounts.describe(id: UserId) is not invocable: parameter id: UserId is outside the renderable subset
+[refused] F-bounded type parameter: Ranking.max[A <: Comparable[A]]: NotInvocableException: ext.Ranking.max(a: max()#0, b: max()#0) is not invocable: type parameter bound Comparable[max()#0] is outside the renderable subset
+[refused] higher-kinded type parameter: Ranking.sizeOf[F[_] <: Iterable[?]]: NotInvocableException: ext.Ranking.sizeOf(items: sizeOf()#0[Int]) is not invocable: type parameter bound <unsupported: type lambda [_$1 >: scala.Nothing <: scala.Any] =>> scala.collection.Iterable[_ >: scala.Nothing <: scala.Any]> is outside the renderable subset
+[refused] top-level definitions: ext.TopLevel$package: UnknownTypeException: ext.TopLevel$package is not described
+[ran]     private constructor and private var: Vault: "s3cr3t" -> "changed"; summary "alice:7:7"
+[ran]     private secondary constructor: Vault(): "nobody:6:7"
+[ran]     private method and protected method: Vault.reveal, Vault.hint: "open-bobopen-bob", "o"
+[ran]     visibility of the members of Vault (Member.visibility): ext.Vault.<init>(secret: String, owner: String) Private; ext.Vault.<init>() Private; secret Private; owner Public; created Private; hint Protected; summary Public; reveal Private
+[ran]     generic class with the val form: Box[Any] through its private constructor, var and method: "first" -> 3 (Integer); value Private writable true
+[ran]     private val is read-only (never written, JEP 500): Vault.created: 7 (Long); writable false; set -> ReadOnlyPropertyException: property ext.Vault.created is read-only
+# (a) 1000 rows in 0,54 ms
+[ran]     (a) hydrate 1000 Order rows through the public primary constructor: sum of amounts 249750.0; first Order(0, customer-0, 0.0, true)
+anjunar.reflection.MetadataAbiException: stale private accessor for ext.OrderRecord (module 'com_anjunar_ap0_ext'): the generated metadata expects the layout [c0 private <init>(): ext.OrderRecord; p0 private id: scala.Long rw; p1 private customer: scala.Predef.String rw; p2 private amount: scala.Double rw; p3 private paid: scala.Boolean rw; p4 private version: scala.Int r], the accessor in the companion was expanded for [c0 private <init>(): ext.OrderRecord; p0 private id: scala.Long rw; p1 private customer: scala.Predef.String rw; p2 private amount: scala.Double rw; p3 private paid: scala.Boolean rw; p4 private archived: scala.Boolean rw; p5 private version: scala.Int r]; compile the module again
+	at anjunar.reflection.runtime.ClassDescriptorImpl.load$$anonfun$1(Descriptors.scala:60)
+	at scala.runtime.function.JProcedure1.apply(JProcedure1.java:15)
+	at scala.runtime.function.JProcedure1.apply(JProcedure1.java:10)
+	at scala.Option.foreach(Option.scala:494)
+	at anjunar.reflection.runtime.ClassDescriptorImpl.load(Descriptors.scala:55)
+	at anjunar.reflection.runtime.ClassDescriptorImpl.state(Descriptors.scala:41)
+	at anjunar.reflection.runtime.ClassDescriptorImpl.constructors(Descriptors.scala:138)
+	at ext.app.Checks$.main$$anonfun$14(Checks.scala:111)
+	at ext.app.Checks$.check(Checks.scala:154)
+	at ext.app.Checks$.main(Checks.scala:133)
+	at ext.app.Checks.main(Checks.scala)
+[FAIL]    (b) hydrate 1000 OrderRecord rows through the private constructor and private var fields: anjunar.reflection.MetadataAbiException: stale private accessor for ext.OrderRecord (module 'com_anjunar_ap0_ext'): the generated metadata expects the layout [c0 private <init>(): ext.OrderRecord; p0 private id: scala.Long rw; p1 private customer: scala.Predef.String rw; p2 private amount: scala.Double rw; p3 private paid: scala.Boolean rw; p4 private version: scala.Int r], the accessor in the companion was expanded for [c0 private <init>(): ext.OrderRecord; p0 private id: scala.Long rw; p1 private customer: scala.Predef.String rw; p2 private amount: scala.Double rw; p3 private paid: scala.Boolean rw; p4 private archived: scala.Boolean rw; p5 private version: scala.Int r]; compile the module again
+RESULT: 1 unexpected failures

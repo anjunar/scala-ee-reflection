@@ -1,0 +1,5 @@
+C [@Marker(C), @Marker(Audited)<ann/lib/Audited#, @Marker(Repo)<ann/base/Repo#, @Marker(Right)<ann/base/Right#, @Marker(Left)<ann/base/Left#, @Marker(Root)<ann/base/Root#, @Marker(Base)<ann/base/Base#]
+C.m [@Marker(C.m), @Marker(Right.m)<ann/base/Right#m()., @Marker(Left.m)<ann/base/Left#m()., @Marker(Root.m)<ann/base/Root#m().]
+C.audit [@Marker(Audited.audit)<ann/lib/Audited#audit()., @Marker(Audited.audit added)<ann/lib/Audited#audit().]
+C.audit(who) [@Named(Audited.audit.who)<ann/lib/Audited#audit().]
+annotatedWith[Marker] ann/app/C#, ann/app/D#, ann/app/Person#, ann/app/Plain#, ann/app/PlainAudited#, ann/base/Base#, ann/base/HasName#, ann/base/Left#, ann/base/Repo#, ann/base/Right#, ann/base/Root#
