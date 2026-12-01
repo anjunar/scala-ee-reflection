@@ -264,7 +264,11 @@ object GeneratorRunner:
     try runInProcess(loader, args)
     finally loader.close()
 
-  private def newLoader(key: String, cp: Seq[(Path, String)]): URLClassLoader =
+  // Serialised: generators of several modules start in parallel and would copy the same jars at once. On Windows the
+  // second move onto a jar another loader already holds open fails with AccessDeniedException, not with
+  // FileAlreadyExistsException (seen once the annotation fixture added two more generating modules,
+  // docs/phase1/annotations-and-private-access.md).
+  private def newLoader(key: String, cp: Seq[(Path, String)]): URLClassLoader = synchronized {
     // Copy the jars to a content-addressed location: on Windows an open URLClassLoader locks its
     // jars, which would make the generator's own packageBin or `clean` fail.
     val dir = Path.of(sys.props("java.io.tmpdir"), "scala-ee-reflection", "loaders", Integer.toHexString(key.hashCode))
@@ -274,12 +278,18 @@ object GeneratorRunner:
         Files.createDirectories(dir)
         val tmp = Files.createTempFile(dir, "copy", ".tmp")
         Files.copy(p, tmp, java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+        // Content-addressed: a file already at `target` (another server's loader) has the same bytes.
         try Files.move(tmp, target, java.nio.file.StandardCopyOption.ATOMIC_MOVE)
-        catch case _: java.nio.file.FileAlreadyExistsException => Files.deleteIfExists(tmp)
+        catch
+          case _: java.nio.file.FileAlreadyExistsException => Files.deleteIfExists(tmp)
+          case e: java.nio.file.AccessDeniedException =>
+            Files.deleteIfExists(tmp)
+            if !Files.exists(target) then throw e
       target.toUri.toURL
     }
     // Parent is the platform loader: nothing of sbt's own Scala version leaks into the generator.
     new URLClassLoader(urls.toArray, ClassLoader.getPlatformClassLoader)
+  }
 
   /** The inspector and the compiler are not meant to run concurrently in one loader (ADR-002); runs are serialised. */
   private def runInProcess(loader: ClassLoader, args: Seq[String]): String = loader.synchronized {

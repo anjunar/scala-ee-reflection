@@ -58,12 +58,12 @@ function Save-Snapshot([string]$Name) {
   $rows | Set-Content -Encoding utf8 (Join-Path $Evidence "ann-snap-$Name.txt")
 }
 
-function Compare-Snapshot([string]$A, [string]$B) {
-  $a = @{}; $b = @{}
-  Get-Content (Join-Path $Evidence "ann-snap-$A.txt") | ForEach-Object { $f = $_ -split ' ', 2; $a[$f[1]] = $f[0] }
-  Get-Content (Join-Path $Evidence "ann-snap-$B.txt") | ForEach-Object { $f = $_ -split ' ', 2; $b[$f[1]] = $f[0] }
-  $lines = foreach ($k in (@($a.Keys) + @($b.Keys) | Sort-Object -Unique)) {
-    if (-not $a.ContainsKey($k)) { "ADDED    $k" } elseif (-not $b.ContainsKey($k)) { "REMOVED  $k" } elseif ($a[$k] -ne $b[$k]) { "CHANGED  $k" }
+function Compare-Snapshot([string]$Before, [string]$After) {
+  $left = @{}; $right = @{}
+  Get-Content (Join-Path $Evidence "ann-snap-$Before.txt") | ForEach-Object { $f = $_ -split ' ', 2; $left[$f[1]] = $f[0] }
+  Get-Content (Join-Path $Evidence "ann-snap-$After.txt") | ForEach-Object { $f = $_ -split ' ', 2; $right[$f[1]] = $f[0] }
+  $lines = foreach ($k in (@($left.Keys) + @($right.Keys) | Sort-Object -Unique)) {
+    if (-not $left.ContainsKey($k)) { "ADDED    $k" } elseif (-not $right.ContainsKey($k)) { "REMOVED  $k" } elseif ($left[$k] -ne $right[$k]) { "CHANGED  $k" }
   }
   return @($lines)
 }
