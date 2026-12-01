@@ -1,0 +1,26 @@
+[info] [bench] module com_anjunar_ap0_synthetic: classes=1112 written=1014 unchanged=0 deleted=0 warnings=6 infos=3 encoded-bytes=1131969 generator-ms=4055
+[info] [bench] cold, forked JVM (JVM start + class loading + run):  13198 ms
+[info] [bench] cold, new class loader in the sbt server:           4218 ms
+[info] [bench] warm-up, cached class loader:                       2500, 1543, 1483 ms
+[info] [bench] warm, cached class loader, 5 runs (sorted):         1390, 1390, 1406, 1451, 1462 ms; median 1406 ms
+[info] Total time: 39107 ms
+[info]   ap0Synthetic / Reflect / reflectionBench                        : 31265 ms
+[info]   ap0Synthetic / Reflect / managedSources                         : 13720 ms
+[info]   reflectionApi / Compile / packageInternal                       :  4256 ms
+[info]   ap0RegistryDump / Compile / packageInternal                     :  2169 ms
+[info]   ap0Synthetic / Compile / compile / compileOptions               :   441 ms
+[info]   ap0Synthetic / Compile / unmanagedSources / inputFileStamps     :   402 ms
+[info]   ap0Synthetic / Compile / compileIncremental                     :   333 ms
+[info]   ap0Synthetic / Reflect / compile / compileOptions               :   296 ms
+[info]   ap0Synthetic / Reflect / reflectionClassDirectory               :   294 ms
+[info]   ap0RegistryDump / Compile / unmanagedSources / inputFileStamps  :   180 ms
+[info]   ap0Synthetic / Reflect / reflectionGenerate                     :   177 ms
+[info]   ap0Synthetic / Reflect / compileIncremental                     :   116 ms
+[info]   reflectionCompiler / updateCacheName                            :   114 ms
+[info]   ap0RegistryDump / updateCacheName                               :   114 ms
+[info]   reflectionCompiler / allDependencies                            :   110 ms
+[info]   ap0RegistryDump / Compile / unmanagedResources / inputFileStamps:    64 ms
+[info]   ap0Synthetic / Compile / compile                                :    61 ms
+[info]   reflectionCompiler / Compile / packageBin                       :    57 ms
+[success] elapsed time: 39 s, cache 83%, 20 disk cache hits, 4 onsite tasks, 2 errors
+client wall time: 39.53 s

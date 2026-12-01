@@ -1,0 +1,106 @@
+# Compiler phase profile of the synthetic module, ABI 2 (commit be51e4b plus the loader cast), -Yprofile-enabled through SCALA_EE_PROFILE_DIR
+# Analysis builds on the dev server (-Xmx6g), clean builds of ap0Synthetic; not part of the measurement; absolute times higher than in the measured runs, proportions are what matters.
+
+## warm1, plain compilation (Compile)
+  parser                                       wall     284 ms  cpu     250 ms  alloc     43 MB
+  typer                                        wall    2197 ms  cpu    1891 ms  alloc    209 MB
+  inlinedPositions                             wall       7 ms  cpu      16 ms  alloc      6 MB
+  sbt-deps                                     wall      73 ms  cpu      78 ms  alloc     12 MB
+  posttyper                                    wall     194 ms  cpu     188 ms  alloc     33 MB
+  unrollDefs                                   wall       6 ms  cpu      16 ms  alloc      5 MB
+  pickler                                      wall     255 ms  cpu     203 ms  alloc    258 MB
+  sbt-api                                      wall     298 ms  cpu     297 ms  alloc     89 MB
+  inlining                                     wall    1267 ms  cpu    1250 ms  alloc     64 MB
+  postInlining                                 wall       6 ms  cpu       0 ms  alloc      5 MB
+  staging                                      wall       9 ms  cpu      16 ms  alloc      5 MB
+  splicing                                     wall       2 ms  cpu       0 ms  alloc      2 MB
+  pickleQuotes                                 wall       5 ms  cpu      16 ms  alloc      5 MB
+  MegaPhase{crossVersionChecks  firstTrans...  wall     402 ms  cpu     359 ms  alloc     67 MB
+  MegaPhase{protectedAccessors  extmethods...  wall      76 ms  cpu      78 ms  alloc     10 MB
+  MegaPhase{elimOpaque  explicitOuter  exp...  wall      42 ms  cpu      47 ms  alloc      7 MB
+  MegaPhase{pruneErasedDefs  uninitialized...  wall     136 ms  cpu     141 ms  alloc     13 MB
+  erasure                                      wall     351 ms  cpu     312 ms  alloc     54 MB
+  MegaPhase{elimErasedValueType  pureStats...  wall     344 ms  cpu     328 ms  alloc     38 MB
+  constructors                                 wall     132 ms  cpu     109 ms  alloc     16 MB
+  MegaPhase{lambdaLift  elimStaticThis  co...  wall     116 ms  cpu     109 ms  alloc     16 MB
+  MegaPhase{dropOuterAccessors  dropParent...  wall      99 ms  cpu      78 ms  alloc     10 MB
+  genBCode                                     wall    2806 ms  cpu    2312 ms  alloc    162 MB
+  TOTAL                                        wall    9108 ms
+
+## warm1, second pass (Reflect)
+  parser                                       wall    2054 ms  cpu     219 ms  alloc    137 MB
+  typer                                        wall   13542 ms  cpu   10172 ms  alloc    548 MB
+  inlinedPositions                             wall       5 ms  cpu       0 ms  alloc      6 MB
+  sbt-deps                                     wall     240 ms  cpu     172 ms  alloc     23 MB
+  posttyper                                    wall     400 ms  cpu     328 ms  alloc     72 MB
+  unrollDefs                                   wall       6 ms  cpu      16 ms  alloc      5 MB
+  pickler                                      wall     267 ms  cpu     219 ms  alloc    293 MB
+  sbt-api                                      wall     325 ms  cpu     234 ms  alloc     84 MB
+  inlining                                     wall    1515 ms  cpu    1438 ms  alloc     81 MB
+  postInlining                                 wall       5 ms  cpu       0 ms  alloc      5 MB
+  staging                                      wall       4 ms  cpu       0 ms  alloc      5 MB
+  splicing                                     wall       1 ms  cpu       0 ms  alloc      2 MB
+  pickleQuotes                                 wall       5 ms  cpu      16 ms  alloc      5 MB
+  MegaPhase{crossVersionChecks  firstTrans...  wall     585 ms  cpu     484 ms  alloc     81 MB
+  MegaPhase{protectedAccessors  extmethods...  wall     869 ms  cpu     625 ms  alloc    119 MB
+  MegaPhase{elimOpaque  explicitOuter  exp...  wall     185 ms  cpu     109 ms  alloc     13 MB
+  MegaPhase{pruneErasedDefs  uninitialized...  wall     459 ms  cpu     203 ms  alloc     23 MB
+  erasure                                      wall    1197 ms  cpu     906 ms  alloc    137 MB
+  MegaPhase{elimErasedValueType  pureStats...  wall     221 ms  cpu     219 ms  alloc     23 MB
+  constructors                                 wall     100 ms  cpu     109 ms  alloc     14 MB
+  MegaPhase{lambdaLift  elimStaticThis  co...  wall     152 ms  cpu     141 ms  alloc     21 MB
+  MegaPhase{dropOuterAccessors  dropParent...  wall     117 ms  cpu     125 ms  alloc     11 MB
+  genBCode                                     wall    2887 ms  cpu    2016 ms  alloc    189 MB
+  TOTAL                                        wall   25141 ms
+
+## warm2, plain compilation (Compile)
+  parser                                       wall      97 ms  cpu      78 ms  alloc     42 MB
+  typer                                        wall    1229 ms  cpu    1203 ms  alloc    204 MB
+  inlinedPositions                             wall       4 ms  cpu       0 ms  alloc      5 MB
+  sbt-deps                                     wall      68 ms  cpu      78 ms  alloc     12 MB
+  posttyper                                    wall     140 ms  cpu     141 ms  alloc     33 MB
+  unrollDefs                                   wall       7 ms  cpu       0 ms  alloc      5 MB
+  pickler                                      wall     170 ms  cpu     141 ms  alloc    257 MB
+  sbt-api                                      wall     298 ms  cpu     250 ms  alloc     87 MB
+  inlining                                     wall    2759 ms  cpu    1953 ms  alloc     64 MB
+  postInlining                                 wall       6 ms  cpu       0 ms  alloc      5 MB
+  staging                                      wall       7 ms  cpu      16 ms  alloc      5 MB
+  splicing                                     wall       1 ms  cpu       0 ms  alloc      2 MB
+  pickleQuotes                                 wall       6 ms  cpu       0 ms  alloc      5 MB
+  MegaPhase{crossVersionChecks  firstTrans...  wall     408 ms  cpu     328 ms  alloc     65 MB
+  MegaPhase{protectedAccessors  extmethods...  wall      67 ms  cpu      47 ms  alloc     10 MB
+  MegaPhase{elimOpaque  explicitOuter  exp...  wall      35 ms  cpu      31 ms  alloc      7 MB
+  MegaPhase{pruneErasedDefs  uninitialized...  wall     114 ms  cpu      94 ms  alloc     13 MB
+  erasure                                      wall     256 ms  cpu     250 ms  alloc     54 MB
+  MegaPhase{elimErasedValueType  pureStats...  wall     237 ms  cpu     219 ms  alloc     38 MB
+  constructors                                 wall      79 ms  cpu      78 ms  alloc     16 MB
+  MegaPhase{lambdaLift  elimStaticThis  co...  wall      77 ms  cpu      78 ms  alloc     16 MB
+  MegaPhase{dropOuterAccessors  dropParent...  wall      75 ms  cpu      62 ms  alloc      9 MB
+  genBCode                                     wall    1703 ms  cpu    1609 ms  alloc    160 MB
+  TOTAL                                        wall    7844 ms
+
+## warm2, second pass (Reflect)
+  parser                                       wall     240 ms  cpu     234 ms  alloc    136 MB
+  typer                                        wall   10518 ms  cpu    9469 ms  alloc    545 MB
+  inlinedPositions                             wall       5 ms  cpu      16 ms  alloc      6 MB
+  sbt-deps                                     wall     131 ms  cpu     109 ms  alloc     23 MB
+  posttyper                                    wall     230 ms  cpu     234 ms  alloc     72 MB
+  unrollDefs                                   wall       6 ms  cpu       0 ms  alloc      5 MB
+  pickler                                      wall     233 ms  cpu     203 ms  alloc    293 MB
+  sbt-api                                      wall     269 ms  cpu     250 ms  alloc     84 MB
+  inlining                                     wall    1359 ms  cpu    1328 ms  alloc     82 MB
+  postInlining                                 wall       6 ms  cpu       0 ms  alloc      5 MB
+  staging                                      wall       6 ms  cpu      16 ms  alloc      5 MB
+  splicing                                     wall       1 ms  cpu       0 ms  alloc      2 MB
+  pickleQuotes                                 wall       5 ms  cpu       0 ms  alloc      5 MB
+  MegaPhase{crossVersionChecks  firstTrans...  wall     298 ms  cpu     281 ms  alloc     80 MB
+  MegaPhase{protectedAccessors  extmethods...  wall     397 ms  cpu     391 ms  alloc    116 MB
+  MegaPhase{elimOpaque  explicitOuter  exp...  wall      86 ms  cpu      78 ms  alloc     13 MB
+  MegaPhase{pruneErasedDefs  uninitialized...  wall     182 ms  cpu     188 ms  alloc     23 MB
+  erasure                                      wall     606 ms  cpu     562 ms  alloc    136 MB
+  MegaPhase{elimErasedValueType  pureStats...  wall     174 ms  cpu     172 ms  alloc     22 MB
+  constructors                                 wall      95 ms  cpu      94 ms  alloc     14 MB
+  MegaPhase{lambdaLift  elimStaticThis  co...  wall     249 ms  cpu     188 ms  alloc     21 MB
+  MegaPhase{dropOuterAccessors  dropParent...  wall     111 ms  cpu     109 ms  alloc     11 MB
+  genBCode                                     wall    1810 ms  cpu    1703 ms  alloc    189 MB
+  TOTAL                                        wall   17015 ms
