@@ -344,7 +344,7 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
     * or parameterless `def` of the companion whose type has the base type `PrivateAccess[C]`, `C` the class applied to
     * the upper bounds of its type parameters. Returns its source text and the layout `PrivateLayout` computes from
     * TASTy. A polymorphic given (`derives` on a generic class), an accessor of another type, or a second accessor is
-    * reported (R106).
+    * reported (R108).
     */
   private def accessorOf(cls: Symbol, classId: String, typeParameters: List[TypeParameterSpec], tasty: String): Option[(String, String)] =
     val module = cls.companionModule

@@ -39,7 +39,10 @@ package anjunar.reflection.spi
   *    `Conformance$$$Reflection` for `object Conformance` (binary name `Conformance$`). Written in backquotes. It lives
   *    in the package of the described class, in the file `<top-level class>$$Reflection.scala`, which also holds the
   *    metadata classes of the companion object and of nested classes.
-  *  - Public, `final`, with a public no-argument constructor and no state.
+  *  - Public, `final`, with a public no-argument constructor and no state, except one field for a class that derives
+  *    `anjunar.reflection.PrivateAccess` (ABI 3, ADR-027): `private val access`, the class author's accessor, read when
+  *    the runtime instantiates the metadata class, the private cases delegate to it, and [[accessorLayout]] reports its
+  *    layout.
   *  - The dispatch methods take the target as `AnyRef` and return `Any` (docs/phase1/spi-finalisation.md,
   *    milestone 3): their signatures do not mention the described class, so the compiler generates no bridge methods.
   *    Draft 0.7 had `ClassMetadata[T]` with `target: T`, which gave every overriding dispatch method a bridge: about

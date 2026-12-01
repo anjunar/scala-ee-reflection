@@ -77,7 +77,7 @@ function Get-Line([string[]]$Lines, [string]$Fragment) { return @($Lines | Where
 $B = '(b) hydrate 1000 OrderRecord rows'
 $Expected = 'sum of unpaid totals 166333.5'
 
-function Invoke-Scenario([string]$Id, [string]$Title, [string]$Source) {
+function Invoke-Scenario([string]$Id, [string]$Title, [string]$Source, [string]$ExpectB = '', [string]$ExpectGenerated = '') {
   Write-Host "=== $Id $Title"
   Set-Fixture $Source
   $inc = Invoke-Sbt "$Id-incremental" 'ap0ExtApp/extChecksJvm'
@@ -92,9 +92,16 @@ function Invoke-Scenario([string]$Id, [string]$Title, [string]$Source) {
   Save-Snapshot "$Id-clean"
   $delta = Compare-Snapshot "$Id-incremental" "$Id-clean"
   $delta | Set-Content -Encoding utf8 (Join-Path $Evidence "pa-$Id-incremental-vs-clean.txt")
-  $pass = $bLine.Contains('[ran]') -and $bLine.Contains($Expected) -and $bLine.Contains('version writable false') -and ($delta.Count -eq 0) -and ($gen -ne '0') -and ($gen -ne '')
-  Add-Line ('{0,-3} {1} {2} | generator wrote {3} file(s); compiled: {4} | scenario (b) after the incremental build: {5} | incremental = clean: {6}' -f
-    $Id, $(if ($pass) { 'PASS' } else { 'FAIL' }), $Title, $gen, $compiled, $(if ($bLine.Contains($Expected)) { 'same results as before the edit' } else { $bLine }), $(if ($delta.Count -eq 0) { 'identical' } else { "$($delta.Count) files differ" }))
+  # By default scenario (b) must give the results of before the edit. A rename makes the checks program, which looks the
+  # property up by its old name, report it as not described: what matters then is that the regenerated metadata
+  # describes the new name ($ExpectGenerated) and that no value comes from a stale pair.
+  $generated = [IO.File]::ReadAllText($GeneratedSource)
+  $bOk = if ($ExpectB) { $bLine.Contains($ExpectB) } else { $bLine.Contains('[ran]') -and $bLine.Contains($Expected) -and $bLine.Contains('version writable false') }
+  $genOk = (-not $ExpectGenerated) -or $generated.Contains($ExpectGenerated)
+  $pass = $bOk -and $genOk -and ($delta.Count -eq 0) -and ($gen -ne '0') -and ($gen -ne '')
+  Add-Line ('{0,-3} {1} {2} | generator wrote {3} file(s); compiled: {4} | scenario (b) after the incremental build: {5}{6} | incremental = clean: {7}' -f
+    $Id, $(if ($pass) { 'PASS' } else { 'FAIL' }), $Title, $gen, $compiled, $(if ($bLine.Contains($Expected)) { 'same results as before the edit' } else { $bLine }),
+    $(if ($ExpectGenerated) { " | regenerated metadata describes '$ExpectGenerated': $genOk" } else { '' }), $(if ($delta.Count -eq 0) { 'identical' } else { "$($delta.Count) files differ" }))
 }
 
 & sbt --client shutdown 2>&1 | Out-Null
@@ -112,7 +119,8 @@ try {
   Add-Line "baseline: $(Get-Line @(Get-Content $Checks) $B)"
 
   Invoke-Scenario 'p1' 'rename a private var of OrderRecord (customer -> client)' (
-    $Original.Replace('private var customer: String = null', 'private var client: String   = null').Replace('OrderRecord($id, $customer,', 'OrderRecord($id, $client,'))
+    $Original.Replace('private var customer: String = null', 'private var client: String   = null').Replace('OrderRecord($id, $customer,', 'OrderRecord($id, $client,')) `
+    'not described: ext.OrderRecord has no property customer' 'p1%20private%20client:%20scala.Predef.String%20rw'
   Invoke-Scenario 'p2' 'insert a private var between two others (archived after paid)' (
     $Original.Replace("  private var paid: Boolean    = false`n", "  private var paid: Boolean    = false`n  private var archived: Boolean = false`n"))
 

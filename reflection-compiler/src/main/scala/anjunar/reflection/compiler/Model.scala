@@ -64,6 +64,7 @@ object Diagnostic:
   val NotWritable = "R105"
 
   /** The companion holds a `PrivateAccess` the generator cannot use (ADR-027): a polymorphic given from `derives` on a
-    * generic class, an accessor for another type, or more than one accessor. Private members stay undescribed.
+    * generic class, an accessor for another type, or more than one accessor. Private members stay undescribed. (R106
+    * and R107 were the dynamic backend's, removed by ADR-026; their meaning in docs/ap0r stays.)
     */
-  val PrivateAccessUnusable = "R106"
+  val PrivateAccessUnusable = "R108"
