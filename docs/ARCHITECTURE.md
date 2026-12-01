@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Draft 0.6, revised after AP0 and AP0-P (changes: Appendix C) |
+| Status | Draft 0.7: effective annotations (ADR-025) added. The results of phase 1's first step (`docs/phase1/abi2.md`) and of the AP0-R pre-study (`docs/ap0r/`) are not yet folded in (changes: Appendix C) |
 | Project | Scala EE Reflection; directory and build name `scala-ee-reflection`. It was called Anjunar Reflection until 2026-12-01: the brief, the AP0 reports and the spikes use that name. |
 | Date | 2026-12-01 |
 | Responds to | *Anjunar Reflection – Architecture & Implementation Specification* (the brief) |
@@ -399,7 +399,7 @@ Rules:
 
 ```text
 anjunar.reflection                   Reflection, ClassRegistry, descriptors, Type, TypeToken, exceptions
-anjunar.reflection.annotation        directives read by the generator: @reflect, @unreflected, @proxied, @inherited
+anjunar.reflection.annotation        directives read by the generator: @reflect, @unreflected, @proxied, @notInherited
 anjunar.reflection.intercept         Interceptor, InvocationContext, TargetSource, ProxyHandler, ProxyShape, ObjectMethods, ProxyFactory
 anjunar.reflection.spi               generated-code ABI: MetadataModule, ClassMetadata, ByNameCall, ReflectionProvider;
                                      specification model and codec
@@ -622,10 +622,11 @@ object TypeToken:
 
 ```scala
 trait AnnotatedElement:
-  def annotations: Seq[Annotation]
-  def annotation[A: TypeToken]: Option[A]
-  def annotationsOf[A: TypeToken]: Seq[A]
-  def findAnnotation[A: TypeToken]: Option[Annotation]          // structural view
+  def declaredAnnotations: Seq[Annotation]                      // written on this element (8.4)
+  def annotations: Seq[Annotation]                              // effective: declared, then inherited (8.7)
+  def annotation[A: TypeToken]: Option[A]                       // nearest occurrence in the effective view
+  def annotationsOf[A: TypeToken]: Seq[A]                       // every occurrence, nearest first
+  def findAnnotation[A: TypeToken]: Option[Annotation]          // structural view of annotation[A]
   def isAnnotated[A: TypeToken]: Boolean
 
 trait ClassDescriptor[T] extends AnnotatedElement:
@@ -815,6 +816,8 @@ trait Annotation:
   def annotationType: SymbolId
   def data: AnnotationData                     // structural part: annotationType, names, values
   def site: AnnotationSite                     // Class, ConstructorParameter, Field, Getter, Setter, Method, Parameter, Type, TypeParameter
+  def source: SymbolId                         // the class or member that declares this occurrence; for a parameter, its executable (8.7)
+  def isInherited: Boolean                     // false for every element of declaredAnnotations
   def values: Map[String, AnnotationValue]     // explicit arguments and known defaults
   def isExplicit(name: String): Boolean
   def metaAnnotations: Seq[Annotation]         // annotations on the annotation class
@@ -856,21 +859,56 @@ For comparison, and as the reason for ADR-022: for Java annotations the compiler
 
 An annotation written on a constructor `val` or `var` parameter is attached to the constructor parameter symbol, not to the field symbol **[V]** (E-2). Therefore:
 
-* `Property.annotations` is the union of the annotations on the field or getter, on the setter and on the primary-constructor parameter of the same name. Each `Annotation` records its `site`.
-* `Parameter.annotations` returns only what is on the parameter.
+* `Property.declaredAnnotations` is the union of the annotations on the field or getter, on the setter and on the primary-constructor parameter of the same name. Each `Annotation` records its `site`. `Property.annotations` adds the inherited ones (8.7).
+* `Parameter.declaredAnnotations` returns only what is written on the parameter. `Parameter.annotations` adds the annotations of the parameters at the same position in overridden methods (8.7).
 * Scala's target meta-annotations (`@field`, `@getter`, `@setter`, `@param`, `@beanGetter`, `@beanSetter`) are recorded as declared targets **[A]** (phase 2).
 * The model reports sites; it does not enforce placement rules.
 
-### 8.5 Meta-annotations, inheritance, repeatable annotations
+### 8.5 Meta-annotations, repeatable annotations
 
 * **Meta-annotations.** For every annotation type used in a module the generator stores its meta-annotations once, transitively and cycle-safe. No full descriptor of the annotation class is needed.
-* **Stereotypes.** `registry.annotatedWith[A]` matches direct annotations. `registry.metaAnnotatedWith[A]` also matches classes carrying an annotation that is itself annotated with `A`, transitively.
-* **Inheritance.** Class-level annotations are inherited along the superclass chain if the annotation class carries the meta-annotation `anjunar.reflection.annotation.inherited`. Nothing is inherited from traits or across overridden methods; `Method.overridden` lets a framework implement its own rule.
-* **Repeatable.** Scala allows the same annotation several times on one element, as with repeated `@throws`. `annotationsOf[A]` returns all occurrences in source order. No container annotations exist.
+* **Stereotypes.** `registry.annotatedWith[A]` matches the effective class annotations of 8.7. `registry.metaAnnotatedWith[A]` also matches classes carrying an annotation that is itself annotated with `A`, transitively.
+* **Inheritance.** Annotations are inherited across classes, traits, override chains and parameters, with provenance: 8.7 and ADR-025.
+* **Repeatable.** Scala allows the same annotation several times on one element, as with repeated `@throws`. `annotationsOf[A]` returns all occurrences: the declared ones in source order, then the inherited ones in the order of 8.7. No container annotations exist. `Symbol.annotations` lists the annotations of an element in reverse source order (`docs/ap0r/prestudy.md`, section 8); the generator sorts them by source position.
 
 ### 8.6 Supported argument expressions
 
 Literals; `classOf[T]`; references to enum cases and to stable objects; arrays and varargs of these; nested annotation instantiations; named and default arguments. A reference to a constant (`weight = Limits.Max`) arrives folded to its value and counts as a literal **[V]** (E-21). Anything else is stored as `AnnotationValue.Unevaluated(source)`, a build warning is reported with the source position, and no typed instance is generated for that annotation occurrence. For annotation classes marked `@reflect` it is a build error instead, because a framework relies on the value.
+
+### 8.7 Effective annotations: inheritance and aggregation
+
+**Decision [D] ADR-025.** Annotations are collected across the complete inheritance hierarchy: classes, abstract classes and traits, and for members across the complete override chain, also where the implementation does not repeat them. Aggregation belongs to the shared canonical model: it is identical for every execution backend and every target platform. Java's `@Inherited` semantics are not used.
+
+Every annotated element offers two views (7.2): `declaredAnnotations`, what is written on the element itself, and `annotations`, the effective view, which is the declared annotations followed by the inherited ones.
+
+| Element | Declared | Effective, in order of precedence |
+|---|---|---|
+| Class, trait, object | Annotations written on the class | Declared, then those of each base class in linearisation order (`baseTypes`), every base class once |
+| Method | Annotations written on the method | Declared, then those of every method it overrides, in the order of the compiler's override chain (`Symbol.allOverriddenSymbols`), which is the linearisation order of their owners |
+| Parameter of a method | Annotations written on the parameter | Declared, then those of the parameter at the same position (parameter list, index within the list) of every overridden method, in the same order |
+| Property | The sites of 8.4 | Declared, then those of every getter and setter it overrides, with their sites, in the same order |
+| Constructor, constructor parameter, field, type parameter | Annotations written on the element | The same as declared: constructors, fields and type parameters have no override relation |
+
+Rules:
+
+* **Override relation.** Taken from TASTy, not from names or erased signatures: `allOverriddenSymbols` keeps unrelated overloads apart, follows generic substitution (`save(s: String)` overrides `Repo[T].save(t: T)`), `using` lists and generic methods, and relates a `val` to the `def` it overrides **[V]** (E-23).
+* **Parameters by position, never by name.** An overriding method may rename its parameters; in E-23 one parameter is called `z`, `r`, `l` and `x` along one chain **[V]**.
+* **Diamonds.** The linearisation lists every base class once, so a trait reached along two paths contributes its annotations once **[V]** (E-23). Equal annotations on two different ancestors are two occurrences with different provenance.
+* **Precedence.** The element itself first, then the order of the table, so that the nearest declaration wins, as it does for the method that a call executes. `annotation[A]` and `findAnnotation[A]` return the nearest occurrence; `annotationsOf[A]` returns every occurrence, nearest first. Argument values of different occurrences are never merged.
+* **Repeatable annotations.** All occurrences on every level are kept.
+* **Provenance.** Every `Annotation` records the element that declares it (`source`) and whether it is inherited (8.1).
+* **Opt-out.** An annotation whose class carries the meta-annotation `anjunar.reflection.annotation.notInherited` appears only in `declaredAnnotations`. The author of the annotation decides, not Reflection, which keeps the model domain neutral (G9). Frameworks with rules of their own use `source` and `declaredAnnotations`; Bean Validation, for example, forbids parameter constraints that an overriding method adds.
+* **Excluded.** Annotations the compiler adds for itself, such as `SourceFile` (`scala.annotation.internal`), are never part of the model **[V]** (E-23). Java supertypes contribute no annotations (ADR-022) but remain part of the chain.
+
+Where it is computed:
+
+* **Build time.** The generator stores the declared annotations of each described class and member and, for every member, references to the members it overrides. It derives those already for the proxy key tables (11.3). They are an additive part of the encoded specification (10.9).
+* **Run time.** The effective views are assembled from the descriptors of the ancestors and cached, like inherited members (ADR-012). A changed annotation on an ancestor in another module therefore takes effect without regenerating the modules that depend on it.
+* **Ancestors without a descriptor** (outside the discovery scope, or in a library without metadata): the generator copies their declared annotations into the first described subclass, with `source` naming the ancestor, as ADR-012 does for members. Such a copy can go stale when the ancestor changes in another module and the dependent module is not regenerated (R23, Q-20).
+
+Queries: `registry.annotatedWith[A]` uses the effective class annotations, `registry.declaredAnnotatedWith[A]` the declared ones (9.4).
+
+Conformance tests (phase 2) cover classes, methods, properties and parameters; several traits, diamonds and abstract classes; generic traits and generic methods; overloads; several parameter lists and `using` lists; renamed parameters; a `val` that overrides a `def`; case-class constructor parameters; repeated annotations; `@notInherited`; order and provenance; and identical results for every execution backend, on the JVM and in a native image.
 
 ---
 
@@ -935,6 +973,7 @@ trait ClassRegistry:
   def resolve[T: TypeToken]: ClassDescriptor[T]
   def forClass[T](cls: Class[T]): Option[ClassDescriptor[T]]
   def annotatedWith[A: TypeToken]: Seq[ClassDescriptor[?]]
+  def declaredAnnotatedWith[A: TypeToken]: Seq[ClassDescriptor[?]]
   def metaAnnotatedWith[A: TypeToken]: Seq[ClassDescriptor[?]]
   def subtypesOf[T: TypeToken]: Seq[ClassDescriptor[?]]
   def packageOf(name: String): Seq[ClassDescriptor[?]]
@@ -947,7 +986,8 @@ trait ClassRegistry:
 |---|---|
 | `find("com.acme.User")` | By Scala full name. Returns the class, trait or enum of that name; if only an object has the name, returns the object. `findObject` addresses the object of a companion pair. |
 | `resolve[T]` | The descriptor of the class of `T`. Fails with `UnknownTypeException` that names the module settings to check. |
-| `annotatedWith[A]` | Classes with a direct or inherited (8.5) class-level annotation of type `A`. |
+| `annotatedWith[A]` | Classes whose effective class annotations (8.7) contain `A`: written on the class or inherited from a base class or trait. |
+| `declaredAnnotatedWith[A]` | Classes on which `A` is written directly. |
 | `metaAnnotatedWith[A]` | As above, plus classes carrying an annotation whose class is itself annotated with `A`, transitively. |
 | `subtypesOf[Repository[?]]` | Every described class that has `Repository` among its base classes, excluding `Repository` itself. |
 | `subtypesOf[Repository[User]]` | As above, filtered to classes whose base type for `Repository` conforms to `Repository[User]`. |
@@ -1611,9 +1651,9 @@ Consequences for the platform, recorded here for the dependency-injection design
 (c) Context propagation across asynchronous boundaries cannot rely on `ThreadLocal` alone. Candidates are explicit context values, `ScopedValue` (final in JDK 25, JEP 506) and the local state of effect systems.
 (d) Libraries that expect Jakarta client-proxy semantics are not supported.
 
-**ADR-022 — Scala annotations only.** *Accepted (2026-12-01).*
+**ADR-022 — Scala annotations only.** *Accepted (2026-12-01); inheritance revised by ADR-025.*
 Context: annotations are read at build time from TASTy, where Scala annotations are complete: arguments, named arguments and defaults through default getters (E-2). For Java annotations the compiler skips default values and annotations on parameters of Java methods (E-4, E-8); supporting them would need a class-file reader (ADR-016) and generated implementations of annotation interfaces for typed instances (former Q-9). Their main use, compatibility with Jakarta annotations, is not a goal (N10).
-Decision: only Scala annotations are part of the model. Framework annotations are Scala classes extending `StaticAnnotation` with `val` parameters; for annotation classes marked `@reflect` the generator enforces this and the argument subset of 8.6. Java annotations on described elements are not extracted and are listed in `reflectionReport`. Annotation inheritance uses the meta-annotation `anjunar.reflection.annotation.inherited` instead of `java.lang.annotation.Inherited`; repetition needs no container annotation.
+Decision: only Scala annotations are part of the model. Framework annotations are Scala classes extending `StaticAnnotation` with `val` parameters; for annotation classes marked `@reflect` the generator enforces this and the argument subset of 8.6. Java annotations on described elements are not extracted and are listed in `reflectionReport`. Annotation inheritance does not use `java.lang.annotation.Inherited`; ADR-025 defines it. Repetition needs no container annotation.
 Consequences: bytecode analysis disappears from the architecture, the hybrid is TASTy analysis plus one macro; ADR-016 is superseded; A-9, A-10, R5, Q-4 and Q-9 are closed; phase 2 shrinks. Limitation: Java source cannot apply Scala annotations, because `javac` accepts only annotation interfaces. Classes written in Java can still be described as types and invoked, but cannot be declared beans, entities or resources by annotation; a framework that wants them needs an explicit registration of its own (G11).
 
 **ADR-023 — JDK interface proxies as the only proxy mechanism.** *Accepted (platform decision, 2026-12-01); supersedes ADR-013 and ADR-021. Confirmed by AP0-P with the additions below (E-22); the Linux run is pending.*
@@ -1636,6 +1676,12 @@ Decision: a generated class contains the dispatch methods, the array of class to
 Consequences: the generated-code ABI shrinks to the dispatch contracts and the format version; generator and runtime cannot disagree about the format, because they share its implementation; specifications are no longer type-checked by the compiler, so the codec carries round-trip tests and golden files compare the decoded form; the readable generated specification of AP0 is replaced by a report that prints the decoded model. The golden oracle of AP0 is regenerated for ABI 2.
 Alternatives rejected: a binary encoding (no benefit for the measured problem, loses inspectability; possible later behind the same methods); resource files (need resource registration in native images and I/O at run time, 13.1); keeping code and only shortening its layout (the compiler would still type-check every constructor call).
 Revisit if decoding shows up in start-up measurements, or if the budgets of 14.4 are missed (4.5).
+
+**ADR-025 — Effective annotations across the hierarchy, with provenance.** *Accepted (2026-12-01); revises the inheritance rule of ADR-022 and 8.5.*
+Context: draft 0.6 inherited only class annotations whose class carried `@inherited`, along the superclass chain, and left traits and overridden methods to each framework through `Method.overridden`. Downstream frameworks (interceptor bindings, validation, REST resources) need annotations from traits and from overridden methods and parameters; every framework would otherwise implement its own rule, differently. The compiler provides the facts: the linearisation, and the override chain across traits, generic substitution and several parameter lists (E-23).
+Decision: every annotated element has `declaredAnnotations` and the effective `annotations`. The effective view collects class annotations along the linearisation and member and parameter annotations along the override chain, parameters matched by position; the nearest declaration comes first; nothing is merged; every occurrence records its source. Annotation classes marked `@notInherited` stay declared-only. The rule is part of the shared model and independent of execution backend and platform. Section 8.7.
+Consequences: `@inherited` is replaced by `@notInherited`, inverting the default; `annotations` changes its meaning from declared to effective; the encoded specification gains references to overridden members; `annotatedWith` follows the effective view and `declaredAnnotatedWith` is added; annotations of ancestors without a descriptor are copied at build time and can go stale (R23).
+Alternatives rejected: Java's `@Inherited` semantics (classes only, superclasses only); merging argument values across levels (no rule that suits every framework); aggregation entirely at build time (copies everything into every subclass and goes stale across modules).
 
 ---
 
@@ -1665,6 +1711,7 @@ Revisit if decoding shows up in start-up measurements, or if the budgets of 14.4
 | R20 | Stale TASTy after a change to an annotation class: Zinc does not recompile the classes that use the annotation. The generator then fails; variants in which it would read stale arguments silently are plausible and untested. | Certain for the tested case (E-21) | Medium | The failure is loud and a clean build repairs it; mitigation to choose in phase 3 (Q-17); report upstream | Phase 3 |
 | R21 | Nothing has run on Linux yet | n/a | Medium | First CI job of phase 1 | Phase 1 |
 | R22 | Encoded specifications are not checked by the compiler; a codec defect would yield wrong metadata | Low | High | One shared codec for writing and reading; round-trip tests; golden files of the decoded form; the conformance suite | Phase 1 |
+| R23 | Annotations copied from an ancestor without a descriptor (8.7) go stale when the ancestor changes in another module and the dependent module is not regenerated, the cross-module form of R20 | Medium | Medium | Copies only for ancestors without a descriptor; described ancestors are read at run time; scenario test across modules (14.3); answer Q-20 | Phase 2 |
 
 Retired: R5 (front-end gaps for Java annotations; ADR-022) and R11 (generated proxy classes; ADR-023).
 
@@ -1735,6 +1782,7 @@ Resolved and moved to 16.2: A-1 to A-5, A-13 to A-15. Retired by ADR-022: A-9, A
 | Q-17 | Mitigation for R20: automatic recompilation of the affected sources, degradation per annotation in the generator, or only a diagnostic; plus an upstream report | Phase 3 |
 | Q-18 | Whether the TASTy files of generated classes should be kept out of the JAR | Phase 3 |
 | Q-19 | Version control and continuous integration: the project is under neither, and there is no Linux runner | Before phase 1 |
+| Q-20 | Does Zinc regenerate a dependent module when only an annotation on an ancestor in another module changes? If not: record a hash of the copied annotations and compare it at registry bootstrap, or forbid copies across modules | Phase 2 |
 
 Closed: Q-4 and Q-9 by ADR-022; Q-5, Q-11, Q-12 and Q-15 by ADR-023; Q-16 by AP0-P (11.5).
 
@@ -1966,12 +2014,13 @@ Then:
 
 **Phase 2 — Annotations and Java interoperability**
 
-* Scala annotations: all sites of 8.1; all argument forms of 8.6; defaults; nested, repeated and meta-annotations; inheritance through `@inherited`; typed instances.
+* Scala annotations: all sites of 8.1; all argument forms of 8.6; defaults; nested, repeated and meta-annotations; typed instances.
+* Effective annotations as 8.7 defines them: the conformance tests listed there pass, with the same results for every execution backend, on the JVM and in a native image; `declaredAnnotations` and `annotations` differ exactly by the inherited occurrences; `@notInherited` is honoured; a change to an annotated ancestor in another module is visible after an incremental build (R23, Q-20).
 * An annotation class marked `@reflect` that does not extend `StaticAnnotation`, has a non-`val` parameter, or is used with an argument outside the subset of 8.6, fails the build with a diagnostic.
 * Java annotations on described elements are absent from the model and listed in `reflectionReport`.
 * An annotation argument outside the subset yields `Unevaluated`, a build warning with position, and `AnnotationInstanceUnavailable` at run time.
 * Java classes, interfaces, enums and records are described and invocable: constructors, methods, static members, bean properties, generic signatures.
-* `annotatedWith` and `metaAnnotatedWith` return the expected classes, including inherited annotations.
+* `annotatedWith`, `declaredAnnotatedWith` and `metaAnnotatedWith` return the expected classes; `annotatedWith` includes classes that inherit the annotation from a base class or trait.
 
 **Phase 3 — Build integration**
 
@@ -2042,6 +2091,7 @@ E-1 to E-18 are experiments and readings of 2026-12-01; the experiments ran on W
 | E-20 | poc | sbt wiring spike (`docs/ap0/sbt-wiring.md`, `spikes/sbt-wiring/`): hidden configurations, a cached generator task with declared output directories, the generator in an isolated class loader on the inspector of the module's Scala version. Ten scenarios pass on sbt 2.1.2. With a plain class directory on the pass's classpath Zinc reported no changes after a value class became an ordinary class, and the program failed with `NoSuchMethodError`; with the base configuration's analysis attached, Zinc invalidated the affected generated classes. The 3.9.0 inspector rejects TASTy 28.10 written by Scala 3.10.1; the generator compiled with 3.9.0 runs on the 3.10.1 inspector. Extraction took about 3 ms per class at 1,000 classes. |
 | E-21 | poc | AP0 generator, integration and measurements (`docs/ap0/report.md`, evidence in `docs/ap0/evidence/`): a generator of about 1,330 lines; output byte-identical to the hand-written oracle; ten checks pass on JVM and native image with generated metadata; 23 of 24 incremental scenario steps equal a clean build, the failing one being a change to the constructor of an annotation class, which Zinc does not propagate to the classes that use the annotation. Synthetic module of 1,112 classes: 312,953 generated lines against 14,390 source lines; generator 2.9 to 9.8 s; second pass 23 to 104 s against 4.6 to 25 s of plain compilation, median ratio about 7; native executable 58.7 MiB against 13.2 MiB without metadata; registry bootstrap 1.6 ms in the native image and 210 ms on a cold JVM. Further findings: repeated parameters arrive as an annotated `Seq`; a by-name argument needs a closure at the call site; annotation trees carry default-getter calls and folded constants; a native image without any `MetadataModule` provider failed at start-up until the runtime named an anchor provider. Golden test, JVM conformance run and scan were re-run from the main session. |
 | E-22 | poc | AP0-P (`docs/ap0/proxy-poc.md`, `spikes/ap0-proxy/`): a proxy runtime of 527 lines on the published SPI; a fixture of six traits covering the mapping cases of 17.9; eleven checks pass on the JVM and in two native images, one that registers shapes only through constant-array call sites in a switch and one only through JSON; a control image with neither fails with `MissingReflectionRegistrationError`. Key tables derived through `Quotes` equal `Class.getMethods()` for all traits. Value classes arrive unboxed at the proxy, by-name parameters as `Function0`, generic arrays possibly primitive. `invokeDefault` failed in five registration variants, in the end with an `IllegalAccessException` about module access. Measurements as in 11.8. Both conformance programs were re-run on the JVM from the main session. |
+| E-23 | exp | Annotation inheritance through `Quotes` at compile time (Scala 3.9.0, scala-cli, scratch directory). Fixture: traits `Root`, `Left` and `Right` in a diamond, an abstract class, a generic trait `Repo[T]` with a `using` list and a generic method, a trait `HasName`; class `C extends Base, Left, Right, Repo[String]` and a case class. `baseClasses` of `C` is `C, Repo, Right, Left, Root, Base, Object, Matchable, Any`, `Root` once. `allOverriddenSymbols` of `C.m` is `Right.m, Left.m, Root.m`, each with its own annotations and parameter annotations, the parameter named `z`, `r`, `l` and `x`; `Right.over(Int)` overrides only `Root.over(Int)`, not the `String` overload; `C.save(s: String)(using DummyImplicit)` overrides `Repo.save(t: T)(using …)`; `C.id[Y]` overrides `Repo.id[X]`; `val prop` overrides `def prop`; a case-class accessor overrides a trait `def`, while the annotation on its constructor parameter stays on the parameter (E-2). The compiler-internal `SourceFile` annotation appears among class annotations. |
 
 ## Appendix B — Sources
 
@@ -2073,3 +2123,4 @@ E-1 to E-18 are experiments and readings of 2026-12-01; the experiments ran on W
 | 0.4 | 2026-12-01 | Platform decision ADR-023: JDK interface proxies as the only proxy mechanism; supersedes ADR-021 (`Context[T]` withdrawn) and ADR-013. Section 11 rewritten (pipeline, `Method` mapping, proxy shapes, support matrix, run-time API); no generated proxy classes. ADR-007 and G3 restated as precise run-time guarantees; G11 now "use the platform, build only what is missing"; N5 and N10 revised. SPI: `newProxy` removed; key tables and `newProxyInstance` call sites added. Native strategy 13.2 extended by proxy registration. New proof of concept AP0-P (17.9); phase 5 reduced to M and back on the critical path. Experiment E-18 added. R14 to R19, A-13 to A-15 and Q-16 added; Q-11, Q-12 and Q-15 closed. |
 | 0.5 | 2026-12-01 | Revised after AP0 and AP0-P (17.10). ADR-024: specifications and module index as encoded text, ABI 2; supersedes ADR-017. Initial budgets set in 14.4. ADR-023 confirmed with additions: representation rules at the proxy boundary, `Member` in the interception API, key derivation and shape rules; Q-16 closed. 12.1 rewritten from the verified wiring, with the Zinc analysis attached to the class directory. By-name arguments are `Function0`, passed through `ByNameCall`. Module id includes the organisation; anchor provider; `AnnotationData`, `Type.Bound`, definition of `baseTypes`; conversion rules for repeated parameters and constructor type parameters; ADR-007 reworded; coding rules of 13.1 extended; diagnostic codes. Sections 1, 4.4, 10.1, 11.2 to 11.7, 12.1 and 16 rewritten; 10.9, 11.8 and 17.10 added. New: R20 to R22, A-16 to A-19, Q-17 to Q-19, E-19 to E-22. Resolved: A-1 to A-5, A-13 to A-15. |
 | 0.6 | 2026-12-01 | Project renamed from Anjunar Reflection to Scala EE Reflection (`scala-ee-reflection`): title, product name, header of generated files, layout. Packages, organisation and artifact names unchanged (Q-1). No change of content. |
+| 0.7 | 2026-12-01 | ADR-025: effective annotations across classes, traits, override chains and parameters, with provenance; new section 8.7. `declaredAnnotations` added and `annotations` made effective (7.2); `Annotation.source` and `isInherited` (8.1); `@inherited` replaced by `@notInherited` (5.3, 8.5, ADR-022 revised); `declaredAnnotatedWith` added (9.4); R23, Q-20, E-23; phase-2 criteria revised. Results of ABI 2 and AP0-R not yet folded in. |
