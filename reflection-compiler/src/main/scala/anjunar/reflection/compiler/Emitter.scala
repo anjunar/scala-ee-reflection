@@ -213,7 +213,10 @@ object Emitter:
     sb ++= "\n"
     sb ++= "  override def index: " ++= StringArray ++= " =\n"
     sb ++= "    " ++= strings(index, "    ") ++= "\n"
-    val cases = classes.zipWithIndex.map((c, i) => (i, "new " + metadataClassRef(c) + "()"))
+    // Each case widens the new instance to AnyRef and casts it back. Returned directly, `new X$$Reflection()` makes the
+    // JVM's bytecode verifier load every metadata class of the module when it checks `load` against its return type
+    // `ClassMetadata`, that is at registry assembly (docs/phase1/abi2.md, 7.5); a checkcast needs no such check.
+    val cases = classes.zipWithIndex.map((c, i) => (i, "(new " + metadataClassRef(c) + "(): _root_.scala.AnyRef).asInstanceOf[" + Spi + "ClassMetadata[?]]"))
     sb ++= "\n"
     sb ++= "  override def load(slot: _root_.scala.Int): " ++= Spi ++= "ClassMetadata[?] =\n"
     if cases.size <= layout.loadRange then switch(sb, "slot", cases, "noSuchSlot(slot)")

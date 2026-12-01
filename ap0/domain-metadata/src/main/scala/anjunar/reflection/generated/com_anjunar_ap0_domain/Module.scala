@@ -13,8 +13,8 @@ final class Module extends _root_.anjunar.reflection.spi.MetadataModule:
 
   override def load(slot: _root_.scala.Int): _root_.anjunar.reflection.spi.ClassMetadata[?] =
     (slot: @_root_.scala.annotation.switch) match
-      case 0 => new _root_.com.acme.domain.`Entity$$Reflection`()
-      case 1 => new _root_.com.acme.domain.`Repository$$Reflection`()
-      case 2 => new _root_.com.acme.domain.`User$$Reflection`()
-      case 3 => new _root_.com.acme.domain.`UserRepository$$Reflection`()
+      case 0 => (new _root_.com.acme.domain.`Entity$$Reflection`(): _root_.scala.AnyRef).asInstanceOf[_root_.anjunar.reflection.spi.ClassMetadata[?]]
+      case 1 => (new _root_.com.acme.domain.`Repository$$Reflection`(): _root_.scala.AnyRef).asInstanceOf[_root_.anjunar.reflection.spi.ClassMetadata[?]]
+      case 2 => (new _root_.com.acme.domain.`User$$Reflection`(): _root_.scala.AnyRef).asInstanceOf[_root_.anjunar.reflection.spi.ClassMetadata[?]]
+      case 3 => (new _root_.com.acme.domain.`UserRepository$$Reflection`(): _root_.scala.AnyRef).asInstanceOf[_root_.anjunar.reflection.spi.ClassMetadata[?]]
       case _ => noSuchSlot(slot)

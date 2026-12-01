@@ -137,6 +137,10 @@ lazy val ap0Synthetic = project
   .settings(
     name := "ap0-synthetic",
     reflected,
+    // Analysis (docs/phase1/abi2.md, 7.3): with SCALA_EE_PROFILE_DIR set when the sbt server starts, both passes write the
+    // compiler's phase profile (-Yprofile-enabled) to profile-compile.csv and profile-reflect.csv there.
+    Compile / scalacOptions ++= sys.env.get("SCALA_EE_PROFILE_DIR").toSeq.flatMap(d => Seq("-Yprofile-enabled", "-Yprofile-destination", d + "/profile-compile.csv")),
+    Reflect / scalacOptions ++= sys.env.get("SCALA_EE_PROFILE_DIR").toSeq.flatMap(d => Seq("-Yprofile-enabled", "-Yprofile-destination", d + "/profile-reflect.csv")),
     Compile / mainClass := Some("synth.Main"),
     run / fork := true,
     Ap0.measureNative := {

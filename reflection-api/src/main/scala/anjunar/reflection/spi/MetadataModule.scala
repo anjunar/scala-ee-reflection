@@ -40,10 +40,14 @@ object Abi:
   *     _root_.scala.Array[_root_.java.lang.String]("anjunar-index 2\n...")
   *   override def load(slot: _root_.scala.Int): _root_.anjunar.reflection.spi.ClassMetadata[?] =
   *     (slot: @_root_.scala.annotation.switch) match
-  *       case 0 => new _root_.com.acme.domain.`Entity$$Reflection`()
+  *       case 0 => (new _root_.com.acme.domain.`Entity$$Reflection`(): _root_.scala.AnyRef).asInstanceOf[_root_.anjunar.reflection.spi.ClassMetadata[?]]
   *       ...
   *       case _ => noSuchSlot(slot)
   * }}}
+  *
+  * The detour through `AnyRef` is deliberate: returned directly, every `new X$$Reflection()` would make the JVM's
+  * bytecode verifier load `X$$Reflection` when it verifies `load` (to check it against the return type), so registry
+  * assembly would load every metadata class of the module.
   *
   * ==Slots==
   *

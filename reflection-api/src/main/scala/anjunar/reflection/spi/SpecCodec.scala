@@ -404,6 +404,14 @@ object SpecCodec:
       i += 1
     h
 
+  private def checksum(chars: Array[Char], until: Int): Int =
+    var h = 0
+    var i = 0
+    while i < until do
+      h = 31 * h + chars(i)
+      i += 1
+    h
+
   // ===============================================================================================================
   // Reading
 
@@ -781,6 +789,9 @@ object SpecCodec:
   private final class Reader(text: String, what: String):
     private var pos       = 0
 
+    /** The text as an array: the cold path of registry assembly runs interpreted, and an array access is one bytecode. */
+    private val chars: Array[Char] = text.toCharArray
+
     /** End of the records: the start of the end record once [[header]] has verified it, the whole text before. */
     private var limit     = text.length
     private var lineStart = 0
@@ -797,7 +808,7 @@ object SpecCodec:
     def atEnd: Boolean = pos >= limit
 
     def header(expected: String): Unit =
-      if !text.startsWith(expected) || limit <= expected.length || text.charAt(expected.length) != '\n' then
+      if !text.startsWith(expected) || limit <= expected.length || chars(expected.length) != '\n' then
         val first = { val e = text.indexOf('\n'); if e < 0 then text else text.substring(0, e) }
         if first.startsWith("anjunar-") then
           throw new MetadataAbiException("Unsupported " + what + ": header '" + first.take(80) + "', this runtime reads '" + expected + "'")
@@ -806,21 +817,21 @@ object SpecCodec:
       // so that a truncated, reordered, partially lost or altered text never yields a model.
       def broken(message: String): Nothing =
         throw new MetadataAbiException("Malformed " + what + " (format " + FormatVersion + "): " + message)
-      if text.charAt(text.length - 1) != '\n' then broken("the text does not end with a line end (truncated?)")
+      if chars(text.length - 1) != '\n' then broken("the text does not end with a line end (truncated?)")
       val last = text.lastIndexOf('\n', text.length - 2) + 1
-      if text.length - last != 11 || text.charAt(last) != 'z' || text.charAt(last + 1) != ' ' then
+      if text.length - last != 11 || chars(last) != 'z' || chars(last + 1) != ' ' then
         broken("the end record 'z' is missing (the text is truncated or chunks are missing)")
       var stored = 0
       var i      = last + 2
       while i < last + 10 do
-        val c = text.charAt(i)
+        val c = chars(i)
         val d =
           if c >= '0' && c <= '9' then c - '0'
           else if c >= 'A' && c <= 'F' then c - 'A' + 10
           else broken("the end record carries no checksum")
         stored = (stored << 4) | d
         i += 1
-      if checksum(text, 0, last) != stored then
+      if checksum(chars, last) != stored then
         broken("checksum mismatch: the text was changed, or chunks were lost, duplicated or reordered")
       limit = last
       pos = expected.length + 1
@@ -831,8 +842,8 @@ object SpecCodec:
     def peek: Char =
       if pos >= limit then 0
       else
-        val c = text.charAt(pos)
-        if pos + 1 < limit && text.charAt(pos + 1) != ' ' && text.charAt(pos + 1) != '\n' then fail("a tag is one character")
+        val c = chars(pos)
+        if pos + 1 < limit && chars(pos + 1) != ' ' && chars(pos + 1) != '\n' then fail("a tag is one character")
         c
 
     /** Consumes the tag of the next record. */
@@ -845,11 +856,11 @@ object SpecCodec:
       if peek != tag then fail("expected record '" + tag + "'")
       record()
 
-    def more: Boolean = pos < limit && text.charAt(pos) == ' '
+    def more: Boolean = pos < limit && chars(pos) == ' '
 
     def end(): Unit =
       if pos >= limit then fail("missing end of line after the last record")
-      if text.charAt(pos) != '\n' then fail("unexpected field at column " + (pos - lineStart + 1))
+      if chars(pos) != '\n' then fail("unexpected field at column " + (pos - lineStart + 1))
       pos += 1
       lineStart = pos
       line += 1
@@ -863,15 +874,22 @@ object SpecCodec:
 
     /** Start and end of the next field; consumes it. */
     private def field(): Int =
-      if pos >= limit || text.charAt(pos) != ' ' then fail("missing field at column " + (pos - lineStart + 1))
+      if pos >= limit || chars(pos) != ' ' then fail("missing field at column " + (pos - lineStart + 1))
       pos += 1
       val start = pos
-      while pos < limit && text.charAt(pos) != ' ' && text.charAt(pos) != '\n' do
-        val c = text.charAt(pos)
+      fieldEscapes = false
+      // One pass over the field checks every character, so that unescape need not scan it again.
+      while pos < limit && chars(pos) != ' ' && chars(pos) != '\n' do
+        val c = chars(pos)
         if c < '!' || c > '~' then fail("character 0x" + Integer.toHexString(c) + " outside printable ASCII")
+        if c == '%' then fieldEscapes = true
+        else if c == '"' || c == '\\' then fail("character '" + c + "' must be escaped")
         pos += 1
       if pos == start then fail("empty field at column " + (start - lineStart + 1))
       start
+
+    /** Whether the field read last contains an escape (`%`); set by [[field]]. */
+    private var fieldEscapes = false
 
     def word(): String =
       val start = field()
@@ -883,7 +901,7 @@ object SpecCodec:
 
     def sym(): String =
       val start = field()
-      if text.charAt(start) == '~' then
+      if chars(start) == '~' then
         if base.isEmpty then fail("relative symbol '~' outside a class specification")
         if start + 1 == pos then base else base + unescape(start + 1, pos, tildeAtStart = true)
       else unescape(start, pos, tildeAtStart = false)
@@ -893,7 +911,7 @@ object SpecCodec:
       var n     = 0L
       var i     = start
       while i < pos do
-        val c = text.charAt(i)
+        val c = chars(i)
         if c < '0' || c > '9' then fail("'" + text.substring(start, pos) + "' is not a number")
         n = n * 10 + (c - '0')
         if n > Int.MaxValue then fail("number out of range: " + text.substring(start, pos))
@@ -901,8 +919,8 @@ object SpecCodec:
       n.toInt
 
     def idx(): Int =
-      if pos + 2 <= limit && text.charAt(pos) == ' ' && text.charAt(pos + 1) == '-' &&
-        (pos + 2 == limit || text.charAt(pos + 2) == ' ' || text.charAt(pos + 2) == '\n')
+      if pos + 2 <= limit && chars(pos) == ' ' && chars(pos + 1) == '-' &&
+        (pos + 2 == limit || chars(pos + 2) == ' ' || chars(pos + 2) == '\n')
       then
         pos += 2
         -1
@@ -951,24 +969,18 @@ object SpecCodec:
       * rest of a relative symbol, where the marker has already been consumed).
       */
     private def unescape(start: Int, end: Int, tildeAtStart: Boolean): String =
-      if end - start == 1 && text.charAt(start) == '%' then ""
+      if end - start == 1 && chars(start) == '%' then ""
       else
-        if !tildeAtStart && text.charAt(start) == '~' then fail("unescaped '~' at the start of a field")
-        var escapes = false
-        var i       = start
-        while i < end do
-          val c = text.charAt(i)
-          if c == '%' then escapes = true
-          else if c == '"' || c == '\\' then fail("character '" + c + "' must be escaped")
-          i += 1
-        if !escapes then text.substring(start, end)
+        if !tildeAtStart && chars(start) == '~' then fail("unescaped '~' at the start of a field")
+        // `field` has checked the characters and noted whether there is an escape.
+        if !fieldEscapes then new String(chars, start, end - start)
         else
           val sb = new java.lang.StringBuilder(end - start)
-          i = start
+          var i  = start
           while i < end do
-            val c = text.charAt(i)
+            val c = chars(i)
             if c == '%' then
-              if i + 1 < end && text.charAt(i + 1) == 'u' then
+              if i + 1 < end && chars(i + 1) == 'u' then
                 if i + 6 > end then fail("incomplete escape")
                 sb.append(hex(i + 2, 4).toChar)
                 i += 6
@@ -985,7 +997,7 @@ object SpecCodec:
       var v = 0
       var i = 0
       while i < digits do
-        val c = text.charAt(from + i)
+        val c = chars(from + i)
         val d =
           if c >= '0' && c <= '9' then c - '0'
           else if c >= 'A' && c <= 'F' then c - 'A' + 10

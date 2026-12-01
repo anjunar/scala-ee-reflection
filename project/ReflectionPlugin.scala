@@ -163,11 +163,19 @@ object ReflectionPlugin extends AutoPlugin:
       lines.drop(1).foreach { d =>
         if d.startsWith("warning") then s.log.warn("[reflection] " + d) else s.log.info("[reflection] " + d)
       }
+      // Declaring an output directory makes sbt store its content in the action cache, synchronously; for the 1,014
+      // generated sources of the synthetic module on Windows that is most of this task's time (docs/phase1/abi2.md, 7.3).
+      val td = System.nanoTime()
       Def.declareOutputDirectory(c.toVirtualFile(srcOut.toPath))
+      val tdSrc = System.nanoTime()
       Def.declareOutputDirectory(c.toVirtualFile(resOut.toPath))
       Def.declareOutputDirectory(c.toVirtualFile(diagOut.toPath))
-      (GeneratorRunner.listFiles(srcOut.toPath) ++ GeneratorRunner.listFiles(resOut.toPath))
+      val t1 = System.nanoTime()
+      s.log.info(s"reflectionGenerate[$moduleId]: declared the output directories in ${(t1 - td) / 1000000} ms (sources ${(tdSrc - td) / 1000000} ms)")
+      val outputs = (GeneratorRunner.listFiles(srcOut.toPath) ++ GeneratorRunner.listFiles(resOut.toPath))
         .map(p => (c.toVirtualFile(p): HashedVirtualFileRef))
+      s.log.info(s"reflectionGenerate[$moduleId]: listed ${outputs.size} output files in ${(System.nanoTime() - t1) / 1000000} ms; body ${(System.nanoTime() - t0) / 1000000} ms")
+      outputs
     },
     sourceGenerators += Def.task {
       val c   = fileConverter.value
