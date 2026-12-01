@@ -43,8 +43,10 @@ setting in `build.sbt` and `nativeLink` / `run` build and run real executables.
 | `port/synthetic/main`, `port/synthetic/dump` | the synthetic main without the `--dump` option; a separate dump main |
 | `experiments/module-initializers` | question 3: Scala.js module initializers as discovery |
 | `experiments/proxy-signature` | question 2: `java.lang.reflect` types in an SPI signature, unused and called |
+| `experiments/matrix` | question 1: sbt 2's built-in `projectMatrix` with the three platforms |
 | `tools/no-clang` | the clang stub |
 | `tools/sizes.js`, `tools/attribute.js`, `tools/bridges.js` | size analysis of Scala.js outputs (question 5, 6) |
+| `tools/native-reachability.sh` | the Scala Native linker's counts for the four synthetic programs |
 | `target/` | everything generated (ignored by git), including the synthetic module |
 
 ## Commands
@@ -52,8 +54,9 @@ setting in `build.sbt` and `nativeLink` / `run` build and run real executables.
 Question 2, unchanged sources (evidence `q2-orig-scalajs-link.txt`, `q2-q3-orig-scala-native-link.txt`):
 
 ```bash
-sbt --server -batch origApiJS/compile origAppJS/fastLinkJS     # links only after the fixes; shows the reachable failures
-sbt --server -batch origReachJS/fastLinkJS                     # linking errors of api, runtime, fixture
+sbt --server -batch origApiJS/compile                          # compiles: Scala.js type-checks against the host JDK
+sbt --server -batch origAppJS/fastLinkJS                       # fails: what the conformance main reaches
+sbt --server -batch origReachJS/fastLinkJS                     # fails: everything api, runtime and fixture reach
 sbt --server -batch origReachNative/nativeLink                 # NIR linking passes; stops at the stub clang
 sbt --server -batch origServicesNative/nativeLink              # ServiceLoader providers listed in nativeConfig
 ```
@@ -67,7 +70,8 @@ sbt --server -batch portProbeJVM/run portProbeJS/run "set Global / scalaJSStage 
 sbt --server -batch portAppNative/nativeLink
 ```
 
-Question 3, other mechanisms (evidence `q3-*.txt`):
+Question 3, module initializers (evidence `q3-discovery.txt`), and question 2, `java.lang.reflect` in an SPI signature
+(evidence `q2-proxy-signature.txt`):
 
 ```bash
 sbt --server -batch experimentInitializersJS/run "set Global / scalaJSStage := FullOptStage" experimentInitializersJS/run
@@ -93,10 +97,34 @@ mkdir -p target/measure/js-single
 for p in bare reach meta meta-reach; do q=synth$(echo $p | tr -d '-')js; cp target/out/sjs1/scala-3.9.0/$q/$q-opt/main.js target/measure/js-single/$p.js; done
 node tools/sizes.js target/measure/js-single/{bare,reach,meta,meta-reach}.js
 node tools/bridges.js target/measure/js-single/meta.js
-for p in synthBareNative synthReachNative synthMetaNative synthMetaReachNative; do sbt --server -batch $p/nativeLink; done
+sbt --server -batch synthBareNative/nativeLink > target/synth-native-link-bare.txt 2>&1
+for p in Reach Meta MetaReach; do sbt --server -batch synth${p}Native/nativeLink > target/link-synth${p}Native.txt 2>&1; done
+bash tools/native-reachability.sh
 ```
 
-The variants with the Closure Compiler and with one file per class are in the report's question 5.
+With the Closure Compiler (deprecated, off by default; the largest program needs a bigger sbt heap), copied to
+`target/measure/js-closure/` and measured the same way:
+
+```bash
+sbt --server -batch 'set Seq(synthBareJS, synthReachJS, synthMetaJS).map(p => p / scalaJSLinkerConfig ~= (_.withClosureCompiler(true)))' synthBareJS/fullLinkJS synthReachJS/fullLinkJS synthMetaJS/fullLinkJS
+sbt -J-Xmx6g --server -batch 'set synthMetaReachJS / scalaJSLinkerConfig ~= (_.withClosureCompiler(true))' synthMetaReachJS/fullLinkJS
+```
+
+One file per class, for attribution only (`node tools/attribute.js <output directory>`):
+
+```bash
+sbt --server -batch 'set Seq(synthMetaJS, synthReachJS, synthBareJS).map(p => p / scalaJSLinkerConfig ~= (_.withModuleKind(ModuleKind.ESModule).withModuleSplitStyle(org.scalajs.linker.interface.ModuleSplitStyle.SmallestModules)))' synthBareJS/fullLinkJS synthReachJS/fullLinkJS synthMetaJS/fullLinkJS
+```
+
+Phase 3 questions (evidence `phase3-generator-and-matrix.txt`): the generator over the Scala.js and the Scala Native
+compilation of `ap0/domain`, compared with the golden files, and sbt 2's `projectMatrix`:
+
+```bash
+sbt --server -batch generateFromJS
+sbt --server -batch generateFromNative
+diff -r --strip-trailing-cr ../../ap0/domain-metadata/src/main target/generated-from/js/src/main
+sbt --server -batch matrixDemo/run matrixDemoJS/run matrixDemoNative/compile
+```
 
 ## sbt 2 notes found here
 
@@ -106,3 +134,6 @@ The variants with the Closure Compiler and with one file per class are in the re
 * A project whose `target` is outside `target/out` logs `Cannot cache task because its output files are outside the
   output directory` for every compile; harmless here.
 * `PathFinder.get` must be called as `.get()` in build files compiled by Scala 3.
+* Bare settings in `build.sbt` apply to every subproject, and the implicit root aggregates them: a task defined as a bare
+  setting ran 51 times in parallel. The spike's own tasks (`synthGenerate`, `generateFromJS`, `generateFromNative`) are
+  set on an explicit `root` that aggregates nothing.

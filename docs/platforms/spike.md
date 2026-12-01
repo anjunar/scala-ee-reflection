@@ -29,8 +29,9 @@ the seam relies on [V]. Running it needs LLVM (question 1).
 
 **Size on Scala.js** (synthetic module, `fullLinkJS`): metadata adds 4.6 KB per described class to the JavaScript output,
 0.25 KB after gzip and 0.12 KB after brotli. Of the 4.6 KB, 1.2 KB is application code the dispatchers make reachable,
-1.1 KB is the encoded specification text and 2.4 KB is the code and class data of the metadata classes [V]. (Native image:
-11.8 KB per class, `abi2.md` 7.4.)
+1.1 KB is the encoded specification text and 2.4 KB is the code and class data of the metadata classes [V]. With the
+Closure Compiler the growth is 2.4 KB per class (0.19 KB gzip), half of it the encoded text [V]. (Native image: 11.8 KB per
+class, `abi2.md` 7.4.)
 
 **Recommendation: keep ABI 2 and make five changes in phase 1, before the SPI is frozen.** None of them costs the JVM anything.
 
@@ -67,7 +68,7 @@ would no longer hold with 9.3 step 1 and 10.1 as written (sections 4 and 7).
 | sbt plugin for sbt 2 | `org.scala-js:sbt-scalajs_sbt2_3` 1.22.0 and 1.23.0 on Maven Central. `addSbtPlugin("org.scala-js" % "sbt-scalajs" % "1.23.0")` loads in sbt 2.1.2 | [V] |
 | Scala Native for Scala 3.9.0 | **0.5.12 or later.** `nscplugin_3.9.0` exists for 0.5.12 and 0.5.13, `scala3lib_native0.5_3` and `scalalib_native0.5_3` as `3.9.0+0.5.12` and `3.9.0+0.5.13` | [V] Maven Central |
 | sbt plugin for sbt 2 | `org.scala-native:sbt-scala-native_sbt2_3` 0.5.11 to 0.5.13. 0.5.13 loads in sbt 2.1.2, in the same build as sbt-scalajs | [V] |
-| Cross-building in sbt 2 | sbt 2.1.2 has `projectMatrix` with `jsPlatform` and `nativePlatform` built in (`javap sbt.ProjectMatrix`); `sbt-crossproject` and its Scala.js and Scala Native variants are published for sbt 2 as 1.4.0. The spike uses plain projects with shared source directories | [V] artifacts; not used |
+| Cross-building in sbt 2 | sbt 2.1.2 has `projectMatrix` with `jvmPlatform`, `jsPlatform` and `nativePlatform` built in: a three-platform matrix builds and runs (`matrixDemo/run`, `matrixDemoJS/run`, `matrixDemoNative/compile`; platform sources in `src/main/scalajs`, …). `sbt-crossproject` with its Scala.js and Scala Native variants is published for sbt 2 as 1.4.0. The spike's own projects are plain projects with shared source directories | [V] (`phase3-generator-and-matrix.txt`, `q1-toolchain.txt`) |
 | scala-cli | Not used: the TypeToken macro must be compiled before its callers, which wants separate modules, and the sbt answer is what phase 3 needs | — |
 | clang/LLVM | Not installed. Scala Native needs LLVM/Clang (16 or newer recommended); on Windows also the Visual Studio "Desktop development with C++" workload, which this machine has (native-image uses it) | [D] Scala Native `docs/user/setup.md` |
 
@@ -97,7 +98,7 @@ made all of it reachable.
 | `reflection-runtime/.../RuntimeProvider.scala:3, 56-60` | `ServiceLoader.load(classOf[MetadataModule]).stream()`, `ServiceLoader.Provider.type()/get()`, `java.util.stream.Stream` | link error [V] | links; loads at most the modules of one service file [V] | `Discovery.metadataModules()` |
 | `ap0/app/.../Conformance.scala:156` | `System.exit` | link error [V] | links [V] | throw after the result line (port) |
 | `ap0/registry-dump/.../RegistryDump.scala:3-4, 28-30` | `java.nio.file.Files`, `Path` | link error [V] | links [V] | print the lines; the caller decides (port) |
-| `ap0/synthetic/.../synth/Main.scala:28` | `RegistryDump.write` (file) | link error [V] | — | separate dump main |
+| `ap0/synthetic/.../synth/Main.scala:35` | `RegistryDump.write` (file) | link error [A: same call as above] | — | separate dump main |
 | planned, 10.1 | `MetadataModule.newProxyInstance(shape, h: java.lang.reflect.InvocationHandler)` | links while nothing calls it; link error as soon as shared code calls it (`InvocationHandler`, `Proxy` do not exist) [V] | the same: "Unknown type java.lang.reflect.InvocationHandler" once called [V] | a separate, JVM-only SPI class (section 7) |
 
 Only the first two concern the framework; the rest is the fixture. Scala Native's javalib has `ServiceLoader`,
@@ -126,7 +127,7 @@ Not link errors, but code that relies on JVM boxing (section 5.2 has the measure
 | `reflection-api/.../Type.scala:160-165, 167-176` | `constantText` matches `Float` before `other`; `sameElements` compares with `java.util.Objects.equals` "to keep `Constant(1)` and `Constant(1L)` apart" | `Constant(1)`, `Constant(1.toByte)`, `Constant(1.0)` and `Constant(1.0f)` are equal and print as `1f` |
 | `reflection-api/.../spi/SpecCodec.scala:262-272` | the writer picks the constant's tag by matching `Byte`, `Short`, ... on the boxed value | writes `K b 1` for an `Int` 1 and `K f 2.5` for a `Double`; irrelevant at run time (only the generator writes), relevant for any JS-side tool that writes specifications |
 | `reflection-runtime/.../Descriptors.scala:270-276, 281-291` | `Validation.value`: `Primitives.boxed(cls).isInstance(v)`; messages with `v.getClass.getName` | `3.0` and `3.toByte` pass for an `Int` parameter; `getClass` of a number names the smallest box (`1` is a `java.lang.Byte`, `1.5` a `java.lang.Float`) |
-| `ClassMetadata.scala:90, 97`, every `asInstanceOf` in generated code | casts | `fastLinkJS`: a bad cast is an `UndefinedBehaviorError`; `fullLinkJS`: not checked at all (probe P21 to P23) |
+| every `asInstanceOf` in generated code (`args(0).asInstanceOf[...]`, the bridges' casts of `target`) | casts | `fastLinkJS`: a bad cast is an `UndefinedBehaviorError`; `fullLinkJS`: not checked at all (probe P21 to P23) |
 
 ## 4. Question 3: discovery
 
@@ -286,20 +287,45 @@ specification 1,003 B, 9.4 methods per class, of which 3.7 are bridges that only
 headers and type data 446 B. A generated class in the output is printed in `q5-scalajs-size.txt`.
 
 **Readings.** The JavaScript output carries the encoded text one byte per character, like the native image heap, and it
-compresses well: 1.1 MB of text and 2.6 MB of dispatch code become 0.16 MB with gzip. Most of the raw growth is the dispatch
-code, about twice the text; per class it is a third of the native image's machine code for the same dispatchers
-(`abi2.md` 7.4: 2.3 KB of machine code per class). The application code that only metadata makes reachable is real
+compresses well: 1.1 MB of text and 2.6 MB of dispatch code become about 0.16 MB with gzip. Most of the raw growth is the
+dispatch code, about twice the text; per class (2.4 KB) it is about what the native image spends on machine code for the
+same dispatchers (`abi2.md` 7.4: 2.3 KB per class). The application code that only metadata makes reachable is real
 on Scala.js: without metadata the optimiser removes all 1,000 classes (bare has 2 of the `synth` classes left), with
 metadata every member that any dispatcher calls stays. This is the R7 cost the discovery scope `Annotated` (9.1) addresses.
 
-PENDING-CLOSURE
+**With the Google Closure Compiler** (the same four programs, `withClosureCompiler(true)`; deprecated since Scala.js 1.21
+and off by default, so a stand-in for any external minifier or bundler) [V], `q5-scalajs-size.txt`:
+
+| Per described class | raw | gzip | brotli |
+|---|---|---|---|
+| growth with metadata (2,931,966 − 279,988 bytes) | 2,385 B | 190 B | 93 B |
+| of which application code made reachable | 253 B | 46 B | 21 B |
+| of which metadata | 2,132 B | 144 B | 72 B |
+| … encoded specifications and index | 1,072 B | | |
+| … code and class data | 1,060 B | | |
+
+Closure removes most of the code (application code shrinks to about a fifth, dispatch code to less than half) but cannot
+shrink the encoded text, which becomes half of the metadata. Compressed, the two variants are within about 30 % of each
+other: 0.2 KB per class with gzip, 0.1 KB with brotli. A browser bundle with 1,000 described classes therefore grows by
+roughly 0.2 MB on the wire and 2.4 to 4.6 MB uncompressed, of which 1.1 MB is specification text.
 
 ### 6.3 Scala Native
 
-Not measured: without clang there is no executable. What the linker reports for the same four programs (debug mode, before
-clang; `q5-scala-native-reachability.txt`) [V]:
+Not measured: without clang there is no executable. What the linker reports for the same four programs (debug mode, counts
+after the optimiser, before clang; `q5-scala-native-reachability.txt`) [V]:
 
-PENDING-NATIVE
+| | bare | reach | meta | meta-reach |
+|---|---|---|---|---|
+| classes | 1,233 | 2,357 | 3,494 | 3,497 |
+| methods | 6,357 | 12,740 | 25,212 | 25,440 |
+| LLVM IR (debug, text) | 22.2 MB | 44.4 MB | 90.3 MB | 97.2 MB |
+
+The reach main's own code is 3 classes and 228 methods. So the application code made reachable is about 1,121 classes and
+6,155 methods, and the metadata about 1,140 classes and 12,700 methods: 11.4 methods per described class, against 9.4 in the
+JavaScript output (Scala Native keeps more of what Scala.js's optimiser inlines). Across the three closed-world targets the
+metadata costs one to two times the application code it makes reachable: native image about 1:1 in bytes (`abi2.md` 7.4,
+corrected), Scala.js 2:1 in code bytes (text excluded), Scala Native 2:1 in methods. LLVM IR text in debug mode does not
+predict executable size; that needs LLVM.
 
 ## 7. Question 6: the SPI decisions
 
@@ -361,8 +387,13 @@ Compile / mainClass := Some(main)` gave every project the first project's main c
 Phase 3's plugin will set tasks from parameters; it needs the same care. (Found because the "reach" program came out
 byte-identical to "bare".)
 
+**PF8b. Bare settings in an sbt 2 `build.sbt` apply to every subproject** [V]: a task defined as a bare setting ran once per
+project, 51 times in parallel, when invoked from the implicit root (`phase3-generator-and-matrix.txt`). The spike now sets
+its tasks on an explicit root that aggregates nothing. Relevant for phase 3's plugin and its documentation.
+
 **PF9. Scala.js 1.23's `fullLinkJS` is not Closure-compressed by default**: the output keeps its layout; only property and
-method names are shortened [V]. Raw sizes therefore overstate what is shipped; compare compressed sizes.
+method names are shortened (`withMinify(true)`); Closure support is deprecated since 1.21 [V]. Raw sizes therefore depend on
+the minifier (4.6 KB against 2.4 KB per class); compressed sizes hardly do (0.25 against 0.19 KB with gzip).
 
 **PF10. The "reach" program of `abi2.md` 7.4 transfers to Scala.js**: the optimiser does not fold the generated guard
 `args.length == 99` (with a guard it cannot know, the output was 2,461,168 bytes; with the generated one 2,460,145) [V]. A
@@ -377,13 +408,18 @@ fourth program, metadata plus the reach main, measures the reach main's own code
 * **Build integration of the module list** (phase 3): generating it for every linked configuration, from the class path's
   manifests, keeping it out of published JARs; and what happens with two linked programs in one project (main and test
   are separate configurations, so separate lists [A]).
-* **Running the generator on a Scala.js or Scala Native compilation.** The spike generated from the JVM compilation and
-  compiled the same sources for Scala.js. A Scala.js-only project has no JVM compilation. PENDING-JSGEN
+* **The generator in a Scala.js-only or Scala Native-only project.** Settled in part: run over the Scala.js and over the
+  Scala Native compilation of `ap0/domain`, with those projects' own class paths, the unchanged generator wrote exactly
+  ABI 2's golden files (sources, service file, `model.txt`) [V] (`phase3-generator-and-matrix.txt`). So one generator,
+  on the JVM, serves every platform, and a cross-built module generates once per platform or once in total with the same
+  result. Not tried: platform-specific members (`js.Any`, `@JSExport`, Scala Native pointers) in described classes.
 * **Scala Native multithreading**: object initialisation and the registry under threads are unverified [A].
 * **Upstream reports** worth filing: Scala Native `ServiceLoader` merging service files and comment lines (PF2).
 * **Unit as an argument**: `()` has class `java.lang.Void` on Scala.js (P02); a dispatch call with a `Unit` parameter was not
   tested.
-* **Bundle size with `Annotated` scope**, and with the Closure Compiler or an external minifier, for real applications.
+* **Bundle size with `Annotated` scope** for real applications, and with an external minifier or bundler.
+* **Scala.js's WebAssembly back end** (`ESFeatures.useWebAssembly`, present in 1.23.0's configuration) was not tried; nothing
+  in the generated code should depend on the back end [A].
 * **Exceptions and messages**: an `UndefinedBehaviorError` in `fastLinkJS` is fatal by design; the conformance suite should
   not provoke one on Scala.js.
 

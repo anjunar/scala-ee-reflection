@@ -166,3 +166,34 @@ function $c_Lsynth_p5_C0502$$Reflection() {
 $p = $c_Lsynth_p5_C0502$$Reflection.prototype = new $h_Lanjunar_reflection_spi_ClassMetadata();
 $p.constructor = $c_Lsynth_p5_C0502$$Reflection;
 /** @const
+## Variant: the same four programs with the Google Closure Compiler (2026-12-01)
+# Command (spikes/scala-js-native): sbt --server -batch 'set Seq(synthBareJS, synthReachJS, synthMetaJS, synthMetaReachJS).map(p => p / scalaJSLinkerConfig ~= (_.withClosureCompiler(true)))' synth{Bare,Reach,Meta}JS/fullLinkJS
+#   then, because the 1 GiB sbt heap thrashed on the fourth: sbt -J-Xmx6g --server -batch 'set synthMetaReachJS / scalaJSLinkerConfig ~= (_.withClosureCompiler(true))' synthMetaReachJS/fullLinkJS
+# sbt-scalajs 1.23.0 warns: withClosureCompiler 'is deprecated since 1.21.0: Support for the Google Closure Compiler is deprecated.
+#   It is off by default, and will eventually be removed.' All four outputs run on Node.js (0, 0, 1112, 1112 described classes).
+# Default fullOptJS/fullLinkJS configuration of sbt-scalajs 1.23.0 (sources, ScalaJSPluginInternal.scala:496-501): semantics optimized,
+#   withMinify(true), withCheckIR(true); shown by 'show synthMetaJS/Compile/fullLinkJS/scalaJSLinkerConfig': all semantics Unchecked,
+#   productionMode true, NoModule, minify true, closureCompilerIfAvailable true (the deprecated flag without effect by default).
+
+file	raw	gzip9	brotli11	spec_literals	spec_bytes	index_literals	index_bytes
+bare.js	279988	77588	62246	1	16	1	17
+reach.js	693337	160723	103379	1	16	1	17
+meta.js	2931966	288959	165214	1113	1124797	2	67445
+meta-reach.js	3063946	320475	183552	1113	1124797	2	67445
+
+raw bytes: bare 279988, reach 693337, meta 2931966, meta+reach 3063946
+growth with metadata (meta - bare): 2651978 bytes = 2384.9 per class
+reach main own code (meta+reach - meta): 131980 bytes
+application code made reachable (reach - bare - own): 281369 bytes = 253.0 per class
+metadata (growth - application): 2370609 bytes = 2131.8 per class
+  of which encoded specification and index literals: 1192209 bytes = 1072.1 per class
+  of which code and class data: 1178400 bytes = 1059.7 per class
+gzip -9: growth 211371 = 190.1 per class; application 51619 (46.4), metadata 159752 (143.7) [approximate]
+brotli 11: growth 102968 = 92.6 per class; application 22795 (20.5), metadata 80173 (72.1) [approximate]
+
+## Bridges in the default fullLinkJS output (node tools/bridges.js target/measure/js-single/meta.js)
+metadata class sections: 1112, 3601721 bytes (3239.0 per class)
+  methods: 10464, 3105937 bytes
+  of which bridges (forward only): 4120, 312891 bytes (281.4 per class)
+  encoded specification literals inside the sections: 1115709 bytes (1003.3 per class)
+  rest (class header, type data, other methods' code): 495784 bytes outside methods

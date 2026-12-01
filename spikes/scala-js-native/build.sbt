@@ -283,7 +283,7 @@ def syntheticSources(extra: File*) = Seq(
 lazy val synthJVM = project.in(file("target/projects/synth-jvm")).dependsOn(portApiJVM).settings(syntheticSources())
 
 lazy val synthGenerate = taskKey[Unit]("Runs the generator over synthJVM's classes into target/synthetic/metadata-*.")
-synthGenerate := Def.uncached {
+def synthGenerateImpl = Def.task {
   val c        = fileConverter.value
   val _        = (synthJVM / Compile / compile).value
   val classes  = (synthJVM / Compile / classDirectory).value
@@ -393,8 +393,6 @@ def generateFrom(p: Project, out: String) = Def.task {
 }
 lazy val generateFromJS     = taskKey[Unit]("Generator over the Scala.js compilation of ap0/domain.")
 lazy val generateFromNative = taskKey[Unit]("Generator over the Scala Native compilation of ap0/domain.")
-generateFromJS     := Def.uncached(generateFrom(domainOnlyJS, "js").value)
-generateFromNative := Def.uncached(generateFrom(domainOnlyNative, "native").value)
 
 // sbt 2's built-in projectMatrix with the three platforms.
 lazy val matrixDemo = (projectMatrix in file("experiments/matrix"))
@@ -402,3 +400,15 @@ lazy val matrixDemo = (projectMatrix in file("experiments/matrix"))
   .jvmPlatform(scalaVersions = Seq("3.9.0"))
   .jsPlatform(scalaVersions = Seq("3.9.0"), settings = Seq(scalaJSUseMainModuleInitializer := true))
   .nativePlatform(scalaVersions = Seq("3.9.0"))
+
+// The tasks above are set on an explicit root only. Bare settings in an sbt 2 build.sbt apply to every subproject, and
+// the implicit root aggregates all of them: `sbt generateFromJS` ran the generator once per project, 51 times in
+// parallel (found here; the outputs were unaffected). This root aggregates nothing.
+lazy val root = project
+  .in(file("."))
+  .settings(
+    synthGenerate      := Def.uncached(synthGenerateImpl.value),
+    generateFromJS     := Def.uncached(generateFrom(domainOnlyJS, "js").value),
+    generateFromNative := Def.uncached(generateFrom(domainOnlyNative, "native").value),
+    publish / skip     := true
+  )

@@ -1,0 +1,67 @@
+# Question 5 on Scala Native 0.5.13: the four synthetic programs through NIR linking, optimisation and LLVM IR generation, 2026-12-01
+# Commands (spikes/scala-js-native), one per invocation: sbt --server -batch synth{Bare,Reach,Meta,MetaReach}Native/nativeLink
+# Debug mode (the default). clang is a stub (tools/no-clang): no executable, no binary size. Classes and methods are the linker's own
+# counts after optimisation; LLVM IR bytes are text in debug mode and say little about machine code.
+# Table: bash tools/native-reachability.sh
+
+Bare	1233 classes and 6357 methods	58 .ll files	22235396 bytes of LLVM IR
+Reach	2357 classes and 12740 methods	72 .ll files	44377295 bytes of LLVM IR
+Meta	3494 classes and 25212 methods	74 .ll files	90312152 bytes of LLVM IR
+MetaReach	3497 classes and 25440 methods	75 .ll files	97219492 bytes of LLVM IR
+
+Differences: reach - bare: +1,124 classes, +6,383 methods (application made reachable, plus the reach main)
+             meta - bare:  +2,261 classes, +18,855 methods
+             meta+reach - meta: +3 classes, +228 methods (the reach main's own code; everything it calls is reachable with metadata)
+             so metadata alone: meta - reach + (meta+reach - meta) = +1,140 classes, +12,700 methods (11.4 methods per described class)
+
+## bare: linker lines
+[info] Linking (multithreadingEnabled=detect) (1476 ms)
+[info] Discovered 1219 classes and 7938 methods after classloading
+[info] Checking intermediate code (quick) (43 ms)
+[info] Linking (multithreadingEnabled=false) (789 ms)
+[info] Discovered 1282 classes and 8806 methods after classloading
+[info] Checking intermediate code (quick) (19 ms)
+[info] Discovered 1233 classes and 6357 methods after optimization
+[info] Optimizing (debug mode) (1136 ms)
+[info] Produced 58 LLVM IR files
+[info] Generating intermediate code (1532 ms)
+[info] Total (9115 ms)
+
+## Reach: linker lines
+[info] Linking (multithreadingEnabled=detect) (1877 ms)
+[info] Discovered 2346 classes and 24353 methods after classloading
+[info] Checking intermediate code (quick) (260 ms)
+[info] Linking (multithreadingEnabled=false) (1180 ms)
+[info] Discovered 2409 classes and 25226 methods after classloading
+[info] Checking intermediate code (quick) (36 ms)
+[info] Discovered 2357 classes and 12740 methods after optimization
+[info] Optimizing (debug mode) (1798 ms)
+[info] Produced 72 LLVM IR files
+[info] Generating intermediate code (2469 ms)
+[info] Total (11755 ms)
+
+## Meta: linker lines
+[info] Linking (multithreadingEnabled=detect) (2009 ms)
+[info] Discovered 3458 classes and 35723 methods after classloading
+[info] Checking intermediate code (quick) (155 ms)
+[info] Linking (multithreadingEnabled=false) (1783 ms)
+[info] Discovered 3521 classes and 36596 methods after classloading
+[info] Checking intermediate code (quick) (41 ms)
+[info] Discovered 3494 classes and 25212 methods after optimization
+[info] Optimizing (debug mode) (2284 ms)
+[info] Produced 74 LLVM IR files
+[info] Generating intermediate code (3097 ms)
+[info] Total (22623 ms)
+
+## MetaReach: linker lines
+[info] Linking (multithreadingEnabled=detect) (2189 ms)
+[info] Discovered 3461 classes and 35953 methods after classloading
+[info] Checking intermediate code (quick) (296 ms)
+[info] Linking (multithreadingEnabled=false) (1554 ms)
+[info] Discovered 3524 classes and 36826 methods after classloading
+[info] Checking intermediate code (quick) (52 ms)
+[info] Discovered 3497 classes and 25440 methods after optimization
+[info] Optimizing (debug mode) (2417 ms)
+[info] Produced 75 LLVM IR files
+[info] Generating intermediate code (3528 ms)
+[info] Total (15341 ms)
