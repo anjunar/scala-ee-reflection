@@ -1,5 +1,5 @@
-# target/native/q10-app.exe  (14336000 bytes)
-# started 2026-12-01 17:54:23, exit code 0
+# target/native/q10-app.exe --probe-reflection ext.OrderRecord (14249984 bytes)
+# started 2026-12-01 18:19:24, exit code 0
 
 Q-10 spike checks, native image
 layout ext.OrderRecord: c0 private <init>(): ext.OrderRecord; p0 private id: scala.Long rw; p1 private customer: scala.Predef.String rw; p2 private amount: scala.Double rw; p3 private paid: scala.Boolean rw; p4 private version: scala.Int r
@@ -14,8 +14,6 @@ layout ext.Base: p0 private hidden: scala.Predef.String r; p1 private counter: s
 layout ext.Sub: c0 private <init>(): ext.Sub; p0 private own: scala.Predef.String r
 layout ext.Shape: p0 private sides: scala.Int r
 [ran]     (a) hydrate 1000 Order rows through the public primary constructor: sum of amounts 249750.0; first Order(0, customer-0, 0.0, true)
-# (a) 1000 rows in 10 us
-# (b) 1000 rows in 124 us
 [ran]     (b) hydrate 1000 OrderRecord rows through the private constructor and private var fields: sum of unpaid totals 166333.5; first OrderRecord(0, customer-0, 0.0, true, v1); version 1, writable false, set -> ReadOnlyPropertyException: property ext.OrderRecord.version is read-only
 [ran]     private constructor and private var: Vault(secret, owner), secret: "s3cret" -> "changed"; summary "alice:7:7"
 [ran]     private secondary constructor: Vault(): "nobody:6:7"
@@ -30,3 +28,12 @@ layout ext.Shape: p0 private sides: scala.Int r
 [ran]     superclass privates: Sub's accessor has its own only, Base's accessor reads them on a Sub: "sub-secret"; through Base: "base-secret", 1
 [ran]     abstract class Shape: no constructor, private val read on a subclass instance: 3; construct -> IndexOutOfBoundsException: no private member with index 0 in layout [p0 private sides: scala.Int r]
 RESULT: no unexpected failure
+# (a) 1000 rows in 4 us
+# (b) 1000 rows in 86 us
+reflective construction of ext.OrderRecord failed: org.graalvm.nativeimage.MissingReflectionRegistrationError: Cannot reflectively access method 'ext.OrderRecord#<init>()'. To allow this operation, add the following to the 'reflection' section of 'reachability-metadata.json' and rebuild the native image:
+
+    {
+      "type": "ext.OrderRecord"
+    }
+
+The 'reachability-metadata.json' file should be located in 'META-INF/native-image/<group-id>/<artifact-id>/' of your project. For further help, see https://www.graalvm.org/latest/reference-manual/native-image/metadata/#reflection

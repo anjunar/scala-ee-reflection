@@ -14,6 +14,7 @@ object Main:
   def main(args: Array[String]): Unit =
     println(Infer.flags)
     println(Params.flags)
+    println("after both accessors were expanded, " + Infer.flagsAfter)
     println("strict layout:    " + Infer.strictAccess.layout)
     println("unchecked layout: " + Infer.access.layout)
     val a = Infer.access

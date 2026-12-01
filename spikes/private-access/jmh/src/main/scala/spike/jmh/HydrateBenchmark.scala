@@ -24,6 +24,7 @@ class HydrateBenchmark:
   var noArgs: Array[Any]                                = null
   var order: spike.spi.ClassMetadata[ext.Order]         = null
   var record: spike.spi.ClassMetadata[ext.OrderRecord]  = null
+  var cached: spike.spi.ClassMetadata[ext.OrderRecord]  = null
   var access: spike.pa.PrivateAccess[ext.OrderRecord]   = null
   var existing: ext.OrderRecord                         = null
   var amount: Any                                       = null
@@ -38,6 +39,7 @@ class HydrateBenchmark:
     order = new ext.`Order$$Reflection`
     record = new ext.`OrderRecord$$Reflection`
     record.verifyPrivateAccess()
+    cached = new ext.`OrderRecordCached$$Reflection`
     access = ext.OrderRecord.derived$PrivateAccess
     existing = ext.OrderRecord.hydrateDirect(row)
     amount = java.lang.Double.valueOf(9.5)
@@ -66,12 +68,18 @@ class HydrateBenchmark:
     record.set(1, r, row(0)); record.set(2, r, row(1)); record.set(3, r, row(2)); record.set(4, r, row(3))
     r
 
+  @Benchmark def b_spi_field(): ext.OrderRecord =
+    val r = cached.construct(0, noArgs)
+    cached.set(1, r, row(0)); cached.set(2, r, row(1)); cached.set(3, r, row(2)); cached.set(4, r, row(3))
+    r
+
   @Benchmark def b_reflect(): ext.OrderRecord =
     val r = ctor.newInstance()
     fields(0).set(r, row(0)); fields(1).set(r, row(1)); fields(2).set(r, row(2)); fields(3).set(r, row(3))
     r
 
   @Benchmark def get_version_spi(): Any     = record.get(5, existing)
+  @Benchmark def get_version_spi_field(): Any = cached.get(5, existing)
   @Benchmark def get_version_reflect(): Any = version.get(existing)
   @Benchmark def set_amount_spi(): Unit     = record.set(3, existing, amount)
   @Benchmark def set_amount_reflect(): Unit = fields(2).set(existing, amount)

@@ -22,6 +22,8 @@ object Infer:
   val flags: String                      = Probe.flags[Infer]
   val access: PrivateAccess[Infer]       = PrivateAccess.uncheckedDerived[Infer]
   val strictAccess: PrivateAccess[Infer] = PrivateAccess.derived[Infer]
+  // expanded after the two accessors, in the same phase: has their access through `target` cleared `Local`?
+  val flagsAfter: String                 = Probe.flags[Infer]
 
 /** Constructor parameters in every form, for their flags. */
 class Params(

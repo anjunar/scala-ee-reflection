@@ -25,6 +25,7 @@ object Bench:
     val noArgs   = new Array[Any](0)
     val order    = Registry.metadata[ext.Order]("ext.Order")
     val record   = Registry.metadata[ext.OrderRecord]("ext.OrderRecord")
+    val cached   = Registry.metadata[ext.OrderRecord]("ext.OrderRecord/cached")
     record.verifyPrivateAccess()
     val access   = ext.OrderRecord.derived$PrivateAccess
     val existing = ext.OrderRecord.hydrateDirect(row)
@@ -46,10 +47,16 @@ object Bench:
         record.set(1, r, row(0)); record.set(2, r, row(1)); record.set(3, r, row(2)); record.set(4, r, row(3))
         sink = r
       }),
+      "(b) hydrate OrderRecord: SPI (accessor in a field)" -> (() => {
+        val r = cached.construct(0, noArgs)
+        cached.set(1, r, row(0)); cached.set(2, r, row(1)); cached.set(3, r, row(2)); cached.set(4, r, row(3))
+        sink = r
+      }),
       "construct OrderRecord(): SPI"     -> (() => sink = record.construct(0, noArgs)),
       "set private var amount: SPI"      -> (() => record.set(3, existing, amount)),
       "get private var amount: SPI"      -> (() => sink = record.get(3, existing)),
       "get private val version: SPI"     -> (() => sink = record.get(5, existing)),
+      "get private val version: SPI (field)" -> (() => sink = cached.get(5, existing)),
       "get public def total: SPI"        -> (() => sink = record.get(0, existing))
     ) ++ extra
 
@@ -83,6 +90,7 @@ object Bench:
     do batch *= 2
     def round(): (Double, Long, Long) =
       val a0  = Platform.allocated()
+      // -1: no allocation counter on this platform
       val s   = System.nanoTime()
       var ops = 0L
       while System.nanoTime() - s < roundNs do
@@ -90,7 +98,7 @@ object Bench:
         while i < batch do { body(); i += 1 }
         ops += batch
       val ns = System.nanoTime() - s
-      (ns.toDouble / ops, ops, Platform.allocated() - a0)
+      (ns.toDouble / ops, ops, if a0 < 0 then -1L else Platform.allocated() - a0)
     (1 to warmups).foreach(_ => round())
     val results = (1 to measured).map(_ => round())
     val perOp   = results.map(_._1).sorted

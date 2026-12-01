@@ -1,0 +1,13 @@
+# Question 5: the result lines ([ran]/[FAILED], RESULT) of the checks on each platform against the JVM's.
+# Inputs: q5-checks-jvm.txt, q5-checks-native-image.txt, q5-checks-scala-native.txt, q5-checks-js.txt.
+
+JVM: 14 checks ran, 0 failed
+native-image: 14 checks, every line identical to the JVM's
+scala-native: 14 checks, every line identical to the JVM's
+js: differs from the JVM in these lines (< JVM, > js):
+1,2c1,2
+< [ran]     (a) hydrate 1000 Order rows through the public primary constructor: sum of amounts 249750.0; first Order(0, customer-0, 0.0, true)
+< [ran]     (b) hydrate 1000 OrderRecord rows through the private constructor and private var fields: sum of unpaid totals 166333.5; first OrderRecord(0, customer-0, 0.0, true, v1); version 1, writable false, set -> ReadOnlyPropertyException: property ext.OrderRecord.version is read-only
+---
+> [ran]     (a) hydrate 1000 Order rows through the public primary constructor: sum of amounts 249750; first Order(0, customer-0, 0, true)
+> [ran]     (b) hydrate 1000 OrderRecord rows through the private constructor and private var fields: sum of unpaid totals 166333.5; first OrderRecord(0, customer-0, 0, true, v1); version 1, writable false, set -> ReadOnlyPropertyException: property ext.OrderRecord.version is read-only

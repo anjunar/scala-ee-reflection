@@ -1,11 +1,7 @@
-# sbt --client "app/run"
-# started 2026-12-01 17:52:43, exit code 0
+# sbt --client "app/run --probe-reflection ext.OrderRecord"
+# started 2026-12-01 18:09:36, exit code 0
 
-[info] [meta] compiling 2 Scala sources to <spike>\target\out\jvm\scala-3.9.0\meta\classes ...
-[info] [meta] done compiling
-[info] [app] compiling 2 Scala sources to <spike>\target\out\jvm\scala-3.9.0\app\classes ...
-[info] [app] done compiling
-[info] running (fork) spike.app.Main 
+[info] running (fork) spike.app.Main --probe-reflection ext.OrderRecord
 Q-10 spike checks, JVM (Java HotSpot(TM) 64-Bit Server VM 25.0.4.1+1-LTS-jvmci-25.3-b22)
 layout ext.OrderRecord: c0 private <init>(): ext.OrderRecord; p0 private id: scala.Long rw; p1 private customer: scala.Predef.String rw; p2 private amount: scala.Double rw; p3 private paid: scala.Boolean rw; p4 private version: scala.Int r
 layout ext.Vault: c0 private <init>(scala.Predef.String, scala.Predef.String): ext.Vault; c1 private <init>(): ext.Vault; p0 private secret: scala.Predef.String rw; p1 private created: scala.Long r; p2 protected hint: scala.Predef.String r; m0 private reveal(scala.Int): scala.Predef.String
@@ -18,9 +14,9 @@ layout ext.Guarded: p0 protected level: scala.Int rw; p1 private expensive: scal
 layout ext.Base: p0 private hidden: scala.Predef.String r; p1 private counter: scala.Int rw
 layout ext.Sub: c0 private <init>(): ext.Sub; p0 private own: scala.Predef.String r
 layout ext.Shape: p0 private sides: scala.Int r
-# (a) 1000 rows in 394 us
+# (a) 1000 rows in 454 us
 [ran]     (a) hydrate 1000 Order rows through the public primary constructor: sum of amounts 249750.0; first Order(0, customer-0, 0.0, true)
-# (b) 1000 rows in 1622 us
+# (b) 1000 rows in 1803 us
 [ran]     (b) hydrate 1000 OrderRecord rows through the private constructor and private var fields: sum of unpaid totals 166333.5; first OrderRecord(0, customer-0, 0.0, true, v1); version 1, writable false, set -> ReadOnlyPropertyException: property ext.OrderRecord.version is read-only
 [ran]     private constructor and private var: Vault(secret, owner), secret: "s3cret" -> "changed"; summary "alice:7:7"
 [ran]     private secondary constructor: Vault(): "nobody:6:7"
@@ -35,4 +31,5 @@ layout ext.Shape: p0 private sides: scala.Int r
 [ran]     superclass privates: Sub's accessor has its own only, Base's accessor reads them on a Sub: "sub-secret"; through Base: "base-secret", 1
 [ran]     abstract class Shape: no constructor, private val read on a subclass instance: 3; construct -> IndexOutOfBoundsException: no private member with index 0 in layout [p0 private sides: scala.Int r]
 RESULT: no unexpected failure
+reflective construction of ext.OrderRecord succeeded: OrderRecord(0, null, 0.0, false, v1)
 [success] elapsed time: 8 s
