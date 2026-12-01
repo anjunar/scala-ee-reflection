@@ -1,0 +1,55 @@
+# sbt --client "inspect/run fixture_3 annotuse_3"
+# started 2026-12-01 17:52:07, exit code 0
+
+[info] [inspect] compiling 1 Scala source to <spike>\target\out\jvm\scala-3.9.0\inspect\classes ...
+[info] [inspect] done compiling
+[info] running (fork) spike.inspect.Inspect fixture_3 annotuse_3
+inspecting fixture_3-0.0.0-spike.jar, annotuse_3-0.0.0-spike.jar
+annotuse.Ledger: no accessor in the companion; private members are metadata only
+ext.Base: accessor derived$PrivateAccess [Flags.Given | Flags.Lazy]
+  in TASTy: spike.pa.PrivateAccess.derived[ext.Base]
+  layout ext.Base: p0 private hidden: scala.Predef.String r; p1 private counter: scala.Int rw
+  pickled flags: hidden Flags.Local | Flags.Private | Flags.PrivateLocal; counter Flags.Local | Flags.Mutable | Flags.Private | Flags.PrivateLocal
+ext.Box: accessor access []
+  in TASTy: spike.pa.PrivateAccess.derived[ext.Box[scala.Any]]
+  layout ext.Box: c0 private <init>[A](A): ext.Box[A]; p0 private value: ext.Box#A rw; m0 private swap(ext.Box#A): ext.Box#A; m1 private pick[B](B): ext.Box#A; m2 private max[C](C, C): C
+  pickled flags: value Flags.Mutable | Flags.ParamAccessor | Flags.Private; <init> Flags.Method | Flags.Private | Flags.StableRealizable; swap Flags.Local | Flags.Method | Flags.Private | Flags.PrivateLocal; pick Flags.Local | Flags.Method | Flags.Private | Flags.PrivateLocal; max Flags.Local | Flags.Method | Flags.Private | Flags.PrivateLocal
+ext.Guarded: accessor derived$PrivateAccess [Flags.Given | Flags.Lazy]
+  in TASTy: spike.pa.PrivateAccess.derived[ext.Guarded]
+  layout ext.Guarded: p0 protected level: scala.Int rw; p1 private expensive: scala.Predef.String r; m0 protected raise(scala.Int): scala.Int
+  pickled flags: level Flags.Mutable | Flags.Protected; level_= Flags.FieldAccessor | Flags.Method | Flags.Mutable | Flags.Protected; raise Flags.Method | Flags.Protected; expensive Flags.Lazy | Flags.Local | Flags.Private | Flags.PrivateLocal
+ext.Lonely: accessor derived$PrivateAccess [Flags.Given | Flags.Lazy]
+  in TASTy: spike.pa.PrivateAccess.derived[ext.Lonely]
+  layout ext.Lonely: c0 private <init>(scala.Int): ext.Lonely; p0 private x: scala.Int rw
+  pickled flags: x Flags.Mutable | Flags.ParamAccessor | Flags.Private; <init> Flags.Method | Flags.Private | Flags.StableRealizable
+ext.Meters: accessor derived$PrivateAccess [Flags.Given | Flags.Lazy]
+  in TASTy: spike.pa.PrivateAccess.derived[ext.Meters]
+  layout ext.Meters: p0 private value: scala.Double r
+  pickled flags: value Flags.ParamAccessor | Flags.Private
+ext.Money: accessor given_PrivateAccess_Money [Flags.Final | Flags.Given | Flags.Lazy]
+  in TASTy: spike.pa.PrivateAccess.derived[ext.Money]
+  layout ext.Money: c0 private <init>(scala.Long, scala.Predef.String): ext.Money; p0 private cents: scala.Long r; p1 private doubled: scala.Long r
+  pickled flags: cents Flags.CaseAccessor | Flags.ParamAccessor | Flags.Private; <init> Flags.Method | Flags.Private | Flags.StableRealizable; doubled Flags.Local | Flags.Method | Flags.Private | Flags.PrivateLocal; copy Flags.Local | Flags.Method | Flags.Private | Flags.PrivateLocal | Flags.Synthetic; copy$default$1 Flags.Local | Flags.Method | Flags.Private | Flags.PrivateLocal | Flags.Synthetic; copy$default$2 Flags.Local | Flags.Method | Flags.Private | Flags.PrivateLocal | Flags.Synthetic
+ext.Order: no accessor in the companion; private members are metadata only
+ext.OrderRecord: accessor derived$PrivateAccess [Flags.Given | Flags.Lazy]
+  in TASTy: spike.pa.PrivateAccess.derived[ext.OrderRecord]
+  layout ext.OrderRecord: c0 private <init>(): ext.OrderRecord; p0 private id: scala.Long rw; p1 private customer: scala.Predef.String rw; p2 private amount: scala.Double rw; p3 private paid: scala.Boolean rw; p4 private version: scala.Int r
+  pickled flags: <init> Flags.Method | Flags.Private; id Flags.Mutable | Flags.Private; customer Flags.Mutable | Flags.Private; amount Flags.Mutable | Flags.Private; paid Flags.Mutable | Flags.Private; version Flags.Local | Flags.Private | Flags.PrivateLocal
+ext.Outer$.Inner: accessor derived$PrivateAccess [Flags.Given | Flags.Lazy]
+  in TASTy: spike.pa.PrivateAccess.derived[ext.Outer.Inner]
+  layout ext.Outer$.Inner: c0 private <init>(scala.Int): ext.Outer.Inner; p0 private n: scala.Int rw
+  pickled flags: n Flags.Mutable | Flags.ParamAccessor | Flags.Private; <init> Flags.Method | Flags.Private | Flags.StableRealizable
+ext.Shape: accessor derived$PrivateAccess [Flags.Given | Flags.Lazy]
+  in TASTy: spike.pa.PrivateAccess.derived[ext.Shape]
+  layout ext.Shape: p0 private sides: scala.Int r
+  pickled flags: sides Flags.Local | Flags.Private | Flags.PrivateLocal
+ext.Sub: accessor derived$PrivateAccess [Flags.Given | Flags.Lazy]
+  in TASTy: spike.pa.PrivateAccess.derived[ext.Sub]
+  layout ext.Sub: c0 private <init>(): ext.Sub; p0 private own: scala.Predef.String r
+  pickled flags: <init> Flags.Method | Flags.Private; own Flags.Local | Flags.Private | Flags.PrivateLocal
+ext.Triangle: no accessor in the companion; private members are metadata only
+ext.Vault: accessor derived$PrivateAccess [Flags.Given | Flags.Lazy]
+  in TASTy: spike.pa.PrivateAccess.derived[ext.Vault]
+  layout ext.Vault: c0 private <init>(scala.Predef.String, scala.Predef.String): ext.Vault; c1 private <init>(): ext.Vault; p0 private secret: scala.Predef.String rw; p1 private created: scala.Long r; p2 protected hint: scala.Predef.String r; m0 private reveal(scala.Int): scala.Predef.String
+  pickled flags: secret Flags.Mutable | Flags.ParamAccessor | Flags.Private; <init> Flags.Method | Flags.Private; created Flags.Local | Flags.Private | Flags.PrivateLocal; <init> Flags.Method | Flags.Private; hint Flags.Method | Flags.Protected; reveal Flags.Local | Flags.Method | Flags.Private | Flags.PrivateLocal
+[success] elapsed time: 9 s

@@ -1,0 +1,89 @@
+# sbt --client "negOutside/compile"
+# started 2026-12-01 17:49:42, exit code 0
+
+[info] build source files have changed
+[info] modified files: 
+[info]   <spike>\build.sbt
+[info] Reloading sbt...
+[info] welcome to sbt 2.1.2 (Oracle Corporation Java 25.0.4.1)
+[info] loading project definition from <spike>\project
+[info] resolving key references (32556 settings) ...
+[info] set current project to private-access-root (in build file:/C:/Users/Patrick/IdeaProjects/scala-ee-reflection/.claude/worktrees/q10-private-access-757713/spikes/private-access/)
+[info] [core] compiling 1 Scala source to <spike>\target\out\jvm\scala-3.9.0\core\classes ...
+[info] [core] done compiling
+[info] [core] compiling 1 Scala source to <spike>\target\out\jvm\scala-3.9.0\core\classes ...
+[info] [core] done compiling
+[info] [core] compiling 2 Scala sources to <spike>\target\out\jvm\scala-3.9.0\core\classes ...
+[info] [core] done compiling
+[info] [fixture] compiling 3 Scala sources to <spike>\target\out\jvm\scala-3.9.0\fixture\classes ...
+[info] [fixture] done compiling
+[info] [negOutside] compiling 1 Scala source to <spike>\target\out\jvm\scala-3.9.0\negoutside\classes ...
+[error] -- [E173] Reference Error: <spike>\neg\outside\src\main\scala\negout\Outside.scala:14:67 
+[error] 14 |  val access: PrivateAccess[Param] = PrivateAccess.uncheckedDerived[Param]
+[error]    |                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+[error]    |value used cannot be accessed as a member of (target : negout.Param) from anonymous class spike.pa.PrivateAccess[negout.Param] {...}.
+[error]    |  private value used can only be accessed from class Param in package negout.
+[error] -- Error: <spike>\neg\outside\src\main\scala\negout\Outside.scala:25:65 
+[error] 25 |  val access: PrivateAccess[Sub] = PrivateAccess.uncheckedDerived[Sub]
+[error]    |                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+[error]    |Malformed tree was found while expanding macro with -Xcheck-macros.
+[error]    |The tree does not conform to the compiler's tree invariants.
+[error]    |
+[error]    |Macro was:
+[error]    |scala.quoted.runtime.Expr.splice[spike.pa.PrivateAccess[negout.Sub]](((contextual$2: scala.quoted.Quotes) ?=> spike.pa.PrivateAccessMacro.deriveUnchecked[negout.Sub](scala.quoted.Type.of[negout.Sub](contextual$2), contextual$2)))
+[error]    |
+[error]    |The macro returned:
+[error]    |{
+[error]    |  final class $anon() extends spike.pa.PrivateAccess[negout.Sub] {
+[error]    |    def layout: java.lang.String = "p0 private hidden: scala.Predef.String r (inherited from negout.Base); p1 private counter: scala.Int rw (inherited from negout.Base)"
+[error]    |    override def construct(index: scala.Int, args: scala.Array[scala.Any]): negout.Sub = index match {
+[error]    |      case _ =>
+[error]    |        spike.pa.PrivateAccess.noSuchMember("p0 private hidden: scala.Predef.String r (inherited from negout.Base); p1 private counter: scala.Int rw (inherited from negout.Base)", index)
+[error]    |    }
+[error]    |    override def get(`index₂`: scala.Int, target: negout.Sub): scala.Any = `index₂` match {
+[error]    |      case 0 =>
+[error]    |        (target.hidden: scala.Any)
+[error]    |      case 1 =>
+[error]    |        (target.counter: scala.Any)
+[error]    |      case _ =>
+[error]    |        spike.pa.PrivateAccess.noSuchMember("p0 private hidden: scala.Predef.String r (inherited from negout.Base); p1 private counter: scala.Int rw (inherited from negout.Base)", `index₂`)
+[error]    |    }
+[error]    |    override def set(`index₃`: scala.Int, `target₂`: negout.Sub, value: scala.Any): scala.Unit = `index₃` match {
+[error]    |      case 1 =>
+[error]    |        `target₂`.counter = value.asInstanceOf[scala.Int]
+[error]    |      case _ =>
+[error]    |        spike.pa.PrivateAccess.noSuchMember("p0 private hidden: scala.Predef.String r (inherited from negout.Base); p1 private counter: scala.Int rw (inherited from negout.Base)", `index₃`)
+[error]    |    }
+[error]    |    override def invoke(`index₄`: scala.Int, `target₃`: negout.Sub, `args₂`: scala.Array[scala.Any]): scala.Any = `index₄` match {
+[error]    |      case _ =>
+[error]    |        spike.pa.PrivateAccess.noSuchMember("p0 private hidden: scala.Predef.String r (inherited from negout.Base); p1 private counter: scala.Int rw (inherited from negout.Base)", `index₄`)
+[error]    |    }
+[error]    |  }
+[error]    |
+[error]    |  (new $anon(): spike.pa.PrivateAccess[negout.Sub])
+[error]    |}
+[error]    |
+[error]    |Error:
+[error]    |assertion failed: Selection target.hidden with type target.hidden.type does not have a denotation
+[error]    |
+[error]    |stacktrace available when compiling with `-Ydebug`
+[error]    |----------------------------------------------------------------------------
+[error]    |Inline stack trace
+[error]    |- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+[error]    |This location contains code that was inlined from PrivateAccess.scala:37
+[error] 37 |  inline def uncheckedDerived[T]: PrivateAccess[T] = ${ PrivateAccessMacro.deriveUnchecked[T] }
+[error]    |                                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+[error]     ----------------------------------------------------------------------------
+[error] -- [E173] Reference Error: <spike>\neg\outside\src\main\scala\negout\Outside.scala:29:76 
+[error] 29 |  val vaultAccess: PrivateAccess[ext.Vault] = PrivateAccess.uncheckedDerived[ext.Vault]
+[error]    |                                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+[error]    |constructor Vault cannot be accessed as a member of ext.Vault from anonymous class spike.pa.PrivateAccess[ext.Vault] {...}.
+[error]    |  private constructor Vault can only be accessed from class Vault in package ext.
+[error] -- [E173] Reference Error: <spike>\neg\outside\src\main\scala\negout\Outside.scala:37:71 
+[error] 37 |  val access: PrivateAccess[Neighbour] = PrivateAccess.uncheckedDerived[Neighbour]
+[error]    |                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+[error]    |constructor Neighbour cannot be accessed as a member of negout.Neighbour from anonymous class spike.pa.PrivateAccess[negout.Neighbour] {...}.
+[error]    |  private constructor Neighbour can only be accessed from class Neighbour in package negout.
+[error] four errors found
+[error] (negOutside / Compile / compileIncremental) Compilation failed
+[error] elapsed time: 8 s, cache 46%, 6 disk cache hits, 7 onsite tasks, 2 errors

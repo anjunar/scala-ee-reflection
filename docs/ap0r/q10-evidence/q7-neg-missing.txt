@@ -1,0 +1,11 @@
+# sbt --client "negMissing/compile"
+# started 2026-12-01 17:50:31, exit code 0
+
+[info] [negMissing] compiling 1 Scala source to <spike>\target\out\jvm\scala-3.9.0\negmissing\classes ...
+[error] -- [E008] Not Found Error: <spike>\neg\missing\src\main\scala\negmissing\Missing.scala:11:38 
+[error] 11 |  def get(target: Plain): Any = Plain.derived$PrivateAccess.get(0, target)
+[error]    |                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+[error]    |  value derived$PrivateAccess is not a member of object negmissing.Plain
+[error] one error found
+[error] (negMissing / Compile / compileIncremental) Compilation failed
+[error] elapsed time: 5 s, cache 61%, 8 disk cache hits, 5 onsite tasks, 2 errors

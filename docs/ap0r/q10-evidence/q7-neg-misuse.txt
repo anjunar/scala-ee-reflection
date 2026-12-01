@@ -1,0 +1,35 @@
+# sbt --client "negMisuse/compile"
+# started 2026-12-01 17:51:11, exit code 0
+
+[info] [core] compiling 1 Scala source to <spike>\target\out\jvm\scala-3.9.0\core\classes ...
+[info] [core] done compiling
+[info] [core] compiling 1 Scala source to <spike>\target\out\jvm\scala-3.9.0\core\classes ...
+[info] [core] done compiling
+[info] [core] compiling 2 Scala sources to <spike>\target\out\jvm\scala-3.9.0\core\classes ...
+[info] [core] done compiling
+[info] [fixture] compiling 3 Scala sources to <spike>\target\out\jvm\scala-3.9.0\fixture\classes ...
+[info] [fixture] done compiling
+[info] [negMisuse] compiling 1 Scala source to <spike>\target\out\jvm\scala-3.9.0\negmisuse\classes ...
+[error] -- Error: <spike>\neg\misuse\src\main\scala\negmisuse\Misuse.scala:11:40 
+[error] 11 |  val vault: PrivateAccess[ext.Vault] = PrivateAccess.derived
+[error]    |                                        ^^^^^^^^^^^^^^^^^^^^^
+[error]    |PrivateAccess.derived[Vault] must be expanded in the companion object of ext.Vault, the only place outside the class that may access its private members; it is expanded in negmisuse.Elsewhere$._$macro. Write `derives PrivateAccess` on the class, or `given PrivateAccess[Vault] = PrivateAccess.derived` in `object Vault`.
+[error] -- Error: <spike>\neg\misuse\src\main\scala\negmisuse\Misuse.scala:16:46 
+[error] 16 |  val wrong: PrivateAccess[ext.OrderRecord] = PrivateAccess.derived
+[error]    |                                              ^^^^^^^^^^^^^^^^^^^^^
+[error]    |PrivateAccess.derived[OrderRecord] must be expanded in the companion object of ext.OrderRecord, the only place outside the class that may access its private members; it is expanded in negmisuse.Account$._$macro. Write `derives PrivateAccess` on the class, or `given PrivateAccess[OrderRecord] = PrivateAccess.derived` in `object OrderRecord`.
+[error] -- Error: <spike>\neg\misuse\src\main\scala\negmisuse\Misuse.scala:21:43 
+[error] 21 |  val access: PrivateAccess[NoCompanion] = PrivateAccess.derived
+[error]    |                                           ^^^^^^^^^^^^^^^^^^^^^
+[error]    |PrivateAccess.derived[NoCompanion] must be expanded in the companion object of negmisuse.NoCompanion, the only place outside the class that may access its private members; it is expanded in negmisuse.Helper$._$macro. Write `derives PrivateAccess` on the class, or `given PrivateAccess[NoCompanion] = PrivateAccess.derived` in `object NoCompanion`.
+[error] -- Error: <spike>\neg\misuse\src\main\scala\negmisuse\Misuse.scala:25:38 
+[error] 25 |  def access: PrivateAccess[Inside] = PrivateAccess.derived
+[error]    |                                      ^^^^^^^^^^^^^^^^^^^^^
+[error]    |PrivateAccess.derived[Inside] must be expanded in the companion object of negmisuse.Inside, the only place outside the class that may access its private members; it is expanded in negmisuse.Inside._$macro. Write `derives PrivateAccess` on the class, or `given PrivateAccess[Inside] = PrivateAccess.derived` in `object Inside`.
+[error] -- Error: <spike>\neg\misuse\src\main\scala\negmisuse\Misuse.scala:31:42 
+[error] 31 |  val access: PrivateAccess[Pair[?, ?]] = PrivateAccess.derived
+[error]    |                                          ^^^^^^^^^^^^^^^^^^^^^
+[error]    |PrivateAccess: negmisuse.Pair[_ >: scala.Nothing <: scala.Any, _ >: scala.Nothing <: scala.Any] has wildcard type arguments; derive the accessor for the class applied to the upper bounds of its type parameters, e.g. PrivateAccess[Pair[Any, Any]]
+[error] 5 errors found
+[error] (negMisuse / Compile / compileIncremental) Compilation failed
+[error] elapsed time: 6 s, cache 46%, 6 disk cache hits, 7 onsite tasks, 2 errors

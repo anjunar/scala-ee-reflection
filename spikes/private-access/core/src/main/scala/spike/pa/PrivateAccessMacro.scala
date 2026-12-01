@@ -17,6 +17,9 @@ object PrivateAccessMacro:
 
   def deriveUnchecked[T: Type](using Quotes): Expr[PrivateAccess[T]] = build[T](Layout.Rule.Unchecked, checkSite = false)
 
+  /** For the macro-annotation variant (project `annot`), which places the result in the companion itself. */
+  def deriveInCompanion[T: Type](using Quotes): Expr[PrivateAccess[T]] = build[T](Layout.Rule.Strict, checkSite = false)
+
   def checkLayout[T: Type](expected: Expr[String])(using q: Quotes): Expr[String] =
     import q.reflect.*
     val cls    = classOf[T]
@@ -64,6 +67,11 @@ object PrivateAccessMacro:
     val targs = tpe match
       case AppliedType(_, args) => args
       case _                    => Nil
+    if targs.exists { case _: TypeBounds => true; case _ => false } then
+      report.errorAndAbort(
+        s"PrivateAccess: ${tpe.show} has wildcard type arguments; derive the accessor for the class applied to the " +
+          s"upper bounds of its type parameters, e.g. PrivateAccess[${cls.name}[${targs.map(_ => "Any").mkString(", ")}]]"
+      )
     if targs.isEmpty && cls.typeMembers.exists(_.isTypeParam) then
       report.errorAndAbort(
         s"PrivateAccess: ${cls.fullName} is generic; derive PrivateAccess[${cls.name}[...]] for the class applied to " +

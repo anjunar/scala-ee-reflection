@@ -1,0 +1,11 @@
+# sbt --client "annotMeta/run"
+# started 2026-12-01 17:51:56, exit code 0
+
+[info] [annotMeta] compiling 1 Scala source to <spike>\target\out\jvm\scala-3.9.0\annotmeta\classes ...
+[error] -- [E008] Not Found Error: <spike>\annot-meta\src\main\scala\annotuse\Main.scala:8:19 
+[error] 8 |    val a = Ledger.privateAccessor
+[error]   |            ^^^^^^^^^^^^^^^^^^^^^^
+[error]   |           value privateAccessor is not a member of object annotuse.Ledger
+[error] one error found
+[error] (annotMeta / Compile / compileIncremental) Compilation failed
+[error] elapsed time: 7 s, cache 73%, 19 disk cache hits, 7 onsite tasks, 3 errors

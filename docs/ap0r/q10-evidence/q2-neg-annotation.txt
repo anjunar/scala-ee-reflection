@@ -1,0 +1,16 @@
+# sbt --client "negAnnotation/compile"
+# started 2026-12-01 17:51:25, exit code 0
+
+[info] [negAnnotation] compiling 1 Scala source to <spike>\target\out\jvm\scala-3.9.0\negannotation\classes ...
+[error] -- Error: <spike>\neg\annotation\src\main\scala\negannot\NoExperimental.scala:4:0 
+[error] 4 |@spike.annot.privateAccessible
+[error]   |^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+[error]   |class privateAccessible is marked @experimental
+[error]   |
+[error]   |Experimental definition may only be used under experimental mode:
+[error]   |  1. in a definition marked as @experimental, or
+[error]   |  2. an experimental feature is imported at the package level, or
+[error]   |  3. compiling with the -experimental compiler flag.
+[error] one error found
+[error] (negAnnotation / Compile / compileIncremental) Compilation failed
+[error] elapsed time: 5 s, cache 61%, 8 disk cache hits, 5 onsite tasks, 2 errors

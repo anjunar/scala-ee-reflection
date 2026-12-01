@@ -71,3 +71,33 @@ lazy val unchecked = (projectMatrix in file("unchecked"))
 // Compilations that must fail. Each prints its messages with `sbt <name>/compile`; README.md lists them. (A projectMatrix
 // must be assigned to a val directly, so each is spelled out.)
 lazy val negOutside = (projectMatrix in file("neg/outside")).dependsOn(fixture).jvmPlatform(scalaVersions = Seq(V))
+lazy val negMisuse  = (projectMatrix in file("neg/misuse")).dependsOn(fixture).jvmPlatform(scalaVersions = Seq(V))
+lazy val negGeneric = (projectMatrix in file("neg/generic")).dependsOn(fixture).jvmPlatform(scalaVersions = Seq(V))
+lazy val negTrait   = (projectMatrix in file("neg/trait")).dependsOn(fixture).jvmPlatform(scalaVersions = Seq(V))
+lazy val negStale   = (projectMatrix in file("neg/stale")).dependsOn(fixture).jvmPlatform(scalaVersions = Seq(V))
+lazy val negMissing = (projectMatrix in file("neg/missing")).dependsOn(fixture).jvmPlatform(scalaVersions = Seq(V))
+
+// The macro-annotation variant (question 2). MacroAnnotation is experimental: -experimental in every project that
+// defines or uses it; negAnnotation uses it without.
+val experimental = Seq(scalacOptions += "-experimental")
+lazy val annot         = (projectMatrix in file("annot")).dependsOn(core).settings(experimental).jvmPlatform(scalaVersions = Seq(V))
+lazy val annotUse      = (projectMatrix in file("annot-use")).dependsOn(annot).settings(experimental).jvmPlatform(scalaVersions = Seq(V))
+lazy val annotMeta     = (projectMatrix in file("annot-meta")).dependsOn(annotUse).settings(experimental, Compile / mainClass := Some("annotuse.Main")).jvmPlatform(scalaVersions = Seq(V))
+lazy val negAnnotation = (projectMatrix in file("neg/annotation")).dependsOn(annot).jvmPlatform(scalaVersions = Seq(V))
+
+// The generator's side: the TASTy Inspector at the module's Scala version (ADR-002), reading the fixture's TASTy.
+lazy val inspect = (projectMatrix in file("inspect"))
+  .dependsOn(fixture, annotUse)
+  .settings(
+    libraryDependencies += "org.scala-lang" %% "scala3-tasty-inspector" % V,
+    Compile / mainClass := Some("spike.inspect.Inspect"),
+    run / fork := true
+  )
+  .jvmPlatform(scalaVersions = Seq(V))
+
+// HotSpot numbers with JMH (sbt-jmh 0.4.8, as in the main build): `jmh/Jmh/run -prof gc`, C2 with
+// `-jvmArgsAppend -XX:-UseJVMCICompiler`.
+lazy val jmh = (projectMatrix in file("jmh"))
+  .dependsOn(meta)
+  .enablePlugins(JmhPlugin)
+  .jvmPlatform(scalaVersions = Seq(V))
