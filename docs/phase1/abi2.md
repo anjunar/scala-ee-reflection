@@ -324,7 +324,8 @@ The deviations of AP0 (`docs/ap0/report.md` 9, `runtime-half.md` 6) still apply 
 | `62da1d4` | 1: ABI 2 (model, codec, runtime, generator, module id rule, golden oracle, tests); equivalence and all checks |
 | `be51e4b` | 2: reason for not-invocable members; size limits |
 | `fdfb08d` | 3: measurement of ABI 2; loader cast and char-array reader; analysis tools |
-| the commit holding this report | 3 and 4: evidence of the final runs, CI workflow, this report |
+| `7dcdfea` | 4: CI workflow |
+| `135cde0` | report and the evidence of the final runs |
 
 ## 13. Open issues
 
