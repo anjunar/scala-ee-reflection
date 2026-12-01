@@ -2,7 +2,7 @@
 // Source: com/acme/domain/Repository.tasty
 package com.acme.domain
 
-final class `Repository$$Reflection` extends _root_.anjunar.reflection.spi.ClassMetadata[_root_.com.acme.domain.Repository[_root_.scala.Any]]:
+final class `Repository$$Reflection` extends _root_.anjunar.reflection.spi.ClassMetadata:
 
   override def encoded: _root_.scala.Array[_root_.java.lang.String] =
     _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc com/acme/domain/Repository# com.acme.domain.Repository com.acme.domain.Repository Trait 0\nC scala/Nothing#\nC scala/Any#\nC java/lang/Object#\nC ~\nP ~ 0\nA 3 4\nC scala/Matchable#\nC scala/Option#\nA 7 4\nC java/util/UUID#\ng T = 0 1\np 2\nb 5 2 6 1\nm ~findById(). findById 0 8\nl p\nq id 9 1\nz 28F95BA0\n")
@@ -10,7 +10,8 @@ final class `Repository$$Reflection` extends _root_.anjunar.reflection.spi.Class
   override def classes: _root_.scala.Array[_root_.java.lang.Class[?]] =
     _root_.scala.Array[_root_.java.lang.Class[?]](_root_.scala.Predef.classOf[_root_.com.acme.domain.Repository[?]], _root_.scala.Predef.classOf[_root_.java.util.UUID])
 
-  override def invoke(index: _root_.scala.Int, target: _root_.com.acme.domain.Repository[_root_.scala.Any], args: _root_.scala.Array[_root_.scala.Any]): _root_.scala.Any =
+  override def invoke(index: _root_.scala.Int, target: _root_.scala.AnyRef, args: _root_.scala.Array[_root_.scala.Any]): _root_.scala.Any =
+    val t = target.asInstanceOf[_root_.com.acme.domain.Repository[_root_.scala.Any]]
     (index: @_root_.scala.annotation.switch) match
-      case 0 => target.findById(args(0).asInstanceOf[_root_.java.util.UUID])
+      case 0 => t.findById(args(0).asInstanceOf[_root_.java.util.UUID])
       case _ => noSuchMember(index)

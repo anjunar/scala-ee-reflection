@@ -1,0 +1,25 @@
+# Milestone 3: ABI compatibility by running (scratch script abi-compat.sh, JVM, 2026-12-01).
+# The synthetic module's metadata classes as master generates them (ClassMetadata[T], bridges) and as milestone 3 generates them
+# (AnyRef, no bridges), each on the class path with master's reflection-api, reflection-runtime, registry dump and synthetic
+# application classes, and with those of milestones 1 to 3. synth.Main --dump writes the full registry dump and constructs C0500 and
+# calls greet; synth.diff.Calls calls every constructor, getter, setter and method through the public API.
+
+generated code of old (master, ClassMetadata[T] with bridges), api/runtime/app of master: exit 0, 61371 dump lines, sha256 f807d3f49efb5309; synthetic module: 1112 described classes in modules com_anjunar_ap0_synthetic # first invocation (construct C0500, call greet(String, Int)): 208060 us C0500: 
+generated code of old (master, ClassMetadata[T] with bridges), api/runtime/app of milestones 1 to 3: exit 0, 61371 dump lines, sha256 77263ffb84156a76; synthetic module: 1112 described classes in modules com_anjunar_ap0_synthetic # first invocation (construct C0500, call greet(String, Int)): 212303 us C0500: 
+generated code of new (milestone 3, AnyRef), api/runtime/app of master: exit 0, 61371 dump lines, sha256 f807d3f49efb5309; synthetic module: 1112 described classes in modules com_anjunar_ap0_synthetic # first invocation (construct C0500, call greet(String, Int)): 195638 us C0500: 
+generated code of new (milestone 3, AnyRef), api/runtime/app of milestones 1 to 3: exit 0, 61371 dump lines, sha256 77263ffb84156a76; synthetic module: 1112 described classes in modules com_anjunar_ap0_synthetic # first invocation (construct C0500, call greet(String, Int)): 199941 us C0500: 
+
+runtime of master: dumps with master's and with milestone 3's generated code differ in 0 lines
+runtime of milestones 1 to 3: dumps with master's and with milestone 3's generated code differ in 0 lines
+master's generated code under master's and under the new runtime, lines that differ:
+<   property synth/edge/Limits.Max. name=Max kind=Val tpe=Constant(10) runtimeClass=int writable=false declaringClass=synth/edge/Limits. toString=property synth.edge.Limits.Max: 10 lookup=true
+>   property synth/edge/Limits.Max. name=Max kind=Val tpe=Constant(10,Int) runtimeClass=int writable=false declaringClass=synth/edge/Limits. toString=property synth.edge.Limits.Max: 10 lookup=true
+
+## differential calls (synth.diff.Calls: every constructor, getter, setter and method) across the same four combinations
+generated code old, api/runtime/app old: exit 0, 17249 lines, sha256 debfc10fd6db73e0; synthetic module: 1112 described classes in modules com_anjunar_ap0_synthetic
+generated code old, api/runtime/app new: exit 0, 17249 lines, sha256 debfc10fd6db73e0; synthetic module: 1112 described classes in modules com_anjunar_ap0_synthetic
+generated code new, api/runtime/app old: exit 0, 17249 lines, sha256 debfc10fd6db73e0; synthetic module: 1112 described classes in modules com_anjunar_ap0_synthetic
+generated code new, api/runtime/app new: exit 0, 17249 lines, sha256 debfc10fd6db73e0; synthetic module: 1112 described classes in modules com_anjunar_ap0_synthetic
+runtime old: calls with master's and with milestone 3's generated code differ in 0 lines
+runtime new: calls with master's and with milestone 3's generated code differ in 0 lines
+master's generated code, master's runtime against the new runtime: 0 lines differ

@@ -9,7 +9,7 @@ import anjunar.reflection.spi.*
   * with its decoded specification, so that a benchmark can call the backend below the descriptor layer, without the
   * validation and message building of `reflection-runtime`.
   */
-final class SpiAccess(val metadata: ClassMetadata[Any], val spec: ClassSpec):
+final class SpiAccess(val metadata: ClassMetadata, val spec: ClassSpec):
   def constructor: Int            = spec.constructors.head.index
   def getter(name: String): Int   = spec.properties.find(_.name == name).get.getter
   def setter(name: String): Int   = spec.properties.find(_.name == name).get.setter
@@ -30,7 +30,7 @@ object SpiAccess:
       val slot    = entries.indexWhere(_.binaryName == binaryName)
       if slot < 0 then None
       else
-        val metadata = m.load(slot).asInstanceOf[ClassMetadata[Any]]
+        val metadata = m.load(slot).asInstanceOf[ClassMetadata]
         Some(new SpiAccess(metadata, SpecCodec.decodeClass(metadata.encoded, new TypeFactory, metadata.classes.length, binaryName)))
     }
     if found.hasNext then found.next() else throw new NoSuchElementException(binaryName + " has no metadata")

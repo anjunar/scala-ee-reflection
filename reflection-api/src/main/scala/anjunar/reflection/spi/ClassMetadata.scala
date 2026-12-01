@@ -9,7 +9,7 @@ package anjunar.reflection.spi
   * // Source: com/acme/domain/User.tasty
   * package com.acme.domain
   *
-  * final class `User$$Reflection` extends _root_.anjunar.reflection.spi.ClassMetadata[_root_.com.acme.domain.User]:
+  * final class `User$$Reflection` extends _root_.anjunar.reflection.spi.ClassMetadata:
   *
   *   override def encoded: _root_.scala.Array[_root_.java.lang.String] =
   *     _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc com/acme/domain/User# ...")
@@ -17,9 +17,16 @@ package anjunar.reflection.spi
   *   override def classes: _root_.scala.Array[_root_.java.lang.Class[?]] =
   *     _root_.scala.Array[_root_.java.lang.Class[?]](_root_.scala.Predef.classOf[_root_.com.acme.domain.User], ...)
   *
-  *   override def construct(index: _root_.scala.Int, args: _root_.scala.Array[_root_.scala.Any]): _root_.com.acme.domain.User =
+  *   override def construct(index: _root_.scala.Int, args: _root_.scala.Array[_root_.scala.Any]): _root_.scala.Any =
   *     (index: @_root_.scala.annotation.switch) match
   *       case 0 => new _root_.com.acme.domain.User(args(0).asInstanceOf[_root_.java.util.UUID], ...)
+  *       case _ => noSuchMember(index)
+  *
+  *   override def get(index: _root_.scala.Int, target: _root_.scala.AnyRef): _root_.scala.Any =
+  *     val t = target.asInstanceOf[_root_.com.acme.domain.User]
+  *     (index: @_root_.scala.annotation.switch) match
+  *       case 0 => t.id
+  *       ...
   *       case _ => noSuchMember(index)
   *   ...
   * }}}
@@ -32,8 +39,13 @@ package anjunar.reflection.spi
   *    in the package of the described class, in the file `<top-level class>$$Reflection.scala`, which also holds the
   *    metadata classes of the companion object and of nested classes.
   *  - Public, `final`, with a public no-argument constructor and no state.
-  *  - `T` is the described class applied to the upper bounds of its type parameters (`scala.Any` if unbounded, 10.5):
-  *    `ClassMetadata[Repository[Any]]`; for an object it is the singleton type `Conformance.type`.
+  *  - The dispatch methods take the target as `AnyRef` and return `Any` (docs/phase1/spi-finalisation.md,
+  *    milestone 3): their signatures do not mention the described class, so the compiler generates no bridge methods.
+  *    Draft 0.7 had `ClassMetadata[T]` with `target: T`, which gave every overriding dispatch method a bridge: about
+  *    0.4 KB per class on the JVM, a forwarding method on Scala.js and an extra function on Scala Native. A method that
+  *    takes a target casts it once, as its first statement, to the described type: the class applied to the upper
+  *    bounds of its type parameters (`scala.Any` if unbounded, 10.5), for example `Repository[Any]`, or the singleton
+  *    type `Conformance.type` for an object. Above the range threshold the private range methods take the cast target.
   *  - Every type reference is rooted with `_root_.`; the file has no imports.
   *  - Arrays are typed array literals `_root_.scala.Array[E](...)`, so no `ClassTag` is used at run time.
   *  - No lambdas, no string interpolation or concatenation, no `lazy val`, no reflection: generated code contains no
@@ -42,6 +54,13 @@ package anjunar.reflection.spi
   *  - Every dispatch method is `(index: @_root_.scala.annotation.switch) match` with one `case` per valid index in
   *    ascending order, one case per line, and a final `case _ => noSuchMember(index)`. Above a threshold the cases are
   *    split into ranges of private helper methods (10.7).
+  *
+  * ==Binary compatibility within ABI 2==
+  *
+  * Every dispatch method erases to the same JVM descriptor as in draft 0.7 (`get(ILjava/lang/Object;)Ljava/lang/Object;`
+  * and so on). Classes generated against the generic form override these methods through their bridges, so they run
+  * unchanged with this runtime; classes generated against this form run with a runtime of the generic form. The ABI
+  * version stays 2.
   *
   * ==Index conventions==
   *
@@ -60,9 +79,11 @@ package anjunar.reflection.spi
   * The runtime calls the dispatch methods only after validating (10.3): `target` is an instance of the described class
   * and not `null`; `args.length` equals the parameter count; every argument is `null` (reference parameters only) or
   * an instance of the parameter's run-time class, primitives boxed. Generated code therefore casts with
-  * `asInstanceOf` and does not check again. Results are returned boxed; `Unit` methods return `()`.
+  * `asInstanceOf` and does not check again. Results are returned boxed; `Unit` methods return `()`. On Scala.js in
+  * `fullLinkJS` casts are not checked at all (docs/platforms/spike.md, PF6), so the runtime's validation is the only
+  * check there.
   */
-abstract class ClassMetadata[T]:
+abstract class ClassMetadata:
 
   /** The encoded specification of the class ([[SpecCodec.decodeClass]]), in chunks that each stay within the class-file
     * limit of a string constant and end at a line boundary. A fresh array on every call.
@@ -74,20 +95,20 @@ abstract class ClassMetadata[T]:
     */
   def classes: Array[Class[?]]
 
-  /** Calls constructor `index` with `args`. */
-  def construct(index: Int, args: Array[Any]): T = noSuchMember(index)
+  /** Calls constructor `index` with `args`; returns the new instance. */
+  def construct(index: Int, args: Array[Any]): Any = noSuchMember(index)
 
-  /** Reads property `index` (the getter index). */
-  def get(index: Int, target: T): Any = noSuchMember(index)
+  /** Reads property `index` (the getter index) of `target`, an instance of the described class. */
+  def get(index: Int, target: AnyRef): Any = noSuchMember(index)
 
-  /** Writes property `index` (the setter index). */
-  def set(index: Int, target: T, value: Any): Unit = noSuchMember(index)
+  /** Writes property `index` (the setter index) of `target`, an instance of the described class. */
+  def set(index: Int, target: AnyRef, value: Any): Unit = noSuchMember(index)
 
-  /** Calls method `index`. */
-  def invoke(index: Int, target: T, args: Array[Any]): Any = noSuchMember(index)
+  /** Calls method `index` on `target`, an instance of the described class. */
+  def invoke(index: Int, target: AnyRef, args: Array[Any]): Any = noSuchMember(index)
 
   /** The singleton, for objects only. Accessing it initialises the object. */
-  def instance: T = throw new UnsupportedOperationException(s"${getClass.getName} does not describe an object")
+  def instance: Any = throw new UnsupportedOperationException(s"${getClass.getName} does not describe an object")
 
   /** Creates the typed instance of annotation occurrence `index`. */
   def annotationInstance(index: Int): Any = noSuchMember(index)

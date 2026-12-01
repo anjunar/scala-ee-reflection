@@ -7,7 +7,7 @@ import anjunar.reflection.spi.*
   * specification (ABI 2, [[SpecCodec]]), the class tokens it refers to by position, and the member descriptors.
   */
 private[runtime] final class Loaded[T](
-    val metadata: ClassMetadata[Any],
+    val metadata: ClassMetadata,
     val spec: ClassSpec,
     val runtimeClass: Class[?],
     val typeParameters: Vector[TypeParameter],
@@ -34,7 +34,7 @@ private[runtime] class ClassDescriptorImpl[T](val registry: Registry, val slot: 
 
   private def load(): Loaded[T] = this.synchronized {
     if loaded eq null then
-      val metadata = slot.module.load(slot.local).asInstanceOf[ClassMetadata[Any]]
+      val metadata = slot.module.load(slot.local).asInstanceOf[ClassMetadata]
       val classes  = metadata.classes
       val source   = "module '" + slot.module.id + "', slot " + slot.local + " (" + slot.entry.id + ")"
       val spec     = SpecCodec.decodeClass(metadata.encoded, registry.types, classes.length, source)
@@ -46,7 +46,7 @@ private[runtime] class ClassDescriptorImpl[T](val registry: Registry, val slot: 
     loaded
   }
 
-  private def build(metadata: ClassMetadata[Any], spec: ClassSpec, classes: Array[Class[?]]): Loaded[T] =
+  private def build(metadata: ClassMetadata, spec: ClassSpec, classes: Array[Class[?]]): Loaded[T] =
     val types   = registry.types
     val tparams = Vector.tabulate(spec.typeParameters.length)(i => new TypeParameterImpl(id, i, spec.typeParameters(i)))
     val self =
@@ -112,7 +112,7 @@ private[runtime] final class TypeParameterImpl(owner: SymbolId, val index: Int, 
   def upperBound: Type   = spec.upperBound
   val ref: Type.Param    = Type.Param(owner, index)
 
-private[runtime] final class AnnotationImpl(spec: AnnotationSpec, metadata: ClassMetadata[Any]) extends Annotation:
+private[runtime] final class AnnotationImpl(spec: AnnotationSpec, metadata: ClassMetadata) extends Annotation:
 
   val annotationType: SymbolId = SymbolId(spec.annotationType)
 
@@ -149,7 +149,7 @@ private[runtime] trait AnnotationSupport extends AnnotatedElement:
 
   final def isAnnotated[A](using token: TypeToken[A]): Boolean = matching(token).nonEmpty
 
-private[runtime] final class ParameterImpl(spec: ParameterSpec, val index: Int, val runtimeClass: Class[?], metadata: ClassMetadata[Any])
+private[runtime] final class ParameterImpl(spec: ParameterSpec, val index: Int, val runtimeClass: Class[?], metadata: ClassMetadata)
     extends Parameter,
       AnnotationSupport:
   def name: String                 = spec.name
@@ -158,7 +158,7 @@ private[runtime] final class ParameterImpl(spec: ParameterSpec, val index: Int, 
   override def toString: String    = s"$name: ${tpe.show}"
 
 /** The parameters of a constructor or method, flattened over its clauses, with their run-time classes resolved. */
-private def parametersOf(specs: Seq[ParameterSpec], metadata: ClassMetadata[Any], classes: Array[Class[?]]): Vector[ParameterImpl] =
+private def parametersOf(specs: Seq[ParameterSpec], metadata: ClassMetadata, classes: Array[Class[?]]): Vector[ParameterImpl] =
   val b = Vector.newBuilder[ParameterImpl]
   var i = 0
   specs.foreach { p =>
@@ -177,7 +177,7 @@ private def signature(owner: ClassDescriptor[?], name: String, parameters: Vecto
     i += 1
   b.append(')').toString
 
-private[runtime] final class PropertyImpl[T](owner: ClassDescriptorImpl[T], spec: PropertySpec, metadata: ClassMetadata[Any], classes: Array[Class[?]])
+private[runtime] final class PropertyImpl[T](owner: ClassDescriptorImpl[T], spec: PropertySpec, metadata: ClassMetadata, classes: Array[Class[?]])
     extends Property[T, Any],
       AnnotationSupport:
 
@@ -194,7 +194,7 @@ private[runtime] final class PropertyImpl[T](owner: ClassDescriptorImpl[T], spec
 
   def get(target: T): Any =
     Validation.target(owner, where, target)
-    metadata.get(spec.getter, target)
+    metadata.get(spec.getter, target.asInstanceOf[AnyRef])
 
   def set(target: T, value: Any): Unit = setAny(target, value)
 
@@ -202,11 +202,11 @@ private[runtime] final class PropertyImpl[T](owner: ClassDescriptorImpl[T], spec
     if spec.setter < 0 then throw new ReadOnlyPropertyException(s"$where is read-only")
     Validation.target(owner, where, target)
     Validation.value(where, "value", runtimeClass, value)
-    metadata.set(spec.setter, target, value)
+    metadata.set(spec.setter, target.asInstanceOf[AnyRef], value)
 
   override def toString: String = s"$where: ${tpe.show}"
 
-private[runtime] final class ConstructorImpl[T](owner: ClassDescriptorImpl[T], spec: ConstructorSpec, metadata: ClassMetadata[Any], classes: Array[Class[?]])
+private[runtime] final class ConstructorImpl[T](owner: ClassDescriptorImpl[T], spec: ConstructorSpec, metadata: ClassMetadata, classes: Array[Class[?]])
     extends Constructor[T],
       AnnotationSupport:
 
@@ -225,7 +225,7 @@ private[runtime] final class ConstructorImpl[T](owner: ClassDescriptorImpl[T], s
 
   override def toString: String = signature(owner, "<init>", params)
 
-private[runtime] final class MethodImpl[T](owner: ClassDescriptorImpl[T], spec: MethodSpec, metadata: ClassMetadata[Any], classes: Array[Class[?]])
+private[runtime] final class MethodImpl[T](owner: ClassDescriptorImpl[T], spec: MethodSpec, metadata: ClassMetadata, classes: Array[Class[?]])
     extends Method[T],
       AnnotationSupport:
 
@@ -241,7 +241,7 @@ private[runtime] final class MethodImpl[T](owner: ClassDescriptorImpl[T], spec: 
     val where = signature(owner, spec.name, params)
     if spec.index < 0 then throw new NotInvocableException(where + " is not invocable: " + spec.notInvocable.getOrElse("no reason recorded"))
     Validation.target(owner, where, target)
-    metadata.invoke(spec.index, target, Validation.arguments(where, params, args))
+    metadata.invoke(spec.index, target.asInstanceOf[AnyRef], Validation.arguments(where, params, args))
 
   override def toString: String = signature(owner, spec.name, params)
 

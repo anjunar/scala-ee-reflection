@@ -1,0 +1,47 @@
+# Generated class files of the synthetic module, before and after milestone 3 (dispatch on AnyRef without bridges)
+# java scripts/ClassFileSizes.java <ap0-synthetic reflect-classes>/synth: the 1,112 metadata classes, module class excluded
+# before: this branch with milestones 1 and 2 applied, which do not change generated code; the totals equal master's
+#         (docs/phase1/evidence/m3-class-file-sizes.txt, ABI 2 final: 4903 bytes per file)
+# after:  milestones 1 to 3 applied
+
+## before, metadata classes
+1112 class files, 5452625 bytes, 4903 bytes per file
+  bridge methods (all bytes)                           459364 bytes     8,4%       413 per file
+  bytecode (Code without its attributes)               558855 bytes    10,2%       503 per file
+  class attribute Scala                                  6672 bytes     0,1%         6 per file
+  class attribute Scala3InlineInfo                      11120 bytes     0,2%        10 per file
+  class attribute Signature                              8896 bytes     0,2%         8 per file
+  class attribute SourceFile                             8896 bytes     0,2%         8 per file
+  class attribute TASTY                                 24464 bytes     0,4%        22 per file
+  constant pool (without the largest string)          2568290 bytes    47,1%      2310 per file
+  constant pool: largest string constant (the spec)    1053160 bytes    19,3%       947 per file
+  header, interfaces                                    26688 bytes     0,5%        24 per file
+  method attribute LineNumberTable                     183724 bytes     3,4%       165 per file
+  method attribute LocalVariableTable                  267532 bytes     4,9%       241 per file
+  method attribute MethodParameters                     81235 bytes     1,5%        73 per file
+  method attribute Signature                             8960 bytes     0,2%         8 per file
+  method attribute StackMapTable                       124741 bytes     2,3%       112 per file
+  method headers                                        85590 bytes     1,6%        77 per file
+  total                                               5452625 bytes   100,0%      4903 per file
+
+## after, metadata classes
+1112 class files, 4831868 bytes, 4345 bytes per file
+  bytecode (Code without its attributes)               584677 bytes    12,1%       526 per file
+  class attribute Scala                                  6672 bytes     0,1%         6 per file
+  class attribute Scala3InlineInfo                      11120 bytes     0,2%        10 per file
+  class attribute Signature                              8896 bytes     0,2%         8 per file
+  class attribute SourceFile                             8896 bytes     0,2%         8 per file
+  class attribute TASTY                                 24464 bytes     0,5%        22 per file
+  constant pool (without the largest string)          2319711 bytes    48,0%      2086 per file
+  constant pool: largest string constant (the spec)    1053160 bytes    21,8%       947 per file
+  header, interfaces                                    26688 bytes     0,6%        24 per file
+  method attribute LineNumberTable                     196188 bytes     4,1%       176 per file
+  method attribute LocalVariableTable                  298692 bytes     6,2%       269 per file
+  method attribute MethodParameters                     81235 bytes     1,7%        73 per file
+  method attribute Signature                             8896 bytes     0,2%         8 per file
+  method attribute StackMapTable                       134101 bytes     2,8%       121 per file
+  method headers                                        85590 bytes     1,8%        77 per file
+  total                                               4831868 bytes   100,0%      4345 per file
+
+## after, with the module class (whole directory)
+1113 class files, 4979213 bytes, 4474 bytes per file

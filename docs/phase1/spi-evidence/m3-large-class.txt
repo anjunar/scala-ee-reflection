@@ -1,0 +1,29 @@
+# Milestone 3: size limit of 10.7 for one class (ap0LargeClass/largeCheck), on the snapshot of milestones 1 to 3, 2026-12-01.
+# large.Wide has 1,000 members, so every dispatch method is split into ranges and the private range methods take the cast target.
+
+
+[info] entering thin client - BEEP WHIRR
+[info] starting sbt server in the background
+[info] use 'sbt shutdown' to shutdown the server
+[info]  
+[info] welcome to sbt 2.1.2 (Oracle Corporation Java 25.0.4.1)
+[info] loading project definition from C:\Users\Patrick\AppData\Local\Temp\claude\c445e473e5558535\db877b1f-e75f-4c0a-9f72-8a1f196c6a13\scratchpad\m23\project
+[info] resolving key references (25852 settings) ...
+[info] set current project to scala-ee-reflection (in build file:/C:/Users/Patrick/AppData/Local/Temp/claude/c445e473e5558535/db877b1f-e75f-4c0a-9f72-8a1f196c6a13/scratchpad/m23/)
+[info] generated the sources of --large-class 1000 in 634 ms into C:\Users\Patrick\AppData\Local\Temp\claude\c445e473e5558535\db877b1f-e75f-4c0a-9f72-8a1f196c6a13\scratchpad\m23\target\out\jvm\scala-3.9.0\ap0-large-class\src_managed\main\large
+[info] [ap0LargeClass] compiling 3 Scala sources to C:\Users\Patrick\AppData\Local\Temp\claude\c445e473e5558535\db877b1f-e75f-4c0a-9f72-8a1f196c6a13\scratchpad\m23\target\out\jvm\scala-3.9.0\ap0-large-class\classes ...
+[info] [ap0LargeClass] done compiling
+[info] reflectionGenerate[com_anjunar_ap0_large_class]: classes=3 written=5 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=80594 generator-ms=5211 in 5721 ms (class loader, new, layout ${OUT}/jvm/scala-3.9.0/ap0-large-class/src_managed/reflect;${OUT}/jvm/scala-3.9.0/ap0-large-class/resource_managed/reflect;${OUT}/jvm/scala-3.9.0/ap0-large-class/reflect-diagnostics/reflect)
+[info] reflectionGenerate[com_anjunar_ap0_large_class]: declared the output directories in 238 ms (sources 131 ms)
+[info] reflectionGenerate[com_anjunar_ap0_large_class]: listed 5 output files in 20 ms; body 5988 ms
+[info] [ap0LargeClass] compiling 4 Scala sources to C:\Users\Patrick\AppData\Local\Temp\claude\c445e473e5558535\db877b1f-e75f-4c0a-9f72-8a1f196c6a13\scratchpad\m23\target\out\jvm\scala-3.9.0\ap0-large-class\reflect-classes ...
+[info] [ap0LargeClass] done compiling
+[info] [large-class] large.Wide: 667 properties (334 writable), 333 methods, 1000 annotation instances; 2334 dispatch checks, 0 failed
+[info] [large-class stderr] # registry and members of large.Wide: 178577 us; all dispatch checks: 40369 us
+[info] [large-class] exit code 0, process wall time 458 ms
+[success] elapsed time: 26 s, cache 82%, 24 disk cache hits, 5 onsite tasks
+
+## large-class.txt
+large.Wide: 667 properties (334 writable), 333 methods, 1000 annotation instances; 2334 dispatch checks, 0 failed
+# registry and members of large.Wide: 178577 us; all dispatch checks: 40369 us
+exit code 0, process wall time 458 ms

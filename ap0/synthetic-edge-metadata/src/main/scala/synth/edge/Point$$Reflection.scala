@@ -2,7 +2,7 @@
 // Source: synth/edge/Point.tasty
 package synth.edge
 
-final class `Point$$Reflection` extends _root_.anjunar.reflection.spi.ClassMetadata[_root_.synth.edge.Point]:
+final class `Point$$Reflection` extends _root_.anjunar.reflection.spi.ClassMetadata:
 
   override def encoded: _root_.scala.Array[_root_.java.lang.String] =
     _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc synth/edge/Point# synth.edge.Point synth.edge.Point Class 0\nC java/lang/Object#\nC scala/Product#\nC java/io/Serializable#\nC ~\nC scala/Equals#\nC scala/Matchable#\nC scala/Any#\nC scala/Int#\np 0 1 2\nb 3 2 1 4 0 5 6\nk ~`<init>`(). 0 1\nl p\nq x 7 1\nq y 7 1\nv ~x. x Val 7 1 0 -\nv ~y. y Val 7 1 1 -\nz 0155F391\n")
@@ -10,13 +10,14 @@ final class `Point$$Reflection` extends _root_.anjunar.reflection.spi.ClassMetad
   override def classes: _root_.scala.Array[_root_.java.lang.Class[?]] =
     _root_.scala.Array[_root_.java.lang.Class[?]](_root_.scala.Predef.classOf[_root_.synth.edge.Point], _root_.scala.Predef.classOf[_root_.scala.Int])
 
-  override def construct(index: _root_.scala.Int, args: _root_.scala.Array[_root_.scala.Any]): _root_.synth.edge.Point =
+  override def construct(index: _root_.scala.Int, args: _root_.scala.Array[_root_.scala.Any]): _root_.scala.Any =
     (index: @_root_.scala.annotation.switch) match
       case 0 => new _root_.synth.edge.Point(args(0).asInstanceOf[_root_.scala.Int], args(1).asInstanceOf[_root_.scala.Int])
       case _ => noSuchMember(index)
 
-  override def get(index: _root_.scala.Int, target: _root_.synth.edge.Point): _root_.scala.Any =
+  override def get(index: _root_.scala.Int, target: _root_.scala.AnyRef): _root_.scala.Any =
+    val t = target.asInstanceOf[_root_.synth.edge.Point]
     (index: @_root_.scala.annotation.switch) match
-      case 0 => target.x
-      case 1 => target.y
+      case 0 => t.x
+      case 1 => t.y
       case _ => noSuchMember(index)

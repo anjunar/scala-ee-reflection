@@ -71,7 +71,7 @@ final class DynamicModule(val id: String, val loader: ClassLoader) extends Metad
 
   def index: Array[String] = Array[String](Resources.read(loader, Resources.index(id)))
 
-  def load(slot: Int): ClassMetadata[?] =
+  def load(slot: Int): ClassMetadata =
     val text = Resources.read(loader, Resources.slot(id, slot))
     val cut  = text.indexOf("\n" + BindingCodec.Header + "\n")
     if cut < 0 then throw new MetadataAbiException(s"Metadata module '$id', slot $slot: the resource has no JVM binding")
@@ -146,7 +146,7 @@ private[dynamic] final class ExecPlan(
   * is unwrapped; value classes and `Unit` are adapted; final fields are never written. Validation of arguments stays
   * above the SPI, in `reflection-runtime`.
   */
-final class DynamicClassMetadata(module: DynamicModule, specText: String, binding: ClassBinding, source: String) extends ClassMetadata[Any]:
+final class DynamicClassMetadata(module: DynamicModule, specText: String, binding: ClassBinding, source: String) extends ClassMetadata:
 
   private val NoArguments = new Array[AnyRef](0)
 
@@ -302,14 +302,14 @@ final class DynamicClassMetadata(module: DynamicModule, specText: String, bindin
     try p.constructor.newInstance(a*).asInstanceOf[Any]
     catch case e: Exception => failure(p, a, e)
 
-  override def get(index: Int, target: Any): Any =
+  override def get(index: Int, target: AnyRef): Any =
     val p = plan(getterPlans, getterBindings, index)
     val r =
       try if p.field != null then p.field.get(target) else p.method.invoke(target)
       catch case e: Exception => failure(p, NoArguments, e)
     result(p, r)
 
-  override def set(index: Int, target: Any, value: Any): Unit =
+  override def set(index: Int, target: AnyRef, value: Any): Unit =
     val p = plan(setterPlans, setterBindings, index)
     val single = new Array[Any](1)
     single(0) = value
@@ -319,7 +319,7 @@ final class DynamicClassMetadata(module: DynamicModule, specText: String, bindin
       else p.method.invoke(target, a*)
     catch case e: Exception => failure(p, a, e)
 
-  override def invoke(index: Int, target: Any, args: Array[Any]): Any =
+  override def invoke(index: Int, target: AnyRef, args: Array[Any]): Any =
     val p = plan(methodPlans, methodBindings, index)
     val a = adapt(p, args)
     val r =

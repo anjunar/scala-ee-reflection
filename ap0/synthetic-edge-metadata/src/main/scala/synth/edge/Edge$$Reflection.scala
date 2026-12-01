@@ -2,7 +2,7 @@
 // Source: synth/edge/Edge.tasty
 package synth.edge
 
-final class `Edge$$Reflection` extends _root_.anjunar.reflection.spi.ClassMetadata[_root_.synth.edge.Edge]:
+final class `Edge$$Reflection` extends _root_.anjunar.reflection.spi.ClassMetadata:
 
   override def encoded: _root_.scala.Array[_root_.java.lang.String] =
     _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc synth/edge/Edge# synth.edge.Edge synth.edge.Edge Class 0\nC java/lang/Object#\nC ~\nC scala/Matchable#\nC scala/Any#\nC scala/collection/immutable/List#\nC synth/edge/Shape#\nA 4 5\nC scala/Int#\nX refinement%20synth.edge.Shape%20{%0A%20%20def%20extra:%20scala.Int%0A}\nC scala/Nothing#\nC java/lang/Comparable#\nP ~bounded(). 0\nA 10 11\nC java/lang/String#\nR 13\nB 7\nC scala/Array#\nA 16 7\nA 16 13\nU 13 7\nP ~generic(). 0\nA 4 20\nC scala/Unit#\np 0\nb 1 0 2 3\na synth/base/Tag# 0 name s edge weight i 10\nk ~`<init>`(). 0 1\nl p\nq shapes 6 1\nv ~shapes. shapes Val 6 1 0 -\nv ~x(). x Def 7 2 1 1\nm ~twice(). twice - 7 inline%20method\nl p\nq x 7 2\nm ~refined(). refined - 7 parameter%20x:%20<unsupported:%20refinement%20synth.edge.Shape%20{%0A%20%20def%20extra:%20scala.Int%0A}>%20is%20outside%20the%20renderable%20subset\nl p\nq x 8 3\nm ~bounded(). bounded - 7 type%20parameter%20bound%20Comparable[bounded()#0]%20is%20outside%20the%20renderable%20subset\ng A = 9 12\nl p\nq a 11 4\nq b 11 4\nm ~curried(). curried 3 7\nl p\nq a 7 2\nl p\nq b 7 2\nm ~contextual(). contextual 4 7\nl p\nq a 7 2\nl u\nq scale 7 2\nm ~varargs(). varargs 5 7\nl p\nq xs 14 5\nm ~lazily(). lazily - 7 by-name%20parameter%20x:%20the%20call%20would%20need%20a%20closure,%20and%20generated%20code%20contains%20no%20lambdas%20(ADR-006)\nl p\nq x 15 2\nm ~arrays(). arrays 7 7\nl p\nq xs 17 6\nq ys 18 7\nm ~union(). union 8 13\nl p\nq x 19 3\nm ~generic(). generic 9 7\ng A = 9 3\nl p\nq items 21 1\nm ~annotatedWithComputation(). annotatedWithComputation 10 22\na synth/base/Tag# - name s computed weight u synth.edge.Limits.computed\nl p\nm ~javaAnnotated(). javaAnnotated 11 22\nl p\nz C28BE288\n")
@@ -10,32 +10,35 @@ final class `Edge$$Reflection` extends _root_.anjunar.reflection.spi.ClassMetada
   override def classes: _root_.scala.Array[_root_.java.lang.Class[?]] =
     _root_.scala.Array[_root_.java.lang.Class[?]](_root_.scala.Predef.classOf[_root_.synth.edge.Edge], _root_.scala.Predef.classOf[_root_.scala.collection.immutable.List[?]], _root_.scala.Predef.classOf[_root_.scala.Int], _root_.scala.Predef.classOf[_root_.java.lang.Object], _root_.scala.Predef.classOf[_root_.java.lang.Comparable[?]], _root_.scala.Predef.classOf[_root_.scala.collection.immutable.Seq[?]], _root_.scala.Predef.classOf[_root_.scala.Array[_root_.scala.Int]], _root_.scala.Predef.classOf[_root_.scala.Array[_root_.java.lang.String]])
 
-  override def construct(index: _root_.scala.Int, args: _root_.scala.Array[_root_.scala.Any]): _root_.synth.edge.Edge =
+  override def construct(index: _root_.scala.Int, args: _root_.scala.Array[_root_.scala.Any]): _root_.scala.Any =
     (index: @_root_.scala.annotation.switch) match
       case 0 => new _root_.synth.edge.Edge(args(0).asInstanceOf[_root_.scala.collection.immutable.List[_root_.synth.edge.Shape]])
       case _ => noSuchMember(index)
 
-  override def get(index: _root_.scala.Int, target: _root_.synth.edge.Edge): _root_.scala.Any =
+  override def get(index: _root_.scala.Int, target: _root_.scala.AnyRef): _root_.scala.Any =
+    val t = target.asInstanceOf[_root_.synth.edge.Edge]
     (index: @_root_.scala.annotation.switch) match
-      case 0 => target.shapes
-      case 1 => target.x
+      case 0 => t.shapes
+      case 1 => t.x
       case _ => noSuchMember(index)
 
-  override def set(index: _root_.scala.Int, target: _root_.synth.edge.Edge, value: _root_.scala.Any): _root_.scala.Unit =
+  override def set(index: _root_.scala.Int, target: _root_.scala.AnyRef, value: _root_.scala.Any): _root_.scala.Unit =
+    val t = target.asInstanceOf[_root_.synth.edge.Edge]
     (index: @_root_.scala.annotation.switch) match
-      case 1 => target.x = value.asInstanceOf[_root_.scala.Int]
+      case 1 => t.x = value.asInstanceOf[_root_.scala.Int]
       case _ => noSuchMember(index)
 
-  override def invoke(index: _root_.scala.Int, target: _root_.synth.edge.Edge, args: _root_.scala.Array[_root_.scala.Any]): _root_.scala.Any =
+  override def invoke(index: _root_.scala.Int, target: _root_.scala.AnyRef, args: _root_.scala.Array[_root_.scala.Any]): _root_.scala.Any =
+    val t = target.asInstanceOf[_root_.synth.edge.Edge]
     (index: @_root_.scala.annotation.switch) match
-      case 3 => target.curried(args(0).asInstanceOf[_root_.scala.Int])(args(1).asInstanceOf[_root_.scala.Int])
-      case 4 => target.contextual(args(0).asInstanceOf[_root_.scala.Int])(using args(1).asInstanceOf[_root_.scala.Int])
-      case 5 => target.varargs(args(0).asInstanceOf[_root_.scala.collection.immutable.Seq[_root_.java.lang.String]]*)
-      case 7 => target.arrays(args(0).asInstanceOf[_root_.scala.Array[_root_.scala.Int]], args(1).asInstanceOf[_root_.scala.Array[_root_.java.lang.String]])
-      case 8 => target.union(args(0).asInstanceOf[(_root_.java.lang.String | _root_.scala.Int)])
-      case 9 => target.generic[_root_.scala.Any](args(0).asInstanceOf[_root_.scala.collection.immutable.List[_root_.scala.Any]])
-      case 10 => target.annotatedWithComputation()
-      case 11 => target.javaAnnotated()
+      case 3 => t.curried(args(0).asInstanceOf[_root_.scala.Int])(args(1).asInstanceOf[_root_.scala.Int])
+      case 4 => t.contextual(args(0).asInstanceOf[_root_.scala.Int])(using args(1).asInstanceOf[_root_.scala.Int])
+      case 5 => t.varargs(args(0).asInstanceOf[_root_.scala.collection.immutable.Seq[_root_.java.lang.String]]*)
+      case 7 => t.arrays(args(0).asInstanceOf[_root_.scala.Array[_root_.scala.Int]], args(1).asInstanceOf[_root_.scala.Array[_root_.java.lang.String]])
+      case 8 => t.union(args(0).asInstanceOf[(_root_.java.lang.String | _root_.scala.Int)])
+      case 9 => t.generic[_root_.scala.Any](args(0).asInstanceOf[_root_.scala.collection.immutable.List[_root_.scala.Any]])
+      case 10 => t.annotatedWithComputation()
+      case 11 => t.javaAnnotated()
       case _ => noSuchMember(index)
 
   override def annotationInstance(index: _root_.scala.Int): _root_.scala.Any =

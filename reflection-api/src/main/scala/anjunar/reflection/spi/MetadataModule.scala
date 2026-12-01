@@ -38,9 +38,9 @@ object Abi:
   *   override def abiVersion: _root_.scala.Int = 2
   *   override def index: _root_.scala.Array[_root_.java.lang.String] =
   *     _root_.scala.Array[_root_.java.lang.String]("anjunar-index 2\n...")
-  *   override def load(slot: _root_.scala.Int): _root_.anjunar.reflection.spi.ClassMetadata[?] =
+  *   override def load(slot: _root_.scala.Int): _root_.anjunar.reflection.spi.ClassMetadata =
   *     (slot: @_root_.scala.annotation.switch) match
-  *       case 0 => (new _root_.com.acme.domain.`Entity$$Reflection`(): _root_.scala.AnyRef).asInstanceOf[_root_.anjunar.reflection.spi.ClassMetadata[?]]
+  *       case 0 => (new _root_.com.acme.domain.`Entity$$Reflection`(): _root_.scala.AnyRef).asInstanceOf[_root_.anjunar.reflection.spi.ClassMetadata]
   *       ...
   *       case _ => noSuchSlot(slot)
   * }}}
@@ -76,7 +76,7 @@ abstract class MetadataModule:
   /** Creates the metadata of the class in `slot`. Called at most once per slot by the runtime, but must be safe to
     * call repeatedly.
     */
-  def load(slot: Int): ClassMetadata[?]
+  def load(slot: Int): ClassMetadata
 
   /** The execution backend that serves this module: `static` for generated module classes (the default, never
     * overridden by generated code), `dynamic` for the modules of the Java-reflection backend of the AP0-R prototype

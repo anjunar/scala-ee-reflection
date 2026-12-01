@@ -2,7 +2,7 @@
 // Source: com/acme/domain/Entity.tasty
 package com.acme.domain
 
-final class `Entity$$Reflection` extends _root_.anjunar.reflection.spi.ClassMetadata[_root_.com.acme.domain.Entity]:
+final class `Entity$$Reflection` extends _root_.anjunar.reflection.spi.ClassMetadata:
 
   override def encoded: _root_.scala.Array[_root_.java.lang.String] =
     _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc com/acme/domain/Entity# com.acme.domain.Entity com.acme.domain.Entity Class 0\nC scala/annotation/Annotation#\nC scala/annotation/StaticAnnotation#\nC ~\nC java/lang/Object#\nC scala/Matchable#\nC scala/Any#\nC java/lang/String#\np 0 1\nb 2 1 0 3 4 5\nk ~`<init>`(). 0 1\nl p\nq table 6 1\nv ~table. table Val 6 1 0 -\nz 6D492418\n")
@@ -10,12 +10,13 @@ final class `Entity$$Reflection` extends _root_.anjunar.reflection.spi.ClassMeta
   override def classes: _root_.scala.Array[_root_.java.lang.Class[?]] =
     _root_.scala.Array[_root_.java.lang.Class[?]](_root_.scala.Predef.classOf[_root_.com.acme.domain.Entity], _root_.scala.Predef.classOf[_root_.java.lang.String])
 
-  override def construct(index: _root_.scala.Int, args: _root_.scala.Array[_root_.scala.Any]): _root_.com.acme.domain.Entity =
+  override def construct(index: _root_.scala.Int, args: _root_.scala.Array[_root_.scala.Any]): _root_.scala.Any =
     (index: @_root_.scala.annotation.switch) match
       case 0 => new _root_.com.acme.domain.Entity(args(0).asInstanceOf[_root_.java.lang.String])
       case _ => noSuchMember(index)
 
-  override def get(index: _root_.scala.Int, target: _root_.com.acme.domain.Entity): _root_.scala.Any =
+  override def get(index: _root_.scala.Int, target: _root_.scala.AnyRef): _root_.scala.Any =
+    val t = target.asInstanceOf[_root_.com.acme.domain.Entity]
     (index: @_root_.scala.annotation.switch) match
-      case 0 => target.table
+      case 0 => t.table
       case _ => noSuchMember(index)

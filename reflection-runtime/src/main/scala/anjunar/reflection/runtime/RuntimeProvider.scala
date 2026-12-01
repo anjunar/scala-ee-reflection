@@ -28,7 +28,7 @@ final class NoMetadataModuleAnchor extends MetadataModule:
   def id: String                        = "scala_ee_reflection_runtime_anchor"
   def abiVersion: Int                   = Abi.Version
   def index: Array[String]              = Array[String](SpecCodec.IndexHeader + "\n")
-  def load(slot: Int): ClassMetadata[?] = noSuchSlot(slot)
+  def load(slot: Int): ClassMetadata = noSuchSlot(slot)
 
 /** Anchor entry of the runtime's own `META-INF/services/anjunar.reflection.spi.MetadataModuleSource` (AP0-R
   * prototype), for the same reason as [[NoMetadataModuleAnchor]]: without any registered service file for this service,
