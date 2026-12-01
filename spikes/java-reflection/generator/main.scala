@@ -135,7 +135,7 @@ object Emit:
             "status" -> status(c, mm, adapters), "reason" -> mm.notExecutable, "kind" -> r.map(_.kind).getOrElse(""),
             "owner" -> r.map(_.owner.replace('/', '.')).getOrElse(""), "jvmName" -> mm.jvmName, "desc" -> mm.jvmDesc,
             "jvmAccess" -> mm.jvmAccess, "jvmFlags" -> mm.jvmFlags, "derivation" -> mm.derivation, "resultVC" -> mm.resultVC,
-            "resultUnit" -> mm.resultUnit, "property" -> mm.property, "tparams" -> mm.typeParams, "flags" -> mm.flags.mkString(","))
+            "resultUnit" -> mm.resultUnit, "property" -> mm.property, "primary" -> mm.categories.contains("ctor.primary"), "tparams" -> mm.typeParams, "flags" -> mm.flags.mkString(","))
           for p <- mm.params do
             rec("param", "member" -> mm.id, "name" -> p.name, "type" -> p.scalaType, "list" -> p.list, "listKind" -> p.listKind,
               "default" -> p.default, "byName" -> p.byName, "repeated" -> p.repeated, "vc" -> p.vc)
@@ -181,12 +181,16 @@ object Emit:
           case AValue.Nested(a) => a.args.foreach((_, x) => walk(x))
           case _ => ()
         c.annotations.foreach(a => a.ann.args.foreach((_, x) => walk(x)))
+    // ablation switches for the experiments of Part 2, point 9 (never used for the conformance images)
+    val noShapes = opts.contains("--no-proxy-shapes")
+    val omitPrefix = opts.sliding(2).collectFirst { case List("--omit-members-of", v) => v }
     val sb = new StringBuilder("{\n  \"reflection\": [\n")
     val entries = mutable.ListBuffer[String]()
-    for c <- m.classes if c.proxied && !noRegs do entries += "    {\"type\": {\"proxy\": [" + Codec.quote(c.binary) + "]}}"
+    for c <- m.classes if c.proxied && !noRegs && !noShapes do entries += "    {\"type\": {\"proxy\": [" + Codec.quote(c.binary) + "]}}"
     for t <- types do
-      val ms = methods.get(t).map(_.toList).getOrElse(Nil)
-      val fs = fields.get(t).map(_.toList).getOrElse(Nil)
+      val omit = omitPrefix.exists(t.startsWith)
+      val ms = if omit then Nil else methods.get(t).map(_.toList).getOrElse(Nil)
+      val fs = if omit then Nil else fields.get(t).map(_.toList).getOrElse(Nil)
       val parts = mutable.ListBuffer("\"type\": " + Codec.quote(t))
       if ms.nonEmpty then parts += "\"methods\": [\n        " + ms.mkString(",\n        ") + "\n      ]"
       if fs.nonEmpty then parts += "\"fields\": [" + fs.map(f => "{\"name\": " + Codec.quote(f) + "}").mkString(", ") + "]"
@@ -196,7 +200,8 @@ object Emit:
       val res = (indexName :: (if noClassRes then Nil else m.classes.map(c => classResource(m.id, c.binary))))
       sb.append(",\n  \"resources\": [\n").append(res.map(r => "    {\"glob\": " + Codec.quote(r) + "}").mkString(",\n")).append("\n  ]")
     sb.append("\n}\n")
-    write(root.resolve("META-INF/native-image/fx/" + m.id + "/reachability-metadata.json"), List(sb.toString.stripSuffix("\n")))
+    val jsonDir = opts.sliding(2).collectFirst { case List("--json-dir", v) => v }.getOrElse(m.id)
+    write(root.resolve("META-INF/native-image/fx/" + jsonDir + "/reachability-metadata.json"), List(sb.toString.stripSuffix("\n")))
 
   private def write(p: Path, lines: List[String]): Unit =
     Files.createDirectories(p.getParent)
@@ -210,7 +215,7 @@ object Emit:
       List(mm.id, mm.role, mm.display, mm.access, mm.categories.mkString(","), mm.derivation, mm.verdict,
         mm.ref.map(r => r.kind + " " + r.owner + "." + r.name + r.desc + " [" + r.strategy + "]").getOrElse("-"),
         if mm.jvmName.nonEmpty then mm.jvmName + mm.jvmDesc + " " + mm.jvmAccess + " " + mm.jvmFlags else "-",
-        mm.notExecutable, mm.notes.mkString("; "), mm.verifyNote).mkString("\t")
+        mm.notExecutable, mm.notes.mkString("; "), mm.verifyNote).map(_.replaceAll("\\s*\\R\\s*", " ").replace('\t', ' ')).mkString("\t")
     }
     write(dir.resolve("members.tsv"), ("id\trole\tscala\taccess\tcategories\tderivation\tverdict\tderived\tclass file\tnot executable\tnotes\tverifier") :: rows)
     // matrix

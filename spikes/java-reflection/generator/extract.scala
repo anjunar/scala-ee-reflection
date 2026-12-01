@@ -236,7 +236,18 @@ final class Extractor(moduleId: String)(using val q: Quotes):
       case Apply(fn, args) => splitApply(fn, args :: acc)
       case TypeApply(fn, _) => splitApply(fn, acc)
       case _ => (t, acc)
-    val (fn, argss) = splitApply(stripWrappers(term), Nil)
+    // Named arguments out of order arrive as a block that binds every argument to a local val first:
+    // { val level$1 = Level.High; val table$1 = Entity.$lessinit$greater$default$1; new Entity(table$1, level = level$1, ...) }
+    val (body, env) = stripWrappers(term) match
+      case Block(stats, expr) =>
+        (stripWrappers(expr), stats.collect { case vd: ValDef if vd.rhs.isDefined => vd.symbol -> vd.rhs.get }.toMap)
+      case other => (other, Map.empty[Symbol, Term])
+    def bound(a: Term): Term = stripWrappers(a) match
+      case i: Ident if env.contains(i.symbol) => env(i.symbol)
+      case NamedArg(_, x) => bound(x)
+      case other => other
+    val (fn, argss0) = splitApply(body, Nil)
+    val argss = argss0.map(_.map(bound))
     fn match
       case Select(New(tpt), _) =>
         val cls = tpt.tpe.dealias.typeSymbol
@@ -276,7 +287,7 @@ final class Extractor(moduleId: String)(using val q: Quotes):
       case TypeApply(fn, List(tpt)) if fn.symbol.name == "classOf" => AValue.Cls(jvmClassName(tpt.tpe))
       case _ if t.symbol.exists && t.symbol.flags.is(Flags.Enum) && t.symbol.flags.is(Flags.Case) && t.symbol.isTerm =>
         AValue.EnumV(binaryOf(t.symbol.owner.companionClass), t.symbol.name)
-      case Apply(Select(New(_), _), _) =>
+      case Apply(Select(New(_), _), _) | Block(_, Apply(Select(New(_), _), _)) =>
         annotation(t, local).map(AValue.Nested(_)).getOrElse(AValue.Uneval(t.show))
       case _ if t.symbol.exists && t.symbol.owner.fullName == "scala.Array$" && (t.symbol.name == "apply" || t.symbol.name == "empty") =>
         val elemT = t.tpe.widen.dealias match
@@ -396,7 +407,7 @@ final class Extractor(moduleId: String)(using val q: Quotes):
     ).flatten
     val privateAccess = cls.annotations.exists(_.tpe.typeSymbol.name == "privateAccess")
     val proxied = cls.annotations.exists(_.tpe.typeSymbol.name == "proxied")
-    val decls = cls.declarations.filter(d => d.isTerm)
+    val decls = cls.declarations.filter(d => d.isTerm && !d.annotations.exists(_.tpe.typeSymbol.name == "ignore"))
     var counter = 0
     def nextId(): String = { counter += 1; binary + "#" + counter }
     val members = mutable.ListBuffer[MemberM]()
@@ -407,15 +418,21 @@ final class Extractor(moduleId: String)(using val q: Quotes):
     val classIsInner = ownerKind == "class"
 
     // default getters live next to the method, or in the companion for constructors
+    // Default getters: `m$default$N` next to the method; for constructors `$lessinit$greater$default$N` (the encoded
+    // form is also the TASTy name) in the companion. The synthetic `apply` of a case class has no getters of its own:
+    // it reuses the constructor's, which live in the same companion (found by the verifier on the first run).
     def defaultGetterId(method: Symbol, index: Int): String =
-      val base = if method.isClassConstructor then "<init>" else method.name
-      val name = base + "$default$" + index
+      val ctorName = "$lessinit$greater$default$" + index
+      def isCtorGetter(s: Symbol) = s.name == ctorName || s.name == "<init>$default$" + index
       if method.isClassConstructor then
         val comp = cls.companionModule
         if comp.exists then
-          comp.moduleClass.declarations.find(_.name == name).map(s => binaryOf(comp.moduleClass) + "#" + idx(comp.moduleClass, s)).getOrElse("")
+          comp.moduleClass.declarations.find(isCtorGetter).map(s => binaryOf(comp.moduleClass) + "#" + idx(comp.moduleClass, s)).getOrElse("")
         else ""
-      else decls.find(_.name == name).flatMap(idOf.get).getOrElse("")
+      else
+        decls.find(_.name == method.name + "$default$" + index).flatMap(idOf.get).orElse(
+          if isModule && method.name == "apply" && method.flags.is(Flags.Synthetic) then decls.find(isCtorGetter).flatMap(idOf.get) else None
+        ).getOrElse("")
 
     for d <- decls do
       val id = idOf(d)
@@ -620,6 +637,16 @@ final class Extractor(moduleId: String)(using val q: Quotes):
       val isJavaEnum = !isTrait && !isModule && cls.typeRef.derivesFrom(Symbol.requiredClass("java.lang.Enum"))
       val ref: Option[JvmRef] =
         if notExec.nonEmpty then None
+        else if isCtor && isModule then
+          notExec = "constructor of an object: the instance is MODULE$"
+          Some(JvmRef("ctor", internal, "<init>", paramDescs.mkString("(", "", ")V"), "exact"))
+        else if isCtor && cls.flags.is(Flags.Abstract) && !isTrait then
+          // a Java-style enum class is abstract too: its descriptor still gets (String, int), found by the verifier
+          notExec = "constructor of an abstract class"
+          if isJavaEnum then
+            notes += "Java enum: the back end appends (String name, int ordinal) to the constructor"
+            derivation = "convention"
+          Some(JvmRef("ctor", internal, "<init>", paramDescs.mkString("(", "", if isJavaEnum then "Ljava/lang/String;I)V" else ")V"), "exact"))
         else if isCtor && isTrait then
           notExec = "trait: the interface has no constructor (initialisation is the static $init$)"
           derivation = "unsupported"
@@ -631,6 +658,7 @@ final class Extractor(moduleId: String)(using val q: Quotes):
         else if isCtor then
           if classIsInner then
             notes += "inner class: outer instance prepended to the constructor parameters"
+            notExec = "constructor of an inner class: takes the outer instance (inner classes are unsupported, architecture 16.6)"
             derivation = "convention"
             val outer = "L" + internalOf(owner) + ";"
             Some(JvmRef("ctor", internal, "<init>", ("(" + outer + paramDescs.mkString + ")V"), "altdesc", paramDescs.mkString("(", "", ")V")))
@@ -729,8 +757,10 @@ final class Extractor(moduleId: String)(using val q: Quotes):
     }.toList
 
     // ---- annotations: on the class and on its members
-    val annots = cls.annotations.flatMap(a => annotation(a, local).map(SiteAnnot("class", _))) ++
-      decls.flatMap(d => d.annotations.flatMap(a => annotation(a, local).map(SiteAnnot(idOf(d), _))))
+    // Symbol.annotations lists annotations in reverse source order; sort by source position
+    def inSourceOrder(as: List[Term]) = as.sortBy(a => a.pos.start)
+    val annots = inSourceOrder(cls.annotations).flatMap(a => annotation(a, local).map(SiteAnnot("class", _))) ++
+      decls.flatMap(d => inSourceOrder(d.annotations).flatMap(a => annotation(a, local).map(SiteAnnot(idOf(d), _))))
 
     val vcAcc = if vc then members.find(m => m.role == "getter" && m.flags.contains("paramaccessor")).map(_.id).getOrElse("") else ""
     val vcCtor = if vc then members.find(m => m.role == "ctor" && m.categories.contains("ctor.primary")).map(_.id).getOrElse("") else ""

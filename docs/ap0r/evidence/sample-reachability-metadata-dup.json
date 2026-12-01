@@ -1,0 +1,8 @@
+{
+  "reflection": [
+
+  ],
+  "resources": [
+    {"glob": "META-INF/scala-ee-reflection-dupcheck/module.index"}
+  ]
+}

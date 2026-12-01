@@ -1,0 +1,128 @@
+PASS 01 construct User through the primary constructor = User(7,ann)
+PASS 01 method with two arguments = "hi annhi ann"
+PASS 01 property read (constructor var) = "ann"
+PASS 01 property write through the setter = "bob"
+PASS 01 body var write and read = "nicky"
+PASS 01 lazy val before first access: initCount = 0
+PASS 01 lazy val through its accessor, twice = "profile-bob|profile-bob"
+PASS 01 lazy val initialised once = 1
+PASS 01 object instance is the singleton = true
+PASS 01 object method, target omitted = 1
+PASS 01 object method, target given = 2
+PASS 01 array of a described class = "[Lfx.domain.User; 3"
+PASS 01 overload selected by parameter types: find(Long) = "long"
+PASS 01 overload selected by parameter types: find(Int) = "int"
+PASS 01 symbolic name ++ = List(1, 2)
+PASS 01 @targetName def = 1
+PASS 01 @targetName var through reflection, as a direct call: reflective|direct = "0|0"
+PASS 01 enum values = Array(Red, Green, Blue)
+PASS 01 enum valueOf = Green
+PASS 01 enum fromOrdinal = Blue
+PASS 01 enum case through its static field = Red
+PASS 01 Java-style enum constructor with name and ordinal = 0.642
+PASS 01 companion method = 3
+PASS 01 concrete trait method through the trait's descriptor = "HELLO X"
+PASS 01 abstract trait var through the trait's descriptor = 5
+PASS 01 class nested in an object = 8
+PASS 01 object nested in objects = "pong"
+PASS 01 top-level def = 2
+PASS 01 top-level extension method = "ABC"
+PASS 01 extension method in an object = 49
+PASS 01 covariant override: Dog.name = "dog"
+PASS 01 generic bridge: IntKeys.key(Int) = 42
+PASS 01 covariant override through the supertype's member (Animal.name on a Dog) = "dog"
+PASS 01 two-level covariant override through Level0.me = "fx.bridges.Level2"
+PASS 01 generic bridge through the supertype's member (Base.key on IntKeys) = 42
+PASS 01 inner-class constructor refused ! rt.NotInvocableException: fx.nesting.Host.Member.<init>(y: scala.Int) is not invocable: constructor of an inner class: takes the outer instance (inner classes are unsupported, architecture 16.6)
+PASS 01 inline method refused ! rt.NotInvocableException: fx.access.Access.inl(x: scala.Int): scala.Int is not invocable: inline method
+PASS 02 method default = "hey bob"
+PASS 02 defaults depending on earlier lists = "122d"
+PASS 02 defaults depending on earlier lists, some given = "155x"
+PASS 02 generic method default = 0
+PASS 02 constructor defaults = "5 x 7"
+PASS 02 constructor default from an earlier list = 30
+PASS 02 constructor default of value-class type = Meters(1.8)
+PASS 02 case class copy through updated = Account(ann,20,List(x))
+PASS 02 original unchanged = Account(ann,10,List(x))
+PASS 02 case class apply on the companion = Account(eve,0,List())
+PASS 02 generic case class copy = Gen(b,List(a))
+PASS 03 value-class parameter and result = Meters(2.5)
+PASS 03 value-class property read = Meters(1.5)
+PASS 03 value-class property write = Meters(4.0)
+PASS 03 case value class result = Id(9)
+PASS 03 value class with private constructor = 5
+PASS 03 value class with private val (name-expanded accessor) = 3
+PASS 03 generic value class (boxed underlying) = "x"
+PASS 03 generic value class over Int = 4
+PASS 03 array of value classes keeps boxes = 2
+PASS 03 nested value class = 2.0
+PASS 03 opaque type passes its underlying value = 3.0
+PASS 03 Unit result is () = ()
+PASS 03 Unit method ran = 1
+PASS 03 by-name parameter takes a Function0 = 42
+PASS 03 repeated parameter takes a Seq = 6
+PASS 03 using parameter passed explicitly = "int:4"
+PASS 03 Int for a Long parameter rejected ! rt.ArgumentTypeException: fx.domain.User.scale(factor: scala.Long): scala.Long: parameter 'factor' expects long, got java.lang.Integer
+PASS 03 Long for a Long parameter accepted = 35
+PASS 03 null for a primitive rejected ! rt.ArgumentTypeException: fx.domain.User.scale(factor: scala.Long): scala.Long: parameter 'factor' expects long, got null
+PASS 03 null for a value class rejected ! rt.ArgumentTypeException: fx.domain.User.grow(by: fx.values.Meters): fx.values.Meters: parameter 'by' expects fx.values.Meters, got null
+PASS 03 wrong reference type rejected ! rt.ArgumentTypeException: fx.domain.User.oneRef(s: scala.Predef.String): scala.Int: parameter 's' expects java.lang.String, got java.lang.Integer
+PASS 03 argument count checked ! rt.ArgumentCountException: fx.domain.User.greet(prefix: scala.Predef.String, times: scala.Int): scala.Predef.String takes 2 argument(s), got 1
+PASS 03 wrong target rejected ! rt.ArgumentTypeException: fx.domain.User.zero(): scala.Int: target must be a fx.domain.User, got java.lang.String
+PASS 03 for contrast, Method.invoke widens Integer to long = 35
+PASS 04 unchecked exception of application code ! java.lang.IllegalArgumentException: boom
+PASS 04 checked exception of application code ! java.io.IOException: checked
+PASS 04 Nothing result throws the callee's exception ! java.lang.IllegalStateException: nothing
+# NPE message: = null
+PASS 04 NullPointerException from the callee = "java.lang.NullPointerException"
+PASS 04 exception inside a default getter ! java.lang.ArithmeticException: not reached
+PASS 05 class annotations = "fx.domain.Entity,fx.domain.Note,fx.domain.Tagged"
+PASS 05 Entity: explicit, defaults, class literal, array, enum = "users LOW? Low [a,b] java.lang.String 1"
+PASS 05 Note: nested annotation with enum and defaults = "n | '' High [] java.lang.Object 3"
+PASS 05 Tagged: array of nested annotations, default primitive array = "x/1/java.lang.Object, /9/fx.domain.User [1,2]"
+PASS 05 method annotation = 5
+PASS 05 encoded form: explicit arguments only = ""fx.domain.Entity"(table=s"users",tags=A"java.lang.String"[s"a",s"b"],target=C"java.lang.String")"
+PASS 06 private constructor with opt-in = 42
+PASS 06 private method with opt-in = "vault:42"
+PASS 06 private var written through its field = 7
+PASS 06 private val read through its field (no getter in the class file) = "vault"
+PASS 06 final field never written (JEP 500) ! rt.ReadOnlyPropertyException: fx.domain.Vault.label is a final field; it is never written reflectively
+PASS 06 private method without opt-in ! rt.InaccessibleMemberException: fx.domain.Closed.peek(): scala.Int is private[this]; only public members are accessible without the class author's opt-in
+PASS 06 private val without opt-in ! rt.InaccessibleMemberException: fx.domain.Closed.key: scala.Int is private; only public members are accessible without the class author's opt-in
+PASS 06 protected member without opt-in ! rt.InaccessibleMemberException: fx.access.Access.prot(x: scala.Int): scala.Int is protected; only public members are accessible without the class author's opt-in
+PASS 07 member present in the class, absent from the metadata ! rt.MemberNotFoundException: fx.domain.User has no method 'notRegistered' in the reflection metadata
+PASS 07 type without metadata ! rt.UnknownTypeException: no reflection metadata for type 'java.lang.String'
+PASS 07 unknown type ! rt.UnknownTypeException: no reflection metadata for type 'fx.domain.Nope'
+# raw getDeclaredMethod of the member outside the metadata (query): = public java.lang.String fx.domain.User.notRegistered()
+# raw Method.invoke of the member outside the metadata: ! org.graalvm.nativeimage.MissingReflectionRegistrationError: Cannot reflectively invoke method 'public java.lang.String fx.domain.User.notRegistered()'. To allow this operation, add the following to the 'reflection' section of 'reachability-metadata.json' and rebuild the native image: { "type": "fx.domain.User", "methods": [ { "name": "notRegistered", "parameterTypes": [] } ] } The 'reachability-metadata.json' file should be located in 'META-INF/native-image/<group-id>/<artifact-id>/' of your project. For further help, see https://www.graalvm.org/latest/reference-manual/native-image/metadata/#reflection
+# raw getDeclaredField of a field registered for no one (query): = private int fx.domain.User.touched
+# raw Field.get of a field registered for no one: ! org.graalvm.nativeimage.MissingReflectionRegistrationError: Cannot reflectively read or write field 'private int fx.domain.User.touched'. To allow this operation, add the following to the 'reflection' section of 'reachability-metadata.json' and rebuild the native image: { "type": "fx.domain.User", "fields": [ { "name": "touched" } ] } The 'reachability-metadata.json' file should be located in 'META-INF/native-image/<group-id>/<artifact-id>/' of your project. For further help, see https://www.graalvm.org/latest/reference-manual/native-image/metadata/#reflection
+# raw Class.forName of a class registered for no one: ! org.graalvm.nativeimage.MissingReflectionRegistrationError: Cannot reflectively access the class 'java.util.zip.Adler32'. To allow this operation, add the following to the 'reflection' section of 'reachability-metadata.json' and rebuild the native image: { "type": "java.util.zip.Adler32" } The 'reachability-metadata.json' file should be located in 'META-INF/native-image/<group-id>/<artifact-id>/' of your project. For further help, see https://www.graalvm.org/latest/reference-manual/native-image/metadata/#reflection
+# raw lookup with constant arguments, folded and registered by the image builder (Closed.peek): = 5
+PASS 08 modules, sorted by id = "fx-fixture,fy-second"
+PASS 08 classes per module = "fx-fixture:141,fy-second:3"
+# discovery order of getResources (not used for ordering): = "fx-fixture,fy-second"
+PASS 08 class of the second module, read lazily from its resource = 6
+PASS 08 constructor default in the second module = "widget"
+PASS 08 duplicate module id detected ! rt.RegistryConflictException: module id 'fy-second' is declared by 2 index resources named META-INF/scala-ee-reflection-dupcheck/module.index
+PASS 09 abstract method = "saved a"
+PASS 09 generic bridge: call through Base[String] = "saved b"
+PASS 09 concrete trait method = "base"
+PASS 09 overloads = "id 1|name n true"
+PASS 09 concrete trait val = "db"
+PASS 09 trait var write and read = "memo"
+PASS 09 value-class parameter and result = Meters(6.0)
+PASS 09 exception through the proxy ! java.lang.IllegalStateException: repo failure
+PASS 09 equals (delegated: proxy vs target, target vs proxy), hashCode, toString = "false true 4711 UserRepoImpl"
+PASS 09 covariant return in a trait: through Dog = DogImpl(rex)
+PASS 09 covariant return in a trait: through Animal = DogImpl(rex)
+PASS 09 inherited abstract method = "dog rex"
+PASS 09 concrete trait method on a case class target = "woofwoof"
+PASS 09 unregistered shape refused ! rt.UnregisteredProxyShapeException: proxy shape [fx.px.Base] is not registered
+PASS 09 Method objects the handler received = "UserRepo.save(String)String Base.save(Object)String Base.describe()String UserRepo.find(int)String UserRepo.find(String,boolean)String UserRepo.origin()String UserRepo.note_$eq(String)void UserRepo.note()String UserRepo.length(double)double UserRepo.fail()int Object.equals(Object)boolean Object.hashCode()int Object.toString()String Dog.self()Dog Animal.kind()String Dog.bark(int)String"
+PASS 10 unreflect a resolved method = 42
+PASS 10 unreflectConstructor = User(1,mh)
+PASS 10 unreflectGetter of an opt-in private field = 7
+PASS 10 unreflect a trait method, invoked on the implementation = "HELLO Y"
+PASS 10 unreflect an object method = 3
+RESULT 119 passed, 0 failed

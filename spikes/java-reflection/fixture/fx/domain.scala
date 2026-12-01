@@ -1,6 +1,6 @@
 package fx.domain
 
-import fx.meta.{privateAccess, proxied}
+import fx.meta.{ignore, privateAccess, proxied}
 import fx.values.Meters
 
 enum Level:
@@ -37,7 +37,7 @@ class User(val id: Long, var name: String, val height: Meters = Meters(1.8)):
   def one(a: Int): Int = a + 1
   def four(a: Int, b: Int, c: Int, d: Int): Int = a + b + c + d
   def oneRef(s: String): Int = s.length
-  def notRegistered(): String = "hidden"
+  @ignore def notRegistered(): String = "hidden"
   override def toString: String = "User(" + id + "," + name + ")"
 
 object User:

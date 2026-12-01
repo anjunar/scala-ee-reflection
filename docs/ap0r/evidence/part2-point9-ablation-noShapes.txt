@@ -1,0 +1,27 @@
+# variant noShapes: ProxyMain, generated metadata without proxy shape entries
+## JVM
+create UserRepo proxy = ok
+create Dog proxy = ok
+UserRepo.save(String) = saved a
+Base.save(Object) through Base[String] = saved b
+Base.describe() concrete trait method = base
+UserRepo.find(int) = id 1
+UserRepo.origin() trait val = db
+UserRepo.note_=(String), note() = m
+UserRepo.length(double) value class = Meters(4.0)
+Object.equals = false
+Object.hashCode = 4711
+Object.toString = UserRepoImpl
+Dog.self() covariant, through Dog = DogImpl(rex)
+Dog.self() covariant, through Animal = DogImpl(rex)
+Animal.kind() inherited = dog rex
+Dog.bark(int) concrete trait method = woof
+## native image (--exact-reachability-metadata)
+create UserRepo proxy ! org.graalvm.nativeimage.MissingReflectionRegistrationError: Cannot reflectively access the proxy class inheriting ['fx.px.UserRepo']. To allow this operation, add the following to the 'reflection' section of 'reachability-metadata.json' and rebuild the native image: { "type": { "proxy": [ "fx.px.UserRepo" ] } } The 'reachability-metadata.json' file should be located in 'META-INF/native-image/<group-id>/<artifact-id>/' of your project. For further help, see https://www.graalvm.org/latest/reference-manual/native-image/metadata/#reflection
+create Dog proxy ! org.graalvm.nativeimage.MissingReflectionRegistrationError: Cannot reflectively access the proxy class inheriting ['fx.px.Dog']. To allow this operation, add the following to the 'reflection' section of 'reachability-metadata.json' and rebuild the native image: { "type": { "proxy": [ "fx.px.Dog" ] } } The 'reachability-metadata.json' file should be located in 'META-INF/native-image/<group-id>/<artifact-id>/' of your project. For further help, see https://www.graalvm.org/latest/reference-manual/native-image/metadata/#reflection
+## build
+    4.308 types,   4.445 fields, and  20.067 methods found reachable
+      344 types,     119 fields, and   1.004 methods registered for reflection
+      205 resource accesses registered with 650,72KiB total size
+ C:\Users\Patrick\IdeaProjects\scala-ee-reflection\.claude\worktrees\elegant-franklin-b53ad5\spikes\java-reflection\out\ablate\noShapes\image.exe (executable, 14,93MiB)
+Finished generating 'image' in 38,3s.

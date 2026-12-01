@@ -1,0 +1,41 @@
+# variant full: ProxyMain, generated metadata as generated
+## JVM
+create UserRepo proxy = ok
+create Dog proxy = ok
+UserRepo.save(String) = saved a
+Base.save(Object) through Base[String] = saved b
+Base.describe() concrete trait method = base
+UserRepo.find(int) = id 1
+UserRepo.origin() trait val = db
+UserRepo.note_=(String), note() = m
+UserRepo.length(double) value class = Meters(4.0)
+Object.equals = false
+Object.hashCode = 4711
+Object.toString = UserRepoImpl
+Dog.self() covariant, through Dog = DogImpl(rex)
+Dog.self() covariant, through Animal = DogImpl(rex)
+Animal.kind() inherited = dog rex
+Dog.bark(int) concrete trait method = woof
+## native image (--exact-reachability-metadata)
+create UserRepo proxy = ok
+create Dog proxy = ok
+UserRepo.save(String) = saved a
+Base.save(Object) through Base[String] = saved b
+Base.describe() concrete trait method = base
+UserRepo.find(int) = id 1
+UserRepo.origin() trait val = db
+UserRepo.note_=(String), note() = m
+UserRepo.length(double) value class = Meters(4.0)
+Object.equals = false
+Object.hashCode = 4711
+Object.toString = UserRepoImpl
+Dog.self() covariant, through Dog = DogImpl(rex)
+Dog.self() covariant, through Animal = DogImpl(rex)
+Animal.kind() inherited = dog rex
+Dog.bark(int) concrete trait method = woof
+## build
+    4.310 types,   4.445 fields, and  20.095 methods found reachable
+      346 types,     119 fields, and   1.009 methods registered for reflection
+      205 resource accesses registered with 650,72KiB total size
+ C:\Users\Patrick\IdeaProjects\scala-ee-reflection\.claude\worktrees\elegant-franklin-b53ad5\spikes\java-reflection\out\ablate\full\image.exe (executable, 14,95MiB)
+Finished generating 'image' in 37,8s.

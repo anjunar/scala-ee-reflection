@@ -1,0 +1,71 @@
+========================================================================================================================
+GraalVM Native Image: Generating 'conformance.exe' (executable)...
+========================================================================================================================
+For detailed information and explanations on the build output, visit:
+https://github.com/oracle/graal/blob/master/docs/reference-manual/native-image/BuildOutput.md
+------------------------------------------------------------------------------------------------------------------------
+[1/8] Initializing...                                                                                   (5,1s @ 0,27GiB)
+ Builder configuration:
+ - Java version: 25.0.4.1+1-LTS, vendor version: Oracle GraalVM 25.3.4.1+1.1
+ - Graal compiler: optimization level: 2, target machine: x86-64-v3, PGO: ML-inferred
+ - C compiler: cl.exe (microsoft, x64, 19.44.35229)
+ - Assertions: disabled, system assertions: disabled
+ Image configuration:
+ - Garbage collector: Serial GC (max heap size: 80% of RAM)
+ - Assertions: disabled (class-specific config may apply), system assertions: disabled
+------------------------------------------------------------------------------------------------------------------------
+Build resources:
+ - 8.00GiB of memory (25.2% of system memory, set via '-Xmx8g')
+ - 28 thread(s) (100,0% of 28 available processor(s), determined at start)
+[2/8] Performing analysis...  [*****]                                                                   (8,9s @ 0,52GiB)
+    4.734 types,   4.951 fields, and  22.767 methods found reachable
+      348 types,     123 fields, and   1.131 methods registered for reflection
+       62 types,      52 fields, and      52 methods registered for JNI access
+      205 resource accesses registered with 650,72KiB total size
+        1 native library: version
+[3/8] Building universe...                                                                              (2,2s @ 0,56GiB)
+[4/8] Parsing methods...      [**]                                                                      (4,6s @ 0,52GiB)
+[5/8] Inlining methods...     [***]                                                                     (0,5s @ 0,53GiB)
+[6/8] Compiling methods...    [****]                                                                   (19,2s @ 1,17GiB)
+[7/8] Laying out methods...   [**]                                                                      (3,9s @ 1,20GiB)
+[8/8] Creating image...       [**]                                                                      (2,2s @ 0,65GiB)
+   7,56MiB (45,81%) for code area:    11.793 compilation units
+   8,50MiB (51,50%) for image heap:  123.590 objects and 150 resources
+ 453,78KiB ( 2,69%) for other data
+  16,50MiB in total image size, 16,50MiB in total file size
+------------------------------------------------------------------------------------------------------------------------
+Top 10 origins of code area:                                Top 10 object types in image heap:
+ 800,52KiB java.base/java.util                                 1,80MiB byte[] for code metadata
+ 622,78KiB o.g.n.runtime/com.oracle.svm.core.code              1,59MiB byte[] for string data
+ 450,70KiB scala.collection.immutable                        923,55KiB java.base/java.lang.String
+ 387,57KiB java.base/java.lang                               653,01KiB byte[] for embedded resources
+ 291,07KiB java.base/java.lang.invoke                        594,11KiB java.base/java.lang.Class
+ 283,88KiB java.base/java.util.stream                        517,78KiB o.g.n.runtime/c.o.s.core.hub.DynamicHubCompanion
+ 283,25KiB java.base/java.util.concurrent                    361,02KiB byte[] for general heap data
+ 264,04KiB java.base/java.text                               324,92KiB byte[] for reflection metadata
+ 260,68KiB o.g.n.runtime/com.oracle.svm.core.genscavenge     256,52KiB java.base/java.lang.Object[]
+ 206,42KiB java.base/java.util.regex                         230,05KiB heap alignment
+   3,80MiB for 183 more packages                               1,34MiB for 1275 more object types
+                            Use '--emit build-report' to create a report with more details.
+------------------------------------------------------------------------------------------------------------------------
+Security report:
+ - Binary includes Java deserialization.
+ - CycloneDX SBOM with 6 component(s) is embedded in binary (556B). 182 type(s) could not be associated to a component.
+ - Advanced obfuscation not enabled; enable with '-H:AdvancedObfuscation=""' (experimental support).
+------------------------------------------------------------------------------------------------------------------------
+Recommendations:
+ G1GC: Use the G1 GC ('--gc=G1') for improved latency and throughput.
+ PGO:  Use Profile-Guided Optimizations ('--pgo') for improved throughput.
+ FUTR: Use '--future-defaults=all' to prepare for future releases.
+ HEAP: Set max heap for improved and more predictable memory usage.
+ CPU:  Enable more CPU features with '-march=native' for improved performance.
+------------------------------------------------------------------------------------------------------------------------
+                       3,1s (6,2% of total time) in 601 GCs | Peak RSS: 2,14GiB | CPU load: 7,20
+------------------------------------------------------------------------------------------------------------------------
+Build artifacts:
+ C:\Users\Patrick\IdeaProjects\scala-ee-reflection\.claude\worktrees\elegant-franklin-b53ad5\spikes\java-reflection\out\native\conformance.exe (executable, 16,50MiB)
+========================================================================================================================
+Finished generating 'conformance' in 49,1s.
+
+The build process encountered 2 warnings.
+
