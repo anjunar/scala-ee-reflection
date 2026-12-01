@@ -77,8 +77,10 @@ lazy val reflected = Seq(
 /** AP0-R prototype: the dynamic backend on the run-time classpath of a program, only when it is selected, so that a
   * static build never contains it (docs/ap0r/prototype.md).
   */
-lazy val backendRuntime = Seq(
-  Runtime / internalDependencyClasspath ++= Def.uncachedTask {
+lazy val backendRuntime = backendOn(Runtime)
+
+def backendOn(config: Configuration) = Seq(
+  config / internalDependencyClasspath ++= Def.uncachedTask {
     if reflectionBackend.value == ReflectionBackend.Dynamic then (reflectionBackendDynamic / Compile / exportedProducts).value
     else Seq.empty[Attributed[xsbti.HashedVirtualFileRef]]
   }.value
@@ -304,6 +306,20 @@ lazy val ap0DynamicExtApp = project
       IO.write(out / "bench.txt", Seq(graal, c2, native).flatMap(r => r.stdout ++ r.stderr.map("# " + _) :+ "").mkString("", "\n", "\n"))
       if (Seq(graal, c2, native).exists(_.exitCode != 0)) sys.error("bench failed")
     }
+  )
+
+// AP0-R prototype: JMH on HotSpot for the call costs of whichever backend the build selects (sbt-jmh 0.4.8):
+// `ap0Jmh/Jmh/run -prof gc`, with `-jvmArgsAppend -XX:-UseJVMCICompiler` for C2. Not aggregated by root.
+lazy val ap0Jmh = project
+  .in(file("ap0/jmh"))
+  .enablePlugins(JmhPlugin)
+  .dependsOn(ap0DynamicExtApp, ap0DynamicExt, reflectionApi, reflectionRuntime % "runtime->compile")
+  .settings(
+    name := "ap0-jmh",
+    publish / skip := true,
+    backendRuntime,
+    backendOn(Jmh),
+    backendOn(Test)
   )
 
 // Size limits of 10.7 (docs/phase1/abi2.md): a class with 1,000 members and a module with 10,000 classes. Their sources

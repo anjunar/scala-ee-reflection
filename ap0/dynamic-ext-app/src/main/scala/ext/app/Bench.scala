@@ -47,6 +47,15 @@ object Bench:
     val runtime = if System.getProperty("org.graalvm.nativeimage.imagecode") != null then "native image" else "HotSpot (" + System.getProperty("java.vm.name") + ")"
     println("AP0-R bench, backend " + backend + ", " + runtime + ", rounds of " + roundNs / 1000000 + " ms, " + warmups + " warm-up and " + measured + " measured")
 
+    // the backend itself, through the SPI as the runtime calls it (no validation, no message building)
+    val t        = SpiAccess.of("ext.Target")
+    val o        = SpiAccess.of("ext.Order")
+    val (ci, gi, si, zi, oi, fi, hi) = (t.constructor, t.getter("name"), t.setter("name"), t.method("zero"), t.method("one"), t.method("four"), o.constructor)
+    val noArgs   = new Array[Any](0)
+    val ctorArgs = Array[Any](i7, str)
+    val oneArgs  = Array[Any](i7)
+    val fourArgs = Array[Any](i1, i2, i3, i4)
+
     val workloads: Vector[(String, () => Unit)] = Vector(
       "construct Target(Int, String): direct"            -> (() => sink = new ext.Target(7, str)),
       "construct Target(Int, String): descriptor"        -> (() => sink = ctor.newInstance(i7, str)),
@@ -61,7 +70,14 @@ object Bench:
       "invoke four(Int, Int, Int, Int): direct"          -> (() => sink = instance.four(1, 2, 3, 4)),
       "invoke four(Int, Int, Int, Int): descriptor"      -> (() => sink = four.invoke(instance, i1, i2, i3, i4)),
       "(a) hydrate Order from a row: direct"             -> (() => sink = new ext.Order(row(0).asInstanceOf[Long], row(1).asInstanceOf[String], row(2).asInstanceOf[Double], row(3).asInstanceOf[Boolean])),
-      "(a) hydrate Order from a row: descriptor"         -> (() => sink = orderCtor.newInstance(row(0), row(1), row(2), row(3)))
+      "(a) hydrate Order from a row: descriptor"         -> (() => sink = orderCtor.newInstance(row(0), row(1), row(2), row(3))),
+      "construct Target(Int, String): SPI"               -> (() => sink = t.metadata.construct(ci, ctorArgs)),
+      "property get name: SPI"                           -> (() => sink = t.metadata.get(gi, instance)),
+      "property set name: SPI"                           -> (() => t.metadata.set(si, instance, str)),
+      "invoke zero(): SPI"                               -> (() => sink = t.metadata.invoke(zi, instance, noArgs)),
+      "invoke one(Int): SPI"                             -> (() => sink = t.metadata.invoke(oi, instance, oneArgs)),
+      "invoke four(Int, Int, Int, Int): SPI"             -> (() => sink = t.metadata.invoke(fi, instance, fourArgs)),
+      "(a) hydrate Order from a row: SPI"                -> (() => sink = o.metadata.construct(hi, row))
     )
     val rows = workloads.map((label, body) => measure(label, body, roundNs, warmups, measured))
     rows.foreach { r =>

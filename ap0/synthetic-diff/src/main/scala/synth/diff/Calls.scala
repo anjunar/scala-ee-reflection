@@ -109,5 +109,7 @@ object Calls:
     case u: scala.runtime.BoxedUnit => "()"
     case other                => mask(other.toString) + " : " + other.getClass.getName
 
-  /** Identity hashes of default `toString` differ between runs. */
-  private def mask(s: String): String = s.replaceAll("@[0-9a-f]{3,8}", "@<hash>")
+  /** Identity hashes of default `toString` differ between runs; one call per line (type descriptions from TASTy can
+    * contain line breaks).
+    */
+  private def mask(s: String): String = s.replaceAll("@[0-9a-f]{3,8}", "@<hash>").replace("\n", "\\n")

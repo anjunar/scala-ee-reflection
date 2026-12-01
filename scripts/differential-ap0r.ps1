@@ -52,10 +52,10 @@ function Jar-Summary([string]$Jar) {
   $z = [IO.Compression.ZipFile]::OpenRead($Jar)
   try {
     $names = $z.Entries | ForEach-Object { $_.FullName }
-    $reflection = @($names | Where-Object { $_ -match '\$\$Reflection' -or $_ -match 'anjunar/reflection/generated/' }).Count
+    $reflection = @($names | Where-Object { $_.EndsWith('.class') -and ($_ -match '\$\$Reflection' -or $_ -match 'anjunar/reflection/generated/') }).Count
     $service = @($names | Where-Object { $_ -match 'META-INF/services/anjunar.reflection.spi.MetadataModule$' }).Count
     $resources = @($names | Where-Object { $_ -match '^META-INF/scala-ee-reflection/' -and -not $_.EndsWith('/') }).Count
-    return "generated classes $reflection, service file $service, dynamic-backend resources $resources"
+    return "generated class files $reflection, service file $service, dynamic-backend resources $resources"
   } finally { $z.Dispose() }
 }
 
@@ -141,7 +141,8 @@ foreach ($f in 'conformance-jvm', 'conformance-native', 'fixture-registry-dump-j
   Add-Line ("COMPARE {0,-32} static {1,6} lines, dynamic {2,6} lines; lines that differ: {3} unmasked, {4} with the backend name masked" -f $f, $s.Count, $d.Count, ($raw.Count / 2), ($diff.Count / 2))
   $diff | Select-Object -First 10 | ForEach-Object { Add-Line "  $($_.SideIndicator) $($_.InputObject)" }
 }
-$opt = Compare-Object (Masked 'dynamic-synthetic-calls-jvm.txt') (Masked 'dynamic-optin-synthetic-calls-jvm.txt') -SyncWindow 0
-Add-Line "COMPARE synthetic calls, dynamic without and with the opt-in: $($opt.Count / 2) lines differ"
-$opt | ForEach-Object { Add-Line "  $($_.SideIndicator) $($_.InputObject)" }
+# The opt-in run has more lines (instances that now exist give more calls): a set comparison, not a positional one.
+$opt = Compare-Object (Masked 'dynamic-synthetic-calls-jvm.txt') (Masked 'dynamic-optin-synthetic-calls-jvm.txt')
+Add-Line "COMPARE synthetic calls, dynamic without the opt-in (<=) and with it (=>): $($opt.Count) lines only on one side"
+$opt | Select-Object -First 20 | ForEach-Object { Add-Line "  $($_.SideIndicator) $($_.InputObject)" }
 Add-Line "# done $(Get-Date -Format s)"

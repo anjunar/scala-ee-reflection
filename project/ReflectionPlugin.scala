@@ -265,11 +265,14 @@ object ReflectionPlugin extends AutoPlugin:
       val deps     = reflectionDependencyClasspath.value.map(c.toPath(_))
       val runCp    = (reflectionGeneratorClasspath.value ++ reflectionToolClasspath.value).map(r => (c.toPath(r), r.contentHashStr))
       val moduleId = reflectionModuleId.value
+      val backend  = reflectionBackendName.value
+      val extensions = reflectionDynamicExtensions.value
       val root     = target.value.toPath.resolve("reflect-bench").resolve(configuration.value.name)
       def once(mode: String): (Long, String) =
         IO.delete(root.resolve("src").toFile)
         IO.delete(root.resolve("res").toFile)
-        val args = generatorArgs(classDir, deps, root.resolve("src"), root.resolve("res"), moduleId, None)
+        val args = generatorArgs(classDir, deps, root.resolve("src"), root.resolve("res"), moduleId, None) ++
+          backendArgs(backend, extensions, root.resolve("availability.txt"))
         val t0   = System.nanoTime()
         val out = mode match
           case "fork"   => GeneratorRunner.run(runCp, args, fork = true)._2

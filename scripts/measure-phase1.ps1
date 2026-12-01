@@ -254,6 +254,16 @@ if ($Parts -contains 'calls') {
   Get-Content (Join-Path $Out 'ap0-dynamic-ext-app/ap0/bench/bench.txt') | Where-Object { $_ -notmatch '^#' -and $_.Trim() -ne '' } | ForEach-Object { Add-Line "CALLS $_" }
 }
 
+if ($Parts -contains 'jmh') {
+  # JMH on HotSpot (sbt-jmh), Graal JIT (the default of Oracle GraalVM) and C2, with the GC profiler.
+  foreach ($jit in @(@('graal', ''), @('c2', ' -jvmArgsAppend -XX:-UseJVMCICompiler'))) {
+    $file = (Join-Path $Evidence "jmh-$($jit[0]).txt").Replace('\', '/')
+    Save-Load "before-jmh-$($jit[0])"
+    Invoke-Sbt "jmh-$($jit[0])-run" "ap0Jmh/Jmh/run -prof gc -rf text -rff $file$($jit[1])" | Out-Null
+    Get-Content $file | Where-Object { $_ -match 'avgt' -and $_ -notmatch 'gc\.(count|time|alloc\.rate )' } | ForEach-Object { Add-Line "JMH $($jit[0]) $_" }
+  }
+}
+
 if ($Parts -contains 'memory') {
   Invoke-Sbt 'memory' 'ap0SyntheticDiff/memoryRun' | Out-Null
   Get-Content (Join-Path $Out 'ap0-synthetic-diff/ap0/memory/memory.txt') | ForEach-Object { Add-Line "MEMORY $_" }
