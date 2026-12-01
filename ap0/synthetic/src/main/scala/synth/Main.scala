@@ -24,6 +24,8 @@ object Main:
         val c        = d.asInstanceOf[ClassDescriptor[Any]]
         val instance = c.primaryConstructor.get.newInstance(500L, "five hundred", Map.empty[String, List[Int]], None)
         val greeting = c.method("greet", Reflection.typeOf[String], Reflection.typeOf[Int]).get.invoke(instance, "x", 2)
+        // AP0-R prototype: first invocation = first construction and first method call, from the start of main.
+        System.err.println("# first invocation (construct C0500, call greet(String, Int)): " + (System.nanoTime() - start) / 1000 + " us")
         c.property("score").get.setAny(instance, 1.5)
         val score    = c.property("score").get.get(instance)
         val tag      = c.annotations.head.values

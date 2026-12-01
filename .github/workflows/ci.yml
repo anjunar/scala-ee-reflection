@@ -72,6 +72,37 @@ jobs:
       - name: Conformance on the JVM and in a native image, result lines compared
         run: sbt --server -batch ap0Native/nativeCompare
 
+      # AP0-R prototype (docs/ap0r/prototype.md): the same checks with the dynamic (Java-reflection) backend, selected
+      # by environment variable (project/ReflectionPlugin.scala), and the differential comparison of both backends.
+      - name: Registry dumps with the static backend (JVM and native image)
+        run: |
+          sbt --server -batch ap0Native/registryDump ap0Synthetic/registryDump
+          mkdir -p target/differential/static
+          cp target/out/jvm/scala-3.9.0/ap0-native/ap0/dump/fixture-registry-dump-*.txt target/out/jvm/scala-3.9.0/ap0-synthetic/ap0/dump/synthetic-registry-dump-jvm.txt target/differential/static/
+
+      - name: Dynamic backend - forbidden-API scan, conformance on the JVM and in a native image, registry dumps
+        env:
+          SCALA_EE_REFLECTION_BACKEND: dynamic
+        run: |
+          sbt --server -batch forbiddenApiCheck ap0Native/nativeCompare ap0Native/registryDump ap0Synthetic/registryDump
+          mkdir -p target/differential/dynamic
+          cp target/out/jvm/scala-3.9.0/ap0-native/ap0/dump/fixture-registry-dump-*.txt target/out/jvm/scala-3.9.0/ap0-synthetic/ap0/dump/synthetic-registry-dump-jvm.txt target/differential/dynamic/
+
+      - name: Differential - registry dumps of both backends identical apart from the backend name
+        run: |
+          for f in fixture-registry-dump-jvm fixture-registry-dump-native synthetic-registry-dump-jvm; do
+            sed 's/ backend=[a-z]*//' "target/differential/static/$f.txt" > "target/differential/$f-static.txt"
+            sed 's/ backend=[a-z]*//' "target/differential/dynamic/$f.txt" > "target/differential/$f-dynamic.txt"
+            cmp "target/differential/$f-static.txt" "target/differential/$f-dynamic.txt"
+            echo "$f: identical apart from the backend name"
+          done
+
+      - name: Dynamic backend with the opt-in - dynamic-only categories and persistence scenario (JVM and native image)
+        env:
+          SCALA_EE_REFLECTION_BACKEND: dynamic
+          SCALA_EE_REFLECTION_EXTENSIONS: 'true'
+        run: sbt --server -batch ap0DynamicExtApp/extChecks
+
       - name: Upload the check reports
         if: always()
         uses: actions/upload-artifact@v7
@@ -83,5 +114,7 @@ jobs:
             target/out/jvm/scala-3.9.0/ap0-native/ap0/*.txt
             target/out/jvm/scala-3.9.0/ap0-native/ap0/*.log
             target/out/jvm/scala-3.9.0/ap0-native/ap0/agent/
+            target/differential/
+            target/out/jvm/scala-3.9.0/ap0-dynamic-ext-app/ap0/ext/*.txt
           if-no-files-found: warn
           retention-days: 14

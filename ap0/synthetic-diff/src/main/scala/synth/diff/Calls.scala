@@ -61,7 +61,8 @@ object Calls:
     if path.getParent != null then Files.createDirectories(path.getParent)
     Files.write(path, all.mkString("", "\n", "\n").getBytes(UTF_8))
     val digest = Integer.toHexString(MurmurHash3.stringHash(all.drop(1).mkString("\n")))
-    println("differential calls: " + classes.size + " classes, " + calls + " calls, digest of the call lines " + digest + ", " + out)
+    println("differential calls: " + classes.size + " classes, " + calls + " calls, digest of the call lines " + digest)
+    System.err.println("# call lines written to " + out)
     System.err.println("# differential calls took " + ms + " ms")
 
   /** A sample argument for a parameter of run-time class `c` (also used by [[Memory]]). */

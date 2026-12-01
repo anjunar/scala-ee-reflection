@@ -222,10 +222,11 @@ object Ap0 {
     def series(results: Seq[RunResult]): String = {
       val boot  = results.flatMap(r => micros(r.stderr, "# registry bootstrap"))
       val first = results.flatMap(r => micros(r.stderr, "# time to first descriptor"))
+      val invoke = results.flatMap(r => micros(r.stderr, "# first invocation"))
       val wall  = results.map(_.wallMillis)
       def fmt(xs: Seq[Long], unit: String) =
         if (xs.isEmpty) "n/a" else { val s = xs.sorted; s"median ${s(s.size / 2)} $unit (min ${s.head}, max ${s.last}; all ${xs.mkString(",")})" }
-      s"registry bootstrap ${fmt(boot, "us")}; first descriptor ${fmt(first, "us")}; process wall ${fmt(wall, "ms")}; exit codes ${results.map(_.exitCode).distinct.mkString(",")}"
+      s"registry bootstrap ${fmt(boot, "us")}; first descriptor ${fmt(first, "us")}; first invocation ${fmt(invoke, "us")}; process wall ${fmt(wall, "ms")}; exit codes ${results.map(_.exitCode).distinct.mkString(",")}"
     }
     val jvmWith    = (1 to runs).map(i => runJvm(withMetadata, out, log, mainClass, s"$label-jvm-with-$i"))
     val jvmWithout = (1 to runs).map(i => runJvm(withoutMetadata, out, log, mainClass, s"$label-jvm-without-$i"))
@@ -254,6 +255,11 @@ object Ap0 {
     report += s"native, without metadata:  ${series(runsWithout)}"
     runsReach.foreach(rs => report += s"native, reachable:         ${series(rs)}")
     report += s"native stdout (with):      ${runsWith.head.stdout.mkString(" | ")}"
+    // AP0-R prototype: the image builder's own summary line (peak RSS, CPU load) of every build.
+    for (n <- Seq(s"$label-with-metadata", s"$label-without-metadata") ++ reachable.map(_ => s"$label-reachable-without-metadata")) {
+      val peak = lines(out / (n + ".native-image-build.log")).find(_.contains("Peak RSS")).map(_.trim).getOrElse("n/a")
+      report += s"builder $n: $peak"
+    }
     val text = report.result()
     IO.write(out / s"$label-measurements.txt", text.mkString("", "\n", "\n"))
     text.foreach(l => log.info("[measure] " + l))
