@@ -1,0 +1,52 @@
+# sbt --client "app/run"
+# started 2026-12-01 18:07:02, exit code 0
+
+[info] [fixture] compiling 1 Scala source to <spike>\target\out\jvm\scala-3.9.0\fixture\classes ...
+[info] [fixture] done compiling
+[info] running (fork) spike.app.Main 
+Q-10 spike checks, JVM (Java HotSpot(TM) 64-Bit Server VM 25.0.4.1+1-LTS-jvmci-25.3-b22)
+layout ext.OrderRecord: c0 private <init>(): ext.OrderRecord; p0 private id: scala.Long rw; p1 private customer: scala.Predef.String rw; p2 private discount: scala.Double rw; p3 private amount: scala.Double rw; p4 private paid: scala.Boolean rw; p5 private version: scala.Int r
+layout ext.Vault: c0 private <init>(scala.Predef.String, scala.Predef.String): ext.Vault; c1 private <init>(): ext.Vault; p0 private secret: scala.Predef.String rw; p1 private created: scala.Long r; p2 protected hint: scala.Predef.String r; m0 private reveal(scala.Int): scala.Predef.String
+layout ext.Box[Any]: c0 private <init>[A](A): ext.Box[A]; p0 private value: ext.Box#A rw; m0 private swap(ext.Box#A): ext.Box#A; m1 private pick[B](B): ext.Box#A; m2 private max[C](C, C): C
+layout ext.Money: c0 private <init>(scala.Long, scala.Predef.String): ext.Money; p0 private cents: scala.Long r; p1 private doubled: scala.Long r
+layout ext.Meters: p0 private value: scala.Double r
+layout ext.Outer.Inner: c0 private <init>(scala.Int): ext.Outer.Inner; p0 private n: scala.Int rw
+layout ext.Lonely: c0 private <init>(scala.Int): ext.Lonely; p0 private x: scala.Int rw
+layout ext.Guarded: p0 protected level: scala.Int rw; p1 private expensive: scala.Predef.String r; m0 protected raise(scala.Int): scala.Int
+layout ext.Base: p0 private hidden: scala.Predef.String r; p1 private counter: scala.Int rw
+layout ext.Sub: c0 private <init>(): ext.Sub; p0 private own: scala.Predef.String r
+layout ext.Shape: p0 private sides: scala.Int r
+# (a) 1000 rows in 591 us
+[ran]     (a) hydrate 1000 Order rows through the public primary constructor: sum of amounts 249750.0; first Order(0, customer-0, 0.0, true)
+[FAILED]  (b) hydrate 1000 OrderRecord rows through the private constructor and private var fields: spike.pa.PrivateAccess$StaleAccessorException: stale private accessor for ext.OrderRecord: the generated metadata expects the layout [c0 private <init>(): ext.OrderRecord; p0 private id: scala.Long rw; p1 private customer: scala.Predef.String rw; p2 private amount: scala.Double rw; p3 private paid: scala.Boolean rw; p4 private version: scala.Int r], the accessor in the companion was expanded for [c0 private <init>(): ext.OrderRecord; p0 private id: scala.Long rw; p1 private customer: scala.Predef.String rw; p2 private discount: scala.Double rw; p3 private amount: scala.Double rw; p4 private paid: scala.Boolean rw; p5 private version: scala.Int r]; compile again
+[ran]     private constructor and private var: Vault(secret, owner), secret: "s3cret" -> "changed"; summary "alice:7:7"
+[ran]     private secondary constructor: Vault(): "nobody:6:7"
+[ran]     private method and protected member: Vault.reveal, Vault.hint: "open-bobopen-bob", "o"
+[ran]     private val is read-only (never written): Vault.created: 7; writable false; set -> ReadOnlyPropertyException: property ext.Vault.created is read-only
+[ran]     generic class Box[Any]: private constructor, var, method, bounded generic method, F-bounded method: "first" -> "second"; pick "x"; max -> ok "b"
+[ran]     case class Money: private constructor, private val, private parameterless def: "250 EUR"; cents 250; doubled 500; equals true
+[ran]     value class Meters: private underlying val: 12.5
+[ran]     class nested in an object: Outer.Inner: 8
+[ran]     class without a companion in the source: Lonely: 3
+[ran]     protected var, protected method, private lazy val: Guarded: 7; "level 7"; lazy "computed once"
+[ran]     superclass privates: Sub's accessor has its own only, Base's accessor reads them on a Sub: "sub-secret"; through Base: "base-secret", 1
+[ran]     abstract class Shape: no constructor, private val read on a subclass instance: 3; construct -> IndexOutOfBoundsException: no private member with index 0 in layout [p0 private sides: scala.Int r]
+RESULT: 1 unexpected failures
+Exception in thread "main" java.lang.RuntimeException: 1 checks failed
+	at spike.app.Main$.main(Main.scala:19)
+	at spike.app.Main.main(Main.scala)
+[error] sbt server disconnected
+Exception in thread "sbt-serverconnection-0" nonzero exit code returned from runner: 1
+	at sbt.Run$.processExitCode(Run.scala:236)
+	at sbt.ForkRun.run(Run.scala:44)
+	at sbt.internal.util.RunHandler$.jvmRun(RunHandler.scala:43)
+	at sbt.internal.client.NetworkClient.clientSideRun(NetworkClient.scala:1063)
+	at sbt.internal.client.NetworkClient.clientSideRun(NetworkClient.scala:1030)
+	at sbt.internal.client.NetworkClient.splitToMessage$1(NetworkClient.scala:969)
+	at sbt.internal.client.NetworkClient.onNotification(NetworkClient.scala:997)
+	at sbt.internal.client.NetworkClient$$anon$8.onNotification(NetworkClient.scala:521)
+	at sbt.protocol.ServerSessionImpl$$anon$1.run$$anonfun$2(ServerSessionImpl.scala:110)
+	at scala.runtime.function.JProcedure1.apply(JProcedure1.java:15)
+	at scala.runtime.function.JProcedure1.apply(JProcedure1.java:10)
+	at scala.util.Either.fold(Either.scala:231)
+	at sbt.protocol.ServerSessionImpl$$anon$1.run(ServerSessionImpl.scala:107)

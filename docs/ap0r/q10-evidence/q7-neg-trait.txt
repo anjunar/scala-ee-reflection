@@ -1,0 +1,11 @@
+# sbt --client "negTrait/compile"
+# started 2026-12-01 17:50:21, exit code 0
+
+[info] [negTrait] compiling 1 Scala source to <spike>\target\out\jvm\scala-3.9.0\negtrait\classes ...
+[error] -- Error: <spike>\neg\trait\src\main\scala\negtrait\Trait.scala:6:20 
+[error] 6 |trait Named derives PrivateAccess:
+[error]   |                    ^
+[error]   |   PrivateAccess: negtrait.Named is a trait; private access is for classes
+[error] one error found
+[error] (negTrait / Compile / compileIncremental) Compilation failed
+[error] elapsed time: 5 s, cache 61%, 8 disk cache hits, 5 onsite tasks, 2 errors

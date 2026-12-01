@@ -1,0 +1,43 @@
+# sbt --client "appJS/run"
+# started 2026-12-01 17:52:52, exit code 0
+
+[info] [coreJS] compiling 5 Scala sources to <spike>\target\out\sjs1\scala-3.9.0\core\classes ...
+[info] [coreJS] done compiling
+[info] [fixtureJS] compiling 3 Scala sources to <spike>\target\out\sjs1\scala-3.9.0\fixture\classes ...
+[info] [fixtureJS] done compiling
+[info] [metaJS] compiling 4 Scala sources to <spike>\target\out\sjs1\scala-3.9.0\meta\classes ...
+[info] [metaJS] done compiling
+[info] [appJS] compiling 6 Scala sources to <spike>\target\out\sjs1\scala-3.9.0\app\classes ...
+[info] [appJS] done compiling
+[info] Fast optimizing <spike>\target\out\sjs1\scala-3.9.0\app\app-fastopt
+[info] Running spike.app.Main.
+Q-10 spike checks, Scala.js on Node.js v26.4.0
+layout ext.OrderRecord: c0 private <init>(): ext.OrderRecord; p0 private id: scala.Long rw; p1 private customer: scala.Predef.String rw; p2 private amount: scala.Double rw; p3 private paid: scala.Boolean rw; p4 private version: scala.Int r
+# (a) 1000 rows in 2399 us
+layout ext.Vault: c0 private <init>(scala.Predef.String, scala.Predef.String): ext.Vault; c1 private <init>(): ext.Vault; p0 private secret: scala.Predef.String rw; p1 private created: scala.Long r; p2 protected hint: scala.Predef.String r; m0 private reveal(scala.Int): scala.Predef.String
+layout ext.Box[Any]: c0 private <init>[A](A): ext.Box[A]; p0 private value: ext.Box#A rw; m0 private swap(ext.Box#A): ext.Box#A; m1 private pick[B](B): ext.Box#A; m2 private max[C](C, C): C
+layout ext.Money: c0 private <init>(scala.Long, scala.Predef.String): ext.Money; p0 private cents: scala.Long r; p1 private doubled: scala.Long r
+layout ext.Meters: p0 private value: scala.Double r
+layout ext.Outer.Inner: c0 private <init>(scala.Int): ext.Outer.Inner; p0 private n: scala.Int rw
+layout ext.Lonely: c0 private <init>(scala.Int): ext.Lonely; p0 private x: scala.Int rw
+layout ext.Guarded: p0 protected level: scala.Int rw; p1 private expensive: scala.Predef.String r; m0 protected raise(scala.Int): scala.Int
+layout ext.Base: p0 private hidden: scala.Predef.String r; p1 private counter: scala.Int rw
+layout ext.Sub: c0 private <init>(): ext.Sub; p0 private own: scala.Predef.String r
+layout ext.Shape: p0 private sides: scala.Int r
+[ran]     (a) hydrate 1000 Order rows through the public primary constructor: sum of amounts 249750; first Order(0, customer-0, 0, true)
+# (b) 1000 rows in 4157 us
+[ran]     (b) hydrate 1000 OrderRecord rows through the private constructor and private var fields: sum of unpaid totals 166333.5; first OrderRecord(0, customer-0, 0, true, v1); version 1, writable false, set -> ReadOnlyPropertyException: property ext.OrderRecord.version is read-only
+[ran]     private constructor and private var: Vault(secret, owner), secret: "s3cret" -> "changed"; summary "alice:7:7"
+[ran]     private secondary constructor: Vault(): "nobody:6:7"
+[ran]     private method and protected member: Vault.reveal, Vault.hint: "open-bobopen-bob", "o"
+[ran]     private val is read-only (never written): Vault.created: 7; writable false; set -> ReadOnlyPropertyException: property ext.Vault.created is read-only
+[ran]     generic class Box[Any]: private constructor, var, method, bounded generic method, F-bounded method: "first" -> "second"; pick "x"; max -> ok "b"
+[ran]     case class Money: private constructor, private val, private parameterless def: "250 EUR"; cents 250; doubled 500; equals true
+[ran]     value class Meters: private underlying val: 12.5
+[ran]     class nested in an object: Outer.Inner: 8
+[ran]     class without a companion in the source: Lonely: 3
+[ran]     protected var, protected method, private lazy val: Guarded: 7; "level 7"; lazy "computed once"
+[ran]     superclass privates: Sub's accessor has its own only, Base's accessor reads them on a Sub: "sub-secret"; through Base: "base-secret", 1
+[ran]     abstract class Shape: no constructor, private val read on a subclass instance: 3; construct -> IndexOutOfBoundsException: no private member with index 0 in layout [p0 private sides: scala.Int r]
+RESULT: no unexpected failure
+[success] elapsed time: 8 s, cache 63%, 14 disk cache hits, 8 onsite tasks

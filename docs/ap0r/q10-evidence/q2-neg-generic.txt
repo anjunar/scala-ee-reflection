@@ -1,0 +1,17 @@
+# sbt --client "negGeneric/compile"
+# started 2026-12-01 17:50:59, exit code 0
+
+[info] [negGeneric] compiling 1 Scala source to <spike>\target\out\jvm\scala-3.9.0\neggeneric\classes ...
+[error] -- [E172] Type Error: <spike>\neg\generic\src\main\scala\neggeneric\Generic.scala:12:79 
+[error] 12 |  def access: PrivateAccess[Cell[String]] = summon[PrivateAccess[Cell[String]]]
+[error]    |                                                                               ^
+[error]    |No given instance of type spike.pa.PrivateAccess[neggeneric.Cell[String]] was found for parameter x of method summon in object Predef.
+[error]    |I found:
+[error]    |
+[error]    |    neggeneric.Cell.derived$PrivateAccess[String](
+[error]    |      /* missing */summon[spike.pa.PrivateAccess[String]])
+[error]    |
+[error]    |But no implicit values were found that match type spike.pa.PrivateAccess[String].
+[error] one error found
+[error] (negGeneric / Compile / compileIncremental) Compilation failed
+[error] elapsed time: 5 s, cache 61%, 8 disk cache hits, 5 onsite tasks, 2 errors

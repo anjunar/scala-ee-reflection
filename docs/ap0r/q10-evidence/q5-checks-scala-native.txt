@@ -1,0 +1,61 @@
+# sbt --client "appNative/run"
+# started 2026-12-01 17:53:00, exit code 0
+
+[info] [coreNative] compiling 1 Scala source to <spike>\target\out\native0.5\scala-3.9.0\core\classes ...
+[info] [coreNative] done compiling
+[info] [coreNative] compiling 1 Scala source to <spike>\target\out\native0.5\scala-3.9.0\core\classes ...
+[info] [coreNative] done compiling
+[info] [coreNative] compiling 2 Scala sources to <spike>\target\out\native0.5\scala-3.9.0\core\classes ...
+[info] [coreNative] done compiling
+[info] [fixtureNative] compiling 3 Scala sources to <spike>\target\out\native0.5\scala-3.9.0\fixture\classes ...
+[info] [fixtureNative] done compiling
+[info] [metaNative] compiling 2 Scala sources to <spike>\target\out\native0.5\scala-3.9.0\meta\classes ...
+[info] [metaNative] done compiling
+[info] [appNative] compiling 2 Scala sources to <spike>\target\out\native0.5\scala-3.9.0\app\classes ...
+[info] [appNative] done compiling
+[info] Linking (multithreadingEnabled=detect) (1490 ms)
+[info] Discovered 1189 classes and 8230 methods after classloading
+[info] Checking intermediate code (quick) (62 ms)
+[info] Multithreading was not explicitly enabled - initial class loading has not detected any usage of system threads. Multithreading support will be disabled to improve performance.
+[info] Linking (multithreadingEnabled=false) (575 ms)
+[info] Discovered 1157 classes and 7976 methods after classloading
+[info] Checking intermediate code (quick) (8 ms)
+[info] Discovered 1133 classes and 5910 methods after optimization
+[info] Optimizing (debug mode) (526 ms)
+[info] Produced 58 LLVM IR files
+[info] Generating intermediate code (1153 ms)
+[info] Compiling to native code (844 ms)
+[info] Linking with [dbghelp, kernel32, advapi32, userenv]
+[info] Linking native code (immix gc, none lto) (477 ms)
+[info] Postprocessing (0 ms)
+[info] Total (5134 ms)
+Q-10 spike checks, Scala Native
+layout ext.OrderRecord: c0 private <init>(): ext.OrderRecord; p0 private id: scala.Long rw; p1 private customer: scala.Predef.String rw; p2 private amount: scala.Double rw; p3 private paid: scala.Boolean rw; p4 private version: scala.Int r
+layout ext.Vault: c0 private <init>(scala.Predef.String, scala.Predef.String): ext.Vault; c1 private <init>(): ext.Vault; p0 private secret: scala.Predef.String rw; p1 private created: scala.Long r; p2 protected hint: scala.Predef.String r; m0 private reveal(scala.Int): scala.Predef.String
+layout ext.Box[Any]: c0 private <init>[A](A): ext.Box[A]; p0 private value: ext.Box#A rw; m0 private swap(ext.Box#A): ext.Box#A; m1 private pick[B](B): ext.Box#A; m2 private max[C](C, C): C
+layout ext.Money: c0 private <init>(scala.Long, scala.Predef.String): ext.Money; p0 private cents: scala.Long r; p1 private doubled: scala.Long r
+layout ext.Meters: p0 private value: scala.Double r
+layout ext.Outer.Inner: c0 private <init>(scala.Int): ext.Outer.Inner; p0 private n: scala.Int rw
+layout ext.Lonely: c0 private <init>(scala.Int): ext.Lonely; p0 private x: scala.Int rw
+layout ext.Guarded: p0 protected level: scala.Int rw; p1 private expensive: scala.Predef.String r; m0 protected raise(scala.Int): scala.Int
+layout ext.Base: p0 private hidden: scala.Predef.String r; p1 private counter: scala.Int rw
+layout ext.Sub: c0 private <init>(): ext.Sub; p0 private own: scala.Predef.String r
+layout ext.Shape: p0 private sides: scala.Int r
+[ran]     (a) hydrate 1000 Order rows through the public primary constructor: sum of amounts 249750.0; first Order(0, customer-0, 0.0, true)
+# (a) 1000 rows in 22 us
+# (b) 1000 rows in 528 us
+[ran]     (b) hydrate 1000 OrderRecord rows through the private constructor and private var fields: sum of unpaid totals 166333.5; first OrderRecord(0, customer-0, 0.0, true, v1); version 1, writable false, set -> ReadOnlyPropertyException: property ext.OrderRecord.version is read-only
+[ran]     private constructor and private var: Vault(secret, owner), secret: "s3cret" -> "changed"; summary "alice:7:7"
+[ran]     private secondary constructor: Vault(): "nobody:6:7"
+[ran]     private method and protected member: Vault.reveal, Vault.hint: "open-bobopen-bob", "o"
+[ran]     private val is read-only (never written): Vault.created: 7; writable false; set -> ReadOnlyPropertyException: property ext.Vault.created is read-only
+[ran]     generic class Box[Any]: private constructor, var, method, bounded generic method, F-bounded method: "first" -> "second"; pick "x"; max -> ok "b"
+[ran]     case class Money: private constructor, private val, private parameterless def: "250 EUR"; cents 250; doubled 500; equals true
+[ran]     value class Meters: private underlying val: 12.5
+[ran]     class nested in an object: Outer.Inner: 8
+[ran]     class without a companion in the source: Lonely: 3
+[ran]     protected var, protected method, private lazy val: Guarded: 7; "level 7"; lazy "computed once"
+[ran]     superclass privates: Sub's accessor has its own only, Base's accessor reads them on a Sub: "sub-secret"; through Base: "base-secret", 1
+[ran]     abstract class Shape: no constructor, private val read on a subclass instance: 3; construct -> IndexOutOfBoundsException: no private member with index 0 in layout [p0 private sides: scala.Int r]
+RESULT: no unexpected failure
+[success] elapsed time: 22 s, cache 47%, 11 disk cache hits, 12 onsite tasks, 3 errors

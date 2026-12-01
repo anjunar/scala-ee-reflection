@@ -1,0 +1,19 @@
+# sbt --client "meta/clean; meta/compile"
+# started 2026-12-01 18:06:50, exit code 0
+
+[success] elapsed time: 0 s, cache 0%, 1 onsite task
+[info] [meta] compiling 4 Scala sources to <spike>\target\out\jvm\scala-3.9.0\meta\classes ...
+[error] -- Error: <spike>\meta\src\main\scala\ext\OrderRecord$$Reflection.scala:14:71 
+[error] 14 |    _root_.spike.pa.PrivateAccess.checkedLayout[_root_.ext.OrderRecord](
+[error]    |    ^
+[error]    |stale generated metadata for ext.OrderRecord: the generator recorded the private layout
+[error]    |  c0 private <init>(): ext.OrderRecord; p0 private id: scala.Long rw; p1 private customer: scala.Predef.String rw; p2 private amount: scala.Double rw; p3 private paid: scala.Boolean rw; p4 private version: scala.Int r
+[error]    |but the class as compiled now has
+[error]    |  c0 private <init>(): ext.OrderRecord; p0 private id: scala.Long rw; p1 private customer: scala.Predef.String rw; p2 private amount: scala.BigDecimal rw; p3 private paid: scala.Boolean rw; p4 private version: scala.Int r
+[error]    |Run the generator again.
+[error]    |
+[error] 15 |      "c0 private <init>(): ext.OrderRecord; p0 private id: scala.Long rw; p1 private customer: scala.Predef.String rw; p2 private amount: scala.Double rw; p3 private paid: scala.Boolean rw; p4 private version: scala.Int r"
+[error] 16 |    )
+[error] one error found
+[error] (meta / Compile / compileIncremental) Compilation failed
+[error] elapsed time: 5 s, cache 46%, 6 disk cache hits, 7 onsite tasks, 2 errors

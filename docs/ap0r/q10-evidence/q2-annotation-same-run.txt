@@ -1,0 +1,14 @@
+# The member added by the macro annotation is referenced from the same compilation run (annot-use, before it was split): not visible.
+# sbt --client "annotMeta/run"
+# started 2026-12-01 17:51:21, exit code 0
+
+[info] [annot] compiling 1 Scala source to <spike>\target\out\jvm\scala-3.9.0\annot\classes ...
+[info] [annot] done compiling
+[info] [annotUse] compiling 1 Scala source to <spike>\target\out\jvm\scala-3.9.0\annotuse\classes ...
+[error] -- [E008] Not Found Error: <spike>\annot-use\src\main\scala\annotuse\Annotated.scala:13:30 
+[error] 13 |  def layout: String = Ledger.privateAccess$.layout
+[error]    |                       ^^^^^^^^^^^^^^^^^^^^^
+[error]    |           value privateAccess is not a member of object annotuse.Ledger
+[error] one error found
+[error] (annotUse / Compile / compileIncremental) Compilation failed
+[error] elapsed time: 4 s, cache 50%, 10 disk cache hits, 10 onsite tasks, 1 error

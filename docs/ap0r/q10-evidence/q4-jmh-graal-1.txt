@@ -1,0 +1,935 @@
+# sbt --client "jmh/Jmh/run -prof gc"
+# started 2026-12-01 18:12:11, exit code 0
+
+[info] [jmh] compiling 1 Scala source to <spike>\target\out\jvm\scala-3.9.0\jmh\classes ...
+[info] [jmh] done compiling
+[info] running (fork) org.openjdk.jmh.generators.bytecode.JmhBytecodeGenerator <spike>\target\out\jvm\scala-3.9.0\jmh\classes <spike>\target\out\jvm\scala-3.9.0\jmh\src_managed\jmh <spike>\target\out\jvm\scala-3.9.0\jmh\resource_managed\jmh default
+[info] Processing 1 classes from <spike>\target\out\jvm\scala-3.9.0\jmh\classes with "reflection" generator
+[info] Writing out Java source to <spike>\target\out\jvm\scala-3.9.0\jmh\src_managed\jmh and resources to <spike>\target\out\jvm\scala-3.9.0\jmh\resource_managed\jmh
+[info] [jmh] compiling 16 Java sources to <spike>\target\out\jvm\scala-3.9.0\jmh\classes ...
+[info] [jmh] done compiling
+[info] running (fork) org.openjdk.jmh.Main -prof gc
+# JMH version: 1.37
+# VM version: JDK 25.0.4.1, Java HotSpot(TM) 64-Bit Server VM, 25.0.4.1+1-LTS-jvmci-25.3-b22
+# VM invoker: D:\Development\graalvm-25.3.4.1+1.1\bin\java.exe
+# VM options: -XX:ThreadPriorityPolicy=1 -XX:+UnlockExperimentalVMOptions -XX:+EnableJVMCIProduct -XX:+EnableJVMCI -XX:-UnlockExperimentalVMOptions
+# Blackhole mode: compiler (auto-detected, use -Djmh.blackhole.autoDetect=false to disable)
+# Warmup: 5 iterations, 1 s each
+# Measurement: 5 iterations, 1 s each
+# Timeout: 10 min per iteration
+# Threads: 1 thread, will synchronize iterations
+# Benchmark mode: Average time, time/op
+# Benchmark: spike.jmh.HydrateBenchmark.a_direct
+
+# Run progress: 0,00% complete, ETA 00:02:00
+# Fork: 1 of 1
+# Warmup Iteration   1: 4,576 ns/op
+# Warmup Iteration   2: 6,532 ns/op
+# Warmup Iteration   3: 42,688 ns/op
+# Warmup Iteration   4: 23,156 ns/op
+# Warmup Iteration   5: 24,795 ns/op
+Iteration   1: 24,067 ns/op
+                 gc.alloc.rate:      1584,655 MB/sec
+                 gc.alloc.rate.norm: 40,000 B/op
+                 gc.count:           3,000 counts
+                 gc.time:            3,000 ms
+
+Iteration   2: 13,943 ns/op
+                 gc.alloc.rate:      2734,852 MB/sec
+                 gc.alloc.rate.norm: 40,000 B/op
+                 gc.count:           5,000 counts
+                 gc.time:            4,000 ms
+
+Iteration   3: 12,681 ns/op
+                 gc.alloc.rate:      3004,627 MB/sec
+                 gc.alloc.rate.norm: 40,000 B/op
+                 gc.count:           5,000 counts
+                 gc.time:            5,000 ms
+
+Iteration   4: 29,077 ns/op
+                 gc.alloc.rate:      1310,683 MB/sec
+                 gc.alloc.rate.norm: 40,000 B/op
+                 gc.count:           3,000 counts
+                 gc.time:            3,000 ms
+
+Iteration   5: 10,482 ns/op
+                 gc.alloc.rate:      3638,118 MB/sec
+                 gc.alloc.rate.norm: 40,000 B/op
+                 gc.count:           6,000 counts
+                 gc.time:            16,000 ms
+
+
+
+Result "spike.jmh.HydrateBenchmark.a_direct":
+  18,050 ±(99.9%) 31,090 ns/op [Average]
+  (min, avg, max) = (10,482, 18,050, 29,077), stdev = 8,074
+  CI (99.9%): [≈ 0, 49,140] (assumes normal distribution)
+
+Secondary result "spike.jmh.HydrateBenchmark.a_direct:gc.alloc.rate":
+  2454,587 ±(99.9%) 3776,349 MB/sec [Average]
+  (min, avg, max) = (1310,683, 2454,587, 3638,118), stdev = 980,706
+  CI (99.9%): [≈ 0, 6230,936] (assumes normal distribution)
+
+Secondary result "spike.jmh.HydrateBenchmark.a_direct:gc.alloc.rate.norm":
+  40,000 ±(99.9%) 0,001 B/op [Average]
+  (min, avg, max) = (40,000, 40,000, 40,000), stdev = 0,001
+  CI (99.9%): [40,000, 40,000] (assumes normal distribution)
+
+Secondary result "spike.jmh.HydrateBenchmark.a_direct:gc.count":
+  22,000 ±(99.9%) 0,001 counts [Sum]
+  (min, avg, max) = (3,000, 4,400, 6,000), stdev = 1,342
+  CI (99.9%): [22,000, 22,000] (assumes normal distribution)
+
+Secondary result "spike.jmh.HydrateBenchmark.a_direct:gc.time":
+  31,000 ±(99.9%) 0,001 ms [Sum]
+  (min, avg, max) = (3,000, 6,200, 16,000), stdev = 5,541
+  CI (99.9%): [31,000, 31,000] (assumes normal distribution)
+
+
+# JMH version: 1.37
+# VM version: JDK 25.0.4.1, Java HotSpot(TM) 64-Bit Server VM, 25.0.4.1+1-LTS-jvmci-25.3-b22
+# VM invoker: D:\Development\graalvm-25.3.4.1+1.1\bin\java.exe
+# VM options: -XX:ThreadPriorityPolicy=1 -XX:+UnlockExperimentalVMOptions -XX:+EnableJVMCIProduct -XX:+EnableJVMCI -XX:-UnlockExperimentalVMOptions
+# Blackhole mode: compiler (auto-detected, use -Djmh.blackhole.autoDetect=false to disable)
+# Warmup: 5 iterations, 1 s each
+# Measurement: 5 iterations, 1 s each
+# Timeout: 10 min per iteration
+# Threads: 1 thread, will synchronize iterations
+# Benchmark mode: Average time, time/op
+# Benchmark: spike.jmh.HydrateBenchmark.a_spi
+
+# Run progress: 8,33% complete, ETA 00:02:11
+# Fork: 1 of 1
+# Warmup Iteration   1: 4,831 ns/op
+# Warmup Iteration   2: 4,236 ns/op
+# Warmup Iteration   3: 13,410 ns/op
+# Warmup Iteration   4: 47,553 ns/op
+# Warmup Iteration   5: 387,563 ns/op
+Iteration   1: 37,306 ns/op
+                 gc.alloc.rate:      1022,348 MB/sec
+                 gc.alloc.rate.norm: 40,000 B/op
+                 gc.count:           2,000 counts
+                 gc.time:            5,000 ms
+
+Iteration   2: 20,291 ns/op
+                 gc.alloc.rate:      1879,424 MB/sec
+                 gc.alloc.rate.norm: 40,000 B/op
+                 gc.count:           4,000 counts
+                 gc.time:            4,000 ms
+
+Iteration   3: 20,478 ns/op
+                 gc.alloc.rate:      1859,682 MB/sec
+                 gc.alloc.rate.norm: 40,000 B/op
+                 gc.count:           3,000 counts
+                 gc.time:            3,000 ms
+
+Iteration   4: 920,590 ns/op
+                 gc.alloc.rate:      41,243 MB/sec
+                 gc.alloc.rate.norm: 40,005 B/op
+                 gc.count:           ≈ 0 counts
+
+Iteration   5: 8,497 ns/op
+                 gc.alloc.rate:      4488,188 MB/sec
+                 gc.alloc.rate.norm: 40,000 B/op
+                 gc.count:           8,000 counts
+                 gc.time:            7,000 ms
+
+
+
+Result "spike.jmh.HydrateBenchmark.a_spi":
+  201,432 ±(99.9%) 1548,546 ns/op [Average]
+  (min, avg, max) = (8,497, 201,432, 920,590), stdev = 402,153
+  CI (99.9%): [≈ 0, 1749,979] (assumes normal distribution)
+
+Secondary result "spike.jmh.HydrateBenchmark.a_spi:gc.alloc.rate":
+  1858,177 ±(99.9%) 6361,514 MB/sec [Average]
+  (min, avg, max) = (41,243, 1858,177, 4488,188), stdev = 1652,065
+  CI (99.9%): [≈ 0, 8219,690] (assumes normal distribution)
+
+Secondary result "spike.jmh.HydrateBenchmark.a_spi:gc.alloc.rate.norm":
+  40,001 ±(99.9%) 0,008 B/op [Average]
+  (min, avg, max) = (40,000, 40,001, 40,005), stdev = 0,002
+  CI (99.9%): [39,993, 40,009] (assumes normal distribution)
+
+Secondary result "spike.jmh.HydrateBenchmark.a_spi:gc.count":
+  17,000 ±(99.9%) 0,001 counts [Sum]
+  (min, avg, max) = (≈ 0, 3,400, 8,000), stdev = 2,966
+  CI (99.9%): [17,000, 17,000] (assumes normal distribution)
+
+Secondary result "spike.jmh.HydrateBenchmark.a_spi:gc.time":
+  19,000 ±(99.9%) 0,001 ms [Sum]
+  (min, avg, max) = (≈ 0, 3,800, 7,000), stdev = 2,588
+  CI (99.9%): [19,000, 19,000] (assumes normal distribution)
+
+
+# JMH version: 1.37
+# VM version: JDK 25.0.4.1, Java HotSpot(TM) 64-Bit Server VM, 25.0.4.1+1-LTS-jvmci-25.3-b22
+# VM invoker: D:\Development\graalvm-25.3.4.1+1.1\bin\java.exe
+# VM options: -XX:ThreadPriorityPolicy=1 -XX:+UnlockExperimentalVMOptions -XX:+EnableJVMCIProduct -XX:+EnableJVMCI -XX:-UnlockExperimentalVMOptions
+# Blackhole mode: compiler (auto-detected, use -Djmh.blackhole.autoDetect=false to disable)
+# Warmup: 5 iterations, 1 s each
+# Measurement: 5 iterations, 1 s each
+# Timeout: 10 min per iteration
+# Threads: 1 thread, will synchronize iterations
+# Benchmark mode: Average time, time/op
+# Benchmark: spike.jmh.HydrateBenchmark.b_accessor
+
+# Run progress: 16,67% complete, ETA 00:02:02
+# Fork: 1 of 1
+# Warmup Iteration   1: 47,333 ns/op
+# Warmup Iteration   2: 4,846 ns/op
+# Warmup Iteration   3: 5,021 ns/op
+# Warmup Iteration   4: 7,235 ns/op
+# Warmup Iteration   5: 9,455 ns/op
+Iteration   1: 8,381 ns/op
+                 gc.alloc.rate:      4550,188 MB/sec
+                 gc.alloc.rate.norm: 40,000 B/op
+                 gc.count:           8,000 counts
+                 gc.time:            7,000 ms
+
+Iteration   2: 8,352 ns/op
+                 gc.alloc.rate:      4557,165 MB/sec
+                 gc.alloc.rate.norm: 40,000 B/op
+                 gc.count:           7,000 counts
+                 gc.time:            7,000 ms
+
+Iteration   3: 15,047 ns/op
+                 gc.alloc.rate:      2534,459 MB/sec
+                 gc.alloc.rate.norm: 40,000 B/op
+                 gc.count:           5,000 counts
+                 gc.time:            5,000 ms
+
+Iteration   4: 19,449 ns/op
+                 gc.alloc.rate:      1960,898 MB/sec
+                 gc.alloc.rate.norm: 40,000 B/op
+                 gc.count:           3,000 counts
+                 gc.time:            3,000 ms
+
+Iteration   5: 10,645 ns/op
+                 gc.alloc.rate:      3581,266 MB/sec
+                 gc.alloc.rate.norm: 40,000 B/op
+                 gc.count:           6,000 counts
+                 gc.time:            5,000 ms
+
+
+
+Result "spike.jmh.HydrateBenchmark.b_accessor":
+  12,375 ±(99.9%) 18,497 ns/op [Average]
+  (min, avg, max) = (8,352, 12,375, 19,449), stdev = 4,804
+  CI (99.9%): [≈ 0, 30,872] (assumes normal distribution)
+
+Secondary result "spike.jmh.HydrateBenchmark.b_accessor:gc.alloc.rate":
+  3436,795 ±(99.9%) 4518,656 MB/sec [Average]
+  (min, avg, max) = (1960,898, 3436,795, 4557,165), stdev = 1173,481
+  CI (99.9%): [≈ 0, 7955,451] (assumes normal distribution)
+
+Secondary result "spike.jmh.HydrateBenchmark.b_accessor:gc.alloc.rate.norm":
+  40,000 ±(99.9%) 0,001 B/op [Average]
+  (min, avg, max) = (40,000, 40,000, 40,000), stdev = 0,001
+  CI (99.9%): [40,000, 40,000] (assumes normal distribution)
+
+Secondary result "spike.jmh.HydrateBenchmark.b_accessor:gc.count":
+  29,000 ±(99.9%) 0,001 counts [Sum]
+  (min, avg, max) = (3,000, 5,800, 8,000), stdev = 1,924
+  CI (99.9%): [29,000, 29,000] (assumes normal distribution)
+
+Secondary result "spike.jmh.HydrateBenchmark.b_accessor:gc.time":
+  27,000 ±(99.9%) 0,001 ms [Sum]
+  (min, avg, max) = (3,000, 5,400, 7,000), stdev = 1,673
+  CI (99.9%): [27,000, 27,000] (assumes normal distribution)
+
+
+# JMH version: 1.37
+# VM version: JDK 25.0.4.1, Java HotSpot(TM) 64-Bit Server VM, 25.0.4.1+1-LTS-jvmci-25.3-b22
+# VM invoker: D:\Development\graalvm-25.3.4.1+1.1\bin\java.exe
+# VM options: -XX:ThreadPriorityPolicy=1 -XX:+UnlockExperimentalVMOptions -XX:+EnableJVMCIProduct -XX:+EnableJVMCI -XX:-UnlockExperimentalVMOptions
+# Blackhole mode: compiler (auto-detected, use -Djmh.blackhole.autoDetect=false to disable)
+# Warmup: 5 iterations, 1 s each
+# Measurement: 5 iterations, 1 s each
+# Timeout: 10 min per iteration
+# Threads: 1 thread, will synchronize iterations
+# Benchmark mode: Average time, time/op
+# Benchmark: spike.jmh.HydrateBenchmark.b_direct
+
+# Run progress: 25,00% complete, ETA 00:01:45
+# Fork: 1 of 1
+# Warmup Iteration   1: 4,687 ns/op
+# Warmup Iteration   2: 4,236 ns/op
+# Warmup Iteration   3: 6,109 ns/op
+# Warmup Iteration   4: 17,634 ns/op
+# Warmup Iteration   5: 13,008 ns/op
+Iteration   1: 15,722 ns/op
+                 gc.alloc.rate:      2398,920 MB/sec
+                 gc.alloc.rate.norm: 40,000 B/op
+                 gc.count:           4,000 counts
+                 gc.time:            4,000 ms
+
+Iteration   2: 9,470 ns/op
+                 gc.alloc.rate:      4022,675 MB/sec
+                 gc.alloc.rate.norm: 40,000 B/op
+                 gc.count:           8,000 counts
+                 gc.time:            8,000 ms
+
+Iteration   3: 11,551 ns/op
+                 gc.alloc.rate:      3299,472 MB/sec
+                 gc.alloc.rate.norm: 40,000 B/op
+                 gc.count:           6,000 counts
+                 gc.time:            6,000 ms
+
+Iteration   4: 11,974 ns/op
+                 gc.alloc.rate:      3184,982 MB/sec
+                 gc.alloc.rate.norm: 40,000 B/op
+                 gc.count:           5,000 counts
+                 gc.time:            4,000 ms
+
+Iteration   5: 14,681 ns/op
+                 gc.alloc.rate:      2597,732 MB/sec
+                 gc.alloc.rate.norm: 40,000 B/op
+                 gc.count:           5,000 counts
+                 gc.time:            5,000 ms
+
+
+
+Result "spike.jmh.HydrateBenchmark.b_direct":
+  12,680 ±(99.9%) 9,690 ns/op [Average]
+  (min, avg, max) = (9,470, 12,680, 15,722), stdev = 2,517
+  CI (99.9%): [2,989, 22,370] (assumes normal distribution)
+
+Secondary result "spike.jmh.HydrateBenchmark.b_direct:gc.alloc.rate":
+  3100,756 ±(99.9%) 2467,211 MB/sec [Average]
+  (min, avg, max) = (2398,920, 3100,756, 4022,675), stdev = 640,727
+  CI (99.9%): [633,545, 5567,967] (assumes normal distribution)
+
+Secondary result "spike.jmh.HydrateBenchmark.b_direct:gc.alloc.rate.norm":
+  40,000 ±(99.9%) 0,001 B/op [Average]
+  (min, avg, max) = (40,000, 40,000, 40,000), stdev = 0,001
+  CI (99.9%): [40,000, 40,000] (assumes normal distribution)
+
+Secondary result "spike.jmh.HydrateBenchmark.b_direct:gc.count":
+  28,000 ±(99.9%) 0,001 counts [Sum]
+  (min, avg, max) = (4,000, 5,600, 8,000), stdev = 1,517
+  CI (99.9%): [28,000, 28,000] (assumes normal distribution)
+
+Secondary result "spike.jmh.HydrateBenchmark.b_direct:gc.time":
+  27,000 ±(99.9%) 0,001 ms [Sum]
+  (min, avg, max) = (4,000, 5,400, 8,000), stdev = 1,673
+  CI (99.9%): [27,000, 27,000] (assumes normal distribution)
+
+
+# JMH version: 1.37
+# VM version: JDK 25.0.4.1, Java HotSpot(TM) 64-Bit Server VM, 25.0.4.1+1-LTS-jvmci-25.3-b22
+# VM invoker: D:\Development\graalvm-25.3.4.1+1.1\bin\java.exe
+# VM options: -XX:ThreadPriorityPolicy=1 -XX:+UnlockExperimentalVMOptions -XX:+EnableJVMCIProduct -XX:+EnableJVMCI -XX:-UnlockExperimentalVMOptions
+# Blackhole mode: compiler (auto-detected, use -Djmh.blackhole.autoDetect=false to disable)
+# Warmup: 5 iterations, 1 s each
+# Measurement: 5 iterations, 1 s each
+# Timeout: 10 min per iteration
+# Threads: 1 thread, will synchronize iterations
+# Benchmark mode: Average time, time/op
+# Benchmark: spike.jmh.HydrateBenchmark.b_reflect
+
+# Run progress: 33,33% complete, ETA 00:01:31
+# Fork: 1 of 1
+# Warmup Iteration   1: 20,192 ns/op
+# Warmup Iteration   2: 18,653 ns/op
+# Warmup Iteration   3: 23,906 ns/op
+# Warmup Iteration   4: 36,147 ns/op
+# Warmup Iteration   5: 35,422 ns/op
+Iteration   1: 36,002 ns/op
+                 gc.alloc.rate:      1059,086 MB/sec
+                 gc.alloc.rate.norm: 40,000 B/op
+                 gc.count:           4,000 counts
+                 gc.time:            3,000 ms
+
+Iteration   2: 81,251 ns/op
+                 gc.alloc.rate:      469,371 MB/sec
+                 gc.alloc.rate.norm: 40,001 B/op
+                 gc.count:           2,000 counts
+                 gc.time:            2,000 ms
+
+Iteration   3: 42,800 ns/op
+                 gc.alloc.rate:      885,995 MB/sec
+                 gc.alloc.rate.norm: 40,000 B/op
+                 gc.count:           3,000 counts
+                 gc.time:            2,000 ms
+
+Iteration   4: 66,214 ns/op
+                 gc.alloc.rate:      575,248 MB/sec
+                 gc.alloc.rate.norm: 40,000 B/op
+                 gc.count:           2,000 counts
+                 gc.time:            2,000 ms
+
+Iteration   5: 53,490 ns/op
+                 gc.alloc.rate:      712,908 MB/sec
+                 gc.alloc.rate.norm: 40,000 B/op
+                 gc.count:           2,000 counts
+                 gc.time:            1,000 ms
+
+
+
+Result "spike.jmh.HydrateBenchmark.b_reflect":
+  55,952 ±(99.9%) 70,013 ns/op [Average]
+  (min, avg, max) = (36,002, 55,952, 81,251), stdev = 18,182
+  CI (99.9%): [≈ 0, 125,965] (assumes normal distribution)
+
+Secondary result "spike.jmh.HydrateBenchmark.b_reflect:gc.alloc.rate":
+  740,522 ±(99.9%) 911,730 MB/sec [Average]
+  (min, avg, max) = (469,371, 740,522, 1059,086), stdev = 236,773
+  CI (99.9%): [≈ 0, 1652,251] (assumes normal distribution)
+
+Secondary result "spike.jmh.HydrateBenchmark.b_reflect:gc.alloc.rate.norm":
+  40,000 ±(99.9%) 0,001 B/op [Average]
+  (min, avg, max) = (40,000, 40,000, 40,001), stdev = 0,001
+  CI (99.9%): [40,000, 40,001] (assumes normal distribution)
+
+Secondary result "spike.jmh.HydrateBenchmark.b_reflect:gc.count":
+  13,000 ±(99.9%) 0,001 counts [Sum]
+  (min, avg, max) = (2,000, 2,600, 4,000), stdev = 0,894
+  CI (99.9%): [13,000, 13,000] (assumes normal distribution)
+
+Secondary result "spike.jmh.HydrateBenchmark.b_reflect:gc.time":
+  10,000 ±(99.9%) 0,001 ms [Sum]
+  (min, avg, max) = (1,000, 2,000, 3,000), stdev = 0,707
+  CI (99.9%): [10,000, 10,000] (assumes normal distribution)
+
+
+# JMH version: 1.37
+# VM version: JDK 25.0.4.1, Java HotSpot(TM) 64-Bit Server VM, 25.0.4.1+1-LTS-jvmci-25.3-b22
+# VM invoker: D:\Development\graalvm-25.3.4.1+1.1\bin\java.exe
+# VM options: -XX:ThreadPriorityPolicy=1 -XX:+UnlockExperimentalVMOptions -XX:+EnableJVMCIProduct -XX:+EnableJVMCI -XX:-UnlockExperimentalVMOptions
+# Blackhole mode: compiler (auto-detected, use -Djmh.blackhole.autoDetect=false to disable)
+# Warmup: 5 iterations, 1 s each
+# Measurement: 5 iterations, 1 s each
+# Timeout: 10 min per iteration
+# Threads: 1 thread, will synchronize iterations
+# Benchmark mode: Average time, time/op
+# Benchmark: spike.jmh.HydrateBenchmark.b_spi
+
+# Run progress: 41,67% complete, ETA 00:01:19
+# Fork: 1 of 1
+# Warmup Iteration   1: 5,755 ns/op
+# Warmup Iteration   2: 5,378 ns/op
+# Warmup Iteration   3: 6,561 ns/op
+# Warmup Iteration   4: 9,802 ns/op
+# Warmup Iteration   5: 9,773 ns/op
+Iteration   1: 9,626 ns/op
+                 gc.alloc.rate:      3961,639 MB/sec
+                 gc.alloc.rate.norm: 40,000 B/op
+                 gc.count:           8,000 counts
+                 gc.time:            8,000 ms
+
+Iteration   2: 13,170 ns/op
+                 gc.alloc.rate:      2895,793 MB/sec
+                 gc.alloc.rate.norm: 40,000 B/op
+                 gc.count:           5,000 counts
+                 gc.time:            4,000 ms
+
+Iteration   3: 11,802 ns/op
+                 gc.alloc.rate:      3229,760 MB/sec
+                 gc.alloc.rate.norm: 40,000 B/op
+                 gc.count:           6,000 counts
+                 gc.time:            6,000 ms
+
+Iteration   4: 15,532 ns/op
+                 gc.alloc.rate:      2455,039 MB/sec
+                 gc.alloc.rate.norm: 40,000 B/op
+                 gc.count:           5,000 counts
+                 gc.time:            4,000 ms
+
+Iteration   5: 15,381 ns/op
+                 gc.alloc.rate:      2478,440 MB/sec
+                 gc.alloc.rate.norm: 40,000 B/op
+                 gc.count:           5,000 counts
+                 gc.time:            5,000 ms
+
+
+
+Result "spike.jmh.HydrateBenchmark.b_spi":
+  13,102 ±(99.9%) 9,603 ns/op [Average]
+  (min, avg, max) = (9,626, 13,102, 15,532), stdev = 2,494
+  CI (99.9%): [3,500, 22,705] (assumes normal distribution)
+
+Secondary result "spike.jmh.HydrateBenchmark.b_spi:gc.alloc.rate":
+  3004,134 ±(99.9%) 2402,660 MB/sec [Average]
+  (min, avg, max) = (2455,039, 3004,134, 3961,639), stdev = 623,963
+  CI (99.9%): [601,474, 5406,794] (assumes normal distribution)
+
+Secondary result "spike.jmh.HydrateBenchmark.b_spi:gc.alloc.rate.norm":
+  40,000 ±(99.9%) 0,001 B/op [Average]
+  (min, avg, max) = (40,000, 40,000, 40,000), stdev = 0,001
+  CI (99.9%): [40,000, 40,000] (assumes normal distribution)
+
+Secondary result "spike.jmh.HydrateBenchmark.b_spi:gc.count":
+  29,000 ±(99.9%) 0,001 counts [Sum]
+  (min, avg, max) = (5,000, 5,800, 8,000), stdev = 1,304
+  CI (99.9%): [29,000, 29,000] (assumes normal distribution)
+
+Secondary result "spike.jmh.HydrateBenchmark.b_spi:gc.time":
+  27,000 ±(99.9%) 0,001 ms [Sum]
+  (min, avg, max) = (4,000, 5,400, 8,000), stdev = 1,673
+  CI (99.9%): [27,000, 27,000] (assumes normal distribution)
+
+
+# JMH version: 1.37
+# VM version: JDK 25.0.4.1, Java HotSpot(TM) 64-Bit Server VM, 25.0.4.1+1-LTS-jvmci-25.3-b22
+# VM invoker: D:\Development\graalvm-25.3.4.1+1.1\bin\java.exe
+# VM options: -XX:ThreadPriorityPolicy=1 -XX:+UnlockExperimentalVMOptions -XX:+EnableJVMCIProduct -XX:+EnableJVMCI -XX:-UnlockExperimentalVMOptions
+# Blackhole mode: compiler (auto-detected, use -Djmh.blackhole.autoDetect=false to disable)
+# Warmup: 5 iterations, 1 s each
+# Measurement: 5 iterations, 1 s each
+# Timeout: 10 min per iteration
+# Threads: 1 thread, will synchronize iterations
+# Benchmark mode: Average time, time/op
+# Benchmark: spike.jmh.HydrateBenchmark.b_spi_field
+
+# Run progress: 50,00% complete, ETA 00:01:07
+# Fork: 1 of 1
+# Warmup Iteration   1: 4,662 ns/op
+# Warmup Iteration   2: 4,192 ns/op
+# Warmup Iteration   3: 5,071 ns/op
+# Warmup Iteration   4: 18,032 ns/op
+# Warmup Iteration   5: 13,064 ns/op
+Iteration   1: 9,747 ns/op
+                 gc.alloc.rate:      3912,834 MB/sec
+                 gc.alloc.rate.norm: 40,000 B/op
+                 gc.count:           8,000 counts
+                 gc.time:            8,000 ms
+
+Iteration   2: 8,294 ns/op
+                 gc.alloc.rate:      4597,993 MB/sec
+                 gc.alloc.rate.norm: 40,000 B/op
+                 gc.count:           8,000 counts
+                 gc.time:            7,000 ms
+
+Iteration   3: 7,128 ns/op
+                 gc.alloc.rate:      5349,880 MB/sec
+                 gc.alloc.rate.norm: 40,000 B/op
+                 gc.count:           10,000 counts
+                 gc.time:            12,000 ms
+
+Iteration   4: 6,652 ns/op
+                 gc.alloc.rate:      5733,267 MB/sec
+                 gc.alloc.rate.norm: 40,000 B/op
+                 gc.count:           10,000 counts
+                 gc.time:            9,000 ms
+
+Iteration   5: 11,553 ns/op
+                 gc.alloc.rate:      3301,176 MB/sec
+                 gc.alloc.rate.norm: 40,000 B/op
+                 gc.count:           6,000 counts
+                 gc.time:            6,000 ms
+
+
+
+Result "spike.jmh.HydrateBenchmark.b_spi_field":
+  8,675 ±(99.9%) 7,716 ns/op [Average]
+  (min, avg, max) = (6,652, 8,675, 11,553), stdev = 2,004
+  CI (99.9%): [0,958, 16,391] (assumes normal distribution)
+
+Secondary result "spike.jmh.HydrateBenchmark.b_spi_field:gc.alloc.rate":
+  4579,030 ±(99.9%) 3852,357 MB/sec [Average]
+  (min, avg, max) = (3301,176, 4579,030, 5733,267), stdev = 1000,445
+  CI (99.9%): [726,672, 8431,387] (assumes normal distribution)
+
+Secondary result "spike.jmh.HydrateBenchmark.b_spi_field:gc.alloc.rate.norm":
+  40,000 ±(99.9%) 0,001 B/op [Average]
+  (min, avg, max) = (40,000, 40,000, 40,000), stdev = 0,001
+  CI (99.9%): [40,000, 40,000] (assumes normal distribution)
+
+Secondary result "spike.jmh.HydrateBenchmark.b_spi_field:gc.count":
+  42,000 ±(99.9%) 0,001 counts [Sum]
+  (min, avg, max) = (6,000, 8,400, 10,000), stdev = 1,673
+  CI (99.9%): [42,000, 42,000] (assumes normal distribution)
+
+Secondary result "spike.jmh.HydrateBenchmark.b_spi_field:gc.time":
+  42,000 ±(99.9%) 0,001 ms [Sum]
+  (min, avg, max) = (6,000, 8,400, 12,000), stdev = 2,302
+  CI (99.9%): [42,000, 42,000] (assumes normal distribution)
+
+
+# JMH version: 1.37
+# VM version: JDK 25.0.4.1, Java HotSpot(TM) 64-Bit Server VM, 25.0.4.1+1-LTS-jvmci-25.3-b22
+# VM invoker: D:\Development\graalvm-25.3.4.1+1.1\bin\java.exe
+# VM options: -XX:ThreadPriorityPolicy=1 -XX:+UnlockExperimentalVMOptions -XX:+EnableJVMCIProduct -XX:+EnableJVMCI -XX:-UnlockExperimentalVMOptions
+# Blackhole mode: compiler (auto-detected, use -Djmh.blackhole.autoDetect=false to disable)
+# Warmup: 5 iterations, 1 s each
+# Measurement: 5 iterations, 1 s each
+# Timeout: 10 min per iteration
+# Threads: 1 thread, will synchronize iterations
+# Benchmark mode: Average time, time/op
+# Benchmark: spike.jmh.HydrateBenchmark.get_version_reflect
+
+# Run progress: 58,33% complete, ETA 00:00:55
+# Fork: 1 of 1
+# Warmup Iteration   1: 2,648 ns/op
+# Warmup Iteration   2: 2,662 ns/op
+# Warmup Iteration   3: 3,080 ns/op
+# Warmup Iteration   4: 8,508 ns/op
+# Warmup Iteration   5: 8,653 ns/op
+Iteration   1: 6,302 ns/op
+                 gc.alloc.rate:      0,006 MB/sec
+                 gc.alloc.rate.norm: ≈ 10⁻⁴ B/op
+                 gc.count:           ≈ 0 counts
+
+Iteration   2: 6,306 ns/op
+                 gc.alloc.rate:      0,007 MB/sec
+                 gc.alloc.rate.norm: ≈ 10⁻⁴ B/op
+                 gc.count:           ≈ 0 counts
+
+Iteration   3: 6,955 ns/op
+                 gc.alloc.rate:      0,007 MB/sec
+                 gc.alloc.rate.norm: ≈ 10⁻⁴ B/op
+                 gc.count:           ≈ 0 counts
+
+Iteration   4: 12,896 ns/op
+                 gc.alloc.rate:      0,006 MB/sec
+                 gc.alloc.rate.norm: ≈ 10⁻⁴ B/op
+                 gc.count:           ≈ 0 counts
+
+Iteration   5: 23,981 ns/op
+                 gc.alloc.rate:      0,007 MB/sec
+                 gc.alloc.rate.norm: ≈ 10⁻⁴ B/op
+                 gc.count:           ≈ 0 counts
+
+
+
+Result "spike.jmh.HydrateBenchmark.get_version_reflect":
+  11,288 ±(99.9%) 29,335 ns/op [Average]
+  (min, avg, max) = (6,302, 11,288, 23,981), stdev = 7,618
+  CI (99.9%): [≈ 0, 40,623] (assumes normal distribution)
+
+Secondary result "spike.jmh.HydrateBenchmark.get_version_reflect:gc.alloc.rate":
+  0,007 ±(99.9%) 0,001 MB/sec [Average]
+  (min, avg, max) = (0,006, 0,007, 0,007), stdev = 0,001
+  CI (99.9%): [0,006, 0,007] (assumes normal distribution)
+
+Secondary result "spike.jmh.HydrateBenchmark.get_version_reflect:gc.alloc.rate.norm":
+  ≈ 10⁻⁴ B/op
+
+Secondary result "spike.jmh.HydrateBenchmark.get_version_reflect:gc.count":
+  ≈ 0 counts
+
+
+# JMH version: 1.37
+# VM version: JDK 25.0.4.1, Java HotSpot(TM) 64-Bit Server VM, 25.0.4.1+1-LTS-jvmci-25.3-b22
+# VM invoker: D:\Development\graalvm-25.3.4.1+1.1\bin\java.exe
+# VM options: -XX:ThreadPriorityPolicy=1 -XX:+UnlockExperimentalVMOptions -XX:+EnableJVMCIProduct -XX:+EnableJVMCI -XX:-UnlockExperimentalVMOptions
+# Blackhole mode: compiler (auto-detected, use -Djmh.blackhole.autoDetect=false to disable)
+# Warmup: 5 iterations, 1 s each
+# Measurement: 5 iterations, 1 s each
+# Timeout: 10 min per iteration
+# Threads: 1 thread, will synchronize iterations
+# Benchmark mode: Average time, time/op
+# Benchmark: spike.jmh.HydrateBenchmark.get_version_spi
+
+# Run progress: 66,67% complete, ETA 00:00:44
+# Fork: 1 of 1
+# Warmup Iteration   1: 0,945 ns/op
+# Warmup Iteration   2: 0,977 ns/op
+# Warmup Iteration   3: 1,020 ns/op
+# Warmup Iteration   4: 1,413 ns/op
+# Warmup Iteration   5: 1,584 ns/op
+Iteration   1: 1,661 ns/op
+                 gc.alloc.rate:      0,007 MB/sec
+                 gc.alloc.rate.norm: ≈ 10⁻⁵ B/op
+                 gc.count:           ≈ 0 counts
+
+Iteration   2: 1,448 ns/op
+                 gc.alloc.rate:      0,007 MB/sec
+                 gc.alloc.rate.norm: ≈ 10⁻⁵ B/op
+                 gc.count:           ≈ 0 counts
+
+Iteration   3: 1,410 ns/op
+                 gc.alloc.rate:      0,007 MB/sec
+                 gc.alloc.rate.norm: ≈ 10⁻⁵ B/op
+                 gc.count:           ≈ 0 counts
+
+Iteration   4: 2,634 ns/op
+                 gc.alloc.rate:      0,007 MB/sec
+                 gc.alloc.rate.norm: ≈ 10⁻⁵ B/op
+                 gc.count:           ≈ 0 counts
+
+Iteration   5: 2,490 ns/op
+                 gc.alloc.rate:      0,007 MB/sec
+                 gc.alloc.rate.norm: ≈ 10⁻⁵ B/op
+                 gc.count:           ≈ 0 counts
+
+
+
+Result "spike.jmh.HydrateBenchmark.get_version_spi":
+  1,929 ±(99.9%) 2,265 ns/op [Average]
+  (min, avg, max) = (1,410, 1,929, 2,634), stdev = 0,588
+  CI (99.9%): [≈ 0, 4,194] (assumes normal distribution)
+
+Secondary result "spike.jmh.HydrateBenchmark.get_version_spi:gc.alloc.rate":
+  0,007 ±(99.9%) 0,001 MB/sec [Average]
+  (min, avg, max) = (0,007, 0,007, 0,007), stdev = 0,001
+  CI (99.9%): [0,006, 0,007] (assumes normal distribution)
+
+Secondary result "spike.jmh.HydrateBenchmark.get_version_spi:gc.alloc.rate.norm":
+  ≈ 10⁻⁵ B/op
+
+Secondary result "spike.jmh.HydrateBenchmark.get_version_spi:gc.count":
+  ≈ 0 counts
+
+
+# JMH version: 1.37
+# VM version: JDK 25.0.4.1, Java HotSpot(TM) 64-Bit Server VM, 25.0.4.1+1-LTS-jvmci-25.3-b22
+# VM invoker: D:\Development\graalvm-25.3.4.1+1.1\bin\java.exe
+# VM options: -XX:ThreadPriorityPolicy=1 -XX:+UnlockExperimentalVMOptions -XX:+EnableJVMCIProduct -XX:+EnableJVMCI -XX:-UnlockExperimentalVMOptions
+# Blackhole mode: compiler (auto-detected, use -Djmh.blackhole.autoDetect=false to disable)
+# Warmup: 5 iterations, 1 s each
+# Measurement: 5 iterations, 1 s each
+# Timeout: 10 min per iteration
+# Threads: 1 thread, will synchronize iterations
+# Benchmark mode: Average time, time/op
+# Benchmark: spike.jmh.HydrateBenchmark.get_version_spi_field
+
+# Run progress: 75,00% complete, ETA 00:00:32
+# Fork: 1 of 1
+# Warmup Iteration   1: 0,621 ns/op
+# Warmup Iteration   2: 0,698 ns/op
+# Warmup Iteration   3: 0,928 ns/op
+# Warmup Iteration   4: 1,566 ns/op
+# Warmup Iteration   5: 2,770 ns/op
+Iteration   1: 1,360 ns/op
+                 gc.alloc.rate:      0,007 MB/sec
+                 gc.alloc.rate.norm: ≈ 10⁻⁵ B/op
+                 gc.count:           ≈ 0 counts
+
+Iteration   2: 1,189 ns/op
+                 gc.alloc.rate:      0,007 MB/sec
+                 gc.alloc.rate.norm: ≈ 10⁻⁵ B/op
+                 gc.count:           ≈ 0 counts
+
+Iteration   3: 1,189 ns/op
+                 gc.alloc.rate:      0,007 MB/sec
+                 gc.alloc.rate.norm: ≈ 10⁻⁵ B/op
+                 gc.count:           ≈ 0 counts
+
+Iteration   4: 1,216 ns/op
+                 gc.alloc.rate:      0,007 MB/sec
+                 gc.alloc.rate.norm: ≈ 10⁻⁵ B/op
+                 gc.count:           ≈ 0 counts
+
+Iteration   5: 1,202 ns/op
+                 gc.alloc.rate:      0,007 MB/sec
+                 gc.alloc.rate.norm: ≈ 10⁻⁵ B/op
+                 gc.count:           ≈ 0 counts
+
+
+
+Result "spike.jmh.HydrateBenchmark.get_version_spi_field":
+  1,231 ±(99.9%) 0,281 ns/op [Average]
+  (min, avg, max) = (1,189, 1,231, 1,360), stdev = 0,073
+  CI (99.9%): [0,950, 1,512] (assumes normal distribution)
+
+Secondary result "spike.jmh.HydrateBenchmark.get_version_spi_field:gc.alloc.rate":
+  0,007 ±(99.9%) 0,001 MB/sec [Average]
+  (min, avg, max) = (0,007, 0,007, 0,007), stdev = 0,001
+  CI (99.9%): [0,007, 0,007] (assumes normal distribution)
+
+Secondary result "spike.jmh.HydrateBenchmark.get_version_spi_field:gc.alloc.rate.norm":
+  ≈ 10⁻⁵ B/op
+
+Secondary result "spike.jmh.HydrateBenchmark.get_version_spi_field:gc.count":
+  ≈ 0 counts
+
+
+# JMH version: 1.37
+# VM version: JDK 25.0.4.1, Java HotSpot(TM) 64-Bit Server VM, 25.0.4.1+1-LTS-jvmci-25.3-b22
+# VM invoker: D:\Development\graalvm-25.3.4.1+1.1\bin\java.exe
+# VM options: -XX:ThreadPriorityPolicy=1 -XX:+UnlockExperimentalVMOptions -XX:+EnableJVMCIProduct -XX:+EnableJVMCI -XX:-UnlockExperimentalVMOptions
+# Blackhole mode: compiler (auto-detected, use -Djmh.blackhole.autoDetect=false to disable)
+# Warmup: 5 iterations, 1 s each
+# Measurement: 5 iterations, 1 s each
+# Timeout: 10 min per iteration
+# Threads: 1 thread, will synchronize iterations
+# Benchmark mode: Average time, time/op
+# Benchmark: spike.jmh.HydrateBenchmark.set_amount_reflect
+
+# Run progress: 83,33% complete, ETA 00:00:21
+# Fork: 1 of 1
+# Warmup Iteration   1: 3,716 ns/op
+# Warmup Iteration   2: 3,443 ns/op
+# Warmup Iteration   3: 4,063 ns/op
+# Warmup Iteration   4: 9,398 ns/op
+# Warmup Iteration   5: 45,186 ns/op
+Iteration   1: 82,936 ns/op
+                 gc.alloc.rate:      0,006 MB/sec
+                 gc.alloc.rate.norm: 0,001 B/op
+                 gc.count:           ≈ 0 counts
+
+Iteration   2: 76,148 ns/op
+                 gc.alloc.rate:      0,006 MB/sec
+                 gc.alloc.rate.norm: 0,001 B/op
+                 gc.count:           ≈ 0 counts
+
+Iteration   3: 88,186 ns/op
+                 gc.alloc.rate:      0,006 MB/sec
+                 gc.alloc.rate.norm: 0,001 B/op
+                 gc.count:           ≈ 0 counts
+
+Iteration   4: 46,119 ns/op
+                 gc.alloc.rate:      0,006 MB/sec
+                 gc.alloc.rate.norm: ≈ 10⁻⁴ B/op
+                 gc.count:           ≈ 0 counts
+
+Iteration   5: 47,494 ns/op
+                 gc.alloc.rate:      0,006 MB/sec
+                 gc.alloc.rate.norm: ≈ 10⁻⁴ B/op
+                 gc.count:           ≈ 0 counts
+
+
+
+Result "spike.jmh.HydrateBenchmark.set_amount_reflect":
+  68,177 ±(99.9%) 76,918 ns/op [Average]
+  (min, avg, max) = (46,119, 68,177, 88,186), stdev = 19,975
+  CI (99.9%): [≈ 0, 145,094] (assumes normal distribution)
+
+Secondary result "spike.jmh.HydrateBenchmark.set_amount_reflect:gc.alloc.rate":
+  0,006 ±(99.9%) 0,001 MB/sec [Average]
+  (min, avg, max) = (0,006, 0,006, 0,006), stdev = 0,001
+  CI (99.9%): [0,006, 0,007] (assumes normal distribution)
+
+Secondary result "spike.jmh.HydrateBenchmark.set_amount_reflect:gc.alloc.rate.norm":
+  ≈ 10⁻³ B/op
+
+Secondary result "spike.jmh.HydrateBenchmark.set_amount_reflect:gc.count":
+  ≈ 0 counts
+
+
+# JMH version: 1.37
+# VM version: JDK 25.0.4.1, Java HotSpot(TM) 64-Bit Server VM, 25.0.4.1+1-LTS-jvmci-25.3-b22
+# VM invoker: D:\Development\graalvm-25.3.4.1+1.1\bin\java.exe
+# VM options: -XX:ThreadPriorityPolicy=1 -XX:+UnlockExperimentalVMOptions -XX:+EnableJVMCIProduct -XX:+EnableJVMCI -XX:-UnlockExperimentalVMOptions
+# Blackhole mode: compiler (auto-detected, use -Djmh.blackhole.autoDetect=false to disable)
+# Warmup: 5 iterations, 1 s each
+# Measurement: 5 iterations, 1 s each
+# Timeout: 10 min per iteration
+# Threads: 1 thread, will synchronize iterations
+# Benchmark mode: Average time, time/op
+# Benchmark: spike.jmh.HydrateBenchmark.set_amount_spi
+
+# Run progress: 91,67% complete, ETA 00:00:10
+# Fork: 1 of 1
+# Warmup Iteration   1: 1,098 ns/op
+# Warmup Iteration   2: 1,106 ns/op
+# Warmup Iteration   3: 1,352 ns/op
+# Warmup Iteration   4: 4,717 ns/op
+# Warmup Iteration   5: 2,481 ns/op
+Iteration   1: 8,820 ns/op
+                 gc.alloc.rate:      0,006 MB/sec
+                 gc.alloc.rate.norm: ≈ 10⁻⁴ B/op
+                 gc.count:           ≈ 0 counts
+
+Iteration   2: 12,215 ns/op
+                 gc.alloc.rate:      0,006 MB/sec
+                 gc.alloc.rate.norm: ≈ 10⁻⁴ B/op
+                 gc.count:           ≈ 0 counts
+
+Iteration   3: 5,503 ns/op
+                 gc.alloc.rate:      0,007 MB/sec
+                 gc.alloc.rate.norm: ≈ 10⁻⁴ B/op
+                 gc.count:           ≈ 0 counts
+
+Iteration   4: 4,219 ns/op
+                 gc.alloc.rate:      0,007 MB/sec
+                 gc.alloc.rate.norm: ≈ 10⁻⁵ B/op
+                 gc.count:           ≈ 0 counts
+
+Iteration   5: 7,414 ns/op
+                 gc.alloc.rate:      0,006 MB/sec
+                 gc.alloc.rate.norm: ≈ 10⁻⁴ B/op
+                 gc.count:           ≈ 0 counts
+
+
+
+Result "spike.jmh.HydrateBenchmark.set_amount_spi":
+  7,634 ±(99.9%) 11,969 ns/op [Average]
+  (min, avg, max) = (4,219, 7,634, 12,215), stdev = 3,108
+  CI (99.9%): [≈ 0, 19,603] (assumes normal distribution)
+
+Secondary result "spike.jmh.HydrateBenchmark.set_amount_spi:gc.alloc.rate":
+  0,006 ±(99.9%) 0,001 MB/sec [Average]
+  (min, avg, max) = (0,006, 0,006, 0,007), stdev = 0,001
+  CI (99.9%): [0,006, 0,007] (assumes normal distribution)
+
+Secondary result "spike.jmh.HydrateBenchmark.set_amount_spi:gc.alloc.rate.norm":
+  ≈ 10⁻⁴ B/op
+
+Secondary result "spike.jmh.HydrateBenchmark.set_amount_spi:gc.count":
+  ≈ 0 counts
+
+
+# Run complete. Total time: 00:02:10
+
+REMEMBER: The numbers below are just data. To gain reusable insights, you need to follow up on
+why the numbers are the way they are. Use profilers (see -prof, -lprof), design factorial
+experiments, perform baseline and negative tests that provide experimental control, make sure
+the benchmarking environment is safe on JVM/OS/HW level, ask for reviews from the domain experts.
+Do not assume the numbers tell you what you want them to tell.
+
+NOTE: Current JVM experimentally supports Compiler Blackholes, and they are in use. Please exercise
+extra caution when trusting the results, look into the generated code to check the benchmark still
+works, and factor in a small probability of new VM bugs. Additionally, while comparisons between
+different JVMs are already problematic, the performance difference caused by different Blackhole
+modes can be very significant. Please make sure you use the consistent Blackhole mode for comparisons.
+
+Benchmark                                                  Mode  Cnt     Score      Error   Units
+HydrateBenchmark.a_direct                                  avgt    5    18,050 ±   31,090   ns/op
+HydrateBenchmark.a_direct:gc.alloc.rate                    avgt    5  2454,587 ± 3776,349  MB/sec
+HydrateBenchmark.a_direct:gc.alloc.rate.norm               avgt    5    40,000 ±    0,001    B/op
+HydrateBenchmark.a_direct:gc.count                         avgt    5    22,000             counts
+HydrateBenchmark.a_direct:gc.time                          avgt    5    31,000                 ms
+HydrateBenchmark.a_spi                                     avgt    5   201,432 ± 1548,546   ns/op
+HydrateBenchmark.a_spi:gc.alloc.rate                       avgt    5  1858,177 ± 6361,514  MB/sec
+HydrateBenchmark.a_spi:gc.alloc.rate.norm                  avgt    5    40,001 ±    0,008    B/op
+HydrateBenchmark.a_spi:gc.count                            avgt    5    17,000             counts
+HydrateBenchmark.a_spi:gc.time                             avgt    5    19,000                 ms
+HydrateBenchmark.b_accessor                                avgt    5    12,375 ±   18,497   ns/op
+HydrateBenchmark.b_accessor:gc.alloc.rate                  avgt    5  3436,795 ± 4518,656  MB/sec
+HydrateBenchmark.b_accessor:gc.alloc.rate.norm             avgt    5    40,000 ±    0,001    B/op
+HydrateBenchmark.b_accessor:gc.count                       avgt    5    29,000             counts
+HydrateBenchmark.b_accessor:gc.time                        avgt    5    27,000                 ms
+HydrateBenchmark.b_direct                                  avgt    5    12,680 ±    9,690   ns/op
+HydrateBenchmark.b_direct:gc.alloc.rate                    avgt    5  3100,756 ± 2467,211  MB/sec
+HydrateBenchmark.b_direct:gc.alloc.rate.norm               avgt    5    40,000 ±    0,001    B/op
+HydrateBenchmark.b_direct:gc.count                         avgt    5    28,000             counts
+HydrateBenchmark.b_direct:gc.time                          avgt    5    27,000                 ms
+HydrateBenchmark.b_reflect                                 avgt    5    55,952 ±   70,013   ns/op
+HydrateBenchmark.b_reflect:gc.alloc.rate                   avgt    5   740,522 ±  911,730  MB/sec
+HydrateBenchmark.b_reflect:gc.alloc.rate.norm              avgt    5    40,000 ±    0,001    B/op
+HydrateBenchmark.b_reflect:gc.count                        avgt    5    13,000             counts
+HydrateBenchmark.b_reflect:gc.time                         avgt    5    10,000                 ms
+HydrateBenchmark.b_spi                                     avgt    5    13,102 ±    9,603   ns/op
+HydrateBenchmark.b_spi:gc.alloc.rate                       avgt    5  3004,134 ± 2402,660  MB/sec
+HydrateBenchmark.b_spi:gc.alloc.rate.norm                  avgt    5    40,000 ±    0,001    B/op
+HydrateBenchmark.b_spi:gc.count                            avgt    5    29,000             counts
+HydrateBenchmark.b_spi:gc.time                             avgt    5    27,000                 ms
+HydrateBenchmark.b_spi_field                               avgt    5     8,675 ±    7,716   ns/op
+HydrateBenchmark.b_spi_field:gc.alloc.rate                 avgt    5  4579,030 ± 3852,357  MB/sec
+HydrateBenchmark.b_spi_field:gc.alloc.rate.norm            avgt    5    40,000 ±    0,001    B/op
+HydrateBenchmark.b_spi_field:gc.count                      avgt    5    42,000             counts
+HydrateBenchmark.b_spi_field:gc.time                       avgt    5    42,000                 ms
+HydrateBenchmark.get_version_reflect                       avgt    5    11,288 ±   29,335   ns/op
+HydrateBenchmark.get_version_reflect:gc.alloc.rate         avgt    5     0,007 ±    0,001  MB/sec
+HydrateBenchmark.get_version_reflect:gc.alloc.rate.norm    avgt    5    ≈ 10⁻⁴               B/op
+HydrateBenchmark.get_version_reflect:gc.count              avgt    5       ≈ 0             counts
+HydrateBenchmark.get_version_spi                           avgt    5     1,929 ±    2,265   ns/op
+HydrateBenchmark.get_version_spi:gc.alloc.rate             avgt    5     0,007 ±    0,001  MB/sec
+HydrateBenchmark.get_version_spi:gc.alloc.rate.norm        avgt    5    ≈ 10⁻⁵               B/op
+HydrateBenchmark.get_version_spi:gc.count                  avgt    5       ≈ 0             counts
+HydrateBenchmark.get_version_spi_field                     avgt    5     1,231 ±    0,281   ns/op
+HydrateBenchmark.get_version_spi_field:gc.alloc.rate       avgt    5     0,007 ±    0,001  MB/sec
+HydrateBenchmark.get_version_spi_field:gc.alloc.rate.norm  avgt    5    ≈ 10⁻⁵               B/op
+HydrateBenchmark.get_version_spi_field:gc.count            avgt    5       ≈ 0             counts
+HydrateBenchmark.set_amount_reflect                        avgt    5    68,177 ±   76,918   ns/op
+HydrateBenchmark.set_amount_reflect:gc.alloc.rate          avgt    5     0,006 ±    0,001  MB/sec
+HydrateBenchmark.set_amount_reflect:gc.alloc.rate.norm     avgt    5    ≈ 10⁻³               B/op
+HydrateBenchmark.set_amount_reflect:gc.count               avgt    5       ≈ 0             counts
+HydrateBenchmark.set_amount_spi                            avgt    5     7,634 ±   11,969   ns/op
+HydrateBenchmark.set_amount_spi:gc.alloc.rate              avgt    5     0,006 ±    0,001  MB/sec
+HydrateBenchmark.set_amount_spi:gc.alloc.rate.norm         avgt    5    ≈ 10⁻⁴               B/op
+HydrateBenchmark.set_amount_spi:gc.count                   avgt    5       ≈ 0             counts
+[success] elapsed time: 205 s (0:03:25.0)

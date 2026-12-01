@@ -1,0 +1,21 @@
+# Question 2: the layout each accessor was expanded with (q5-checks-*.txt, read at run time from PrivateAccess.layout)
+# against the layout the generator's side computed from TASTy with the same Layout.render (q2-inspect-tasty.txt).
+# Produced by: diff of the two sorted lists (spikes/private-access/README.md).
+
+classes at run time: 11, from TASTy: 11
+identical: every layout from TASTy equals the accessor's own
+layouts printed on js: identical to the JVM's
+layouts printed on scala-native: identical to the JVM's
+layouts printed on native-image: identical to the JVM's
+
+ext.Base|p0 private hidden: scala.Predef.String r; p1 private counter: scala.Int rw
+ext.Box|c0 private <init>[A](A): ext.Box[A]; p0 private value: ext.Box#A rw; m0 private swap(ext.Box#A): ext.Box#A; m1 private pick[B](B): ext.Box#A; m2 private max[C](C, C): C
+ext.Guarded|p0 protected level: scala.Int rw; p1 private expensive: scala.Predef.String r; m0 protected raise(scala.Int): scala.Int
+ext.Lonely|c0 private <init>(scala.Int): ext.Lonely; p0 private x: scala.Int rw
+ext.Meters|p0 private value: scala.Double r
+ext.Money|c0 private <init>(scala.Long, scala.Predef.String): ext.Money; p0 private cents: scala.Long r; p1 private doubled: scala.Long r
+ext.OrderRecord|c0 private <init>(): ext.OrderRecord; p0 private id: scala.Long rw; p1 private customer: scala.Predef.String rw; p2 private amount: scala.Double rw; p3 private paid: scala.Boolean rw; p4 private version: scala.Int r
+ext.Outer.Inner|c0 private <init>(scala.Int): ext.Outer.Inner; p0 private n: scala.Int rw
+ext.Shape|p0 private sides: scala.Int r
+ext.Sub|c0 private <init>(): ext.Sub; p0 private own: scala.Predef.String r
+ext.Vault|c0 private <init>(scala.Predef.String, scala.Predef.String): ext.Vault; c1 private <init>(): ext.Vault; p0 private secret: scala.Predef.String rw; p1 private created: scala.Long r; p2 protected hint: scala.Predef.String r; m0 private reveal(scala.Int): scala.Predef.String

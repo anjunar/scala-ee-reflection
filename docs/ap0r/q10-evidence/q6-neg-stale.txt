@@ -1,0 +1,18 @@
+# sbt --client "negStale/compile"
+# started 2026-12-01 17:50:26, exit code 0
+
+[info] [negStale] compiling 1 Scala source to <spike>\target\out\jvm\scala-3.9.0\negstale\classes ...
+[error] -- Error: <spike>\neg\stale\src\main\scala\negstale\Stale.scala:9:57 
+[error]  9 |    spike.pa.PrivateAccess.checkedLayout[ext.OrderRecord](
+[error]    |    ^
+[error]    |stale generated metadata for ext.OrderRecord: the generator recorded the private layout
+[error]    |  c0 private <init>(): ext.OrderRecord; p0 private id: scala.Long rw; p1 private client: scala.Predef.String rw; p2 private amount: scala.Double rw; p3 private paid: scala.Boolean rw; p4 private version: scala.Int r
+[error]    |but the class as compiled now has
+[error]    |  c0 private <init>(): ext.OrderRecord; p0 private id: scala.Long rw; p1 private customer: scala.Predef.String rw; p2 private amount: scala.Double rw; p3 private paid: scala.Boolean rw; p4 private version: scala.Int r
+[error]    |Run the generator again.
+[error]    |
+[error] 10 |      "c0 private <init>(): ext.OrderRecord; p0 private id: scala.Long rw; p1 private client: scala.Predef.String rw; p2 private amount: scala.Double rw; p3 private paid: scala.Boolean rw; p4 private version: scala.Int r"
+[error] 11 |    )
+[error] one error found
+[error] (negStale / Compile / compileIncremental) Compilation failed
+[error] elapsed time: 5 s, cache 61%, 8 disk cache hits, 5 onsite tasks, 2 errors
