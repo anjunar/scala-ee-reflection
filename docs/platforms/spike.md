@@ -30,11 +30,14 @@ Native executable [V].
   reads one `META-INF/services` file per service for the whole class path and loads only providers listed in the build
   configuration [V].
 
-**Size on Scala.js** (synthetic module, `fullLinkJS`): metadata adds 4.6 KB per described class to the JavaScript output,
-0.25 KB after gzip and 0.12 KB after brotli. Of the 4.6 KB, 1.2 KB is application code the dispatchers make reachable,
-1.1 KB is the encoded specification text and 2.4 KB is the code and class data of the metadata classes [V]. With the
-Closure Compiler the growth is 2.4 KB per class (0.19 KB gzip), half of it the encoded text [V]. (Native image: 11.8 KB per
-class, `abi2.md` 7.4.)
+**Size** (synthetic module, 1,112 described classes, growth per class with metadata) [V]:
+
+| | Scala.js `fullLinkJS` | Scala.js with Closure | Scala Native `release-fast` | Scala Native debug | Native image (`abi2.md` 7.4) |
+|---|---|---|---|---|---|
+| growth | 4.6 KB (0.25 KB gzip) | 2.4 KB (0.19 KB gzip) | 5.3 KB | 7.0 KB | 11.8 KB |
+| of which application code made reachable | 1.2 KB | 0.3 KB | 0.6 KB | 1.3 KB | about 5.8 KB |
+| of which encoded text | 1.1 KB | 1.1 KB | 2.0 KB (UTF-16) | 2.0 KB | about 1.2 KB |
+| of which code and data of the metadata | 2.3 KB | 1.0 KB | 2.7 KB | 3.7 KB | about 4.7 KB |
 
 **Recommendation: keep ABI 2 and make five changes in phase 1, before the SPI is frozen.** None of them costs the JVM anything.
 
@@ -295,8 +298,8 @@ As `abi2.md` 7.4, with the JavaScript output in place of the native executable (
 | **growth with metadata** (meta − bare) | **4,598 B** | **249 B** | **118 B** |
 | of which application code made reachable (reach − bare − reach main's own 329,641 B) | 1,169 B | 101 B | 43 B |
 | of which metadata | 3,428 B | 148 B | 74 B |
-| … encoded specifications and index (string literals) | 1,064 B | | |
-| … code and class data of the metadata classes, module class and module list | 2,364 B | | |
+| … encoded specifications and index (string literals) | 1,079 B | | |
+| … code and class data of the metadata classes, module class and module list | 2,349 B | | |
 
 (Compressed shares are differences of compressed sizes, so approximate.) For comparison, native image (`abi2.md` 7.4):
 11.8 KB per class growth, of which about 5.9 KB metadata.
@@ -307,7 +310,7 @@ headers and type data 446 B. A generated class in the output is printed in `q5-s
 
 **Readings.** The JavaScript output carries the encoded text one byte per character, like the native image heap, and it
 compresses well: 1.1 MB of text and 2.6 MB of dispatch code become about 0.16 MB with gzip. Most of the raw growth is the
-dispatch code, about twice the text; per class (2.4 KB) it is about what the native image spends on machine code for the
+dispatch code, about twice the text; per class (2.3 KB) it is about what the native image spends on machine code for the
 same dispatchers (`abi2.md` 7.4: 2.3 KB per class). The application code that only metadata makes reachable is real
 on Scala.js: without metadata the optimiser removes all 1,000 classes (bare has 2 of the `synth` classes left), with
 metadata every member that any dispatcher calls stays. This is the R7 cost the discovery scope `Annotated` (9.1) addresses.
@@ -320,8 +323,8 @@ and off by default, so a stand-in for any external minifier or bundler) [V], `q5
 | growth with metadata (2,931,966 − 279,988 bytes) | 2,385 B | 190 B | 93 B |
 | of which application code made reachable | 253 B | 46 B | 21 B |
 | of which metadata | 2,132 B | 144 B | 72 B |
-| … encoded specifications and index | 1,072 B | | |
-| … code and class data | 1,060 B | | |
+| … encoded specifications and index | 1,087 B | | |
+| … code and class data | 1,045 B | | |
 
 Closure removes most of the code (application code shrinks to about a fifth, dispatch code to less than half) but cannot
 shrink the encoded text, which becomes half of the metadata. Compressed, the two variants are within about 30 % of each
@@ -336,13 +339,24 @@ bare and reach print 0 described classes, meta and meta-reach 1,112.
 | Bytes | bare | reach | meta | meta-reach |
 |---|---|---|---|---|
 | debug mode (the default) | 3,316,736 | 5,308,416 | 11,139,584 | 11,679,232 |
-| `release-fast` | PENDING-RELEASE | | | |
+| `release-fast` | 2,679,808 | 3,712,000 | 8,580,608 | 8,950,784 |
 
 | Per described class | debug | `release-fast` |
 |---|---|---|
-| **growth with metadata** (meta − bare) | **7,035 B** | PENDING |
-| of which application code made reachable (reach − bare − reach main's own code) | 1,306 B | |
-| of which metadata | 5,729 B | |
+| **growth with metadata** (meta − bare) | **7,035 B** | **5,307 B** |
+| of which application code made reachable (reach − bare − reach main's own code) | 1,306 B | 595 B |
+| of which metadata | 5,729 B | 4,711 B |
+| … encoded specifications and index (UTF-16, see below) | 2,036 B | 2,036 B |
+| … code and data of the metadata classes | 3,693 B | 2,675 B |
+
+**Scala Native stores string literals as UTF-16** [V] (`tools/native-strings.js`): the 1,112 specifications take
+2,099,648 bytes and the index 164,344 bytes in the executable, two bytes per character of the ASCII text, where the native
+image and the JavaScript output need one. At 2.0 KB per class the encoded text is 43 % of the release-mode metadata.
+
+Release mode is what an application ships: 5.3 KB per class against 11.8 KB in the native image (`abi2.md` 7.4) and
+2.4 to 4.6 KB raw in JavaScript. Scala Native's whole-program optimiser keeps far less application code reachable
+(0.6 KB per class, native image about 5.8 KB); the metadata itself costs about as much as in the native image (4.7 against
+about 5.9 KB, `abi2.md` 7.4 corrected), of which more is text and less is code.
 
 What the linker reports for the four programs (debug mode, counts after its optimiser;
 `q5-scala-native-reachability.txt`) [V]:
@@ -351,6 +365,10 @@ What the linker reports for the four programs (debug mode, counts after its opti
 |---|---|---|---|---|
 | classes | 1,233 | 2,357 | 3,494 | 3,497 |
 | methods | 6,357 | 12,740 | 25,212 | 25,440 |
+
+Registry bootstrap of the synthetic main (five runs each, informative): `release-fast` 1.23 to 1.33 ms with the 1,112-class
+index, 0.04 to 0.05 ms without; debug 2.93 to 2.98 ms and 0.06 ms (measured while other builds ran); native image 1.70 ms
+and 0.94 ms (`abi2.md` 7.6). Decoding the index costs about 1.2 ms in release mode, against 0.8 ms in the native image.
 
 The reach main's own code is 3 classes and 228 methods (540 KB in the debug executable). So the application code made
 reachable is about 1,121 classes and 6,155 methods, and the metadata about 1,140 classes and 12,700 methods: 11.4 methods
@@ -435,10 +453,17 @@ its tasks on an explicit root that aggregates nothing. Relevant for phase 3's pl
 `IntArray` etc. for primitives) [V]: array parameters are validated without their element type, and array class names
 differ from the JVM's. It is the only difference the conformance main and the synthetic dump show on Scala Native.
 
+**PF13. Scala Native stores the encoded text as UTF-16** [V]: two bytes per character, 2.0 KB per class for the
+specifications and the index, 43 % of the metadata in `release-fast`. ADR-024's text format costs twice as much there as in
+the native image or in JavaScript. Not a reason to change the format now (the release-mode total, 5.3 KB per class, is
+under half the native image's); if it matters later, the alternative ADR-024 names (a binary encoding behind the same two
+methods) or a byte-oriented literal would halve it.
+
 ## 9. Open issues
 
-* **Scala Native on Linux and macOS, and in release mode for everything but sizes.** The runs here are Windows, debug mode,
-  immix GC; no Scala Native test ran under multithreading.
+* **Scala Native on Linux and macOS, and in release mode for everything but sizes.** The runs here are Windows; the
+  conformance main, the probe and the dumps ran in debug mode with the immix GC; no Scala Native test ran under
+  multithreading.
 * **Build integration of the module list** (phase 3): generating it for every linked configuration, from the class path's
   manifests, keeping it out of published JARs; and what happens with two linked programs in one project (main and test
   are separate configurations, so separate lists [A]).
@@ -480,6 +505,9 @@ differ from the JVM's. It is the only difference the conformance main and the sy
 | `0f52f88` | unchanged copy of the synthetic main |
 | `dc13e40` | synthetic module and its sizes on Scala.js; module initializers; proxy signature; report draft |
 | `c3e6a63` | Closure variant; Scala Native reachability; generator over Scala.js and Scala Native compilations; `projectMatrix` |
-| `013584e` | report; this table (one more commit) |
+| `013584e`, `248428c` | report; commit table |
+| `8dfc1ce`, `3b476f5` | real clang when Scala Native finds one; installation instructions checked against winget |
+| `9671054` | Scala Native run with LLVM 23.1.6: conformance, probe P25/P26, synthetic dump, debug sizes |
+| (next commit) | Scala Native `release-fast` sizes, UTF-16 text, corrected index size in the Scala.js numbers |
 
 `git diff f7ad984 3552113 -- spikes/scala-js-native/port` shows every change the port needed in api, runtime and fixture.

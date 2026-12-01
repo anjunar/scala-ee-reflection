@@ -15,24 +15,24 @@ the main build, and nothing is published.
 | Scala.js | 1.23.0, `sbt-scalajs_sbt2_3` | `project/plugins.sbt`; Scala 3.9.0 needs at least 1.22.0 |
 | Scala Native | 0.5.13, `sbt-scala-native_sbt2_3` | `project/plugins.sbt`; Scala 3.9.0 needs at least 0.5.12 |
 | Node.js | v26.4.0 | for `run` of the Scala.js projects |
-| clang/LLVM | **not installed** | `tools/no-clang/clang.cmd` is a stub (below) |
+| clang/LLVM | 23.1.6, installed during the spike (`winget install --id LLVM.LLVM --exact`) | `C:\Program Files\LLVM`; without it `tools/no-clang/clang.cmd` stands in (below) |
 
 From Git Bash the thin client does not start on this machine; every command below is one `sbt --server -batch ...`
-from this directory (from PowerShell `sbt --client ...` works as well). A command that fails ends the batch, and
-every Scala Native `nativeLink` fails at the stub clang, so run one `nativeLink` per invocation.
+from this directory (from PowerShell `sbt --client ...` works as well). A command that fails ends the batch; without
+clang every Scala Native `nativeLink` fails at the stub, so run one `nativeLink` per invocation.
 
-### Scala Native without clang
+### Scala Native with and without clang
 
-The Scala Native toolchain needs clang to compile the LLVM IR it generates. If Scala Native's own discovery does not find
-clang (on the `PATH`, or `LLVM_BIN` set to LLVM's `bin` directory), `build.sbt` points `nativeConfig` at
-`tools/no-clang/clang.cmd`, a stub that answers `--version` and fails on every other call. So `nativeLink` runs NIR
-linking with its check for missing classes and methods, the optimiser and LLVM IR generation, and stops at the first
-`clang -c`. Nothing is executed. That is how the spike ran on 2026-12-01.
+The Scala Native toolchain needs clang to compile the LLVM IR it generates. When Scala Native's own discovery finds clang
+(on the `PATH`, or `LLVM_BIN` set to LLVM's `bin` directory), the build uses it with the plugin's default
+configuration. A shell started before LLVM was installed does not see the new `PATH`; set `LLVM_BIN` for the command
+(`LLVM_BIN="C:/Program Files/LLVM/bin" sbt --server -batch ...`). `sbt --server -batch "show Global/nativeConfig"` shows
+which clang is used.
 
-Once LLVM is installed (`winget install --id LLVM.LLVM --exact`, report question 1), the build uses it with the
-plugin's default configuration; nothing has to be edited. A shell started before the installation does not see the new
-`PATH`; set `LLVM_BIN` for the command then (`LLVM_BIN="C:/Program Files/LLVM/bin" sbt --server -batch ...`).
-`sbt --server -batch "show Global/nativeConfig"` shows which clang is used. The Scala Native runs:
+Without clang, `build.sbt` points `nativeConfig` at `tools/no-clang/clang.cmd`, a stub that answers `--version` and
+fails on every other call. Then `nativeLink` runs NIR linking with its check for missing classes and methods, the
+optimiser and LLVM IR generation, and stops at the first `clang -c`. That is how the link-level results of the report
+were first obtained. The Scala Native runs with clang:
 
 ```bash
 sbt --server -batch portAppNative/run          # conformance; result lines on stdout, registry dump on stderr
@@ -62,7 +62,8 @@ bash tools/native-sizes.sh release-fast
 | `experiments/matrix` | question 1: sbt 2's built-in `projectMatrix` with the three platforms |
 | `tools/no-clang` | the clang stub |
 | `tools/sizes.js`, `tools/attribute.js`, `tools/bridges.js` | size analysis of Scala.js outputs (question 5, 6) |
-| `tools/native-reachability.sh` | the Scala Native linker's counts for the four synthetic programs |
+| `tools/native-reachability.sh` | the Scala Native linker's counts for the four synthetic programs (stub stage) |
+| `tools/native-sizes.sh` | sizes of the four synthetic Scala Native executables and the per-class split |
 | `target/` | everything generated (ignored by git), including the synthetic module |
 
 ## Commands

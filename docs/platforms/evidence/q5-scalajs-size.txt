@@ -197,3 +197,13 @@ metadata class sections: 1112, 3601721 bytes (3239.0 per class)
   of which bridges (forward only): 4120, 312891 bytes (281.4 per class)
   encoded specification literals inside the sections: 1115709 bytes (1003.3 per class)
   rest (class header, type data, other methods' code): 495784 bytes outside methods
+
+## Correction (2026-12-01, later): the module index spans two string literals
+# tools/sizes.js counts only literals that start with the header; the index's second chunk (16,955 bytes) starts without it.
+# node tools/js-index.js <main.js>:
+js-single/meta.js: index array literal 84386 bytes in 2 chunks: 67427, 16955
+js-closure/meta.js: index array literal 84386 bytes in 2 chunks: 67427, 16955
+Corrected split of the metadata per described class (index 84,386 instead of 67,428 bytes, +15.3 B per class):
+  default fullLinkJS: encoded text 1,200,095 bytes = 1,079.2 per class; code and class data 2,612,250 bytes = 2,349.2 per class
+  with Closure:       encoded text 1,209,167 bytes = 1,087.4 per class; code and class data 1,161,442 bytes = 1,044.5 per class
+Growth, application and metadata totals are unaffected.
