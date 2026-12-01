@@ -16,11 +16,13 @@ final class `AuditEntry$$Reflection` extends _root_.anjunar.reflection.spi.Class
       case _ => noSuchMember(index)
 
   override def get(index: _root_.scala.Int, target: _root_.scala.AnyRef): _root_.scala.Any =
-    (index: @_root_.scala.annotation.switch) match
-      case 0 => target.asInstanceOf[_root_.com.acme.app.AuditEntry].user
-      case 1 => target.asInstanceOf[_root_.com.acme.app.AuditEntry].action
-      case 2 => target.asInstanceOf[_root_.com.acme.app.AuditEntry].describe
+    val t = target.asInstanceOf[_root_.com.acme.app.AuditEntry]
+    ((index: @_root_.scala.annotation.switch) match
+      case 0 => t.user
+      case 1 => t.action
+      case 2 => t.describe
       case _ => noSuchMember(index)
+    ): _root_.scala.Any
 
   override def annotationInstance(index: _root_.scala.Int): _root_.scala.Any =
     (index: @_root_.scala.annotation.switch) match

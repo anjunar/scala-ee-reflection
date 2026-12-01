@@ -16,11 +16,15 @@ final class `Box$$Reflection` extends _root_.anjunar.reflection.spi.ClassMetadat
       case _ => noSuchMember(index)
 
   override def get(index: _root_.scala.Int, target: _root_.scala.AnyRef): _root_.scala.Any =
-    (index: @_root_.scala.annotation.switch) match
-      case 0 => target.asInstanceOf[_root_.synth.edge.Box[_root_.java.lang.Object]].value
+    val t = target.asInstanceOf[_root_.synth.edge.Box[_root_.java.lang.Object]]
+    ((index: @_root_.scala.annotation.switch) match
+      case 0 => t.value
       case _ => noSuchMember(index)
+    ): _root_.scala.Any
 
   override def invoke(index: _root_.scala.Int, target: _root_.scala.AnyRef, args: _root_.scala.Array[_root_.scala.Any]): _root_.scala.Any =
-    (index: @_root_.scala.annotation.switch) match
-      case 0 => target.asInstanceOf[_root_.synth.edge.Box[_root_.java.lang.Object]].replace(args(0).asInstanceOf[_root_.java.lang.Object])
+    val t = target.asInstanceOf[_root_.synth.edge.Box[_root_.java.lang.Object]]
+    ((index: @_root_.scala.annotation.switch) match
+      case 0 => t.replace(args(0).asInstanceOf[_root_.java.lang.Object])
       case _ => noSuchMember(index)
+    ): _root_.scala.Any

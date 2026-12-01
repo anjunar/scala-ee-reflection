@@ -11,7 +11,9 @@ final class `Template$$Reflection` extends _root_.anjunar.reflection.spi.ClassMe
     _root_.scala.Array[_root_.java.lang.Class[?]](_root_.scala.Predef.classOf[_root_.synth.edge.Template], _root_.scala.Predef.classOf[_root_.java.lang.String])
 
   override def get(index: _root_.scala.Int, target: _root_.scala.AnyRef): _root_.scala.Any =
-    (index: @_root_.scala.annotation.switch) match
-      case 0 => target.asInstanceOf[_root_.synth.edge.Template].name
-      case 1 => target.asInstanceOf[_root_.synth.edge.Template].render
+    val t = target.asInstanceOf[_root_.synth.edge.Template]
+    ((index: @_root_.scala.annotation.switch) match
+      case 0 => t.name
+      case 1 => t.render
       case _ => noSuchMember(index)
+    ): _root_.scala.Any

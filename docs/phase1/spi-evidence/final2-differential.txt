@@ -1,0 +1,208 @@
+# Final state after the second correction of milestone 3 (shared val t, match ascribed): differential run on a detached snapshot (8b8594d plus
+# the correction, hence the run's header), 2026-12-01 20:33 to 20:44, compared file by file with the run of the first correction (final-differential.txt)
+# and with master's run.
+
+## summary of the run
+# differential-ap0r.ps1, 2026-12-01T20:34:07, git 8b8594d Milestone 5: descriptor layer without per-call text, copies or state reads
+SWITCH 1 static: conformance 10 passed, 0 failed; check 07: 2 metadata modules, backend static: com_anjunar_ap0_app (ABI 2, 2 classes), com_anjunar_ap0_domain (ABI 2, 4 classes); ap0-domain JAR: generated class files 5, service file 1, dynamic-backend resources 0
+SWITCH 2 dynamic: conformance 10 passed, 0 failed; check 07: 2 metadata modules, backend dynamic: com_anjunar_ap0_app (ABI 2, 2 classes), com_anjunar_ap0_domain (ABI 2, 4 classes); ap0-domain JAR: generated class files 0, service file 0, dynamic-backend resources 6
+SWITCH 3 static: conformance 10 passed, 0 failed; check 07: 2 metadata modules, backend static: com_anjunar_ap0_app (ABI 2, 2 classes), com_anjunar_ap0_domain (ABI 2, 4 classes); ap0-domain JAR: generated class files 5, service file 1, dynamic-backend resources 0
+ISOLATION static conformance executable (16080896 bytes): occurrences of anjunar.reflection.dynamic 0 (for comparison, anjunar.reflection.runtime 86)
+ISOLATION static image classpath contains reflection-backend-dynamic: False
+CHECKS static: conformance 10 passed, 0 failed / 10 passed, 0 failed / 10 passed, 0 failed / 10 passed, 0 failed; 15 sbt commands succeeded
+ISOLATION dynamic conformance executable: occurrences of anjunar.reflection.dynamic 38
+CHECKS dynamic: conformance 10 passed, 0 failed / 10 passed, 0 failed / 10 passed, 0 failed / 10 passed, 0 failed; 7 sbt commands succeeded
+COMPARE conformance-jvm                  static     12 lines, dynamic     12 lines; lines that differ: 2 unmasked, 0 with the backend name masked
+COMPARE conformance-native               static     12 lines, dynamic     12 lines; lines that differ: 2 unmasked, 0 with the backend name masked
+COMPARE fixture-registry-dump-jvm        static    162 lines, dynamic    162 lines; lines that differ: 2 unmasked, 0 with the backend name masked
+COMPARE fixture-registry-dump-native     static    162 lines, dynamic    162 lines; lines that differ: 2 unmasked, 0 with the backend name masked
+COMPARE synthetic-registry-dump-jvm      static  61371 lines, dynamic  61371 lines; lines that differ: 1 unmasked, 0 with the backend name masked
+COMPARE synthetic-registry-dump-native   static  61371 lines, dynamic  61371 lines; lines that differ: 1 unmasked, 0 with the backend name masked
+COMPARE synthetic-calls-jvm              static  17249 lines, dynamic  17249 lines; lines that differ: 1 unmasked, 0 with the backend name masked
+COMPARE synthetic-calls-native           static  17249 lines, dynamic  17249 lines; lines that differ: 1 unmasked, 0 with the backend name masked
+COMPARE synthetic calls, dynamic without the opt-in (<=) and with it (=>): 9 lines only on one side
+  =>   invoke synth/edge/Edge#refined(). -> ok 0 : java.lang.Integer
+  =>   invoke synth/edge/Edge#bounded(). -> ok 0 : java.lang.Integer
+  =>   new synth/edge/Ranked#`<init>`(). -> ok synth.edge.Ranked@<hash> : synth.edge.Ranked
+  =>   get synth/edge/Ranked#item. -> ok c : java.lang.String
+  =>   invoke synth/edge/Ranked#better(). -> ok false : java.lang.Boolean
+  <=   invoke synth/edge/Edge#refined(). -> throws anjunar.reflection.NotInvocableException: synth.edge.Edge.refined(x: <unsupported: refinement synth.edge.Shape {\n  def extra: scala.Int\n}>) is not invocable: parameter x: <unsupported: refinement synth.edge.Shape {\n  def extra: scala.Int\n}> is outside the renderable subset
+  <=   invoke synth/edge/Edge#bounded(). -> throws anjunar.reflection.NotInvocableException: synth.edge.Edge.bounded(a: bounded()#0, b: bounded()#0) is not invocable: type parameter bound Comparable[bounded()#0] is outside the renderable subset
+  <=   new synth/edge/Ranked#`<init>`(). -> throws anjunar.reflection.NotInvocableException: synth.edge.Ranked.<init>(item: Ranked#0) is not invocable: type parameter T has a bound outside the renderable subset
+  <=   invoke synth/edge/Ranked#better(). -> throws anjunar.reflection.NotInvocableException: synth.edge.Ranked.better(other: Ranked#0) is not invocable: parameter other: Ranked#0 is outside the renderable subset
+# done 2026-12-01T20:43:56
+
+# result files of ascribed match against cast per case: evidence-fin (before) against evidence-fin2 (after); lines that differ per file (diff, CR ignored)
+dynamic-availability-ap0-app.txt                               before     11 lines, after     11 lines, differing lines 0
+dynamic-availability-ap0-domain.txt                            before     19 lines, after     19 lines, differing lines 0
+dynamic-availability-synthetic.txt                             before  15257 lines, after  15257 lines, differing lines 0
+dynamic-conformance-compare.txt                                before      2 lines, after      2 lines, differing lines 2
+    < JVM exit code 0, wall 408 ms; native exit code 0, wall 61 ms
+    > JVM exit code 0, wall 449 ms; native exit code 0, wall 53 ms
+dynamic-conformance-jvm.txt                                    before     12 lines, after     12 lines, differing lines 0
+dynamic-conformance-native.txt                                 before     12 lines, after     12 lines, differing lines 0
+dynamic-ext-checks-jvm.txt                                     before     16 lines, after     16 lines, differing lines 2
+    < # # (a) 1000 rows in 8,73 ms
+    > # # (a) 1000 rows in 9,09 ms
+dynamic-ext-checks-native.txt                                  before     16 lines, after     16 lines, differing lines 4
+    < # # (a) 1000 rows in 0,03 ms
+    < # exit code 0, executable 15302656 bytes
+    > # # (a) 1000 rows in 0,04 ms
+    > # exit code 0, executable 15306752 bytes
+dynamic-fixture-registry-dump-jvm.txt                          before    162 lines, after    162 lines, differing lines 0
+dynamic-fixture-registry-dump-native.txt                       before    162 lines, after    162 lines, differing lines 0
+dynamic-forbidden-api-scan.txt                                 before     40 lines, after     40 lines, differing lines 0
+dynamic-optin-availability-ext.txt                             before     59 lines, after     59 lines, differing lines 0
+dynamic-optin-ext-checks-jvm.txt                               before     17 lines, after     17 lines, differing lines 4
+    < # # (a) 1000 rows in 6,94 ms
+    < # # (b) 1000 rows in 7,74 ms
+    > # # (a) 1000 rows in 6,06 ms
+    > # # (b) 1000 rows in 6,86 ms
+dynamic-optin-ext-checks-native.txt                            before     17 lines, after     17 lines, differing lines 2
+    < # # (b) 1000 rows in 0,10 ms
+    > # # (b) 1000 rows in 0,09 ms
+dynamic-optin-reachability-metadata-ext.json.txt               before     75 lines, after     75 lines, differing lines 0
+dynamic-optin-synthetic-calls-jvm.txt                          before  17250 lines, after  17250 lines, differing lines 0
+dynamic-sample-reachability-metadata-ap0-domain.json.txt       before     34 lines, after     34 lines, differing lines 0
+dynamic-sample-resource-com.acme.domain.User.txt               before     49 lines, after     49 lines, differing lines 0
+dynamic-synthetic-calls-jvm.txt                                before  17249 lines, after  17249 lines, differing lines 0
+dynamic-synthetic-calls-native.txt                             before  17249 lines, after  17249 lines, differing lines 0
+dynamic-synthetic-registry-dump-jvm.txt                        before  61371 lines, after  61371 lines, differing lines 0
+dynamic-synthetic-registry-dump-native.txt                     before  61371 lines, after  61371 lines, differing lines 0
+run.txt                                                        before     28 lines, after     28 lines, differing lines 6
+    < # differential-ap0r.ps1, 2026-12-01T19:18:22, git a442952 Milestone 3: dispatch on AnyRef without bridges
+    > # differential-ap0r.ps1, 2026-12-01T20:34:07, git 8b8594d Milestone 5: descriptor layer without per-call text, copies or state reads
+    < ISOLATION static conformance executable (16101376 bytes): occurrences of anjunar.reflection.dynamic 0 (for comparison, anjunar.reflection.runtime 86)
+    > ISOLATION static conformance executable (16080896 bytes): occurrences of anjunar.reflection.dynamic 0 (for comparison, anjunar.reflection.runtime 86)
+    < # done 2026-12-01T19:34:54
+    > # done 2026-12-01T20:43:56
+static-agent-reachability-metadata.json.txt                    before     12 lines, after     12 lines, differing lines 0
+static-conformance-compare.txt                                 before      2 lines, after      2 lines, differing lines 2
+    < JVM exit code 0, wall 438 ms; native exit code 0, wall 58 ms
+    > JVM exit code 0, wall 459 ms; native exit code 0, wall 60 ms
+static-conformance-jvm.txt                                     before     12 lines, after     12 lines, differing lines 0
+static-conformance-native.txt                                  before     12 lines, after     12 lines, differing lines 0
+static-ext-checks-jvm.txt                                      before     16 lines, after     16 lines, differing lines 2
+    < # # (a) 1000 rows in 1,74 ms
+    > # # (a) 1000 rows in 1,77 ms
+static-ext-checks-native.txt                                   before     16 lines, after     16 lines, differing lines 2
+    < # exit code 0, executable 14614528 bytes
+    > # exit code 0, executable 14610432 bytes
+static-fixture-registry-dump-jvm.txt                           before    162 lines, after    162 lines, differing lines 0
+static-fixture-registry-dump-native.txt                        before    162 lines, after    162 lines, differing lines 0
+static-forbidden-api-scan-synthetic.txt                        before      3 lines, after      3 lines, differing lines 2
+    < ap0-synthetic (generated) 1113 class files, 111225 references checked,   0 invokedynamic constants (classes with lambdas: 0, with indy string concatenation: 0); generated code: must be 0
+    > ap0-synthetic (generated) 1113 class files, 111224 references checked,   0 invokedynamic constants (classes with lambdas: 0, with indy string concatenation: 0); generated code: must be 0
+static-forbidden-api-scan.txt                                  before     42 lines, after     42 lines, differing lines 0
+static-golden-test.txt                                         before     26 lines, after     26 lines, differing lines 12
+    < ap0-domain: command-line run 1: classes=4 written=6 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=2052 generator-ms=807 (forked JVM, 1018 ms)
+    > ap0-domain: command-line run 1: classes=4 written=6 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=2052 generator-ms=843 (forked JVM, 1058 ms)
+    < ap0-domain: command-line run 2: classes=4 written=6 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=2052 generator-ms=821 (forked JVM, 1004 ms)
+    > ap0-domain: command-line run 2: classes=4 written=6 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=2052 generator-ms=849 (forked JVM, 1035 ms)
+    < ap0-app: command-line run 1: classes=2 written=4 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=980 generator-ms=1032 (forked JVM, 1216 ms)
+    > ap0-app: command-line run 1: classes=2 written=4 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=980 generator-ms=1093 (forked JVM, 1279 ms)
+    < ap0-app: command-line run 2: classes=2 written=4 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=980 generator-ms=1061 (forked JVM, 1245 ms)
+    > ap0-app: command-line run 2: classes=2 written=4 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=980 generator-ms=1055 (forked JVM, 1237 ms)
+static-no-module.txt                                           before      5 lines, after      5 lines, differing lines 0
+static-synthetic-calls-jvm.txt                                 before  17249 lines, after  17249 lines, differing lines 0
+static-synthetic-calls-native.txt                              before  17249 lines, after  17249 lines, differing lines 0
+static-synthetic-registry-dump-jvm.txt                         before  61371 lines, after  61371 lines, differing lines 0
+static-synthetic-registry-dump-native.txt                      before  61371 lines, after  61371 lines, differing lines 0
+
+# result files of final against master: evidence-base (before) against evidence-fin2 (after); lines that differ per file (diff, CR ignored)
+dynamic-conformance-compare.txt                                before      2 lines, after      2 lines, differing lines 2
+    < JVM exit code 0, wall 418 ms; native exit code 0, wall 79 ms
+    > JVM exit code 0, wall 449 ms; native exit code 0, wall 53 ms
+dynamic-ext-checks-jvm.txt                                     before     16 lines, after     16 lines, differing lines 2
+    < # # (a) 1000 rows in 33,24 ms
+    > # # (a) 1000 rows in 9,09 ms
+dynamic-ext-checks-native.txt                                  before     16 lines, after     16 lines, differing lines 4
+    < # # (a) 1000 rows in 0,45 ms
+    < # exit code 0, executable 15302656 bytes
+    > # # (a) 1000 rows in 0,04 ms
+    > # exit code 0, executable 15306752 bytes
+dynamic-forbidden-api-scan.txt                                 before     41 lines, after     40 lines, differing lines 7
+    < reflection-api          141 class files,  14117 references checked, 225 invokedynamic constants (classes with lambdas: 9, with indy string concatenation: 20)
+    < reflection-runtime       24 class files,   3630 references checked,  84 invokedynamic constants (classes with lambdas: 11, with indy string concatenation: 10)
+    > reflection-api          149 class files,  14833 references checked, 225 invokedynamic constants (classes with lambdas: 9, with indy string concatenation: 21)
+    > reflection-runtime       28 class files,   3828 references checked,  84 invokedynamic constants (classes with lambdas: 11, with indy string concatenation: 10)
+    < note: reflection-api: anjunar/reflection/ProviderHolder$ uses java.util.ServiceLoader (allowed for the two provider interfaces, ADR-007)
+    < note: reflection-runtime: anjunar/reflection/runtime/RegistryAssembly$ uses java.util.ServiceLoader (allowed for the two provider interfaces, ADR-007)
+    > note: reflection-api: anjunar/reflection/internal/Discovery$ uses java.util.ServiceLoader (allowed for the two provider interfaces, ADR-007)
+dynamic-optin-ext-checks-jvm.txt                               before     17 lines, after     17 lines, differing lines 4
+    < # # (a) 1000 rows in 88,58 ms
+    < # # (b) 1000 rows in 20,08 ms
+    > # # (a) 1000 rows in 6,06 ms
+    > # # (b) 1000 rows in 6,86 ms
+dynamic-optin-ext-checks-native.txt                            before     17 lines, after     17 lines, differing lines 6
+    < # # (a) 1000 rows in 0,80 ms
+    < # # (b) 1000 rows in 1,05 ms
+    < # exit code 0, executable 15319040 bytes
+    > # # (a) 1000 rows in 0,02 ms
+    > # # (b) 1000 rows in 0,09 ms
+    > # exit code 0, executable 15314944 bytes
+dynamic-synthetic-registry-dump-jvm.txt                        before  61371 lines, after  61371 lines, differing lines 2
+    <   property synth/edge/Limits.Max. name=Max kind=Val tpe=Constant(10) runtimeClass=int writable=false declaringClass=synth/edge/Limits. toString=property synth.edge.Limits.Max: 10 lookup=true
+    >   property synth/edge/Limits.Max. name=Max kind=Val tpe=Constant(10,Int) runtimeClass=int writable=false declaringClass=synth/edge/Limits. toString=property synth.edge.Limits.Max: 10 lookup=true
+dynamic-synthetic-registry-dump-native.txt                     before  61371 lines, after  61371 lines, differing lines 2
+    <   property synth/edge/Limits.Max. name=Max kind=Val tpe=Constant(10) runtimeClass=int writable=false declaringClass=synth/edge/Limits. toString=property synth.edge.Limits.Max: 10 lookup=true
+    >   property synth/edge/Limits.Max. name=Max kind=Val tpe=Constant(10,Int) runtimeClass=int writable=false declaringClass=synth/edge/Limits. toString=property synth.edge.Limits.Max: 10 lookup=true
+static-conformance-compare.txt                                 before      2 lines, after      2 lines, differing lines 2
+    < JVM exit code 0, wall 460 ms; native exit code 0, wall 78 ms
+    > JVM exit code 0, wall 459 ms; native exit code 0, wall 60 ms
+static-ext-checks-jvm.txt                                      before     16 lines, after     16 lines, differing lines 2
+    < # # (a) 1000 rows in 7,96 ms
+    > # # (a) 1000 rows in 1,77 ms
+static-ext-checks-native.txt                                   before     16 lines, after     16 lines, differing lines 4
+    < # # (a) 1000 rows in 0,76 ms
+    < # exit code 0, executable 14614528 bytes
+    > # # (a) 1000 rows in 0,02 ms
+    > # exit code 0, executable 14610432 bytes
+static-forbidden-api-scan-synthetic.txt                        before      3 lines, after      3 lines, differing lines 2
+    < ap0-synthetic (generated) 1113 class files, 143783 references checked,   0 invokedynamic constants (classes with lambdas: 0, with indy string concatenation: 0); generated code: must be 0
+    > ap0-synthetic (generated) 1113 class files, 111224 references checked,   0 invokedynamic constants (classes with lambdas: 0, with indy string concatenation: 0); generated code: must be 0
+static-forbidden-api-scan.txt                                  before     43 lines, after     42 lines, differing lines 11
+    < reflection-api          141 class files,  14117 references checked, 225 invokedynamic constants (classes with lambdas: 9, with indy string concatenation: 20)
+    < reflection-runtime       24 class files,   3630 references checked,  84 invokedynamic constants (classes with lambdas: 11, with indy string concatenation: 10)
+    > reflection-api          149 class files,  14833 references checked, 225 invokedynamic constants (classes with lambdas: 9, with indy string concatenation: 21)
+    > reflection-runtime       28 class files,   3828 references checked,  84 invokedynamic constants (classes with lambdas: 11, with indy string concatenation: 10)
+    < ap0-domain (generated)    5 class files,    212 references checked,   0 invokedynamic constants (classes with lambdas: 0, with indy string concatenation: 0); generated code: must be 0
+    < ap0-app (generated)       3 class files,    112 references checked,   0 invokedynamic constants (classes with lambdas: 0, with indy string concatenation: 0); generated code: must be 0
+    < note: reflection-api: anjunar/reflection/ProviderHolder$ uses java.util.ServiceLoader (allowed for the two provider interfaces, ADR-007)
+    < note: reflection-runtime: anjunar/reflection/runtime/RegistryAssembly$ uses java.util.ServiceLoader (allowed for the two provider interfaces, ADR-007)
+static-golden-test.txt                                         before     26 lines, after     26 lines, differing lines 12
+    < ap0-domain: command-line run 1: classes=4 written=6 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=2052 generator-ms=813 (forked JVM, 1029 ms)
+    > ap0-domain: command-line run 1: classes=4 written=6 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=2052 generator-ms=843 (forked JVM, 1058 ms)
+    < ap0-domain: command-line run 2: classes=4 written=6 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=2052 generator-ms=813 (forked JVM, 990 ms)
+    > ap0-domain: command-line run 2: classes=4 written=6 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=2052 generator-ms=849 (forked JVM, 1035 ms)
+    < ap0-app: command-line run 1: classes=2 written=4 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=980 generator-ms=1050 (forked JVM, 1230 ms)
+    > ap0-app: command-line run 1: classes=2 written=4 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=980 generator-ms=1093 (forked JVM, 1279 ms)
+    < ap0-app: command-line run 2: classes=2 written=4 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=980 generator-ms=1093 (forked JVM, 1277 ms)
+    > ap0-app: command-line run 2: classes=2 written=4 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=980 generator-ms=1055 (forked JVM, 1237 ms)
+static-synthetic-registry-dump-jvm.txt                         before  61371 lines, after  61371 lines, differing lines 2
+    <   property synth/edge/Limits.Max. name=Max kind=Val tpe=Constant(10) runtimeClass=int writable=false declaringClass=synth/edge/Limits. toString=property synth.edge.Limits.Max: 10 lookup=true
+    >   property synth/edge/Limits.Max. name=Max kind=Val tpe=Constant(10,Int) runtimeClass=int writable=false declaringClass=synth/edge/Limits. toString=property synth.edge.Limits.Max: 10 lookup=true
+static-synthetic-registry-dump-native.txt                      before  61371 lines, after  61371 lines, differing lines 2
+    <   property synth/edge/Limits.Max. name=Max kind=Val tpe=Constant(10) runtimeClass=int writable=false declaringClass=synth/edge/Limits. toString=property synth.edge.Limits.Max: 10 lookup=true
+    >   property synth/edge/Limits.Max. name=Max kind=Val tpe=Constant(10,Int) runtimeClass=int writable=false declaringClass=synth/edge/Limits. toString=property synth.edge.Limits.Max: 10 lookup=true
+
+## SHA-256 of the result files (master | final)
+dynamic-conformance-jvm.txt                        69e83592c0b73db1 69e83592c0b73db1
+dynamic-conformance-native.txt                     69e83592c0b73db1 69e83592c0b73db1
+dynamic-fixture-registry-dump-jvm.txt              24786d6c57be0a63 24786d6c57be0a63
+dynamic-fixture-registry-dump-native.txt           24786d6c57be0a63 24786d6c57be0a63
+dynamic-optin-synthetic-calls-jvm.txt              e75f6353612d431a e75f6353612d431a
+dynamic-synthetic-calls-jvm.txt                    7aa68342ff7b4fe7 7aa68342ff7b4fe7
+dynamic-synthetic-calls-native.txt                 7aa68342ff7b4fe7 7aa68342ff7b4fe7
+dynamic-synthetic-registry-dump-jvm.txt            160d1359421b99a4 10a5d6ee10b744f6
+dynamic-synthetic-registry-dump-native.txt         160d1359421b99a4 10a5d6ee10b744f6
+static-agent-reachability-metadata.json.txt        04fabd19516d41ca 04fabd19516d41ca
+static-conformance-jvm.txt                         7cbae11c8fdda356 7cbae11c8fdda356
+static-conformance-native.txt                      7cbae11c8fdda356 7cbae11c8fdda356
+static-fixture-registry-dump-jvm.txt               62774dc4e6e96346 62774dc4e6e96346
+static-fixture-registry-dump-native.txt            62774dc4e6e96346 62774dc4e6e96346
+static-no-module.txt                               cb67f649180f9d1a cb67f649180f9d1a
+static-synthetic-calls-jvm.txt                     debfc10fd6db73e0 debfc10fd6db73e0
+static-synthetic-calls-native.txt                  debfc10fd6db73e0 debfc10fd6db73e0
+static-synthetic-registry-dump-jvm.txt             f807d3f49efb5309 77263ffb84156a76
+static-synthetic-registry-dump-native.txt          f807d3f49efb5309 77263ffb84156a76

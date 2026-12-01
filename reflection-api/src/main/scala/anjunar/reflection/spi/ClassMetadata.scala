@@ -23,10 +23,12 @@ package anjunar.reflection.spi
   *       case _ => noSuchMember(index)
   *
   *   override def get(index: _root_.scala.Int, target: _root_.scala.AnyRef): _root_.scala.Any =
-  *     (index: @_root_.scala.annotation.switch) match
-  *       case 0 => target.asInstanceOf[_root_.com.acme.domain.User].id
+  *     val t = target.asInstanceOf[_root_.com.acme.domain.User]
+  *     ((index: @_root_.scala.annotation.switch) match
+  *       case 0 => t.id
   *       ...
   *       case _ => noSuchMember(index)
+  *     ): _root_.scala.Any
   *   ...
   * }}}
   *
@@ -41,12 +43,13 @@ package anjunar.reflection.spi
   *  - The dispatch methods take the target as `AnyRef` and return `Any` (docs/phase1/spi-finalisation.md,
   *    milestone 3): their signatures do not mention the described class, so the compiler generates no bridge methods.
   *    Draft 0.7 had `ClassMetadata[T]` with `target: T`, which gave every overriding dispatch method a bridge: about
-  *    0.4 KB per class on the JVM, a forwarding method on Scala.js and an extra function on Scala Native. Every case
-  *    that needs the target casts it to the described type: the class applied to the upper bounds of its type
-  *    parameters (`scala.Any` if unbounded, 10.5), for example `Repository[Any]`, or the singleton type
-  *    `Conformance.type` for an object. Not one shared local `val` for all cases: typing the block that declares it
-  *    widens the cases' paths to the members' declared types, which puts type aliases into the generated class's TASTy
-  *    and lets incremental and clean builds differ (scenario s5a of 14.3).
+  *    0.4 KB per class on the JVM, a forwarding method on Scala.js and an extra function on Scala Native. A method that
+  *    takes a target casts it once, as its first statement, to the described type: the class applied to the upper
+  *    bounds of its type parameters (`scala.Any` if unbounded, 10.5), for example `Repository[Any]`, or the singleton
+  *    type `Conformance.type` for an object; its `match` is ascribed to the method's result type. Without the
+  *    ascription, typing the block that declares the local `t` widens the cases' paths to the members' declared types,
+  *    which puts type aliases into the generated class's TASTy and lets incremental and clean builds differ (scenario
+  *    s5a of 14.3). Above the range threshold the private range methods take the cast target as a parameter.
   *  - Every type reference is rooted with `_root_.`; the file has no imports.
   *  - Arrays are typed array literals `_root_.scala.Array[E](...)`, so no `ClassTag` is used at run time.
   *  - No lambdas, no string interpolation or concatenation, no `lazy val`, no reflection: generated code contains no

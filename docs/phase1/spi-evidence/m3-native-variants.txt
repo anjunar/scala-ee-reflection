@@ -1,0 +1,21 @@
+# Milestone 3: native executables of synth.Main with the synthetic module's metadata in four generated-code variants (scratch script
+# native-variants.ps1), 2026-12-01 20:28 to 20:30, one build at a time, -J-Xmx8g --exact-reachability-metadata -H:+ReportExceptionStackTraces.
+# Everything but the metadata classes (reflection-api, reflection-runtime, registry dump, application classes, Scala libraries) from the
+# snapshot of 8b8594d; master's generated classes run with that runtime (m3-abi-compat.txt). Variants as in m4-class-file-sizes.txt:
+#   generic: master's form (ClassMetadata[T], bridges); anyref: a442952 (shared val t); percase: e1507f7 (a cast in every case);
+#   ascribe: shared val t with the match ascribed (the form adopted by the second correction).
+# The same program without metadata is 14,278,656 bytes (m6-final-static/summary.txt); growth per described class = (size - 14,278,656) / 1,112.
+
+generic          executable   27.529.216 bytes; build 28,8 s; run: synthetic module: 1112 described classes in modules com_anjunar_ap0_synthetic / # first invocation (construct C0500, call greet(String, Int)): 2345 us
+                   13,97MiB (53,21%) for code area:    26.184 compilation units |   11,56MiB (44,04%) for image heap:  138.991 objects and 7 resources | Top 10 origins of code area:                                Top 10 object types in image heap:
+anyref           executable   27.566.080 bytes; build 26,8 s; run: synthetic module: 1112 described classes in modules com_anjunar_ap0_synthetic / # first invocation (construct C0500, call greet(String, Int)): 2318 us
+                   14,09MiB (53,58%) for code area:    25.186 compilation units |   11,50MiB (43,74%) for image heap:  138.995 objects and 7 resources | Top 10 origins of code area:                                Top 10 object types in image heap:
+percase          executable   27.762.688 bytes; build 27,2 s; run: synthetic module: 1112 described classes in modules com_anjunar_ap0_synthetic / # first invocation (construct C0500, call greet(String, Int)): 2370 us
+                   14,21MiB (53,67%) for code area:    25.189 compilation units |   11,56MiB (43,67%) for image heap:  138.990 objects and 7 resources | Top 10 origins of code area:                                Top 10 object types in image heap:
+ascribe          executable   27.561.984 bytes; build 26,2 s; run: synthetic module: 1112 described classes in modules com_anjunar_ap0_synthetic / # first invocation (construct C0500, call greet(String, Int)): 2483 us
+                   14,08MiB (53,57%) for code area:    25.186 compilation units |   11,50MiB (43,75%) for image heap:  138.992 objects and 7 resources | Top 10 origins of code area:                                Top 10 object types in image heap:
+
+generic: 27529216 bytes, growth per described class 11915 bytes
+anyref: 27566080 bytes, growth per described class 11949 bytes
+percase: 27762688 bytes, growth per described class 12125 bytes
+ascribe: 27561984 bytes, growth per described class 11945 bytes
