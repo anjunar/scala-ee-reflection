@@ -1,0 +1,3 @@
+invokeDefault: FAILED java.lang.InternalError: java.lang.IllegalAccessException: symbolic reference class is not accessible: interface q16.Defaults, from class jdk.proxy4.$Proxy/s2d8a0411 (module jdk.proxy4)
+  caused by java.lang.IllegalAccessException: symbolic reference class is not accessible: interface q16.Defaults, from class jdk.proxy4.$Proxy/s2d8a0411 (module jdk.proxy4)
+forwarder: hello world

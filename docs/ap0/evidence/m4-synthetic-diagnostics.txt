@@ -1,0 +1,9 @@
+info R101 ap0/synthetic/src/main/scala/synth/edge/Edge.scala:17:14: method synth/edge/Edge#twice(). is not invocable: inline method
+warning R101 ap0/synthetic/src/main/scala/synth/edge/Edge.scala:18:7: method synth/edge/Edge#refined(). is not invocable: parameter x: <unsupported: refinement synth.edge.Shape { def extra: scala.Int }> is outside the renderable subset
+warning R101 ap0/synthetic/src/main/scala/synth/edge/Edge.scala:19:7: method synth/edge/Edge#bounded(). is not invocable: type parameter bound Comparable[bounded()#0] is outside the renderable subset
+warning R101 ap0/synthetic/src/main/scala/synth/edge/Edge.scala:23:7: method synth/edge/Edge#lazily(). is not invocable: by-name parameter x: the call would need a closure, and generated code contains no lambdas (ADR-006)
+warning R102 ap0/synthetic/src/main/scala/synth/edge/Edge.scala:27:57: @synth.base.Tag on synth.edge.Edge.annotatedWithComputation: no typed instance, argument outside the supported subset: synth.edge.Limits.computed
+info R103 ap0/synthetic/src/main/scala/synth/edge/Edge.scala:28:29: Java annotation @java.lang.Deprecated on synth.edge.Edge.javaAnnotated is not modelled (ADR-022)
+info R104 ap0/synthetic/src/main/scala/synth/edge/Edge.scala:31:9: nested class synth.edge.Edge.Inner is not described (AP0 describes top-level classes only)
+warning R101 ap0/synthetic/src/main/scala/synth/edge/Edge.scala:39:13: constructor synth/edge/Ranked#`<init>`(). is not invocable: type parameter T has a bound outside the renderable subset
+warning R101 ap0/synthetic/src/main/scala/synth/edge/Edge.scala:40:7: method synth/edge/Ranked#better(). is not invocable: parameter other: Ranked#0 is outside the renderable subset

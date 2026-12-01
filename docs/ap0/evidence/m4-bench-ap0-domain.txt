@@ -1,0 +1,5 @@
+module ap0_domain: classes=4 written=6 unchanged=0 deleted=0 warnings=0 infos=0 generator-ms=925
+cold, forked JVM (JVM start + class loading + run):  1033 ms
+cold, new class loader in the sbt server:           1060 ms
+warm-up, cached class loader:                       78, 87, 53 ms
+warm, cached class loader, 5 runs (sorted):         49, 50, 50, 53, 54 ms; median 50 ms

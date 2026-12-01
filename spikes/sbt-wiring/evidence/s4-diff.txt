@@ -1,0 +1,9 @@
+REMOVED  target/out/jvm/scala-3.9.0/lib/classes/spike/lib/Obsolete.class
+REMOVED  target/out/jvm/scala-3.9.0/lib/classes/spike/lib/Obsolete.tasty
+CHANGED  target/out/jvm/scala-3.9.0/lib/reflect-classes/spike/generated/lib/Module.class
+CHANGED  target/out/jvm/scala-3.9.0/lib/reflect-classes/spike/generated/lib/Module.tasty
+REMOVED  target/out/jvm/scala-3.9.0/lib/reflect-classes/spike/lib/Obsolete$$Reflection.class
+REMOVED  target/out/jvm/scala-3.9.0/lib/reflect-classes/spike/lib/Obsolete$$Reflection.tasty
+CHANGED  target/out/jvm/scala-3.9.0/lib/src_managed/reflect/spike/generated/lib/Module.scala
+REMOVED  target/out/jvm/scala-3.9.0/lib/src_managed/reflect/spike/lib/Obsolete$$Reflection.scala
+unchanged: 44

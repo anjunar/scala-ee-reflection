@@ -1,0 +1,5 @@
+{
+  "reflection": [
+    { "type": { "proxy": ["poc.Auditable", "poc.UserRepo"] } }
+  ]
+}

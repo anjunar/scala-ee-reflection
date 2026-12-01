@@ -1,0 +1,71 @@
+========================================================================================================================
+GraalVM Native Image: Generating 'q16-v1-methods.exe' (executable)...
+========================================================================================================================
+For detailed information and explanations on the build output, visit:
+https://github.com/oracle/graal/blob/master/docs/reference-manual/native-image/BuildOutput.md
+------------------------------------------------------------------------------------------------------------------------
+[1/8] Initializing...                                                                                   (6,4s @ 0,27GiB)
+ Builder configuration:
+ - Java version: 25.0.4.1+1-LTS, vendor version: Oracle GraalVM 25.3.4.1+1.1
+ - Graal compiler: optimization level: 2, target machine: x86-64-v3, PGO: ML-inferred
+ - C compiler: cl.exe (microsoft, x64, 19.44.35229)
+ - Assertions: disabled, system assertions: disabled
+ Image configuration:
+ - Garbage collector: Serial GC (max heap size: 80% of RAM)
+ - Assertions: disabled (class-specific config may apply), system assertions: disabled
+------------------------------------------------------------------------------------------------------------------------
+Build resources:
+ - 8.00GiB of memory (25.2% of system memory, set via '-Xmx8g')
+ - 28 thread(s) (100,0% of 28 available processor(s), determined at start)
+[2/8] Performing analysis...  [*****]                                                                   (2,4s @ 0,42GiB)
+    3.049 types,   2.742 fields, and  13.439 methods found reachable
+       90 types,      61 fields, and     352 methods registered for reflection
+       54 types,      32 fields, and      48 methods registered for JNI access
+       54 resource accesses registered with 171,21KiB total size
+        1 native library: version
+[3/8] Building universe...                                                                              (0,6s @ 0,43GiB)
+[4/8] Parsing methods...      [*]                                                                       (1,0s @ 0,42GiB)
+[5/8] Inlining methods...     [***]                                                                     (0,2s @ 0,35GiB)
+[6/8] Compiling methods...    [**]                                                                      (4,3s @ 0,50GiB)
+[7/8] Laying out methods...   [*]                                                                       (0,8s @ 0,53GiB)
+[8/8] Creating image...       [*]                                                                       (0,8s @ 0,57GiB)
+   4,18MiB (47,57%) for code area:     6.313 compilation units
+   4,31MiB (49,07%) for image heap:   65.977 objects and 2 resources
+ 302,75KiB ( 3,36%) for other data
+   8,79MiB in total image size, 8,79MiB in total file size
+------------------------------------------------------------------------------------------------------------------------
+Top 10 origins of code area:                                Top 10 object types in image heap:
+ 440,75KiB o.g.n.runtime/com.oracle.svm.core.code            969,85KiB byte[] for code metadata
+ 337,52KiB java.base/java.util                               923,68KiB byte[] for string data
+ 325,42KiB java.base/java.lang                               459,21KiB java.base/java.lang.String
+ 274,14KiB java.base/java.lang.invoke                        338,10KiB java.base/java.lang.Class
+ 260,57KiB o.g.n.runtime/com.oracle.svm.core.genscavenge     309,66KiB o.g.n.runtime/c.o.s.core.hub.DynamicHubCompanion
+ 179,06KiB java.base/java.util.regex                         171,24KiB byte[] for embedded resources
+ 137,62KiB jdk.proxy1/null                                   169,63KiB java.base/java.lang.Object[]
+ 125,49KiB java.base/java.util.concurrent                    146,77KiB java.base/char[]
+  92,99KiB o.g.n.runtime/com.oracle.svm.graal.stubs          119,88KiB byte[] for reflection metadata
+  92,08KiB jdk.proxy3/jdk.proxy3                             103,83KiB byte[] for general heap data
+   1,97MiB for 138 more packages                             704,14KiB for 847 more object types
+                            Use '--emit build-report' to create a report with more details.
+------------------------------------------------------------------------------------------------------------------------
+Security report:
+ - Binary includes Java deserialization.
+ - CycloneDX SBOM with 7 component(s) is embedded in binary (623B).
+ - Advanced obfuscation not enabled; enable with '-H:AdvancedObfuscation=""' (experimental support).
+------------------------------------------------------------------------------------------------------------------------
+Recommendations:
+ G1GC: Use the G1 GC ('--gc=G1') for improved latency and throughput.
+ PGO:  Use Profile-Guided Optimizations ('--pgo') for improved throughput.
+ FUTR: Use '--future-defaults=all' to prepare for future releases.
+ HEAP: Set max heap for improved and more predictable memory usage.
+ CPU:  Enable more CPU features with '-march=native' for improved performance.
+------------------------------------------------------------------------------------------------------------------------
+                       1,2s (6,4% of total time) in 273 GCs | Peak RSS: 1,61GiB | CPU load: 10,49
+------------------------------------------------------------------------------------------------------------------------
+Build artifacts:
+ C:\Users\Patrick\IdeaProjects\anjunar-reflection\spikes\ap0-proxy\q16\out\q16-v1-methods.exe (executable, 8,79MiB)
+========================================================================================================================
+Finished generating 'q16-v1-methods' in 17,2s.
+
+The build process encountered 2 warnings.
+

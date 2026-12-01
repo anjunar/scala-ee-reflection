@@ -1,0 +1,9 @@
+ADDED    target/out/jvm/scala-3.9.0/lib/classes/spike/lib/Added.class
+ADDED    target/out/jvm/scala-3.9.0/lib/classes/spike/lib/Added.tasty
+CHANGED  target/out/jvm/scala-3.9.0/lib/reflect-classes/spike/generated/lib/Module.class
+CHANGED  target/out/jvm/scala-3.9.0/lib/reflect-classes/spike/generated/lib/Module.tasty
+ADDED    target/out/jvm/scala-3.9.0/lib/reflect-classes/spike/lib/Added$$Reflection.class
+ADDED    target/out/jvm/scala-3.9.0/lib/reflect-classes/spike/lib/Added$$Reflection.tasty
+CHANGED  target/out/jvm/scala-3.9.0/lib/src_managed/reflect/spike/generated/lib/Module.scala
+ADDED    target/out/jvm/scala-3.9.0/lib/src_managed/reflect/spike/lib/Added$$Reflection.scala
+unchanged: 44

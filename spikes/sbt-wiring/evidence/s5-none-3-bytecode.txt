@@ -1,0 +1,1 @@
+        16: invokevirtual #46                 // Method spike/lib/Track.length:()D

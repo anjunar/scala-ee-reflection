@@ -1,0 +1,12 @@
+invokeDefault: FAILED org.graalvm.nativeimage.MissingReflectionRegistrationError: Cannot reflectively access method 'jdk.proxy4.$Proxy/s2d8a0411#proxyClassLookup(java.lang.invoke.MethodHandles$Lookup)'. To allow this operation, add the following to the 'reflection' section of 'reachability-metadata.json' and rebuild the native image:
+
+    {
+      "type": {
+        "proxy": [
+          "q16.Defaults"
+        ]
+      }
+    }
+
+The 'reachability-metadata.json' file should be located in 'META-INF/native-image/<group-id>/<artifact-id>/' of your project. For further help, see https://www.graalvm.org/latest/reference-manual/native-image/metadata/#reflection
+forwarder: hello world

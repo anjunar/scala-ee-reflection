@@ -1,0 +1,48 @@
+# measure.ps1, 2026-12-01T09:10:29, 28 logical CPUs; phase times are sbt task timings (tasks under 100 ms are not listed by sbt: '-')
+## fixture, run 1 (ap0-domain: 4 classes, ap0-app: 2 classes)
+clean build (compile after clean)        sbt total   5292 ms, client wall   5727 ms | ap0Domain: compile 777 ms, generate 133 ms, Reflect compile 726 ms; ap0App: compile 629 ms, generate 196 ms, Reflect compile 200 ms | generated: ap0_domain: 4 classes, 6 files written; ap0_app: 2 classes, 4 files written | compiled: ap0Domain/classes: 4, ap0Domain/reflect-classes: 5, ap0App/classes: 2, ap0App/reflect-classes: 3
+no-op compile                            sbt total   4516 ms, client wall   4790 ms | ap0Domain: compile -, generate -, Reflect compile -; ap0App: compile -, generate -, Reflect compile - | generated: nothing | compiled: nothing
+edit User (add val p841609), compile     sbt total   7745 ms, client wall   8226 ms | ap0Domain: compile 523 ms, generate 775 ms, Reflect compile 1277 ms; ap0App: compile 1685 ms, generate 190 ms, Reflect compile - | generated: ap0_domain: 4 classes, 1 files written; ap0_app: 2 classes, 0 files written | compiled: ap0Domain/classes: 1, ap0Domain/reflect-classes: 1, ap0App/classes: 1
+revert the edit, compile                 sbt total   4511 ms, client wall   4768 ms | ap0Domain: compile -, generate -, Reflect compile -; ap0App: compile -, generate -, Reflect compile - | generated: nothing | compiled: nothing
+## fixture, run 2 (ap0-domain: 4 classes, ap0-app: 2 classes)
+clean build (compile after clean)        sbt total   5514 ms, client wall   5830 ms | ap0Domain: compile 203 ms, generate 161 ms, Reflect compile 306 ms; ap0App: compile 972 ms, generate 443 ms, Reflect compile 336 ms | generated: ap0_domain: 4 classes, 6 files written; ap0_app: 2 classes, 4 files written | compiled: ap0Domain/classes: 4, ap0Domain/reflect-classes: 5, ap0App/classes: 2, ap0App/reflect-classes: 3
+no-op compile                            sbt total   5525 ms, client wall   6187 ms | ap0Domain: compile -, generate -, Reflect compile -; ap0App: compile -, generate -, Reflect compile - | generated: nothing | compiled: nothing
+edit User (add val p757955), compile     sbt total   4462 ms, client wall   5948 ms | ap0Domain: compile 233 ms, generate 162 ms, Reflect compile 276 ms; ap0App: compile 378 ms, generate 188 ms, Reflect compile - | generated: ap0_domain: 4 classes, 1 files written; ap0_app: 2 classes, 0 files written | compiled: ap0Domain/classes: 1, ap0Domain/reflect-classes: 1, ap0App/classes: 1
+revert the edit, compile                 sbt total   5133 ms, client wall   5507 ms | ap0Domain: compile -, generate -, Reflect compile 108 ms; ap0App: compile -, generate -, Reflect compile - | generated: nothing | compiled: nothing
+## fixture, run 3 (ap0-domain: 4 classes, ap0-app: 2 classes)
+clean build (compile after clean)        sbt total   6742 ms, client wall   8160 ms | ap0Domain: compile 556 ms, generate 496 ms, Reflect compile 850 ms; ap0App: compile 697 ms, generate 179 ms, Reflect compile 361 ms | generated: ap0_domain: 4 classes, 6 files written; ap0_app: 2 classes, 4 files written | compiled: ap0Domain/classes: 4, ap0Domain/reflect-classes: 5, ap0App/classes: 2, ap0App/reflect-classes: 3
+no-op compile                            sbt total   5585 ms, client wall   6184 ms | ap0Domain: compile 123 ms, generate -, Reflect compile -; ap0App: compile -, generate -, Reflect compile - | generated: nothing | compiled: nothing
+edit User (add val p325957), compile     sbt total   5409 ms, client wall   6727 ms | ap0Domain: compile 226 ms, generate 158 ms, Reflect compile 197 ms; ap0App: compile 1019 ms, generate 541 ms, Reflect compile - | generated: ap0_domain: 4 classes, 1 files written; ap0_app: 2 classes, 0 files written | compiled: ap0Domain/classes: 1, ap0Domain/reflect-classes: 1, ap0App/classes: 1
+revert the edit, compile                 sbt total   5728 ms, client wall   6375 ms | ap0Domain: compile -, generate -, Reflect compile 215 ms; ap0App: compile -, generate -, Reflect compile - | generated: nothing | compiled: nothing
+## synthetic, run 1 (1,005 sources; 1,112 described classes)
+clean build (compile after clean)        sbt total 107544 ms, client wall 107953 ms | ap0Synthetic: compile 24631 ms, generate 6874 ms, Reflect compile 72362 ms | generated: ap0_synthetic: 1112 classes, 1014 files written | compiled: ap0Synthetic/classes: 1005, ap0Synthetic/reflect-classes: 1013
+no-op compile                            sbt total   3379 ms, client wall   3665 ms | ap0Synthetic: compile 102 ms, generate -, Reflect compile 104 ms | generated: nothing | compiled: nothing
+edit C0500 (add val p905044), compile    sbt total   8807 ms, client wall   9046 ms | ap0Synthetic: compile 1214 ms, generate 3240 ms, Reflect compile 1387 ms | generated: ap0_synthetic: 1112 classes, 1 files written | compiled: ap0Synthetic/classes: 1, ap0Synthetic/reflect-classes: 1
+revert the edit, compile                 sbt total   8928 ms, client wall   9162 ms | ap0Synthetic: compile 2366 ms, generate 1069 ms, Reflect compile 2514 ms | generated: nothing | compiled: nothing
+## synthetic, run 2 (1,005 sources; 1,112 described classes)
+clean build (compile after clean)        sbt total  49864 ms, client wall  50250 ms | ap0Synthetic: compile 5524 ms, generate 4411 ms, Reflect compile 35398 ms | generated: ap0_synthetic: 1112 classes, 1014 files written | compiled: ap0Synthetic/classes: 1005, ap0Synthetic/reflect-classes: 1013
+no-op compile                            sbt total   2907 ms, client wall   3136 ms | ap0Synthetic: compile -, generate -, Reflect compile - | generated: nothing | compiled: nothing
+edit C0500 (add val p535845), compile    sbt total   7051 ms, client wall   7301 ms | ap0Synthetic: compile 840 ms, generate 2446 ms, Reflect compile 1164 ms | generated: ap0_synthetic: 1112 classes, 1 files written | compiled: ap0Synthetic/classes: 1, ap0Synthetic/reflect-classes: 1
+revert the edit, compile                 sbt total  10527 ms, client wall  11033 ms | ap0Synthetic: compile 4476 ms, generate 891 ms, Reflect compile 1697 ms | generated: nothing | compiled: nothing
+## synthetic, run 3 (1,005 sources; 1,112 described classes)
+clean build (compile after clean)        sbt total  79246 ms, client wall  79589 ms | ap0Synthetic: compile 4579 ms, generate 2881 ms, Reflect compile 69206 ms | generated: ap0_synthetic: 1112 classes, 1014 files written | compiled: ap0Synthetic/classes: 1005, ap0Synthetic/reflect-classes: 1013
+no-op compile                            sbt total   2827 ms, client wall   3089 ms | ap0Synthetic: compile -, generate -, Reflect compile - | generated: nothing | compiled: nothing
+edit C0500 (add val p869284), compile    sbt total   6890 ms, client wall   7111 ms | ap0Synthetic: compile 863 ms, generate 2486 ms, Reflect compile 960 ms | generated: ap0_synthetic: 1112 classes, 1 files written | compiled: ap0Synthetic/classes: 1, ap0Synthetic/reflect-classes: 1
+revert the edit, compile                 sbt total  10395 ms, client wall  10596 ms | ap0Synthetic: compile 1276 ms, generate 644 ms, Reflect compile 5979 ms | generated: nothing | compiled: nothing
+## generator time, cold and warm (reflectionBench)
+ap0-domain  module ap0_domain: classes=4 written=6 unchanged=0 deleted=0 warnings=0 infos=0 generator-ms=925
+ap0-domain  cold, forked JVM (JVM start + class loading + run):  1033 ms
+ap0-domain  cold, new class loader in the sbt server:           1060 ms
+ap0-domain  warm-up, cached class loader:                       78, 87, 53 ms
+ap0-domain  warm, cached class loader, 5 runs (sorted):         49, 50, 50, 53, 54 ms; median 50 ms
+ap0-app  module ap0_app: classes=2 written=4 unchanged=0 deleted=0 warnings=0 infos=0 generator-ms=1721
+ap0-app  cold, forked JVM (JVM start + class loading + run):  1230 ms
+ap0-app  cold, new class loader in the sbt server:           1844 ms
+ap0-app  warm-up, cached class loader:                       181, 163, 164 ms
+ap0-app  warm, cached class loader, 5 runs (sorted):         146, 147, 151, 153, 173 ms; median 151 ms
+ap0-synthetic  module ap0_synthetic: classes=1112 written=1014 unchanged=0 deleted=0 warnings=6 infos=3 generator-ms=6103
+ap0-synthetic  cold, forked JVM (JVM start + class loading + run):  4481 ms
+ap0-synthetic  cold, new class loader in the sbt server:           6219 ms
+ap0-synthetic  warm-up, cached class loader:                       3407, 3483, 3116 ms
+ap0-synthetic  warm, cached class loader, 5 runs (sorted):         2838, 3065, 3176, 3178, 5972 ms; median 3176 ms
+## native image and time to first descriptor (measureNative)

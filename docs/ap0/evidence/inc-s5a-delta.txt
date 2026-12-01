@@ -1,0 +1,5 @@
+ADDED    target/out/jvm/scala-3.9.0/ap0-domain/classes/com/acme/domain/Aliases$package.class
+ADDED    target/out/jvm/scala-3.9.0/ap0-domain/classes/com/acme/domain/Aliases$package.tasty
+ADDED    target/out/jvm/scala-3.9.0/ap0-domain/classes/com/acme/domain/Aliases$package$.class
+CHANGED  target/out/jvm/scala-3.9.0/ap0-domain/classes/com/acme/domain/User.class
+CHANGED  target/out/jvm/scala-3.9.0/ap0-domain/classes/com/acme/domain/User.tasty

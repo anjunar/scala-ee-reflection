@@ -1,0 +1,15 @@
+CHANGED  target/out/jvm/scala-3.9.0/app/classes/spike/app/Main.class
+CHANGED  target/out/jvm/scala-3.9.0/app/classes/spike/app/Main.tasty
+CHANGED  target/out/jvm/scala-3.9.0/app/classes/spike/app/Main$.class
+CHANGED  target/out/jvm/scala-3.9.0/lib/classes/spike/lib/Meters.class
+CHANGED  target/out/jvm/scala-3.9.0/lib/classes/spike/lib/Meters.tasty
+REMOVED  target/out/jvm/scala-3.9.0/lib/classes/spike/lib/Meters$.class
+CHANGED  target/out/jvm/scala-3.9.0/lib/classes/spike/lib/Track.class
+TOUCHED  target/out/jvm/scala-3.9.0/lib/classes/spike/lib/Track.tasty
+CHANGED  target/out/jvm/scala-3.9.0/lib/reflect-classes/spike/generated/lib/Module.class
+CHANGED  target/out/jvm/scala-3.9.0/lib/reflect-classes/spike/generated/lib/Module.tasty
+CHANGED  target/out/jvm/scala-3.9.0/lib/reflect-classes/spike/lib/Meters$$Reflection.class
+TOUCHED  target/out/jvm/scala-3.9.0/lib/reflect-classes/spike/lib/Meters$$Reflection.tasty
+CHANGED  target/out/jvm/scala-3.9.0/lib/reflect-classes/spike/lib/Track$$Reflection.class
+TOUCHED  target/out/jvm/scala-3.9.0/lib/reflect-classes/spike/lib/Track$$Reflection.tasty
+unchanged: 33

@@ -1,0 +1,11 @@
+TOUCHED  target/out/jvm/scala-3.9.0/app/classes/spike/app/Car.class
+TOUCHED  target/out/jvm/scala-3.9.0/app/classes/spike/app/Car.tasty
+CHANGED  target/out/jvm/scala-3.9.0/app/reflect-classes/spike/app/Car$$Reflection.class
+CHANGED  target/out/jvm/scala-3.9.0/app/reflect-classes/spike/app/Car$$Reflection.tasty
+CHANGED  target/out/jvm/scala-3.9.0/app/src_managed/reflect/spike/app/Car$$Reflection.scala
+CHANGED  target/out/jvm/scala-3.9.0/lib/classes/spike/lib/Vehicle.class
+CHANGED  target/out/jvm/scala-3.9.0/lib/classes/spike/lib/Vehicle.tasty
+CHANGED  target/out/jvm/scala-3.9.0/lib/reflect-classes/spike/lib/Vehicle$$Reflection.class
+CHANGED  target/out/jvm/scala-3.9.0/lib/reflect-classes/spike/lib/Vehicle$$Reflection.tasty
+CHANGED  target/out/jvm/scala-3.9.0/lib/src_managed/reflect/spike/lib/Vehicle$$Reflection.scala
+unchanged: 36

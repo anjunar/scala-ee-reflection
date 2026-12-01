@@ -1,0 +1,245 @@
+import java.io.File
+import java.nio.charset.StandardCharsets
+import java.nio.file.Files
+
+import scala.jdk.CollectionConverters.*
+
+import sbt.*
+import sbt.util.Logger
+
+/** AP0 build code: runs the conformance main on the JVM and as a native executable and compares the result lines.
+  *
+  * The native executable is built from the run-time classpath only, with `--exact-reachability-metadata` and without
+  * any reachability metadata file (architecture document, sections 13.2, 13.3 and 17.4 requirement 9).
+  */
+object Ap0 {
+
+  val ConformanceMain = "com.acme.app.Conformance"
+
+  // All AP0 tasks have side effects (processes, files); they must never be served from sbt 2's task cache.
+  @transient val conformanceClasspath = taskKey[Seq[File]]("Run-time classpath of the AP0 conformance main")
+  @transient val jvmConformance       = taskKey[RunResult]("Runs the AP0 conformance main on the JVM (separate process)")
+  @transient val nativeImage          = taskKey[NativeBuild]("Builds the AP0 conformance main as a native executable")
+  @transient val nativeConformance    = taskKey[RunResult]("Runs the native AP0 conformance executable")
+  @transient val nativeCompare        = taskKey[Unit]("Runs the conformance main on the JVM and natively and compares the result lines")
+  @transient val forbiddenApiCheck    = taskKey[Unit]("ADR-007: scans api, runtime and metadata class files for forbidden APIs")
+  @transient val agentTrace           = taskKey[Unit]("13.5: runs the conformance main under native-image-agent, restricted to framework and application callers")
+  @transient val measureNative        = taskKey[Unit]("17.5: native build time and size with and without metadata; time to first descriptor on JVM and native")
+  @transient val noModuleCheck        = taskKey[Unit]("F10: runtime without any metadata module behaves the same on the JVM and in a native image")
+
+  final case class RunResult(label: String, stdout: Seq[String], stderr: Seq[String], exitCode: Int, wallMillis: Long)
+  final case class NativeBuild(executable: File, buildMillis: Long, sizeBytes: Long)
+
+  private def isWindows: Boolean = sys.props("os.name").toLowerCase.contains("windows")
+
+  private def javaHome: File =
+    sys.env.get("JAVA_HOME").map(new File(_)).filter(_.isDirectory).getOrElse(new File(sys.props("java.home")))
+
+  private def tool(name: String): File = {
+    val candidates =
+      if (isWindows) Seq(new File(javaHome, s"bin/$name.cmd"), new File(javaHome, s"bin/$name.exe"))
+      else Seq(new File(javaHome, s"bin/$name"))
+    candidates.find(_.isFile).getOrElse(sys.error(s"$name not found under $javaHome (JAVA_HOME must point to a GraalVM)"))
+  }
+
+  private def classpathString(cp: Seq[File]): String = cp.map(_.getAbsolutePath).mkString(File.pathSeparator)
+
+  /** Writes an argument file: one argument per line, quoted as the JDK launcher and native-image expect. */
+  private def argFile(file: File, args: Seq[String]): File = {
+    def quote(a: String): String = "\"" + a.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
+    IO.createDirectory(file.getParentFile)
+    Files.write(file.toPath, args.map(quote).mkString("\n").getBytes(StandardCharsets.UTF_8))
+    file
+  }
+
+  private def exec(command: Seq[String], out: File, err: File): (Int, Long) = {
+    val pb = new java.lang.ProcessBuilder(command.asJava)
+    pb.redirectOutput(out)
+    pb.redirectError(err)
+    pb.redirectInput(java.lang.ProcessBuilder.Redirect.from(new File(if (isWindows) "NUL" else "/dev/null")))
+    val start = System.nanoTime()
+    val exit  = pb.start().waitFor()
+    (exit, (System.nanoTime() - start) / 1000000L)
+  }
+
+  private def lines(file: File): Seq[String] =
+    if (file.isFile) Files.readAllLines(file.toPath, StandardCharsets.UTF_8).asScala.toSeq else Seq.empty
+
+  def runJvm(cp: Seq[File], out: File, log: Logger, mainClass: String = ConformanceMain, label: String = "jvm"): RunResult = {
+    IO.createDirectory(out)
+    val args          = argFile(out / (label + ".args"), Seq("-cp", classpathString(cp), mainClass))
+    val java          = new File(javaHome, if (isWindows) "bin/java.exe" else "bin/java")
+    val (exit, wall)  = exec(Seq(java.getAbsolutePath, "@" + args.getAbsolutePath), out / (label + "-stdout.txt"), out / (label + "-stderr.txt"))
+    val result        = RunResult(label, lines(out / (label + "-stdout.txt")), lines(out / (label + "-stderr.txt")), exit, wall)
+    show(result, log)
+    result
+  }
+
+  /** Section 13.5, JVM row: run under `native-image-agent` with a caller filter that keeps only accesses made by
+    * framework, metadata and fixture classes. The recorded metadata may contain only what `ServiceLoader` needs for
+    * the two provider interfaces.
+    */
+  def runAgentTrace(cp: Seq[File], out: File, log: Logger): Unit = {
+    val dir = out / "agent"
+    IO.delete(dir)
+    IO.createDirectory(dir)
+    val filter = dir / "caller-filter.json"
+    IO.write(
+      filter,
+      """{"rules":[{"excludeClasses":"**"},{"includeClasses":"anjunar.reflection.**"},{"includeClasses":"com.acme.**"}]}"""
+    )
+    def slashes(f: File) = f.getAbsolutePath.replace('\\', '/')
+    val args  = argFile(out / "jvm.args", Seq("-cp", classpathString(cp), ConformanceMain))
+    val java  = new File(javaHome, if (isWindows) "bin/java.exe" else "bin/java")
+    val agent = s"-agentlib:native-image-agent=config-output-dir=${slashes(dir / "recorded")},caller-filter-file=${slashes(filter)}"
+    val (exit, _) = exec(Seq(java.getAbsolutePath, agent, "@" + args.getAbsolutePath), dir / "stdout.txt", dir / "stderr.txt")
+    val json      = IO.read(dir / "recorded" / "reachability-metadata.json")
+    json.linesIterator.foreach(l => log.info("[agent] " + l))
+    val globs    = "\"glob\"\\s*:\\s*\"([^\"]+)\"".r.findAllMatchIn(json).map(_.group(1)).toSeq.sorted
+    val expected = Seq("META-INF/services/anjunar.reflection.spi.MetadataModule", "META-INF/services/anjunar.reflection.spi.ReflectionProvider")
+    val other    = Seq("reflection", "jni", "serialization", "bundles", "foreign").filter(k => json.contains("\"" + k + "\""))
+    if (exit != 0) sys.error(s"conformance main failed under the agent (exit code $exit)")
+    if (globs != expected || other.nonEmpty)
+      sys.error(s"agent recorded more than the ServiceLoader resources: resources $globs, other sections $other")
+    log.success("agent trace: framework and application code made no reflective access; only the two ServiceLoader resources were recorded")
+  }
+
+  def buildNative(cp: Seq[File], out: File, log: Logger, mainClass: String = ConformanceMain, name: String = "ap0-conformance"): NativeBuild = {
+    IO.createDirectory(out)
+    val exeBase = out / name
+    val options = Seq(
+      "-cp",
+      classpathString(cp),
+      "-J-Xmx8g",
+      "--exact-reachability-metadata",
+      "-H:+ReportExceptionStackTraces",
+      "-o",
+      exeBase.getAbsolutePath,
+      mainClass
+    )
+    val args = argFile(out / (name + ".native-image.args"), options)
+    log.info(s"native-image ${options.filterNot(_ == classpathString(cp)).mkString(" ")} (classpath: ${cp.size} entries)")
+    val (exit, wall) =
+      exec(Seq(tool("native-image").getAbsolutePath, "@" + args.getAbsolutePath), out / (name + ".native-image-build.log"), out / (name + ".native-image-build.err"))
+    (lines(out / (name + ".native-image-build.log")) ++ lines(out / (name + ".native-image-build.err"))).foreach(l => log.info("[native-image] " + l))
+    if (exit != 0) sys.error(s"native-image failed with exit code $exit; see ${out / (name + ".native-image-build.log")}")
+    val exe = if (isWindows) new File(exeBase.getPath + ".exe") else exeBase
+    val build = NativeBuild(exe, wall, exe.length())
+    log.info(f"native build: ${wall / 1000.0}%.1f s, executable ${exe.length() / (1024.0 * 1024.0)}%.1f MiB ($exe)")
+    build
+  }
+
+  def runNative(build: NativeBuild, out: File, log: Logger, label: String = "native"): RunResult = {
+    val (exit, wall) = exec(Seq(build.executable.getAbsolutePath), out / (label + "-stdout.txt"), out / (label + "-stderr.txt"))
+    val result       = RunResult(label, lines(out / (label + "-stdout.txt")), lines(out / (label + "-stderr.txt")), exit, wall)
+    show(result, log)
+    result
+  }
+
+  private def show(r: RunResult, log: Logger): Unit = {
+    r.stdout.foreach(l => log.info(s"[${r.label}] $l"))
+    r.stderr.foreach(l => log.info(s"[${r.label} stderr] $l"))
+    log.info(s"[${r.label}] exit code ${r.exitCode}, process wall time ${r.wallMillis} ms")
+  }
+
+  def compare(jvm: RunResult, native: RunResult, out: File, log: Logger): Unit = {
+    val identical = jvm.stdout == native.stdout
+    val report = new StringBuilder
+    report.append(s"JVM exit code ${jvm.exitCode}, wall ${jvm.wallMillis} ms; native exit code ${native.exitCode}, wall ${native.wallMillis} ms\n")
+    report.append(s"result lines identical: $identical\n")
+    if (!identical) {
+      val n = math.max(jvm.stdout.size, native.stdout.size)
+      for (i <- 0 until n) {
+        val a = jvm.stdout.lift(i).getOrElse("<missing>")
+        val b = native.stdout.lift(i).getOrElse("<missing>")
+        if (a != b) report.append(s"line ${i + 1}:\n  jvm:    $a\n  native: $b\n")
+      }
+    }
+    IO.write(out / "compare.txt", report.toString)
+    report.toString.linesIterator.foreach(l => log.info("[compare] " + l))
+    if (!identical) sys.error("JVM and native result lines differ; see " + (out / "compare.txt"))
+    if (jvm.exitCode != 0 || native.exitCode != 0) sys.error("conformance main reported failures")
+    log.success("AP0: JVM and native result lines are identical and all checks passed")
+  }
+
+  /** 17.5: native build time and executable size with and without generated metadata, and time to first descriptor
+    * on the JVM and in the native image. "Without metadata" is the same program and classpath with the module JARs
+    * replaced by their Compile class directories, which hold no generated class and no service file.
+    *
+    * Time to first descriptor and registry bootstrap are read from the program's standard error (lines starting with
+    * `# registry bootstrap` and `# time to first descriptor`); every run is a fresh process.
+    */
+  def measure(
+      label: String,
+      withMetadata: Seq[File],
+      withoutMetadata: Seq[File],
+      mainClass: String,
+      out: File,
+      log: Logger,
+      runs: Int = 5
+  ): Unit = {
+    IO.createDirectory(out)
+    val report = Seq.newBuilder[String]
+    report += s"# $label: measurements of 17.5 (main class $mainClass, $runs cold processes per configuration)"
+    def micros(lines: Seq[String], prefix: String): Option[Long] =
+      lines.find(_.startsWith(prefix)).flatMap(l => "([0-9]+) us".r.findFirstMatchIn(l).map(_.group(1).toLong))
+    def series(results: Seq[RunResult]): String = {
+      val boot  = results.flatMap(r => micros(r.stderr, "# registry bootstrap"))
+      val first = results.flatMap(r => micros(r.stderr, "# time to first descriptor"))
+      val wall  = results.map(_.wallMillis)
+      def fmt(xs: Seq[Long], unit: String) =
+        if (xs.isEmpty) "n/a" else { val s = xs.sorted; s"median ${s(s.size / 2)} $unit (min ${s.head}, max ${s.last})" }
+      s"registry bootstrap ${fmt(boot, "us")}; first descriptor ${fmt(first, "us")}; process wall ${fmt(wall, "ms")}; exit codes ${results.map(_.exitCode).distinct.mkString(",")}"
+    }
+    val jvmWith    = (1 to runs).map(i => runJvm(withMetadata, out, log, mainClass, s"$label-jvm-with-$i"))
+    val jvmWithout = (1 to runs).map(i => runJvm(withoutMetadata, out, log, mainClass, s"$label-jvm-without-$i"))
+    report += s"JVM, with metadata:        ${series(jvmWith)}"
+    report += s"JVM, without metadata:     ${series(jvmWithout)}"
+    report += s"JVM stdout (with):         ${jvmWith.head.stdout.mkString(" | ")}"
+    report += s"JVM stdout (without):      ${jvmWithout.head.stdout.mkString(" | ")}"
+    val nativeWith    = buildNative(withMetadata, out, log, mainClass, s"$label-with-metadata")
+    val nativeWithout = buildNative(withoutMetadata, out, log, mainClass, s"$label-without-metadata")
+    def native(b: NativeBuild, tag: String) = (1 to runs).map(i => runNative(b, out, log, s"$label-native-$tag-$i"))
+    val runsWith    = native(nativeWith, "with")
+    val runsWithout = native(nativeWithout, "without")
+    def mib(bytes: Long) = f"${bytes / (1024.0 * 1024.0)}%.2f MiB"
+    report += s"native build, with metadata:    ${nativeWith.buildMillis / 1000.0} s, executable ${nativeWith.sizeBytes} bytes (${mib(nativeWith.sizeBytes)})"
+    report += s"native build, without metadata: ${nativeWithout.buildMillis / 1000.0} s, executable ${nativeWithout.sizeBytes} bytes (${mib(nativeWithout.sizeBytes)})"
+    report += s"metadata adds: ${nativeWith.sizeBytes - nativeWithout.sizeBytes} bytes (${mib(nativeWith.sizeBytes - nativeWithout.sizeBytes)})"
+    report += s"native, with metadata:     ${series(runsWith)}"
+    report += s"native, without metadata:  ${series(runsWithout)}"
+    report += s"native stdout (with):      ${runsWith.head.stdout.mkString(" | ")}"
+    val text = report.result()
+    IO.write(out / s"$label-measurements.txt", text.mkString("", "\n", "\n"))
+    text.foreach(l => log.info("[measure] " + l))
+  }
+
+  /** The run-time classpath with every JAR of `modules` replaced by the module's Compile class directory. */
+  def withoutMetadata(cp: Seq[File], modules: Seq[(String, File)]): Seq[File] =
+    cp.map(f => modules.find { case (prefix, _) => f.getName.startsWith(prefix) }.map(_._2).getOrElse(f))
+
+  /** Finding F10 of docs/ap0/report.md: a program that has the runtime on its classpath but no module with generated
+    * metadata must get an empty registry on the JVM and in a native image built with `--exact-reachability-metadata`,
+    * with identical output. Before the fix the native image failed in `ServiceLoader` with
+    * `MissingResourceRegistrationError` for `META-INF/services/anjunar.reflection.spi.MetadataModule`.
+    */
+  def noModule(cp: Seq[File], mainClass: String, expected: String, out: File, log: Logger): Unit = {
+    IO.createDirectory(out)
+    val jvm    = runJvm(cp, out, log, mainClass, "no-module-jvm")
+    val build  = buildNative(cp, out, log, mainClass, "no-module")
+    val native = runNative(build, out, log, "no-module-native")
+    val identical = jvm.stdout == native.stdout
+    val report = Seq(
+      s"F10 check: $mainClass without any metadata module (${cp.size} classpath entries)",
+      s"JVM:    exit code ${jvm.exitCode}; ${jvm.stdout.mkString(" | ")}",
+      s"native: exit code ${native.exitCode}; ${native.stdout.mkString(" | ")}",
+      s"native stderr: ${native.stderr.filterNot(_.startsWith("#")).take(3).mkString(" | ")}",
+      s"result lines identical: $identical; expected line present: ${native.stdout.exists(_.contains(expected))}"
+    )
+    IO.write(out / "no-module.txt", report.mkString("", "\n", "\n"))
+    report.foreach(l => log.info("[no-module] " + l))
+    if (jvm.exitCode != 0 || native.exitCode != 0 || !identical || !native.stdout.exists(_.contains(expected)))
+      sys.error("F10 check failed; see " + (out / "no-module.txt"))
+    log.success("F10: without any metadata module the JVM and the native image both start with an empty registry")
+  }
+}

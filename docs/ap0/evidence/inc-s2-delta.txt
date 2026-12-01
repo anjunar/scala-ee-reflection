@@ -1,0 +1,5 @@
+CHANGED  target/out/jvm/scala-3.9.0/ap0-domain/classes/com/acme/domain/User.class
+CHANGED  target/out/jvm/scala-3.9.0/ap0-domain/classes/com/acme/domain/User.tasty
+CHANGED  target/out/jvm/scala-3.9.0/ap0-domain/reflect-classes/com/acme/domain/User$$Reflection.class
+CHANGED  target/out/jvm/scala-3.9.0/ap0-domain/reflect-classes/com/acme/domain/User$$Reflection.tasty
+CHANGED  target/out/jvm/scala-3.9.0/ap0-domain/src_managed/reflect/com/acme/domain/User$$Reflection.scala

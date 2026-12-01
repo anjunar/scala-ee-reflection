@@ -1,0 +1,1 @@
+        12: invokevirtual #44                 // Method spike/lib/Track.length:()Lspike/lib/Meters;

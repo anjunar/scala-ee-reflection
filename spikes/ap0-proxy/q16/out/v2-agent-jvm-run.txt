@@ -1,0 +1,2 @@
+com.oracle.svm.configure.trace.AccessAdvisor: Warning: Observed unexpected JNI call to GetStaticMethodID ((size=7, {(tracer,jni),(function,GetStaticMethodID),(class,java.lang.Boolean),(declaring_class,java.lang.Boolean),(caller_class,jdk.internal.loader.NativeLibraries$NativeLibraryImpl),(result,true),(args,[getBoolean, (Ljava/lang/String;)Z])})). Tracing all subsequent JNI accesses.
+invokeDefault: hello world

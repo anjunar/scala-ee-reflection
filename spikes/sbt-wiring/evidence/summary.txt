@@ -1,0 +1,12 @@
+# run-scenarios.ps1, tracking mode analysis, 2026-12-01T09:33:46
+S1   PASS  app/run lists providers app, lib and reads fields through generated code (evidence/s1-clean-build.log)
+S2   PASS  no generator line, no compiling line, every file unchanged in content and mtime (evidence/s2-*.log, s2-diff.txt)
+S3   PASS  one new generated source and class plus the updated Module; app lists spike.lib.Added (evidence/s3-*)
+S4   PASS  generated source, class file and Module entry of Obsolete are gone (evidence/s4-*)
+S5   PASS  text unchanged, Track$$Reflection.class recompiled, now calls Method spike/lib/Track.length:()Lspike/lib/Meters; (evidence/s5-*)
+S6   PASS  app regenerated Car$$Reflection.scala with the inherited field wheels (evidence/s6-*)
+S7   PASS  lib_3-0.1.0-SNAPSHOT.jar has 6 generated classes and META-INF/services/spike.Marker = spike.generated.lib.Module (evidence/s7-jar-contents.txt)
+S8   PASS  generator re-ran after clean and after reset; generated files identical: True / True; all files incl. classes after reset: True (evidence/s8-*)
+S10  PASS  lib/test finds the lib and lib-test modules through ServiceLoader (evidence/s10-test.log)
+S9   PASS  lib/app on 3.10.1 (TASTy 28.10), generator compiled with 3.9.0 (TASTy 28.9) ran on the 3.10.1 inspector; app/run and lib/test pass (evidence/s9-*)
+S9n  PASS  control: with the 3.9.0 inspector on 3.10.1 classes the generator fails (evidence/s9-negative-inspector-3.9.0.log)

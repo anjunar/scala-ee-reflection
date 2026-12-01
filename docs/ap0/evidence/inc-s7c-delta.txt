@@ -1,0 +1,13 @@
+ADDED    target/out/jvm/scala-3.9.0/ap0-domain/classes/com/acme/domain/Address.class
+ADDED    target/out/jvm/scala-3.9.0/ap0-domain/classes/com/acme/domain/Address.tasty
+ADDED    target/out/jvm/scala-3.9.0/ap0-domain/classes/com/acme/domain/Phone.class
+ADDED    target/out/jvm/scala-3.9.0/ap0-domain/classes/com/acme/domain/Phone.tasty
+CHANGED  target/out/jvm/scala-3.9.0/ap0-domain/reflect-classes/anjunar/reflection/generated/ap0_domain/Module.class
+CHANGED  target/out/jvm/scala-3.9.0/ap0-domain/reflect-classes/anjunar/reflection/generated/ap0_domain/Module.tasty
+ADDED    target/out/jvm/scala-3.9.0/ap0-domain/reflect-classes/com/acme/domain/Address$$Reflection.class
+ADDED    target/out/jvm/scala-3.9.0/ap0-domain/reflect-classes/com/acme/domain/Address$$Reflection.tasty
+ADDED    target/out/jvm/scala-3.9.0/ap0-domain/reflect-classes/com/acme/domain/Phone$$Reflection.class
+ADDED    target/out/jvm/scala-3.9.0/ap0-domain/reflect-classes/com/acme/domain/Phone$$Reflection.tasty
+CHANGED  target/out/jvm/scala-3.9.0/ap0-domain/src_managed/reflect/anjunar/reflection/generated/ap0_domain/Module.scala
+ADDED    target/out/jvm/scala-3.9.0/ap0-domain/src_managed/reflect/com/acme/domain/Address$$Reflection.scala
+ADDED    target/out/jvm/scala-3.9.0/ap0-domain/src_managed/reflect/com/acme/domain/Phone$$Reflection.scala

@@ -1,0 +1,8 @@
+{
+  "reflection": [
+    { "type": "q16.Defaults",
+      "methods": [ { "name": "greet", "parameterTypes": [] }, { "name": "name", "parameterTypes": [] } ] },
+    { "type": { "proxy": ["q16.Defaults"] },
+      "methods": [ { "name": "proxyClassLookup", "parameterTypes": ["java.lang.invoke.MethodHandles$Lookup"] } ] }
+  ]
+}

@@ -1,0 +1,14 @@
+ADDED    target/out/jvm/scala-3.9.0/ap0-domain/classes/com/acme/domain/Score.class
+ADDED    target/out/jvm/scala-3.9.0/ap0-domain/classes/com/acme/domain/Score.tasty
+ADDED    target/out/jvm/scala-3.9.0/ap0-domain/classes/com/acme/domain/Score$.class
+CHANGED  target/out/jvm/scala-3.9.0/ap0-domain/classes/com/acme/domain/User.class
+CHANGED  target/out/jvm/scala-3.9.0/ap0-domain/classes/com/acme/domain/User.tasty
+CHANGED  target/out/jvm/scala-3.9.0/ap0-domain/reflect-classes/anjunar/reflection/generated/ap0_domain/Module.class
+CHANGED  target/out/jvm/scala-3.9.0/ap0-domain/reflect-classes/anjunar/reflection/generated/ap0_domain/Module.tasty
+ADDED    target/out/jvm/scala-3.9.0/ap0-domain/reflect-classes/com/acme/domain/Score$$Reflection.class
+ADDED    target/out/jvm/scala-3.9.0/ap0-domain/reflect-classes/com/acme/domain/Score$$Reflection.tasty
+CHANGED  target/out/jvm/scala-3.9.0/ap0-domain/reflect-classes/com/acme/domain/User$$Reflection.class
+CHANGED  target/out/jvm/scala-3.9.0/ap0-domain/reflect-classes/com/acme/domain/User$$Reflection.tasty
+CHANGED  target/out/jvm/scala-3.9.0/ap0-domain/src_managed/reflect/anjunar/reflection/generated/ap0_domain/Module.scala
+ADDED    target/out/jvm/scala-3.9.0/ap0-domain/src_managed/reflect/com/acme/domain/Score$$Reflection.scala
+CHANGED  target/out/jvm/scala-3.9.0/ap0-domain/src_managed/reflect/com/acme/domain/User$$Reflection.scala

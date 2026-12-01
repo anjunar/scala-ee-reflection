@@ -1,0 +1,24 @@
+.bsp/
+.idea/
+target/
+__pycache__/
+# Review pictures of the assets: every run of the pipeline renders them anew.
+art/assets/*/review/
+# Review pictures of the materials: Codex's tools make them from the maps, and they outweigh the maps four to one.
+art/materials/monumental/**/review/*.png
+# Working copies Codex leaves behind while it makes materials: the staged maps, a rebuild to compare them with, and a
+# sandbox of the build for the engine's check. What counts is published into the folders of the materials.
+art/materials/monumental/tools/*-staging/
+art/materials/monumental/tools/*-rebuild/
+art/materials/monumental/tools/*-engine-sandbox/
+# Heights in full precision that Codex keeps beside the sources of a material: 32 MB each, and its scripts make them
+# again.
+art/materials/monumental/*/source/*.npy
+screenshots/
+# Quaternius' packs the figures are built from (art/blender/figure_human.py), 450 MB: the Fantasy Races kit under his
+# licence (use in the game, no handing on as assets), the animation library and the outfits CC0. Kept beside the
+# scripts, out of git.
+art/kits/
+local.conf
+*.log
+hs_err_pid*

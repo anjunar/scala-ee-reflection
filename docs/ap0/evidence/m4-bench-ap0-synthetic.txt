@@ -1,0 +1,5 @@
+module ap0_synthetic: classes=1112 written=1014 unchanged=0 deleted=0 warnings=6 infos=3 generator-ms=6103
+cold, forked JVM (JVM start + class loading + run):  4481 ms
+cold, new class loader in the sbt server:           6219 ms
+warm-up, cached class loader:                       3407, 3483, 3116 ms
+warm, cached class loader, 5 runs (sorted):         2838, 3065, 3176, 3178, 5972 ms; median 3176 ms

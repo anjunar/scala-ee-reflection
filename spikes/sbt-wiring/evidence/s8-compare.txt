@@ -1,0 +1,3 @@
+generated files identical after clean: True
+generated files identical after full reset: True
+all class and generated files identical after full reset: True

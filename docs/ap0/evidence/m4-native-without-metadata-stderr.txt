@@ -1,0 +1,16 @@
+Exception in thread "main" java.util.ServiceConfigurationError: anjunar.reflection.spi.ReflectionProvider: Provider anjunar.reflection.runtime.RuntimeProvider could not be instantiated
+	at java.base@25.0.4.1/java.util.ServiceLoader.fail(ServiceLoader.java:552)
+	at java.base@25.0.4.1/java.util.ServiceLoader$ProviderImpl.newInstance(ServiceLoader.java:712)
+	at java.base@25.0.4.1/java.util.ServiceLoader$ProviderImpl.get(ServiceLoader.java:672)
+	at java.base@25.0.4.1/java.util.ServiceLoader$2.next(ServiceLoader.java:1256)
+	at anjunar.reflection.ProviderHolder$.load(Reflection.scala:39)
+	at anjunar.reflection.ProviderHolder$.<clinit>(Reflection.scala:31)
+	at anjunar.reflection.Reflection$.registry(Reflection.scala:13)
+	at com.acme.app.Conformance$.main(Conformance.scala:26)
+	at com.acme.app.Conformance.main(Conformance.scala)
+Caused by: com.oracle.svm.core.jdk.resources.MissingResourceRegistrationError: Cannot access resource at path 'META-INF/services/anjunar.reflection.spi.MetadataModule'. To allow this operation, add the following to the 'resources' section of 'reachability-metadata.json' and rebuild the native image:
+
+    {
+      "glob": "META-INF/services/anjunar.reflection.spi.MetadataModule"
+    }
+

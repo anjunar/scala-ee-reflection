@@ -1,0 +1,8 @@
+{
+  "reflection": [
+    { "type": { "proxy": ["com.acme.proxy.Auditable", "com.acme.proxy.UserRepo"] } },
+    { "type": { "proxy": ["com.acme.proxy.Exotic"] } },
+    { "type": { "proxy": ["com.acme.proxy.Greeter"] } },
+    { "type": { "proxy": ["com.acme.proxy.RemoteCatalog"] } }
+  ]
+}
