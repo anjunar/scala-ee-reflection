@@ -114,7 +114,8 @@ object Conformance:
     check(7, "automatic registration") {
       val modules = registry.modules
       expect(modules.map(_.id) == Seq("com_anjunar_ap0_app", "com_anjunar_ap0_domain"), s"modules ${modules.map(_.id)}")
-      s"${modules.size} metadata modules through ServiceLoader: " +
+      // AP0-R prototype: the backend is the one part of the result lines allowed to differ between the two backends.
+      s"${modules.size} metadata modules, backend ${modules.map(_.backend).distinct.mkString("+")}: " +
         modules.map(m => s"${m.id} (ABI ${m.abiVersion}, ${m.classes.size} classes)").mkString(", ")
     }
 
@@ -142,8 +143,9 @@ object Conformance:
 
     check(10, "no run-time reflection or class-path scanning") {
       expect(!reflectionFailure, "a check failed with a missing-registration error")
-      "checks 01-09 raised no reflection error; static proof: forbiddenApiCheck; native proof: this program as a " +
-        "native image built with --exact-reachability-metadata and no metadata file"
+      s"checks 01-09 raised no reflection error (backend ${registry.modules.map(_.backend).distinct.mkString("+")}); " +
+        "static proof: forbiddenApiCheck; native proof: this program as a native image built with " +
+        "--exact-reachability-metadata and no hand-written metadata file"
     }
 
     println(s"RESULT: $passed passed, $failed failed")

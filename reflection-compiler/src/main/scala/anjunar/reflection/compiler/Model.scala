@@ -16,6 +16,8 @@ import anjunar.reflection.spi.{ClassSpec, IndexEntry}
   * @param fileStem    name of the `.tasty` file without extension; the generated file is `<fileStem>$$Reflection.scala`
   * @param positions   source position (`path:line:column`) of each constructor, property and method, by `SymbolId`,
   *                    for diagnostics
+  * @param jvm         the JVM side of the class for the dynamic backend (AP0-R prototype); only when the generator
+  *                    runs for it
   */
 final case class Described(
     entry: IndexEntry,
@@ -23,7 +25,8 @@ final case class Described(
     classTokens: Vector[String],
     tasty: String,
     fileStem: String,
-    positions: Map[String, String]
+    positions: Map[String, String],
+    jvm: Option[JvmClass] = None
 ):
   def id: String         = spec.id
   def isObject: Boolean  = spec.kind == ClassKind.Object
@@ -57,3 +60,11 @@ object Diagnostic:
 
   /** A property type cannot be rendered for its setter; the property is described as read-only. */
   val NotWritable = "R105"
+
+  /** Dynamic backend (AP0-R prototype): a member only the dynamic backend executes, enabled by the opt-in. */
+  val DynamicOnly = "R106"
+
+  /** Dynamic backend: a member the static backend executes but whose JVM reference the class file does not confirm;
+    * the dynamic backend refuses it (a parity difference).
+    */
+  val StaticOnly = "R107"

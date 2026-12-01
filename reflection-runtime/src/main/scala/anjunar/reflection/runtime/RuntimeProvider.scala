@@ -30,6 +30,13 @@ final class NoMetadataModuleAnchor extends MetadataModule:
   def index: Array[String]              = Array[String](SpecCodec.IndexHeader + "\n")
   def load(slot: Int): ClassMetadata[?] = noSuchSlot(slot)
 
+/** Anchor entry of the runtime's own `META-INF/services/anjunar.reflection.spi.MetadataModuleSource` (AP0-R
+  * prototype), for the same reason as [[NoMetadataModuleAnchor]]: without any registered service file for this service,
+  * `ServiceLoader` fails in a native image built with `--exact-reachability-metadata`. Never instantiated.
+  */
+final class NoMetadataModuleSourceAnchor extends MetadataModuleSource:
+  def modules: Array[MetadataModule] = new Array[MetadataModule](0)
+
 /** One described class: the module that contributes it and its slot there. */
 private[runtime] final class Slot(val module: MetadataModule, val local: Int, val entry: IndexEntry)
 
@@ -58,6 +65,17 @@ private[runtime] object RegistryAssembly:
       val provider = providers.next()
       // The runtime's own anchor entry (F10) is recognised by its type and never instantiated.
       if provider.`type`() != classOf[NoMetadataModuleAnchor] then found += provider.get()
+    // Module sources (AP0-R prototype): the dynamic backend contributes its modules through one source. Same anchor
+    // rule as above; the merged list goes through the same ABI check, ordering and duplicate check.
+    val sources = ServiceLoader.load(classOf[MetadataModuleSource]).stream().iterator()
+    while sources.hasNext do
+      val source = sources.next()
+      if source.`type`() != classOf[NoMetadataModuleSourceAnchor] then
+        val modules = source.get().modules
+        var i       = 0
+        while i < modules.length do
+          found += modules(i)
+          i += 1
     assemble(found.toVector)
 
   /** Assembly from given modules; the ServiceLoader-free part, also used by tests. */

@@ -33,14 +33,17 @@ final case class Options(
     moduleId: String,
     diagnostics: Option[Path],
     report: Option[Path] = None,
-    layout: Emitter.Layout = Emitter.Layout()
+    layout: Emitter.Layout = Emitter.Layout(),
+    backend: String = "static",
+    extensions: Boolean = false,
+    availability: Option[Path] = None
 )
 
-final case class Result(classes: Int, written: Int, unchanged: Int, deleted: Int, diagnostics: List[Diagnostic], millis: Long, encodedBytes: Long):
+final case class Result(classes: Int, written: Int, unchanged: Int, deleted: Int, diagnostics: List[Diagnostic], millis: Long, encodedBytes: Long, phases: String = ""):
   def summary: String =
     val warnings = diagnostics.count(_.severity == "warning")
     "classes=" + classes + " written=" + written + " unchanged=" + unchanged + " deleted=" + deleted +
-      " warnings=" + warnings + " infos=" + (diagnostics.size - warnings) + " encoded-bytes=" + encodedBytes + " generator-ms=" + millis
+      " warnings=" + warnings + " infos=" + (diagnostics.size - warnings) + " encoded-bytes=" + encodedBytes + " generator-ms=" + millis + phases
 
 /** The pipeline of section 4.1: discover, extract, model, validate, emit; then write the output deterministically.
   *
@@ -64,7 +67,9 @@ object Generator:
           .sortBy(p => classDir.relativize(p).toString.replace('\\', '/'))
       else Nil
 
-    val extractor = new Extractor(classDir)
+    val dynamic = opts.backend == "dynamic"
+    if !dynamic && opts.backend != "static" then throw new GeneratorException("--backend must be static or dynamic: " + opts.backend)
+    val extractor = new Extractor(classDir, dynamic, opts.extensions)
     if tastyFiles.nonEmpty then
       val ok = TastyInspector.inspectAllTastyFiles(tastyFiles.map(_.toString), Nil, classDir.toString :: opts.classpath)(extractor)
       if !ok then
@@ -76,8 +81,10 @@ object Generator:
         )
 
     val diagnostics = mutable.ArrayBuffer.from(extractor.diagnostics)
+    val extractedAt = System.nanoTime()
     val classes     = extractor.classes.toList.map(validate(_, diagnostics)).sortBy(_.id)
     duplicates(classes)
+    if dynamic then return DynamicGenerator.generate(opts, classes, diagnostics, start, extractedAt)
 
     // Encode, and prove the round trip before anything is written.
     val encoded = mutable.HashMap.empty[String, Vector[String]]
@@ -126,7 +133,7 @@ object Generator:
     Result(classes.size, written, unchanged, deleted, sortedDiagnostics, (System.nanoTime() - start) / 1000000L, bytes)
 
   /** The first field in which two models differ, for the round-trip error. */
-  private def difference(expected: ClassSpec, actual: ClassSpec): String =
+  private[compiler] def difference(expected: ClassSpec, actual: ClassSpec): String =
     val names = expected.productElementNames.toVector
     val i     = names.indices.find(i => expected.productElement(i) != actual.productElement(i))
     i.fold("no field differs")(i => names(i) + ": expected " + expected.productElement(i) + ", decoded " + actual.productElement(i))
@@ -211,7 +218,7 @@ object Generator:
   // ---------------------------------------------------------------------------------------------------------------
   // Output: rewrite only files whose bytes differ; delete before writing; prune what was not generated.
 
-  private def write(files: collection.Map[Path, String]): (Int, Int) =
+  private[compiler] def write(files: collection.Map[Path, String]): (Int, Int) =
     var written   = 0
     var unchanged = 0
     for (path, text) <- files do
@@ -221,7 +228,7 @@ object Generator:
   /** Writes `bytes` to `path` unless it already holds them. Deletes first: a file restored from sbt's action cache can
     * be a link into the cache, and writing through it would corrupt the cache entry.
     */
-  private def replace(path: Path, bytes: Array[Byte]): Boolean =
+  private[compiler] def replace(path: Path, bytes: Array[Byte]): Boolean =
     if Files.isRegularFile(path) && java.util.Arrays.equals(Files.readAllBytes(path), bytes) then false
     else
       Files.deleteIfExists(path)
@@ -230,7 +237,7 @@ object Generator:
       true
 
   /** Deletes every file under `root` that is not in `keep`, then empty directories. Returns the number of files. */
-  private def prune(root: Path, keep: Set[Path]): Int =
+  private[compiler] def prune(root: Path, keep: Set[Path]): Int =
     if !Files.isDirectory(root) then 0
     else
       val all   = Using.resource(Files.walk(root))(_.iterator.asScala.toList)

@@ -41,9 +41,20 @@ lazy val reflectionRuntime = project
     frameworkSettings
   )
 
+// AP0-R prototype (docs/ap0r/prototype.md): the dynamic backend, a second implementation of the SPI that executes through
+// cached Java reflection. On a program's run-time classpath only when `reflectionBackend` is `Dynamic` (backendRuntime
+// below). The generator uses its binding codec at build time.
+lazy val reflectionBackendDynamic = project
+  .in(file("reflection-backend-dynamic"))
+  .dependsOn(reflectionApi)
+  .settings(
+    name := "reflection-backend-dynamic",
+    frameworkSettings
+  )
+
 lazy val reflectionCompiler = project
   .in(file("reflection-compiler"))
-  .dependsOn(reflectionApi)
+  .dependsOn(reflectionApi, reflectionBackendDynamic)
   .settings(
     name := "reflection-compiler",
     // The inspector (and with it the compiler) of the processed module's Scala version is supplied at run time by the
@@ -54,9 +65,23 @@ lazy val reflectionCompiler = project
 /** What a module with the plugin needs in AP0. The published plugin will resolve the generator artifact itself. */
 lazy val reflected = Seq(
   reflectionGeneratorClasspath := Def.uncached(
-    Seq((reflectionCompiler / Compile / packageBin).value, (reflectionApi / Compile / packageBin).value)
+    Seq(
+      (reflectionCompiler / Compile / packageBin).value,
+      (reflectionApi / Compile / packageBin).value,
+      (reflectionBackendDynamic / Compile / packageBin).value
+    )
   ),
   publish / skip := true
+)
+
+/** AP0-R prototype: the dynamic backend on the run-time classpath of a program, only when it is selected, so that a
+  * static build never contains it (docs/ap0r/prototype.md).
+  */
+lazy val backendRuntime = Seq(
+  Runtime / internalDependencyClasspath ++= Def.uncachedTask {
+    if reflectionBackend.value == ReflectionBackend.Dynamic then (reflectionBackendDynamic / Compile / exportedProducts).value
+    else Seq.empty[Attributed[xsbti.HashedVirtualFileRef]]
+  }.value
 )
 
 // Equivalence oracle (docs/phase1/abi2.md): a full dump of the registry through the public API, used by the
@@ -95,6 +120,7 @@ lazy val ap0Native = project
   .settings(
     name := "ap0-native",
     publish / skip := true,
+    backendRuntime,
     Compile / mainClass := Some(Ap0.ConformanceMain),
     run / fork := true,
     Ap0.conformanceClasspath := {
@@ -137,6 +163,7 @@ lazy val ap0Synthetic = project
   .settings(
     name := "ap0-synthetic",
     reflected,
+    backendRuntime,
     // Analysis (docs/phase1/abi2.md, 7.3): with SCALA_EE_PROFILE_DIR set when the sbt server starts, both passes write the
     // compiler's phase profile (-Yprofile-enabled) to profile-compile.csv and profile-reflect.csv there.
     Compile / scalacOptions ++= sys.env.get("SCALA_EE_PROFILE_DIR").toSeq.flatMap(d => Seq("-Yprofile-enabled", "-Yprofile-destination", d + "/profile-compile.csv")),
@@ -250,6 +277,7 @@ lazy val root = project
     reflectionApi,
     reflectionRuntime,
     reflectionCompiler,
+    reflectionBackendDynamic,
     ap0Domain,
     ap0App,
     ap0Native
