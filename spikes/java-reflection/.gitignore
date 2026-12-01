@@ -1,0 +1,7 @@
+out/
+synthetic/src/
+.scala-build/
+*.exe
+*.pdb
+*.lib
+*.exp
