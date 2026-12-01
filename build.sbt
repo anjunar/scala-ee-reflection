@@ -79,9 +79,15 @@ lazy val reflected = Seq(
   */
 lazy val backendRuntime = backendOn(Runtime)
 
+// Both classpaths: `fullClasspath` (the tasks of this build) and the JAR classpath behind `fullClasspathAsJars`, which
+// sbt 2 uses for `run`, `runMain` and therefore `Jmh/run`.
 def backendOn(config: Configuration) = Seq(
   config / internalDependencyClasspath ++= Def.uncachedTask {
     if reflectionBackend.value == ReflectionBackend.Dynamic then (reflectionBackendDynamic / Compile / exportedProducts).value
+    else Seq.empty[Attributed[xsbti.HashedVirtualFileRef]]
+  }.value,
+  config / internalDependencyAsJars ++= Def.uncachedTask {
+    if reflectionBackend.value == ReflectionBackend.Dynamic then (reflectionBackendDynamic / Compile / exportedProductJars).value
     else Seq.empty[Attributed[xsbti.HashedVirtualFileRef]]
   }.value
 )

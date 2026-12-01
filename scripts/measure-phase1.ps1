@@ -34,7 +34,8 @@ param(
   [int]$Runs = 5,
   [string[]]$Parts = @('clean', 'edit', 'static', 'native', 'bench'),
   [string]$Evidence = (Join-Path (Split-Path -Parent $PSScriptRoot) "docs/phase1/evidence/measure-$Tag"),
-  [ValidateSet('static', 'dynamic')][string]$Backend = 'static'
+  [ValidateSet('static', 'dynamic')][string]$Backend = 'static',
+  [string]$SbtJvmOptions = ''
 )
 
 $ErrorActionPreference = 'Stop'
@@ -94,7 +95,7 @@ Add-Line "# git: $(git -C $Root rev-parse --short HEAD) $(git -C $Root log -1 --
 # A fresh server with a private, empty action cache and task timings.
 & sbt --client shutdown 2>&1 | Out-Null
 $env:SBT_LOCAL_CACHE = Join-Path ([IO.Path]::GetTempPath()) ("scala-ee-measure-$Tag-" + (Get-Date -Format 'yyyyMMddHHmmss'))
-$env:SBT_OPTS = '-Dsbt.task.timings=true -Dsbt.task.timings.threshold=50'
+$env:SBT_OPTS = ('-Dsbt.task.timings=true -Dsbt.task.timings.threshold=50 ' + $SbtJvmOptions).Trim()
 $env:SCALA_EE_REFLECTION_BACKEND = $Backend
 $env:SCALA_EE_REFLECTION_EXTENSIONS = 'false'
 Add-Line "sbt server restarted; private action cache $env:SBT_LOCAL_CACHE; SBT_OPTS $env:SBT_OPTS; backend $Backend"
