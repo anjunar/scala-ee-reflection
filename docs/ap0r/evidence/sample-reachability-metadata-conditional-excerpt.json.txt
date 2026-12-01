@@ -1,0 +1,24 @@
+{
+  "reflection": [
+    {"condition": {"typeReached": "rt.ReflectionBackend$"}, "type": "java.lang.String"},
+    {"condition": {"typeReached": "rt.ReflectionBackend$"}, "type": "scala.Option"},
+    {"condition": {"typeReached": "rt.ReflectionBackend$"}, "type": "scala.collection.immutable.List"},
+    {"condition": {"typeReached": "rt.ReflectionBackend$"}, "type": "scala.collection.immutable.Map"},
+    {"condition": {"typeReached": "rt.ReflectionBackend$"}, "type": "scala.collection.immutable.Seq"},
+    {"condition": {"typeReached": "rt.ReflectionBackend$"}, "type": "synth.base.Base", "methods": [
+        {"name": "key", "parameterTypes": []},
+        {"name": "describe", "parameterTypes": ["java.lang.String"]}
+      ]},
+    {"condition": {"typeReached": "rt.ReflectionBackend$"}, "type": "synth.base.Base[]"},
+    {"condition": {"typeReached": "rt.ReflectionBackend$"}, "type": "synth.base.Repo", "methods": [
+        {"name": "find", "parameterTypes": ["long"]},
+        {"name": "all", "parameterTypes": []}
+      ]},
+    {"condition": {"typeReached": "rt.ReflectionBackend$"}, "type": "synth.base.Tag", "methods": [
+        {"name": "name", "parameterTypes": []},
+        {"name": "weight", "parameterTypes": []},
+        {"name": "<init>", "parameterTypes": ["java.lang.String", "int"]}
+      ]},
+    {"condition": {"typeReached": "rt.ReflectionBackend$"}, "type": "synth.base.Tag$", "methods": [
+        {"name": "$lessinit$greater$default$1", "parameterTypes": []},
+        {"name": "

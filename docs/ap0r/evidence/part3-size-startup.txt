@@ -1,0 +1,10 @@
+jvm    backend activated | modules synth:1104, registry 91609 us | first descriptor, construction and call: hixx, 33172 us
+jvm    backend activated | modules synth:1104, registry 84881 us | first descriptor, construction and call: hixx, 33346 us
+jvm    backend activated | modules synth:1104, registry 88421 us | first descriptor, construction and call: hixx, 34526 us
+jvm    backend activated | modules synth:1104, registry 91133 us | first descriptor, construction and call: hixx, 34601 us
+jvm    backend activated | modules synth:1104, registry 80549 us | first descriptor, construction and call: hixx, 35812 us
+native backend activated | modules synth:1104, registry 1305 us | first descriptor, construction and call: hixx, 920 us
+native backend activated | modules synth:1104, registry 1330 us | first descriptor, construction and call: hixx, 690 us
+native backend activated | modules synth:1104, registry 1306 us | first descriptor, construction and call: hixx, 714 us
+native backend activated | modules synth:1104, registry 1262 us | first descriptor, construction and call: hixx, 708 us
+native backend activated | modules synth:1104, registry 1313 us | first descriptor, construction and call: hixx, 721 us

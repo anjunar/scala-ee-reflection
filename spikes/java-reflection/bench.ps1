@@ -2,7 +2,7 @@
 # Needs `.\build.ps1 generate` first (out\jars\fixture.jar). Writes out\bench\*.txt.
 #   HotSpot with the Graal JIT (Oracle GraalVM's default) and with C2 (-XX:-UseJVMCICompiler)
 # scala-cli does not compile Java sources with --server=false, so Bench.java is compiled with javac.
-param([int]$FirstRuns = 7)
+param([int]$FirstRuns = 7, [switch]$NativeOnly)
 $ErrorActionPreference = 'Stop'
 Set-Location $PSScriptRoot
 $dir = Join-Path $PSScriptRoot 'out/bench'
@@ -16,9 +16,11 @@ Remove-Item -Recurse -Force out/bench-classes -ErrorAction SilentlyContinue
 if ($LASTEXITCODE) { throw 'javac failed' }
 $cp = (Resolve-Path 'out/bench-classes').Path + ";$scp;$fixtureJar"
 
-& java -cp $cp bench.Bench | Tee-Object (Join-Path $dir 'hotspot-graal.txt')
+if (-not $NativeOnly) {
+  & java -cp $cp bench.Bench | Tee-Object (Join-Path $dir 'hotspot-graal.txt')
 & java -XX:-UseJVMCICompiler -cp $cp bench.Bench | Tee-Object (Join-Path $dir 'hotspot-c2.txt')
 (1..$FirstRuns | ForEach-Object { & java -cp $cp bench.Bench first }) | Tee-Object (Join-Path $dir 'first-hotspot.txt')
+}
 
 Push-Location $dir
 try {

@@ -523,3 +523,13 @@ private[rt] object AnnotationCodec:
         case 'N' => annot(reg)
         case 'U' => throw new ReflectionException("annotation argument outside the supported subset: " + str())
         case other => throw new MetadataAbiException("annotation encoding: unknown tag " + other)
+
+// ------------------------------------------------------------------------------------- backend marker (addendum 3a)
+
+/** Reached when an application activates the reflection backend. Generated registrations may carry
+  * `"condition": {"typeReached": "rt.ReflectionBackend$"}`, so that they cost nothing in an image that never activates it.
+  */
+object ReflectionBackend:
+  @volatile private var active = false
+  def activate(): Unit = active = true
+  def isActive: Boolean = active

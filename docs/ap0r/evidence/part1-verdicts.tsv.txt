@@ -336,6 +336,41 @@ fx.generics.Signatures$#1	VERIFIED	<init>	()V	private	-
 fx.generics.Signatures$#2	VERIFIED	writeReplace	()Ljava/lang/Object;	private	-	
 fx.generics.Signatures$#3	ABSENT_EXPECTED	apply	()Lfx/generics/Signatures;	-	-	no member named apply
 fx.generics.Signatures$#4	VERIFIED	MODULE$	Lfx/generics/Signatures$;	public	static,final	
+fx.init.Eager$#1	VERIFIED	<init>	()V	private	-	
+fx.init.Eager$#2	VERIFIED	writeReplace	()Ljava/lang/Object;	private	-	
+fx.init.Eager$#3	VERIFIED	x	()I	public	-	
+fx.init.Eager$#4	VERIFIED	MODULE$	Lfx/init/Eager$;	public	static,final	
+fx.init.Holder#1	VERIFIED	v	()I	public	-	
+fx.init.Holder#2	VERIFIED	<init>	(I)V	public	-	
+fx.init.Holder#3	VERIFIED	get	()I	public	-	
+fx.init.Holder#4	VERIFIED	v	I	private	final	
+fx.init.Holder$#1	VERIFIED	<init>	()V	private	-	
+fx.init.Holder$#2	VERIFIED	writeReplace	()Ljava/lang/Object;	private	-	
+fx.init.Holder$#3	VERIFIED	make	(I)Lfx/init/Holder;	public	-	
+fx.init.Holder$#4	ABSENT_EXPECTED	apply	(I)Lfx/init/Holder;	-	-	no member named apply
+fx.init.Holder$#5	VERIFIED	MODULE$	Lfx/init/Holder$;	public	static,final	
+fx.init.InitLog$#1	VERIFIED	<init>	()V	private	-	
+fx.init.InitLog$#2	VERIFIED	writeReplace	()Ljava/lang/Object;	private	-	
+fx.init.InitLog$#3	VERIFIED	events	()Ljava/util/concurrent/ConcurrentLinkedQueue;	public	-	
+fx.init.InitLog$#4	VERIFIED	add	(Ljava/lang/String;)V	public	-	
+fx.init.InitLog$#5	VERIFIED	show	()Ljava/lang/String;	public	-	
+fx.init.InitLog$#6	VERIFIED	MODULE$	Lfx/init/InitLog$;	public	static,final	
+fx.init.InitLog$#7	VERIFIED	events	Ljava/util/concurrent/ConcurrentLinkedQueue;	private	static,final	
+fx.init.Lazy$#1	VERIFIED	<init>	()V	private	-	
+fx.init.Lazy$#2	VERIFIED	writeReplace	()Ljava/lang/Object;	private	-	
+fx.init.Lazy$#3	VERIFIED	answer	()I	public	-	
+fx.init.Lazy$#4	VERIFIED	ping	()Ljava/lang/String;	public	-	
+fx.init.Lazy$#5	VERIFIED	MODULE$	Lfx/init/Lazy$;	public	static,final	
+fx.init.Lazy$#6	VERIFIED	answer	I	private	static,final	
+fx.init.WithDefault#1	VERIFIED	v	()I	public	-	
+fx.init.WithDefault#2	VERIFIED	<init>	(I)V	public	-	
+fx.init.WithDefault#3	VERIFIED	v	I	private	final	
+fx.init.WithDefault$#1	VERIFIED	<init>	()V	private	-	
+fx.init.WithDefault$#2	VERIFIED	writeReplace	()Ljava/lang/Object;	private	-	
+fx.init.WithDefault$#3	VERIFIED	$lessinit$greater$default$1	()I	public	-	
+fx.init.WithDefault$#4	VERIFIED	base	()I	public	-	
+fx.init.WithDefault$#5	ABSENT_EXPECTED	apply	(I)Lfx/init/WithDefault;	-	-	no member named apply
+fx.init.WithDefault$#6	VERIFIED	MODULE$	Lfx/init/WithDefault$;	public	static,final	
 fx.meta.ignore#1	VERIFIED	<init>	()V	public	-	
 fx.meta.privateAccess#1	VERIFIED	<init>	()V	public	-	
 fx.meta.proxied#1	VERIFIED	<init>	()V	public	-	

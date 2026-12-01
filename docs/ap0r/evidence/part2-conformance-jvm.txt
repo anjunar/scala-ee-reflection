@@ -100,7 +100,7 @@ PASS 07 unknown type ! rt.UnknownTypeException: no reflection metadata for type 
 # raw Class.forName of a class registered for no one: = class java.util.zip.Adler32
 # raw lookup with constant arguments, folded and registered by the image builder (Closed.peek): = 5
 PASS 08 modules, sorted by id = "fx-fixture,fy-second"
-PASS 08 classes per module = "fx-fixture:141,fy-second:3"
+PASS 08 classes per module = "fx-fixture:148,fy-second:3"
 # discovery order of getResources (not used for ordering): = "fx-fixture,fy-second"
 PASS 08 class of the second module, read lazily from its resource = 6
 PASS 08 constructor default in the second module = "widget"
@@ -125,4 +125,14 @@ PASS 10 unreflectConstructor = User(1,mh)
 PASS 10 unreflectGetter of an opt-in private field = 7
 PASS 10 unreflect a trait method, invoked on the implementation = "HELLO Y"
 PASS 10 unreflect an object method = 3
-RESULT 119 passed, 0 failed
+PASS 11 after registry bootstrap (start of the program) = ""
+PASS 11 after descriptor lookup = ""
+PASS 11 after runtimeClass: Class.forName(name, false, loader) = ""
+PASS 11 after member resolution: getDeclaredMethod = ""
+PASS 11 first call initialises the object, as a direct call would = "pong Lazy$"
+PASS 11 constructing the class does not initialise its companion = "1 Lazy$"
+PASS 11 a companion method initialises the companion = "2 Lazy$,Holder$"
+PASS 11 a constructor default initialises the companion that holds its getter = "7 Lazy$,Holder$,WithDefault$"
+PASS 11 for contrast, Class.forName(name) with one argument initialises = "Lazy$,Holder$,WithDefault$,Eager$"
+# registry over an index name registered nowhere: = 0
+RESULT 128 passed, 0 failed

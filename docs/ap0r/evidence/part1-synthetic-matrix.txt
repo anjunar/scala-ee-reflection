@@ -1,0 +1,38 @@
+category                           members  TASTy  +eras  conv.  cfile    n/s  MISM.  explanation (notes and reasons, deduplicated)
+access.private                         101    101      0      0      0      0      0  private: may be name-expanded by the back end
+access.privateThis                    1000      0      0      0   1000      0      0  result from own erasure (no erased result in Symbol.signature); constructor parameter without accessor: at most a private field; private: may be name-expanded by the back end; constructor parameter without accessor
+ctor.primary                          1104   1103      0      0      0      1      0  constructor of an abstract class; trait: the interface has no constructor (initialisation is the static $init$); constructor of an object: the instance is MODULE$
+default.ctorWithDefaults                 1      1      0      0      0      0      0  
+default.getter                           2      0      2      0      0      0      0  result from own erasure (no erased result in Symbol.signature)
+field.stored                          5003      0      0   5003      0      0      0  backing field named like the val/var (@targetName applies)
+generic.erasure                       1004   1002      2      0      0      0      0  result from own erasure (no erased result in Symbol.signature); constructor of an abstract class
+generic.methodTypeParams              1002   1001      0      0      0      1      0  constructor of an abstract class; trait: the interface has no constructor (initialisation is the static $init$)
+inline                                 101      0      0      0      0    101      0  constructor proxy (synthetic inline apply)
+object.moduleInstance                  101      0      0    101      0      0      0  module instance in the static field MODULE$
+overload                              3000   3000      0      0      0      0      0  
+owner.companion                        506    302      2    101      0    101      0  private: may be name-expanded by the back end; result from own erasure (no erased result in Symbol.signature); module instance in the static field MODULE$; constructor of an object: the instance is MODULE$
+owner.object                           506    302      2    101      0    101      0  private: may be name-expanded by the back end; result from own erasure (no erased result in Symbol.signature); module instance in the static field MODULE$; constructor of an object: the instance is MODULE$
+owner.trait                              3      1      1      0      0      1      0  result from own erasure (no erased result in Symbol.signature); trait: the interface has no constructor (initialisation is the static $init$)
+prop.ctorParamAccessor                3003      0   3003      0      0      0      0  result from own erasure (no erased result in Symbol.signature)
+prop.ctorParamNoAccessor              1000      0      0      0   1000      0      0  result from own erasure (no erased result in Symbol.signature); constructor parameter without accessor: at most a private field; private: may be name-expanded by the back end; constructor parameter without accessor
+prop.parameterlessDef                 1001      0   1001      0      0      0      0  result from own erasure (no erased result in Symbol.signature)
+prop.setter                           2000   2000      0      0      0      0      0  
+prop.val                              1000      0   1000      0      0      0      0  result from own erasure (no erased result in Symbol.signature)
+prop.var                              1000      0   1000      0      0      0      0  result from own erasure (no erased result in Symbol.signature)
+result.primitive                      4002   1000   2002      0   1000      0      0  result from own erasure (no erased result in Symbol.signature); constructor parameter without accessor: at most a private field; private: may be name-expanded by the back end; constructor parameter without accessor
+result.unit                           2000   2000      0      0      0      0      0  
+synthetic                              202    101      0      0      0    101      0  private: may be name-expanded by the back end; constructor proxy (synthetic inline apply)
+trait.concreteMethod                     2      1      1      0      0      0      0  result from own erasure (no erased result in Symbol.signature)
+ALL MEMBERS                          20518   8306   6006   5104   1000    102      0
+
+verdicts: ABSENT_EXPECTED=102, VERIFIED=20416
+executable (verified, executable by construction): 19314; not executable with a reason: 1204
+erasure cross-check (own erasure vs Symbol.signature): agree=21811
+
+MISMATCHES:
+
+class-file members without a TASTy reference, by explanation:
+   2000  mixin: trait member implemented or forwarded in the class
+    102  static forwarder to the companion object
+    101  class initialiser
+      2  static trait method body

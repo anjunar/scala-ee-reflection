@@ -347,6 +347,36 @@
       ]},
     {"type": "fx.generics.Signatures$", "fields": [{"name": "MODULE$"}]},
     {"type": "fx.generics.Signatures[]"},
+    {"type": "fx.init.Eager$", "methods": [
+        {"name": "x", "parameterTypes": []}
+      ], "fields": [{"name": "MODULE$"}]},
+    {"type": "fx.init.Holder", "methods": [
+        {"name": "v", "parameterTypes": []},
+        {"name": "<init>", "parameterTypes": ["int"]},
+        {"name": "get", "parameterTypes": []}
+      ]},
+    {"type": "fx.init.Holder$", "methods": [
+        {"name": "make", "parameterTypes": ["int"]}
+      ], "fields": [{"name": "MODULE$"}]},
+    {"type": "fx.init.Holder[]"},
+    {"type": "fx.init.InitLog$", "methods": [
+        {"name": "events", "parameterTypes": []},
+        {"name": "add", "parameterTypes": ["java.lang.String"]},
+        {"name": "show", "parameterTypes": []}
+      ], "fields": [{"name": "MODULE$"}]},
+    {"type": "fx.init.Lazy$", "methods": [
+        {"name": "answer", "parameterTypes": []},
+        {"name": "ping", "parameterTypes": []}
+      ], "fields": [{"name": "MODULE$"}]},
+    {"type": "fx.init.WithDefault", "methods": [
+        {"name": "v", "parameterTypes": []},
+        {"name": "<init>", "parameterTypes": ["int"]}
+      ]},
+    {"type": "fx.init.WithDefault$", "methods": [
+        {"name": "$lessinit$greater$default$1", "parameterTypes": []},
+        {"name": "base", "parameterTypes": []}
+      ], "fields": [{"name": "MODULE$"}]},
+    {"type": "fx.init.WithDefault[]"},
     {"type": "fx.meta.ignore", "methods": [
         {"name": "<init>", "parameterTypes": []}
       ]},
@@ -1094,6 +1124,13 @@
     {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.generics.NumBox.meta"},
     {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.generics.Signatures.meta"},
     {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.generics.Signatures$.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.init.Eager$.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.init.Holder.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.init.Holder$.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.init.InitLog$.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.init.Lazy$.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.init.WithDefault.meta"},
+    {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.init.WithDefault$.meta"},
     {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.meta.ignore.meta"},
     {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.meta.privateAccess.meta"},
     {"glob": "META-INF/scala-ee-reflection/fx-fixture/fx.meta.proxied.meta"},

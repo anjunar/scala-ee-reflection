@@ -184,9 +184,11 @@ object Emit:
     // ablation switches for the experiments of Part 2, point 9 (never used for the conformance images)
     val noShapes = opts.contains("--no-proxy-shapes")
     val omitPrefix = opts.sliding(2).collectFirst { case List("--omit-members-of", v) => v }
+    // addendum 3a: every entry active only once the marker type is reached
+    val cond = opts.sliding(2).collectFirst { case List("--condition", v) => "\"condition\": {\"typeReached\": " + Codec.quote(v) + "}, " }.getOrElse("")
     val sb = new StringBuilder("{\n  \"reflection\": [\n")
     val entries = mutable.ListBuffer[String]()
-    for c <- m.classes if c.proxied && !noRegs && !noShapes do entries += "    {\"type\": {\"proxy\": [" + Codec.quote(c.binary) + "]}}"
+    for c <- m.classes if c.proxied && !noRegs && !noShapes do entries += "    {" + cond + "\"type\": {\"proxy\": [" + Codec.quote(c.binary) + "]}}"
     for t <- types do
       val omit = omitPrefix.exists(t.startsWith)
       val ms = if omit then Nil else methods.get(t).map(_.toList).getOrElse(Nil)
@@ -194,14 +196,16 @@ object Emit:
       val parts = mutable.ListBuffer("\"type\": " + Codec.quote(t))
       if ms.nonEmpty then parts += "\"methods\": [\n        " + ms.mkString(",\n        ") + "\n      ]"
       if fs.nonEmpty then parts += "\"fields\": [" + fs.map(f => "{\"name\": " + Codec.quote(f) + "}").mkString(", ") + "]"
-      entries += "    {" + parts.mkString(", ") + "}"
+      entries += "    {" + cond + parts.mkString(", ") + "}"
     sb.append(entries.mkString(",\n")).append("\n  ]")
     if !noRes then
       val res = (indexName :: (if noClassRes then Nil else m.classes.map(c => classResource(m.id, c.binary))))
-      sb.append(",\n  \"resources\": [\n").append(res.map(r => "    {\"glob\": " + Codec.quote(r) + "}").mkString(",\n")).append("\n  ]")
+      sb.append(",\n  \"resources\": [\n").append(res.map(r => "    {" + cond + "\"glob\": " + Codec.quote(r) + "}").mkString(",\n")).append("\n  ]")
     sb.append("\n}\n")
     val jsonDir = opts.sliding(2).collectFirst { case List("--json-dir", v) => v }.getOrElse(m.id)
-    write(root.resolve("META-INF/native-image/fx/" + jsonDir + "/reachability-metadata.json"), List(sb.toString.stripSuffix("\n")))
+    // addendum 3b: --no-json leaves the JAR without any registration; the application build aggregates (aggregator/)
+    if !opts.contains("--no-json") then
+      write(root.resolve("META-INF/native-image/fx/" + jsonDir + "/reachability-metadata.json"), List(sb.toString.stripSuffix("\n")))
 
   private def write(p: Path, lines: List[String]): Unit =
     Files.createDirectories(p.getParent)

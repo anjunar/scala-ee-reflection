@@ -175,7 +175,8 @@ public final class Bench {
     Object r3 = m2.invoke(U, A0);
     long t3b = System.nanoTime();
     // an index name that no JAR has: the runtime's and the collections' class loading without any index to read
-    rt.Registry.load(Bench.class.getClassLoader(), "META-INF/scala-ee-reflection/none.index");
+    // in a native image an unregistered resource name throws MissingResourceRegistrationError, so only on HotSpot
+    if (System.getProperty("org.graalvm.nativeimage.imagecode") == null) rt.Registry.load(Bench.class.getClassLoader(), "META-INF/scala-ee-reflection/none.index");
     long t4 = System.nanoTime();
     rt.Registry reg = rt.Registry.load(Bench.class.getClassLoader(), rt.Registry.IndexResource());
     long t5 = System.nanoTime();

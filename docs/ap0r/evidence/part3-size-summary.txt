@@ -1,0 +1,117 @@
+variant    : baseline
+main       : sizeapp.SizeMain
+buildExit  : 0
+buildSec   : 41
+exeBytes   : 14331904
+reachable  :     4.018 types,   4.349 fields, and  19.414 methods found reachable
+registered :        89 types,      57 fields, and     338 methods registered for reflection
+resources  :        63 resource accesses registered with 171,30KiB total size
+code       :    6,52MiB (47,68%) for code area:     9.590 compilation units
+heap       :    6,75MiB (49,39%) for image heap:  105.177 objects and 4 resources
+rss        :                        2,6s (6,6% of total time) in 520 GCs | Peak RSS: 1,89GiB | CPU load: 8,25
+warnings   : The build process encountered 2 warnings.
+run        : backend activated | modules , registry 689 us
+variant    : resources
+main       : sizeapp.SizeMain
+buildExit  : 0
+buildSec   : 22
+exeBytes   : 25346048
+reachable  :     4.018 types,   4.349 fields, and  19.414 methods found reachable
+registered :        89 types,      57 fields, and     338 methods registered for reflection
+resources  :     1.168 resource accesses registered with 10,13MiB total size
+code       :    6,52MiB (26,98%) for code area:     9.593 compilation units
+heap       :   17,25MiB (71,36%) for image heap:  118.570 objects and 1.109 resources
+rss        :                        1,5s (7,6% of total time) in 336 GCs | Peak RSS: 2,12GiB | CPU load: 14,04
+warnings   : The build process encountered 2 warnings.
+run        : backend activated | modules synth:1104, registry 1455 us | call: org.graalvm.nativeimage.MissingReflectionRegistrationError: Cannot reflectively access the class 'synth
+variant    : registrations
+main       : sizeapp.SizeMain
+buildExit  : 0
+buildSec   : 27
+exeBytes   : 28917760
+reachable  :     6.185 types,  10.463 fields, and  37.826 methods found reachable
+registered :     2.201 types,     158 fields, and  14.451 methods registered for reflection
+resources  :        64 resource accesses registered with 306,53KiB total size
+code       :   14,20MiB (51,50%) for code area:    27.743 compilation units
+heap       :   12,63MiB (45,78%) for image heap:  157.164 objects and 5 resources
+rss        :                        2,2s (8,6% of total time) in 536 GCs | Peak RSS: 2,62GiB | CPU load: 15,88
+warnings   : The build process encountered 2 warnings.
+run        : backend activated | modules synth:1104, registry 1350 us | call: com.oracle.svm.core.jdk.resources.MissingResourceRegistrationError: Cannot access resource at path 'META-INF/scala-ee-reflection/synth/synth
+variant    : full
+main       : sizeapp.SizeMain
+buildExit  : 0
+buildSec   : 27
+exeBytes   : 39407616
+reachable  :     6.185 types,  10.463 fields, and  37.826 methods found reachable
+registered :     2.201 types,     158 fields, and  14.450 methods registered for reflection
+resources  :     1.168 resource accesses registered with 10,13MiB total size
+code       :   14,20MiB (37,79%) for code area:    27.742 compilation units
+heap       :   22,63MiB (60,20%) for image heap:  170.545 objects and 1.109 resources
+rss        :                        2,2s (8,7% of total time) in 603 GCs | Peak RSS: 2,70GiB | CPU load: 15,64
+warnings   : The build process encountered 2 warnings.
+run        : backend activated | modules synth:1104, registry 1396 us | first descriptor, construction and call: hixx, 757 us
+variant    : condReached
+main       : sizeapp.SizeMain
+buildExit  : 0
+buildSec   : 29
+exeBytes   : 39415808
+reachable  :     6.185 types,  10.464 fields, and  37.829 methods found reachable
+registered :     2.201 types,     158 fields, and  14.450 methods registered for reflection
+resources  :     1.168 resource accesses registered with 10,13MiB total size
+code       :   14,21MiB (37,81%) for code area:    27.751 compilation units
+heap       :   22,63MiB (60,19%) for image heap:  170.564 objects and 1.109 resources
+rss        :                        2,3s (8,3% of total time) in 601 GCs | Peak RSS: 2,70GiB | CPU load: 14,71
+warnings   : The build process encountered 2 warnings.
+run        : backend activated | modules synth:1104, registry 1375 us | first descriptor, construction and call: hixx, 758 us
+variant    : condNotReached
+main       : sizeapp.SizeMainNoBackend
+buildExit  : 0
+buildSec   : 32
+exeBytes   : 14331904
+reachable  :     4.017 types,   4.348 fields, and  19.411 methods found reachable
+registered :        89 types,      57 fields, and     337 methods registered for reflection
+resources  :        64 resource accesses registered with 306,53KiB total size
+code       :    6,52MiB (47,69%) for code area:     9.592 compilation units
+heap       :    6,75MiB (49,39%) for image heap:  105.169 objects and 5 resources
+rss        :                        1,9s (6,1% of total time) in 398 GCs | Peak RSS: 2,01GiB | CPU load: 9,05
+warnings   : The build process encountered 2 warnings.
+run        : backend never activated | modules synth:1104, registry 1403 us | call: com.oracle.svm.core.jdk.resources.MissingResourceRegistrationError: Cannot access resource at path 'META-INF/scala-ee-reflection/synth/synth
+variant    : noBackendBaseline
+main       : sizeapp.SizeMainNoBackend
+buildExit  : 0
+buildSec   : 29
+exeBytes   : 14340096
+reachable  :     4.017 types,   4.348 fields, and  19.411 methods found reachable
+registered :        89 types,      57 fields, and     336 methods registered for reflection
+resources  :        63 resource accesses registered with 171,30KiB total size
+code       :    6,53MiB (47,73%) for code area:     9.596 compilation units
+heap       :    6,75MiB (49,36%) for image heap:  105.193 objects and 4 resources
+rss        :                        2,0s (7,5% of total time) in 416 GCs | Peak RSS: 2,03GiB | CPU load: 9,90
+warnings   : The build process encountered 2 warnings.
+run        : backend never activated | modules , registry 735 us
+variant    : condAbsent
+main       : sizeapp.SizeMain
+buildExit  : 0
+buildSec   : 23
+exeBytes   : 14327808
+reachable  :     4.018 types,   4.349 fields, and  19.414 methods found reachable
+registered :        89 types,      57 fields, and     337 methods registered for reflection
+resources  :        64 resource accesses registered with 306,53KiB total size
+code       :    6,51MiB (47,67%) for code area:     9.592 compilation units
+heap       :    6,75MiB (49,40%) for image heap:  105.190 objects and 5 resources
+rss        :                        1,6s (7,5% of total time) in 336 GCs | Peak RSS: 1,96GiB | CPU load: 12,68
+warnings   : The build process encountered 2 warnings.
+run        : backend activated | modules synth:1104, registry 2013 us | call: com.oracle.svm.core.jdk.resources.MissingResourceRegistrationError: Cannot access resource at path 'META-INF/scala-ee-reflection/synth/synth
+variant    : aggregated
+main       : sizeapp.SizeMain
+buildExit  : 0
+buildSec   : 37
+exeBytes   : 39399424
+reachable  :     6.185 types,  10.463 fields, and  37.826 methods found reachable
+registered :     2.201 types,     158 fields, and  14.450 methods registered for reflection
+resources  :     1.170 resource accesses registered with 10,13MiB total size
+code       :   14,20MiB (37,79%) for code area:    27.743 compilation units
+heap       :   22,63MiB (60,21%) for image heap:  170.557 objects and 1.109 resources
+rss        :                        2,3s (8,2% of total time) in 569 GCs | Peak RSS: 2,69GiB | CPU load: 14,54
+warnings   : The build process encountered 2 warnings.
+run        : backend activated | modules synth:1104, registry 1553 us | first descriptor, construction and call: hixx, 798 us

@@ -79,6 +79,14 @@ fx/domain/Vault	method	code_$eq	(I)V	private	-	setter of a private var (not in T
 fx/domain/Vault	method	open	(I)Lfx/domain/Vault;	public	static	static forwarder to the companion object
 fx/domain/Vault$	method	<clinit>	()V	public	static	class initialiser
 fx/generics/Signatures$	method	<clinit>	()V	public	static	class initialiser
+fx/init/Eager$	method	<clinit>	()V	public	static	class initialiser
+fx/init/Holder	method	make	(I)Lfx/init/Holder;	public	static	static forwarder to the companion object
+fx/init/Holder$	method	<clinit>	()V	public	static	class initialiser
+fx/init/InitLog$	method	<clinit>	()V	public	static	class initialiser
+fx/init/Lazy$	method	<clinit>	()V	public	static	class initialiser
+fx/init/WithDefault	method	base	()I	public	static	static forwarder to the companion object
+fx/init/WithDefault	method	$lessinit$greater$default$1	()I	public	static	static forwarder to the companion object
+fx/init/WithDefault$	method	<clinit>	()V	public	static	class initialiser
 fx/nesting/Ext$	method	<clinit>	()V	public	static	class initialiser
 fx/nesting/Host	method	<clinit>	()V	private	static	class initialiser
 fx/nesting/Host	method	Local$lzyINIT1	()Ljava/lang/Object;	private	-	lazy val internals

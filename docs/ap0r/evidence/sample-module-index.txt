@@ -1,5 +1,5 @@
 scala-ee-reflection-index 1
-module	id=fx-fixture	classes=141
+module	id=fx-fixture	classes=148
 class	binary=fx.access.Access	scala=fx.access.Access	kind=class	resource=META-INF/scala-ee-reflection/fx-fixture/fx.access.Access.meta
 class	binary=fx.access.Access$	scala=fx.access.Access$	kind=object	resource=META-INF/scala-ee-reflection/fx-fixture/fx.access.Access$.meta
 class	binary=fx.access.Base2	scala=fx.access.Base2	kind=class	resource=META-INF/scala-ee-reflection/fx-fixture/fx.access.Base2.meta
@@ -55,6 +55,13 @@ class	binary=fx.generics.Box	scala=fx.generics.Box	kind=class	resource=META-INF/
 class	binary=fx.generics.NumBox	scala=fx.generics.NumBox	kind=class	resource=META-INF/scala-ee-reflection/fx-fixture/fx.generics.NumBox.meta
 class	binary=fx.generics.Signatures	scala=fx.generics.Signatures	kind=class	resource=META-INF/scala-ee-reflection/fx-fixture/fx.generics.Signatures.meta
 class	binary=fx.generics.Signatures$	scala=fx.generics.Signatures$	kind=object	resource=META-INF/scala-ee-reflection/fx-fixture/fx.generics.Signatures$.meta
+class	binary=fx.init.Eager$	scala=fx.init.Eager$	kind=object	resource=META-INF/scala-ee-reflection/fx-fixture/fx.init.Eager$.meta
+class	binary=fx.init.Holder	scala=fx.init.Holder	kind=class	resource=META-INF/scala-ee-reflection/fx-fixture/fx.init.Holder.meta
+class	binary=fx.init.Holder$	scala=fx.init.Holder$	kind=object	resource=META-INF/scala-ee-reflection/fx-fixture/fx.init.Holder$.meta
+class	binary=fx.init.InitLog$	scala=fx.init.InitLog$	kind=object	resource=META-INF/scala-ee-reflection/fx-fixture/fx.init.InitLog$.meta
+class	binary=fx.init.Lazy$	scala=fx.init.Lazy$	kind=object	resource=META-INF/scala-ee-reflection/fx-fixture/fx.init.Lazy$.meta
+class	binary=fx.init.WithDefault	scala=fx.init.WithDefault	kind=class	resource=META-INF/scala-ee-reflection/fx-fixture/fx.init.WithDefault.meta
+class	binary=fx.init.WithDefault$	scala=fx.init.WithDefault$	kind=object	resource=META-INF/scala-ee-reflection/fx-fixture/fx.init.WithDefault$.meta
 class	binary=fx.meta.ignore	scala=fx.meta.ignore	kind=annotation	resource=META-INF/scala-ee-reflection/fx-fixture/fx.meta.ignore.meta
 class	binary=fx.meta.privateAccess	scala=fx.meta.privateAccess	kind=annotation	resource=META-INF/scala-ee-reflection/fx-fixture/fx.meta.privateAccess.meta
 class	binary=fx.meta.proxied	scala=fx.meta.proxied	kind=annotation	resource=META-INF/scala-ee-reflection/fx-fixture/fx.meta.proxied.meta

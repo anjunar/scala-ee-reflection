@@ -214,7 +214,7 @@ object Main:
 
     // ------------------------------------------------------------------ 8 discovery
     check("08", "modules, sorted by id", "= \"fx-fixture,fy-second\"")(reg.modules.map(_.id).mkString(","))
-    check("08", "classes per module", "= \"fx-fixture:141,fy-second:3\"")(reg.modules.map(m => m.id + ":" + m.classes.size).mkString(","))
+    check("08", "classes per module", "= \"fx-fixture:148,fy-second:3\"")(reg.modules.map(m => m.id + ":" + m.classes.size).mkString(","))
     diag("discovery order of getResources (not used for ordering):")(reg.discoveryOrder.mkString(","))
     check("08", "class of the second module, read lazily from its resource", "= 6") { val o = reg.describe("fy.Order"); o.method("total").invoke(o.constructor.invokeWithDefaults(null, 2, Default), 3) }
     check("08", "constructor default in the second module", "= \"widget\"") { val o = reg.describe("fy.Order"); o.property("item").get(o.constructor.invokeWithDefaults(null, 2, Default)) }
@@ -259,6 +259,30 @@ object Main:
     check("10", "unreflect a trait method, invoked on the implementation", "= \"HELLO Y\"")(
       lookup.unreflect(reg.describe("fx.traits.Greeter").method("shout").jvmMember.asInstanceOf[JMethod]).invokeWithArguments(friendly, "y"))
     check("10", "unreflect an object method", "= 3")(lookup.unreflect(counter.method("next").jvmMember.asInstanceOf[JMethod]).invokeWithArguments(counter.instance))
+
+    // ------------------------------------------------------------------ 11 class initialisation (addendum 2)
+    // Every initialiser in fx.init writes to InitLog. Nothing before this point touches fx.init except the registry,
+    // which loaded fx-fixture's index at start-up.
+    val InitLog = fx.init.InitLog
+    check("11", "after registry bootstrap (start of the program)", "= \"\"")(InitLog.show)
+    val lazyObj = reg.describe("fx.init.Lazy$")
+    check("11", "after descriptor lookup", "= \"\"")(InitLog.show)
+    check("11", "after runtimeClass: Class.forName(name, false, loader)", "= \"\"") { lazyObj.runtimeClass; InitLog.show }
+    val ping = lazyObj.method("ping")
+    check("11", "after member resolution: getDeclaredMethod", "= \"\"") { ping.jvmMember; InitLog.show }
+    check("11", "first call initialises the object, as a direct call would", "= \"pong Lazy$\"")("" + ping.invoke(null) + " " + InitLog.show)
+    val holder = reg.describe("fx.init.Holder")
+    check("11", "constructing the class does not initialise its companion", "= \"1 Lazy$\"")(
+      "" + holder.constructor.newInstance(1).asInstanceOf[fx.init.Holder].get + " " + InitLog.show)
+    check("11", "a companion method initialises the companion", "= \"2 Lazy$,Holder$\"")(
+      "" + reg.describe("fx.init.Holder$").method("make").invoke(null, 2).asInstanceOf[fx.init.Holder].get + " " + InitLog.show)
+    check("11", "a constructor default initialises the companion that holds its getter", "= \"7 Lazy$,Holder$,WithDefault$\"")(
+      "" + reg.describe("fx.init.WithDefault").constructor.invokeWithDefaults(null, Default).asInstanceOf[fx.init.WithDefault].v + " " + InitLog.show)
+    val eagerName = sys.props.getOrElse("conformance.eager", "fx.init.Eager$")
+    check("11", "for contrast, Class.forName(name) with one argument initialises", "= \"Lazy$,Holder$,WithDefault$,Eager$\"") {
+      Class.forName(eagerName); InitLog.show }
+    // the zero-module case: an index name that no JAR has and no metadata registers
+    diag("registry over an index name registered nowhere:")(Registry.load(loader, sys.props.getOrElse("conformance.index", "META-INF/scala-ee-reflection-none/module.index")).modules.size)
 
     println("RESULT " + passed + " passed, " + failed + " failed")
     if failed > 0 then sys.exit(1)
