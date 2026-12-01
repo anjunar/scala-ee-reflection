@@ -1,0 +1,18 @@
+# Question 5 on Scala Native 0.5.13: executable sizes of the four synthetic programs (Windows x64, LLVM 23.1.6, immix GC, no LTO), 2026-12-01
+# Programs as in q5-scalajs-size.txt: bare (synth.Main, no metadata), reach (synth.reach.Main, no metadata), meta (synth.Main with
+#   metadata and the module list), metareach (synth.reach.Main with metadata). Divisor 1,112. Each executable was run once
+#   (the second column is its first line of output).
+
+## Debug mode (the default): LLVM_BIN='C:/Program Files/LLVM/bin' sbt --server -batch synth{Bare,Reach,Meta,MetaReach}Native/nativeLink, then bash tools/native-sizes.sh debug
+bare	3316736 bytes	synthetic module: 0 described classes in modules 
+reach	5308416 bytes	synthetic module: 0 described classes in modules 
+meta	11139584 bytes	synthetic module: 1112 described classes in modules com_anjunar_ap0_synthetic
+metareach	11679232 bytes	synthetic module: 1112 described classes in modules com_anjunar_ap0_synthetic
+growth with metadata (meta - bare): 7822848 bytes = 7034.9 per class
+reach main own code (meta+reach - meta): 539648 bytes
+application code made reachable (reach - bare - own): 1452032 bytes = 1305.8 per class
+metadata (growth - application): 6370816 bytes = 5729.2 per class
+  Bare: Discovered 1233 classes and 6357 methods after optimization Total (8607 ms) 
+  Reach: Discovered 2357 classes and 12740 methods after optimization Total (9217 ms) 
+  Meta: Discovered 3494 classes and 25212 methods after optimization Total (17318 ms) (nativeLink of synthMetaNative/run before; the later nativeLink found it up to date)
+  MetaReach: Discovered 3497 classes and 25440 methods after optimization Total (11719 ms) 

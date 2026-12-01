@@ -1,0 +1,29 @@
+# Questions 4 and 5: the synthetic module (1,112 described classes) on Scala Native 0.5.13 against the JVM, 2026-12-01
+# Command (spikes/scala-js-native): LLVM_BIN='C:/Program Files/LLVM/bin' sbt --server -batch synthMetaNative/run synthDumpNative/run
+# (debug mode, immix GC, LLVM 23.1.6). JVM side: q5-scalajs-dump-diff.txt (the same JVM dump, ABI 2 digests dd7e06a5 / b47d3e73).
+
+## synth.Main, Scala Native (stdout and the two timing lines; the JVM prints the same two stdout lines)
+synthetic module: 1112 described classes in modules com_anjunar_ap0_synthetic
+C0500: 12 members; greet(String, Int) -> xfive hundredfive hundred; score -> 1.5; @Tag Map(name -> Str(c0500), weight -> Integral(500,Int))
+# registry bootstrap: 3124 us
+# time to first descriptor with members (12 members of C0500): 3309 us
+
+## Dump summaries
+JVM:          # registry dump: 61361 lines, class section digest dd7e06a5, full digest b47d3e73
+Scala Native: # registry dump: 61361 lines, class section digest 9ed12d44, full digest 555958ce
+
+## diff JVM dump, Scala Native dump
+21c21
+<     parameter 0 args tpe=Applied(Class(scala/Array#),ArraySeq(Class(java/lang/String#))) runtimeClass=[Ljava.lang.String; toString=args: Array[String]
+---
+>     parameter 0 args tpe=Applied(Class(scala/Array#),ArraySeq(Class(java/lang/String#))) runtimeClass=scala.scalanative.runtime.ObjectArray toString=args: Array[String]
+204,205c204,205
+<     parameter 0 xs tpe=Applied(Class(scala/Array#),ArraySeq(Class(scala/Int#))) runtimeClass=[I toString=xs: Array[Int]
+<     parameter 1 ys tpe=Applied(Class(scala/Array#),ArraySeq(Class(java/lang/String#))) runtimeClass=[Ljava.lang.String; toString=ys: Array[String]
+---
+>     parameter 0 xs tpe=Applied(Class(scala/Array#),ArraySeq(Class(scala/Int#))) runtimeClass=scala.scalanative.runtime.IntArray toString=xs: Array[Int]
+>     parameter 1 ys tpe=Applied(Class(scala/Array#),ArraySeq(Class(java/lang/String#))) runtimeClass=scala.scalanative.runtime.ObjectArray toString=ys: Array[String]
+61372c61372
+< # registry dump: 61361 lines, class section digest dd7e06a5, full digest b47d3e73
+---
+> # registry dump: 61361 lines, class section digest 9ed12d44, full digest 555958ce

@@ -88,6 +88,13 @@ object PlatformProbe:
     line("P23 (null: String).length", attempt((null: String).length))
     line("P24 Integer.toHexString(-1), Long.MaxValue, Int.MinValue / -1", Seq(Integer.toHexString(-1), Long.MaxValue.toString, (Int.MinValue / -1).toString))
 
+    // Array classes: the runtime validates an array argument with runtimeClass.isInstance (10.3)
+    val uuids: Any = Array(new UUID(0L, 1L))
+    line("P25 getName of Array[Int], Array[String], Array[UUID], Array[Array[String]]", Seq(classOf[Array[Int]], classOf[Array[String]], classOf[Array[UUID]], classOf[Array[Array[String]]]).map(_.getName))
+    line("P26 classOf[Array[String]] == classOf[Array[UUID]], Array[String].isInstance(an Array[UUID]), Array[AnyRef].isInstance(an Array[UUID])", Seq(
+      classOf[Array[String]] == classOf[Array[UUID]], classOf[Array[String]].isInstance(uuids), classOf[Array[AnyRef]].isInstance(uuids)
+    ))
+
   private def line(label: String, value: Any): Unit =
     val text = value match
       case s: Seq[?] => s.mkString("[", ", ", "]")

@@ -4,28 +4,31 @@
 |---|---|
 | Date | 2026-12-01 |
 | Scope | Before the pending SPI decisions of phase 1 (`docs/phase1/abi2.md` 7.1): what the ABI 2 code of Scala EE Reflection needs to run on Scala.js and Scala Native, for the core API (descriptors, construct, get, set, invoke, annotations), without JDK proxies |
-| Environment | Windows 11, Oracle GraalVM 25.3.4.1 (JDK 25.0.4.1) for sbt and the JVM runs, sbt 2.1.2, Scala 3.9.0, Scala.js 1.23.0, Scala Native 0.5.13, Node.js v26.4.0. **clang/LLVM is not installed**: nothing was executed on Scala Native |
+| Environment | Windows 11, Oracle GraalVM 25.3.4.1 (JDK 25.0.4.1) for sbt and the JVM runs, sbt 2.1.2, Scala 3.9.0, Scala.js 1.23.0, Scala Native 0.5.13, Node.js v26.4.0. LLVM 23.1.6 was installed during the spike, at the user's request (`winget install --id LLVM.LLVM --exact`); the Scala Native work before that ran with a clang stub (section 2) |
 | Base | branch `claude/abi2-encoded-specs-0ca551` at `86063bd` (ABI 2; `master` does not contain `docs/phase1/abi2.md`) |
 | Branch | `claude/platforms-spike`; spike `spikes/scala-js-native/` (its `README.md` reproduces every result); evidence `docs/platforms/evidence/` |
-| Status | Scala.js: complete (compiled, linked, run, measured). Scala Native: compiled and linked through NIR and LLVM IR generation; not run, binary size not measured |
+| Status | Scala.js and Scala Native: compiled, linked, run and measured on Windows. Not done: Linux, Scala Native release mode beyond the sizes of 6.3 |
 
 Marks: **[V]** verified by me in this spike (evidence named), **[D]** taken from documentation or published sources (named),
 **[A]** assumed. Everything outside `spikes/scala-js-native/` and `docs/platforms/` is unchanged.
 
 ## 1. Result and recommendation
 
-**ABI 2 runs on Scala.js with one change: discovery.** The generated metadata, unchanged, compiles and links for Scala.js
-and Scala Native, for the AP0 fixture (golden files) and for the synthetic module of 1,112 classes [V]. The only JVM-only
-API in `reflection-api` and `reflection-runtime` that stops linking is `java.util.ServiceLoader` (two call sites) [V]. With
-`ServiceLoader` behind a small per-platform seam, the AP0 conformance main passes 10 of 10 checks on Node.js, and its 12
-result lines, the 6 registry lines of check 09 and the 162 lines of the registry dump are byte-identical to the JVM's, in
-`fastLinkJS` and in `fullLinkJS` [V]. The full registry dump of the synthetic module (61,361 lines) differs from the JVM's in
-exactly one line, a constant type printed as `10f` instead of `10` [V].
+**ABI 2 runs on Scala.js and Scala Native with one change: discovery.** The generated metadata, unchanged, compiles and
+links for both, for the AP0 fixture (golden files) and for the synthetic module of 1,112 classes [V]. The only JVM-only API
+in `reflection-api` and `reflection-runtime` that stops linking is `java.util.ServiceLoader` (two call sites) [V]. With
+`ServiceLoader` behind a small per-platform seam, the AP0 conformance main passes 10 of 10 checks on Node.js and as a Scala
+Native executable [V].
 
-**Scala Native links the unchanged code** (no missing class or method in NIR linking) [V], but its link-time `ServiceLoader`
-cannot find more than one module: it reads one `META-INF/services` file per service for the whole class path and loads only
-providers listed in the build configuration [V]. The ported code links as well and the LLVM IR contains the registrations
-the seam relies on [V]. Running it needs LLVM (question 1).
+* **Scala.js:** its 12 result lines, the 6 registry lines of check 09 and the 162 lines of the registry dump are
+  byte-identical to the JVM's, in `fastLinkJS` and in `fullLinkJS`. The full registry dump of the synthetic module (61,361
+  lines) differs from the JVM's in exactly one line, a constant type printed as `10f` instead of `10` [V].
+* **Scala Native:** the same lines are identical except where a class name of an array appears: Scala Native has one class
+  for all arrays of references, `scala.scalanative.runtime.ObjectArray`, and calls an `Array[Int]` `IntArray`. That changes
+  2 of 162 fixture dump lines (and so the digest of check 09) and 3 of 61,361 synthetic dump lines; nothing else differs,
+  including numbers and constant types [V]. Scala Native's link-time `ServiceLoader` cannot find more than one module: it
+  reads one `META-INF/services` file per service for the whole class path and loads only providers listed in the build
+  configuration [V].
 
 **Size on Scala.js** (synthetic module, `fullLinkJS`): metadata adds 4.6 KB per described class to the JavaScript output,
 0.25 KB after gzip and 0.12 KB after brotli. Of the 4.6 KB, 1.2 KB is application code the dispatchers make reachable,
@@ -53,7 +56,9 @@ class, `abi2.md` 7.4.)
    decision, one dispatch method with an operation code, is platform-neutral; decide it on JVM grounds.
 5. **Write down the platform semantics** that cannot be made identical: on Scala.js the numeric argument check of 10.3 is
    weaker (`3.0` is accepted for an `Int` parameter), class names of boxed numbers in messages differ, and in
-   `fullLinkJS` the casts of generated code are not checked, so the runtime's validation is the only check [V].
+   `fullLinkJS` the casts of generated code are not checked, so the runtime's validation is the only check; on Scala
+   Native the element type of an array parameter is not checked (`Array[String]` accepts an `Array[UUID]`), and array
+   class names differ [V].
 
 **Not recommended:** Scala.js module initializers as the discovery mechanism (they work [V], but only on Scala.js), and
 `ServiceLoader` on Scala Native (needs the module list anyway, plus build configuration, and works around a defect).
@@ -70,19 +75,20 @@ would no longer hold with 9.3 step 1 and 10.1 as written (sections 4 and 7).
 | sbt plugin for sbt 2 | `org.scala-native:sbt-scala-native_sbt2_3` 0.5.11 to 0.5.13. 0.5.13 loads in sbt 2.1.2, in the same build as sbt-scalajs | [V] |
 | Cross-building in sbt 2 | sbt 2.1.2 has `projectMatrix` with `jvmPlatform`, `jsPlatform` and `nativePlatform` built in: a three-platform matrix builds and runs (`matrixDemo/run`, `matrixDemoJS/run`, `matrixDemoNative/compile`; platform sources in `src/main/scalajs`, …). `sbt-crossproject` with its Scala.js and Scala Native variants is published for sbt 2 as 1.4.0. The spike's own projects are plain projects with shared source directories | [V] (`phase3-generator-and-matrix.txt`, `q1-toolchain.txt`) |
 | scala-cli | Not used: the TypeToken macro must be compiled before its callers, which wants separate modules, and the sbt answer is what phase 3 needs | — |
-| clang/LLVM | Not installed. Scala Native needs LLVM/Clang (16 or newer recommended); on Windows also the Visual Studio "Desktop development with C++" workload, which this machine has (native-image uses it) | [D] Scala Native `docs/user/setup.md` |
+| clang/LLVM | Scala Native needs LLVM/Clang (16 or newer recommended); on Windows also the Visual Studio "Desktop development with C++" workload, which this machine has (native-image uses it) [D] Scala Native `docs/user/setup.md`. Not installed at the start; LLVM 23.1.6 installed during the spike at the user's request; it works with Scala Native 0.5.13 and the MSVC linker | [V] |
 
-**Installing what Scala Native needs** (the user decides; nothing was installed): the `LLVM-<version>-win64.exe` installer
-(16 or newer) from <https://github.com/llvm/llvm-project/releases>, or `winget install --id LLVM.LLVM --exact` (the package
-exists; winget offers 20.x to 23.1.6 [V]; Scala Native 0.5.13 sets no upper version bound, only a minimum of 6 and a warning
-below 16 [V, `Discover.scala`]), then `clang` on the `PATH` or `LLVM_BIN` set to LLVM's `bin` directory [D]. The spike's
-build then uses the real clang by itself (it falls back to the stub only when Scala Native's discovery finds none); the
-README lists the Scala Native run commands. `java.util.zip` would also need zlib on Windows [D]; the spike does not use it.
+**Installing what Scala Native needs.** `winget install --id LLVM.LLVM --exact` installs the official
+`LLVM-<version>-win64.msi` from the LLVM releases on GitHub, machine-wide, after an administrator prompt (winget checks the
+installer's SHA256) [V]. Winget offers 20.x to 23.1.6; Scala Native 0.5.13 sets no upper version bound, only a minimum of 6
+and a warning below 16 [V, `Discover.scala`]. Then `clang` must be on the `PATH` or `LLVM_BIN` set to LLVM's `bin`
+directory [D]; a shell started before the installation needs `LLVM_BIN` (`C:/Program Files/LLVM/bin`) [V]. The spike's
+build uses the real clang when Scala Native's discovery finds one and the stub otherwise. `java.util.zip` would also need
+zlib on Windows [D]; the spike does not use it.
 
-**How the Scala Native part was done without clang.** `nativeConfig` points at `tools/no-clang/clang.cmd`, a stub that
-answers `clang --version` and fails on every other call. The toolchain then runs NIR linking (which reports every missing
-class and method), the optimiser and LLVM IR generation, and stops at the first `clang -c` [V]. The stub is not a
-compiler and nothing is executed.
+**How the Scala Native part was first done without clang.** `nativeConfig` pointed at `tools/no-clang/clang.cmd`, a stub
+that answers `clang --version` and fails on every other call. The toolchain then runs NIR linking (which reports every
+missing class and method), the optimiser and LLVM IR generation, and stops at the first `clang -c` [V]. The link-level
+results of sections 3 and 4 come from that stage; the run and size results from the stage with LLVM.
 
 ## 3. Question 2: compile and link
 
@@ -113,15 +119,16 @@ Checked by linking and by the identical conformance lines and registry dumps of 
 | Area (main build) | APIs | Result |
 |---|---|---|
 | Concurrency: `RuntimeProvider.scala:39`, `Registry.scala:3, 18`, runtime `Descriptors.scala:29, 35` | `ConcurrentHashMap`, `AtomicReferenceArray`, `@volatile`, `synchronized` | in both javalibs; single-threaded on Scala.js. Scala Native disabled multithreading itself ("initial class loading has not detected any usage of system threads") |
-| Class-initialisation idiom: `Reflection.scala:29-31` (`ProviderHolder`), registry created on first use | Scala `object` initialisation | lazy on first access on Scala.js, as on the JVM; Scala Native: links, not run. Thread safety of object initialisation under Scala Native multithreading not checked [A: same guarantee as the JVM] |
+| Class-initialisation idiom: `Reflection.scala:29-31` (`ProviderHolder`), registry created on first use | Scala `object` initialisation | lazy on first access on Scala.js and Scala Native, as on the JVM (the registry is assembled on the first `Reflection.registry`). Thread safety of object initialisation under Scala Native multithreading not checked [A: same guarantee as the JVM] |
 | Codec, `SpecCodec.scala` | `toCharArray`, `String.hashCode`, `java.lang.StringBuilder`, `Long.parseLong`, `Double.parseDouble`, `Float.parseFloat`, `Integer.toHexString`, `java.util.HashMap` | decoding identical (both dumps); the checksum and the reader work unchanged |
-| Class tokens, `ClassMetadata.classes`, `Registry.forClass` | class literals, `Class.getName`, `isInstance`, `cast`; array classes (`[Ljava.lang.String;`) and primitive classes (`int`) | `getName` gives the JVM binary name on Scala.js, also after `fullLinkJS` (probe P01, dump) |
+| Class tokens, `ClassMetadata.classes`, `Registry.forClass` | class literals, `Class.getName`, `isInstance`, `cast`; array classes (`[Ljava.lang.String;`) and primitive classes (`int`) | `getName` gives the JVM binary name on Scala.js, also after `fullLinkJS` (probe P01, dump); on Scala Native too, except for arrays (3.3) |
 | Generated code | `@switch` matches, typed array literals, `asInstanceOf`, `new` of application classes, annotation instances, `classOf[O.type]` | compiles unchanged for both platforms: AP0 golden files and 1,014 generated files of the synthetic module |
 | Fixture | `java.util.UUID`, `scala.compiletime.testing.typeCheckErrors`, `MurmurHash3`, `System.nanoTime` | work |
 
 ### 3.3 What links but behaves differently
 
-Not link errors, but code that relies on JVM boxing (section 5.2 has the measurements):
+Not link errors, but code that relies on JVM boxing or JVM array classes (section 5.2 has the measurements). Scala Native
+behaves like the JVM in all rows but the last [V].
 
 | File:line (main build) | Code | On Scala.js |
 |---|---|---|
@@ -129,6 +136,7 @@ Not link errors, but code that relies on JVM boxing (section 5.2 has the measure
 | `reflection-api/.../spi/SpecCodec.scala:262-272` | the writer picks the constant's tag by matching `Byte`, `Short`, ... on the boxed value | writes `K b 1` for an `Int` 1 and `K f 2.5` for a `Double`; irrelevant at run time (only the generator writes), relevant for any JS-side tool that writes specifications |
 | `reflection-runtime/.../Descriptors.scala:270-276, 281-291` | `Validation.value`: `Primitives.boxed(cls).isInstance(v)`; messages with `v.getClass.getName` | `3.0` and `3.toByte` pass for an `Int` parameter; `getClass` of a number names the smallest box (`1` is a `java.lang.Byte`, `1.5` a `java.lang.Float`) |
 | every `asInstanceOf` in generated code (`args(0).asInstanceOf[...]`, the bridges' casts of `target`) | casts | `fastLinkJS`: a bad cast is an `UndefinedBehaviorError`; `fullLinkJS`: not checked at all (probe P21 to P23) |
+| `Validation.value` for array parameters; class tokens of arrays in `ClassMetadata.classes` | `runtimeClass.isInstance(v)`, `getName` | Scala.js: as the JVM. **Scala Native:** every array of references has the class `scala.scalanative.runtime.ObjectArray` (`Array[Int]` is `IntArray`), so `Array[String]` accepts an `Array[UUID]` and its name differs (probe P25, P26) |
 
 ## 4. Question 3: discovery
 
@@ -137,7 +145,7 @@ Not link errors, but code that relies on JVM boxing (section 5.2 has the measure
 | Mechanism | JVM | Native image | Scala.js | Scala Native | Notes |
 |---|---|---|---|---|---|
 | `ServiceLoader`, one provider per module (ABI 2 today) | yes | yes (13.2) | **absent** (javalib 1.22.0 and 1.23.0) [V] | **at most one module**: link time, one service file per service, providers must be listed in `nativeConfig` [V] | |
-| Generated module list + `Reflect.lookupInstantiatableClass` of its fixed name | not available (`scala.scalajs.reflect` is JS-only; the portable-scala-reflect JVM variant uses `Class.forName`, forbidden by ADR-007) | as JVM | **yes** [V], also `fullLinkJS` | links, registrations in the LLVM IR [V]; not run | the spike's choice |
+| Generated module list + `Reflect.lookupInstantiatableClass` of its fixed name | not available (`scala.scalajs.reflect` is JS-only; the portable-scala-reflect JVM variant uses `Class.forName`, forbidden by ADR-007) | as JVM | **yes** [V], also `fullLinkJS` | **yes** [V] (conformance and synthetic module run) | the spike's choice |
 | Generated module list + Scala.js module initializers (one `ModuleInitializer` per module in the linker configuration) | — | — | yes, and they run before `main` [V] | no such mechanism | |
 | Generated module list passed explicitly (`Reflection.using(Modules)` or similar) | yes | yes | yes | yes | ordinary code; costs G5 (zero configuration) one line in every application and test |
 | Class-path scanning | excluded by G3 | | | | |
@@ -192,15 +200,16 @@ excluded from `packageBin`, is open (section 9).
 
 ### 5.1 The AP0 conformance main
 
-`q4-conformance-jvm-vs-scalajs.txt` [V]: on the JVM, on Node.js after `fastLinkJS` and after `fullLinkJS`:
+`q4-conformance-jvm-vs-scalajs.txt`, `q4-conformance-scala-native.txt` [V]: on the JVM, on Node.js after `fastLinkJS` and
+after `fullLinkJS`, and as a Scala Native executable (debug mode):
 
-| | JVM | Scala.js `fastLinkJS` | Scala.js `fullLinkJS` |
-|---|---|---|---|
-| checks | 10 passed | 10 passed | 10 passed |
-| result lines (12) | — | identical | identical |
-| check 09 registry lines (6) and registry dump (162 lines) | registry digest `cff413fd`, dump class section `f0208f5a`, full `a662ed28` (as `abi2.md`) | identical | identical |
+| | JVM | Scala.js `fastLinkJS` | Scala.js `fullLinkJS` | Scala Native |
+|---|---|---|---|---|
+| checks | 10 passed | 10 passed | 10 passed | 10 passed |
+| result lines (12) | — | identical | identical | identical except the digest in check 09 (`8a45ccd3`) |
+| check 09 registry lines (6) and registry dump (162 lines) | registry digest `cff413fd`, dump class section `f0208f5a`, full `a662ed28` (as `abi2.md`) | identical | identical | 2 lines differ: `runtimeClass` of `main(args: Array[String])` is `scala.scalanative.runtime.ObjectArray`, not `[Ljava.lang.String;` |
 
-Check 07 still prints "through ServiceLoader" on Scala.js: the text is a literal of the fixture.
+Check 07 still prints "through ServiceLoader" on Scala.js and Scala Native: the text is a literal of the fixture.
 
 The synthetic module's registry dump, the oracle of `abi2.md` 4, run on the JVM and on Node.js (`fastLinkJS`,
 `q5-scalajs-dump-diff.txt`) [V]: the JVM run reproduces the ABI 2 baseline exactly (61,361 lines, class section
@@ -213,15 +222,21 @@ The synthetic module's registry dump, the oracle of `abi2.md` 4, run on the JVM 
 
 The synthetic main's output lines are identical on both.
 
-Scala Native: not run (no clang).
+On Scala Native (`q5-scala-native-dump-diff.txt`) [V] the synthetic main prints the JVM's lines as well, and the dump differs
+in 3 of 61,361 lines, all array class names: `args: Array[String]` (`ObjectArray`) and the edge class's
+`xs: Array[Int]` (`IntArray`) and `ys: Array[String]` (`ObjectArray`). The constant type of `Limits.Max` prints as `10`, as
+on the JVM.
 
 ### 5.2 Differences and their causes
 
-The probe `port/fixture/probe/.../PlatformProbe.scala` exercises what the fixture does not (`q4-probe-jvm-vs-scalajs.txt`) [V]:
+The probe `port/fixture/probe/.../PlatformProbe.scala` exercises what the fixture does not (`q4-probe.txt`) [V]. **Scala
+Native gives the JVM's line for every probe except P01, P25 and P26 (array classes) and the wording of the messages of
+P21 and P23** (the same exception classes); the table therefore compares the JVM with Scala.js and adds Scala Native only
+where it differs.
 
 | Probe | JVM | Scala.js | Cause |
 |---|---|---|---|
-| P01 `classOf[...].getName` (class, `int`, `[Ljava.lang.String;`, `Conformance$`) | binary names | **identical**, also `fullLinkJS` | Scala.js keeps class names in its type data |
+| P01 `classOf[...].getName` (class, `int`, `[Ljava.lang.String;`, `Conformance$`) | binary names | **identical**, also `fullLinkJS`. Scala Native: identical except `scala.scalanative.runtime.ObjectArray` for `Array[String]` | Scala.js keeps class names in its type data |
 | P02 `getClass.getName` of `1`, `1000`, `1.5`, `1.0`, `()` | `Integer`, `Integer`, `Double`, `Double`, `scala.runtime.BoxedUnit` | `Byte`, `Short`, `Float`, `Byte`, `java.lang.Void` | numbers are JavaScript numbers; `getClass` reports the smallest type that holds the value; `()` is `undefined` |
 | P03 `Integer.isInstance(3.0)`, `Byte.isInstance(3)`, `Double.isInstance(3)`, `Float.isInstance(1.5)` | all `false` | all `true`; `Float.isInstance(0.1)` and `Long.isInstance(3)` `false` | as P02; `Long` is a separate class on Scala.js |
 | P04 `classOf[Int].isInstance(1)` | `false` | `false` | same; the runtime compares through the boxes (`Primitives.boxed`) on both |
@@ -237,14 +252,17 @@ The probe `port/fixture/probe/.../PlatformProbe.scala` exercises what the fixtur
 | P18 encoding a specification with seven constant types | seven records `K i 1`, `K b 1`, `K j 1`, `K d 1.0`, `K f 1.0`, `K c 97`, `K d 2.5` | four: `K b 1`, `K j 1`, `K c 97`, `K f 2.5` | the encoder's type table merges equal types (P15), the tag comes from P02 |
 | P19, P20 decode | the JVM's text decodes to a model `==` the original on both | on Scala.js the decoded constants print `1f` | P14 |
 | P20b interning of the seven decoded constants | 7 instances | 4 instances | P15 |
-| P21 to P23 bad cast, array index, `null.length` | `ClassCastException`, `ArrayIndexOutOfBoundsException`, `NullPointerException` | `fastLinkJS`: `UndefinedBehaviorError` wrapping them; `fullLinkJS`: **no exception** (`null`, `undefined`, `null`) | Scala.js semantics: checked in development, unchecked in production by default |
+| P21 to P23 bad cast, array index, `null.length` | `ClassCastException`, `ArrayIndexOutOfBoundsException`, `NullPointerException` | `fastLinkJS`: `UndefinedBehaviorError` wrapping them; `fullLinkJS`: **no exception** (`null`, `undefined`, `null`). Scala Native: the JVM's exceptions, shorter messages | Scala.js semantics: checked in development, unchecked in production by default |
+| P25 `getName` of `Array[Int]`, `Array[String]`, `Array[UUID]`, `Array[Array[String]]` | `[I`, `[Ljava.lang.String;`, `[Ljava.util.UUID;`, `[[Ljava.lang.String;` | identical. **Scala Native:** `IntArray`, `ObjectArray`, `ObjectArray`, `ObjectArray` (package `scala.scalanative.runtime`) | Scala Native has one array class per primitive type and one for all references |
+| P26 `classOf[Array[String]] == classOf[Array[UUID]]`; `Array[String]` `isInstance` an `Array[UUID]` | `false`, `false` | identical. **Scala Native:** `true`, `true` | as P25: `Validation.value` accepts an `Array[UUID]` for an `Array[String]` parameter, like an erased type argument (10.3) |
 
 **What follows for the framework.** P14 to P20 are a defect of the type model on Scala.js and should be fixed (section 7,
 change 3). P02 to P10 are Scala.js semantics that the runtime cannot hide: `3` and `3.0` are the same value there. The
 "no numeric widening" rule of 10.3 holds on Scala.js only for `Long` and `Char`; a conformance check must not test it on
 Scala.js, and messages should not be compared across platforms where they name the class of a number. P21 to P23 mean that
 on Scala.js in production the runtime's argument validation is the only check before generated code casts; generated code
-must not rely on a `ClassCastException`.
+must not rely on a `ClassCastException`. P25 and P26 mean that on Scala Native the element type of an array parameter is
+as unchecked as a generic type argument, and that array class names must not be compared across platforms.
 
 ## 6. Question 5: size
 
@@ -312,21 +330,32 @@ roughly 0.2 MB on the wire and 2.4 to 4.6 MB uncompressed, of which 1.1 MB is sp
 
 ### 6.3 Scala Native
 
-Not measured: without clang there is no executable. What the linker reports for the same four programs (debug mode, counts
-after the optimiser, before clang; `q5-scala-native-reachability.txt`) [V]:
+The same four programs as Windows executables, LLVM 23.1.6, immix GC, no LTO (`q5-scala-native-size.txt`) [V]. Each ran:
+bare and reach print 0 described classes, meta and meta-reach 1,112.
+
+| Bytes | bare | reach | meta | meta-reach |
+|---|---|---|---|---|
+| debug mode (the default) | 3,316,736 | 5,308,416 | 11,139,584 | 11,679,232 |
+| `release-fast` | PENDING-RELEASE | | | |
+
+| Per described class | debug | `release-fast` |
+|---|---|---|
+| **growth with metadata** (meta − bare) | **7,035 B** | PENDING |
+| of which application code made reachable (reach − bare − reach main's own code) | 1,306 B | |
+| of which metadata | 5,729 B | |
+
+What the linker reports for the four programs (debug mode, counts after its optimiser;
+`q5-scala-native-reachability.txt`) [V]:
 
 | | bare | reach | meta | meta-reach |
 |---|---|---|---|---|
 | classes | 1,233 | 2,357 | 3,494 | 3,497 |
 | methods | 6,357 | 12,740 | 25,212 | 25,440 |
-| LLVM IR (debug, text) | 22.2 MB | 44.4 MB | 90.3 MB | 97.2 MB |
 
-The reach main's own code is 3 classes and 228 methods. So the application code made reachable is about 1,121 classes and
-6,155 methods, and the metadata about 1,140 classes and 12,700 methods: 11.4 methods per described class (every method the
-metadata adds; the JavaScript figure of 9.4 counts only the methods of the metadata classes). Across the three closed-world
-targets the metadata costs one to four times the application code it makes reachable: native image about 1:1 in bytes
-(`abi2.md` 7.4, corrected), Scala.js 2:1 in code bytes with the default minifier and 4:1 with Closure (text excluded),
-Scala Native 2:1 in methods. LLVM IR text in debug mode does not predict executable size; that needs LLVM.
+The reach main's own code is 3 classes and 228 methods (540 KB in the debug executable). So the application code made
+reachable is about 1,121 classes and 6,155 methods, and the metadata about 1,140 classes and 12,700 methods: 11.4 methods
+per described class (every method the metadata adds; the JavaScript figure of 9.4 counts only the methods of the metadata
+classes).
 
 ## 7. Question 6: the SPI decisions
 
@@ -402,11 +431,14 @@ fourth program, metadata plus the reach main, measures the reach main's own code
 project, 51 times in parallel, when invoked from the implicit root (`phase3-generator-and-matrix.txt`). The spike now sets
 its tasks on an explicit root that aggregates nothing. Relevant for phase 3's plugin and its documentation.
 
+**PF12. Scala Native has one class for all arrays of references** (`scala.scalanative.runtime.ObjectArray`, and
+`IntArray` etc. for primitives) [V]: array parameters are validated without their element type, and array class names
+differ from the JVM's. It is the only difference the conformance main and the synthetic dump show on Scala Native.
+
 ## 9. Open issues
 
-* **Scala Native was not run.** Everything after LLVM IR generation (compilation, linking, the conformance run, the dump
-  comparison, the executable size) needs LLVM 16 or newer (section 2). The port's NIR linking and its LLVM IR are the
-  evidence so far.
+* **Scala Native on Linux and macOS, and in release mode for everything but sizes.** The runs here are Windows, debug mode,
+  immix GC; no Scala Native test ran under multithreading.
 * **Build integration of the module list** (phase 3): generating it for every linked configuration, from the class path's
   manifests, keeping it out of published JARs; and what happens with two linked programs in one project (main and test
   are separate configurations, so separate lists [A]).
@@ -430,7 +462,7 @@ its tasks on an explicit root that aggregates nothing. Relevant for phase 3's pl
 | | Brief or document | Done | Why |
 |---|---|---|---|
 | D1 | "Use scala-cli if simpler" | sbt 2 only | the macro needs a separate module; the sbt answer is needed anyway |
-| D2 | Scala Native "as far as it goes without linking (compilation, NIR)" | also NIR linking, optimisation and LLVM IR generation, via a clang stub | the NIR linker is where missing JVM APIs and the `ServiceLoader` behaviour show; nothing was installed or executed |
+| D2 | Scala Native "as far as it goes without linking (compilation, NIR)"; "do not install anything" | first also NIR linking, optimisation and LLVM IR generation, via a clang stub; then, after the user asked for it, LLVM 23.1.6 installed and everything run and measured | the NIR linker is where missing JVM APIs and the `ServiceLoader` behaviour show; the installation was the user's decision |
 | D3 | "the conformance checks of `ap0/app` that do not involve proxies" | all ten checks, plus the registry dump | AP0's checks involve no proxies |
 | D4 | 9.3 step 1, ADR-005: discovery through `ServiceLoader` | per-platform seam | PF1, PF2 |
 | D5 | 10.1: `newProxyInstance` on `MetadataModule` | not adopted; separate JVM-only SPI class proposed | PF7 |

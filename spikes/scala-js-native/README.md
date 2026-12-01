@@ -39,6 +39,10 @@ sbt --server -batch portAppNative/run          # conformance; result lines on st
 sbt --server -batch portProbeNative/run        # platform probe
 sbt --server -batch synthMetaNative/run synthDumpNative/run
 for p in synthBareNative synthReachNative synthMetaNative synthMetaReachNative; do sbt --server -batch $p/nativeLink; done
+bash tools/native-sizes.sh debug
+# release mode: Scala Native reads SCALANATIVE_MODE when the build loads
+for p in synthBareNative synthReachNative synthMetaNative synthMetaReachNative; do SCALANATIVE_MODE=release-fast sbt --server -batch $p/nativeLink; done
+bash tools/native-sizes.sh release-fast
 ```
 
 ## Layout
