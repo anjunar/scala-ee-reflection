@@ -247,7 +247,7 @@ object SpecCodec:
       case Type.Union(ms)           => w.tag('U'); ms.foreach(m => w.nat(types(m)))
       case Type.Intersection(ms)    => w.tag('I'); ms.foreach(m => w.nat(types(m)))
       case Type.Singleton(p)        => w.tag('S'); w.sym(p.value)
-      case Type.Constant(v)         => w.tag('K'); constant(w, v)
+      case Type.Constant(v, k)      => w.tag('K'); constant(w, v, k)
       case Type.Opaque(s, args)     => w.tag('O'); w.sym(s.value); args.foreach(a => w.nat(types(a)))
       case Type.Member(p, n)        => w.tag('M'); w.nat(types(p)); w.str(n)
       case Type.Lambda(ps, body)    =>
@@ -259,17 +259,19 @@ object SpecCodec:
       case Type.Unsupported(d)      => w.tag('X'); w.str(d)
     w.end()
 
-  private def constant(w: Writer, v: Any): Unit = v match
-    case b: Boolean => w.word("z"); w.word(if b then "1" else "0")
-    case b: Byte    => w.word("b"); w.word(java.lang.Byte.toString(b))
-    case s: Short   => w.word("h"); w.word(java.lang.Short.toString(s))
-    case c: Char    => w.word("c"); w.word(Integer.toString(c.toInt))
-    case i: Int     => w.word("i"); w.word(Integer.toString(i))
-    case l: Long    => w.word("j"); w.word(java.lang.Long.toString(l))
-    case f: Float   => w.word("f"); w.word(java.lang.Float.toString(f))
-    case d: Double  => w.word("d"); w.word(java.lang.Double.toString(d))
-    case s: String  => w.word("s"); w.str(s)
-    case other      => throw new IllegalArgumentException("constant type of unsupported value " + other)
+  /** The tag comes from the constant's kind, never from the run-time class of the boxed value (docs/platforms/spike.md,
+    * P18). On the JVM a value not boxed as its kind's class fails here with a `ClassCastException`.
+    */
+  private def constant(w: Writer, v: Any, kind: ConstantKind): Unit = kind match
+    case ConstantKind.Boolean => w.word("z"); w.word(if v.asInstanceOf[Boolean] then "1" else "0")
+    case ConstantKind.Byte    => w.word("b"); w.word(java.lang.Byte.toString(v.asInstanceOf[Byte]))
+    case ConstantKind.Short   => w.word("h"); w.word(java.lang.Short.toString(v.asInstanceOf[Short]))
+    case ConstantKind.Char    => w.word("c"); w.word(Integer.toString(v.asInstanceOf[Char].toInt))
+    case ConstantKind.Int     => w.word("i"); w.word(Integer.toString(v.asInstanceOf[Int]))
+    case ConstantKind.Long    => w.word("j"); w.word(java.lang.Long.toString(v.asInstanceOf[Long]))
+    case ConstantKind.Float   => w.word("f"); w.word(java.lang.Float.toString(v.asInstanceOf[Float]))
+    case ConstantKind.Double  => w.word("d"); w.word(java.lang.Double.toString(v.asInstanceOf[Double]))
+    case ConstantKind.String  => w.word("s"); w.str(v.asInstanceOf[String])
 
   /** The type table of one class: every distinct type in order of first use while walking the records in writing
     * order, children before the types that contain them.
@@ -736,7 +738,7 @@ object SpecCodec:
         case 'U' => types.union(refs()*)
         case 'I' => types.intersection(refs()*)
         case 'S' => types.singleton(r.sym())
-        case 'K' => types.constant(constantValue())
+        case 'K' => constant()
         case 'O' =>
           val id = r.sym()
           types.opaque(id, refs()*)
@@ -772,17 +774,18 @@ object SpecCodec:
       table(size) = t
       size += 1
 
-    private def constantValue(): Boolean | Byte | Short | Char | Int | Long | Float | Double | String =
+    /** A constant type: the tag is its kind. */
+    private def constant(): Type =
       r.word() match
-        case "z" => bool(r)
-        case "b" => r.long(java.lang.Byte.MIN_VALUE, java.lang.Byte.MAX_VALUE).toByte
-        case "h" => r.long(java.lang.Short.MIN_VALUE, java.lang.Short.MAX_VALUE).toShort
-        case "c" => r.long(0, Char.MaxValue.toLong).toChar
-        case "i" => r.long(Int.MinValue, Int.MaxValue).toInt
-        case "j" => r.long()
-        case "f" => r.float()
-        case "d" => r.double()
-        case "s" => r.str()
+        case "z" => types.constant(bool(r), ConstantKind.Boolean)
+        case "b" => types.constant(r.long(java.lang.Byte.MIN_VALUE, java.lang.Byte.MAX_VALUE).toByte, ConstantKind.Byte)
+        case "h" => types.constant(r.long(java.lang.Short.MIN_VALUE, java.lang.Short.MAX_VALUE).toShort, ConstantKind.Short)
+        case "c" => types.constant(r.long(0, Char.MaxValue.toLong).toChar, ConstantKind.Char)
+        case "i" => types.constant(r.long(Int.MinValue, Int.MaxValue).toInt, ConstantKind.Int)
+        case "j" => types.constant(r.long(), ConstantKind.Long)
+        case "f" => types.constant(r.float(), ConstantKind.Float)
+        case "d" => types.constant(r.double(), ConstantKind.Double)
+        case "s" => types.constant(r.str(), ConstantKind.String)
         case w   => r.fail("unknown constant tag '" + w + "'")
 
   /** A strict cursor over the text. Every method that reads a field first consumes the separating space. */

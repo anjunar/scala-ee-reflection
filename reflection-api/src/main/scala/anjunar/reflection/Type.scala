@@ -35,7 +35,15 @@ enum Type:
   /** `Foo.type` for objects and stable values. */
   case Singleton(path: SymbolId)
 
-  case Constant(value: Boolean | Byte | Short | Char | Int | Long | Float | Double | String)
+  /** A constant (literal) type: `1`, `1L`, `2.5f`, `'a'`, `"a"`, `true`.
+    *
+    * `kind` is the constant's type and is authoritative, as [[AnnotationValue.Integral]] carries its width: equality,
+    * interning, [[show]], the canonical order and the codec use it, never the run-time class of the boxed `value`. On
+    * Scala.js `1`, `1.toByte`, `1.0` and `1.0f` are one JavaScript number, so a kind taken from the boxed value would make
+    * them equal (docs/platforms/spike.md, P14 to P20). On the JVM `value` is boxed as the kind's class; build constants
+    * through [[Type.constant]], which takes the kind from the static type of its argument.
+    */
+  case Constant(value: Boolean | Byte | Short | Char | Int | Long | Float | Double | String, kind: ConstantKind)
 
   /** Nominal reference to an opaque type alias; never dealiased (6.6 rule 2). */
   case Opaque(symbol: SymbolId, arguments: Seq[Type])
@@ -100,6 +108,19 @@ object Type:
   /** An immutable, array-backed sequence of types. A varargs call already produces one. */
   def seq(types: Type*): Seq[Type] = types
 
+  /** Constant types, with the kind taken from the static type of the argument (resolved at compile time on every
+    * platform): `constant(1)` is an `Int` constant, `constant(1.toByte)` a `Byte` constant, `constant(1.0f)` a `Float`.
+    */
+  def constant(value: Boolean): Type = Constant(value, ConstantKind.Boolean)
+  def constant(value: Byte): Type    = Constant(value, ConstantKind.Byte)
+  def constant(value: Short): Type   = Constant(value, ConstantKind.Short)
+  def constant(value: Char): Type    = Constant(value, ConstantKind.Char)
+  def constant(value: Int): Type     = Constant(value, ConstantKind.Int)
+  def constant(value: Long): Type    = Constant(value, ConstantKind.Long)
+  def constant(value: Float): Type   = Constant(value, ConstantKind.Float)
+  def constant(value: Double): Type  = Constant(value, ConstantKind.Double)
+  def constant(value: String): Type  = Constant(value, ConstantKind.String)
+
   /** Union with normalisation rule 3 of section 6.6. */
   def union(members: Seq[Type]): Type =
     val flat = flatten(members, isUnion = true)
@@ -128,7 +149,7 @@ object Type:
     case Union(ms)           => ms.map(canonicalKey).mkString("(", "|", ")")
     case Intersection(ms)    => ms.map(canonicalKey).mkString("(", "&", ")")
     case Singleton(p)        => p.value + "type"
-    case Constant(v)         => "const:" + constantText(v)
+    case Constant(v, k)      => "const:" + constantText(v, k) + kindSuffix(k)
     case Opaque(s, args)     => s.value + args.map(canonicalKey).mkString("[", ",", "]")
     case Member(p, n)        => canonicalKey(p) + "#" + n
     case Lambda(ps, body)    => ps.map(p => p.name).mkString("[", ",", "]=>>") + canonicalKey(body)
@@ -148,7 +169,7 @@ object Type:
     case Union(ms)        => ms.map(show).mkString(" | ")
     case Intersection(ms) => ms.map(show).mkString(" & ")
     case Singleton(p)     => p.simpleName + ".type"
-    case Constant(v)      => constantText(v)
+    case Constant(v, k)   => constantText(v, k)
     case Opaque(s, args)  => s.simpleName + (if args.isEmpty then "" else args.map(show).mkString("[", ", ", "]"))
     case Member(p, n)     => show(p) + "#" + n
     case Lambda(ps, body) => ps.map(_.name).mkString("[", ", ", "] =>> ") + show(body)
@@ -157,15 +178,44 @@ object Type:
     case Annotated(u, as) => show(u) + as.map(a => " @" + a.annotationType.simpleName).mkString
     case Unsupported(d)   => s"<unsupported: $d>"
 
-  private def constantText(v: Any): String = v match
-    case s: String => "\"" + s + "\""
-    case c: Char   => "'" + c + "'"
-    case l: Long   => s"${l}L"
-    case f: Float  => s"${f}f"
-    case other     => String.valueOf(other)
+  /** The text of a constant, chosen by its kind (the JVM's text of draft 0.7 for every kind). Unboxing by kind fails
+    * with a `ClassCastException` on the JVM if `value` is not boxed as its kind's class.
+    */
+  private def constantText(v: Any, kind: ConstantKind): String = kind match
+    case ConstantKind.String  => "\"" + v.asInstanceOf[String] + "\""
+    case ConstantKind.Char    => "'" + v.asInstanceOf[Char] + "'"
+    case ConstantKind.Long    => java.lang.Long.toString(v.asInstanceOf[Long]) + "L"
+    case ConstantKind.Float   => decimal(java.lang.Float.toString(v.asInstanceOf[Float])) + "f"
+    case ConstantKind.Double  => decimal(java.lang.Double.toString(v.asInstanceOf[Double]))
+    case ConstantKind.Boolean => java.lang.Boolean.toString(v.asInstanceOf[Boolean])
+    case ConstantKind.Byte    => java.lang.Byte.toString(v.asInstanceOf[Byte])
+    case ConstantKind.Short   => java.lang.Short.toString(v.asInstanceOf[Short])
+    case ConstantKind.Int     => Integer.toString(v.asInstanceOf[Int])
 
-  /** Element-wise comparison of two cases with the same ordinal. `java.util.Objects.equals` keeps `Constant(1)` and
-    * `Constant(1L)` apart, which Scala's cooperative `==` would not.
+  /** Distinguishes the kinds whose text is the same as an `Int`'s in the canonical key, so that the order is total:
+    * `Byte` and `Short` constants have no literal syntax and occur only through constant folding.
+    */
+  private def kindSuffix(kind: ConstantKind): String = kind match
+    case ConstantKind.Byte  => ":byte"
+    case ConstantKind.Short => ":short"
+    case _                  => ""
+
+  /** A floating-point text with a decimal point where the platform printed an integral value without one: the JVM
+    * prints `1.0`, Scala.js `1` (docs/platforms/spike.md, P12). Other differences of number formatting between the
+    * platforms (`1.0E21` against `1e+21`, the digits of a `Float`) are platform semantics and stay.
+    */
+  private def decimal(text: String): String =
+    var i        = if text.startsWith("-") then 1 else 0
+    var integral = i < text.length
+    while integral && i < text.length do
+      val c = text.charAt(i)
+      integral = c >= '0' && c <= '9'
+      i += 1
+    if integral then text + ".0" else text
+
+  /** Element-wise comparison of two cases with the same ordinal. `java.util.Objects.equals` compares boxed numbers by
+    * class and bits (`NaN` equals `NaN`, `0.0` differs from `-0.0`), which Scala's cooperative `==` would not; constants
+    * of different kinds also differ by their [[ConstantKind]].
     */
   private def sameElements(a: Product, b: Product): Boolean =
     val n = a.productArity
@@ -175,6 +225,10 @@ object Type:
       same = java.util.Objects.equals(a.productElement(i), b.productElement(i))
       i += 1
     same
+
+/** The type of a [[Type.Constant]]: one case per kind of Scala literal type. */
+enum ConstantKind:
+  case Boolean, Byte, Short, Char, Int, Long, Float, Double, String
 
 /** Type parameter of a [[Type.Lambda]]. */
 final case class TypeParameterInfo(name: String, variance: Variance, lowerBound: Type, upperBound: Type)

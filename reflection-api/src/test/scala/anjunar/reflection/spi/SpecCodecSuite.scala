@@ -26,20 +26,20 @@ class SpecCodecSuite extends munit.FunSuite:
     Type.union(Seq(Str, IntT, c("scala/Null#"))),
     Type.intersection(Seq(c("a/B#"), c("a/A#"))),
     Type.Singleton(SymbolId("com/acme/Obj.")),
-    Type.Constant(true),
-    Type.Constant(false),
-    Type.Constant(5.toByte),
-    Type.Constant((-7).toShort),
-    Type.Constant('€'),
-    Type.Constant(Int.MinValue),
-    Type.Constant(Long.MaxValue),
-    Type.Constant(1.5f),
-    Type.Constant(-0.0f),
-    Type.Constant(Float.NaN),
-    Type.Constant(Double.PositiveInfinity),
-    Type.Constant(1e-300),
-    Type.Constant(""),
-    Type.Constant("a b %20 \"q\" \\ ~t 日本 😀\n\t"),
+    Type.constant(true),
+    Type.constant(false),
+    Type.constant(5.toByte),
+    Type.constant((-7).toShort),
+    Type.constant('€'),
+    Type.constant(Int.MinValue),
+    Type.constant(Long.MaxValue),
+    Type.constant(1.5f),
+    Type.constant(-0.0f),
+    Type.constant(Float.NaN),
+    Type.constant(Double.PositiveInfinity),
+    Type.constant(1e-300),
+    Type.constant(""),
+    Type.constant("a b %20 \"q\" \\ ~t 日本 😀\n\t"),
     Type.Opaque(SymbolId("com/acme/ids$package.UserId#"), Seq.empty),
     Type.Opaque(SymbolId("com/acme/ids$package.Tagged#"), Seq(Str)),
     Type.Member(Type.Singleton(SymbolId("com/acme/Obj.")), "Inner"),
@@ -319,4 +319,34 @@ class SpecCodecSuite extends munit.FunSuite:
     malformed(SpecCodec.seal(body + "m ~f(). f - 0\n"), "needs the reason")
     malformed(SpecCodec.seal(body + "m ~f(). f 0 0 why\n"), "unexpected field")
     malformed(SpecCodec.seal(body + "k ~`<init>`(). - 1 %\n"), "empty reason")
+  }
+
+  test("constant types carry their kind: equality, interning, show and the codec tag follow the kind, not the boxed value") {
+    // The seven constants of probe P14 of docs/platforms/spike.md. On the JVM their boxes already differ; the kind makes
+    // the difference independent of boxing, which Scala.js does not keep for numbers.
+    val seven = Vector(Type.constant(1), Type.constant(1.toByte), Type.constant(1L), Type.constant(1.0), Type.constant(1.0f), Type.constant('a'), Type.constant(2.5))
+    assertEquals(seven.map(_.show), Vector("1", "1", "1L", "1.0", "1.0f", "'a'", "2.5"))
+    assertEquals(seven.map { case Type.Constant(_, k) => k; case other => fail("not a constant: " + other) },
+      Vector(ConstantKind.Int, ConstantKind.Byte, ConstantKind.Long, ConstantKind.Double, ConstantKind.Float, ConstantKind.Char, ConstantKind.Double))
+    assertEquals(seven.distinct.size, 7)
+    // The canonical order (6.6 rule 3) is total over kinds; the keys of draft 0.7 stay for every kind with literal syntax.
+    assertEquals(seven.map(Type.canonicalKey), Vector("const:1", "const:1:byte", "const:1L", "const:1.0", "const:1.0f", "const:'a'", "const:2.5"))
+    // The same value with another kind is another type, even where the values compare equal.
+    assertNotEquals(Type.Constant(1, ConstantKind.Int), Type.Constant(1, ConstantKind.Short))
+    assertEquals(Type.Constant(1, ConstantKind.Int), Type.constant(1))
+    // P18: the encoder's type table keeps all seven, each with its kind's tag.
+    val text = SpecCodec.encodeClass(objectSpec.copy(parents = seven))
+    val records = text.linesIterator.filter(_.startsWith("K ")).toVector
+    assertEquals(records, Vector("K i 1", "K b 1", "K j 1", "K d 1.0", "K f 1.0", "K c 97", "K d 2.5"))
+    // P19, P20b: decoded with their kinds, and interned as seven instances.
+    val table = new java.util.HashMap[Type, Type]()
+    val interning = new TypeFactory:
+      override def intern(t: Type): Type = { val p = table.putIfAbsent(t, t); if p == null then t else p }
+    val decoded = SpecCodec.decodeClass(Array(text), interning, ClassCount, "kinds").parents
+    assertEquals(decoded, seven)
+    assertEquals(decoded.map(_.show), seven.map(_.show))
+    assertEquals(table.keySet.toArray.count(_.isInstanceOf[Type.Constant]), 7)
+    // On the JVM a value boxed as another kind's class is refused where it is used, not silently reinterpreted.
+    intercept[ClassCastException](Type.Constant(1, ConstantKind.Long).show)
+    intercept[ClassCastException](SpecCodec.encodeClass(objectSpec.copy(parents = Seq(Type.Constant(1, ConstantKind.Double)))))
   }

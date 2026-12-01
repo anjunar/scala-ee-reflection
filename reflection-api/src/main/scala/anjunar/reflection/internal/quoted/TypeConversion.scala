@@ -102,17 +102,18 @@ class TypeConversion[Q <: Quotes](val quotes: Q):
       Some(constructor)
     case _ => None
 
-  private def constant(c: Constant): RType = c.value match
-    case v: Boolean => RType.Constant(v)
-    case v: Byte    => RType.Constant(v)
-    case v: Short   => RType.Constant(v)
-    case v: Char    => RType.Constant(v)
-    case v: Int     => RType.Constant(v)
-    case v: Long    => RType.Constant(v)
-    case v: Float   => RType.Constant(v)
-    case v: Double  => RType.Constant(v)
-    case v: String  => RType.Constant(v)
-    case _          => RType.Unsupported(s"constant type ${c.show}")
+  /** The kind comes from the compiler's constant tag, through the static type of each extractor's value. */
+  private def constant(c: Constant): RType = c match
+    case BooleanConstant(v) => RType.constant(v)
+    case ByteConstant(v)    => RType.constant(v)
+    case ShortConstant(v)   => RType.constant(v)
+    case CharConstant(v)    => RType.constant(v)
+    case IntConstant(v)     => RType.constant(v)
+    case LongConstant(v)    => RType.constant(v)
+    case FloatConstant(v)   => RType.constant(v)
+    case DoubleConstant(v)  => RType.constant(v)
+    case StringConstant(v)  => RType.constant(v)
+    case _                  => RType.Unsupported(s"constant type ${c.show}")
 
   private def orMembers(t: TypeRepr): List[TypeRepr] = t match
     case OrType(l, r) => orMembers(l) ++ orMembers(r)
