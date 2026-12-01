@@ -1,0 +1,96 @@
+# Question 2: java.lang.reflect types in an SPI signature (the proxy entry point of architecture document 10.1), 2026-12-01
+# Sources: spikes/scala-js-native/experiments/proxy-signature/{common,unused,called}. An abstract SPI class with
+#   def newProxyInstance(shape: Int, h: java.lang.reflect.InvocationHandler): AnyRef (default throws), a 'generated' subclass
+#   overriding it with Proxy.newProxyInstance(..., Array[Class[?]](classOf[Greeter]), h); 'unused': nothing calls it;
+#   'called': shared code calls it behind a condition that is false at run time.
+
+## Scala.js: experimentProxyUnusedJS
+[info] set current project to scala-js-native-root (in build file:/C:/Users/Patrick/IdeaProjects/scala-ee-reflection/.claude/worktrees/musing-wilson-9889b8/spikes/scala-js-native/)
+[info] Fast optimizing C:\Users\Patrick\IdeaProjects\scala-ee-reflection\.claude\worktrees\musing-wilson-9889b8\spikes\scala-js-native\target\out\sjs1\scala-3.9.0\experimentproxyunusedjs\experimentproxyunusedjs-fastopt
+[info] Running spike.proxysig.Main.
+module m loaded; newProxyInstance not called
+[success] elapsed time: 7 s, cache 66%, 4 disk cache hits, 2 onsite tasks
+
+## Scala.js: experimentProxyCalledJS
+[info] set current project to scala-js-native-root (in build file:/C:/Users/Patrick/IdeaProjects/scala-ee-reflection/.claude/worktrees/musing-wilson-9889b8/spikes/scala-js-native/)
+[info] Fast optimizing C:\Users\Patrick\IdeaProjects\scala-ee-reflection\.claude\worktrees\musing-wilson-9889b8\spikes\scala-js-native\target\out\sjs1\scala-3.9.0\experimentproxycalledjs\experimentproxycalledjs-fastopt
+[error] Referring to non-existent method java.lang.Class.getClassLoader()java.lang.ClassLoader
+[error]   called from spike.proxysig.GeneratedModule.newProxyInstance(int,java.lang.reflect.InvocationHandler)java.lang.Object
+[error]   dispatched from spike.proxysig.Module.newProxyInstance(int,java.lang.reflect.InvocationHandler)java.lang.Object
+[error]   called from spike.proxysig.Extra$.run(spike.proxysig.Module)void
+[error]   called from spike.proxysig.Main$.main([java.lang.String)void
+[error]   called from static spike.proxysig.Main.main([java.lang.String)void
+[error]   called from core module module initializers
+[error] involving instantiated classes:
+[error]   spike.proxysig.GeneratedModule
+[error] Referring to non-existent method static java.lang.reflect.Proxy.newProxyInstance(java.lang.ClassLoader,[java.lang.Class,java.lang.reflect.InvocationHandler)java.lang.Object
+[error]   called from spike.proxysig.GeneratedModule.newProxyInstance(int,java.lang.reflect.InvocationHandler)java.lang.Object
+[error]   dispatched from spike.proxysig.Module.newProxyInstance(int,java.lang.reflect.InvocationHandler)java.lang.Object
+[error]   called from spike.proxysig.Extra$.run(spike.proxysig.Module)void
+[error]   called from spike.proxysig.Main$.main([java.lang.String)void
+[error]   called from static spike.proxysig.Main.main([java.lang.String)void
+[error]   called from core module module initializers
+[error] involving instantiated classes:
+[error]   spike.proxysig.GeneratedModule
+[error] Referring to non-existent class java.lang.reflect.InvocationHandler
+[error]   called from spike.proxysig.GeneratedModule.newProxyInstance(int,java.lang.reflect.InvocationHandler)java.lang.Object
+[error]   dispatched from spike.proxysig.Module.newProxyInstance(int,java.lang.reflect.InvocationHandler)java.lang.Object
+[error]   called from spike.proxysig.Extra$.run(spike.proxysig.Module)void
+[error]   called from spike.proxysig.Main$.main([java.lang.String)void
+[error]   called from static spike.proxysig.Main.main([java.lang.String)void
+[error]   called from core module module initializers
+[error] involving instantiated classes:
+[error]   spike.proxysig.GeneratedModule
+[error] Referring to non-existent class java.lang.reflect.Proxy
+[error]   called from spike.proxysig.GeneratedModule.newProxyInstance(int,java.lang.reflect.InvocationHandler)java.lang.Object
+[error]   dispatched from spike.proxysig.Module.newProxyInstance(int,java.lang.reflect.InvocationHandler)java.lang.Object
+[error]   called from spike.proxysig.Extra$.run(spike.proxysig.Module)void
+[error]   called from spike.proxysig.Main$.main([java.lang.String)void
+[error]   called from static spike.proxysig.Main.main([java.lang.String)void
+[error]   called from core module module initializers
+[error] involving instantiated classes:
+[error]   spike.proxysig.GeneratedModule
+[error] There were linking errors
+[error] (experimentProxyCalledJS / Compile / fastLinkJS) There were linking errors
+[error] elapsed time: 6 s, cache 66%, 4 disk cache hits, 2 onsite tasks
+
+## Scala Native: experimentProxyUnusedNative/nativeLink
+[info] set current project to scala-js-native-root (in build file:/C:/Users/Patrick/IdeaProjects/scala-ee-reflection/.claude/worktrees/musing-wilson-9889b8/spikes/scala-js-native/)
+[info] Linking (multithreadingEnabled=detect) (1265 ms)
+[info] Discovered 886 classes and 5330 methods after classloading
+[info] Checking intermediate code (quick) (35 ms)
+[info] Multithreading was not explicitly enabled - initial class loading has not detected any usage of system threads. Multithreading support will be disabled to improve performance.
+[info] Linking (multithreadingEnabled=false) (622 ms)
+[info] Discovered 989 classes and 6530 methods after classloading
+[info] Checking intermediate code (quick) (6 ms)
+[info] Discovered 965 classes and 4694 methods after optimization
+[info] Optimizing (debug mode) (944 ms)
+[info] Produced 54 LLVM IR files
+[info] Generating intermediate code (1312 ms)
+[info] Compiling to native code (4378 ms)
+[info] Total (8476 ms)
+[error] Failed to compile C:/Users/Patrick/IdeaProjects/scala-ee-reflection/.claude/worktrees/musing-wilson-9889b8/spikes/scala-js-native/target/out/native0.5/scala-3.9.0/experimentproxyunusednative/native/generated/6830946.ll
+[error] (experimentProxyUnusedNative / Compile / nativeLink) Failed to compile C:/Users/Patrick/IdeaProjects/scala-ee-reflection/.claude/worktrees/musing-wilson-9889b8/spikes/scala-js-native/target/out/native0.5/scala-3.9.0/experimentproxyunusednative/native/g
+[error] elapsed time: 21 s, cache 42%, 3 disk cache hits, 4 onsite tasks
+
+## Scala Native: experimentProxyCalledNative/nativeLink
+[info] set current project to scala-js-native-root (in build file:/C:/Users/Patrick/IdeaProjects/scala-ee-reflection/.claude/worktrees/musing-wilson-9889b8/spikes/scala-js-native/)
+[info] Linking (multithreadingEnabled=detect) (1336 ms)
+[info] Discovered 886 classes and 5332 methods after classloading
+[error] Found 2 unreachable symbols!
+[error] Unknown type java.lang.reflect.InvocationHandler, referenced from:
+[error]          method spike.proxysig.Extra$.run(spike.proxysig.Module): scala.runtime.BoxedUnit at Extra.scala:6
+[error]          method spike.proxysig.Main$.main(java.lang.String[]): scala.runtime.BoxedUnit at Experiment.scala:27
+[error]   static method spike.proxysig.Main.main(java.lang.String[]): scala.runtime.BoxedUnit at Experiment.scala:24
+[error] 
+[error] Unknown static method java.lang.reflect.Proxy.newProxyInstance(java.lang.ClassLoader, java.lang.Class[], java.lang.reflect.InvocationHandler): java.lang.Object, referenced from:
+[error]          method spike.proxysig.GeneratedModule.newProxyInstance(int, java.lang.reflect.InvocationHandler): java.lang.Object at Experiment.scala:20
+[error]          method spike.proxysig.Extra$.run(spike.proxysig.Module): scala.runtime.BoxedUnit at Extra.scala:6
+[error]          method spike.proxysig.Main$.main(java.lang.String[]): scala.runtime.BoxedUnit at Experiment.scala:27
+[error]   static method spike.proxysig.Main.main(java.lang.String[]): scala.runtime.BoxedUnit at Experiment.scala:24
+[error] 
+[info] Total (1493 ms)
+[error] Unreachable symbols found after classloading run. It can happen when using dependencies not cross-compiled for Scala Native or not yet ported JDK definitions.
+[error] (experimentProxyCalledNative / Compile / nativeLink) Unreachable symbols found after classloading run. It can happen when using dependencies not cross-compiled for Scala Native or not yet ported JDK definitions.
+[error] elapsed time: 10 s, cache 71%, 5 disk cache hits, 2 onsite tasks
+

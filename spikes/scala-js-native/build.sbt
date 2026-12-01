@@ -228,3 +228,177 @@ def probe = Seq(
 lazy val portProbeJVM    = project.in(file("target/projects/port-probe-jvm")).dependsOn(portAppJVM).settings(probe, run / fork := true)
 lazy val portProbeJS     = project.in(file("target/projects/port-probe-js")).enablePlugins(ScalaJSPlugin).dependsOn(portAppJS).settings(probe, scalaJSUseMainModuleInitializer := true)
 lazy val portProbeNative = project.in(file("target/projects/port-probe-native")).enablePlugins(ScalaNativePlugin).dependsOn(portAppNative).settings(probe)
+
+// Question 3, linker-level option on Scala.js: one module initializer per metadata module (experiments/).
+lazy val experimentInitializersJS = project
+  .in(file("experiments/module-initializers"))
+  .enablePlugins(ScalaJSPlugin)
+  .settings(
+    target := (ThisBuild / baseDirectory).value / "target" / "projects" / "experiment-initializers-js",
+    scalaJSModuleInitializers ++= Seq(
+      ModuleInitializer.mainMethod("spike.initializers.RegisterDomain", "main"),
+      ModuleInitializer.mainMethod("spike.initializers.RegisterApp", "main")
+    ),
+    Compile / mainClass := Some("spike.initializers.Main"),
+    scalaJSUseMainModuleInitializer := true,
+    publish / skip := true
+  )
+
+// ---------------------------------------------------------------------------------------------------------------
+// Question 5: the synthetic module (scripts/GenerateSynthetic.java, 1,000 classes) and its metadata
+//
+//   java scripts/GenerateSynthetic.java spikes/scala-js-native/target/synthetic/src 1000 \
+//        spikes/scala-js-native/target/synthetic/reach-src            (from the repository root)
+//   sbt synthGenerate        generator (the main build's reflection-compiler, unchanged) over the JVM-compiled module
+//
+// Three programs per platform, as in docs/phase1/abi2.md 7.4: synth.Main without metadata (empty registry), with
+// metadata, and synth.reach.Main without metadata but with every member the dispatchers call reachable.
+// ---------------------------------------------------------------------------------------------------------------
+
+val synthetic = file("target/synthetic").getAbsoluteFile
+val syntheticModuleId = "com_anjunar_ap0_synthetic"
+
+lazy val origApiJVM = project.in(file("target/projects/orig-api-jvm")).settings(sourcesFrom("reflection-api/src/main/scala"))
+
+lazy val generatorJVM = project
+  .in(file("target/projects/generator-jvm"))
+  .dependsOn(origApiJVM)
+  .settings(
+    sourcesFrom("reflection-compiler/src/main/scala"),
+    libraryDependencies += "org.scala-lang" %% "scala3-tasty-inspector" % scalaVersion.value
+  )
+
+def syntheticSources(extra: File*) = Seq(
+  Compile / unmanagedSourceDirectories := Seq(
+    synthetic / "src",
+    repo / "ap0/synthetic/src/main/scala/synth/edge",
+    port / "synthetic/main/src/main/scala"
+  ) ++ extra,
+  Compile / unmanagedResourceDirectories := Nil,
+  Test / unmanagedSourceDirectories := Nil,
+  publish / skip := true
+)
+
+/** The described module, compiled for the JVM: the generator reads its TASTy. */
+lazy val synthJVM = project.in(file("target/projects/synth-jvm")).dependsOn(portApiJVM).settings(syntheticSources())
+
+lazy val synthGenerate = taskKey[Unit]("Runs the generator over synthJVM's classes into target/synthetic/metadata-*.")
+synthGenerate := Def.uncached {
+  val c        = fileConverter.value
+  val _        = (synthJVM / Compile / compile).value
+  val classes  = (synthJVM / Compile / classDirectory).value
+  val deps     = (synthJVM / Compile / dependencyClasspath).value.map(a => c.toPath(a.data).toString)
+  val toolCp   = (generatorJVM / Compile / fullClasspath).value.map(a => c.toPath(a.data).toString)
+  val sep      = java.io.File.pathSeparator
+  val cmd = Seq("java", "-cp", toolCp.mkString(sep), "anjunar.reflection.compiler.Main",
+    "--classes", classes.toString, "--classpath", deps.mkString(sep),
+    "--sources-out", (synthetic / "metadata-src").toString, "--resources-out", (synthetic / "metadata-res").toString,
+    "--module-id", syntheticModuleId, "--report", (synthetic / "model.txt").toString)
+  val log  = streams.value.log
+  val t0   = System.nanoTime()
+  val code = scala.sys.process.Process(cmd).!(scala.sys.process.ProcessLogger(l => log.info(l), l => log.warn(l)))
+  log.info(s"generator: exit $code in ${(System.nanoTime() - t0) / 1000000} ms")
+  if code != 0 then sys.error("generator failed")
+}
+
+// Def.uncached: sbt 2 caches task results on disk under a key that does not include values the task body captures, so a
+// helper that passes `main` into `mainClass := Some(main)` gave every project the first project's main class (found here).
+def syntheticProgram(main: String) = Seq(Compile / mainClass := Def.uncached(Some(main)))
+val withMetadata = Seq(synthetic / "metadata-src", port / "synthetic/aggregate/src/main/scala")
+
+// JVM (for the comparison of output and dump): with metadata, found through ServiceLoader
+lazy val synthMetaJVM = project
+  .in(file("target/projects/synth-meta-jvm"))
+  .dependsOn(portRuntimeJVM)
+  .settings(syntheticSources(synthetic / "metadata-src"), Compile / unmanagedResourceDirectories := Seq(synthetic / "metadata-res"),
+    syntheticProgram("synth.Main"), run / fork := true)
+
+// Scala.js
+lazy val synthBareJS  = project.in(file("target/projects/synth-bare-js")).enablePlugins(ScalaJSPlugin).dependsOn(portRuntimeJS)
+  .settings(syntheticSources(), syntheticProgram("synth.Main"), scalaJSUseMainModuleInitializer := true)
+lazy val synthMetaJS  = project.in(file("target/projects/synth-meta-js")).enablePlugins(ScalaJSPlugin).dependsOn(portRuntimeJS)
+  .settings(syntheticSources(withMetadata*), syntheticProgram("synth.Main"), scalaJSUseMainModuleInitializer := true)
+lazy val synthReachJS = project.in(file("target/projects/synth-reach-js")).enablePlugins(ScalaJSPlugin).dependsOn(portRuntimeJS)
+  .settings(syntheticSources(synthetic / "reach-src"), syntheticProgram("synth.reach.Main"), scalaJSUseMainModuleInitializer := true)
+// Fourth program: metadata and the reach main. With metadata every member the reach main calls is reachable already, so
+// its size minus that of synthMetaJS is the reach main's own code (the correction of docs/phase1/abi2.md 7.4).
+lazy val synthMetaReachJS = project.in(file("target/projects/synth-meta-reach-js")).enablePlugins(ScalaJSPlugin).dependsOn(portRuntimeJS)
+  .settings(syntheticSources((withMetadata :+ (synthetic / "reach-src"))*), syntheticProgram("synth.reach.Main"), scalaJSUseMainModuleInitializer := true)
+
+// Scala Native (linking up to LLVM IR only: no clang)
+lazy val synthBareNative  = project.in(file("target/projects/synth-bare-native")).enablePlugins(ScalaNativePlugin).dependsOn(portRuntimeNative)
+  .settings(syntheticSources(), syntheticProgram("synth.Main"))
+lazy val synthMetaNative  = project.in(file("target/projects/synth-meta-native")).enablePlugins(ScalaNativePlugin).dependsOn(portRuntimeNative)
+  .settings(syntheticSources(withMetadata*), syntheticProgram("synth.Main"))
+lazy val synthReachNative = project.in(file("target/projects/synth-reach-native")).enablePlugins(ScalaNativePlugin).dependsOn(portRuntimeNative)
+  .settings(syntheticSources(synthetic / "reach-src"), syntheticProgram("synth.reach.Main"))
+lazy val synthMetaReachNative = project.in(file("target/projects/synth-meta-reach-native")).enablePlugins(ScalaNativePlugin).dependsOn(portRuntimeNative)
+  .settings(syntheticSources((withMetadata :+ (synthetic / "reach-src"))*), syntheticProgram("synth.reach.Main"))
+
+// The registry dump of the synthetic module (61,000 lines), JVM against Node.js
+def dumpProgram = Seq(
+  Compile / unmanagedSourceDirectories := Seq(port / "synthetic/dump/src/main/scala", port / "fixture/registry-dump/src/main/scala"),
+  Compile / unmanagedResourceDirectories := Nil,
+  Test / unmanagedSourceDirectories := Nil,
+  Compile / mainClass := Some("synth.dump.DumpMain"),
+  publish / skip := true
+)
+lazy val synthDumpJVM = project.in(file("target/projects/synth-dump-jvm")).dependsOn(synthMetaJVM).settings(dumpProgram, run / fork := true)
+lazy val synthDumpJS  = project.in(file("target/projects/synth-dump-js")).enablePlugins(ScalaJSPlugin).dependsOn(synthMetaJS)
+  .settings(dumpProgram, scalaJSUseMainModuleInitializer := true)
+
+// Question 2: a proxy entry point with java.lang.reflect types in the SPI class, unused and used (experiments/).
+def proxySignature(called: Boolean) = Seq(
+  Compile / unmanagedSourceDirectories := Seq(
+    file("experiments/proxy-signature/common").getAbsoluteFile,
+    file("experiments/proxy-signature/" + (if called then "called" else "unused")).getAbsoluteFile
+  ),
+  Compile / mainClass := Def.uncached(Some("spike.proxysig.Main")),
+  publish / skip := true
+)
+lazy val experimentProxyUnusedJS     = project.in(file("target/projects/exp-proxy-unused-js")).enablePlugins(ScalaJSPlugin).settings(proxySignature(false), scalaJSUseMainModuleInitializer := true)
+lazy val experimentProxyCalledJS     = project.in(file("target/projects/exp-proxy-called-js")).enablePlugins(ScalaJSPlugin).settings(proxySignature(true), scalaJSUseMainModuleInitializer := true)
+lazy val experimentProxyUnusedNative = project.in(file("target/projects/exp-proxy-unused-native")).enablePlugins(ScalaNativePlugin).settings(proxySignature(false))
+lazy val experimentProxyCalledNative = project.in(file("target/projects/exp-proxy-called-native")).enablePlugins(ScalaNativePlugin).settings(proxySignature(true))
+
+// ---------------------------------------------------------------------------------------------------------------
+// Phase 3 questions
+// ---------------------------------------------------------------------------------------------------------------
+
+// Can the generator read a Scala.js compilation? ap0/domain alone, compiled for Scala.js; the generator (JVM) over its
+// class directory and its Scala.js dependency class path; the output is compared with the golden files.
+lazy val domainOnlyJS = project.in(file("target/projects/domain-only-js")).enablePlugins(ScalaJSPlugin).dependsOn(portApiJS)
+  .settings(Compile / unmanagedSourceDirectories := Seq(repo / "ap0/domain/src/main/scala"), Compile / unmanagedResourceDirectories := Nil,
+    Test / unmanagedSourceDirectories := Nil, publish / skip := true)
+lazy val domainOnlyNative = project.in(file("target/projects/domain-only-native")).enablePlugins(ScalaNativePlugin).dependsOn(portApiNative)
+  .settings(Compile / unmanagedSourceDirectories := Seq(repo / "ap0/domain/src/main/scala"), Compile / unmanagedResourceDirectories := Nil,
+    Test / unmanagedSourceDirectories := Nil, publish / skip := true)
+
+def generateFrom(p: Project, out: String) = Def.task {
+  val c       = fileConverter.value
+  val _       = (p / Compile / compile).value
+  val classes = (p / Compile / classDirectory).value
+  val deps    = (p / Compile / dependencyClasspath).value.map(a => c.toPath(a.data).toString)
+  val toolCp  = (generatorJVM / Compile / fullClasspath).value.map(a => c.toPath(a.data).toString)
+  val sep     = java.io.File.pathSeparator
+  val dir     = file("target/generated-from").getAbsoluteFile / out
+  val cmd = Seq("java", "-cp", toolCp.mkString(sep), "anjunar.reflection.compiler.Main",
+    "--classes", classes.toString, "--classpath", deps.mkString(sep),
+    "--sources-out", (dir / "src/main/scala").toString, "--resources-out", (dir / "src/main/resources").toString,
+    "--module-id", "com_anjunar_ap0_domain", "--report", (dir / "model.txt").toString)
+  val log  = streams.value.log
+  log.info("classes: " + classes)
+  val code = scala.sys.process.Process(cmd).!(scala.sys.process.ProcessLogger(l => log.info(l), l => log.warn(l)))
+  log.info(s"generator over $out: exit $code")
+}
+lazy val generateFromJS     = taskKey[Unit]("Generator over the Scala.js compilation of ap0/domain.")
+lazy val generateFromNative = taskKey[Unit]("Generator over the Scala Native compilation of ap0/domain.")
+generateFromJS     := Def.uncached(generateFrom(domainOnlyJS, "js").value)
+generateFromNative := Def.uncached(generateFrom(domainOnlyNative, "native").value)
+
+// sbt 2's built-in projectMatrix with the three platforms.
+lazy val matrixDemo = (projectMatrix in file("experiments/matrix"))
+  .settings(publish / skip := true)
+  .jvmPlatform(scalaVersions = Seq("3.9.0"))
+  .jsPlatform(scalaVersions = Seq("3.9.0"), settings = Seq(scalaJSUseMainModuleInitializer := true))
+  .nativePlatform(scalaVersions = Seq("3.9.0"))

@@ -1,0 +1,168 @@
+# Question 5: Scala.js output size of the synthetic module (1,000 classes; 1,112 described classes with base, edge and main), 2026-12-01
+# Sources: java scripts/GenerateSynthetic.java spikes/scala-js-native/target/synthetic/src 1000 spikes/scala-js-native/target/synthetic/reach-src
+#   (identical to the committed ap0/synthetic sources apart from line endings); metadata: the main build's generator, unchanged,
+#   run by 'sbt synthGenerate' in spikes/scala-js-native (classes=1112, 1,014 files, encoded-bytes=1,131,969).
+#   The JVM registry dump of this metadata has the digests of the ABI 2 baseline: class section dd7e06a5, full b47d3e73.
+# Programs, as in docs/phase1/abi2.md 7.4, each 'sbt <project>/fullLinkJS' (Scala.js 1.23.0 default fullLinkJS: built-in minifier,
+#   no Closure Compiler, NoModule, one file):
+#   bare        synth.Main without metadata (empty registry)            synthBareJS
+#   reach       synth.reach.Main without metadata (calls every member)  synthReachJS
+#   meta        synth.Main with metadata and the module list            synthMetaJS
+#   meta-reach  synth.reach.Main with metadata (new: isolates the reach main's own code, 4th program)  synthMetaReachJS
+# Sizes: node tools/sizes.js (raw, gzip level 9, brotli quality 11, bytes of the encoded literals). Divisor 1,112.
+# Every program was run with node afterwards: bare and reach print 0 described classes, meta and meta-reach 1112.
+
+file	raw	gzip9	brotli11	spec_literals	spec_bytes	index_literals	index_bytes
+bare.js	830144	130333	95137	1	16	1	17
+reach.js	2460145	271033	156216	1	16	1	17
+meta.js	5942849	407036	226193	1113	1115725	2	67445
+meta-reach.js	6272490	435585	239028	1113	1115725	2	67445
+
+raw bytes: bare 830144, reach 2460145, meta 5942849, meta+reach 6272490
+growth with metadata (meta - bare): 5112705 bytes = 4597.8 per class
+reach main own code (meta+reach - meta): 329641 bytes
+application code made reachable (reach - bare - own): 1300360 bytes = 1169.4 per class
+metadata (growth - application): 3812345 bytes = 3428.4 per class
+  of which encoded specification and index literals: 1183137 bytes = 1064.0 per class
+  of which code and class data of the metadata classes, module class and module list: 2629208 bytes = 2364.4 per class
+gzip -9: bare 130333, reach 271033, meta 407036, meta+reach 435585; growth 276703 = 248.8 per class; application 112151 (100.9), metadata 164552 (148.0) [differences of compressed sizes, approximate]
+brotli 11: bare 95137, reach 156216, meta 226193, meta+reach 239028; growth 131056 = 117.9 per class; application 48244 (43.4), metadata 82812 (74.5) [approximate]
+
+## Attribution by class with ModuleSplitStyle.SmallestModules (ESModule, one file per class; node tools/attribute.js)
+# Distorted by per-file imports and qualified cross-module references (the reach main alone has 1,110 import lines);
+# used for proportions only, not for the numbers above.
+bare: 262 files, 1227383 bytes
+      0 files         0 bytes (gzip each        0)  metadata classes (X$$Reflection)
+      0 files         0 bytes (gzip each        0)  module class and module list (anjunar.reflection.generated.*)
+      0 files         0 bytes (gzip each        0)  reach main (synth.reach.*, spike.reach.*)
+      2 files     11561 bytes (gzip each     2913)  application (synth.*)
+     70 files    313218 bytes (gzip each    63286)  reflection api and runtime (anjunar.reflection.*)
+    190 files    902604 bytes (gzip each   178968)  Scala library, javalib, Scala.js runtime, shared internals (other)
+reach: 1375 files, 4301117 bytes
+      0 files         0 bytes (gzip each        0)  metadata classes (X$$Reflection)
+      0 files         0 bytes (gzip each        0)  module class and module list (anjunar.reflection.generated.*)
+      2 files    561086 bytes (gzip each    50262)  reach main (synth.reach.*, spike.reach.*)
+   1108 files   2507704 bytes (gzip each   817492)  application (synth.*)
+     70 files    313369 bytes (gzip each    63395)  reflection api and runtime (anjunar.reflection.*)
+    195 files    918958 bytes (gzip each   183149)  Scala library, javalib, Scala.js runtime, shared internals (other)
+meta: 2498 files, 9412553 bytes
+   1112 files   5398598 bytes (gzip each  1525112)  metadata classes (X$$Reflection)
+      2 files    372468 bytes (gzip each    28080)  module class and module list (anjunar.reflection.generated.*)
+      0 files         0 bytes (gzip each        0)  reach main (synth.reach.*, spike.reach.*)
+   1113 files   2402831 bytes (gzip each   793699)  application (synth.*)
+     73 files    316647 bytes (gzip each    64516)  reflection api and runtime (anjunar.reflection.*)
+    198 files    922009 bytes (gzip each   184204)  Scala library, javalib, Scala.js runtime, shared internals (other)
+
+## One generated class in the fullLinkJS output (synth.p5.C0501$$Reflection, meta.js, encoded text cut)
+function $c_Lsynth_p5_C0501$$Reflection() {
+}
+$p = $c_Lsynth_p5_C0501$$Reflection.prototype = new $h_Lanjunar_reflection_spi_ClassMetadata();
+$p.constructor = $c_Lsynth_p5_C0501$$Reflection;
+/** @constructor */
+function $h_Lsynth_p5_C0501$$Reflection() {
+}
+$h_Lsynth_p5_C0501$$Reflection.prototype = $p;
+$p.i = (function() {
+  return new ($d_T.r().C)(["anjunar-spec 2\nc synth/p5/C0501# synth.p5.C0501 synth.p5.C0501 Class 0\nC ..."]);
+});
+$p.h = (function() {
+  return new ($d_jl_Class.r().C)([$d_Lsynth_p5_C0501.l(), $d_J.l(), $d_T.l(), $d_sci_Map.l(), $d_s_Option.l(), $d_D.l(), $d_I.l(), $d_sci_Seq.l(), $d_sci_List.l()]);
+});
+$p.bBT = (function(index, args) {
+  if ((index === 0)) {
+    var $x_1 = $uJ(args.a[0]);
+    return new $c_Lsynth_p5_C0501($x_1.l, $x_1.h, args.a[1], args.a[2], args.a[3]);
+  }
+  this.b(index);
+});
+$p.bSJ = (function(index, target) {
+  switch (index) {
+    case 0: {
+      return target.ng;
+      break;
+    }
+    case 1: {
+      return target.a8P;
+      break;
+    }
+    case 2: {
+      return target.a8O;
+      break;
+    }
+    case 3: {
+      return target.Fm;
+      break;
+    }
+    case 4: {
+      return $bL(target.aVg, target.aVh);
+      break;
+    }
+    case 5: {
+      return target.g();
+      break;
+    }
+    default: {
+      this.b(index);
+    }
+  }
+});
+$p.cI0 = (function(index, target, value) {
+  if ((index === 0)) {
+    target.ng = value;
+    return (void 0);
+  }
+  if ((index === 3)) {
+    target.Fm = (+value);
+    return (void 0);
+  }
+  this.b(index);
+});
+$p.c9Y = (function(index, target, args) {
+  switch (index) {
+    case 0: {
+      return target.f(args.a[0]);
+      break;
+    }
+    case 1: {
+      return target.d((args.a[0] | 0));
+      break;
+    }
+    case 2: {
+      return target.e(args.a[0], (args.a[1] | 0));
+      break;
+    }
+    case 3: {
+      return target.cre(args.a[0], args.a[1]);
+      break;
+    }
+    case 4: {
+      return new $c_s_PartialFunction$Lifted(args.a[0]).o((args.a[1] | 0));
+      break;
+    }
+    default: {
+      this.b(index);
+    }
+  }
+});
+$p.l = (function(index, args) {
+  return this.bBT(index, args);
+});
+$p.k = (function(index, target) {
+  return this.bSJ(index, target);
+});
+$p.n = (function(index, target, value) {
+  this.cI0(index, target, value);
+});
+$p.j = (function(index, target, args) {
+  return this.c9Y(index, target, args);
+});
+var $d_Lsynth_p5_C0501$$Reflection = new $TypeData().i($c_Lsynth_p5_C0501$$Reflection, "synth.p5.C0501$$Reflection", ({
+  AH: 1,
+  a: 1
+}));
+/** @constructor */
+function $c_Lsynth_p5_C0502$$Reflection() {
+}
+$p = $c_Lsynth_p5_C0502$$Reflection.prototype = new $h_Lanjunar_reflection_spi_ClassMetadata();
+$p.constructor = $c_Lsynth_p5_C0502$$Reflection;
+/** @const
