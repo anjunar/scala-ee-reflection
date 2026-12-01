@@ -219,6 +219,8 @@ lazy val ap0Synthetic = project
     // ADR-007 scan of the generated classes of the synthetic module and the edge cases.
     Ap0.forbiddenApiCheck := {
       val _ = (Reflect / compile).value
+      // AP0-R prototype: the dynamic backend generates no classes; this scan is a static-backend check.
+      if (reflectionBackend.value == ReflectionBackend.Dynamic) sys.error("ap0Synthetic/forbiddenApiCheck scans generated classes; the dynamic backend generates none")
       ForbiddenApiScan.run(
         Seq(ForbiddenApiScan.Target("ap0-synthetic (generated)", (Reflect / classDirectory).value, generated = true)),
         target.value / "ap0" / "forbidden-api-scan.txt",
@@ -362,15 +364,23 @@ lazy val root = project
       val log = streams.value.log
       val _   = (reflectionApi / Compile / compile).value
       val _   = (reflectionRuntime / Compile / compile).value
+      val _   = (reflectionBackendDynamic / Compile / compile).value
       val _   = (ap0Domain / Reflect / compile).value
       val _   = (ap0App / Reflect / compile).value
+      // AP0-R prototype: with the dynamic backend there are no generated classes (the second pass does not run).
+      val generated =
+        if (reflectionBackend.value == ReflectionBackend.Dynamic) Nil
+        else
+          Seq(
+            ForbiddenApiScan.Target("ap0-domain (generated)", (ap0Domain / Reflect / classDirectory).value, generated = true),
+            ForbiddenApiScan.Target("ap0-app (generated)", (ap0App / Reflect / classDirectory).value, generated = true)
+          )
       ForbiddenApiScan.run(
         Seq(
           ForbiddenApiScan.Target("reflection-api", (reflectionApi / Compile / classDirectory).value, generated = false),
           ForbiddenApiScan.Target("reflection-runtime", (reflectionRuntime / Compile / classDirectory).value, generated = false),
-          ForbiddenApiScan.Target("ap0-domain (generated)", (ap0Domain / Reflect / classDirectory).value, generated = true),
-          ForbiddenApiScan.Target("ap0-app (generated)", (ap0App / Reflect / classDirectory).value, generated = true)
-        ),
+          ForbiddenApiScan.Target("reflection-backend-dynamic", (reflectionBackendDynamic / Compile / classDirectory).value, generated = false, dynamicBackend = true)
+        ) ++ generated,
         target.value / "ap0" / "forbidden-api-scan.txt",
         log
       )

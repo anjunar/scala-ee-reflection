@@ -117,7 +117,12 @@ final class DynamicModule(val id: String, val loader: ClassLoader) extends Metad
       if desc.charAt(j) == 'L' then j = desc.indexOf(';', j)
       params += descriptorClass(desc.substring(i, j + 1))
       i = j + 1
-    (params.toArray, descriptorClass(desc.substring(close + 1)))
+    val array = new Array[Class[?]](params.size)
+    var k     = 0
+    while k < array.length do
+      array(k) = params(k)
+      k += 1
+    (array, descriptorClass(desc.substring(close + 1)))
 
 /** Execution plans, resolved on first use of an index and published through an `AtomicReferenceArray`. */
 private[dynamic] final class Unbox(val position: Int, val accessor: JMethod)
@@ -142,6 +147,8 @@ private[dynamic] final class ExecPlan(
   * above the SPI, in `reflection-runtime`.
   */
 final class DynamicClassMetadata(module: DynamicModule, specText: String, binding: ClassBinding, source: String) extends ClassMetadata[Any]:
+
+  private val NoArguments = new Array[AnyRef](0)
 
   private val loader = module.loader
 
@@ -203,7 +210,15 @@ final class DynamicClassMetadata(module: DynamicModule, specText: String, bindin
   private def resolve(b: MemberBinding): ExecPlan =
     b.reason.foreach(r => throw new NotInvocableException(s"$source: ${binding.owner} member ${b.op}${b.index} is not executable by the dynamic backend: $r"))
     try
-      val unbox = if b.unbox.isEmpty then null else b.unbox.iterator.map((i, vc) => new Unbox(i, accessor(vc))).toArray
+      val unbox =
+        if b.unbox.isEmpty then null
+        else
+          val u = new Array[Unbox](b.unbox.size)
+          var k = 0
+          while k < u.length do
+            u(k) = new Unbox(b.unbox(k)._1, accessor(b.unbox(k)._2))
+            k += 1
+          u
       val box   = b.box.map(vc => new Box(valueClassConstructor(vc))).orNull
       b.op match
         case 'k' =>
@@ -219,7 +234,9 @@ final class DynamicClassMetadata(module: DynamicModule, specText: String, bindin
           if b.op == 's' && java.lang.reflect.Modifier.isFinal(f.getModifiers) then
             throw new MetadataAbiException(s"$source: field ${binding.owner}.${b.name} is final and is never written (JEP 500)")
           if b.privileged then f.setAccessible(true)
-          new ExecPlan(null, null, f, unbox, box, false, Array(f.getType))
+          val types = new Array[Class[?]](1)
+          types(0) = f.getType
+          new ExecPlan(null, null, f, unbox, box, false, types)
         case _ =>
           val (params, result) = module.methodClasses(b.descriptor)
           val m                = owner.getDeclaredMethod(b.name, params*)
@@ -289,12 +306,14 @@ final class DynamicClassMetadata(module: DynamicModule, specText: String, bindin
     val p = plan(getterPlans, getterBindings, index)
     val r =
       try if p.field != null then p.field.get(target) else p.method.invoke(target)
-      catch case e: Exception => failure(p, Array.empty, e)
+      catch case e: Exception => failure(p, NoArguments, e)
     result(p, r)
 
   override def set(index: Int, target: Any, value: Any): Unit =
     val p = plan(setterPlans, setterBindings, index)
-    val a = adapt(p, Array[Any](value))
+    val single = new Array[Any](1)
+    single(0) = value
+    val a = adapt(p, single)
     try
       if p.field != null then p.field.set(target, a(0))
       else p.method.invoke(target, a*)

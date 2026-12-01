@@ -122,12 +122,17 @@ object Ap0 {
     val json      = IO.read(dir / "recorded" / "reachability-metadata.json")
     json.linesIterator.foreach(l => log.info("[agent] " + l))
     val globs    = "\"glob\"\\s*:\\s*\"([^\"]+)\"".r.findAllMatchIn(json).map(_.group(1)).toSeq.sorted
-    val expected = Seq("META-INF/services/anjunar.reflection.spi.MetadataModule", "META-INF/services/anjunar.reflection.spi.ReflectionProvider")
+    // AP0-R prototype: the runtime also looks up MetadataModuleSource providers (the dynamic backend's entry point).
+    val expected = Seq(
+      "META-INF/services/anjunar.reflection.spi.MetadataModule",
+      "META-INF/services/anjunar.reflection.spi.MetadataModuleSource",
+      "META-INF/services/anjunar.reflection.spi.ReflectionProvider"
+    )
     val other    = Seq("reflection", "jni", "serialization", "bundles", "foreign").filter(k => json.contains("\"" + k + "\""))
     if (exit != 0) sys.error(s"conformance main failed under the agent (exit code $exit)")
     if (globs != expected || other.nonEmpty)
       sys.error(s"agent recorded more than the ServiceLoader resources: resources $globs, other sections $other")
-    log.success("agent trace: framework and application code made no reflective access; only the two ServiceLoader resources were recorded")
+    log.success("agent trace: framework and application code made no reflective access; only the ServiceLoader resources of the three provider types were recorded")
   }
 
   def buildNative(cp: Seq[File], out: File, log: Logger, mainClass: String = ConformanceMain, name: String = "ap0-conformance"): NativeBuild = {
