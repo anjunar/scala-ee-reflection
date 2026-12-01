@@ -1,0 +1,2 @@
+synthetic module: 0 described classes in modules 
+C0500: not described (no metadata on the classpath)

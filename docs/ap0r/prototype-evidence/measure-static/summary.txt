@@ -1,0 +1,230 @@
+# measure-phase1.ps1 -Tag ap0r-static, root C:\Users\Patrick\AppData\Local\Temp\claude\76faf4d2f2c12082\c06a2ac6-8de0-4382-8261-733df02fbf74\scratchpad\m-ap0r, 2026-12-01T14:43:27, 28 logical CPUs, 5 runs per number
+# git: 354bdb9 AP0-R prototype: differential evidence (both backends, JVM and native image)
+sbt server restarted; private action cache C:\Users\Patrick\AppData\Local\Temp\scala-ee-measure-ap0r-static-20261201144327; SBT_OPTS -Dsbt.task.timings=true -Dsbt.task.timings.threshold=50; backend static
+machine load (start): CPU 11 %, 21 JVM/tool processes (see load-start.txt)
+warm-up build: client wall 83784 ms (not counted)
+clean build cold (discarded)  plain compile  12136 ms, generator task   8757 ms (generator 2344 ms, of which class-file check 0 ms; declaring outputs 6160 ms), second pass  17244 ms, (generator + second pass) / plain = 2,14; sbt total 42823 ms; client wall 43229 ms
+clean build run 1             plain compile  11775 ms, generator task   9005 ms (generator 2374 ms, of which class-file check 0 ms; declaring outputs 6411 ms), second pass  15459 ms, (generator + second pass) / plain = 2,08; sbt total 41479 ms; client wall 41884 ms
+clean build run 2             plain compile  13555 ms, generator task  13995 ms (generator 4639 ms, of which class-file check 0 ms; declaring outputs 8869 ms), second pass  28896 ms, (generator + second pass) / plain = 3,16; sbt total 61477 ms; client wall 61967 ms
+clean build run 3             plain compile  10815 ms, generator task   8685 ms (generator 2387 ms, of which class-file check 0 ms; declaring outputs 6072 ms), second pass  17123 ms, (generator + second pass) / plain = 2,39; sbt total 41770 ms; client wall 42153 ms
+clean build run 4             plain compile  11157 ms, generator task   8098 ms (generator 1443 ms, of which class-file check 0 ms; declaring outputs 6442 ms), second pass  15973 ms, (generator + second pass) / plain = 2,16; sbt total 39966 ms; client wall 40320 ms
+clean build run 5             plain compile  17352 ms, generator task  13087 ms (generator 4531 ms, of which class-file check 0 ms; declaring outputs 8324 ms), second pass  15442 ms, (generator + second pass) / plain = 1,64; sbt total 50748 ms; client wall 51137 ms
+CLEAN plain compile:            11775 ms (range 10815 to 17352; runs: 11775, 13555, 10815, 11157, 17352)
+CLEAN generator task:           9005 ms (range 8098 to 13995; runs: 9005, 13995, 8685, 8098, 13087)
+CLEAN generator itself:         2387 ms (range 1443 to 4639; runs: 2374, 4639, 2387, 1443, 4531)
+CLEAN of which class-file check: 0 ms (range 0 to 0; runs: 0, 0, 0, 0, 0)
+CLEAN declaring outputs (sbt):  6442 ms (range 6072 to 8869; runs: 6411, 8869, 6072, 6442, 8324)
+CLEAN second pass:              15973 ms (range 15442 to 28896; runs: 15459, 28896, 17123, 15973, 15442)
+CLEAN (generator + 2nd) / plain: 2,16 x (range 1,64 to 3,16; runs: 2,08, 3,16, 2,39, 2,16, 1,64)
+CLEAN sbt total:                41770 ms (range 39966 to 61477; runs: 41479, 61477, 41770, 39966, 50748)
+edit C0500 (add val p44861465 ) plain compile   817 ms, generator  1627 ms (itself 1169 ms, class-file check 0 ms), second pass   911 ms, generator + second pass  2538 ms; sbt total 8152 ms, client wall 8378 ms; files written 1; compiled classes: 1, reflect-classes: 1
+edit C0500 (add val p46999471 ) plain compile  1792 ms, generator  3711 ms (itself 2663 ms, class-file check 0 ms), second pass  2037 ms, generator + second pass  5748 ms; sbt total 13146 ms, client wall 13400 ms; files written 1; compiled classes: 1, reflect-classes: 1
+edit C0500 (add val p26636609 ) plain compile  1823 ms, generator  3753 ms (itself 2683 ms, class-file check 0 ms), second pass  2210 ms, generator + second pass  5963 ms; sbt total 13359 ms, client wall 13663 ms; files written 1; compiled classes: 1, reflect-classes: 1
+edit C0500 (add val p19625589 ) plain compile  1834 ms, generator  3592 ms (itself 2554 ms, class-file check 0 ms), second pass  2013 ms, generator + second pass  5605 ms; sbt total 13125 ms, client wall 13434 ms; files written 1; compiled classes: 1, reflect-classes: 1
+edit C0500 (add val p78575728 ) plain compile  1874 ms, generator  3490 ms (itself 2494 ms, class-file check 0 ms), second pass  1948 ms, generator + second pass  5438 ms; sbt total 12854 ms, client wall 13121 ms; files written 1; compiled classes: 1, reflect-classes: 1
+EDIT plain compile:             1823 ms (range 817 to 1874; runs: 817, 1792, 1823, 1834, 1874)
+EDIT generator:                 3592 ms (range 1627 to 3753; runs: 1627, 3711, 3753, 3592, 3490)
+EDIT generator itself:          2554 ms (range 1169 to 2683; runs: 1169, 2663, 2683, 2554, 2494)
+EDIT of which class-file check: 0 ms (range 0 to 0; runs: 0, 0, 0, 0, 0)
+EDIT second pass:               2013 ms (range 911 to 2210; runs: 911, 2037, 2210, 2013, 1948)
+EDIT generator + second pass:   5605 ms (range 2538 to 5963; runs: 2538, 5748, 5963, 5605, 5438)
+EDIT sbt total:                 13125 ms (range 8152 to 13359; runs: 8152, 13146, 13359, 13125, 12854)
+EDIT client wall:               13400 ms (range 8378 to 13663; runs: 8378, 13400, 13663, 13434, 13121)
+STATIC described classes: 1112
+STATIC application: 1005 source files, 14394 lines; 1119 class files, 5131598 bytes
+STATIC generated sources: 1013 files, 48999 lines, 4750900 bytes; per class 44.1 lines, 4272 bytes (module file: 1146 lines)
+STATIC generated class files: 1113 files, 5600049 bytes; per class 5036 bytes (module class files: 147424 bytes)
+STATIC generated TASTy: 1113 files, 6188905 bytes; per class 5566 bytes
+STATIC C0501: C0501$$Reflection.class 5229 bytes
+STATIC C0501: C0501$$Reflection.tasty 5671 bytes
+STATIC C0501: C0501$$Reflection.scala 46 lines, 4375 bytes
+machine load (before-native): CPU 9 %, 24 JVM/tool processes (see load-before-native.txt)
+NATIVE # synthetic: measurements of 17.5 (main class synth.Main, 5 cold processes per configuration)
+NATIVE JVM, with metadata:        registry bootstrap median 112148 us (min 105907, max 132568; all 112897,132568,112148,105907,110436); first descriptor median 144251 us (min 138613, max 165984; all 144537,165984,144251,138613,143446); first invocation median 153558 us (min 147946, max 174297; all 153912,174297,153333,147946,153558); process wall median 302 ms (min 264, max 356; all 356,286,264,302,304); exit codes 0
+NATIVE JVM, without metadata:     registry bootstrap median 104410 us (min 85049, max 112718; all 111359,104410,112718,94143,85049); first descriptor median 107460 us (min 88133, max 116802; all 115137,107460,116802,97244,88133); first invocation n/a; process wall median 234 ms (min 192, max 268; all 268,234,251,225,192); exit codes 0
+NATIVE JVM stdout (with):         synthetic module: 1112 described classes in modules com_anjunar_ap0_synthetic | C0500: 12 members; greet(String, Int) -> xfive hundredfive hundred; score -> 1.5; @Tag Map(name -> Str(c0500), weight -> Integral(500,Int))
+NATIVE JVM stdout (without):      synthetic module: 0 described classes in modules  | C0500: not described (no metadata on the classpath)
+NATIVE native build, with metadata:    73.218 s, executable 27344896 bytes (26,08 MiB)
+NATIVE native build, without metadata: 46.718 s, executable 14274560 bytes (13,61 MiB)
+NATIVE native build, without metadata, application reachable: 61.883 s, executable 22908928 bytes (21,85 MiB)
+NATIVE metadata adds: 13070336 bytes (12,46 MiB)
+NATIVE of which application code made reachable: 8634368 bytes (8,23 MiB); metadata alone: 4435968 bytes (4,23 MiB)
+NATIVE native, with metadata:     registry bootstrap median 1946 us (min 1819, max 11753; all 11753,1843,1946,2080,1819); first descriptor median 2054 us (min 1927, max 13370; all 13370,1942,2054,2185,1927); first invocation median 2205 us (min 2086, max 14025; all 14025,2086,2205,2330,2092); process wall median 28 ms (min 27, max 79; all 79,27,28,27,29); exit codes 0
+NATIVE native, without metadata:  registry bootstrap median 1132 us (min 1105, max 8396; all 8396,1108,1105,1148,1132); first descriptor median 1135 us (min 1108, max 8399; all 8399,1112,1108,1151,1135); first invocation n/a; process wall median 26 ms (min 26, max 86; all 86,26,26,26,28); exit codes 0
+NATIVE native, reachable:         registry bootstrap median 1118 us (min 1074, max 1285; all 1285,1096,1118,1143,1074); first descriptor median 1122 us (min 1079, max 1292; all 1292,1100,1122,1147,1079); first invocation n/a; process wall median 27 ms (min 26, max 45; all 45,26,27,26,27); exit codes 0
+NATIVE native stdout (with):      synthetic module: 1112 described classes in modules com_anjunar_ap0_synthetic | C0500: 12 members; greet(String, Int) -> xfive hundredfive hundred; score -> 1.5; @Tag Map(name -> Str(c0500), weight -> Integral(500,Int))
+NATIVE builder synthetic-with-metadata: 3,9s (5,5% of total time) in 748 GCs | Peak RSS: 2,57GiB | CPU load: 6,18
+NATIVE builder synthetic-without-metadata: 2,8s (6,3% of total time) in 514 GCs | Peak RSS: 1,86GiB | CPU load: 7,12
+NATIVE builder synthetic-reachable-without-metadata: 4,2s (7,0% of total time) in 686 GCs | Peak RSS: 3,02GiB | CPU load: 6,85
+BENCH module com_anjunar_ap0_synthetic: classes=1112 written=1014 unchanged=0 deleted=0 warnings=6 infos=3 encoded-bytes=1131969 generator-ms=12466
+BENCH cold, forked JVM (JVM start + class loading + run):  18519 ms
+BENCH cold, new class loader in the sbt server:           12662 ms
+BENCH warm-up, cached class loader:                       24742, 3725, 3641 ms
+BENCH warm, cached class loader, 5 runs (sorted):         3577, 3616, 3626, 3671, 3727 ms; median 3626 ms
+STATIC generated resources: 1 files, 62 bytes
+JAR ap0-synthetic: 9925596 bytes, 4378 entries, 18839923 bytes uncompressed
+JAR reflection-api: 397957 bytes, 204 entries, 803151 bytes uncompressed
+JAR reflection-runtime: 95801 bytes, 53 entries, 174573 bytes uncompressed
+JAR reflection-backend-dynamic: 102792 bytes, 48 entries, 190266 bytes uncompressed
+RSS synthetic-with-metadata (peak working set): 14,31 MiB (range 14,3 to 14,32; runs: 14,32, 14,3, 14,31, 14,32, 14,3)
+RSS synthetic-without-metadata (peak working set): 12,15 MiB (range 12,15 to 12,16; runs: 12,16, 12,15, 12,15, 12,15, 12,16)
+RSS synthetic-reachable-without-metadata (peak working set): 12,21 MiB (range 12,21 to 12,22; runs: 12,21, 12,21, 12,21, 12,22, 12,21)
+machine load (before-calls): CPU 11 %, 21 JVM/tool processes (see load-before-calls.txt)
+CALLS AP0-R bench, backend static, HotSpot (Java HotSpot(TM) 64-Bit Server VM), rounds of 100 ms, 5 warm-up and 9 measured
+CALLS construct Target(Int, String): direct                     4,91 ns/op (range 4,79 to 8,08), 24,0 bytes/op
+CALLS construct Target(Int, String): descriptor               176,18 ns/op (range 103,04 to 230,21), 528,0 bytes/op
+CALLS property get name: direct                                11,05 ns/op (range 10,02 to 17,90), 0,0 bytes/op
+CALLS property get name: descriptor                            24,51 ns/op (range 23,55 to 26,07), 40,0 bytes/op
+CALLS property set name: direct                                 0,38 ns/op (range 0,36 to 0,67), 0,0 bytes/op
+CALLS property set name: descriptor (setAny)                   34,28 ns/op (range 33,37 to 45,18), 80,0 bytes/op
+CALLS invoke zero(): direct                                    13,48 ns/op (range 12,95 to 20,31), 0,0 bytes/op
+CALLS invoke zero(): descriptor                                50,33 ns/op (range 49,42 to 52,33), 168,0 bytes/op
+CALLS invoke one(Int): direct                                  13,06 ns/op (range 12,93 to 13,75), 0,0 bytes/op
+CALLS invoke one(Int): descriptor                             130,84 ns/op (range 112,29 to 210,75), 296,0 bytes/op
+CALLS invoke four(Int, Int, Int, Int): direct                  13,13 ns/op (range 12,91 to 13,62), 0,0 bytes/op
+CALLS invoke four(Int, Int, Int, Int): descriptor             366,01 ns/op (range 357,48 to 409,77), 936,0 bytes/op
+CALLS (a) hydrate Order from a row: direct                     15,51 ns/op (range 15,16 to 24,94), 40,0 bytes/op
+CALLS (a) hydrate Order from a row: descriptor                395,59 ns/op (range 376,29 to 568,59), 1032,0 bytes/op
+CALLS construct Target(Int, String): SPI                       14,86 ns/op (range 14,43 to 17,00), 24,0 bytes/op
+CALLS property get name: SPI                                   12,84 ns/op (range 12,73 to 14,10), 0,0 bytes/op
+CALLS property set name: SPI                                    8,50 ns/op (range 8,39 to 8,67), 0,0 bytes/op
+CALLS invoke zero(): SPI                                       13,42 ns/op (range 13,34 to 14,05), 0,0 bytes/op
+CALLS invoke one(Int): SPI                                     13,88 ns/op (range 13,68 to 14,39), 0,0 bytes/op
+CALLS invoke four(Int, Int, Int, Int): SPI                     15,13 ns/op (range 15,00 to 16,75), 0,0 bytes/op
+CALLS (a) hydrate Order from a row: SPI                        15,75 ns/op (range 15,64 to 16,09), 40,0 bytes/op
+CALLS AP0-R bench, backend static, HotSpot (Java HotSpot(TM) 64-Bit Server VM), rounds of 100 ms, 5 warm-up and 9 measured
+CALLS construct Target(Int, String): direct                     4,90 ns/op (range 4,85 to 8,14), 24,0 bytes/op
+CALLS construct Target(Int, String): descriptor               112,37 ns/op (range 108,60 to 213,59), 568,0 bytes/op
+CALLS property get name: direct                                11,82 ns/op (range 11,70 to 13,32), 0,0 bytes/op
+CALLS property get name: descriptor                            30,42 ns/op (range 30,06 to 31,14), 40,0 bytes/op
+CALLS property set name: direct                                 8,56 ns/op (range 8,45 to 8,67), 0,0 bytes/op
+CALLS property set name: descriptor (setAny)                   45,00 ns/op (range 44,18 to 46,73), 80,0 bytes/op
+CALLS invoke zero(): direct                                    13,09 ns/op (range 12,90 to 13,34), 0,0 bytes/op
+CALLS invoke zero(): descriptor                                55,82 ns/op (range 55,17 to 58,33), 160,0 bytes/op
+CALLS invoke one(Int): direct                                  12,76 ns/op (range 12,73 to 13,16), 0,0 bytes/op
+CALLS invoke one(Int): descriptor                             131,06 ns/op (range 128,15 to 133,46), 312,0 bytes/op
+CALLS invoke four(Int, Int, Int, Int): direct                  12,98 ns/op (range 12,86 to 13,55), 0,0 bytes/op
+CALLS invoke four(Int, Int, Int, Int): descriptor             375,30 ns/op (range 366,22 to 379,57), 832,0 bytes/op
+CALLS (a) hydrate Order from a row: direct                     15,76 ns/op (range 15,59 to 17,55), 40,0 bytes/op
+CALLS (a) hydrate Order from a row: descriptor                400,13 ns/op (range 389,62 to 446,34), 1048,0 bytes/op
+CALLS construct Target(Int, String): SPI                       15,04 ns/op (range 14,73 to 17,02), 24,0 bytes/op
+CALLS property get name: SPI                                   13,39 ns/op (range 13,08 to 17,79), 0,0 bytes/op
+CALLS property set name: SPI                                    9,00 ns/op (range 8,91 to 9,79), 0,0 bytes/op
+CALLS invoke zero(): SPI                                       13,43 ns/op (range 13,28 to 14,09), 0,0 bytes/op
+CALLS invoke one(Int): SPI                                     14,22 ns/op (range 13,99 to 14,51), 0,0 bytes/op
+CALLS invoke four(Int, Int, Int, Int): SPI                     21,77 ns/op (range 21,49 to 22,42), 0,0 bytes/op
+CALLS (a) hydrate Order from a row: SPI                        16,16 ns/op (range 15,97 to 16,74), 40,0 bytes/op
+CALLS AP0-R bench, backend static, native image, rounds of 100 ms, 5 warm-up and 9 measured
+CALLS construct Target(Int, String): direct                     5,93 ns/op (range 5,92 to 5,95), 16,0 bytes/op
+CALLS construct Target(Int, String): descriptor               222,34 ns/op (range 220,58 to 393,94), 488,0 bytes/op
+CALLS property get name: direct                                 6,94 ns/op (range 6,84 to 7,13), 0,0 bytes/op
+CALLS property get name: descriptor                            66,40 ns/op (range 65,16 to 67,44), 48,0 bytes/op
+CALLS property set name: direct                                 2,37 ns/op (range 2,26 to 2,41), 0,0 bytes/op
+CALLS property set name: descriptor (setAny)                  132,67 ns/op (range 128,41 to 136,14), 96,0 bytes/op
+CALLS invoke zero(): direct                                     7,33 ns/op (range 7,26 to 7,50), 0,0 bytes/op
+CALLS invoke zero(): descriptor                                62,38 ns/op (range 61,07 to 64,28), 144,0 bytes/op
+CALLS invoke one(Int): direct                                   7,37 ns/op (range 7,23 to 7,48), 0,0 bytes/op
+CALLS invoke one(Int): descriptor                             198,38 ns/op (range 195,10 to 209,00), 272,0 bytes/op
+CALLS invoke four(Int, Int, Int, Int): direct                   7,32 ns/op (range 7,28 to 8,24), 0,0 bytes/op
+CALLS invoke four(Int, Int, Int, Int): descriptor             666,37 ns/op (range 659,95 to 725,63), 712,0 bytes/op
+CALLS (a) hydrate Order from a row: direct                     12,05 ns/op (range 11,94 to 12,16), 32,0 bytes/op
+CALLS (a) hydrate Order from a row: descriptor                747,29 ns/op (range 731,08 to 793,55), 912,0 bytes/op
+CALLS construct Target(Int, String): SPI                       11,53 ns/op (range 11,42 to 11,82), 16,0 bytes/op
+CALLS property get name: SPI                                    9,34 ns/op (range 9,21 to 9,48), 0,0 bytes/op
+CALLS property set name: SPI                                    4,52 ns/op (range 4,49 to 4,63), 0,0 bytes/op
+CALLS invoke zero(): SPI                                       10,29 ns/op (range 10,08 to 11,38), 0,0 bytes/op
+CALLS invoke one(Int): SPI                                     10,68 ns/op (range 10,56 to 11,11), 0,0 bytes/op
+CALLS invoke four(Int, Int, Int, Int): SPI                     13,61 ns/op (range 13,25 to 14,94), 0,0 bytes/op
+CALLS (a) hydrate Order from a row: SPI                        13,31 ns/op (range 13,14 to 13,80), 32,0 bytes/op
+machine load (before-jmh-graal): CPU 8 %, 20 JVM/tool processes (see load-before-jmh-graal.txt)
+JMH graal CallBenchmark.construct_descriptor                     avgt    5   192,235 ±    8,131   ns/op
+JMH graal CallBenchmark.construct_descriptor:gc.alloc.rate.norm  avgt    5   552,001 ±    0,001    B/op
+JMH graal CallBenchmark.construct_direct                         avgt    5     3,288 ±    0,314   ns/op
+JMH graal CallBenchmark.construct_direct:gc.alloc.rate.norm      avgt    5    24,000 ±    0,001    B/op
+JMH graal CallBenchmark.construct_spi                            avgt    5     3,522 ±    0,318   ns/op
+JMH graal CallBenchmark.construct_spi:gc.alloc.rate.norm         avgt    5    24,000 ±    0,001    B/op
+JMH graal CallBenchmark.get_descriptor                           avgt    5    14,001 ±    0,559   ns/op
+JMH graal CallBenchmark.get_descriptor:gc.alloc.rate.norm        avgt    5    40,000 ±    0,001    B/op
+JMH graal CallBenchmark.get_direct                               avgt    5     0,627 ±    0,107   ns/op
+JMH graal CallBenchmark.get_direct:gc.alloc.rate.norm            avgt    5    ≈ 10⁻⁵               B/op
+JMH graal CallBenchmark.get_spi                                  avgt    5     1,129 ±    0,079   ns/op
+JMH graal CallBenchmark.get_spi:gc.alloc.rate.norm               avgt    5    ≈ 10⁻⁵               B/op
+JMH graal CallBenchmark.hydrate_descriptor                       avgt    5   431,679 ±  416,694   ns/op
+JMH graal CallBenchmark.hydrate_descriptor:gc.alloc.rate.norm    avgt    5  1056,003 ±    0,003    B/op
+JMH graal CallBenchmark.hydrate_direct                           avgt    5     5,833 ±    1,080   ns/op
+JMH graal CallBenchmark.hydrate_direct:gc.alloc.rate.norm        avgt    5    40,000 ±    0,001    B/op
+JMH graal CallBenchmark.hydrate_spi                              avgt    5     5,829 ±    0,492   ns/op
+JMH graal CallBenchmark.hydrate_spi:gc.alloc.rate.norm           avgt    5    40,000 ±    0,001    B/op
+JMH graal CallBenchmark.invoke0_descriptor                       avgt    5    19,069 ±    0,818   ns/op
+JMH graal CallBenchmark.invoke0_descriptor:gc.alloc.rate.norm    avgt    5    40,000 ±    0,001    B/op
+JMH graal CallBenchmark.invoke0_direct                           avgt    5     0,606 ±    0,025   ns/op
+JMH graal CallBenchmark.invoke0_direct:gc.alloc.rate.norm        avgt    5    ≈ 10⁻⁵               B/op
+JMH graal CallBenchmark.invoke0_spi                              avgt    5     1,056 ±    0,032   ns/op
+JMH graal CallBenchmark.invoke0_spi:gc.alloc.rate.norm           avgt    5    ≈ 10⁻⁵               B/op
+JMH graal CallBenchmark.invoke1_descriptor                       avgt    5    96,549 ±    1,071   ns/op
+JMH graal CallBenchmark.invoke1_descriptor:gc.alloc.rate.norm    avgt    5   272,001 ±    0,001    B/op
+JMH graal CallBenchmark.invoke1_direct                           avgt    5     0,800 ±    0,445   ns/op
+JMH graal CallBenchmark.invoke1_direct:gc.alloc.rate.norm        avgt    5    ≈ 10⁻⁵               B/op
+JMH graal CallBenchmark.invoke1_spi                              avgt    5     1,678 ±    0,059   ns/op
+JMH graal CallBenchmark.invoke1_spi:gc.alloc.rate.norm           avgt    5    ≈ 10⁻⁵               B/op
+JMH graal CallBenchmark.invoke4_descriptor                       avgt    5   318,245 ±   10,410   ns/op
+JMH graal CallBenchmark.invoke4_descriptor:gc.alloc.rate.norm    avgt    5   808,002 ±    0,001    B/op
+JMH graal CallBenchmark.invoke4_direct                           avgt    5     0,724 ±    0,023   ns/op
+JMH graal CallBenchmark.invoke4_direct:gc.alloc.rate.norm        avgt    5    ≈ 10⁻⁵               B/op
+JMH graal CallBenchmark.invoke4_spi                              avgt    5     3,638 ±    0,139   ns/op
+JMH graal CallBenchmark.invoke4_spi:gc.alloc.rate.norm           avgt    5    ≈ 10⁻⁵               B/op
+JMH graal CallBenchmark.set_descriptor                           avgt    5    33,095 ±    0,938   ns/op
+JMH graal CallBenchmark.set_descriptor:gc.alloc.rate.norm        avgt    5    80,000 ±    0,001    B/op
+JMH graal CallBenchmark.set_direct                               avgt    5     1,411 ±    0,025   ns/op
+JMH graal CallBenchmark.set_direct:gc.alloc.rate.norm            avgt    5    ≈ 10⁻⁵               B/op
+JMH graal CallBenchmark.set_spi                                  avgt    5     1,802 ±    0,051   ns/op
+JMH graal CallBenchmark.set_spi:gc.alloc.rate.norm               avgt    5    ≈ 10⁻⁵               B/op
+machine load (before-jmh-c2): CPU 11 %, 17 JVM/tool processes (see load-before-jmh-c2.txt)
+JMH c2 CallBenchmark.construct_descriptor                     avgt    5   210,316 ±    6,710   ns/op
+JMH c2 CallBenchmark.construct_descriptor:gc.alloc.rate.norm  avgt    5   568,001 ±    0,001    B/op
+JMH c2 CallBenchmark.construct_direct                         avgt    5     3,299 ±    0,207   ns/op
+JMH c2 CallBenchmark.construct_direct:gc.alloc.rate.norm      avgt    5    24,000 ±    0,001    B/op
+JMH c2 CallBenchmark.construct_spi                            avgt    5     4,179 ±    0,154   ns/op
+JMH c2 CallBenchmark.construct_spi:gc.alloc.rate.norm         avgt    5    24,000 ±    0,001    B/op
+JMH c2 CallBenchmark.get_descriptor                           avgt    5    22,294 ±    1,192   ns/op
+JMH c2 CallBenchmark.get_descriptor:gc.alloc.rate.norm        avgt    5    40,000 ±    0,001    B/op
+JMH c2 CallBenchmark.get_direct                               avgt    5     0,308 ±    0,006   ns/op
+JMH c2 CallBenchmark.get_direct:gc.alloc.rate.norm            avgt    5    ≈ 10⁻⁶               B/op
+JMH c2 CallBenchmark.get_spi                                  avgt    5     0,558 ±    0,010   ns/op
+JMH c2 CallBenchmark.get_spi:gc.alloc.rate.norm               avgt    5    ≈ 10⁻⁵               B/op
+JMH c2 CallBenchmark.hydrate_descriptor                       avgt    5   193,842 ±    4,253   ns/op
+JMH c2 CallBenchmark.hydrate_descriptor:gc.alloc.rate.norm    avgt    5  1024,001 ±    0,001    B/op
+JMH c2 CallBenchmark.hydrate_direct                           avgt    5     5,141 ±    4,013   ns/op
+JMH c2 CallBenchmark.hydrate_direct:gc.alloc.rate.norm        avgt    5    40,000 ±    0,001    B/op
+JMH c2 CallBenchmark.hydrate_spi                              avgt    5     6,030 ±    0,106   ns/op
+JMH c2 CallBenchmark.hydrate_spi:gc.alloc.rate.norm           avgt    5    40,000 ±    0,001    B/op
+JMH c2 CallBenchmark.invoke0_descriptor                       avgt    5    41,655 ±    4,178   ns/op
+JMH c2 CallBenchmark.invoke0_descriptor:gc.alloc.rate.norm    avgt    5   136,000 ±    0,001    B/op
+JMH c2 CallBenchmark.invoke0_direct                           avgt    5     0,606 ±    0,032   ns/op
+JMH c2 CallBenchmark.invoke0_direct:gc.alloc.rate.norm        avgt    5    ≈ 10⁻⁵               B/op
+JMH c2 CallBenchmark.invoke0_spi                              avgt    5     1,863 ±    0,042   ns/op
+JMH c2 CallBenchmark.invoke0_spi:gc.alloc.rate.norm           avgt    5    ≈ 10⁻⁵               B/op
+JMH c2 CallBenchmark.invoke1_descriptor                       avgt    5   117,051 ±   26,752   ns/op
+JMH c2 CallBenchmark.invoke1_descriptor:gc.alloc.rate.norm    avgt    5   288,001 ±    0,001    B/op
+JMH c2 CallBenchmark.invoke1_direct                           avgt    5     0,728 ±    0,014   ns/op
+JMH c2 CallBenchmark.invoke1_direct:gc.alloc.rate.norm        avgt    5    ≈ 10⁻⁵               B/op
+JMH c2 CallBenchmark.invoke1_spi                              avgt    5     2,450 ±    0,055   ns/op
+JMH c2 CallBenchmark.invoke1_spi:gc.alloc.rate.norm           avgt    5    ≈ 10⁻⁵               B/op
+JMH c2 CallBenchmark.invoke4_descriptor                       avgt    5   368,335 ±   10,913   ns/op
+JMH c2 CallBenchmark.invoke4_descriptor:gc.alloc.rate.norm    avgt    5   808,003 ±    0,001    B/op
+JMH c2 CallBenchmark.invoke4_direct                           avgt    5     0,724 ±    0,021   ns/op
+JMH c2 CallBenchmark.invoke4_direct:gc.alloc.rate.norm        avgt    5    ≈ 10⁻⁵               B/op
+JMH c2 CallBenchmark.invoke4_spi                              avgt    5     4,416 ±    0,153   ns/op
+JMH c2 CallBenchmark.invoke4_spi:gc.alloc.rate.norm           avgt    5    ≈ 10⁻⁵               B/op
+JMH c2 CallBenchmark.set_descriptor                           avgt    5    46,486 ±    2,204   ns/op
+JMH c2 CallBenchmark.set_descriptor:gc.alloc.rate.norm        avgt    5    80,000 ±    0,001    B/op
+JMH c2 CallBenchmark.set_direct                               avgt    5     1,689 ±    0,022   ns/op
+JMH c2 CallBenchmark.set_direct:gc.alloc.rate.norm            avgt    5    ≈ 10⁻⁵               B/op
+JMH c2 CallBenchmark.set_spi                                  avgt    5     2,156 ±    0,072   ns/op
+JMH c2 CallBenchmark.set_spi:gc.alloc.rate.norm               avgt    5    ≈ 10⁻⁵               B/op
+MEMORY memory, backend static: 1112 classes, 12140 members materialised, 1106 classes with one member executed
+MEMORY registry bootstrap:          heap     1028,4 KiB, metaspace     2140,8 KiB, classes loaded 220
+MEMORY after materialisation:       heap     9825,9 KiB, metaspace    19610,5 KiB, classes loaded 2613
+MEMORY per described class:         heap       8,84 KiB, metaspace      17,64 KiB
+machine load (end): CPU 0 %, 18 JVM/tool processes (see load-end.txt)
+# done 2026-12-01T15:07:44

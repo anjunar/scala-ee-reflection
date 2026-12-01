@@ -1,0 +1,4 @@
+[info] Total time: 334 ms
+[info]   ap0Synthetic / clean: 333 ms
+[success] elapsed time: 0 s, cache 0%, 1 onsite task
+client wall time: 0.55 s

@@ -1,0 +1,392 @@
+[info] [synthetic-jvm-with-1] synthetic module: 1112 described classes in modules com_anjunar_ap0_synthetic
+[info] [synthetic-jvm-with-1] C0500: 12 members; greet(String, Int) -> xfive hundredfive hundred; score -> 1.5; @Tag Map(name -> Str(c0500), weight -> Integral(500,Int))
+[info] [synthetic-jvm-with-1 stderr] # first invocation (construct C0500, call greet(String, Int)): 147081 us
+[info] [synthetic-jvm-with-1 stderr] # registry bootstrap: 103425 us
+[info] [synthetic-jvm-with-1 stderr] # time to first descriptor with members (12 members of C0500): 132764 us
+[info] [synthetic-jvm-with-1] exit code 0, process wall time 339 ms
+[info] [synthetic-jvm-with-2] synthetic module: 1112 described classes in modules com_anjunar_ap0_synthetic
+[info] [synthetic-jvm-with-2] C0500: 12 members; greet(String, Int) -> xfive hundredfive hundred; score -> 1.5; @Tag Map(name -> Str(c0500), weight -> Integral(500,Int))
+[info] [synthetic-jvm-with-2 stderr] # first invocation (construct C0500, call greet(String, Int)): 147927 us
+[info] [synthetic-jvm-with-2 stderr] # registry bootstrap: 103762 us
+[info] [synthetic-jvm-with-2 stderr] # time to first descriptor with members (12 members of C0500): 133197 us
+[info] [synthetic-jvm-with-2] exit code 0, process wall time 254 ms
+[info] [synthetic-jvm-with-3] synthetic module: 1112 described classes in modules com_anjunar_ap0_synthetic
+[info] [synthetic-jvm-with-3] C0500: 12 members; greet(String, Int) -> xfive hundredfive hundred; score -> 1.5; @Tag Map(name -> Str(c0500), weight -> Integral(500,Int))
+[info] [synthetic-jvm-with-3 stderr] # first invocation (construct C0500, call greet(String, Int)): 152170 us
+[info] [synthetic-jvm-with-3 stderr] # registry bootstrap: 104973 us
+[info] [synthetic-jvm-with-3 stderr] # time to first descriptor with members (12 members of C0500): 136634 us
+[info] [synthetic-jvm-with-3] exit code 0, process wall time 250 ms
+[info] [synthetic-jvm-with-4] synthetic module: 1112 described classes in modules com_anjunar_ap0_synthetic
+[info] [synthetic-jvm-with-4] C0500: 12 members; greet(String, Int) -> xfive hundredfive hundred; score -> 1.5; @Tag Map(name -> Str(c0500), weight -> Integral(500,Int))
+[info] [synthetic-jvm-with-4 stderr] # first invocation (construct C0500, call greet(String, Int)): 150389 us
+[info] [synthetic-jvm-with-4 stderr] # registry bootstrap: 102910 us
+[info] [synthetic-jvm-with-4 stderr] # time to first descriptor with members (12 members of C0500): 134174 us
+[info] [synthetic-jvm-with-4] exit code 0, process wall time 250 ms
+[info] [synthetic-jvm-with-5] synthetic module: 1112 described classes in modules com_anjunar_ap0_synthetic
+[info] [synthetic-jvm-with-5] C0500: 12 members; greet(String, Int) -> xfive hundredfive hundred; score -> 1.5; @Tag Map(name -> Str(c0500), weight -> Integral(500,Int))
+[info] [synthetic-jvm-with-5 stderr] # first invocation (construct C0500, call greet(String, Int)): 140475 us
+[info] [synthetic-jvm-with-5 stderr] # registry bootstrap: 99629 us
+[info] [synthetic-jvm-with-5 stderr] # time to first descriptor with members (12 members of C0500): 127167 us
+[info] [synthetic-jvm-with-5] exit code 0, process wall time 232 ms
+[info] [synthetic-jvm-without-1] synthetic module: 0 described classes in modules 
+[info] [synthetic-jvm-without-1] C0500: not described (no metadata on the classpath)
+[info] [synthetic-jvm-without-1 stderr] # registry bootstrap: 80603 us
+[info] [synthetic-jvm-without-1 stderr] # time to first descriptor with members (0 members of C0500): 83480 us
+[info] [synthetic-jvm-without-1] exit code 0, process wall time 184 ms
+[info] [synthetic-jvm-without-2] synthetic module: 0 described classes in modules 
+[info] [synthetic-jvm-without-2] C0500: not described (no metadata on the classpath)
+[info] [synthetic-jvm-without-2 stderr] # registry bootstrap: 82535 us
+[info] [synthetic-jvm-without-2 stderr] # time to first descriptor with members (0 members of C0500): 85352 us
+[info] [synthetic-jvm-without-2] exit code 0, process wall time 182 ms
+[info] [synthetic-jvm-without-3] synthetic module: 0 described classes in modules 
+[info] [synthetic-jvm-without-3] C0500: not described (no metadata on the classpath)
+[info] [synthetic-jvm-without-3 stderr] # registry bootstrap: 80380 us
+[info] [synthetic-jvm-without-3 stderr] # time to first descriptor with members (0 members of C0500): 83190 us
+[info] [synthetic-jvm-without-3] exit code 0, process wall time 176 ms
+[info] [synthetic-jvm-without-4] synthetic module: 0 described classes in modules 
+[info] [synthetic-jvm-without-4] C0500: not described (no metadata on the classpath)
+[info] [synthetic-jvm-without-4 stderr] # registry bootstrap: 80687 us
+[info] [synthetic-jvm-without-4 stderr] # time to first descriptor with members (0 members of C0500): 83454 us
+[info] [synthetic-jvm-without-4] exit code 0, process wall time 180 ms
+[info] [synthetic-jvm-without-5] synthetic module: 0 described classes in modules 
+[info] [synthetic-jvm-without-5] C0500: not described (no metadata on the classpath)
+[info] [synthetic-jvm-without-5 stderr] # registry bootstrap: 78968 us
+[info] [synthetic-jvm-without-5 stderr] # time to first descriptor with members (0 members of C0500): 81714 us
+[info] [synthetic-jvm-without-5] exit code 0, process wall time 173 ms
+[info] native-image -cp -J-Xmx8g --exact-reachability-metadata -H:+ReportExceptionStackTraces -o C:\Users\Patrick\AppData\Local\Temp\claude\76faf4d2f2c12082\c06a2ac6-8de0-4382-8261-733df02fbf74\scratchpad\m-ap0r\target\out\jvm\scala-3.9.0\ap0-synthetic\ap0\measure\synthetic-with-metadata synth.Main (classpath: 7 entries)
+[info] [native-image] ========================================================================================================================
+[info] [native-image] GraalVM Native Image: Generating 'synthetic-with-metadata.exe' (executable)...
+[info] [native-image] ========================================================================================================================
+[info] [native-image] For detailed information and explanations on the build output, visit:
+[info] [native-image] https://github.com/oracle/graal/blob/master/docs/reference-manual/native-image/BuildOutput.md
+[info] [native-image] ------------------------------------------------------------------------------------------------------------------------
+[info] [native-image] [1/8] Initializing...                                                                                   (8,5s @ 0,22GiB)
+[info] [native-image]  Builder configuration:
+[info] [native-image]  - Java version: 25.0.4.1+1-LTS, vendor version: Oracle GraalVM 25.3.4.1+1.1
+[info] [native-image]  - Graal compiler: optimization level: 2, target machine: x86-64-v3, PGO: ML-inferred
+[info] [native-image]  - C compiler: cl.exe (microsoft, x64, 19.44.35229)
+[info] [native-image]  - Assertions: disabled, system assertions: disabled
+[info] [native-image]  Image configuration:
+[info] [native-image]  - Garbage collector: Serial GC (max heap size: 80% of RAM)
+[info] [native-image]  - Assertions: disabled (class-specific config may apply), system assertions: disabled
+[info] [native-image] ------------------------------------------------------------------------------------------------------------------------
+[info] [native-image] Build resources:
+[info] [native-image]  - 8.00GiB of memory (25.2% of system memory, set via '-Xmx8g')
+[info] [native-image]  - 28 thread(s) (100,0% of 28 available processor(s), determined at start)
+[info] [native-image] [2/8] Performing analysis...  [*****]                                                                   (9,8s @ 0,69GiB)
+[info] [native-image]     5.564 types,  10.883 fields, and  40.297 methods found reachable
+[info] [native-image]     1.214 types,     159 fields, and  14.477 methods registered for reflection
+[info] [native-image]        62 types,      52 fields, and      52 methods registered for JNI access
+[info] [native-image]     1.173 resource accesses registered with 2,10MiB total size
+[info] [native-image]         1 native library: version
+[info] [native-image] [3/8] Building universe...                                                                              (1,8s @ 0,72GiB)
+[info] [native-image] [4/8] Parsing methods...      [**]                                                                      (4,4s @ 0,79GiB)
+[info] [native-image] [5/8] Inlining methods...     [***]                                                                     (0,5s @ 0,85GiB)
+[info] [native-image] [6/8] Compiling methods...    [****]                                                                   (20,0s @ 0,84GiB)
+[info] [native-image] [7/8] Laying out methods...   [**]                                                                      (4,1s @ 1,09GiB)
+[info] [native-image] [8/8] Creating image...       [**]                                                                      (2,2s @ 1,19GiB)
+[info] [native-image]   14,53MiB (48,44%) for code area:    28.985 compilation units
+[info] [native-image]   14,69MiB (48,97%) for image heap:  171.734 objects and 1.121 resources
+[info] [native-image]  794,88KiB ( 2,59%) for other data
+[info] [native-image]   29,99MiB in total image size, 29,99MiB in total file size
+[info] [native-image] ------------------------------------------------------------------------------------------------------------------------
+[info] [native-image] Top 10 origins of code area:                                Top 10 object types in image heap:
+[info] [native-image]  951,73KiB o.g.n.runtime/com.oracle.svm.core.code              3,37MiB byte[] for code metadata
+[info] [native-image]  816,63KiB java.base/java.util                                 2,31MiB byte[] for string data
+[info] [native-image]  733,08KiB scala.collection.immutable                          2,11MiB byte[] for embedded resources
+[info] [native-image]  631,16KiB synth.p8                                            1,37MiB byte[] for reflection metadata
+[info] [native-image]  631,16KiB synth.p4                                            1,21MiB java.base/java.lang.String
+[info] [native-image]  631,16KiB synth.p7                                          718,41KiB java.base/java.lang.Class
+[info] [native-image]  631,16KiB synth.p3                                          627,33KiB o.g.n.runtime/c.o.s.c.r.SubstrateMethodAccessor
+[info] [native-image]  631,16KiB synth.p6                                          608,56KiB o.g.n.runtime/c.o.s.core.hub.DynamicHubCompanion
+[info] [native-image]  631,16KiB synth.p2                                          432,20KiB byte[] for general heap data
+[info] [native-image]  631,16KiB synth.p5                                          342,91KiB java.base/java.lang.Object[]
+[info] [native-image]    7,77MiB for 178 more packages                               1,65MiB for 1290 more object types
+[info] [native-image]                             Use '--emit build-report' to create a report with more details.
+[info] [native-image] ------------------------------------------------------------------------------------------------------------------------
+[info] [native-image] Security report:
+[info] [native-image]  - Binary includes Java deserialization.
+[info] [native-image]  - CycloneDX SBOM with 10 component(s) is embedded in binary (727B). 21 type(s) could not be associated to a component.
+[info] [native-image]  - Advanced obfuscation not enabled; enable with '-H:AdvancedObfuscation=""' (experimental support).
+[info] [native-image] ------------------------------------------------------------------------------------------------------------------------
+[info] [native-image] Recommendations:
+[info] [native-image]  G1GC: Use the G1 GC ('--gc=G1') for improved latency and throughput.
+[info] [native-image]  PGO:  Use Profile-Guided Optimizations ('--pgo') for improved throughput.
+[info] [native-image]  FUTR: Use '--future-defaults=all' to prepare for future releases.
+[info] [native-image]  HEAP: Set max heap for improved and more predictable memory usage.
+[info] [native-image]  CPU:  Enable more CPU features with '-march=native' for improved performance.
+[info] [native-image] ------------------------------------------------------------------------------------------------------------------------
+[info] [native-image]                        3,9s (7,0% of total time) in 757 GCs | Peak RSS: 2,54GiB | CPU load: 7,84
+[info] [native-image] ------------------------------------------------------------------------------------------------------------------------
+[info] [native-image] Build artifacts:
+[info] [native-image]  C:\Users\Patrick\AppData\Local\Temp\claude\76faf4d2f2c12082\c06a2ac6-8de0-4382-8261-733df02fbf74\scratchpad\m-ap0r\target\out\jvm\scala-3.9.0\ap0-synthetic\ap0\measure\synthetic-with-metadata.exe (executable, 29,99MiB)
+[info] [native-image] ========================================================================================================================
+[info] [native-image] Finished generating 'synthetic-with-metadata' in 54,2s.
+[info] [native-image] 
+[info] [native-image] The build process encountered 2 warnings.
+[info] [native-image] 
+[info] native build: 56,6 s, executable 30,0 MiB (C:\Users\Patrick\AppData\Local\Temp\claude\76faf4d2f2c12082\c06a2ac6-8de0-4382-8261-733df02fbf74\scratchpad\m-ap0r\target\out\jvm\scala-3.9.0\ap0-synthetic\ap0\measure\synthetic-with-metadata.exe)
+[info] native-image -cp -J-Xmx8g --exact-reachability-metadata -H:+ReportExceptionStackTraces -o C:\Users\Patrick\AppData\Local\Temp\claude\76faf4d2f2c12082\c06a2ac6-8de0-4382-8261-733df02fbf74\scratchpad\m-ap0r\target\out\jvm\scala-3.9.0\ap0-synthetic\ap0\measure\synthetic-without-metadata synth.Main (classpath: 7 entries)
+[info] [native-image] ========================================================================================================================
+[info] [native-image] GraalVM Native Image: Generating 'synthetic-without-metadata.exe' (executable)...
+[info] [native-image] ========================================================================================================================
+[info] [native-image] For detailed information and explanations on the build output, visit:
+[info] [native-image] https://github.com/oracle/graal/blob/master/docs/reference-manual/native-image/BuildOutput.md
+[info] [native-image] ------------------------------------------------------------------------------------------------------------------------
+[info] [native-image] [1/8] Initializing...                                                                                   (4,6s @ 0,29GiB)
+[info] [native-image]  Builder configuration:
+[info] [native-image]  - Java version: 25.0.4.1+1-LTS, vendor version: Oracle GraalVM 25.3.4.1+1.1
+[info] [native-image]  - Graal compiler: optimization level: 2, target machine: x86-64-v3, PGO: ML-inferred
+[info] [native-image]  - C compiler: cl.exe (microsoft, x64, 19.44.35229)
+[info] [native-image]  - Assertions: disabled, system assertions: disabled
+[info] [native-image]  Image configuration:
+[info] [native-image]  - Garbage collector: Serial GC (max heap size: 80% of RAM)
+[info] [native-image]  - Assertions: disabled (class-specific config may apply), system assertions: disabled
+[info] [native-image] ------------------------------------------------------------------------------------------------------------------------
+[info] [native-image] Build resources:
+[info] [native-image]  - 8.00GiB of memory (25.2% of system memory, set via '-Xmx8g')
+[info] [native-image]  - 28 thread(s) (100,0% of 28 available processor(s), determined at start)
+[info] [native-image] [2/8] Performing analysis...  [*****]                                                                   (8,7s @ 0,50GiB)
+[info] [native-image]     4.400 types,   4.771 fields, and  21.865 methods found reachable
+[info] [native-image]        93 types,      57 fields, and     340 methods registered for reflection
+[info] [native-image]        62 types,      52 fields, and      52 methods registered for JNI access
+[info] [native-image]        73 resource accesses registered with 171,49KiB total size
+[info] [native-image]         1 native library: version
+[info] [native-image] [3/8] Building universe...                                                                              (1,3s @ 0,54GiB)
+[info] [native-image] [4/8] Parsing methods...      [**]                                                                      (2,9s @ 0,58GiB)
+[info] [native-image] [5/8] Inlining methods...     [***]                                                                     (0,6s @ 0,44GiB)
+[info] [native-image] [6/8] Compiling methods...    [****]                                                                   (15,4s @ 0,90GiB)
+[info] [native-image] [7/8] Laying out methods...   [**]                                                                      (2,2s @ 1,01GiB)
+[info] [native-image] [8/8] Creating image...       [*]                                                                       (1,6s @ 1,14GiB)
+[info] [native-image]    7,46MiB (48,51%) for code area:    10.805 compilation units
+[info] [native-image]    7,50MiB (48,76%) for image heap:  109.533 objects and 7 resources
+[info] [native-image]  431,34KiB ( 2,74%) for other data
+[info] [native-image]   15,38MiB in total image size, 15,38MiB in total file size
+[info] [native-image] ------------------------------------------------------------------------------------------------------------------------
+[info] [native-image] Top 10 origins of code area:                                Top 10 object types in image heap:
+[info] [native-image]  815,44KiB java.base/java.util                                 1,78MiB byte[] for code metadata
+[info] [native-image]  703,55KiB scala.collection.immutable                          1,44MiB byte[] for string data
+[info] [native-image]  590,87KiB o.g.n.runtime/com.oracle.svm.core.code            825,75KiB java.base/java.lang.String
+[info] [native-image]  385,31KiB java.base/java.lang                               562,66KiB java.base/java.lang.Class
+[info] [native-image]  317,33KiB java.base/java.util.stream                        489,55KiB heap alignment
+[info] [native-image]  264,43KiB java.base/java.util.concurrent                    481,25KiB o.g.n.runtime/c.o.s.core.hub.DynamicHubCompanion
+[info] [native-image]  263,20KiB java.base/java.text                               349,15KiB byte[] for general heap data
+[info] [native-image]  260,44KiB o.g.n.runtime/com.oracle.svm.core.genscavenge     243,36KiB java.base/java.lang.Object[]
+[info] [native-image]  206,42KiB java.base/java.util.regex                         171,60KiB byte[] for embedded resources
+[info] [native-image]  176,41KiB java.base/java.math                               147,03KiB java.base/char[]
+[info] [native-image]    3,57MiB for 166 more packages                               1,09MiB for 1188 more object types
+[info] [native-image]                             Use '--emit build-report' to create a report with more details.
+[info] [native-image] ------------------------------------------------------------------------------------------------------------------------
+[info] [native-image] Security report:
+[info] [native-image]  - Binary includes Java deserialization.
+[info] [native-image]  - CycloneDX SBOM with 9 component(s) is embedded in binary (683B). 23 type(s) could not be associated to a component.
+[info] [native-image]  - Advanced obfuscation not enabled; enable with '-H:AdvancedObfuscation=""' (experimental support).
+[info] [native-image] ------------------------------------------------------------------------------------------------------------------------
+[info] [native-image] Recommendations:
+[info] [native-image]  G1GC: Use the G1 GC ('--gc=G1') for improved latency and throughput.
+[info] [native-image]  PGO:  Use Profile-Guided Optimizations ('--pgo') for improved throughput.
+[info] [native-image]  FUTR: Use '--future-defaults=all' to prepare for future releases.
+[info] [native-image]  HEAP: Set max heap for improved and more predictable memory usage.
+[info] [native-image]  CPU:  Enable more CPU features with '-march=native' for improved performance.
+[info] [native-image] ------------------------------------------------------------------------------------------------------------------------
+[info] [native-image]                        2,6s (6,7% of total time) in 545 GCs | Peak RSS: 2,09GiB | CPU load: 8,49
+[info] [native-image] ------------------------------------------------------------------------------------------------------------------------
+[info] [native-image] Build artifacts:
+[info] [native-image]  C:\Users\Patrick\AppData\Local\Temp\claude\76faf4d2f2c12082\c06a2ac6-8de0-4382-8261-733df02fbf74\scratchpad\m-ap0r\target\out\jvm\scala-3.9.0\ap0-synthetic\ap0\measure\synthetic-without-metadata.exe (executable, 15,38MiB)
+[info] [native-image] ========================================================================================================================
+[info] [native-image] Finished generating 'synthetic-without-metadata' in 39,0s.
+[info] [native-image] 
+[info] [native-image] The build process encountered 2 warnings.
+[info] [native-image] 
+[info] native build: 41,2 s, executable 15,4 MiB (C:\Users\Patrick\AppData\Local\Temp\claude\76faf4d2f2c12082\c06a2ac6-8de0-4382-8261-733df02fbf74\scratchpad\m-ap0r\target\out\jvm\scala-3.9.0\ap0-synthetic\ap0\measure\synthetic-without-metadata.exe)
+[info] native-image -cp -J-Xmx8g --exact-reachability-metadata -H:+ReportExceptionStackTraces -o C:\Users\Patrick\AppData\Local\Temp\claude\76faf4d2f2c12082\c06a2ac6-8de0-4382-8261-733df02fbf74\scratchpad\m-ap0r\target\out\jvm\scala-3.9.0\ap0-synthetic\ap0\measure\synthetic-reachable-without-metadata synth.reach.Main (classpath: 7 entries)
+[info] [native-image] ========================================================================================================================
+[info] [native-image] GraalVM Native Image: Generating 'synthetic-reachable-without-metadata.exe' (executable)...
+[info] [native-image] ========================================================================================================================
+[info] [native-image] For detailed information and explanations on the build output, visit:
+[info] [native-image] https://github.com/oracle/graal/blob/master/docs/reference-manual/native-image/BuildOutput.md
+[info] [native-image] ------------------------------------------------------------------------------------------------------------------------
+[info] [native-image] [1/8] Initializing...                                                                                   (5,2s @ 0,29GiB)
+[info] [native-image]  Builder configuration:
+[info] [native-image]  - Java version: 25.0.4.1+1-LTS, vendor version: Oracle GraalVM 25.3.4.1+1.1
+[info] [native-image]  - Graal compiler: optimization level: 2, target machine: x86-64-v3, PGO: ML-inferred
+[info] [native-image]  - C compiler: cl.exe (microsoft, x64, 19.44.35229)
+[info] [native-image]  - Assertions: disabled, system assertions: disabled
+[info] [native-image]  Image configuration:
+[info] [native-image]  - Garbage collector: Serial GC (max heap size: 80% of RAM)
+[info] [native-image]  - Assertions: disabled (class-specific config may apply), system assertions: disabled
+[info] [native-image] ------------------------------------------------------------------------------------------------------------------------
+[info] [native-image] Build resources:
+[info] [native-image]  - 8.00GiB of memory (25.2% of system memory, set via '-Xmx8g')
+[info] [native-image]  - 28 thread(s) (100,0% of 28 available processor(s), determined at start)
+[info] [native-image] [2/8] Performing analysis...  [*****]                                                                  (15,8s @ 0,68GiB)
+[info] [native-image]     5.224 types,  10.342 fields, and  34.716 methods found reachable
+[info] [native-image]        92 types,      57 fields, and     339 methods registered for reflection
+[info] [native-image]        62 types,      52 fields, and      52 methods registered for JNI access
+[info] [native-image]        59 resource accesses registered with 171,45KiB total size
+[info] [native-image]         1 native library: version
+[info] [native-image] [3/8] Building universe...                                                                              (1,4s @ 0,68GiB)
+[info] [native-image] [4/8] Parsing methods...      [**]                                                                      (3,7s @ 0,84GiB)
+[info] [native-image] [5/8] Inlining methods...     [***]                                                                     (0,8s @ 0,60GiB)
+[info] [native-image] [6/8] Compiling methods...    [****]                                                                   (19,2s @ 1,53GiB)
+[info] [native-image] [7/8] Laying out methods...   [**]                                                                      (3,0s @ 1,56GiB)
+[info] [native-image] [8/8] Creating image...       [*]                                                                       (1,7s @ 1,63GiB)
+[info] [native-image]   12,74MiB (58,27%) for code area:    13.591 compilation units
+[info] [native-image]    8,63MiB (39,46%) for image heap:  123.030 objects and 7 resources
+[info] [native-image]  508,66KiB ( 2,27%) for other data
+[info] [native-image]   21,86MiB in total image size, 21,86MiB in total file size
+[info] [native-image] ------------------------------------------------------------------------------------------------------------------------
+[info] [native-image] Top 10 origins of code area:                                Top 10 object types in image heap:
+[info] [native-image]    2,09MiB synth.reach                                         2,59MiB byte[] for code metadata
+[info] [native-image]  818,01KiB java.base/java.util                                 1,59MiB byte[] for string data
+[info] [native-image]  768,50KiB o.g.n.runtime/com.oracle.svm.core.code            940,66KiB java.base/java.lang.String
+[info] [native-image]  396,66KiB synth.p2                                          623,00KiB java.base/java.lang.Class
+[info] [native-image]  396,66KiB synth.p6                                          571,38KiB o.g.n.runtime/c.o.s.core.hub.DynamicHubCompanion
+[info] [native-image]  396,66KiB synth.p3                                          402,61KiB byte[] for general heap data
+[info] [native-image]  396,66KiB synth.p7                                          295,08KiB heap alignment
+[info] [native-image]  396,66KiB synth.p4                                          258,18KiB java.base/java.lang.Object[]
+[info] [native-image]  396,66KiB synth.p8                                          171,55KiB byte[] for embedded resources
+[info] [native-image]  396,66KiB synth.p9                                          147,03KiB java.base/char[]
+[info] [native-image]    6,38MiB for 176 more packages                               1,12MiB for 1223 more object types
+[info] [native-image]                             Use '--emit build-report' to create a report with more details.
+[info] [native-image] ------------------------------------------------------------------------------------------------------------------------
+[info] [native-image] Security report:
+[info] [native-image]  - Binary includes Java deserialization.
+[info] [native-image]  - CycloneDX SBOM with 10 component(s) is embedded in binary (723B). 1111 type(s) could not be associated to a component.
+[info] [native-image]  - Advanced obfuscation not enabled; enable with '-H:AdvancedObfuscation=""' (experimental support).
+[info] [native-image] ------------------------------------------------------------------------------------------------------------------------
+[info] [native-image] Recommendations:
+[info] [native-image]  G1GC: Use the G1 GC ('--gc=G1') for improved latency and throughput.
+[info] [native-image]  PGO:  Use Profile-Guided Optimizations ('--pgo') for improved throughput.
+[info] [native-image]  FUTR: Use '--future-defaults=all' to prepare for future releases.
+[info] [native-image]  HEAP: Set max heap for improved and more predictable memory usage.
+[info] [native-image]  CPU:  Enable more CPU features with '-march=native' for improved performance.
+[info] [native-image] ------------------------------------------------------------------------------------------------------------------------
+[info] [native-image]                        3,8s (7,2% of total time) in 646 GCs | Peak RSS: 2,68GiB | CPU load: 7,69
+[info] [native-image] ------------------------------------------------------------------------------------------------------------------------
+[info] [native-image] Build artifacts:
+[info] [native-image]  C:\Users\Patrick\AppData\Local\Temp\claude\76faf4d2f2c12082\c06a2ac6-8de0-4382-8261-733df02fbf74\scratchpad\m-ap0r\target\out\jvm\scala-3.9.0\ap0-synthetic\ap0\measure\synthetic-reachable-without-metadata.exe (executable, 21,86MiB)
+[info] [native-image] ========================================================================================================================
+[info] [native-image] Finished generating 'synthetic-reachable-without-metadata' in 52,0s.
+[info] [native-image] 
+[info] [native-image] The build process encountered 2 warnings.
+[info] [native-image] 
+[info] native build: 54,2 s, executable 21,9 MiB (C:\Users\Patrick\AppData\Local\Temp\claude\76faf4d2f2c12082\c06a2ac6-8de0-4382-8261-733df02fbf74\scratchpad\m-ap0r\target\out\jvm\scala-3.9.0\ap0-synthetic\ap0\measure\synthetic-reachable-without-metadata.exe)
+[info] [synthetic-native-with-1] synthetic module: 1112 described classes in modules com_anjunar_ap0_synthetic
+[info] [synthetic-native-with-1] C0500: 12 members; greet(String, Int) -> xfive hundredfive hundred; score -> 1.5; @Tag Map(name -> Str(c0500), weight -> Integral(500,Int))
+[info] [synthetic-native-with-1 stderr] # first invocation (construct C0500, call greet(String, Int)): 3385 us
+[info] [synthetic-native-with-1 stderr] # registry bootstrap: 2646 us
+[info] [synthetic-native-with-1 stderr] # time to first descriptor with members (12 members of C0500): 3125 us
+[info] [synthetic-native-with-1] exit code 0, process wall time 60 ms
+[info] [synthetic-native-with-2] synthetic module: 1112 described classes in modules com_anjunar_ap0_synthetic
+[info] [synthetic-native-with-2] C0500: 12 members; greet(String, Int) -> xfive hundredfive hundred; score -> 1.5; @Tag Map(name -> Str(c0500), weight -> Integral(500,Int))
+[info] [synthetic-native-with-2 stderr] # first invocation (construct C0500, call greet(String, Int)): 3045 us
+[info] [synthetic-native-with-2 stderr] # registry bootstrap: 2404 us
+[info] [synthetic-native-with-2 stderr] # time to first descriptor with members (12 members of C0500): 2828 us
+[info] [synthetic-native-with-2] exit code 0, process wall time 27 ms
+[info] [synthetic-native-with-3] synthetic module: 1112 described classes in modules com_anjunar_ap0_synthetic
+[info] [synthetic-native-with-3] C0500: 12 members; greet(String, Int) -> xfive hundredfive hundred; score -> 1.5; @Tag Map(name -> Str(c0500), weight -> Integral(500,Int))
+[info] [synthetic-native-with-3 stderr] # first invocation (construct C0500, call greet(String, Int)): 3164 us
+[info] [synthetic-native-with-3 stderr] # registry bootstrap: 2487 us
+[info] [synthetic-native-with-3 stderr] # time to first descriptor with members (12 members of C0500): 2932 us
+[info] [synthetic-native-with-3] exit code 0, process wall time 27 ms
+[info] [synthetic-native-with-4] synthetic module: 1112 described classes in modules com_anjunar_ap0_synthetic
+[info] [synthetic-native-with-4] C0500: 12 members; greet(String, Int) -> xfive hundredfive hundred; score -> 1.5; @Tag Map(name -> Str(c0500), weight -> Integral(500,Int))
+[info] [synthetic-native-with-4 stderr] # first invocation (construct C0500, call greet(String, Int)): 3112 us
+[info] [synthetic-native-with-4 stderr] # registry bootstrap: 2434 us
+[info] [synthetic-native-with-4 stderr] # time to first descriptor with members (12 members of C0500): 2872 us
+[info] [synthetic-native-with-4] exit code 0, process wall time 27 ms
+[info] [synthetic-native-with-5] synthetic module: 1112 described classes in modules com_anjunar_ap0_synthetic
+[info] [synthetic-native-with-5] C0500: 12 members; greet(String, Int) -> xfive hundredfive hundred; score -> 1.5; @Tag Map(name -> Str(c0500), weight -> Integral(500,Int))
+[info] [synthetic-native-with-5 stderr] # first invocation (construct C0500, call greet(String, Int)): 3171 us
+[info] [synthetic-native-with-5 stderr] # registry bootstrap: 2483 us
+[info] [synthetic-native-with-5 stderr] # time to first descriptor with members (12 members of C0500): 2925 us
+[info] [synthetic-native-with-5] exit code 0, process wall time 29 ms
+[info] [synthetic-native-without-1] synthetic module: 0 described classes in modules 
+[info] [synthetic-native-without-1] C0500: not described (no metadata on the classpath)
+[info] [synthetic-native-without-1 stderr] # registry bootstrap: 1701 us
+[info] [synthetic-native-without-1 stderr] # time to first descriptor with members (0 members of C0500): 1707 us
+[info] [synthetic-native-without-1] exit code 0, process wall time 54 ms
+[info] [synthetic-native-without-2] synthetic module: 0 described classes in modules 
+[info] [synthetic-native-without-2] C0500: not described (no metadata on the classpath)
+[info] [synthetic-native-without-2 stderr] # registry bootstrap: 1537 us
+[info] [synthetic-native-without-2 stderr] # time to first descriptor with members (0 members of C0500): 1541 us
+[info] [synthetic-native-without-2] exit code 0, process wall time 25 ms
+[info] [synthetic-native-without-3] synthetic module: 0 described classes in modules 
+[info] [synthetic-native-without-3] C0500: not described (no metadata on the classpath)
+[info] [synthetic-native-without-3 stderr] # registry bootstrap: 1519 us
+[info] [synthetic-native-without-3 stderr] # time to first descriptor with members (0 members of C0500): 1523 us
+[info] [synthetic-native-without-3] exit code 0, process wall time 26 ms
+[info] [synthetic-native-without-4] synthetic module: 0 described classes in modules 
+[info] [synthetic-native-without-4] C0500: not described (no metadata on the classpath)
+[info] [synthetic-native-without-4 stderr] # registry bootstrap: 1571 us
+[info] [synthetic-native-without-4 stderr] # time to first descriptor with members (0 members of C0500): 1576 us
+[info] [synthetic-native-without-4] exit code 0, process wall time 26 ms
+[info] [synthetic-native-without-5] synthetic module: 0 described classes in modules 
+[info] [synthetic-native-without-5] C0500: not described (no metadata on the classpath)
+[info] [synthetic-native-without-5 stderr] # registry bootstrap: 1588 us
+[info] [synthetic-native-without-5 stderr] # time to first descriptor with members (0 members of C0500): 1592 us
+[info] [synthetic-native-without-5] exit code 0, process wall time 26 ms
+[info] [synthetic-native-reachable-1] synthetic module: 0 described classes in modules 
+[info] [synthetic-native-reachable-1] C0500: not described (no metadata on the classpath)
+[info] [synthetic-native-reachable-1 stderr] # registry bootstrap: 1086 us
+[info] [synthetic-native-reachable-1 stderr] # time to first descriptor with members (0 members of C0500): 1090 us
+[info] [synthetic-native-reachable-1] exit code 0, process wall time 59 ms
+[info] [synthetic-native-reachable-2] synthetic module: 0 described classes in modules 
+[info] [synthetic-native-reachable-2] C0500: not described (no metadata on the classpath)
+[info] [synthetic-native-reachable-2 stderr] # registry bootstrap: 1050 us
+[info] [synthetic-native-reachable-2 stderr] # time to first descriptor with members (0 members of C0500): 1052 us
+[info] [synthetic-native-reachable-2] exit code 0, process wall time 25 ms
+[info] [synthetic-native-reachable-3] synthetic module: 0 described classes in modules 
+[info] [synthetic-native-reachable-3] C0500: not described (no metadata on the classpath)
+[info] [synthetic-native-reachable-3 stderr] # registry bootstrap: 1038 us
+[info] [synthetic-native-reachable-3 stderr] # time to first descriptor with members (0 members of C0500): 1041 us
+[info] [synthetic-native-reachable-3] exit code 0, process wall time 26 ms
+[info] [synthetic-native-reachable-4] synthetic module: 0 described classes in modules 
+[info] [synthetic-native-reachable-4] C0500: not described (no metadata on the classpath)
+[info] [synthetic-native-reachable-4 stderr] # registry bootstrap: 1053 us
+[info] [synthetic-native-reachable-4 stderr] # time to first descriptor with members (0 members of C0500): 1057 us
+[info] [synthetic-native-reachable-4] exit code 0, process wall time 26 ms
+[info] [synthetic-native-reachable-5] synthetic module: 0 described classes in modules 
+[info] [synthetic-native-reachable-5] C0500: not described (no metadata on the classpath)
+[info] [synthetic-native-reachable-5 stderr] # registry bootstrap: 1052 us
+[info] [synthetic-native-reachable-5 stderr] # time to first descriptor with members (0 members of C0500): 1054 us
+[info] [synthetic-native-reachable-5] exit code 0, process wall time 25 ms
+[info] [measure] # synthetic: measurements of 17.5 (main class synth.Main, 5 cold processes per configuration)
+[info] [measure] JVM, with metadata:        registry bootstrap median 103425 us (min 99629, max 104973; all 103425,103762,104973,102910,99629); first descriptor median 133197 us (min 127167, max 136634; all 132764,133197,136634,134174,127167); first invocation median 147927 us (min 140475, max 152170; all 147081,147927,152170,150389,140475); process wall median 250 ms (min 232, max 339; all 339,254,250,250,232); exit codes 0
+[info] [measure] JVM, without metadata:     registry bootstrap median 80603 us (min 78968, max 82535; all 80603,82535,80380,80687,78968); first descriptor median 83454 us (min 81714, max 85352; all 83480,85352,83190,83454,81714); first invocation n/a; process wall median 180 ms (min 173, max 184; all 184,182,176,180,173); exit codes 0
+[info] [measure] JVM stdout (with):         synthetic module: 1112 described classes in modules com_anjunar_ap0_synthetic | C0500: 12 members; greet(String, Int) -> xfive hundredfive hundred; score -> 1.5; @Tag Map(name -> Str(c0500), weight -> Integral(500,Int))
+[info] [measure] JVM stdout (without):      synthetic module: 0 described classes in modules  | C0500: not described (no metadata on the classpath)
+[info] [measure] native build, with metadata:    56.636 s, executable 31449088 bytes (29,99 MiB)
+[info] [measure] native build, without metadata: 41.229 s, executable 16130048 bytes (15,38 MiB)
+[info] [measure] native build, without metadata, application reachable: 54.209 s, executable 22921216 bytes (21,86 MiB)
+[info] [measure] metadata adds: 15319040 bytes (14,61 MiB)
+[info] [measure] of which application code made reachable: 6791168 bytes (6,48 MiB); metadata alone: 8527872 bytes (8,13 MiB)
+[info] [measure] native, with metadata:     registry bootstrap median 2483 us (min 2404, max 2646; all 2646,2404,2487,2434,2483); first descriptor median 2925 us (min 2828, max 3125; all 3125,2828,2932,2872,2925); first invocation median 3164 us (min 3045, max 3385; all 3385,3045,3164,3112,3171); process wall median 27 ms (min 27, max 60; all 60,27,27,27,29); exit codes 0
+[info] [measure] native, without metadata:  registry bootstrap median 1571 us (min 1519, max 1701; all 1701,1537,1519,1571,1588); first descriptor median 1576 us (min 1523, max 1707; all 1707,1541,1523,1576,1592); first invocation n/a; process wall median 26 ms (min 25, max 54; all 54,25,26,26,26); exit codes 0
+[info] [measure] native, reachable:         registry bootstrap median 1052 us (min 1038, max 1086; all 1086,1050,1038,1053,1052); first descriptor median 1054 us (min 1041, max 1090; all 1090,1052,1041,1057,1054); first invocation n/a; process wall median 26 ms (min 25, max 59; all 59,25,26,26,25); exit codes 0
+[info] [measure] native stdout (with):      synthetic module: 1112 described classes in modules com_anjunar_ap0_synthetic | C0500: 12 members; greet(String, Int) -> xfive hundredfive hundred; score -> 1.5; @Tag Map(name -> Str(c0500), weight -> Integral(500,Int))
+[info] [measure] builder synthetic-with-metadata: 3,9s (7,0% of total time) in 757 GCs | Peak RSS: 2,54GiB | CPU load: 7,84
+[info] [measure] builder synthetic-without-metadata: 2,6s (6,7% of total time) in 545 GCs | Peak RSS: 2,09GiB | CPU load: 8,49
+[info] [measure] builder synthetic-reachable-without-metadata: 3,8s (7,2% of total time) in 646 GCs | Peak RSS: 2,68GiB | CPU load: 7,69
+[info] Total time: 161834 ms
+[info]   ap0Synthetic / measureNative                               : 155113 ms
+[info]   reflectionApi / Compile / packageInternal                  :   2275 ms
+[info]   ap0RegistryDump / Compile / packageInternal                :   2209 ms
+[info]   ap0Synthetic / Compile / packageBin                        :   1366 ms
+[info]   ap0Synthetic / Compile / packageBin / mappings             :    250 ms
+[info]   ap0Synthetic / Compile / compile / compileOptions          :    244 ms
+[info]   ap0RegistryDump / allDependencies                          :    225 ms
+[info]   ap0Synthetic / Reflect / reflectionClassDirectory          :    175 ms
+[info]   ap0Synthetic / Compile / packageInternal                   :    167 ms
+[info]   ap0Synthetic / Compile / compileIncremental                :    144 ms
+[info]   reflectionRuntime / allDependencies                        :    117 ms
+[info]   ap0Synthetic / allDependencies                             :    116 ms
+[info]   ap0Synthetic / updateCacheName                             :    116 ms
+[info]   reflectionCompiler / allDependencies                       :    113 ms
+[info]   ap0Synthetic / Reflect / reflectionGenerate                :     96 ms
+[info]   ap0Synthetic / Compile / sourcesVF                         :     81 ms
+[info]   ap0RegistryDump / Compile / packageBin                     :     78 ms
+[info]   ap0Synthetic / Compile / unmanagedSources / inputFileStamps:     55 ms
+[success] elapsed time: 162 s (0:02:42.0), cache 66%, 30 disk cache hits, 15 onsite tasks, 2 errors
+client wall time: 162.33 s

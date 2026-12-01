@@ -1,0 +1,174 @@
+[info] [ap0DynamicExt] compiling 2 Scala sources to C:\Users\Patrick\AppData\Local\Temp\claude\76faf4d2f2c12082\c06a2ac6-8de0-4382-8261-733df02fbf74\scratchpad\m-ap0r\target\out\jvm\scala-3.9.0\ap0-dynamic-ext\classes ...
+[info] [ap0DynamicExt] done compiling
+[info] reflectionGenerate[com_anjunar_ap0_dynamic_ext]: classes=8 written=9 unchanged=0 deleted=0 warnings=5 infos=1 encoded-bytes=3735 generator-ms=148 in 148 ms (class loader, cached, layout ${OUT}/jvm/scala-3.9.0/ap0-dynamic-ext/src_managed/reflect;${OUT}/jvm/scala-3.9.0/ap0-dynamic-ext/resource_managed/reflect;${OUT}/jvm/scala-3.9.0/ap0-dynamic-ext/reflect-diagnostics/reflect)
+[info] [reflection] info R104 ap0/dynamic-ext/src/main/scala/ext/Fixture.scala:13:10: nested class ext.Ids$.UserId$ is not described (AP0 describes top-level classes only)
+[warn] [reflection] warning R101 ap0/dynamic-ext/src/main/scala/ext/Fixture.scala:15:30: method ext/Ids.raw(). is not invocable: parameter id: UserId is outside the renderable subset
+[warn] [reflection] warning R101 ap0/dynamic-ext/src/main/scala/ext/Fixture.scala:18:7: method ext/Accounts#describe(). is not invocable: parameter id: UserId is outside the renderable subset
+[warn] [reflection] warning R101 ap0/dynamic-ext/src/main/scala/ext/Fixture.scala:19:7: method ext/Accounts#next(). is not invocable: parameter id: UserId is outside the renderable subset
+[warn] [reflection] warning R101 ap0/dynamic-ext/src/main/scala/ext/Fixture.scala:24:7: method ext/Ranking#max(). is not invocable: type parameter bound Comparable[max()#0] is outside the renderable subset
+[warn] [reflection] warning R101 ap0/dynamic-ext/src/main/scala/ext/Fixture.scala:25:7: method ext/Ranking#sizeOf(). is not invocable: type parameter bound <unsupported: type lambda [_$1 >: scala.Nothing <: scala.Any] =>> scala.collection.Iterable[_ >: scala.Nothing <: scala.Any]> is outside the renderable subset
+[info] reflectionGenerate[com_anjunar_ap0_dynamic_ext]: declared the output directories in 167 ms (sources 114 ms)
+[info] reflectionGenerate[com_anjunar_ap0_dynamic_ext]: listed 9 output files in 3 ms; body 323 ms
+[info] [ap0DynamicExt] compiling 8 Scala sources to C:\Users\Patrick\AppData\Local\Temp\claude\76faf4d2f2c12082\c06a2ac6-8de0-4382-8261-733df02fbf74\scratchpad\m-ap0r\target\out\jvm\scala-3.9.0\ap0-dynamic-ext\reflect-classes ...
+[info] [ap0DynamicExt] done compiling
+[info] [ap0DynamicExtApp] compiling 3 Scala sources to C:\Users\Patrick\AppData\Local\Temp\claude\76faf4d2f2c12082\c06a2ac6-8de0-4382-8261-733df02fbf74\scratchpad\m-ap0r\target\out\jvm\scala-3.9.0\ap0-dynamic-ext-app\classes ...
+[info] [ap0DynamicExtApp] done compiling
+[warn] multiple main classes detected: run 'show discoveredMainClasses' to see the list
+[info] [bench-hotspot-graal] AP0-R bench, backend static, HotSpot (Java HotSpot(TM) 64-Bit Server VM), rounds of 100 ms, 5 warm-up and 9 measured
+[info] [bench-hotspot-graal] construct Target(Int, String): direct                     4,91 ns/op (range 4,79 to 8,08), 24,0 bytes/op
+[info] [bench-hotspot-graal] construct Target(Int, String): descriptor               176,18 ns/op (range 103,04 to 230,21), 528,0 bytes/op
+[info] [bench-hotspot-graal] property get name: direct                                11,05 ns/op (range 10,02 to 17,90), 0,0 bytes/op
+[info] [bench-hotspot-graal] property get name: descriptor                            24,51 ns/op (range 23,55 to 26,07), 40,0 bytes/op
+[info] [bench-hotspot-graal] property set name: direct                                 0,38 ns/op (range 0,36 to 0,67), 0,0 bytes/op
+[info] [bench-hotspot-graal] property set name: descriptor (setAny)                   34,28 ns/op (range 33,37 to 45,18), 80,0 bytes/op
+[info] [bench-hotspot-graal] invoke zero(): direct                                    13,48 ns/op (range 12,95 to 20,31), 0,0 bytes/op
+[info] [bench-hotspot-graal] invoke zero(): descriptor                                50,33 ns/op (range 49,42 to 52,33), 168,0 bytes/op
+[info] [bench-hotspot-graal] invoke one(Int): direct                                  13,06 ns/op (range 12,93 to 13,75), 0,0 bytes/op
+[info] [bench-hotspot-graal] invoke one(Int): descriptor                             130,84 ns/op (range 112,29 to 210,75), 296,0 bytes/op
+[info] [bench-hotspot-graal] invoke four(Int, Int, Int, Int): direct                  13,13 ns/op (range 12,91 to 13,62), 0,0 bytes/op
+[info] [bench-hotspot-graal] invoke four(Int, Int, Int, Int): descriptor             366,01 ns/op (range 357,48 to 409,77), 936,0 bytes/op
+[info] [bench-hotspot-graal] (a) hydrate Order from a row: direct                     15,51 ns/op (range 15,16 to 24,94), 40,0 bytes/op
+[info] [bench-hotspot-graal] (a) hydrate Order from a row: descriptor                395,59 ns/op (range 376,29 to 568,59), 1032,0 bytes/op
+[info] [bench-hotspot-graal] construct Target(Int, String): SPI                       14,86 ns/op (range 14,43 to 17,00), 24,0 bytes/op
+[info] [bench-hotspot-graal] property get name: SPI                                   12,84 ns/op (range 12,73 to 14,10), 0,0 bytes/op
+[info] [bench-hotspot-graal] property set name: SPI                                    8,50 ns/op (range 8,39 to 8,67), 0,0 bytes/op
+[info] [bench-hotspot-graal] invoke zero(): SPI                                       13,42 ns/op (range 13,34 to 14,05), 0,0 bytes/op
+[info] [bench-hotspot-graal] invoke one(Int): SPI                                     13,88 ns/op (range 13,68 to 14,39), 0,0 bytes/op
+[info] [bench-hotspot-graal] invoke four(Int, Int, Int, Int): SPI                     15,13 ns/op (range 15,00 to 16,75), 0,0 bytes/op
+[info] [bench-hotspot-graal] (a) hydrate Order from a row: SPI                        15,75 ns/op (range 15,64 to 16,09), 40,0 bytes/op
+[info] [bench-hotspot-graal] exit code 0, process wall time 32629 ms
+[info] [bench-hotspot-c2] AP0-R bench, backend static, HotSpot (Java HotSpot(TM) 64-Bit Server VM), rounds of 100 ms, 5 warm-up and 9 measured
+[info] [bench-hotspot-c2] construct Target(Int, String): direct                     4,90 ns/op (range 4,85 to 8,14), 24,0 bytes/op
+[info] [bench-hotspot-c2] construct Target(Int, String): descriptor               112,37 ns/op (range 108,60 to 213,59), 568,0 bytes/op
+[info] [bench-hotspot-c2] property get name: direct                                11,82 ns/op (range 11,70 to 13,32), 0,0 bytes/op
+[info] [bench-hotspot-c2] property get name: descriptor                            30,42 ns/op (range 30,06 to 31,14), 40,0 bytes/op
+[info] [bench-hotspot-c2] property set name: direct                                 8,56 ns/op (range 8,45 to 8,67), 0,0 bytes/op
+[info] [bench-hotspot-c2] property set name: descriptor (setAny)                   45,00 ns/op (range 44,18 to 46,73), 80,0 bytes/op
+[info] [bench-hotspot-c2] invoke zero(): direct                                    13,09 ns/op (range 12,90 to 13,34), 0,0 bytes/op
+[info] [bench-hotspot-c2] invoke zero(): descriptor                                55,82 ns/op (range 55,17 to 58,33), 160,0 bytes/op
+[info] [bench-hotspot-c2] invoke one(Int): direct                                  12,76 ns/op (range 12,73 to 13,16), 0,0 bytes/op
+[info] [bench-hotspot-c2] invoke one(Int): descriptor                             131,06 ns/op (range 128,15 to 133,46), 312,0 bytes/op
+[info] [bench-hotspot-c2] invoke four(Int, Int, Int, Int): direct                  12,98 ns/op (range 12,86 to 13,55), 0,0 bytes/op
+[info] [bench-hotspot-c2] invoke four(Int, Int, Int, Int): descriptor             375,30 ns/op (range 366,22 to 379,57), 832,0 bytes/op
+[info] [bench-hotspot-c2] (a) hydrate Order from a row: direct                     15,76 ns/op (range 15,59 to 17,55), 40,0 bytes/op
+[info] [bench-hotspot-c2] (a) hydrate Order from a row: descriptor                400,13 ns/op (range 389,62 to 446,34), 1048,0 bytes/op
+[info] [bench-hotspot-c2] construct Target(Int, String): SPI                       15,04 ns/op (range 14,73 to 17,02), 24,0 bytes/op
+[info] [bench-hotspot-c2] property get name: SPI                                   13,39 ns/op (range 13,08 to 17,79), 0,0 bytes/op
+[info] [bench-hotspot-c2] property set name: SPI                                    9,00 ns/op (range 8,91 to 9,79), 0,0 bytes/op
+[info] [bench-hotspot-c2] invoke zero(): SPI                                       13,43 ns/op (range 13,28 to 14,09), 0,0 bytes/op
+[info] [bench-hotspot-c2] invoke one(Int): SPI                                     14,22 ns/op (range 13,99 to 14,51), 0,0 bytes/op
+[info] [bench-hotspot-c2] invoke four(Int, Int, Int, Int): SPI                     21,77 ns/op (range 21,49 to 22,42), 0,0 bytes/op
+[info] [bench-hotspot-c2] (a) hydrate Order from a row: SPI                        16,16 ns/op (range 15,97 to 16,74), 40,0 bytes/op
+[info] [bench-hotspot-c2] exit code 0, process wall time 32280 ms
+[info] native-image -cp -J-Xmx8g --exact-reachability-metadata -H:+ReportExceptionStackTraces -o C:\Users\Patrick\AppData\Local\Temp\claude\76faf4d2f2c12082\c06a2ac6-8de0-4382-8261-733df02fbf74\scratchpad\m-ap0r\target\out\jvm\scala-3.9.0\ap0-dynamic-ext-app\ap0\bench\bench ext.app.Bench (classpath: 6 entries)
+[info] [native-image] ========================================================================================================================
+[info] [native-image] GraalVM Native Image: Generating 'bench.exe' (executable)...
+[info] [native-image] ========================================================================================================================
+[info] [native-image] For detailed information and explanations on the build output, visit:
+[info] [native-image] https://github.com/oracle/graal/blob/master/docs/reference-manual/native-image/BuildOutput.md
+[info] [native-image] ------------------------------------------------------------------------------------------------------------------------
+[info] [native-image] [1/8] Initializing...                                                                                   (5,1s @ 0,27GiB)
+[info] [native-image]  Builder configuration:
+[info] [native-image]  - Java version: 25.0.4.1+1-LTS, vendor version: Oracle GraalVM 25.3.4.1+1.1
+[info] [native-image]  - Graal compiler: optimization level: 2, target machine: x86-64-v3, PGO: ML-inferred
+[info] [native-image]  - C compiler: cl.exe (microsoft, x64, 19.44.35229)
+[info] [native-image]  - Assertions: disabled, system assertions: disabled
+[info] [native-image]  Image configuration:
+[info] [native-image]  - Garbage collector: Serial GC (max heap size: 80% of RAM)
+[info] [native-image]  - Assertions: disabled (class-specific config may apply), system assertions: disabled
+[info] [native-image] ------------------------------------------------------------------------------------------------------------------------
+[info] [native-image] Build resources:
+[info] [native-image]  - 8.00GiB of memory (25.2% of system memory, set via '-Xmx8g')
+[info] [native-image]  - 28 thread(s) (100,0% of 28 available processor(s), determined at start)
+[info] [native-image] [2/8] Performing analysis...  [*****]                                                                   (9,6s @ 0,46GiB)
+[info] [native-image]     4.238 types,   4.598 fields, and  20.532 methods found reachable
+[info] [native-image]        93 types,      57 fields, and     340 methods registered for reflection
+[info] [native-image]        62 types,      52 fields, and      52 methods registered for JNI access
+[info] [native-image]        59 resource accesses registered with 171,51KiB total size
+[info] [native-image]         2 native libraries: psapi, version
+[info] [native-image] [3/8] Building universe...                                                                              (1,3s @ 0,51GiB)
+[info] [native-image] [4/8] Parsing methods...      [**]                                                                      (3,4s @ 0,43GiB)
+[info] [native-image] [5/8] Inlining methods...     [***]                                                                     (0,5s @ 0,47GiB)
+[info] [native-image] [6/8] Compiling methods...    [****]                                                                   (15,3s @ 0,84GiB)
+[info] [native-image] [7/8] Laying out methods...   [**]                                                                      (2,0s @ 0,90GiB)
+[info] [native-image] [8/8] Creating image...       [*]                                                                       (1,5s @ 0,97GiB)
+[info] [native-image]    6,76MiB (48,34%) for code area:    10.036 compilation units
+[info] [native-image]    6,81MiB (48,72%) for image heap:  107.528 objects and 7 resources
+[info] [native-image]  422,00KiB ( 2,95%) for other data
+[info] [native-image]   13,98MiB in total image size, 13,98MiB in total file size
+[info] [native-image] ------------------------------------------------------------------------------------------------------------------------
+[info] [native-image] Top 10 origins of code area:                                Top 10 object types in image heap:
+[info] [native-image]  786,41KiB java.base/java.util                                 1,58MiB byte[] for code metadata
+[info] [native-image]  551,59KiB o.g.n.runtime/com.oracle.svm.core.code              1,40MiB byte[] for string data
+[info] [native-image]  379,28KiB java.base/java.lang                               806,81KiB java.base/java.lang.String
+[info] [native-image]  347,12KiB scala.collection.immutable                        528,52KiB java.base/java.lang.Class
+[info] [native-image]  317,13KiB java.base/java.util.stream                        463,53KiB o.g.n.runtime/c.o.s.core.hub.DynamicHubCompanion
+[info] [native-image]  265,82KiB java.base/java.util.concurrent                    348,01KiB byte[] for general heap data
+[info] [native-image]  263,98KiB java.base/java.text                               243,30KiB java.base/java.lang.Object[]
+[info] [native-image]  260,48KiB o.g.n.runtime/com.oracle.svm.core.genscavenge     171,62KiB byte[] for embedded resources
+[info] [native-image]  206,42KiB java.base/java.util.regex                         147,03KiB java.base/char[]
+[info] [native-image]  176,41KiB java.base/java.math                               143,19KiB java.base/java.util.HashMap$Node
+[info] [native-image]    3,29MiB for 166 more packages                               1,05MiB for 1154 more object types
+[info] [native-image]                             Use '--emit build-report' to create a report with more details.
+[info] [native-image] ------------------------------------------------------------------------------------------------------------------------
+[info] [native-image] Security report:
+[info] [native-image]  - Binary includes Java deserialization.
+[info] [native-image]  - CycloneDX SBOM with 10 component(s) is embedded in binary (706B).
+[info] [native-image]  - Advanced obfuscation not enabled; enable with '-H:AdvancedObfuscation=""' (experimental support).
+[info] [native-image] ------------------------------------------------------------------------------------------------------------------------
+[info] [native-image] Recommendations:
+[info] [native-image]  G1GC: Use the G1 GC ('--gc=G1') for improved latency and throughput.
+[info] [native-image]  PGO:  Use Profile-Guided Optimizations ('--pgo') for improved throughput.
+[info] [native-image]  FUTR: Use '--future-defaults=all' to prepare for future releases.
+[info] [native-image]  HEAP: Set max heap for improved and more predictable memory usage.
+[info] [native-image]  CPU:  Enable more CPU features with '-march=native' for improved performance.
+[info] [native-image] ------------------------------------------------------------------------------------------------------------------------
+[info] [native-image]                        2,5s (6,1% of total time) in 536 GCs | Peak RSS: 1,91GiB | CPU load: 7,54
+[info] [native-image] ------------------------------------------------------------------------------------------------------------------------
+[info] [native-image] Build artifacts:
+[info] [native-image]  C:\Users\Patrick\AppData\Local\Temp\claude\76faf4d2f2c12082\c06a2ac6-8de0-4382-8261-733df02fbf74\scratchpad\m-ap0r\target\out\jvm\scala-3.9.0\ap0-dynamic-ext-app\ap0\bench\bench.exe (executable, 13,98MiB)
+[info] [native-image] ========================================================================================================================
+[info] [native-image] Finished generating 'bench' in 40,0s.
+[info] [native-image] 
+[info] [native-image] The build process encountered 2 warnings.
+[info] [native-image] 
+[info] native build: 43,1 s, executable 14,0 MiB (C:\Users\Patrick\AppData\Local\Temp\claude\76faf4d2f2c12082\c06a2ac6-8de0-4382-8261-733df02fbf74\scratchpad\m-ap0r\target\out\jvm\scala-3.9.0\ap0-dynamic-ext-app\ap0\bench\bench.exe)
+[info] [bench-native] AP0-R bench, backend static, native image, rounds of 100 ms, 5 warm-up and 9 measured
+[info] [bench-native] construct Target(Int, String): direct                     5,93 ns/op (range 5,92 to 5,95), 16,0 bytes/op
+[info] [bench-native] construct Target(Int, String): descriptor               222,34 ns/op (range 220,58 to 393,94), 488,0 bytes/op
+[info] [bench-native] property get name: direct                                 6,94 ns/op (range 6,84 to 7,13), 0,0 bytes/op
+[info] [bench-native] property get name: descriptor                            66,40 ns/op (range 65,16 to 67,44), 48,0 bytes/op
+[info] [bench-native] property set name: direct                                 2,37 ns/op (range 2,26 to 2,41), 0,0 bytes/op
+[info] [bench-native] property set name: descriptor (setAny)                  132,67 ns/op (range 128,41 to 136,14), 96,0 bytes/op
+[info] [bench-native] invoke zero(): direct                                     7,33 ns/op (range 7,26 to 7,50), 0,0 bytes/op
+[info] [bench-native] invoke zero(): descriptor                                62,38 ns/op (range 61,07 to 64,28), 144,0 bytes/op
+[info] [bench-native] invoke one(Int): direct                                   7,37 ns/op (range 7,23 to 7,48), 0,0 bytes/op
+[info] [bench-native] invoke one(Int): descriptor                             198,38 ns/op (range 195,10 to 209,00), 272,0 bytes/op
+[info] [bench-native] invoke four(Int, Int, Int, Int): direct                   7,32 ns/op (range 7,28 to 8,24), 0,0 bytes/op
+[info] [bench-native] invoke four(Int, Int, Int, Int): descriptor             666,37 ns/op (range 659,95 to 725,63), 712,0 bytes/op
+[info] [bench-native] (a) hydrate Order from a row: direct                     12,05 ns/op (range 11,94 to 12,16), 32,0 bytes/op
+[info] [bench-native] (a) hydrate Order from a row: descriptor                747,29 ns/op (range 731,08 to 793,55), 912,0 bytes/op
+[info] [bench-native] construct Target(Int, String): SPI                       11,53 ns/op (range 11,42 to 11,82), 16,0 bytes/op
+[info] [bench-native] property get name: SPI                                    9,34 ns/op (range 9,21 to 9,48), 0,0 bytes/op
+[info] [bench-native] property set name: SPI                                    4,52 ns/op (range 4,49 to 4,63), 0,0 bytes/op
+[info] [bench-native] invoke zero(): SPI                                       10,29 ns/op (range 10,08 to 11,38), 0,0 bytes/op
+[info] [bench-native] invoke one(Int): SPI                                     10,68 ns/op (range 10,56 to 11,11), 0,0 bytes/op
+[info] [bench-native] invoke four(Int, Int, Int, Int): SPI                     13,61 ns/op (range 13,25 to 14,94), 0,0 bytes/op
+[info] [bench-native] (a) hydrate Order from a row: SPI                        13,31 ns/op (range 13,14 to 13,80), 32,0 bytes/op
+[info] [bench-native] exit code 0, process wall time 32199 ms
+[info] Total time: 151547 ms
+[info]   ap0DynamicExtApp / benchRun                         : 140209 ms
+[info]   ap0DynamicExtApp / Compile / compileIncremental     :   2977 ms
+[info]   reflectionApi / Compile / packageInternal           :   2306 ms
+[info]   ap0DynamicExt / Compile / compileIncremental        :   1943 ms
+[info]   ap0DynamicExt / update                              :   1335 ms
+[info]   ap0DynamicExt / Reflect / compileIncremental        :   1199 ms
+[info]   ap0DynamicExt / Reflect / reflectionGenerate        :    429 ms
+[info]   ap0DynamicExt / Compile / packageBin                :    381 ms
+[info]   ap0DynamicExt / Compile / packageInternal           :    363 ms
+[info]   ap0DynamicExtApp / update                           :    338 ms
+[info]   reflectionApi / allDependencies                     :    127 ms
+[info]   ap0DynamicExt / dependencyPositions                 :     56 ms
+[info]   ap0DynamicExt / Compile / compile / compilerReporter:     54 ms
+[success] elapsed time: 152 s (0:02:32.0), cache 69%, 25 disk cache hits, 11 onsite tasks, 1 error
+client wall time: 152.25 s

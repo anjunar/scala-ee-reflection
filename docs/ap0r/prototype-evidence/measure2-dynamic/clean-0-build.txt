@@ -1,0 +1,27 @@
+[info] [ap0Synthetic] compiling 1005 Scala sources to C:\Users\Patrick\AppData\Local\Temp\claude\76faf4d2f2c12082\c06a2ac6-8de0-4382-8261-733df02fbf74\scratchpad\m-ap0r\target\out\jvm\scala-3.9.0\ap0-synthetic\classes ...
+[info] [ap0Synthetic] done compiling
+[info] reflectionGenerate[com_anjunar_ap0_synthetic]: classes=1112 written=1115 unchanged=0 deleted=0 warnings=6 infos=3 encoded-bytes=2021892 generator-ms=2510 backend=dynamic extract-ms=1801 check-ms=169 write-ms=539 availability: both=14132 dynamic=4 neither=5 in 2511 ms (class loader, cached, layout ${OUT}/jvm/scala-3.9.0/ap0-synthetic/src_managed/reflect;${OUT}/jvm/scala-3.9.0/ap0-synthetic/resource_managed/reflect;${OUT}/jvm/scala-3.9.0/ap0-synthetic/reflect-diagnostics/reflect)
+[info] [reflection] info R101 ap0/synthetic/src/main/scala/synth/edge/Edge.scala:17:14: method synth/edge/Edge#twice(). is not invocable: inline method
+[warn] [reflection] warning R101 ap0/synthetic/src/main/scala/synth/edge/Edge.scala:18:7: method synth/edge/Edge#refined(). is not invocable: parameter x: <unsupported: refinement synth.edge.Shape { def extra: scala.Int }> is outside the renderable subset
+[warn] [reflection] warning R101 ap0/synthetic/src/main/scala/synth/edge/Edge.scala:19:7: method synth/edge/Edge#bounded(). is not invocable: type parameter bound Comparable[bounded()#0] is outside the renderable subset
+[warn] [reflection] warning R101 ap0/synthetic/src/main/scala/synth/edge/Edge.scala:23:7: method synth/edge/Edge#lazily(). is not invocable: by-name parameter x: the call would need a closure, and generated code contains no lambdas (ADR-006)
+[warn] [reflection] warning R102 ap0/synthetic/src/main/scala/synth/edge/Edge.scala:27:57: @synth.base.Tag on synth.edge.Edge.annotatedWithComputation: no typed instance, argument outside the supported subset: synth.edge.Limits.computed
+[info] [reflection] info R103 ap0/synthetic/src/main/scala/synth/edge/Edge.scala:28:29: Java annotation @java.lang.Deprecated on synth.edge.Edge.javaAnnotated is not modelled (ADR-022)
+[info] [reflection] info R104 ap0/synthetic/src/main/scala/synth/edge/Edge.scala:31:9: nested class synth.edge.Edge.Inner is not described (AP0 describes top-level classes only)
+[warn] [reflection] warning R101 ap0/synthetic/src/main/scala/synth/edge/Edge.scala:39:13: constructor synth/edge/Ranked#`<init>`(). is not invocable: type parameter T has a bound outside the renderable subset
+[warn] [reflection] warning R101 ap0/synthetic/src/main/scala/synth/edge/Edge.scala:40:7: method synth/edge/Ranked#better(). is not invocable: parameter other: Ranked#0 is outside the renderable subset
+[info] reflectionGenerate[com_anjunar_ap0_synthetic]: declared the output directories in 3697 ms (sources 7 ms)
+[info] reflectionGenerate[com_anjunar_ap0_synthetic]: listed 1115 output files in 48 ms; body 6260 ms
+[info] Total time: 31527 ms
+[info]   ap0Synthetic / Compile / compileIncremental      : 18513 ms
+[info]   ap0Synthetic / Reflect / reflectionGenerate      :  6486 ms
+[info]   reflectionApi / Compile / packageInternal        :  2088 ms
+[info]   ap0RegistryDump / Compile / packageInternal      :  2062 ms
+[info]   ap0Synthetic / update                            :  1825 ms
+[info]   reflectionRuntime / allDependencies              :   209 ms
+[info]   reflectionApi / updateCacheName                  :   208 ms
+[info]   ap0Synthetic / Reflect / reflectionClassDirectory:   131 ms
+[info]   ap0Synthetic / allDependencies                   :   107 ms
+[info]   ap0Synthetic / updateCacheName                   :   106 ms
+[success] elapsed time: 32 s, cache 66%, 20 disk cache hits, 10 onsite tasks, 2 errors
+client wall time: 31.9 s

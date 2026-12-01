@@ -1,0 +1,14 @@
+[info] Total time: 6113 ms
+[info]   reflectionApi / Compile / packageInternal                  : 2084 ms
+[info]   ap0RegistryDump / Compile / packageInternal                : 2070 ms
+[info]   ap0Synthetic / Compile / compileIncremental                : 1316 ms
+[info]   ap0Synthetic / Compile / sourcesVF                         :  213 ms
+[info]   reflectionRuntime / allDependencies                        :  112 ms
+[info]   ap0Synthetic / Reflect / reflectionClassDirectory          :  108 ms
+[info]   ap0Synthetic / Compile / compile / compileOptions          :   94 ms
+[info]   reflectionApi / Compile / compile / compileOptions         :   93 ms
+[info]   ap0Synthetic / Compile / unmanagedSources / inputFileStamps:   91 ms
+[info]   ap0Synthetic / Reflect / reflectionGenerate                :   62 ms
+[info]   reflectionApi / update                                     :   51 ms
+[success] elapsed time: 6 s, cache 86%, 26 disk cache hits, 4 onsite tasks, 2 errors
+client wall time: 6.44 s

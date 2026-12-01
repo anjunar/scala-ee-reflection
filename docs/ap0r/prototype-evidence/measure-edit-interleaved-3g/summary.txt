@@ -1,0 +1,29 @@
+# measure-edit-interleaved.ps1, root C:\Users\Patrick\AppData\Local\Temp\claude\76faf4d2f2c12082\c06a2ac6-8de0-4382-8261-733df02fbf74\scratchpad\m-ap0r, 2026-12-01T16:07:10, git 0669524, 5 pairs (+1 discarded)
+sbt server restarted; private action cache C:\Users\Patrick\AppData\Local\Temp\scala-ee-measure-edit-20261201160710; SBT_OPTS -Dsbt.task.timings=true -Dsbt.task.timings.threshold=50 -Xlog:gc:file=target/sbt-server-gc.txt -Xmx3g
+machine load (start): CPU 2 %
+discarded static  edit (val e60195384 ) sbt total  13476 ms; plain compile  1861 ms, generator task  3914 ms (generator  2932 ms), second pass  2011 ms; client wall 13764 ms
+discarded dynamic edit (val e22137085 ) sbt total  12997 ms; plain compile  1969 ms, generator task  5769 ms (generator  4364 ms), second pass     0 ms; client wall 13363 ms
+pair 1    static  edit (val e36357224 ) sbt total  15789 ms; plain compile  2199 ms, generator task  5026 ms (generator  3855 ms), second pass  2753 ms; client wall 16115 ms
+pair 1    dynamic edit (val e23071032 ) sbt total  13169 ms; plain compile  2560 ms, generator task  5290 ms (generator  4234 ms), second pass     0 ms; client wall 13468 ms
+pair 2    static  edit (val e99264406 ) sbt total  14104 ms; plain compile  1834 ms, generator task  4017 ms (generator  2958 ms), second pass  1983 ms; client wall 14425 ms
+pair 2    dynamic edit (val e94630626 ) sbt total  32541 ms; plain compile 16307 ms, generator task  9646 ms (generator  8390 ms), second pass     0 ms; client wall 33052 ms
+pair 3    static  edit (val e88753843 ) sbt total  14773 ms; plain compile  2407 ms, generator task  4412 ms (generator  3168 ms), second pass  2084 ms; client wall 15091 ms
+pair 3    dynamic edit (val e75303881 ) sbt total  11189 ms; plain compile  1867 ms, generator task  4156 ms (generator  3061 ms), second pass     0 ms; client wall 11448 ms
+pair 4    static  edit (val e24400417 ) sbt total  12781 ms; plain compile  1772 ms, generator task  3583 ms (generator  2538 ms), second pass  1860 ms; client wall 13064 ms
+pair 4    dynamic edit (val e14780648 ) sbt total  10632 ms; plain compile  1750 ms, generator task  3742 ms (generator  2757 ms), second pass     0 ms; client wall 10884 ms
+pair 5    static  edit (val e63321257 ) sbt total  13284 ms; plain compile  1761 ms, generator task  3917 ms (generator  2904 ms), second pass  1966 ms; client wall 13549 ms
+pair 5    dynamic edit (val e46343690 ) sbt total  11457 ms; plain compile  1912 ms, generator task  4036 ms (generator  2865 ms), second pass     0 ms; client wall 11798 ms
+EDIT static sbt total:        14104 ms (range 12781 to 15789; runs: 15789, 14104, 14773, 12781, 13284)
+EDIT static plain compile:    1834 ms (range 1761 to 2407; runs: 2199, 1834, 2407, 1772, 1761)
+EDIT static generator task:   4017 ms (range 3583 to 5026; runs: 5026, 4017, 4412, 3583, 3917)
+EDIT static generator itself: 2958 ms (range 2538 to 3855; runs: 3855, 2958, 3168, 2538, 2904)
+EDIT static second pass:      1983 ms (range 1860 to 2753; runs: 2753, 1983, 2084, 1860, 1966)
+EDIT dynamic sbt total:        11457 ms (range 10632 to 32541; runs: 13169, 32541, 11189, 10632, 11457)
+EDIT dynamic plain compile:    1912 ms (range 1750 to 16307; runs: 2560, 16307, 1867, 1750, 1912)
+EDIT dynamic generator task:   4156 ms (range 3742 to 9646; runs: 5290, 9646, 4156, 3742, 4036)
+EDIT dynamic generator itself: 3061 ms (range 2757 to 8390; runs: 4234, 8390, 3061, 2757, 2865)
+EDIT dynamic second pass:      0 ms (range 0 to 0; runs: 0, 0, 0, 0, 0)
+EDIT dynamic / static sbt total, per pair: 0,83 x (range 0,76 to 2,31; runs: 0,83, 2,31, 0,76, 0,83, 0,86)
+machine load (end): CPU 6 %
+sbt server GC: 387 collections, 11261 ms in pauses (sbt-server-gc.txt)
+# done 2026-12-01T16:18:24

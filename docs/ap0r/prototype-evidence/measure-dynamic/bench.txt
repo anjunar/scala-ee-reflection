@@ -1,0 +1,32 @@
+[info] [bench] module com_anjunar_ap0_synthetic: classes=1112 written=1115 unchanged=0 deleted=0 warnings=6 infos=3 encoded-bytes=2021892 generator-ms=7990 backend=dynamic extract-ms=6186 check-ms=503 write-ms=1300 availability: both=14132 dynamic=4 neither=5
+[info] [bench] cold, forked JVM (JVM start + class loading + run):  5322 ms
+[info] [bench] cold, new class loader in the sbt server:           8204 ms
+[info] [bench] warm-up, cached class loader:                       5624, 3682, 3571 ms
+[info] [bench] warm, cached class loader, 5 runs (sorted):         3536, 3545, 3558, 3573, 3825 ms; median 3558 ms
+[info] Total time: 52155 ms
+[info]   ap0Synthetic / Reflect / reflectionBench                                 : 46837 ms
+[info]   reflectionApi / Compile / packageInternal                                :  2291 ms
+[info]   ap0RegistryDump / Compile / packageInternal                              :  2218 ms
+[info]   ap0Synthetic / Compile / compile / compileOptions                        :   213 ms
+[info]   ap0RegistryDump / allDependencies                                        :   174 ms
+[info]   ap0Synthetic / Reflect / reflectionClassDirectory                        :   153 ms
+[info]   ap0Synthetic / Compile / compileIncremental                              :   152 ms
+[info]   ap0Synthetic / Compile / unmanagedSources / inputFileStamps              :   109 ms
+[info]   ap0Synthetic / Compile / sourcesVF                                       :    95 ms
+[info]   reflectionCompiler / Compile / unmanagedResources / inputFileStamps      :    88 ms
+[info]   ap0Synthetic / Reflect / reflectionGenerate                              :    86 ms
+[info]   reflectionApi / Compile / unmanagedResources / inputFileStamps           :    82 ms
+[info]   reflectionBackendDynamic / Compile / unmanagedResources / inputFileStamps:    73 ms
+[info]   reflectionApi / allDependencies                                          :    63 ms
+[info]   ap0Synthetic / allDependencies                                           :    62 ms
+[info]   reflectionRuntime / allDependencies                                      :    62 ms
+[info]   reflectionCompiler / Compile / unmanagedSources / inputFileStamps        :    60 ms
+[info]   reflectionBackendDynamic / Compile / unmanagedSources / inputFileStamps  :    58 ms
+[info]   reflectionApi / Compile / unmanagedSources / inputFileStamps             :    57 ms
+[info]   reflectionApi / updateCacheName                                          :    56 ms
+[info]   ap0RegistryDump / updateCacheName                                        :    54 ms
+[info]   reflectionRuntime / updateCacheName                                      :    54 ms
+[info]   reflectionBackendDynamic / updateCacheName                               :    52 ms
+[info]   reflectionCompiler / updateCacheName                                     :    52 ms
+[success] elapsed time: 53 s, cache 83%, 25 disk cache hits, 5 onsite tasks, 2 errors
+client wall time: 52.97 s

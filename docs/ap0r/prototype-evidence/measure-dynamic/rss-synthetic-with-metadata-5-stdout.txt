@@ -1,0 +1,2 @@
+synthetic module: 1112 described classes in modules com_anjunar_ap0_synthetic
+C0500: 12 members; greet(String, Int) -> xfive hundredfive hundred; score -> 1.5; @Tag Map(name -> Str(c0500), weight -> Integral(500,Int))

@@ -1,0 +1,11 @@
+[info] Total time: 7239 ms
+[info]   ap0Synthetic / Compile / compileIncremental      : 2440 ms
+[info]   reflectionApi / Compile / packageInternal        : 2087 ms
+[info]   ap0RegistryDump / Compile / packageInternal      : 2072 ms
+[info]   ap0Synthetic / Reflect / reflectionClassDirectory:  197 ms
+[info]   ap0Synthetic / Compile / compile / compileOptions:  137 ms
+[info]   ap0Synthetic / updateCacheName                   :  108 ms
+[info]   reflectionApi / allDependencies                  :  107 ms
+[info]   ap0Synthetic / Reflect / reflectionGenerate      :  102 ms
+[success] elapsed time: 7 s, cache 86%, 26 disk cache hits, 4 onsite tasks, 2 errors
+client wall time: 7.5 s

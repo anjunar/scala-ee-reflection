@@ -1,0 +1,96 @@
+Benchmark                                              Mode  Cnt     Score      Error   Units
+CallBenchmark.construct_descriptor                     avgt    5   210,316 ±    6,710   ns/op
+CallBenchmark.construct_descriptor:gc.alloc.rate       avgt    5  2574,898 ±   81,672  MB/sec
+CallBenchmark.construct_descriptor:gc.alloc.rate.norm  avgt    5   568,001 ±    0,001    B/op
+CallBenchmark.construct_descriptor:gc.count            avgt    5    29,000             counts
+CallBenchmark.construct_descriptor:gc.time             avgt    5    29,000                 ms
+CallBenchmark.construct_direct                         avgt    5     3,299 ±    0,207   ns/op
+CallBenchmark.construct_direct:gc.alloc.rate           avgt    5  6936,585 ±  433,820  MB/sec
+CallBenchmark.construct_direct:gc.alloc.rate.norm      avgt    5    24,000 ±    0,001    B/op
+CallBenchmark.construct_direct:gc.count                avgt    5    60,000             counts
+CallBenchmark.construct_direct:gc.time                 avgt    5    64,000                 ms
+CallBenchmark.construct_spi                            avgt    5     4,179 ±    0,154   ns/op
+CallBenchmark.construct_spi:gc.alloc.rate              avgt    5  5475,474 ±  199,501  MB/sec
+CallBenchmark.construct_spi:gc.alloc.rate.norm         avgt    5    24,000 ±    0,001    B/op
+CallBenchmark.construct_spi:gc.count                   avgt    5    48,000             counts
+CallBenchmark.construct_spi:gc.time                    avgt    5    50,000                 ms
+CallBenchmark.get_descriptor                           avgt    5    22,294 ±    1,192   ns/op
+CallBenchmark.get_descriptor:gc.alloc.rate             avgt    5  1710,936 ±   90,915  MB/sec
+CallBenchmark.get_descriptor:gc.alloc.rate.norm        avgt    5    40,000 ±    0,001    B/op
+CallBenchmark.get_descriptor:gc.count                  avgt    5    23,000             counts
+CallBenchmark.get_descriptor:gc.time                   avgt    5    19,000                 ms
+CallBenchmark.get_direct                               avgt    5     0,308 ±    0,006   ns/op
+CallBenchmark.get_direct:gc.alloc.rate                 avgt    5     0,007 ±    0,001  MB/sec
+CallBenchmark.get_direct:gc.alloc.rate.norm            avgt    5    ≈ 10⁻⁶               B/op
+CallBenchmark.get_direct:gc.count                      avgt    5       ≈ 0             counts
+CallBenchmark.get_spi                                  avgt    5     0,558 ±    0,010   ns/op
+CallBenchmark.get_spi:gc.alloc.rate                    avgt    5     0,007 ±    0,001  MB/sec
+CallBenchmark.get_spi:gc.alloc.rate.norm               avgt    5    ≈ 10⁻⁵               B/op
+CallBenchmark.get_spi:gc.count                         avgt    5       ≈ 0             counts
+CallBenchmark.hydrate_descriptor                       avgt    5   193,842 ±    4,253   ns/op
+CallBenchmark.hydrate_descriptor:gc.alloc.rate         avgt    5  5037,015 ±  110,370  MB/sec
+CallBenchmark.hydrate_descriptor:gc.alloc.rate.norm    avgt    5  1024,001 ±    0,001    B/op
+CallBenchmark.hydrate_descriptor:gc.count              avgt    5    58,000             counts
+CallBenchmark.hydrate_descriptor:gc.time               avgt    5    32,000                 ms
+CallBenchmark.hydrate_direct                           avgt    5     5,141 ±    4,013   ns/op
+CallBenchmark.hydrate_direct:gc.alloc.rate             avgt    5  7701,675 ± 6777,015  MB/sec
+CallBenchmark.hydrate_direct:gc.alloc.rate.norm        avgt    5    40,000 ±    0,001    B/op
+CallBenchmark.hydrate_direct:gc.count                  avgt    5    69,000             counts
+CallBenchmark.hydrate_direct:gc.time                   avgt    5    60,000                 ms
+CallBenchmark.hydrate_spi                              avgt    5     6,030 ±    0,106   ns/op
+CallBenchmark.hydrate_spi:gc.alloc.rate                avgt    5  6324,619 ±  108,295  MB/sec
+CallBenchmark.hydrate_spi:gc.alloc.rate.norm           avgt    5    40,000 ±    0,001    B/op
+CallBenchmark.hydrate_spi:gc.count                     avgt    5    53,000             counts
+CallBenchmark.hydrate_spi:gc.time                      avgt    5    58,000                 ms
+CallBenchmark.invoke0_descriptor                       avgt    5    41,655 ±    4,178   ns/op
+CallBenchmark.invoke0_descriptor:gc.alloc.rate         avgt    5  3114,580 ±  317,655  MB/sec
+CallBenchmark.invoke0_descriptor:gc.alloc.rate.norm    avgt    5   136,000 ±    0,001    B/op
+CallBenchmark.invoke0_descriptor:gc.count              avgt    5    30,000             counts
+CallBenchmark.invoke0_descriptor:gc.time               avgt    5    31,000                 ms
+CallBenchmark.invoke0_direct                           avgt    5     0,606 ±    0,032   ns/op
+CallBenchmark.invoke0_direct:gc.alloc.rate             avgt    5     0,007 ±    0,001  MB/sec
+CallBenchmark.invoke0_direct:gc.alloc.rate.norm        avgt    5    ≈ 10⁻⁵               B/op
+CallBenchmark.invoke0_direct:gc.count                  avgt    5       ≈ 0             counts
+CallBenchmark.invoke0_spi                              avgt    5     1,863 ±    0,042   ns/op
+CallBenchmark.invoke0_spi:gc.alloc.rate                avgt    5     0,007 ±    0,001  MB/sec
+CallBenchmark.invoke0_spi:gc.alloc.rate.norm           avgt    5    ≈ 10⁻⁵               B/op
+CallBenchmark.invoke0_spi:gc.count                     avgt    5       ≈ 0             counts
+CallBenchmark.invoke1_descriptor                       avgt    5   117,051 ±   26,752   ns/op
+CallBenchmark.invoke1_descriptor:gc.alloc.rate         avgt    5  2352,106 ±  501,622  MB/sec
+CallBenchmark.invoke1_descriptor:gc.alloc.rate.norm    avgt    5   288,001 ±    0,001    B/op
+CallBenchmark.invoke1_descriptor:gc.count              avgt    5    27,000             counts
+CallBenchmark.invoke1_descriptor:gc.time               avgt    5    24,000                 ms
+CallBenchmark.invoke1_direct                           avgt    5     0,728 ±    0,014   ns/op
+CallBenchmark.invoke1_direct:gc.alloc.rate             avgt    5     0,007 ±    0,001  MB/sec
+CallBenchmark.invoke1_direct:gc.alloc.rate.norm        avgt    5    ≈ 10⁻⁵               B/op
+CallBenchmark.invoke1_direct:gc.count                  avgt    5       ≈ 0             counts
+CallBenchmark.invoke1_spi                              avgt    5     2,450 ±    0,055   ns/op
+CallBenchmark.invoke1_spi:gc.alloc.rate                avgt    5     0,007 ±    0,001  MB/sec
+CallBenchmark.invoke1_spi:gc.alloc.rate.norm           avgt    5    ≈ 10⁻⁵               B/op
+CallBenchmark.invoke1_spi:gc.count                     avgt    5       ≈ 0             counts
+CallBenchmark.invoke4_descriptor                       avgt    5   368,335 ±   10,913   ns/op
+CallBenchmark.invoke4_descriptor:gc.alloc.rate         avgt    5  2091,548 ±   62,083  MB/sec
+CallBenchmark.invoke4_descriptor:gc.alloc.rate.norm    avgt    5   808,003 ±    0,001    B/op
+CallBenchmark.invoke4_descriptor:gc.count              avgt    5    24,000             counts
+CallBenchmark.invoke4_descriptor:gc.time               avgt    5    24,000                 ms
+CallBenchmark.invoke4_direct                           avgt    5     0,724 ±    0,021   ns/op
+CallBenchmark.invoke4_direct:gc.alloc.rate             avgt    5     0,007 ±    0,001  MB/sec
+CallBenchmark.invoke4_direct:gc.alloc.rate.norm        avgt    5    ≈ 10⁻⁵               B/op
+CallBenchmark.invoke4_direct:gc.count                  avgt    5       ≈ 0             counts
+CallBenchmark.invoke4_spi                              avgt    5     4,416 ±    0,153   ns/op
+CallBenchmark.invoke4_spi:gc.alloc.rate                avgt    5     0,007 ±    0,001  MB/sec
+CallBenchmark.invoke4_spi:gc.alloc.rate.norm           avgt    5    ≈ 10⁻⁵               B/op
+CallBenchmark.invoke4_spi:gc.count                     avgt    5       ≈ 0             counts
+CallBenchmark.set_descriptor                           avgt    5    46,486 ±    2,204   ns/op
+CallBenchmark.set_descriptor:gc.alloc.rate             avgt    5  1641,021 ±   78,602  MB/sec
+CallBenchmark.set_descriptor:gc.alloc.rate.norm        avgt    5    80,000 ±    0,001    B/op
+CallBenchmark.set_descriptor:gc.count                  avgt    5    23,000             counts
+CallBenchmark.set_descriptor:gc.time                   avgt    5    22,000                 ms
+CallBenchmark.set_direct                               avgt    5     1,689 ±    0,022   ns/op
+CallBenchmark.set_direct:gc.alloc.rate                 avgt    5     0,007 ±    0,001  MB/sec
+CallBenchmark.set_direct:gc.alloc.rate.norm            avgt    5    ≈ 10⁻⁵               B/op
+CallBenchmark.set_direct:gc.count                      avgt    5       ≈ 0             counts
+CallBenchmark.set_spi                                  avgt    5     2,156 ±    0,072   ns/op
+CallBenchmark.set_spi:gc.alloc.rate                    avgt    5     0,007 ±    0,001  MB/sec
+CallBenchmark.set_spi:gc.alloc.rate.norm               avgt    5    ≈ 10⁻⁵               B/op
+CallBenchmark.set_spi:gc.count                         avgt    5       ≈ 0             counts

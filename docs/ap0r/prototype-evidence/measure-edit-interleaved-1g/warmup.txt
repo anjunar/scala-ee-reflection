@@ -1,0 +1,79 @@
+[info] entering thin client - BEEP WHIRR
+[info] starting sbt server in the background
+[info] use 'sbt shutdown' to shutdown the server
+[info]  
+[info] welcome to sbt 2.1.2 (Oracle Corporation Java 25.0.4.1)
+[info] loading project definition from C:\Users\Patrick\AppData\Local\Temp\claude\76faf4d2f2c12082\c06a2ac6-8de0-4382-8261-733df02fbf74\scratchpad\m-ap0r\project
+[info] Total time: 831 ms
+[info]   m-ap0r-build / Compile / compileIncremental: 404 ms
+[info]   m-ap0r-build / update                      :  97 ms
+[info]   m-ap0r-build / Compile / packageBin        :  90 ms
+[info]   m-ap0r-build / Compile / packageInternal   :  88 ms
+[info]   m-ap0r-build / allDependencies             :  52 ms
+[info]   m-ap0r-build / updateCacheName             :  52 ms
+[info] resolving key references (25849 settings) ...
+[info] set current project to scala-ee-reflection (in build file:/C:/Users/Patrick/AppData/Local/Temp/claude/76faf4d2f2c12082/c06a2ac6-8de0-4382-8261-733df02fbf74/scratchpad/m-ap0r/)
+[info] Total time: 24 ms
+[info] Total time: 16 ms
+[info] Total time: 7 ms
+[info] Total time: 7 ms
+[info] Total time: 1 ms
+[info] Total time: 7 ms
+[info] Total time: 7 ms
+[info] Total time: 7 ms
+[info] Total time: 7 ms
+[info] Total time: 7 ms
+[info] Total time: 7 ms
+[info] Total time: 7 ms
+[info] Total time: 1 ms
+[info] Total time: 0 ms
+[info] Total time: 6 ms
+[info] Total time: 0 ms
+[info] Total time: 7 ms
+[info] reflectionGenerate[com_anjunar_ap0_synthetic]: classes=1112 written=1014 unchanged=0 deleted=1115 warnings=6 infos=3 encoded-bytes=1131969 generator-ms=7173 in 7385 ms (class loader, new, layout ${OUT}/jvm/scala-3.9.0/ap0-synthetic/src_managed/reflect;${OUT}/jvm/scala-3.9.0/ap0-synthetic/resource_managed/reflect;${OUT}/jvm/scala-3.9.0/ap0-synthetic/reflect-diagnostics/reflect)
+[info] [reflection] info R101 ap0/synthetic/src/main/scala/synth/edge/Edge.scala:17:14: method synth/edge/Edge#twice(). is not invocable: inline method
+[warn] [reflection] warning R101 ap0/synthetic/src/main/scala/synth/edge/Edge.scala:18:7: method synth/edge/Edge#refined(). is not invocable: parameter x: <unsupported: refinement synth.edge.Shape { def extra: scala.Int }> is outside the renderable subset
+[warn] [reflection] warning R101 ap0/synthetic/src/main/scala/synth/edge/Edge.scala:19:7: method synth/edge/Edge#bounded(). is not invocable: type parameter bound Comparable[bounded()#0] is outside the renderable subset
+[warn] [reflection] warning R101 ap0/synthetic/src/main/scala/synth/edge/Edge.scala:23:7: method synth/edge/Edge#lazily(). is not invocable: by-name parameter x: the call would need a closure, and generated code contains no lambdas (ADR-006)
+[warn] [reflection] warning R102 ap0/synthetic/src/main/scala/synth/edge/Edge.scala:27:57: @synth.base.Tag on synth.edge.Edge.annotatedWithComputation: no typed instance, argument outside the supported subset: synth.edge.Limits.computed
+[info] [reflection] info R103 ap0/synthetic/src/main/scala/synth/edge/Edge.scala:28:29: Java annotation @java.lang.Deprecated on synth.edge.Edge.javaAnnotated is not modelled (ADR-022)
+[info] [reflection] info R104 ap0/synthetic/src/main/scala/synth/edge/Edge.scala:31:9: nested class synth.edge.Edge.Inner is not described (AP0 describes top-level classes only)
+[warn] [reflection] warning R101 ap0/synthetic/src/main/scala/synth/edge/Edge.scala:39:13: constructor synth/edge/Ranked#`<init>`(). is not invocable: type parameter T has a bound outside the renderable subset
+[warn] [reflection] warning R101 ap0/synthetic/src/main/scala/synth/edge/Edge.scala:40:7: method synth/edge/Ranked#better(). is not invocable: parameter other: Ranked#0 is outside the renderable subset
+[info] reflectionGenerate[com_anjunar_ap0_synthetic]: declared the output directories in 10565 ms (sources 10509 ms)
+[info] reflectionGenerate[com_anjunar_ap0_synthetic]: listed 1014 output files in 110 ms; body 18072 ms
+[info] [ap0Synthetic] compiling 1013 Scala sources to C:\Users\Patrick\AppData\Local\Temp\claude\76faf4d2f2c12082\c06a2ac6-8de0-4382-8261-733df02fbf74\scratchpad\m-ap0r\target\out\jvm\scala-3.9.0\ap0-synthetic\reflect-classes ...
+[info] [ap0Synthetic] done compiling
+[info] Total time: 67211 ms
+[info]   ap0Synthetic / Reflect / compileIncremental                           : 45713 ms
+[info]   ap0Synthetic / Reflect / reflectionGenerate                           : 18556 ms
+[info]   ap0Synthetic / Compile / compileIncremental                           :   789 ms
+[info]   ap0Synthetic / Compile / compile / compileOptions                     :   260 ms
+[info]   reflectionCompiler / Compile / packageBin                             :   239 ms
+[info]   ap0Synthetic / Reflect / reflectionClassDirectory                     :   229 ms
+[info]   reflectionApi / Compile / packageInternal                             :   200 ms
+[info]   reflectionApi / Compile / packageBin                                  :   160 ms
+[info]   reflectionCompiler / Compile / compileIncremental                     :   153 ms
+[info]   reflectionApi / allDependencies                                       :   128 ms
+[info]   reflectionRuntime / allDependencies                                   :   127 ms
+[info]   reflectionCompiler / updateCacheName                                  :   116 ms
+[info]   ap0Synthetic / Compile / unmanagedSources / allInputPathsAndAttributes:   112 ms
+[info]   ap0Synthetic / Reflect / managedSources                               :   102 ms
+[info]   reflectionApi / Compile / compileIncremental                          :   100 ms
+[info]   reflectionApi / update                                                :    93 ms
+[info]   ap0RegistryDump / Compile / packageInternal                           :    85 ms
+[info]   ap0Synthetic / Compile / sourcesVF                                    :    84 ms
+[info]   ap0RegistryDump / dependencyPositions                                 :    82 ms
+[info]   reflectionBackendDynamic / Compile / packageBin                       :    73 ms
+[info]   ap0RegistryDump / Compile / compileIncremental                        :    69 ms
+[info]   ap0Synthetic / Compile / unmanagedSources / inputFileStamps           :    67 ms
+[info]   ap0Synthetic / Reflect / compile / compileOptions                     :    66 ms
+[info]   ap0Synthetic / Compile / previousCompile                              :    65 ms
+[info]   ap0Synthetic / Reflect / sourcesVF                                    :    65 ms
+[info]   reflectionBackendDynamic / Compile / compileIncremental               :    58 ms
+[info]   reflectionRuntime / dependencyPositions                               :    56 ms
+[info]   ap0Synthetic / dependencyPositions                                    :    55 ms
+[info]   reflectionBackendDynamic / Compile / packageInternal                  :    53 ms
+[info]   reflectionApi / Compile / packageBin / mappings                       :    52 ms
+[success] elapsed time: 68 s (0:01:08.0), cache 42%, 12 disk cache hits, 16 onsite tasks
+client wall time: 77.7 s

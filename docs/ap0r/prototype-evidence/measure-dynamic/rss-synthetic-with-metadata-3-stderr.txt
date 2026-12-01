@@ -1,0 +1,3 @@
+# first invocation (construct C0500, call greet(String, Int)): 5067 us
+# registry bootstrap: 2452 us
+# time to first descriptor with members (12 members of C0500): 2894 us
