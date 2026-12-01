@@ -259,29 +259,59 @@ final class Member private[rt] (val owner: ClassDescriptor, r: Rec, val params: 
       resolved = m
       m
 
+  // ---- call plan: parameter kinds and classes, computed once, so that a call parses and loads nothing
+  private final class Plan(val kinds: Array[Int], val classes: Array[Class[?]], val expected: Array[String],
+                           val vcs: Array[ClassDescriptor], val resultVcd: ClassDescriptor)
+  @volatile private var plan0: Plan = null
+  private def plan: Plan =
+    val existing = plan0
+    if existing != null then existing
+    else
+      val jvmParams = if desc.startsWith("(") then Jvm.paramsOf(desc) else Nil
+      val n = params.size
+      val kinds = new Array[Int](n); val classes = new Array[Class[?]](n); val expected = new Array[String](n)
+      val vcs = new Array[ClassDescriptor](n)
+      for i <- 0 until n do
+        val p = params(i)
+        if p.vc.nonEmpty then
+          val vcd = owner.registry.describe(p.vc)
+          vcs(i) = vcd; classes(i) = vcd.runtimeClass; expected(i) = vcd.scalaName
+          kinds(i) = if jvmParams(i) == "L" + p.vc.replace('.', '/') + ";" then Member.VcPass else Member.VcUnbox
+        else if p.byName then
+          kinds(i) = Member.ByName; classes(i) = classOf[Function0[?]]; expected(i) = "scala.Function0 (by-name argument)"
+        else
+          val c = Jvm.classFor(jvmParams(i), loader)
+          expected(i) = c.getName
+          if c.isPrimitive then { kinds(i) = Member.Prim; classes(i) = Jvm.boxes(c) } else { kinds(i) = Member.Ref; classes(i) = c }
+      val p = new Plan(kinds, classes, expected, vcs, if resultVC.nonEmpty then owner.registry.describe(resultVC) else null)
+      plan0 = p
+      p
+
   // ---- validation (10.3)
   private def validate(args: Seq[Any]): Array[AnyRef] =
-    if args.size != params.size then
-      throw new ArgumentCountException(where + " takes " + params.size + " argument(s), got " + args.size)
-    val jvmParams = Jvm.paramsOf(desc)
-    val out = new Array[AnyRef](args.size)
+    val n = params.size
+    if args.size != n then throw new ArgumentCountException(where + " takes " + n + " argument(s), got " + args.size)
+    val pl = plan
+    val out = new Array[AnyRef](n)
     var i = 0
-    while i < args.size do
-      val p = params(i)
-      val a = args(i)
-      if p.vc.nonEmpty then
-        val vcd = owner.registry.describe(p.vc)
-        if a == null || !vcd.runtimeClass.isInstance(a) then fail(p, vcd.scalaName, a)
-        out(i) = if jvmParams(i) == "L" + p.vc.replace('.', '/') + ";" then a.asInstanceOf[AnyRef] else vcd.unboxVC(a)
-      else if p.byName then
-        if !a.isInstanceOf[Function0[?]] then fail(p, "scala.Function0 (by-name argument)", a)
-        out(i) = a.asInstanceOf[AnyRef]
-      else
-        val expected = Jvm.classFor(jvmParams(i), loader)
-        if expected.isPrimitive then
-          if a == null || a.getClass != Jvm.boxes(expected) then fail(p, expected.getName, a)
-        else if a != null && !expected.isInstance(a) then fail(p, expected.getName, a)
-        out(i) = a.asInstanceOf[AnyRef]
+    while i < n do
+      val a = args(i).asInstanceOf[AnyRef]
+      pl.kinds(i) match
+        case Member.Ref =>
+          if a != null && !pl.classes(i).isInstance(a) then fail(params(i), pl.expected(i), a)
+          out(i) = a
+        case Member.Prim =>
+          if a == null || (a.getClass ne pl.classes(i)) then fail(params(i), pl.expected(i), a)
+          out(i) = a
+        case Member.VcPass =>
+          if a == null || !pl.classes(i).isInstance(a) then fail(params(i), pl.expected(i), a)
+          out(i) = a
+        case Member.VcUnbox =>
+          if a == null || !pl.classes(i).isInstance(a) then fail(params(i), pl.expected(i), a)
+          out(i) = pl.vcs(i).unboxVC(a)
+        case _ =>
+          if !a.isInstanceOf[Function0[?]] then fail(params(i), pl.expected(i), a)
+          out(i) = a
       i += 1
     out
 
@@ -291,7 +321,7 @@ final class Member private[rt] (val owner: ClassDescriptor, r: Rec, val params: 
 
   private def adaptResult(r: AnyRef): Any =
     if resultUnit then scala.runtime.BoxedUnit.UNIT
-    else if resultVC.nonEmpty && r != null && r.getClass.getName != resultVC then owner.registry.describe(resultVC).boxVC(r)
+    else if resultVC.nonEmpty && r != null && r.getClass.getName != resultVC then plan.resultVcd.boxVC(r)
     else r
 
   // ---- raw calls: no validation; exceptions of the callee arrive unchanged (ADR-014)
@@ -349,6 +379,14 @@ final class Member private[rt] (val owner: ClassDescriptor, r: Rec, val params: 
   def jvmSignature: String = jvmOwner + "." + jvmName + desc
   override def toString: String = where
 
+object Member:
+  // parameter kinds of a call plan
+  final val Ref = 0
+  final val Prim = 1
+  final val VcPass = 2
+  final val VcUnbox = 3
+  final val ByName = 4
+
 final class Property private[rt] (val owner: ClassDescriptor, r: Rec):
   val name: String = r("name")
   val kind: String = r("kind")
@@ -359,14 +397,16 @@ final class Property private[rt] (val owner: ClassDescriptor, r: Rec):
   private val copyIndex = r("copy").toInt
   private def where = owner.scalaName + "." + name
 
-  private def field: Member = owner.byId(fieldId)
-  private def getterUsable = getterId.nonEmpty && owner.byId(getterId).status == "ok"
+  private val fieldMember: Member = if fieldId.isEmpty then null else owner.byId(fieldId)
+  private val getterMember: Member = if getterId.isEmpty then null else owner.byId(getterId)
+  private val getterUsable = getterMember != null && getterMember.status == "ok"
+  private def field: Member = fieldMember
 
   def isWritable: Boolean = setterId.nonEmpty && owner.byId(setterId).status == "ok" ||
     fieldId.nonEmpty && field.status == "ok" && !Modifier.isFinal(field.jvmMember.asInstanceOf[JField].getModifiers)
 
   def get(target: Any): Any =
-    if getterUsable then owner.byId(getterId).invoke(target)
+    if getterUsable then getterMember.invoke(target)
     else if fieldId.nonEmpty && field.status == "ok" then field.value(target) // opt-in: private val without getter
     else if getterId.nonEmpty then owner.byId(getterId).invoke(target)       // throws the getter's reason
     else if fieldId.nonEmpty then field.value(target)                          // throws the field's reason

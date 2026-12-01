@@ -26,6 +26,8 @@ import java.util.List;
  */
 public final class Bench {
   static long sink;
+  /** Constructor results are stored here, so that the allocation cannot be removed and no identity hash is computed. */
+  static Object last;
 
   interface Op { long run(int n) throws Throwable; }
 
@@ -136,14 +138,14 @@ public final class Bench {
     cases.add(new Case("4 args  MethodHandle generic, holder", n -> { long s = 0; for (int i = 0; i < n; i++) s += (Integer) (Object) h.hFour.invokeExact((Object) U, A4); return s; }));
     cases.add(new Case("4 args  framework Member.invoke", n -> { long s = 0; for (int i = 0; i < n; i++) s += (Integer) fFour.invoke(U, A4[0], A4[1], A4[2], A4[3]); return s; }));
     // ---- constructors
-    cases.add(new Case("new()   direct", n -> { long s = 0; for (int i = 0; i < n; i++) s += new Empty().hashCode() & 1; return s; }));
-    cases.add(new Case("new()   Constructor.newInstance, holder", n -> { long s = 0; for (int i = 0; i < n; i++) s += h.empty.newInstance(A0).hashCode() & 1; return s; }));
-    cases.add(new Case("new()   MethodHandle generic, holder", n -> { long s = 0; for (int i = 0; i < n; i++) s += ((Object) h.hEmpty.invokeExact(A0)).hashCode() & 1; return s; }));
-    cases.add(new Case("new()   framework newInstance", n -> { long s = 0; for (int i = 0; i < n; i++) s += fEmpty.newInstance().hashCode() & 1; return s; }));
-    cases.add(new Case("new(2)  direct", n -> { long s = 0; for (int i = 0; i < n; i++) s += new Primary(i, "x").a(); return s; }));
-    cases.add(new Case("new(2)  Constructor.newInstance, holder", n -> { long s = 0; for (int i = 0; i < n; i++) s += ((Primary) h.primary.newInstance(C2)).a(); return s; }));
-    cases.add(new Case("new(2)  MethodHandle generic, holder", n -> { long s = 0; for (int i = 0; i < n; i++) s += ((Primary) (Object) h.hPrimary.invokeExact(C2)).a(); return s; }));
-    cases.add(new Case("new(2)  framework newInstance", n -> { long s = 0; for (int i = 0; i < n; i++) s += ((Primary) fPrimary.newInstance(C2[0], C2[1])).a(); return s; }));
+    cases.add(new Case("new()   direct", n -> { long s = 0; for (int i = 0; i < n; i++) { last = new Empty(); s++; } return s; }));
+    cases.add(new Case("new()   Constructor.newInstance, holder", n -> { long s = 0; for (int i = 0; i < n; i++) { last = h.empty.newInstance(A0); s++; } return s; }));
+    cases.add(new Case("new()   MethodHandle generic, holder", n -> { long s = 0; for (int i = 0; i < n; i++) { last = (Object) h.hEmpty.invokeExact(A0); s++; } return s; }));
+    cases.add(new Case("new()   framework newInstance", n -> { long s = 0; for (int i = 0; i < n; i++) { last = fEmpty.newInstance(); s++; } return s; }));
+    cases.add(new Case("new(2)  direct", n -> { long s = 0; for (int i = 0; i < n; i++) { Primary p = new Primary(i, "x"); last = p; s += p.a(); } return s; }));
+    cases.add(new Case("new(2)  Constructor.newInstance, holder", n -> { long s = 0; for (int i = 0; i < n; i++) { Primary p = (Primary) h.primary.newInstance(C2); last = p; s += p.a(); } return s; }));
+    cases.add(new Case("new(2)  MethodHandle generic, holder", n -> { long s = 0; for (int i = 0; i < n; i++) { Primary p = (Primary) (Object) h.hPrimary.invokeExact(C2); last = p; s += p.a(); } return s; }));
+    cases.add(new Case("new(2)  framework newInstance", n -> { long s = 0; for (int i = 0; i < n; i++) { Primary p = (Primary) fPrimary.newInstance(C2[0], C2[1]); last = p; s += p.a(); } return s; }));
     // ---- accessor
     cases.add(new Case("getter  direct", n -> { long s = 0; for (int i = 0; i < n; i++) s += U.name().length(); return s; }));
     cases.add(new Case("getter  Method.invoke, holder", n -> { long s = 0; for (int i = 0; i < n; i++) s += ((String) h.name.invoke(U, A0)).length(); return s; }));
@@ -171,6 +173,9 @@ public final class Bench {
     long t3 = System.nanoTime();
     Method m2 = c.getDeclaredMethod("zero");
     Object r3 = m2.invoke(U, A0);
+    long t3b = System.nanoTime();
+    // an index name that no JAR has: the runtime's and the collections' class loading without any index to read
+    rt.Registry.load(Bench.class.getClassLoader(), "META-INF/scala-ee-reflection/none.index");
     long t4 = System.nanoTime();
     rt.Registry reg = rt.Registry.load(Bench.class.getClassLoader(), rt.Registry.IndexResource());
     long t5 = System.nanoTime();
@@ -181,7 +186,7 @@ public final class Bench {
     Object r5 = f.invoke(U, 1, 2, 3, 4);
     long t8 = System.nanoTime();
     sink += r1.hashCode() + r2.hashCode() + r3.hashCode() + r4.hashCode() + r5.hashCode();
-    System.out.printf("first: forName+getDeclaredMethod %.1f us | first invoke %.1f us | second invoke %.2f us | lookup+first invoke of another method %.1f us | registry load %.1f us | describe+method %.1f us | first framework call %.1f us | second framework call %.2f us%n",
-        (t1 - t0) / 1e3, (t2 - t1) / 1e3, (t3 - t2) / 1e3, (t4 - t3) / 1e3, (t5 - t4) / 1e3, (t6 - t5) / 1e3, (t7 - t6) / 1e3, (t8 - t7) / 1e3);
+    System.out.printf("first: forName+getDeclaredMethod %.1f us | first invoke %.1f us | second invoke %.2f us | lookup+first invoke of another method %.1f us | empty registry load %.1f us | registry load, 2 modules %.1f us | describe+method %.1f us | first framework call %.1f us | second framework call %.2f us%n",
+        (t1 - t0) / 1e3, (t2 - t1) / 1e3, (t3 - t2) / 1e3, (t3b - t3) / 1e3, (t4 - t3b) / 1e3, (t5 - t4) / 1e3, (t6 - t5) / 1e3, (t7 - t6) / 1e3, (t8 - t7) / 1e3);
   }
 }

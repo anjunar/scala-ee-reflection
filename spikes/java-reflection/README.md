@@ -29,22 +29,14 @@ From PowerShell in this directory:
 .\build.ps1 native     # conformance image with --exact-reachability-metadata -> out\native.txt
 .\build.ps1 compare    # result lines of JVM and native image (lines starting with # are diagnostics)
 .\ablate.ps1           # point 8 class-path order and point 9 registration ablation -> out\ablate\<variant>\
-.\size.ps1             # Part 3: synthetic module, generator on 1,103 classes, four size images -> out\size\
+.\bench.ps1            # Part 3: cost per call (HotSpot Graal JIT, HotSpot C2, native) and first-call cost -> out\bench\
+.\size.ps1             # Part 3: synthetic module, generator on it, four size images, start-up -> out\size\
 ```
 
-Part 3 per-call numbers (`bench`):
-
-```powershell
-scala-cli compile bench runtime --server=false --jar out/jars/fixture.jar
-$cp = (scala-cli compile bench runtime --server=false --jar out/jars/fixture.jar --print-class-path | Select-Object -Last 1).Trim()
-java -cp $cp bench.Bench
-java -cp $cp bench.Bench first
-native-image -J-Xmx8g --exact-reachability-metadata -H:+ReportExceptionStackTraces -cp $cp bench.Bench -o out/bench/bench
-out\bench\bench.exe
-out\bench\bench.exe first
-```
-
-From Git Bash the same works with `scala-cli.bat` and `--server=false`; `native-image` is `native-image.cmd` there.
+`bench.ps1` compiles `bench/Bench.java` with `javac`, because scala-cli does not compile Java sources with
+`--server=false`. From Git Bash the scala-cli steps work with `scala-cli.bat` and `--server=false`; `native-image` is
+`native-image.cmd` there. Every native build uses `-J-Xmx8g --exact-reachability-metadata -H:+ReportExceptionStackTraces`;
+the scripts run one build at a time.
 
 ## Generator command line
 
