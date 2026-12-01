@@ -1,0 +1,45 @@
+# Question 5 on Scala Native 0.5.13: executable sizes of the four synthetic programs (Windows x64, LLVM 23.1.6, immix GC, no LTO), 2026-12-01
+# Programs as in q5-scalajs-size.txt: bare (synth.Main, no metadata), reach (synth.reach.Main, no metadata), meta (synth.Main with
+#   metadata and the module list), metareach (synth.reach.Main with metadata). Divisor 1,112. Each executable was run once
+#   (the second column is its first line of output).
+
+## Debug mode (the default): LLVM_BIN='C:/Program Files/LLVM/bin' sbt --server -batch synth{Bare,Reach,Meta,MetaReach}Native/nativeLink, then bash tools/native-sizes.sh debug
+bare	3316736 bytes	synthetic module: 0 described classes in modules 
+reach	5308416 bytes	synthetic module: 0 described classes in modules 
+meta	11139584 bytes	synthetic module: 1112 described classes in modules com_anjunar_ap0_synthetic
+metareach	11679232 bytes	synthetic module: 1112 described classes in modules com_anjunar_ap0_synthetic
+growth with metadata (meta - bare): 7822848 bytes = 7034.9 per class
+reach main own code (meta+reach - meta): 539648 bytes
+application code made reachable (reach - bare - own): 1452032 bytes = 1305.8 per class
+metadata (growth - application): 6370816 bytes = 5729.2 per class
+  Bare: Discovered 1233 classes and 6357 methods after optimization Total (8607 ms) 
+  Reach: Discovered 2357 classes and 12740 methods after optimization Total (9217 ms) 
+  Meta: Discovered 3494 classes and 25212 methods after optimization Total (17318 ms) (nativeLink of synthMetaNative/run before; the later nativeLink found it up to date)
+  MetaReach: Discovered 3497 classes and 25440 methods after optimization Total (11719 ms) 
+
+## release-fast: SCALANATIVE_MODE=release-fast LLVM_BIN='C:/Program Files/LLVM/bin' sbt --server -batch synth{Bare,Reach,Meta,MetaReach}Native/nativeLink, then bash tools/native-sizes.sh release-fast
+bare	2679808 bytes	synthetic module: 0 described classes in modules 
+reach	3712000 bytes	synthetic module: 0 described classes in modules 
+meta	8580608 bytes	synthetic module: 1112 described classes in modules com_anjunar_ap0_synthetic
+metareach	8950784 bytes	synthetic module: 1112 described classes in modules com_anjunar_ap0_synthetic
+growth with metadata (meta - bare): 5900800 bytes = 5306.5 per class
+reach main own code (meta+reach - meta): 370176 bytes
+application code made reachable (reach - bare - own): 662016 bytes = 595.3 per class
+metadata (growth - application): 5238784 bytes = 4711.1 per class
+  Bare: Discovered 1060 classes and 4042 methods after optimization Optimizing (release-fast mode) (1629 ms) Total (10373 ms) 
+  Reach: Discovered 2181 classes and 6243 methods after optimization Optimizing (release-fast mode) (2755 ms) Total (12446 ms) 
+  Meta: Discovered 3304 classes and 18651 methods after optimization Optimizing (release-fast mode) (5705 ms) Total (23748 ms) 
+  MetaReach: Discovered 3307 classes and 18776 methods after optimization Optimizing (release-fast mode) (3744 ms) Total (16398 ms) 
+  build times (whole sbt invocation): synthBareNative exit 0 in 41 s;synthReachNative exit 0 in 34 s;synthMetaNative exit 0 in 71 s;synthMetaReachNative exit 0 in 79 s;;;
+
+## Encoded text in the executables (node tools/native-strings.js): Scala Native stores string literals as UTF-16
+release-fast meta.exe:
+spec: 1112 UTF-16 texts, 2099648 bytes (1888.2 per described class); one-byte copy present: false
+index: 1 UTF-16 texts, 164344 bytes (147.8 per described class); one-byte copy present: false
+debug meta.exe: the same counts
+So in release-fast the metadata (4,711 B per class) is about 2,036 B of encoded text (1,888 specification + 148 index) and
+about 2,675 B of code and data; in debug mode (5,729 B) about 2,036 B of text and 3,693 B of code and data.
+
+## Registry bootstrap of synth.Main, five runs each (stderr line '# registry bootstrap'; informative, other builds ran meanwhile for debug)
+debug:        bare 59 58 58 58 60 us; meta 2932 2954 2975 2933 2955 us
+release-fast: bare 42 us 45 us 49 us 53 us 43 us ; meta 1251 us 1331 us 1228 us 1248 us 1277 us 

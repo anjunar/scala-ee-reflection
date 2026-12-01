@@ -1,0 +1,141 @@
+# Phase 3 questions, 2026-12-01
+
+## A. The generator over a Scala.js and a Scala Native compilation
+# ap0/domain alone compiled for Scala.js (domainOnlyJS) and for Scala Native (domainOnlyNative); the main build's generator,
+# unchanged, run on the JVM over that class directory with that project's own dependency class path (scala3-library_sjs1,
+# scalajs-scalalib, ... resp. the Scala Native libraries). Commands: sbt --server -batch generateFromJS; ... generateFromNative
+classes: C:\Users\Patrick\IdeaProjects\scala-ee-reflection\.claude\worktrees\musing-wilson-9889b8\spikes\scala-js-native\target\out\native0.5\scala-3.9.0\domainonlynative\classes
+classes: C:\Users\Patrick\IdeaProjects\scala-ee-reflection\.claude\worktrees\musing-wilson-9889b8\spikes\scala-js-native\target\out\sjs1\scala-3.9.0\domainonlyjs\classes
+classes=4 written=0 unchanged=6 deleted=0 warnings=0 infos=0 encoded-bytes=2052 generator-ms=10023
+classes=4 written=0 unchanged=6 deleted=0 warnings=0 infos=0 encoded-bytes=2052 generator-ms=10085
+classes=4 written=0 unchanged=6 deleted=0 warnings=0 infos=0 encoded-bytes=2052 generator-ms=10115
+classes=4 written=0 unchanged=6 deleted=0 warnings=0 infos=0 encoded-bytes=2052 generator-ms=10136
+classes=4 written=0 unchanged=6 deleted=0 warnings=0 infos=0 encoded-bytes=2052 generator-ms=10196
+classes=4 written=0 unchanged=6 deleted=0 warnings=0 infos=0 encoded-bytes=2052 generator-ms=10226
+classes=4 written=0 unchanged=6 deleted=0 warnings=0 infos=0 encoded-bytes=2052 generator-ms=10263
+classes=4 written=0 unchanged=6 deleted=0 warnings=0 infos=0 encoded-bytes=2052 generator-ms=10272
+classes=4 written=0 unchanged=6 deleted=0 warnings=0 infos=0 encoded-bytes=2052 generator-ms=10523
+classes=4 written=0 unchanged=6 deleted=0 warnings=0 infos=0 encoded-bytes=2052 generator-ms=10534
+classes=4 written=0 unchanged=6 deleted=0 warnings=0 infos=0 encoded-bytes=2052 generator-ms=10535
+classes=4 written=0 unchanged=6 deleted=0 warnings=0 infos=0 encoded-bytes=2052 generator-ms=10590
+classes=4 written=0 unchanged=6 deleted=0 warnings=0 infos=0 encoded-bytes=2052 generator-ms=10607
+classes=4 written=0 unchanged=6 deleted=0 warnings=0 infos=0 encoded-bytes=2052 generator-ms=10636
+classes=4 written=0 unchanged=6 deleted=0 warnings=0 infos=0 encoded-bytes=2052 generator-ms=10683
+classes=4 written=0 unchanged=6 deleted=0 warnings=0 infos=0 encoded-bytes=2052 generator-ms=10691
+classes=4 written=0 unchanged=6 deleted=0 warnings=0 infos=0 encoded-bytes=2052 generator-ms=10730
+classes=4 written=0 unchanged=6 deleted=0 warnings=0 infos=0 encoded-bytes=2052 generator-ms=10759
+classes=4 written=0 unchanged=6 deleted=0 warnings=0 infos=0 encoded-bytes=2052 generator-ms=10765
+classes=4 written=0 unchanged=6 deleted=0 warnings=0 infos=0 encoded-bytes=2052 generator-ms=10774
+classes=4 written=0 unchanged=6 deleted=0 warnings=0 infos=0 encoded-bytes=2052 generator-ms=10796
+classes=4 written=0 unchanged=6 deleted=0 warnings=0 infos=0 encoded-bytes=2052 generator-ms=10798
+classes=4 written=0 unchanged=6 deleted=0 warnings=0 infos=0 encoded-bytes=2052 generator-ms=10813
+classes=4 written=0 unchanged=6 deleted=0 warnings=0 infos=0 encoded-bytes=2052 generator-ms=10833
+classes=4 written=0 unchanged=6 deleted=0 warnings=0 infos=0 encoded-bytes=2052 generator-ms=10841
+classes=4 written=0 unchanged=6 deleted=0 warnings=0 infos=0 encoded-bytes=2052 generator-ms=10879
+classes=4 written=0 unchanged=6 deleted=0 warnings=0 infos=0 encoded-bytes=2052 generator-ms=10881
+classes=4 written=0 unchanged=6 deleted=0 warnings=0 infos=0 encoded-bytes=2052 generator-ms=10933
+classes=4 written=0 unchanged=6 deleted=0 warnings=0 infos=0 encoded-bytes=2052 generator-ms=10949
+classes=4 written=0 unchanged=6 deleted=0 warnings=0 infos=0 encoded-bytes=2052 generator-ms=10987
+classes=4 written=0 unchanged=6 deleted=0 warnings=0 infos=0 encoded-bytes=2052 generator-ms=10990
+classes=4 written=0 unchanged=6 deleted=0 warnings=0 infos=0 encoded-bytes=2052 generator-ms=11012
+classes=4 written=0 unchanged=6 deleted=0 warnings=0 infos=0 encoded-bytes=2052 generator-ms=11032
+classes=4 written=0 unchanged=6 deleted=0 warnings=0 infos=0 encoded-bytes=2052 generator-ms=11039
+classes=4 written=0 unchanged=6 deleted=0 warnings=0 infos=0 encoded-bytes=2052 generator-ms=11089
+classes=4 written=0 unchanged=6 deleted=0 warnings=0 infos=0 encoded-bytes=2052 generator-ms=11210
+classes=4 written=0 unchanged=6 deleted=0 warnings=0 infos=0 encoded-bytes=2052 generator-ms=11255
+classes=4 written=0 unchanged=6 deleted=0 warnings=0 infos=0 encoded-bytes=2052 generator-ms=11280
+classes=4 written=0 unchanged=6 deleted=0 warnings=0 infos=0 encoded-bytes=2052 generator-ms=11414
+classes=4 written=0 unchanged=6 deleted=0 warnings=0 infos=0 encoded-bytes=2052 generator-ms=11452
+classes=4 written=0 unchanged=6 deleted=0 warnings=0 infos=0 encoded-bytes=2052 generator-ms=11569
+classes=4 written=0 unchanged=6 deleted=0 warnings=0 infos=0 encoded-bytes=2052 generator-ms=11570
+classes=4 written=0 unchanged=6 deleted=0 warnings=0 infos=0 encoded-bytes=2052 generator-ms=11575
+classes=4 written=0 unchanged=6 deleted=0 warnings=0 infos=0 encoded-bytes=2052 generator-ms=11606
+classes=4 written=0 unchanged=6 deleted=0 warnings=0 infos=0 encoded-bytes=2052 generator-ms=11627
+classes=4 written=0 unchanged=6 deleted=0 warnings=0 infos=0 encoded-bytes=2052 generator-ms=11633
+classes=4 written=0 unchanged=6 deleted=0 warnings=0 infos=0 encoded-bytes=2052 generator-ms=11639
+classes=4 written=0 unchanged=6 deleted=0 warnings=0 infos=0 encoded-bytes=2052 generator-ms=11641
+classes=4 written=0 unchanged=6 deleted=0 warnings=0 infos=0 encoded-bytes=2052 generator-ms=11650
+classes=4 written=0 unchanged=6 deleted=0 warnings=0 infos=0 encoded-bytes=2052 generator-ms=11686
+classes=4 written=0 unchanged=6 deleted=0 warnings=0 infos=0 encoded-bytes=2052 generator-ms=11708
+classes=4 written=0 unchanged=6 deleted=0 warnings=0 infos=0 encoded-bytes=2052 generator-ms=11719
+classes=4 written=0 unchanged=6 deleted=0 warnings=0 infos=0 encoded-bytes=2052 generator-ms=11739
+classes=4 written=0 unchanged=6 deleted=0 warnings=0 infos=0 encoded-bytes=2052 generator-ms=11747
+classes=4 written=0 unchanged=6 deleted=0 warnings=0 infos=0 encoded-bytes=2052 generator-ms=11821
+classes=4 written=0 unchanged=6 deleted=0 warnings=0 infos=0 encoded-bytes=2052 generator-ms=11828
+classes=4 written=0 unchanged=6 deleted=0 warnings=0 infos=0 encoded-bytes=2052 generator-ms=11835
+classes=4 written=0 unchanged=6 deleted=0 warnings=0 infos=0 encoded-bytes=2052 generator-ms=11843
+classes=4 written=0 unchanged=6 deleted=0 warnings=0 infos=0 encoded-bytes=2052 generator-ms=11867
+classes=4 written=0 unchanged=6 deleted=0 warnings=0 infos=0 encoded-bytes=2052 generator-ms=11884
+classes=4 written=0 unchanged=6 deleted=0 warnings=0 infos=0 encoded-bytes=2052 generator-ms=11892
+classes=4 written=0 unchanged=6 deleted=0 warnings=0 infos=0 encoded-bytes=2052 generator-ms=11918
+classes=4 written=0 unchanged=6 deleted=0 warnings=0 infos=0 encoded-bytes=2052 generator-ms=11960
+classes=4 written=0 unchanged=6 deleted=0 warnings=0 infos=0 encoded-bytes=2052 generator-ms=12046
+classes=4 written=0 unchanged=6 deleted=0 warnings=0 infos=0 encoded-bytes=2052 generator-ms=12086
+classes=4 written=0 unchanged=6 deleted=0 warnings=0 infos=0 encoded-bytes=2052 generator-ms=12135
+classes=4 written=0 unchanged=6 deleted=0 warnings=0 infos=0 encoded-bytes=2052 generator-ms=12154
+classes=4 written=0 unchanged=6 deleted=0 warnings=0 infos=0 encoded-bytes=2052 generator-ms=12198
+classes=4 written=0 unchanged=6 deleted=0 warnings=0 infos=0 encoded-bytes=2052 generator-ms=12337
+classes=4 written=0 unchanged=6 deleted=0 warnings=0 infos=0 encoded-bytes=2052 generator-ms=12362
+classes=4 written=0 unchanged=6 deleted=0 warnings=0 infos=0 encoded-bytes=2052 generator-ms=1399
+classes=4 written=0 unchanged=6 deleted=0 warnings=0 infos=0 encoded-bytes=2052 generator-ms=2964
+classes=4 written=0 unchanged=6 deleted=0 warnings=0 infos=0 encoded-bytes=2052 generator-ms=4558
+classes=4 written=0 unchanged=6 deleted=0 warnings=0 infos=0 encoded-bytes=2052 generator-ms=5184
+classes=4 written=0 unchanged=6 deleted=0 warnings=0 infos=0 encoded-bytes=2052 generator-ms=5463
+classes=4 written=0 unchanged=6 deleted=0 warnings=0 infos=0 encoded-bytes=2052 generator-ms=5499
+classes=4 written=0 unchanged=6 deleted=0 warnings=0 infos=0 encoded-bytes=2052 generator-ms=5589
+classes=4 written=0 unchanged=6 deleted=0 warnings=0 infos=0 encoded-bytes=2052 generator-ms=5794
+classes=4 written=0 unchanged=6 deleted=0 warnings=0 infos=0 encoded-bytes=2052 generator-ms=6096
+classes=4 written=0 unchanged=6 deleted=0 warnings=0 infos=0 encoded-bytes=2052 generator-ms=6133
+classes=4 written=0 unchanged=6 deleted=0 warnings=0 infos=0 encoded-bytes=2052 generator-ms=6241
+classes=4 written=0 unchanged=6 deleted=0 warnings=0 infos=0 encoded-bytes=2052 generator-ms=6243
+classes=4 written=0 unchanged=6 deleted=0 warnings=0 infos=0 encoded-bytes=2052 generator-ms=6288
+classes=4 written=0 unchanged=6 deleted=0 warnings=0 infos=0 encoded-bytes=2052 generator-ms=6453
+classes=4 written=0 unchanged=6 deleted=0 warnings=0 infos=0 encoded-bytes=2052 generator-ms=6559
+classes=4 written=0 unchanged=6 deleted=0 warnings=0 infos=0 encoded-bytes=2052 generator-ms=6573
+classes=4 written=0 unchanged=6 deleted=0 warnings=0 infos=0 encoded-bytes=2052 generator-ms=6648
+classes=4 written=0 unchanged=6 deleted=0 warnings=0 infos=0 encoded-bytes=2052 generator-ms=6680
+classes=4 written=0 unchanged=6 deleted=0 warnings=0 infos=0 encoded-bytes=2052 generator-ms=6835
+classes=4 written=0 unchanged=6 deleted=0 warnings=0 infos=0 encoded-bytes=2052 generator-ms=6884
+classes=4 written=0 unchanged=6 deleted=0 warnings=0 infos=0 encoded-bytes=2052 generator-ms=6911
+classes=4 written=0 unchanged=6 deleted=0 warnings=0 infos=0 encoded-bytes=2052 generator-ms=7007
+classes=4 written=0 unchanged=6 deleted=0 warnings=0 infos=0 encoded-bytes=2052 generator-ms=7017
+classes=4 written=0 unchanged=6 deleted=0 warnings=0 infos=0 encoded-bytes=2052 generator-ms=7089
+classes=4 written=0 unchanged=6 deleted=0 warnings=0 infos=0 encoded-bytes=2052 generator-ms=8947
+classes=4 written=0 unchanged=6 deleted=0 warnings=0 infos=0 encoded-bytes=2052 generator-ms=9619
+classes=4 written=0 unchanged=6 deleted=0 warnings=0 infos=0 encoded-bytes=2052 generator-ms=9975
+classes=4 written=0 unchanged=6 deleted=0 warnings=0 infos=0 encoded-bytes=2052 generator-ms=9982
+classes=4 written=0 unchanged=6 deleted=0 warnings=0 infos=0 encoded-bytes=2052 generator-ms=9999
+classes=4 written=6 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=2052 generator-ms=10240
+classes=4 written=6 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=2052 generator-ms=8959
+generator over js: exit 0
+generator over native: exit 0
+
+Comparison with the golden files of ABI 2 (ap0/domain-metadata, generated from the JVM compilation), ignoring CR:
+  js: sources and resources identical; model.txt identical
+  native: sources and resources identical; model.txt identical
+(sbt ran each task several times: bare settings in an sbt 2 build.sbt apply to every subproject, and the root aggregates them.)
+
+## B. sbt 2.1.2 projectMatrix with jvmPlatform, jsPlatform, nativePlatform (experiments/matrix)
+# Command: sbt --server -batch projects; matrixDemo/run matrixDemoJS/run matrixDemoNative/compile 'show matrixDemoJS/Compile/unmanagedSourceDirectories'
+projects: matrixDemo, matrixDemoJS, matrixDemoNative
+[info] set current project to scala-js-native-root (in build file:/C:/Users/Patrick/IdeaProjects/scala-ee-reflection/.claude/worktrees/musing-wilson-9889b8/spikes/scala-js-native/)
+[info] [matrixDemo] compiling 1 Scala source to C:\Users\Patrick\IdeaProjects\scala-ee-reflection\.claude\worktrees\musing-wilson-9889b8\spikes\scala-js-native\target\out\jvm\scala-3.9.0\matrixdemo\classes ...
+[info] [matrixDemo] done compiling
+[info] running spike.matrix.Hello 
+hello from Java HotSpot(TM) 64-Bit Server VM
+[success] elapsed time: 14 s, cache 28%, 2 disk cache hits, 5 onsite tasks
+[info] [matrixDemoJS] compiling 1 Scala source to C:\Users\Patrick\IdeaProjects\scala-ee-reflection\.claude\worktrees\musing-wilson-9889b8\spikes\scala-js-native\target\out\sjs1\scala-3.9.0\matrixdemo\classes ...
+[info] [matrixDemoJS] done compiling
+[info] Fast optimizing C:\Users\Patrick\IdeaProjects\scala-ee-reflection\.claude\worktrees\musing-wilson-9889b8\spikes\scala-js-native\target\out\sjs1\scala-3.9.0\matrixdemo\matrixdemo-fastopt
+[info] Running spike.matrix.Hello.
+hello from Scala.js
+[success] elapsed time: 14 s, cache 50%, 3 disk cache hits, 3 onsite tasks
+[info] [matrixDemoNative] compiling 1 Scala source to C:\Users\Patrick\IdeaProjects\scala-ee-reflection\.claude\worktrees\musing-wilson-9889b8\spikes\scala-js-native\target\out\native0.5\scala-3.9.0\matrixdemo\classes ...
+[info] [matrixDemoNative] done compiling
+[success] elapsed time: 5 s, cache 66%, 2 disk cache hits, 1 onsite task
+[info] * C:\Users\Patrick\IdeaProjects\scala-ee-reflection\.claude\worktrees\musing-wilson-9889b8\spikes\scala-js-native\experiments\matrix\src\main\scala
+[info] * C:\Users\Patrick\IdeaProjects\scala-ee-reflection\.claude\worktrees\musing-wilson-9889b8\spikes\scala-js-native\experiments\matrix\src\main\scala-3
+[info] * C:\Users\Patrick\IdeaProjects\scala-ee-reflection\.claude\worktrees\musing-wilson-9889b8\spikes\scala-js-native\experiments\matrix\src\main\java
+[info] * C:\Users\Patrick\IdeaProjects\scala-ee-reflection\.claude\worktrees\musing-wilson-9889b8\spikes\scala-js-native\experiments\matrix\src\main\scalajs
+[info] * C:\Users\Patrick\IdeaProjects\scala-ee-reflection\.claude\worktrees\musing-wilson-9889b8\spikes\scala-js-native\experiments\matrix\src\main\scalajs-3
+[info] * C:\Users\Patrick\IdeaProjects\scala-ee-reflection\.claude\worktrees\musing-wilson-9889b8\spikes\scala-js-native\experiments\matrix\src\main\javajs

@@ -1,0 +1,156 @@
+# Stage orig, Scala.js 1.23.0 (sbt-scalajs_sbt2_3), Scala 3.9.0, sbt 2.1.2; 2026-12-01
+# Command (spikes/scala-js-native): sbt --server -batch origApiJS/compile, origAppJS/fastLinkJS, origReachJS/fastLinkJS
+# Unchanged sources of reflection-api, reflection-runtime, ap0/{domain,app,registry-dump} and the golden generated metadata.
+# Compilation succeeds (Scala.js type-checks against the host JDK); the linker reports what is missing. Stack lines (call chains) kept.
+
+## origApiJS/compile
+[info] set current project to scala-js-native-root (in build file:/C:/Users/Patrick/IdeaProjects/scala-ee-reflection/.claude/worktrees/musing-wilson-9889b8/spikes/scala-js-native/)
+[info] [origApiJS] compiling 14 Scala sources to C:\Users\Patrick\IdeaProjects\scala-ee-reflection\.claude\worktrees\musing-wilson-9889b8\spikes\scala-js-native\target\out\sjs1\scala-3.9.0\origapijs\classes ...
+[info] [origApiJS] done compiling
+[success] elapsed time: 10 s, cache 50%, 2 disk cache hits, 2 onsite tasks
+
+## origReachJS/fastLinkJS (a main that reaches the runtime provider, the conformance main and the codec writer)
+[info] set current project to scala-js-native-root (in build file:/C:/Users/Patrick/IdeaProjects/scala-ee-reflection/.claude/worktrees/musing-wilson-9889b8/spikes/scala-js-native/)
+[info] [origReachJS] compiling 1 Scala source to C:\Users\Patrick\IdeaProjects\scala-ee-reflection\.claude\worktrees\musing-wilson-9889b8\spikes\scala-js-native\orig-reach\target-js\classes ...
+[info] [origReachJS] done compiling
+[info] Fast optimizing C:\Users\Patrick\IdeaProjects\scala-ee-reflection\.claude\worktrees\musing-wilson-9889b8\spikes\scala-js-native\orig-reach\target-js\origreachjs-fastopt
+[error] Referring to non-existent class java.nio.file.OpenOption
+[error]   called from ap0.dump.RegistryDump$.write(anjunar.reflection.ClassRegistry,java.lang.String)java.lang.String
+[error]   called from com.acme.app.Conformance$.main([java.lang.String)void
+[error]   called from anjunar.reflection.runtime.spike.ReachAll$.main([java.lang.String)void
+[error]   called from static anjunar.reflection.runtime.spike.ReachAll.main([java.lang.String)void
+[error]   called from core module module initializers
+[error] Referring to non-existent class java.nio.file.attribute.FileAttribute
+[error]   called from ap0.dump.RegistryDump$.write(anjunar.reflection.ClassRegistry,java.lang.String)java.lang.String
+[error]   called from com.acme.app.Conformance$.main([java.lang.String)void
+[error]   called from anjunar.reflection.runtime.spike.ReachAll$.main([java.lang.String)void
+[error]   called from static anjunar.reflection.runtime.spike.ReachAll.main([java.lang.String)void
+[error]   called from core module module initializers
+[error] Referring to non-existent method static java.nio.file.Files.createDirectories(java.nio.file.Path,[java.nio.file.attribute.FileAttribute)java.nio.file.Path
+[error]   called from ap0.dump.RegistryDump$.write(anjunar.reflection.ClassRegistry,java.lang.String)java.lang.String
+[error]   called from com.acme.app.Conformance$.main([java.lang.String)void
+[error]   called from anjunar.reflection.runtime.spike.ReachAll$.main([java.lang.String)void
+[error]   called from static anjunar.reflection.runtime.spike.ReachAll.main([java.lang.String)void
+[error]   called from core module module initializers
+[error] Referring to non-existent method static java.nio.file.Files.write(java.nio.file.Path,[byte,[java.nio.file.OpenOption)java.nio.file.Path
+[error]   called from ap0.dump.RegistryDump$.write(anjunar.reflection.ClassRegistry,java.lang.String)java.lang.String
+[error]   called from com.acme.app.Conformance$.main([java.lang.String)void
+[error]   called from anjunar.reflection.runtime.spike.ReachAll$.main([java.lang.String)void
+[error]   called from static anjunar.reflection.runtime.spike.ReachAll.main([java.lang.String)void
+[error]   called from core module module initializers
+[error] Referring to non-existent class java.nio.file.Files
+[error]   called from ap0.dump.RegistryDump$.write(anjunar.reflection.ClassRegistry,java.lang.String)java.lang.String
+[error]   called from com.acme.app.Conformance$.main([java.lang.String)void
+[error]   called from anjunar.reflection.runtime.spike.ReachAll$.main([java.lang.String)void
+[error]   called from static anjunar.reflection.runtime.spike.ReachAll.main([java.lang.String)void
+[error]   called from core module module initializers
+[error] Referring to non-existent method static java.nio.file.Path.of(java.lang.String,[java.lang.String)java.nio.file.Path
+[error]   called from ap0.dump.RegistryDump$.write(anjunar.reflection.ClassRegistry,java.lang.String)java.lang.String
+[error]   called from com.acme.app.Conformance$.main([java.lang.String)void
+[error]   called from anjunar.reflection.runtime.spike.ReachAll$.main([java.lang.String)void
+[error]   called from static anjunar.reflection.runtime.spike.ReachAll.main([java.lang.String)void
+[error]   called from core module module initializers
+[error] Referring to non-existent method java.nio.file.Path.getParent()java.nio.file.Path
+[error]   dispatched from java.nio.file.Path.getParent()java.nio.file.Path
+[error]   called from ap0.dump.RegistryDump$.write(anjunar.reflection.ClassRegistry,java.lang.String)java.lang.String
+[error]   called from com.acme.app.Conformance$.main([java.lang.String)void
+[error]   called from anjunar.reflection.runtime.spike.ReachAll$.main([java.lang.String)void
+[error]   called from static anjunar.reflection.runtime.spike.ReachAll.main([java.lang.String)void
+[error]   called from core module module initializers
+[error] Referring to non-existent class java.nio.file.Path
+[error]   called from ap0.dump.RegistryDump$.write(anjunar.reflection.ClassRegistry,java.lang.String)java.lang.String
+[error]   called from com.acme.app.Conformance$.main([java.lang.String)void
+[error]   called from anjunar.reflection.runtime.spike.ReachAll$.main([java.lang.String)void
+[error]   called from static anjunar.reflection.runtime.spike.ReachAll.main([java.lang.String)void
+[error]   called from core module module initializers
+[error] Referring to non-existent method static java.util.ServiceLoader.load(java.lang.Class)java.util.ServiceLoader
+[error]   called from private anjunar.reflection.ProviderHolder$.load()anjunar.reflection.ClassRegistry
+[error]   called from constructor anjunar.reflection.ProviderHolder$.<init>()void
+[error]   called from anjunar.reflection.Reflection$.registry()anjunar.reflection.ClassRegistry
+[error]   called from com.acme.app.Conformance$.main([java.lang.String)void
+[error]   called from anjunar.reflection.runtime.spike.ReachAll$.main([java.lang.String)void
+[error]   called from static anjunar.reflection.runtime.spike.ReachAll.main([java.lang.String)void
+[error]   called from core module module initializers
+[error] involving instantiated classes:
+[error]   anjunar.reflection.Reflection$
+[error] Referring to non-existent method java.util.ServiceLoader.iterator()java.util.Iterator
+[error]   dispatched from java.util.ServiceLoader.iterator()java.util.Iterator
+[error]   called from private anjunar.reflection.ProviderHolder$.load()anjunar.reflection.ClassRegistry
+[error]   called from constructor anjunar.reflection.ProviderHolder$.<init>()void
+[error]   called from anjunar.reflection.Reflection$.registry()anjunar.reflection.ClassRegistry
+[error]   called from com.acme.app.Conformance$.main([java.lang.String)void
+[error]   called from anjunar.reflection.runtime.spike.ReachAll$.main([java.lang.String)void
+[error]   called from static anjunar.reflection.runtime.spike.ReachAll.main([java.lang.String)void
+[error]   called from core module module initializers
+[error] involving instantiated classes:
+[error]   anjunar.reflection.Reflection$
+[error] Referring to non-existent class java.util.ServiceLoader
+[error]   called from private anjunar.reflection.ProviderHolder$.load()anjunar.reflection.ClassRegistry
+[error]   called from constructor anjunar.reflection.ProviderHolder$.<init>()void
+[error]   called from anjunar.reflection.Reflection$.registry()anjunar.reflection.ClassRegistry
+[error]   called from com.acme.app.Conformance$.main([java.lang.String)void
+[error]   called from anjunar.reflection.runtime.spike.ReachAll$.main([java.lang.String)void
+[error]   called from static anjunar.reflection.runtime.spike.ReachAll.main([java.lang.String)void
+[error]   called from core module module initializers
+[error] involving instantiated classes:
+[error]   anjunar.reflection.Reflection$
+[error] Referring to non-existent method static java.lang.System.exit(int)void
+[error]   called from com.acme.app.Conformance$.main([java.lang.String)void
+[error]   called from anjunar.reflection.runtime.spike.ReachAll$.main([java.lang.String)void
+[error]   called from static anjunar.reflection.runtime.spike.ReachAll.main([java.lang.String)void
+[error]   called from core module module initializers
+[error] Referring to non-existent method static java.util.ServiceLoader.load(java.lang.Class)java.util.ServiceLoader
+[error]   called from anjunar.reflection.runtime.RegistryAssembly$.assemble()anjunar.reflection.runtime.Registry
+[error]   called from constructor anjunar.reflection.runtime.RuntimeProvider.<init>()void
+[error]   called from anjunar.reflection.runtime.spike.ReachAll$.main([java.lang.String)void
+[error]   called from static anjunar.reflection.runtime.spike.ReachAll.main([java.lang.String)void
+[error]   called from core module module initializers
+[error] Referring to non-existent method java.util.ServiceLoader.stream()java.util.stream.Stream
+[error]   dispatched from java.util.ServiceLoader.stream()java.util.stream.Stream
+[error]   called from anjunar.reflection.runtime.RegistryAssembly$.assemble()anjunar.reflection.runtime.Registry
+[error]   called from constructor anjunar.reflection.runtime.RuntimeProvider.<init>()void
+[error]   called from anjunar.reflection.runtime.spike.ReachAll$.main([java.lang.String)void
+[error]   called from static anjunar.reflection.runtime.spike.ReachAll.main([java.lang.String)void
+[error]   called from core module module initializers
+[error] Referring to non-existent class java.util.ServiceLoader
+[error]   called from anjunar.reflection.runtime.RegistryAssembly$.assemble()anjunar.reflection.runtime.Registry
+[error]   called from constructor anjunar.reflection.runtime.RuntimeProvider.<init>()void
+[error]   called from anjunar.reflection.runtime.spike.ReachAll$.main([java.lang.String)void
+[error]   called from static anjunar.reflection.runtime.spike.ReachAll.main([java.lang.String)void
+[error]   called from core module module initializers
+[error] Referring to non-existent method java.util.ServiceLoader$Provider.get()java.lang.Object
+[error]   dispatched from java.util.ServiceLoader$Provider.get()java.lang.Object
+[error]   called from anjunar.reflection.runtime.RegistryAssembly$.assemble()anjunar.reflection.runtime.Registry
+[error]   called from constructor anjunar.reflection.runtime.RuntimeProvider.<init>()void
+[error]   called from anjunar.reflection.runtime.spike.ReachAll$.main([java.lang.String)void
+[error]   called from static anjunar.reflection.runtime.spike.ReachAll.main([java.lang.String)void
+[error]   called from core module module initializers
+[error] Referring to non-existent method java.util.ServiceLoader$Provider.type()java.lang.Class
+[error]   dispatched from java.util.ServiceLoader$Provider.type()java.lang.Class
+[error]   called from anjunar.reflection.runtime.RegistryAssembly$.assemble()anjunar.reflection.runtime.Registry
+[error]   called from constructor anjunar.reflection.runtime.RuntimeProvider.<init>()void
+[error]   called from anjunar.reflection.runtime.spike.ReachAll$.main([java.lang.String)void
+[error]   called from static anjunar.reflection.runtime.spike.ReachAll.main([java.lang.String)void
+[error]   called from core module module initializers
+[error] Referring to non-existent method java.util.stream.Stream.iterator()java.util.Iterator
+[error]   dispatched from java.util.stream.Stream.iterator()java.util.Iterator
+[error]   called from anjunar.reflection.runtime.RegistryAssembly$.assemble()anjunar.reflection.runtime.Registry
+[error]   called from constructor anjunar.reflection.runtime.RuntimeProvider.<init>()void
+[error]   called from anjunar.reflection.runtime.spike.ReachAll$.main([java.lang.String)void
+[error]   called from static anjunar.reflection.runtime.spike.ReachAll.main([java.lang.String)void
+[error]   called from core module module initializers
+[error] Referring to non-existent class java.util.stream.Stream
+[error]   called from anjunar.reflection.runtime.RegistryAssembly$.assemble()anjunar.reflection.runtime.Registry
+[error]   called from constructor anjunar.reflection.runtime.RuntimeProvider.<init>()void
+[error]   called from anjunar.reflection.runtime.spike.ReachAll$.main([java.lang.String)void
+[error]   called from static anjunar.reflection.runtime.spike.ReachAll.main([java.lang.String)void
+[error]   called from core module module initializers
+[error] Referring to non-existent class java.util.ServiceLoader$Provider
+[error]   called from anjunar.reflection.runtime.RegistryAssembly$.assemble()anjunar.reflection.runtime.Registry
+[error]   called from constructor anjunar.reflection.runtime.RuntimeProvider.<init>()void
+[error]   called from anjunar.reflection.runtime.spike.ReachAll$.main([java.lang.String)void
+[error]   called from static anjunar.reflection.runtime.spike.ReachAll.main([java.lang.String)void
+[error]   called from core module module initializers
+[error] There were linking errors
+[error] (origReachJS / Compile / fastLinkJS) There were linking errors
+[error] elapsed time: 9 s, cache 88%, 24 disk cache hits, 1 onsite task, 2 errors

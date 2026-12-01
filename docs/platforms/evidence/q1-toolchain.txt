@@ -1,0 +1,98 @@
+# Question 1: toolchain, queried 2026-12-01 (curl of maven-metadata.xml on repo1.maven.org; POMs from the local Coursier cache)
+
+org/scala-js/sbt-scalajs_sbt2_3: versions 1.22.0 1.23.0 | lastUpdated 20261115223811
+org/scala-js/sbt-scalajs_2.12_1.0: versions 1.20.0 1.20.1 1.20.2 1.21.0 1.22.0 1.23.0 | lastUpdated 20261115223812
+org/scala-js/scalajs-linker_2.13: versions 1.20.0 1.20.1 1.20.2 1.21.0 1.22.0 1.23.0 | lastUpdated 20261115223814
+org/scala-native/sbt-scala-native_sbt2_3: versions 0.5.11 0.5.12 0.5.13 | lastUpdated 20261124164555
+org/scala-native/nscplugin_3.9.0: versions 0.4.17 0.5.12 0.5.13 | lastUpdated 20261124164550
+org/portable-scala/sbt-scalajs-crossproject_sbt2_3: versions 1.4.0 | lastUpdated 20260812140209
+org/portable-scala/sbt-scala-native-crossproject_sbt2_3: versions 1.4.0 | lastUpdated 20260812140210
+org/portable-scala/sbt-crossproject_sbt2_3: versions 1.4.0 | lastUpdated 20260812140207
+org/scala-native/scala3lib_native0.5_3, versions for Scala 3.9: 3.9.0-RC1+0.5.12 3.9.0-RC3+0.5.12 3.9.0-RC4+0.5.12 3.9.0-RC5+0.5.12 3.9.0-RC6+0.5.12 3.9.0+0.5.13 3.9.0+0.5.12 
+org/scala-native/scalalib_native0.5_3, versions for Scala 3.9: 3.9.0-RC1+0.5.12 3.9.0-RC3+0.5.12 3.9.0-RC4+0.5.12 3.9.0-RC5+0.5.12 3.9.0-RC6+0.5.12 3.9.0+0.5.12 3.9.0+0.5.13 
+
+## org.scala-lang:scala3-library_sjs1_3:3.9.0, dependencies (POM)
+    <dependencies>
+        <dependency>
+            <groupId>org.scala-js</groupId>
+            <artifactId>scalajs-scalalib_2.13</artifactId>
+            <version>3.9.0</version>
+        </dependency>
+    </dependencies>
+## org.scala-js:scalajs-scalalib_2.13:3.9.0, dependencies (POM)
+    <dependencies>
+        <dependency>
+            <groupId>org.scala-lang</groupId>
+            <artifactId>scala3-library_3</artifactId>
+            <version>3.9.0</version>
+        </dependency>
+        <dependency>
+            <groupId>org.scala-js</groupId>
+            <artifactId>scalajs-test-bridge_2.13</artifactId>
+            <version>1.22.0</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.scala-js</groupId>
+            <artifactId>scalajs-junit-test-runtime_2.13</artifactId>
+            <version>1.22.0</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.scala-js</groupId>
+            <artifactId>scalajs-javalib</artifactId>
+            <version>1.22.0</version>
+        </dependency>
+    </dependencies>
+
+## sbt 2.1.2: projectMatrix platforms (javap -cp main_3-2.1.2.jar sbt.ProjectMatrix, method names only)
+      6 jsPlatform(
+      9 jvmPlatform(
+      6 nativePlatform(
+
+## sbt-scalajs 1.23.0 default for fullOptJS / fullLinkJS (sources JAR, ScalaJSPluginInternal.scala:496-501)
+      fullOptJS / scalaJSLinkerConfig ~= { prevConfig =>
+        prevConfig
+          .withSemantics(_.optimized)
+          .withMinify(true)
+          .withCheckIR(true) // for safety, fullOpt is slow anyways.
+      },
+
+## Scala Native build dependencies (docs/user/setup.md on the main branch of scala-native/scala-native, lines 10-14 and 175-227)
+Scala Native has the following build dependencies:
+
+-   Java 8 or newer
+-   sbt 1.5.8 or newer
+-   LLVM/Clang 6.0 or newer (LLVM/Clang 16 or newer is recommended; older versions are deprecated)
+...
+### Windows (x64)
+Corporate environments and Windows policies can affect the method used
+to set up your environment. The following procedure involves downloading
+installers and running the installers using Powershell (Administrative)
+to avoid some of these issues. If you have full access to your machine
+then you can install using your favorite method.
+[Chocolatey](https://chocolatey.org/) or [Scoop](https://scoop.sh/) can
+be substituted as needed or desired and are also mentioned above in the
+installing [sbt](./sbt.md) documentation.
+1.  Download and install Visual Studio Community 2019
+<https://visualstudio.microsoft.com/>
+You may install it via the command line if needed.
+> .\vs_community__<version>.exe
+Select the *Workloads* tab and then *Desktop development with C++*
+checkbox. The defaults are fine. The *C++ Clang tools for Windows* does
+not work so use the next step for details on installing LLVM.
+Visual Studio install dialog showing options.
+2.  Download and install LLVM
+<https://github.com/llvm/llvm-project/releases>
+Select an *LLVM-16.x-win64.exe* installer or newer. Digital signatures are
+provided.
+You may also install LLVM via the command line, and if needed, install
+it into your `C:\Users\<login>\AppData\Local` directory. The
+installer will add *LLVM* and the associated directories and files.
+> .\LLVM-<version>-win64.exe
+3.  Add the binary location to your PATH
+Using the install path above, you would add the following:
+C:\Users\<login>\AppData\Local\LLVM\bin
+
+## Local tools
+node v26.4.0; clang: not on PATH; LLVM_BIN: unset; C:/Program Files/LLVM: absent

@@ -1,0 +1,56 @@
+# Question 2 to 4 on Scala Native 0.5.13, stage port; 2026-12-01
+# Command (spikes/scala-js-native): sbt --server -batch portAppNative/nativeLink
+# clang/LLVM is not installed: the stub tools/no-clang/clang.cmd stops the build at the first 'clang -c'. Not run.
+# What this shows: the port (discovery through scala.scalanative.reflect.Reflect, no ServiceLoader) passes NIR linking and
+# its check, and LLVM IR is generated with the reflective registrations and the dispatch code.
+
+[info] set current project to scala-js-native-root (in build file:/C:/Users/Patrick/IdeaProjects/scala-ee-reflection/.claude/worktrees/musing-wilson-9889b8/spikes/scala-js-native/)
+[info] [portApiNative] compiling 16 Scala sources to C:\Users\Patrick\IdeaProjects\scala-ee-reflection\.claude\worktrees\musing-wilson-9889b8\spikes\scala-js-native\target\out\native0.5\scala-3.9.0\portapinative\classes ...
+[info] [portApiNative] done compiling
+[info] [portDomainNative] compiling 9 Scala sources to C:\Users\Patrick\IdeaProjects\scala-ee-reflection\.claude\worktrees\musing-wilson-9889b8\spikes\scala-js-native\target\out\native0.5\scala-3.9.0\portdomainnative\classes ...
+[info] [portRuntimeNative] compiling 3 Scala sources to C:\Users\Patrick\IdeaProjects\scala-ee-reflection\.claude\worktrees\musing-wilson-9889b8\spikes\scala-js-native\target\out\native0.5\scala-3.9.0\portruntimenative\classes ...
+[info] [portDomainNative] done compiling
+[info] [portRuntimeNative] done compiling
+[info] [portAppNative] compiling 7 Scala sources to C:\Users\Patrick\IdeaProjects\scala-ee-reflection\.claude\worktrees\musing-wilson-9889b8\spikes\scala-js-native\target\out\native0.5\scala-3.9.0\portappnative\classes ...
+[info] [portAppNative] done compiling
+[info] Linking (multithreadingEnabled=detect) (1493 ms)
+[info] Discovered 1455 classes and 9376 methods after classloading
+[info] Checking intermediate code (quick) (57 ms)
+[info] Multithreading was not explicitly enabled - initial class loading has not detected any usage of system threads. Multithreading support will be disabled to improve performance.
+[info] Linking (multithreadingEnabled=false) (756 ms)
+[info] Discovered 1527 classes and 10374 methods after classloading
+[info] Checking intermediate code (quick) (9 ms)
+[info] Discovered 1502 classes and 7838 methods after optimization
+[info] Optimizing (debug mode) (1213 ms)
+[info] Produced 67 LLVM IR files
+[info] Generating intermediate code (1657 ms)
+[info] Compiling to native code (4608 ms)
+[info] Total (9443 ms)
+[error] Failed to compile C:/Users/Patrick/IdeaProjects/scala-ee-reflection/.claude/worktrees/musing-wilson-9889b8/spikes/scala-js-native/target/out/native0.5/scala-3.9.0/portappnative/native/generated/44197949.ll
+[error] (portAppNative / Compile / nativeLink) Failed to compile C:/Users/Patrick/IdeaProjects/scala-ee-reflection/.claude/worktrees/musing-wilson-9889b8/spikes/scala-js-native/target/out/native0.5/scala-3.9.0/portappnative/native/generated/44197949.ll
+[error] elapsed time: 28 s, cache 55%, 11 disk cache hits, 9 onsite tasks
+(stub calls 'clang -c <file>.ll': 251)
+
+## Reflective registrations in the generated LLVM IR (grep registerInstantiatableClass, cut at 330 characters)
+  call void @"_SM34scala.scalanative.reflect.Reflect$D27registerInstantiatableClassL16java.lang.StringL15java.lang.ClassLAL12scala.Tuple2_uEO"(ptr nonnull dereferenceable(24) %_1000005, ptr @"_SM7__constG1-2", ptr @"_SM36anjunar.reflection.generated.ModulesG4type", ptr nonnull dereferenceable(16) %_1000008)
+  call void @"_SM34scala.scalanative.reflect.Reflect$D27registerInstantiatableClassL16java.lang.StringL15java.lang.ClassLAL12scala.Tuple2_uEO"(ptr nonnull dereferenceable(24) %_1000005, ptr @"_SM7__constG3-254", ptr @"_SM42anjunar.reflection.runtime.RuntimeProviderG4type", ptr nonnull dereferenceable(16) %_1000008)
+
+## Functions of com.acme.domain.User$$Reflection in the LLVM IR (note the bridges on Object beside the methods on User)
+_SM32com.acme.domain.User$$ReflectionD18annotationInstanceiL16java.lang.ObjectEO
+_SM32com.acme.domain.User$$ReflectionD3getiL16java.lang.ObjectL16java.lang.ObjectEO
+_SM32com.acme.domain.User$$ReflectionD3getiL20com.acme.domain.UserL16java.lang.ObjectEO
+_SM32com.acme.domain.User$$ReflectionD3setiL16java.lang.ObjectL16java.lang.ObjectuEO
+_SM32com.acme.domain.User$$ReflectionD3setiL20com.acme.domain.UserL16java.lang.ObjectuEO
+_SM32com.acme.domain.User$$ReflectionD6invokeiL16java.lang.ObjectLAL16java.lang.Object_L16java.lang.ObjectEO
+_SM32com.acme.domain.User$$ReflectionD6invokeiL20com.acme.domain.UserLAL16java.lang.Object_L16java.lang.ObjectEO
+_SM32com.acme.domain.User$$ReflectionD7classesLAL15java.lang.Class_EO
+_SM32com.acme.domain.User$$ReflectionD7encodedLAL16java.lang.String_EO
+_SM32com.acme.domain.User$$ReflectionD9constructiLAL16java.lang.Object_L16java.lang.ObjectEO
+_SM32com.acme.domain.User$$ReflectionD9constructiLAL16java.lang.Object_L20com.acme.domain.UserEO
+
+## Module loaders present
+com_anjunar_ap0_domain.ModuleD4load: 1 file(s)
+com_anjunar_ap0_app.ModuleD4load: 1 file(s)
+anjunar.reflection.generated.ModulesD7modules: 2 file(s)
+
+LLVM IR: 67 files, 26842068 bytes (debug mode)

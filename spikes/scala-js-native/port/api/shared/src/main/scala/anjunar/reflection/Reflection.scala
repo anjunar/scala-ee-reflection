@@ -1,0 +1,81 @@
+package anjunar.reflection
+
+// Spike: no java.util.ServiceLoader here (see Discovery)
+
+import anjunar.reflection.spi.{Discovery, ReflectionProvider}
+
+/** Entry point (architecture document 7.1). A thin facade over the [[ReflectionProvider]] that `reflection-runtime`
+  * registers through `ServiceLoader` (ADR-020).
+  */
+object Reflection:
+
+  /** The registry; assembled once, on first use, through JVM class initialisation. */
+  def registry: ClassRegistry = ProviderHolder.registry
+
+  /** @throws UnknownTypeException if the class of `T` is not registered */
+  def of[T](using token: TypeToken[T]): ClassDescriptor[T] = registry.resolve[T]
+
+  def find[T](using token: TypeToken[T]): Option[ClassDescriptor[T]] =
+    token.tpe.classSymbol.flatMap(registry.bySymbol).map(_.asInstanceOf[ClassDescriptor[T]])
+
+  /** The descriptor of `value.getClass`. */
+  def ofInstance(value: AnyRef): Option[ClassDescriptor[?]] = registry.forClass(value.getClass)
+
+  def typeOf[T](using token: TypeToken[T]): Type = token.tpe
+
+/** Holds the provider. A top-level object is initialised by its class initialiser, so the provider is looked up exactly
+  * once, thread-safely, and only when the registry is first needed (no `lazy val`, 13.1 rule 2).
+  */
+private[reflection] object ProviderHolder:
+
+  val registry: ClassRegistry = load()
+
+  // Spike: the lookup moved behind the platform seam anjunar.reflection.spi.Discovery (ServiceLoader on the JVM).
+  private def load(): ClassRegistry =
+    val providers = Discovery.reflectionProviders()
+    if providers.isEmpty then
+      throw new ReflectionException(
+        "No anjunar.reflection.spi.ReflectionProvider found: reflection-runtime must be on the run-time classpath"
+      )
+    if providers.size > 1 then
+      throw new RegistryConflictException(
+        s"More than one anjunar.reflection.spi.ReflectionProvider on the classpath (${providers(0).getClass.getName} and ${providers(1).getClass.getName})"
+      )
+    providers.head.registry
+
+/** The closed set of described classes (architecture document 9.4), AP0 subset. All sequence results are ordered by
+  * [[SymbolId]].
+  */
+trait ClassRegistry:
+
+  /** All described classes, objects and traits. Returns descriptors whose members are loaded on first use. */
+  def classes: Seq[ClassDescriptor[?]]
+
+  /** By Scala full name. Prefers the class, trait or enum of that name; returns the object if only an object has it. */
+  def find(name: String): Option[ClassDescriptor[?]]
+
+  def findObject(name: String): Option[ObjectDescriptor[?]]
+
+  def bySymbol(id: SymbolId): Option[ClassDescriptor[?]]
+
+  /** @throws UnknownTypeException if the class of `T` is not registered */
+  def resolve[T](using TypeToken[T]): ClassDescriptor[T]
+
+  def forClass[T](cls: Class[T]): Option[ClassDescriptor[T]]
+
+  /** Classes with a direct class-level annotation of type `A`. */
+  def annotatedWith[A](using TypeToken[A]): Seq[ClassDescriptor[?]]
+
+  /** Described classes that have the class of `T` among their base classes, excluding that class itself. If `T` has
+    * type arguments other than unbounded wildcards, the base type must be equal to `T` (no conformance in AP0).
+    */
+  def subtypesOf[T](using TypeToken[T]): Seq[ClassDescriptor[?]]
+
+  /** Classes declared directly in the package. */
+  def packageOf(name: String): Seq[ClassDescriptor[?]]
+
+  /** The metadata modules found by `ServiceLoader`, ordered by id. */
+  def modules: Seq[ModuleInfo]
+
+/** A metadata module as seen by the registry. */
+final case class ModuleInfo(id: String, abiVersion: Int, classes: Seq[SymbolId])

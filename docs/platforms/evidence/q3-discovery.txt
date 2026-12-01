@@ -1,0 +1,92 @@
+# Question 3: discovery on Scala.js and Scala Native, 2026-12-01
+
+## A. java.util.ServiceLoader on Scala.js: absent
+scalajs-javalib-1.22.0.jar (the javalib Scala 3.9.0's scalajs-scalalib depends on) contains 1169 .sjsir files, none for ServiceLoader;
+scalajs-javalib-1.23.0.jar (resolved by sbt-scalajs 1.23.0 in this build): 1198 .sjsir files, 0 entries matching ServiceLoader,
+java/lang/reflect: Array$.sjsir and Array.sjsir only. For 1.22.0:
+  entries matching ServiceLoader: 0
+  java/lang/reflect/* in it: java/lang/reflect/Array$.sjsir java/lang/reflect/Array.sjsir 
+Linker errors of the unchanged code: evidence q2-orig-scalajs-link.txt.
+
+## B. java.util.ServiceLoader on Scala Native 0.5.13: resolved at link time, from one service file per service
+Behaviour: evidence q2-q3-orig-scala-native-link.txt (without configuration 0 providers loaded; with all four providers
+listed in nativeConfig.withServiceProviders only the runtime's anchor is loaded, the two generated modules are UnknownConfigEntry,
+and the comment lines of the runtime's service file appear as providers 'NotFoundOnClasspath').
+Cause, in the sources of org.scala-native:tools_3:0.5.13 (sources JAR from Maven Central):
+--- scala/scalanative/linker/ClassPath.scala (one map entry per service file name within one class-path entry)
+    val serviceProviders = mutable.Map.empty[nir.Global.Top, Path]
+
+    directory.files
+      .foreach {
+        case path if path.toString.endsWith(".nir") =>
+          val name = nir.Global.Top(io.packageNameFromPath(path))
+          nirFiles.update(name, path)
+
+        // First variant for jars, seconds for local directories
+        case path
+            if (path.startsWith("/META-INF/services/") ||
+              path.startsWith("META-INF/services/")) =>
+          val serviceName = nir.Global.Top(path.getFileName().toString())
+          serviceProviders.update(serviceName, path)
+
+        case _ => ()
+...
+    lazy val definedServicesProviders
+        : Map[nir.Global.Top, Seq[nir.Global.Top]] = {
+      serviceProviders.map {
+        case (name, path) =>
+          val b = Seq.newBuilder[nir.Global.Top]
+          val reader = new BufferedReader(
+            new InputStreamReader(
+              new ByteArrayInputStream(directory.read(path).array())
+            )
+          )
+          try
+            reader
+              .lines()
+              .map[String](_.trim())
+              .filter(_.nonEmpty)
+              .forEach(b += nir.Global.Top(_))
+          finally reader.close()
+--- scala/scalanative/linker/ClassLoader.scala (class-path entries merged with toMap: the last file per service wins)
+    }
+    lazy val definedServicesProviders
+        : Map[nir.Global.Top, Iterable[nir.Global.Top]] =
+      classpath.flatMap(_.definedServicesProviders).toMap
+
+--- scala/scalanative/linker/LinktimeIntrinsicCallsResolver.scala (only providers from that file AND listed in the config are loaded)
+    val serviceLoaderModule = buf.let(Op.Module(ServiceLoaderModule), let.unwind)
+    val serviceProviders = loader.definedServicesProviders
+      .get(cls.name)
+      .toList
+      .flatten
+      .filter(providerInfo(_).status == ServiceProviderStatus.Loaded)
+
+## C. Reflective instantiation by fixed name (the spike's choice for Scala.js and Scala Native)
+port/api/{js,native}/.../Discovery.scala: @EnableReflectiveInstantiation on the marker trait ReflectivelyInstantiable, inherited by
+ReflectionProvider and ModuleList; Reflect.lookupInstantiatableClass("anjunar.reflection.runtime.RuntimeProvider") and
+("anjunar.reflection.generated.Modules"). The module classes are reached statically from the generated module list.
+Scala.js: conformance 10/10 in fastLinkJS and fullLinkJS (evidence q4-conformance-jvm-vs-scalajs.txt); without the module list the
+registry is empty (synthetic programs 'bare' and 'reach' print 0 described classes, evidence q5-scalajs-size.txt).
+Scala Native: links; the LLVM IR registers both classes (evidence q2-q4-port-scala-native-link.txt). Not run (no clang).
+
+## D. Scala.js module initializers (linker configuration, one per module)
+Command: sbt --server -batch experimentInitializersJS/run 'set Global / scalaJSStage := FullOptStage' experimentInitializersJS/run
+[info] set current project to scala-js-native-root (in build file:/C:/Users/Patrick/IdeaProjects/scala-ee-reflection/.claude/worktrees/musing-wilson-9889b8/spikes/scala-js-native/)
+[info] Fast optimizing C:\Users\Patrick\IdeaProjects\scala-ee-reflection\.claude\worktrees\musing-wilson-9889b8\spikes\scala-js-native\target\projects\experiment-initializers-js\experimentinitializersjs-fastopt
+[info] Running spike.initializers.Main.
+register com_anjunar_ap0_domain (registry seen by main so far: )
+register com_anjunar_ap0_app (registry seen by main so far: com_anjunar_ap0_domain)
+main: modules com_anjunar_ap0_domain, com_anjunar_ap0_app
+[success] elapsed time: 8 s, cache 50%, 4 disk cache hits, 4 onsite tasks, 2 errors
+[info] Defining Global / scalaJSStage
+[info] The new value will be used by experimentInitializersJS / Compile / scalaJSLinkedFile, experimentInitializersJS / Compile / scalaJSLinkerResult and 52 others.
+[info] 	Run `last` for details.
+[info] Reapplying settings...
+[info] set current project to scala-js-native-root (in build file:/C:/Users/Patrick/IdeaProjects/scala-ee-reflection/.claude/worktrees/musing-wilson-9889b8/spikes/scala-js-native/)
+[info] Full optimizing C:\Users\Patrick\IdeaProjects\scala-ee-reflection\.claude\worktrees\musing-wilson-9889b8\spikes\scala-js-native\target\projects\experiment-initializers-js\experimentinitializersjs-opt
+[info] Running spike.initializers.Main.
+register com_anjunar_ap0_domain (registry seen by main so far: )
+register com_anjunar_ap0_app (registry seen by main so far: com_anjunar_ap0_domain)
+main: modules com_anjunar_ap0_domain, com_anjunar_ap0_app
+[success] elapsed time: 2 s, cache 75%, 6 disk cache hits, 2 errors
