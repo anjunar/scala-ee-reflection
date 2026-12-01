@@ -2,7 +2,7 @@
 // Source: synth/edge/Shape.tasty
 package synth.edge
 
-final class `Shape$$Reflection` extends _root_.anjunar.reflection.spi.ClassMetadata[_root_.synth.edge.Shape]:
+final class `Shape$$Reflection` extends _root_.anjunar.reflection.spi.ClassMetadata:
 
   override def encoded: _root_.scala.Array[_root_.java.lang.String] =
     _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc synth/edge/Shape# synth.edge.Shape synth.edge.Shape Trait 0\nC java/lang/Object#\nC ~\nC scala/Matchable#\nC scala/Any#\nC scala/Double#\np 0\nb 1 0 2 3\nv ~area(). area Def 4 1 0 -\nz AC7C3798\n")
@@ -10,7 +10,9 @@ final class `Shape$$Reflection` extends _root_.anjunar.reflection.spi.ClassMetad
   override def classes: _root_.scala.Array[_root_.java.lang.Class[?]] =
     _root_.scala.Array[_root_.java.lang.Class[?]](_root_.scala.Predef.classOf[_root_.synth.edge.Shape], _root_.scala.Predef.classOf[_root_.scala.Double])
 
-  override def get(index: _root_.scala.Int, target: _root_.synth.edge.Shape): _root_.scala.Any =
-    (index: @_root_.scala.annotation.switch) match
-      case 0 => target.area
+  override def get(index: _root_.scala.Int, target: _root_.scala.AnyRef): _root_.scala.Any =
+    val t = target.asInstanceOf[_root_.synth.edge.Shape]
+    ((index: @_root_.scala.annotation.switch) match
+      case 0 => t.area
       case _ => noSuchMember(index)
+    ): _root_.scala.Any

@@ -11,12 +11,12 @@
 # cache (SBT_LOCAL_CACHE); states that return to an earlier one (s1c, s2r, ...) are then still served from that cache.
 #
 # Usage (PowerShell, project root):  scripts/verify-incremental.ps1 [-FreshCache] [-Only s1a,s2,...]
-param([string[]]$Only = @(), [switch]$FreshCache)
+param([string[]]$Only = @(), [switch]$FreshCache, [string]$Evidence = '')
 
 $ErrorActionPreference = 'Stop'
 $Root = Split-Path -Parent $PSScriptRoot
 Set-Location $Root
-$Ev = Join-Path $Root 'docs/phase1/evidence/incremental'
+$Ev = if ($Evidence) { $Evidence } else { Join-Path $Root 'docs/phase1/evidence/incremental' }
 New-Item -ItemType Directory -Force $Ev | Out-Null
 $Summary = Join-Path $Ev 'inc-summary.txt'
 $Out = 'target/out/jvm/scala-3.9.0'

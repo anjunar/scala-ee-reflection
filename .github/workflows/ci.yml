@@ -64,6 +64,11 @@ jobs:
       - name: Golden test (generated sources and decoded model, fixture and synth/edge)
         run: sbt --server -batch ap0GoldenTest
 
+      # docs/phase1/spi-finalisation.md, milestone 3: the only fixture whose dispatch methods are split into ranges
+      # (10.7), the code path in which the cast target is passed to the private range methods.
+      - name: Size limits - a class with 1,000 members (range-split dispatch methods), JVM
+        run: sbt --server -batch ap0LargeClass/largeCheck
+
       - name: Forbidden-API scans (framework and generated classes, no invokedynamic in generated code)
         run: sbt --server -batch forbiddenApiCheck ap0Synthetic/forbiddenApiCheck
 
@@ -117,5 +122,6 @@ jobs:
             target/out/jvm/scala-3.9.0/ap0-native/ap0/agent/
             target/differential/
             target/out/jvm/scala-3.9.0/ap0-dynamic-ext-app/ap0/ext/*.txt
+            target/out/jvm/scala-3.9.0/ap0-large-class/ap0/large/*.txt
           if-no-files-found: warn
           retention-days: 14

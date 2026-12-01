@@ -1,0 +1,135 @@
+# Milestone 4 prototype: one dispatch method with an operation code. Not adopted (see docs/phase1/spi-finalisation.md, section 5).
+# The change against milestone 3, as built in a scratch worktree to generate the synthetic module's metadata (diff -u, both files).
+# The emitter switches with the environment variable SCALA_EE_SINGLE_DISPATCH=true; the runtime was not adapted (the measurement
+# needs only the generated code and its compilation).
+
+--- a/reflection-api/src/main/scala/anjunar/reflection/spi/ClassMetadata.scala
++++ b/reflection-api/src/main/scala/anjunar/reflection/spi/ClassMetadata.scala
+@@ -107,6 +107,9 @@
+   /** Calls method `index` on `target`, an instance of the described class. */
+   def invoke(index: Int, target: AnyRef, args: Array[Any]): Any = noSuchMember(index)
+ 
++  /** Milestone 4 prototype: construct (op 0), get (1), set (2) and invoke (3) in one method. */
++  def dispatch(op: Int, index: Int, target: AnyRef, value: Any, args: Array[Any]): Any = noSuchMember(index)
++
+   /** The singleton, for objects only. Accessing it initialises the object. */
+   def instance: Any = throw new UnsupportedOperationException(s"${getClass.getName} does not describe an object")
+ 
+--- a/reflection-compiler/src/main/scala/anjunar/reflection/compiler/Emitter.scala
++++ b/reflection-compiler/src/main/scala/anjunar/reflection/compiler/Emitter.scala
+@@ -113,15 +113,15 @@
+     val constructCases = spec.constructors.collect {
+       case k if k.index >= 0 => (k.index, call(newPrefix, k.clauses, env))
+     }
+-    dispatch(sb, "construct", Seq(IndexParam, ArgsParam), None, AnyType, constructCases, layout)
++    // construct: emitted below
+ 
+     val getCases = spec.properties.map(p => (p.getter, "t." + Renderer.name(p.name)))
+-    dispatch(sb, "get", Seq(IndexParam, TargetParam), Some(tpe), AnyType, getCases, layout)
++    // get: emitted below
+ 
+     val setCases = spec.properties.collect {
+       case p if p.setter >= 0 => (p.setter, "t." + Renderer.name(p.name) + " = value.asInstanceOf[" + Renderer.source(p.tpe, env).get + "]")
+     }
+-    dispatch(sb, "set", Seq(IndexParam, TargetParam, ("value", AnyType)), Some(tpe), "_root_.scala.Unit", setCases, layout)
++    // set: emitted below
+ 
+     val invokeCases = spec.methods.collect {
+       case m if m.index >= 0 =>
+@@ -130,7 +130,14 @@
+           else m.typeParameters.map(tp => Renderer.source(tp.upperBound, Env.empty).get).mkString("[", ", ", "]")
+         (m.index, call("t." + Renderer.name(m.name) + targs, m.clauses, methodEnv(spec, m)))
+     }
+-    dispatch(sb, "invoke", Seq(IndexParam, TargetParam, ArgsParam), Some(tpe), AnyType, invokeCases, layout)
++    // Milestone 4 prototype: one dispatch method with an operation code instead of the four above.
++    if sys.env.get("SCALA_EE_SINGLE_DISPATCH").contains("true") then
++      singleDispatch(sb, tpe, Seq(constructCases, getCases, setCases, invokeCases), layout)
++    else
++      dispatch(sb, "construct", Seq(IndexParam, ArgsParam), None, AnyType, constructCases, layout)
++      dispatch(sb, "get", Seq(IndexParam, TargetParam), Some(tpe), AnyType, getCases, layout)
++      dispatch(sb, "set", Seq(IndexParam, TargetParam, ("value", AnyType)), Some(tpe), "_root_.scala.Unit", setCases, layout)
++      dispatch(sb, "invoke", Seq(IndexParam, TargetParam, ArgsParam), Some(tpe), AnyType, invokeCases, layout)
+ 
+     val instanceCases = annotationsInOrder(spec).collect {
+       case a if a.instance >= 0 =>
+@@ -204,6 +211,46 @@
+     cases.foreach((i, body) => sb ++= "      case " ++= i.toString ++= " => " ++= body ++= "\n")
+     sb ++= "      case _ => " ++= default ++= "\n"
+ 
++  /** Milestone 4 prototype (docs/phase1/spi-finalisation.md): construct (op 0), get (1), set (2) and invoke (3) in one
++    * method `dispatch(op, index, target, value, args)`. The target is cast once, before the operation switch, if get,
++    * set or invoke has a case (construct passes `null`, which the cast accepts for reference types). Each operation's
++    * cases are an inner switch; above the range threshold the operation's branch switches on the range and calls
++    * private range methods, as with separate methods (10.7).
++    */
++  private def singleDispatch(sb: StringBuilder, tpe: String, perOp: Seq[Seq[(Int, String)]], layout: Layout): Unit =
++    if perOp.exists(_.nonEmpty) then
++      val names = Seq("construct", "get", "set", "invoke")
++      val typed = perOp.drop(1).exists(_.nonEmpty)
++      def rangeArgs(op: Int)   = if op == 0 then "index, args" else "index, t, value, args"
++      def rangeParams(op: Int) =
++        if op == 0 then "index: _root_.scala.Int, args: _root_.scala.Array[_root_.scala.Any]"
++        else "index: _root_.scala.Int, t: " + tpe + ", value: _root_.scala.Any, args: _root_.scala.Array[_root_.scala.Any]"
++      sb ++= "\n"
++      sb ++= "  override def dispatch(op: _root_.scala.Int, index: _root_.scala.Int, target: _root_.scala.AnyRef, value: _root_.scala.Any, args: _root_.scala.Array[_root_.scala.Any]): _root_.scala.Any =\n"
++      if typed then sb ++= "    val t = target.asInstanceOf[" ++= tpe ++= "]\n"
++      sb ++= "    (op: " ++= Switch ++= ") match\n"
++      perOp.zipWithIndex.foreach { (cases, op) =>
++        if cases.nonEmpty then
++          val sorted = cases.sortBy(_._1)
++          sb ++= "      case " ++= op.toString ++= " =>\n"
++          val inner =
++            if sorted.last._1 < layout.dispatchRange then sorted
++            else sorted.groupBy(_._1 / layout.dispatchRange).toVector.sortBy(_._1).map((r, _) => (r, names(op) + r + "(" + rangeArgs(op) + ")"))
++          val selector = if sorted.last._1 < layout.dispatchRange then "index" else "index / " + layout.dispatchRange
++          sb ++= "        (" ++= selector ++= ": " ++= Switch ++= ") match\n"
++          inner.foreach((i, body) => sb ++= "          case " ++= i.toString ++= " => " ++= body ++= "\n")
++          sb ++= "          case _ => noSuchMember(index)\n"
++      }
++      sb ++= "      case _ => noSuchMember(index)\n"
++      perOp.zipWithIndex.foreach { (cases, op) =>
++        val sorted = cases.sortBy(_._1)
++        if cases.nonEmpty && sorted.last._1 >= layout.dispatchRange then
++          sorted.groupBy(_._1 / layout.dispatchRange).toVector.sortBy(_._1).foreach { (r, rangeCases) =>
++            sb ++= "\n  private def " ++= names(op) ++= r.toString ++= "(" ++= rangeParams(op) ++= "): _root_.scala.Any =\n"
++            switch(sb, "index", rangeCases, "noSuchMember(index)")
++          }
++      }
++
+   // ---------------------------------------------------------------------------------------------------------------
+   // Module file
+ 
+
+# Sample: the generated dispatch method of synth.p5.C0534 with the prototype
+  override def dispatch(op: _root_.scala.Int, index: _root_.scala.Int, target: _root_.scala.AnyRef, value: _root_.scala.Any, args: _root_.scala.Array[_root_.scala.Any]): _root_.scala.Any =
+    val t = target.asInstanceOf[_root_.synth.p5.C0534]
+    (op: @_root_.scala.annotation.switch) match
+      case 0 =>
+        (index: @_root_.scala.annotation.switch) match
+          case 0 => new _root_.synth.p5.C0534(args(0).asInstanceOf[_root_.scala.Long], args(1).asInstanceOf[_root_.java.lang.String], args(2).asInstanceOf[_root_.scala.collection.immutable.Map[_root_.java.lang.String, _root_.scala.collection.immutable.List[_root_.scala.Int]]], args(3).asInstanceOf[_root_.scala.Option[_root_.synth.p5.C0533]])
+          case _ => noSuchMember(index)
+      case 1 =>
+        (index: @_root_.scala.annotation.switch) match
+          case 0 => t.name
+          case 1 => t.tags
+          case 2 => t.prev
+          case 3 => t.score
+          case 4 => t.created
+          case 5 => t.label
+          case _ => noSuchMember(index)
+      case 2 =>
+        (index: @_root_.scala.annotation.switch) match
+          case 0 => t.name = value.asInstanceOf[_root_.java.lang.String]
+          case 3 => t.score = value.asInstanceOf[_root_.scala.Double]
+          case _ => noSuchMember(index)
+      case 3 =>
+        (index: @_root_.scala.annotation.switch) match
+          case 0 => t.greet(args(0).asInstanceOf[_root_.java.lang.String])
+          case 1 => t.greet(args(0).asInstanceOf[_root_.scala.Int])
+          case 2 => t.greet(args(0).asInstanceOf[_root_.java.lang.String], args(1).asInstanceOf[_root_.scala.Int])
+          case 3 => t.merge(args(0).asInstanceOf[_root_.synth.p5.C0534], args(1).asInstanceOf[_root_.scala.collection.immutable.Seq[_root_.scala.Double]])
+          case 4 => t.pick[_root_.scala.Any](args(0).asInstanceOf[_root_.scala.collection.immutable.List[_root_.scala.Any]], args(1).asInstanceOf[_root_.scala.Int])
+          case _ => noSuchMember(index)
+      case _ => noSuchMember(index)
+
+  override def annotationInstance(index: _root_.scala.Int): _root_.scala.Any =

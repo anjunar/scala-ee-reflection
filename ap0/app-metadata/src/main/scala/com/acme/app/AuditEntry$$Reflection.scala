@@ -2,7 +2,7 @@
 // Source: com/acme/app/AuditEntry.tasty
 package com.acme.app
 
-final class `AuditEntry$$Reflection` extends _root_.anjunar.reflection.spi.ClassMetadata[_root_.com.acme.app.AuditEntry]:
+final class `AuditEntry$$Reflection` extends _root_.anjunar.reflection.spi.ClassMetadata:
 
   override def encoded: _root_.scala.Array[_root_.java.lang.String] =
     _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc com/acme/app/AuditEntry# com.acme.app.AuditEntry com.acme.app.AuditEntry Class 0\nC java/lang/Object#\nC ~\nC scala/Matchable#\nC scala/Any#\nC com/acme/domain/User#\nC java/lang/String#\np 0\nb 1 0 2 3\na com/acme/domain/Entity# 0 table s audit_log\nk ~`<init>`(). 0 1\nl p\nq user 4 1\nq action 5 2\nv ~user. user Val 4 1 0 -\nv ~action. action Val 5 2 1 -\nv ~describe(). describe Def 5 2 2 -\nz E8213C41\n")
@@ -10,17 +10,19 @@ final class `AuditEntry$$Reflection` extends _root_.anjunar.reflection.spi.Class
   override def classes: _root_.scala.Array[_root_.java.lang.Class[?]] =
     _root_.scala.Array[_root_.java.lang.Class[?]](_root_.scala.Predef.classOf[_root_.com.acme.app.AuditEntry], _root_.scala.Predef.classOf[_root_.com.acme.domain.User], _root_.scala.Predef.classOf[_root_.java.lang.String])
 
-  override def construct(index: _root_.scala.Int, args: _root_.scala.Array[_root_.scala.Any]): _root_.com.acme.app.AuditEntry =
+  override def construct(index: _root_.scala.Int, args: _root_.scala.Array[_root_.scala.Any]): _root_.scala.Any =
     (index: @_root_.scala.annotation.switch) match
       case 0 => new _root_.com.acme.app.AuditEntry(args(0).asInstanceOf[_root_.com.acme.domain.User], args(1).asInstanceOf[_root_.java.lang.String])
       case _ => noSuchMember(index)
 
-  override def get(index: _root_.scala.Int, target: _root_.com.acme.app.AuditEntry): _root_.scala.Any =
-    (index: @_root_.scala.annotation.switch) match
-      case 0 => target.user
-      case 1 => target.action
-      case 2 => target.describe
+  override def get(index: _root_.scala.Int, target: _root_.scala.AnyRef): _root_.scala.Any =
+    val t = target.asInstanceOf[_root_.com.acme.app.AuditEntry]
+    ((index: @_root_.scala.annotation.switch) match
+      case 0 => t.user
+      case 1 => t.action
+      case 2 => t.describe
       case _ => noSuchMember(index)
+    ): _root_.scala.Any
 
   override def annotationInstance(index: _root_.scala.Int): _root_.scala.Any =
     (index: @_root_.scala.annotation.switch) match

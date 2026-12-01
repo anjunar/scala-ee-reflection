@@ -1,6 +1,6 @@
 package anjunar.reflection.compiler
 
-import anjunar.reflection.{AnnotationValue, IntegralWidth, Type}
+import anjunar.reflection.{AnnotationValue, ConstantKind, IntegralWidth, Type}
 
 /** Renders canonical types and values as Scala source text (ADR-003). Every reference is rooted with `_root_.`.
   *
@@ -94,7 +94,7 @@ object Renderer:
     case Type.Union(ms)        => all(ms.map(source(_, env))).map(_.mkString("(", " | ", ")"))
     case Type.Intersection(ms) => all(ms.map(source(_, env))).map(_.mkString("(", " & ", ")"))
     case Type.Singleton(p)     => if p.value.endsWith(".") then path(p.value).map(_ + ".type") else None
-    case Type.Constant(v)      => constantType(v)
+    case Type.Constant(v, k)   => constantType(v, k)
     case Type.Opaque(s, args)  =>
       path(s.value).flatMap(p => if args.isEmpty then Some(p) else all(args.map(source(_, env))).map(as => p + as.mkString("[", ", ", "]")))
     case Type.ByName(u)        => source(u, env)
@@ -110,7 +110,7 @@ object Renderer:
       if ErasedToObject(s.value) then Some(ObjectClass) else path(s.value).map(_ + args.map(_ => "?").mkString("[", ", ", "]"))
     case Type.Param(o, i)            => env.bound(o.value, i).flatMap(b => erasure(b, Env.empty))
     case Type.Singleton(p)           => if p.value.endsWith(".") then path(p.value).map(_ + ".type") else None
-    case Type.Constant(v)            => constantClass(v)
+    case Type.Constant(_, k)         => constantClass(k)
     case Type.Union(_)               => Some(ObjectClass)
     case Type.Intersection(_)        => Some(ObjectClass)
     case Type.Wildcard(_, hi)        => erasure(hi, env)
@@ -127,27 +127,28 @@ object Renderer:
   private def all(xs: Seq[Option[String]]): Option[Seq[String]] =
     if xs.forall(_.isDefined) then Some(xs.map(_.get)) else None
 
-  private def constantType(v: Any): Option[String] = v match
-    case s: String  => Some(quote(s))
-    case b: Boolean => Some(b.toString)
-    case i: Int     => Some(i.toString)
-    case l: Long    => Some(l.toString + "L")
-    case c: Char    => Some(charLiteral(c))
-    case f: Float   => floatLiteral(f)
-    case d: Double  => doubleLiteral(d)
-    case _          => None
+  /** A literal type by its kind. `Byte` and `Short` constants have no literal syntax and do not render. */
+  private def constantType(v: Any, kind: ConstantKind): Option[String] = kind match
+    case ConstantKind.String  => Some(quote(v.asInstanceOf[String]))
+    case ConstantKind.Boolean => Some(v.asInstanceOf[Boolean].toString)
+    case ConstantKind.Int     => Some(v.asInstanceOf[Int].toString)
+    case ConstantKind.Long    => Some(v.asInstanceOf[Long].toString + "L")
+    case ConstantKind.Char    => Some(charLiteral(v.asInstanceOf[Char]))
+    case ConstantKind.Float   => floatLiteral(v.asInstanceOf[Float])
+    case ConstantKind.Double  => doubleLiteral(v.asInstanceOf[Double])
+    case ConstantKind.Byte    => None
+    case ConstantKind.Short   => None
 
-  private def constantClass(v: Any): Option[String] = v match
-    case _: String  => Some("_root_.java.lang.String")
-    case _: Boolean => Some("_root_.scala.Boolean")
-    case _: Byte    => Some("_root_.scala.Byte")
-    case _: Short   => Some("_root_.scala.Short")
-    case _: Char    => Some("_root_.scala.Char")
-    case _: Int     => Some("_root_.scala.Int")
-    case _: Long    => Some("_root_.scala.Long")
-    case _: Float   => Some("_root_.scala.Float")
-    case _: Double  => Some("_root_.scala.Double")
-    case _          => None
+  private def constantClass(kind: ConstantKind): Option[String] = kind match
+    case ConstantKind.String  => Some("_root_.java.lang.String")
+    case ConstantKind.Boolean => Some("_root_.scala.Boolean")
+    case ConstantKind.Byte    => Some("_root_.scala.Byte")
+    case ConstantKind.Short   => Some("_root_.scala.Short")
+    case ConstantKind.Char    => Some("_root_.scala.Char")
+    case ConstantKind.Int     => Some("_root_.scala.Int")
+    case ConstantKind.Long    => Some("_root_.scala.Long")
+    case ConstantKind.Float   => Some("_root_.scala.Float")
+    case ConstantKind.Double  => Some("_root_.scala.Double")
 
   /** An annotation argument as a source expression for the typed instance; `None` outside the supported subset. */
   def literal(v: AnnotationValue): Option[String] = v match

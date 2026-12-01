@@ -1,6 +1,6 @@
 package anjunar.reflection.spi
 
-import anjunar.reflection.{AnnotationData, SymbolId, Type, TypeParameterInfo}
+import anjunar.reflection.{AnnotationData, ConstantKind, SymbolId, Type, TypeParameterInfo}
 
 /** Creates the [[Type]] values of a decoded [[ClassSpec]] (architecture document 6.7). [[SpecCodec]] builds every type
   * through a factory; the runtime's subclass overrides [[intern]] to intern types registry-wide, so equal types are
@@ -34,8 +34,9 @@ class TypeFactory:
   /** `Type.Singleton`: `O.type` for the object or stable value `id`. */
   final def singleton(id: String): Type = intern(Type.Singleton(SymbolId(id)))
 
-  final def constant(value: Boolean | Byte | Short | Char | Int | Long | Float | Double | String): Type =
-    intern(Type.Constant(value))
+  /** `Type.Constant`: `value` boxed as the class of `kind` (the codec reads both from the record, `K i 1`). */
+  final def constant(value: Boolean | Byte | Short | Char | Int | Long | Float | Double | String, kind: ConstantKind): Type =
+    intern(Type.Constant(value, kind))
 
   /** `Type.Opaque`: reference to the opaque type alias `id`. */
   final def opaque(id: String, arguments: Type*): Type = intern(Type.Opaque(SymbolId(id), arguments))

@@ -2,7 +2,7 @@
 // Source: com/acme/domain/User.tasty
 package com.acme.domain
 
-final class `User$$Reflection` extends _root_.anjunar.reflection.spi.ClassMetadata[_root_.com.acme.domain.User]:
+final class `User$$Reflection` extends _root_.anjunar.reflection.spi.ClassMetadata:
 
   override def encoded: _root_.scala.Array[_root_.java.lang.String] =
     _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc com/acme/domain/User# com.acme.domain.User com.acme.domain.User Class 0\nC java/lang/Object#\nC ~\nC scala/Matchable#\nC scala/Any#\nC java/util/UUID#\nC java/lang/String#\nC scala/collection/immutable/Map#\nC scala/Option#\nC scala/collection/immutable/List#\nA 8 5\nA 7 9\nA 6 5 10\nC scala/Int#\np 0\nb 1 0 2 3\na com/acme/domain/Entity# 0 table s users\nk ~`<init>`(). 0 1\nl p\nq id 4 1\nq name 5 2\nq tags 11 3\nv ~id. id Val 4 1 0 -\nv ~name. name Var 5 2 1 1\nv ~tags. tags Val 11 3 2 -\nm ~greet(). greet 0 5\nl p\nq prefix 5 2\nm ~greet(+1). greet 1 5\nl p\nq times 12 4\nz 25C414B2\n")
@@ -10,28 +10,34 @@ final class `User$$Reflection` extends _root_.anjunar.reflection.spi.ClassMetada
   override def classes: _root_.scala.Array[_root_.java.lang.Class[?]] =
     _root_.scala.Array[_root_.java.lang.Class[?]](_root_.scala.Predef.classOf[_root_.com.acme.domain.User], _root_.scala.Predef.classOf[_root_.java.util.UUID], _root_.scala.Predef.classOf[_root_.java.lang.String], _root_.scala.Predef.classOf[_root_.scala.collection.immutable.Map[?, ?]], _root_.scala.Predef.classOf[_root_.scala.Int])
 
-  override def construct(index: _root_.scala.Int, args: _root_.scala.Array[_root_.scala.Any]): _root_.com.acme.domain.User =
+  override def construct(index: _root_.scala.Int, args: _root_.scala.Array[_root_.scala.Any]): _root_.scala.Any =
     (index: @_root_.scala.annotation.switch) match
       case 0 => new _root_.com.acme.domain.User(args(0).asInstanceOf[_root_.java.util.UUID], args(1).asInstanceOf[_root_.java.lang.String], args(2).asInstanceOf[_root_.scala.collection.immutable.Map[_root_.java.lang.String, _root_.scala.Option[_root_.scala.collection.immutable.List[_root_.java.lang.String]]]])
       case _ => noSuchMember(index)
 
-  override def get(index: _root_.scala.Int, target: _root_.com.acme.domain.User): _root_.scala.Any =
-    (index: @_root_.scala.annotation.switch) match
-      case 0 => target.id
-      case 1 => target.name
-      case 2 => target.tags
+  override def get(index: _root_.scala.Int, target: _root_.scala.AnyRef): _root_.scala.Any =
+    val t = target.asInstanceOf[_root_.com.acme.domain.User]
+    ((index: @_root_.scala.annotation.switch) match
+      case 0 => t.id
+      case 1 => t.name
+      case 2 => t.tags
       case _ => noSuchMember(index)
+    ): _root_.scala.Any
 
-  override def set(index: _root_.scala.Int, target: _root_.com.acme.domain.User, value: _root_.scala.Any): _root_.scala.Unit =
-    (index: @_root_.scala.annotation.switch) match
-      case 1 => target.name = value.asInstanceOf[_root_.java.lang.String]
+  override def set(index: _root_.scala.Int, target: _root_.scala.AnyRef, value: _root_.scala.Any): _root_.scala.Unit =
+    val t = target.asInstanceOf[_root_.com.acme.domain.User]
+    ((index: @_root_.scala.annotation.switch) match
+      case 1 => t.name = value.asInstanceOf[_root_.java.lang.String]
       case _ => noSuchMember(index)
+    ): _root_.scala.Unit
 
-  override def invoke(index: _root_.scala.Int, target: _root_.com.acme.domain.User, args: _root_.scala.Array[_root_.scala.Any]): _root_.scala.Any =
-    (index: @_root_.scala.annotation.switch) match
-      case 0 => target.greet(args(0).asInstanceOf[_root_.java.lang.String])
-      case 1 => target.greet(args(0).asInstanceOf[_root_.scala.Int])
+  override def invoke(index: _root_.scala.Int, target: _root_.scala.AnyRef, args: _root_.scala.Array[_root_.scala.Any]): _root_.scala.Any =
+    val t = target.asInstanceOf[_root_.com.acme.domain.User]
+    ((index: @_root_.scala.annotation.switch) match
+      case 0 => t.greet(args(0).asInstanceOf[_root_.java.lang.String])
+      case 1 => t.greet(args(0).asInstanceOf[_root_.scala.Int])
       case _ => noSuchMember(index)
+    ): _root_.scala.Any
 
   override def annotationInstance(index: _root_.scala.Int): _root_.scala.Any =
     (index: @_root_.scala.annotation.switch) match

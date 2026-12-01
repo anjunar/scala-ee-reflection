@@ -11,8 +11,8 @@ final class Module extends _root_.anjunar.reflection.spi.MetadataModule:
   override def index: _root_.scala.Array[_root_.java.lang.String] =
     _root_.scala.Array[_root_.java.lang.String]("anjunar-index 2\ns com/acme/app/AuditEntry#\ns com/acme/domain/Entity#\ns java/lang/Object#\ns scala/Matchable#\ns scala/Any#\ns com/acme/app/Conformance.\ne Class 0 com.acme.app.AuditEntry com.acme.app.AuditEntry 1 1 2 3 4\ne Object 5 com.acme.app.Conformance com.acme.app.Conformance$ 0 2 3 4\nz 7334DD2A\n")
 
-  override def load(slot: _root_.scala.Int): _root_.anjunar.reflection.spi.ClassMetadata[?] =
+  override def load(slot: _root_.scala.Int): _root_.anjunar.reflection.spi.ClassMetadata =
     (slot: @_root_.scala.annotation.switch) match
-      case 0 => (new _root_.com.acme.app.`AuditEntry$$Reflection`(): _root_.scala.AnyRef).asInstanceOf[_root_.anjunar.reflection.spi.ClassMetadata[?]]
-      case 1 => (new _root_.com.acme.app.`Conformance$$$Reflection`(): _root_.scala.AnyRef).asInstanceOf[_root_.anjunar.reflection.spi.ClassMetadata[?]]
+      case 0 => (new _root_.com.acme.app.`AuditEntry$$Reflection`(): _root_.scala.AnyRef).asInstanceOf[_root_.anjunar.reflection.spi.ClassMetadata]
+      case 1 => (new _root_.com.acme.app.`Conformance$$$Reflection`(): _root_.scala.AnyRef).asInstanceOf[_root_.anjunar.reflection.spi.ClassMetadata]
       case _ => noSuchSlot(slot)

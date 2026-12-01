@@ -2,7 +2,7 @@
 // Source: com/acme/app/Conformance.tasty
 package com.acme.app
 
-final class `Conformance$$$Reflection` extends _root_.anjunar.reflection.spi.ClassMetadata[_root_.com.acme.app.Conformance.type]:
+final class `Conformance$$$Reflection` extends _root_.anjunar.reflection.spi.ClassMetadata:
 
   override def encoded: _root_.scala.Array[_root_.java.lang.String] =
     _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc com/acme/app/Conformance. com.acme.app.Conformance com.acme.app.Conformance$ Object 0\nC java/lang/Object#\nS ~\nC scala/Matchable#\nC scala/Any#\nC scala/Unit#\nC scala/Array#\nC java/lang/String#\nA 5 6\np 0\nb 1 0 2 3\nm ~main(). main 0 4\nl p\nq args 7 1\nz 287C3538\n")
@@ -10,9 +10,11 @@ final class `Conformance$$$Reflection` extends _root_.anjunar.reflection.spi.Cla
   override def classes: _root_.scala.Array[_root_.java.lang.Class[?]] =
     _root_.scala.Array[_root_.java.lang.Class[?]](_root_.scala.Predef.classOf[_root_.com.acme.app.Conformance.type], _root_.scala.Predef.classOf[_root_.scala.Array[_root_.java.lang.String]])
 
-  override def invoke(index: _root_.scala.Int, target: _root_.com.acme.app.Conformance.type, args: _root_.scala.Array[_root_.scala.Any]): _root_.scala.Any =
-    (index: @_root_.scala.annotation.switch) match
-      case 0 => target.main(args(0).asInstanceOf[_root_.scala.Array[_root_.java.lang.String]])
+  override def invoke(index: _root_.scala.Int, target: _root_.scala.AnyRef, args: _root_.scala.Array[_root_.scala.Any]): _root_.scala.Any =
+    val t = target.asInstanceOf[_root_.com.acme.app.Conformance.type]
+    ((index: @_root_.scala.annotation.switch) match
+      case 0 => t.main(args(0).asInstanceOf[_root_.scala.Array[_root_.java.lang.String]])
       case _ => noSuchMember(index)
+    ): _root_.scala.Any
 
-  override def instance: _root_.com.acme.app.Conformance.type = _root_.com.acme.app.Conformance
+  override def instance: _root_.scala.Any = _root_.com.acme.app.Conformance

@@ -25,6 +25,7 @@
 #   jars     sizes of the synthetic module's JAR and of the framework JARs a program needs at run time
 #   rss      peak working set of the three native executables of the native part, five runs each
 #   calls    warm cost per operation (ap0DynamicExtApp/benchRun: HotSpot Graal JIT, HotSpot C2, native image)
+#   jmhjson  as jmh, with JMH's JSON result: median and range of the measurement iterations, allocation per operation
 #   memory   heap and metaspace retained by the registry (ap0SyntheticDiff/memoryRun)
 # The native part also reports the first invocation (synth.Main constructs C0500 and calls greet) on the cold JVM and
 # in the native image.
@@ -262,6 +263,25 @@ if ($Parts -contains 'jmh') {
     Save-Load "before-jmh-$($jit[0])"
     Invoke-Sbt "jmh-$($jit[0])-run" "ap0Jmh/Jmh/run -prof gc -rf text -rff $file$($jit[1])" | Out-Null
     Get-Content $file | Where-Object { $_ -match 'avgt' -and $_ -notmatch 'gc\.(count|time|alloc\.rate )' } | ForEach-Object { Add-Line "JMH $($jit[0]) $_" }
+  }
+}
+
+if ($Parts -contains 'jmhjson') {
+  # As 'jmh', with JMH's JSON result (docs/phase1/spi-finalisation.md, milestone 6): per benchmark the median and the
+  # range of the five measurement iterations (the method of docs/phase1/abi2.md 6), and the median allocation per
+  # operation (gc.alloc.rate.norm).
+  foreach ($jit in @(@('graal', ''), @('c2', ' -jvmArgsAppend -XX:-UseJVMCICompiler'))) {
+    $file = (Join-Path $Evidence "jmh-$($jit[0]).json.txt").Replace('\', '/')
+    Save-Load "before-jmh-$($jit[0])"
+    Invoke-Sbt "jmh-$($jit[0])-run" "ap0Jmh/Jmh/run -prof gc -rf json -rff $file$($jit[1])" | Out-Null
+    foreach ($r in (Get-Content -Raw $file | ConvertFrom-Json)) {
+      $scores = @($r.primaryMetric.rawData | ForEach-Object { $_ } | ForEach-Object { [double]$_ }) | Sort-Object
+      $allocMetric = $r.secondaryMetrics.PSObject.Properties | Where-Object { $_.Name -like '*gc.alloc.rate.norm' } | Select-Object -First 1
+      $allocs = if ($allocMetric) { @($allocMetric.Value.rawData | ForEach-Object { $_ } | ForEach-Object { [double]$_ }) | Sort-Object } else { @() }
+      $alloc = if ($allocs.Count -gt 0) { '{0:N1}' -f $allocs[[int][math]::Floor($allocs.Count / 2)] } else { 'n/a' }
+      $name = $r.benchmark.Substring($r.benchmark.LastIndexOf('.') + 1)
+      Add-Line ('JMH {0} {1,-22} median {2,8:N2} ns/op (range {3:N2} to {4:N2}, {5} iterations); {6} B/op' -f $jit[0], $name, $scores[[int][math]::Floor($scores.Count / 2)], $scores[0], $scores[-1], $scores.Count, $alloc)
+    }
   }
 }
 

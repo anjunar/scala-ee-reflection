@@ -1,0 +1,46 @@
+# Milestone 3, correction: why scenario s5a of scripts/verify-incremental.ps1 failed with the generated form of milestone 3.
+#
+# 1. The run of milestone 5 (incremental/inc-summary.txt of the milestone 5 snapshot): s5a introduces 'type Tags = Map[...]' and
+#    'val tags: Tags' in User. The generated source does not change (aliases are dealiased), so Zinc does not recompile
+#    User$$Reflection incrementally; the clean build differs in User$$Reflection.class and .tasty.
+s5a   FAIL  introduce a type alias for the tags type | generator: com_anjunar_ap0_domain written=0 deleted=0, com_anjunar_ap0_app written=0 deleted=0 | compiled: ap0Domain/classes: 2 | generated files changed: none | incremental vs clean: 2 differences | expected: generated text unchanged (aliases are dealiased); Aliases$package not described
+
+# 2. Reproduction (scratch repro-s5a.ps1 on the same snapshot): SHA-256 prefixes of User$$Reflection.{class,tasty}
+base       User$$Reflection.class         7BD901376685CF5D
+base       User$$Reflection.tasty         727350CCC8177C9A
+inc        User$$Reflection.class         7BD901376685CF5D
+inc        User$$Reflection.tasty         727350CCC8177C9A
+clean      User$$Reflection.class         78868E3E83322B0C
+clean      User$$Reflection.tasty         B276BDFA3061935B
+#    javap -v of the incremental and the clean class file differ only in the TASTY attribute (the TASTy file's UUID):
+460c460
+<    00 CF AA C7 6D 57 4E 99 00 70 AD FE DE DC F1 6A
+---
+>    00 83 9C 83 66 0B E4 9F 00 60 AC DF A9 85 D2 6C
+#    names in the clean TASTy that the incremental one lacks (strings):
+6a7
+> Aliases$package
+37a39
+> Tags
+41a44
+> _=	
+73d75
+< mWN
+
+# 3. Which generated forms put the alias into the TASTy of the class that uses it (scratch experiment: d.Foo(val tags: Tags, var name),
+#    one metadata-like class per form, compiled with Scala 3.9.0; 'Tags' counted in the .tasty):
+#    A: val t = target.asInstanceOf[Foo]; (i: @switch) match { case 0 => t.tags ... }            (milestone 3 as committed)
+#    B: def get2(i: Int, target: Foo) = (i: @switch) match { case 0 => target.tags ... }          (master: the target is a parameter)
+#    C: val t = ...; ((i: @switch) match { case 0 => t.tags ... }): Any                          (the match ascribed)
+#    D: (i: @switch) match { case 0 => target.asInstanceOf[Foo].tags ... }                        (a cast in every case)
+#    E: val t: Foo = ...; (i: @switch) match { case 0 => (t.tags: Any) ... }                       (every case ascribed)
+#    F: def get(i, target) = get0(i, target.asInstanceOf[Foo]); private def get0(i: Int, t: Foo) = ...  (a parameter again)
+A: Tags in TASTy: 1, class file 732 bytes
+B: Tags in TASTy: 0, class file 834 bytes
+C: Tags in TASTy: 0, class file 732 bytes
+D: Tags in TASTy: 0, class file 699 bytes
+E: Tags in TASTy: 0, class file 732 bytes
+F: Tags in TASTy: 0, class file 856 bytes
+#    Cause (my reading): the match is the last expression of a block that declares the local t; typing the block avoids t in its
+#    type and widens the cases' path types t.tags to the declared type, the alias. A parameter (B, F) is not local to the block; an
+#    ascription (C, E) or a cast prefix (D) leaves no path through t in the block's type.

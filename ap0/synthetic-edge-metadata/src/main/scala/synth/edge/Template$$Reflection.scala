@@ -2,7 +2,7 @@
 // Source: synth/edge/Template.tasty
 package synth.edge
 
-final class `Template$$Reflection` extends _root_.anjunar.reflection.spi.ClassMetadata[_root_.synth.edge.Template]:
+final class `Template$$Reflection` extends _root_.anjunar.reflection.spi.ClassMetadata:
 
   override def encoded: _root_.scala.Array[_root_.java.lang.String] =
     _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc synth/edge/Template# synth.edge.Template synth.edge.Template Class 0\nC java/lang/Object#\nC ~\nC scala/Matchable#\nC scala/Any#\nC java/lang/String#\np 0\nb 1 0 2 3\nk ~`<init>`(). - 1 abstract%20class\nl p\nq name 4 1\nv ~name. name Val 4 1 0 -\nv ~render(). render Def 4 1 1 -\nz B9D7035C\n")
@@ -10,8 +10,10 @@ final class `Template$$Reflection` extends _root_.anjunar.reflection.spi.ClassMe
   override def classes: _root_.scala.Array[_root_.java.lang.Class[?]] =
     _root_.scala.Array[_root_.java.lang.Class[?]](_root_.scala.Predef.classOf[_root_.synth.edge.Template], _root_.scala.Predef.classOf[_root_.java.lang.String])
 
-  override def get(index: _root_.scala.Int, target: _root_.synth.edge.Template): _root_.scala.Any =
-    (index: @_root_.scala.annotation.switch) match
-      case 0 => target.name
-      case 1 => target.render
+  override def get(index: _root_.scala.Int, target: _root_.scala.AnyRef): _root_.scala.Any =
+    val t = target.asInstanceOf[_root_.synth.edge.Template]
+    ((index: @_root_.scala.annotation.switch) match
+      case 0 => t.name
+      case 1 => t.render
       case _ => noSuchMember(index)
+    ): _root_.scala.Any

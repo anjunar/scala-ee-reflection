@@ -32,17 +32,17 @@ class RegistryAssemblySuite extends munit.FunSuite:
   private val pointEntry = IndexEntry(pointId, "test.Point", classOf[Point].getName, ClassKind.Class, Seq.empty, Seq("java/lang/Object#"))
 
   /** What the generator would emit for `Point`, written by hand. */
-  final class PointMetadata(encodedText: String) extends ClassMetadata[Point]:
+  final class PointMetadata(encodedText: String) extends ClassMetadata:
     override def encoded: Array[String]       = Array[String](encodedText)
     override def classes: Array[Class[?]]     = Array[Class[?]](classOf[Point], classOf[String])
-    override def construct(index: Int, args: Array[Any]): Point = (index: @scala.annotation.switch) match
+    override def construct(index: Int, args: Array[Any]): Any = (index: @scala.annotation.switch) match
       case 0 => new Point(args(0).asInstanceOf[String])
       case _ => noSuchMember(index)
-    override def get(index: Int, target: Point): Any = (index: @scala.annotation.switch) match
-      case 0 => target.label
+    override def get(index: Int, target: AnyRef): Any = (index: @scala.annotation.switch) match
+      case 0 => target.asInstanceOf[Point].label
       case _ => noSuchMember(index)
-    override def set(index: Int, target: Point, value: Any): Unit = (index: @scala.annotation.switch) match
-      case 0 => target.label = value.asInstanceOf[String]
+    override def set(index: Int, target: AnyRef, value: Any): Unit = (index: @scala.annotation.switch) match
+      case 0 => target.asInstanceOf[Point].label = value.asInstanceOf[String]
       case _ => noSuchMember(index)
 
   final class TestModule(val id: String, val abiVersion: Int, specText: String = SpecCodec.encodeClass(pointSpec)) extends MetadataModule:
@@ -50,7 +50,7 @@ class RegistryAssemblySuite extends munit.FunSuite:
     def index: Array[String] =
       indexCalls += 1
       Array[String](SpecCodec.encodeIndex(Vector(pointEntry)))
-    def load(slot: Int): ClassMetadata[?] = (slot: @scala.annotation.switch) match
+    def load(slot: Int): ClassMetadata = (slot: @scala.annotation.switch) match
       case 0 => new PointMetadata(specText)
       case _ => noSuchSlot(slot)
 

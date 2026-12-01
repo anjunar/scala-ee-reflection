@@ -22,6 +22,10 @@ ThisBuild / scalacOptions ++= Seq("-deprecation", "-feature", "-unchecked")
 // ADR-015: the framework itself uses no API newer than Java 17.
 lazy val frameworkSettings = Seq(
   scalacOptions ++= Seq("-java-output-version", "17"),
+  // Platform-specific sources (docs/phase1/spi-finalisation.md, milestone 1): the JVM's variant of a per-platform seam
+  // such as anjunar.reflection.internal.Discovery lives in src/main/scalajvm, the directory sbt's projectMatrix uses
+  // for its JVM row; Scala.js and Scala Native would add src/main/scalajs and src/main/scalanative.
+  Compile / unmanagedSourceDirectories += baseDirectory.value / "src" / "main" / "scalajvm",
   // Unit tests (docs/phase1/abi2.md): codec and registry assembly. Test classes are not part of the forbidden-API scan.
   libraryDependencies += "org.scalameta" %% "munit" % "1.2.0" % Test
 )

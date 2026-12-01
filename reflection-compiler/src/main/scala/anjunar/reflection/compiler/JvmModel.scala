@@ -2,7 +2,7 @@ package anjunar.reflection.compiler
 
 import scala.reflect.NameTransformer
 
-import anjunar.reflection.Type
+import anjunar.reflection.{ConstantKind, Type}
 
 /** What the dynamic backend needs beyond the shared specification (AP0-R prototype, docs/ap0r/prototype.md): per
   * member the JVM reference the generator derived from TASTy, to be confirmed against the class file before anything
@@ -127,7 +127,7 @@ object JvmNames:
       if ErasedToObject(s.value) then Some("java.lang.Object") else binaryName(s.value)
     case Type.Param(o, i)     => env.bound(o.value, i).flatMap(b => erasure(b, Renderer.Env.empty))
     case Type.Singleton(p)    => if p.value.endsWith(".") then binaryName(p.value) else None
-    case Type.Constant(v)     => constantClass(v)
+    case Type.Constant(_, k)  => constantClass(k)
     case Type.Union(_)        => Some("java.lang.Object")
     case Type.Intersection(_) => Some("java.lang.Object")
     case Type.Wildcard(_, hi) => erasure(hi, env)
@@ -146,17 +146,16 @@ object JvmNames:
   private def elementDescriptor(name: String): String =
     PrimitiveDescriptors.getOrElse(name, if name.startsWith("[") then name else "L" + name + ";")
 
-  private def constantClass(v: Any): Option[String] = v match
-    case _: String  => Some("java.lang.String")
-    case _: Boolean => Some("boolean")
-    case _: Byte    => Some("byte")
-    case _: Short   => Some("short")
-    case _: Char    => Some("char")
-    case _: Int     => Some("int")
-    case _: Long    => Some("long")
-    case _: Float   => Some("float")
-    case _: Double  => Some("double")
-    case _          => None
+  private def constantClass(kind: ConstantKind): Option[String] = kind match
+    case ConstantKind.String  => Some("java.lang.String")
+    case ConstantKind.Boolean => Some("boolean")
+    case ConstantKind.Byte    => Some("byte")
+    case ConstantKind.Short   => Some("short")
+    case ConstantKind.Char    => Some("char")
+    case ConstantKind.Int     => Some("int")
+    case ConstantKind.Long    => Some("long")
+    case ConstantKind.Float   => Some("float")
+    case ConstantKind.Double  => Some("double")
 
   /** The `Class.forName` name of a field descriptor element: `I` gives `int`, `Ljava/lang/String;` gives
     * `java.lang.String`, `[I` stays `[I`.

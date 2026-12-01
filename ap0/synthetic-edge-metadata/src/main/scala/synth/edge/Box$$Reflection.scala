@@ -2,7 +2,7 @@
 // Source: synth/edge/Box.tasty
 package synth.edge
 
-final class `Box$$Reflection` extends _root_.anjunar.reflection.spi.ClassMetadata[_root_.synth.edge.Box[_root_.java.lang.Object]]:
+final class `Box$$Reflection` extends _root_.anjunar.reflection.spi.ClassMetadata:
 
   override def encoded: _root_.scala.Array[_root_.java.lang.String] =
     _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc synth/edge/Box# synth.edge.Box synth.edge.Box Class 0\nC scala/Nothing#\nC java/lang/Object#\nC ~\nP ~ 0\nA 2 3\nC scala/Matchable#\nC scala/Any#\ng T = 0 1\np 1\nb 4 1 5 6\nk ~`<init>`(). 0 1\nl p\nq value 3 1\nv ~value. value Val 3 1 0 -\nm ~replace(). replace 0 4\nl p\nq other 3 1\nz 512122CE\n")
@@ -10,17 +10,21 @@ final class `Box$$Reflection` extends _root_.anjunar.reflection.spi.ClassMetadat
   override def classes: _root_.scala.Array[_root_.java.lang.Class[?]] =
     _root_.scala.Array[_root_.java.lang.Class[?]](_root_.scala.Predef.classOf[_root_.synth.edge.Box[?]], _root_.scala.Predef.classOf[_root_.java.lang.Object])
 
-  override def construct(index: _root_.scala.Int, args: _root_.scala.Array[_root_.scala.Any]): _root_.synth.edge.Box[_root_.java.lang.Object] =
+  override def construct(index: _root_.scala.Int, args: _root_.scala.Array[_root_.scala.Any]): _root_.scala.Any =
     (index: @_root_.scala.annotation.switch) match
       case 0 => new _root_.synth.edge.Box[_root_.java.lang.Object](args(0).asInstanceOf[_root_.java.lang.Object])
       case _ => noSuchMember(index)
 
-  override def get(index: _root_.scala.Int, target: _root_.synth.edge.Box[_root_.java.lang.Object]): _root_.scala.Any =
-    (index: @_root_.scala.annotation.switch) match
-      case 0 => target.value
+  override def get(index: _root_.scala.Int, target: _root_.scala.AnyRef): _root_.scala.Any =
+    val t = target.asInstanceOf[_root_.synth.edge.Box[_root_.java.lang.Object]]
+    ((index: @_root_.scala.annotation.switch) match
+      case 0 => t.value
       case _ => noSuchMember(index)
+    ): _root_.scala.Any
 
-  override def invoke(index: _root_.scala.Int, target: _root_.synth.edge.Box[_root_.java.lang.Object], args: _root_.scala.Array[_root_.scala.Any]): _root_.scala.Any =
-    (index: @_root_.scala.annotation.switch) match
-      case 0 => target.replace(args(0).asInstanceOf[_root_.java.lang.Object])
+  override def invoke(index: _root_.scala.Int, target: _root_.scala.AnyRef, args: _root_.scala.Array[_root_.scala.Any]): _root_.scala.Any =
+    val t = target.asInstanceOf[_root_.synth.edge.Box[_root_.java.lang.Object]]
+    ((index: @_root_.scala.annotation.switch) match
+      case 0 => t.replace(args(0).asInstanceOf[_root_.java.lang.Object])
       case _ => noSuchMember(index)
+    ): _root_.scala.Any

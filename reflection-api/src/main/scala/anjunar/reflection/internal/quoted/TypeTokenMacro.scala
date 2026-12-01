@@ -4,7 +4,7 @@ import scala.annotation.tailrec
 import scala.collection.mutable.ArrayBuffer
 import scala.quoted.*
 
-import anjunar.reflection.{SymbolId, TypeToken, Type as RType}
+import anjunar.reflection.{ConstantKind, SymbolId, TypeToken, Type as RType}
 
 /** Derives `TypeToken[T]` at the call site (architecture document 7.1, ADR-019). */
 object TypeTokenMacro:
@@ -81,7 +81,7 @@ final class TypeLifter(hole: Int => Expr[RType]) extends ToExpr[RType]:
       case RType.Union(ms)           => '{ RType.union(RType.seq(${ all(ms) }*)) }
       case RType.Intersection(ms)    => '{ RType.intersection(RType.seq(${ all(ms) }*)) }
       case RType.Singleton(p)        => '{ RType.Singleton(SymbolId(${ Expr(p.value) })) }
-      case RType.Constant(v)         => constant(v)
+      case RType.Constant(v, k)      => constant(v, k)
       case RType.Opaque(s, args)     => '{ RType.Opaque(SymbolId(${ Expr(s.value) }), RType.seq(${ all(args) }*)) }
       case RType.Member(p, n)        => '{ RType.Member(${ apply(p) }, ${ Expr(n) }) }
       case RType.ByName(u)           => '{ RType.ByName(${ apply(u) }) }
@@ -91,17 +91,19 @@ final class TypeLifter(hole: Int => Expr[RType]) extends ToExpr[RType]:
 
   private def all(ts: Seq[RType])(using Quotes): Expr[Seq[RType]] = Varargs(ts.map(t => apply(t)))
 
-  private def constant(v: Any)(using Quotes): Expr[RType] = v match
-    case x: Boolean => '{ RType.Constant(${ Expr(x) }) }
-    case x: Byte    => '{ RType.Constant(${ Expr(x) }) }
-    case x: Short   => '{ RType.Constant(${ Expr(x) }) }
-    case x: Char    => '{ RType.Constant(${ Expr(x) }) }
-    case x: Int     => '{ RType.Constant(${ Expr(x) }) }
-    case x: Long    => '{ RType.Constant(${ Expr(x) }) }
-    case x: Float   => '{ RType.Constant(${ Expr(x) }) }
-    case x: Double  => '{ RType.Constant(${ Expr(x) }) }
-    case x: String  => '{ RType.Constant(${ Expr(x) }) }
-    case other      => '{ RType.Unsupported(${ Expr("constant " + String.valueOf(other)) }) }
+  /** Rebuilds the constant through the overload of `Type.constant` for its kind, so that the expansion carries the kind
+    * in its static types on every platform.
+    */
+  private def constant(v: Any, kind: ConstantKind)(using Quotes): Expr[RType] = kind match
+    case ConstantKind.Boolean => '{ RType.constant(${ Expr(v.asInstanceOf[Boolean]) }) }
+    case ConstantKind.Byte    => '{ RType.constant(${ Expr(v.asInstanceOf[Byte]) }) }
+    case ConstantKind.Short   => '{ RType.constant(${ Expr(v.asInstanceOf[Short]) }) }
+    case ConstantKind.Char    => '{ RType.constant(${ Expr(v.asInstanceOf[Char]) }) }
+    case ConstantKind.Int     => '{ RType.constant(${ Expr(v.asInstanceOf[Int]) }) }
+    case ConstantKind.Long    => '{ RType.constant(${ Expr(v.asInstanceOf[Long]) }) }
+    case ConstantKind.Float   => '{ RType.constant(${ Expr(v.asInstanceOf[Float]) }) }
+    case ConstantKind.Double  => '{ RType.constant(${ Expr(v.asInstanceOf[Double]) }) }
+    case ConstantKind.String  => '{ RType.constant(${ Expr(v.asInstanceOf[String]) }) }
 
 object TypeLifter:
   /** Lifts types without holes. */
