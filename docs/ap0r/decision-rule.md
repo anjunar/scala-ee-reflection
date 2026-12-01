@@ -4,6 +4,36 @@ Status: accepted by the project owner on 2026-12-01, before any of the measureme
 fixed in advance so that the numbers cannot shape the bar they are judged against. It will be folded into
 `docs/ARCHITECTURE.md` when that document is revised after AP0-R.
 
+## Amendment of 2026-12-01: orientation values, decided on a comparison
+
+After the first ABI 2 numbers, the project owner clarified the intent of the rule. The thresholds D and P below are
+orientation values, not exclusion criteria. The decision between one and two backends is taken on an actual comparison
+of two implementations, not on the edit-cycle numbers of the dispatcher backend alone. Permanent support of both
+backends is not decided.
+
+Development time is one reason for a reflection backend among several. The comparison assesses each of them:
+
+1. **Functional scope.** Member categories the dispatcher backend does not execute under today's rules (pre-study 3.5:
+   opaque types in signatures, F-bounded and higher-kinded type parameters, top-level definitions, more than 64
+   default parameters, private and protected members with the class author's opt-in).
+2. **Scala EE Persistence.** Hydrating entities and reaching private state with the class author's opt-in, within the
+   limits of JEP 500 (final fields are never written).
+3. **Simplicity of the JVM development build.** No second compilation pass, no hidden configuration, no generated
+   sources.
+4. **Run-time performance and memory**, measured on HotSpot and in a native image.
+
+Scala.js and Scala Native became goals after 1.0 on the same day. They require the dispatcher backend in every
+outcome; they do not exclude a second, JVM-only backend.
+
+The numbers that led to the amendment, recorded so that the change stays traceable (`docs/phase1/abi2.md`, evidence
+`docs/phase1/evidence/measure-abi2/`): on Windows the edit cycle took 7.9 to 8.0 s in sbt total, of which about 1.1 s
+was work only the dispatcher backend does (the second pass and the tasks of its configuration). That bounds what a
+reflection backend can save at about 14 %, or about 28 % without the 4.1 s of JAR re-packaging that both backends pay
+on Windows.
+
+Steps 1 to 4 of the order of work below are done (ABI 2: `docs/phase1/abi2.md`; pre-study: `docs/ap0r/prestudy.md`).
+Next are steps 5 to 8, as a limited reflection prototype on the existing SPI.
+
 ## What is being decided
 
 Today's design (`docs/ARCHITECTURE.md`, draft 0.6) executes application members through generated Scala dispatchers
