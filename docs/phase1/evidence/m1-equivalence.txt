@@ -1,0 +1,30 @@
+# Milestone 1: equivalence of ABI 2 with the ABI 1 baseline (registry dumps through the public API)
+
+## Fixture (conformance main, ap0Native/registryDump)
+ABI 1 (JVM = native): 162 lines, class section digest f0208f5a, full digest 4acdaf14 (m0-abi1-fixture-registry-dump.txt)
+ABI 2, JVM:    162 lines, class section digest f0208f5a, full digest a662ed28 (registry-dump-jvm.txt)
+ABI 2, native: 162 lines, class section digest f0208f5a, full digest a662ed28 (registry-dump-native.txt)
+diff m0-abi1-fixture-registry-dump.txt m1-abi2-fixture-registry-dump.txt:
+1,2c1,2
+< module ap0_app abi=1 classes=com/acme/app/AuditEntry#,com/acme/app/Conformance.
+< module ap0_domain abi=1 classes=com/acme/domain/Entity#,com/acme/domain/Repository#,com/acme/domain/User#,com/acme/domain/UserRepository#
+---
+> module com_anjunar_ap0_app abi=2 classes=com/acme/app/AuditEntry#,com/acme/app/Conformance.
+> module com_anjunar_ap0_domain abi=2 classes=com/acme/domain/Entity#,com/acme/domain/Repository#,com/acme/domain/User#,com/acme/domain/UserRepository#
+(only the two module lines differ: module id rule of 9.2 and ABI 2)
+JVM dump = native dump (ABI 2): true
+
+## Synthetic module (synth.Main, ap0Synthetic/registryDump): 1,112 classes
+ABI 1: 61361 lines, class section digest 5d29c80e, full digest 6d33b6be (registry-dump-jvm.txt)
+ABI 2: 61361 lines, class section digest 5d29c80e, full digest db2cf267 (registry-dump-jvm.txt)
+lines differing (diff of m0-abi1-synthetic-registry-dump.txt with the ABI 2 dump): 2 (line 1 only: the module line)
+without the module line: identical (61,360 lines)
+
+## Conformance output (stdout), JVM
+diff m0-abi1-conformance-jvm-stdout.txt m1-abi2-conformance-jvm-stdout.txt:
+8c8
+< [PASS] 07 automatic registration: 2 metadata modules through ServiceLoader: ap0_app (ABI 1, 2 classes), ap0_domain (ABI 1, 4 classes)
+---
+> [PASS] 07 automatic registration: 2 metadata modules through ServiceLoader: com_anjunar_ap0_app (ABI 2, 2 classes), com_anjunar_ap0_domain (ABI 2, 4 classes)
+(only check 07: module ids and ABI version; registry digest cff413fd unchanged)
+JVM vs native (ABI 2): JVM exit code 0, wall 440 ms; native exit code 0, wall 66 ms result lines identical: true 

@@ -1,0 +1,18 @@
+AP0 golden test of the generator (oracle: ap0/*-metadata/src/main)
+ap0-domain: command-line run 1: classes=4 written=6 unchanged=0 deleted=0 warnings=0 infos=0 generator-ms=822 (forked JVM, 1019 ms)
+ap0-domain: diagnostics: none
+ap0-domain: command-line run 2: classes=4 written=6 unchanged=0 deleted=0 warnings=0 infos=0 generator-ms=833 (forked JVM, 1010 ms)
+ap0-domain: diagnostics: none
+ap0-domain: 6 oracle files
+ap0-domain: run 1 vs run 2: byte-identical
+ap0-domain: command-line output vs oracle: byte-identical
+ap0-domain: build output (Reflect / sourceManaged, resourceManaged) vs oracle: byte-identical
+ap0-app: command-line run 1: classes=2 written=4 unchanged=0 deleted=0 warnings=0 infos=0 generator-ms=1084 (forked JVM, 1263 ms)
+ap0-app: diagnostics: none
+ap0-app: command-line run 2: classes=2 written=4 unchanged=0 deleted=0 warnings=0 infos=0 generator-ms=1056 (forked JVM, 1240 ms)
+ap0-app: diagnostics: none
+ap0-app: 4 oracle files
+ap0-app: run 1 vs run 2: byte-identical
+ap0-app: command-line output vs oracle: byte-identical
+ap0-app: build output (Reflect / sourceManaged, resourceManaged) vs oracle: byte-identical
+result: PASS

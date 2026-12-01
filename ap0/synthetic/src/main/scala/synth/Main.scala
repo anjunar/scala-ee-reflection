@@ -31,3 +31,5 @@ object Main:
       case None => println("C0500: not described (no metadata on the classpath)")
     System.err.println("# registry bootstrap: " + (booted - start) / 1000 + " us")
     System.err.println("# time to first descriptor with members (" + members + " members of C0500): " + (first - start) / 1000 + " us")
+    // Equivalence oracle (docs/phase1/abi2.md): `--dump <file>` writes the full registry dump.
+    if args.length == 2 && args(0) == "--dump" then System.err.println("# " + ap0.dump.RegistryDump.write(registry, args(1)))

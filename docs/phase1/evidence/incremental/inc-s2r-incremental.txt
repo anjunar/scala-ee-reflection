@@ -1,0 +1,2 @@
+[success] elapsed time: 5 s, cache 85%, 34 disk cache hits, 6 onsite tasks, 3 errors
+client wall time: 4.76 s

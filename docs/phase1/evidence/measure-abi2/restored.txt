@@ -1,0 +1,29 @@
+[info] Total time: 8121 ms
+[info]   reflectionApi / Compile / packageInternal        : 2103 ms
+[info]   ap0RegistryDump / Compile / packageInternal      : 2084 ms
+[info]   ap0Synthetic / Reflect / compileIncremental      : 1470 ms
+[info]   ap0Synthetic / Compile / compileIncremental      : 1266 ms
+[info]   ap0Synthetic / Reflect / reflectionGenerate      :  618 ms
+[info]   ap0Synthetic / allDependencies                   :  107 ms
+[info]   ap0Synthetic / Compile / compile / compileOptions:   98 ms
+[info]   ap0Synthetic / Reflect / compile / compileOptions:   98 ms
+[info]   ap0Synthetic / Reflect / reflectionClassDirectory:   77 ms
+[info]   ap0Synthetic / Reflect / managedSources          :   52 ms
+[success] elapsed time: 8 s, cache 83%, 20 disk cache hits, 4 onsite tasks, 2 errors
+[info] Total time: 7253 ms
+[info]   ap0RegistryDump / Compile / packageInternal      : 2101 ms
+[info]   reflectionApi / Compile / packageInternal        : 2094 ms
+[info]   ap0Synthetic / Compile / packageInternal         : 1905 ms
+[info]   ap0SyntheticReach / update                       :  159 ms
+[info]   ap0SyntheticReach / Compile / compileIncremental :  134 ms
+[info]   reflectionRuntime / allDependencies              :  108 ms
+[info]   ap0Synthetic / Compile / packageBin / mappings   :  108 ms
+[info]   ap0Synthetic / updateCacheName                   :  106 ms
+[info]   ap0Synthetic / Reflect / compile / compileOptions:   98 ms
+[info]   ap0Synthetic / Reflect / packageBin / mappings   :   97 ms
+[info]   ap0Synthetic / Compile / compile / compileOptions:   95 ms
+[info]   ap0Synthetic / Reflect / reflectionClassDirectory:   79 ms
+[info]   ap0Synthetic / Compile / compileIncremental      :   57 ms
+[info]   ap0Synthetic / Reflect / compileIncremental      :   54 ms
+[success] elapsed time: 7 s, cache 75%, 22 disk cache hits, 7 onsite tasks, 3 errors
+client wall time: 15.66 s

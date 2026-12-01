@@ -1,0 +1,50 @@
+# Milestone 3 analysis: JVM registry bootstrap and the generator phase of a clean build (synthetic module, 1,112 classes)
+
+## 1. Classes loaded during registry assembly (java -Xlog:class+load, synth.Main, ABI 2)
+
+Before the loader cast (commit be51e4b): 1,113 metadata classes loaded, all of them, immediately after
+anjunar.reflection.spi.ClassMetadata and in slot order:
+
+  [0.107s] anjunar.reflection.generated.com_anjunar_ap0_synthetic.Module
+  [0.107s] anjunar.reflection.spi.ClassMetadata
+  [0.108s] synth.Main$$$Reflection
+  [0.108s] synth.base.Base$$Reflection
+  [0.108s] synth.base.Repo$$Reflection
+  ...
+  [0.139s] synth.p2.C0240$$Reflection
+  ...                                        (registry bootstrap of that run: 217 ms; no application class loaded)
+
+Cause: HotSpot verifies the module class when ServiceLoader instantiates it. For `load`, each case
+`new X$$Reflection(); areturn` is checked against the return type ClassMetadata, an abstract class; checking that a class
+type is assignable to another class type loads both.
+
+After (commit fdfb08d, every case `(new X$$Reflection(): AnyRef).asInstanceOf[ClassMetadata[?]]`, bytecode
+`new; dup; invokespecial; checkcast ClassMetadata; areturn`): 2 classes whose name contains "Reflection" are loaded,
+synth.p5.C0500$$Reflection (used by the main) and jdk.internal.reflect.Reflection. Registry bootstrap of five ad-hoc runs:
+121, 118, 114, 109, 114 ms.
+
+## 2. Steps of the bootstrap in a cold JVM (java -cp <run-time classpath> scripts/BootstrapProbe.java, before the reader change)
+
+  ServiceLoader and module class 5.3 to 6.2 ms; index chunks 0.1 ms (2 chunks, 82,145 characters);
+  first decode of the index 68 to 75 ms; second decode 2.0 to 2.9 ms; registry through the API 39 to 45 ms.
+  (The probe runs in the source launcher's JVM after javac, so its absolute numbers are higher than in synth.Main.)
+
+The first decode runs interpreted, every character through String.charAt. After the reader works on a char[] and checks
+each field in one pass (commit fdfb08d), five ad-hoc runs of synth.Main: 89.5, 89.1, 90.9, 92.0, 89.6 ms.
+
+## 3. Measured result (scripts/measure-phase1.ps1, five cold processes each)
+
+  ABI 1 (8d46c47):              with 199.1 ms, without 74.0 ms: +125.1 ms   (measure-abi1-native-rerun)
+  ABI 2 (be51e4b):              with 159.3 ms, without 79.6 ms:  +79.7 ms   (measure-abi2)
+  ABI 2 with both fixes (fdfb08d): with 98.7 ms, without 80.9 ms: +17.7 ms  (measure-abi2-final-runtime)
+
+## 4. The "generator" phase of a clean build (instrumented reflectionGenerate, analysis build)
+
+  reflectionGenerate[com_anjunar_ap0_synthetic]: classes=1112 written=1014 ... generator-ms=7585 in 7783 ms
+  reflectionGenerate[com_anjunar_ap0_synthetic]: declared the output directories in 9705 ms (sources 9658 ms)
+  reflectionGenerate[com_anjunar_ap0_synthetic]: listed 1014 output files in 137 ms; body 17631 ms
+  task timing: ap0Synthetic / Reflect / reflectionGenerate: 18171 ms
+
+Def.declareOutputDirectory for the directory of the 1,014 generated sources makes sbt store them in its action cache
+synchronously. In the measured clean builds the generator itself took 2.3 s (runs 1 to 4; 5.5 s in run 5) and the task
+10.3 to 15.2 s; ABI 1: generator 2.9 to 4.8 s, task 14.2 to 17.2 s.

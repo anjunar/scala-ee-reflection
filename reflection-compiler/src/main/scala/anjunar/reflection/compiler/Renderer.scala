@@ -69,6 +69,15 @@ object Renderer:
       else if pkg == "_empty_" || pkg.isEmpty then Some(segments.mkString("."))
       else Some("_root_." + pkg.split('/').map(name).mkString(".") + "." + segments.mkString("."))
 
+  /** The class-literal argument for the described class itself: `C`, `C[?, ?]` for a generic class, `O.type` for an
+    * object.
+    */
+  def describedClass(id: String, isObject: Boolean, typeParameterCount: Int): String =
+    val p = path(id).getOrElse(throw new IllegalArgumentException("not a class path: " + id))
+    if isObject then p + ".type"
+    else if typeParameterCount == 0 then p
+    else p + Vector.fill(typeParameterCount)("?").mkString("[", ", ", "]")
+
   /** The source type used in casts and type arguments. Type parameters are replaced by their upper bounds (10.5). */
   def source(t: Type, env: Env): Option[String] = t match
     case Type.Class(s)         => path(s.value)

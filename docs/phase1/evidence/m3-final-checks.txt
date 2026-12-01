@@ -1,0 +1,24 @@
+# Final checks on commit fdfb08d (dev server): registry dumps, no-module check, size limits. Fixture class section f0208f5a = ABI 1; synthetic dd7e06a5 = milestone 2 (with the reasons).
+[info] [fixture-dump-jvm stderr] # registry bootstrap (ServiceLoader, index merge): 75706 us
+[info] [fixture-dump-jvm stderr] # registry dump: 162 lines, class section digest f0208f5a, full digest a662ed28, C:\Users\Patrick\IdeaProjects\scala-ee-reflection\.claude\worktrees\abi2-encoded-specs-0ca551\target\out\jvm\scala-3.9.0\ap0-native\ap0\dump\fixture-registry-dump-jvm.txt
+[info] [fixture-dump-native stderr] # registry bootstrap (ServiceLoader, index merge): 1145 us
+[info] [fixture-dump-native stderr] # registry dump: 162 lines, class section digest f0208f5a, full digest a662ed28, C:\Users\Patrick\IdeaProjects\scala-ee-reflection\.claude\worktrees\abi2-encoded-specs-0ca551\target\out\jvm\scala-3.9.0\ap0-native\ap0\dump\fixture-registry-dump-native.txt
+[info] [dump] JVM and native registry dumps identical: true
+[info] [synthetic-dump-jvm stderr] # registry bootstrap: 95827 us
+[info] [synthetic-dump-jvm stderr] # registry dump: 61361 lines, class section digest dd7e06a5, full digest b47d3e73, C:\Users\Patrick\IdeaProjects\scala-ee-reflection\.claude\worktrees\abi2-encoded-specs-0ca551\target\out\jvm\scala-3.9.0\ap0-synthetic\ap0\dump\synthetic-registry-dump-jvm.txt
+[info] [no-module-jvm stderr] # registry bootstrap: 78550 us
+[info] [no-module-native stderr] # registry bootstrap: 993 us
+[info] [no-module] F10 check: synth.Main without any metadata module (6 classpath entries)
+[info] [no-module] JVM:    exit code 0; synthetic module: 0 described classes in modules  | C0500: not described (no metadata on the classpath)
+[info] [no-module] native: exit code 0; synthetic module: 0 described classes in modules  | C0500: not described (no metadata on the classpath)
+[info] [no-module] native stderr: 
+[info] [no-module] result lines identical: true; expected line present: true
+[success] F10: without any metadata module the JVM and the native image both start with an empty registry
+[info] [large-class] large.Wide: 667 properties (334 writable), 333 methods, 1000 annotation instances; 2334 dispatch checks, 0 failed
+[info] [large-class] exit code 0, process wall time 265 ms
+[info] [large-module] big: 10001 described classes in modules com_anjunar_ap0_large_module (10001)
+[info] [large-module] big: C00000 greet -> pn7, id -> 7, forClass true
+[info] [large-module] big: C05000 greet -> pn7, id -> 7, forClass true
+[info] [large-module] big: C09999 greet -> pn7, id -> 7, forClass true
+[info] [large-module stderr] # registry bootstrap: 145701 us
+[info] [large-module] exit code 0, process wall time 392 ms

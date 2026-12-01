@@ -1,0 +1,23 @@
+# Milestone 2: the reason why a member is not invocable is in the specification and in NotInvocableException.
+# diff of the synthetic registry dump: ABI 1 baseline (<) against ABI 2 after milestone 2 (>), module line omitted. Nothing else differs.
+# The fixture dump is unchanged (class section digest f0208f5a): no fixture member is non-invocable.
+<     probe throws NotInvocableException: synth.base.Base.<init>(key: Base#0) is not invocable (see the build diagnostics)
+>     probe throws NotInvocableException: synth.base.Base.<init>(key: Base#0) is not invocable: abstract class
+<     probe throws NotInvocableException: synth.edge.Color.<init>() is not invocable (see the build diagnostics)
+>     probe throws NotInvocableException: synth.edge.Color.<init>() is not invocable: abstract class
+<     probe throws NotInvocableException: synth.edge.Edge.twice(x: Int) is not invocable (see the build diagnostics)
+>     probe throws NotInvocableException: synth.edge.Edge.twice(x: Int) is not invocable: inline method
+< }>) is not invocable (see the build diagnostics)
+> }>) is not invocable: parameter x: <unsupported: refinement synth.edge.Shape {
+>   def extra: scala.Int
+> }> is outside the renderable subset
+<     probe throws NotInvocableException: synth.edge.Edge.bounded(a: bounded()#0, b: bounded()#0) is not invocable (see the build diagnostics)
+>     probe throws NotInvocableException: synth.edge.Edge.bounded(a: bounded()#0, b: bounded()#0) is not invocable: type parameter bound Comparable[bounded()#0] is outside the renderable subset
+<     probe throws NotInvocableException: synth.edge.Edge.lazily(x: => Int) is not invocable (see the build diagnostics)
+>     probe throws NotInvocableException: synth.edge.Edge.lazily(x: => Int) is not invocable: by-name parameter x: the call would need a closure, and generated code contains no lambdas (ADR-006)
+<     probe throws NotInvocableException: synth.edge.Ranked.<init>(item: Ranked#0) is not invocable (see the build diagnostics)
+>     probe throws NotInvocableException: synth.edge.Ranked.<init>(item: Ranked#0) is not invocable: type parameter T has a bound outside the renderable subset
+<     probe throws NotInvocableException: synth.edge.Ranked.better(other: Ranked#0) is not invocable (see the build diagnostics)
+>     probe throws NotInvocableException: synth.edge.Ranked.better(other: Ranked#0) is not invocable: parameter other: Ranked#0 is outside the renderable subset
+<     probe throws NotInvocableException: synth.edge.Template.<init>(name: String) is not invocable (see the build diagnostics)
+>     probe throws NotInvocableException: synth.edge.Template.<init>(name: String) is not invocable: abstract class

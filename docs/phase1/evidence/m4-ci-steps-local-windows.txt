@@ -1,0 +1,65 @@
+=== CI steps on Windows, Git Bash, one-shot 'sbt --server -batch' as in .github/workflows/ci.yml, commit fdfb08d plus the workflow, fresh private action cache, SBT_OPTS -Xmx4g -Xss4M
+=== compile and unit tests
+[32m  + [0m[32mround trip: decoding an encoded specification gives an equal model, for every form of the model[0m [90m0.015s[0m
+[32m  + [0m[32mevery type and every annotation value round-trips on its own[0m [90m0.005s[0m
+[32m  + [0m[32mthe text is deterministic, ASCII only, begins with the header and ends with the end record[0m [90m0.005s[0m
+[32m  + [0m[32minterning: types of two decodes are the same instances when the factory interns[0m [90m0.005s[0m
+[32m  + [0m[32mchunks split after line ends, stay within the limit, and decode to the same model[0m [90m0.006s[0m
+[32m  + [0m[32mmodule index: round trip, symbol table, chunks[0m [90m0.005s[0m
+[32m  + [0m[32mmalformed: every truncation fails[0m [90m0.015s[0m
+[32m  + [0m[32mmalformed: every single changed character fails[0m [90m0.068s[0m
+[32m  + [0m[32mmalformed: lost, duplicated and reordered chunks fail[0m [90m0.002s[0m
+[32m  + [0m[32mmalformed: another format version is named in the error[0m [90m0.0s[0m
+[32m  + [0m[32mmalformed: well-sealed texts with structural errors fail with the line and the problem[0m [90m0.003s[0m
+[32m  + [0m[32mmalformed index: undefined symbols, symbols after entries, wrong annotation count[0m [90m0.001s[0m
+[32m  + [0m[32ma member that is not invocable carries its reason; the writer and the reader enforce index -1 exactly with a reason[0m [90m0.002s[0m
+[info] passed: total 1, failed 0, errors 0, passed 1, cached 0
+[info] passed: total 1, failed 0, errors 0, passed 1, cached 0
+[32m  + [0m[32ma module generated for another ABI is rejected with its id and the supported range, before its index is read[0m [90m0.012s[0m
+[32m  + [0m[32mABI 2: the index is decoded at assembly, the specification on first member access[0m [90m0.009s[0m
+[32m  + [0m[32ma malformed specification fails on first member access with the module and slot, not at assembly[0m [90m0.001s[0m
+[32m  + [0m[32man index entry and a specification that name different classes are rejected[0m [90m0.001s[0m
+[32m  + [0m[32mtwo modules with the same id, and two modules describing the same class, are conflicts[0m [90m0.0s[0m
+[info] passed: total 1, failed 0, errors 0, passed 1, cached 0
+[info] passed: total 1, failed 0, errors 0, passed 1, cached 0
+=== exit 0 after 105 s
+=== golden test
+[info] [golden] Golden test of the generator, ABI 2 (oracle: generated sources and decoded model, committed)
+[info] [golden] ap0-domain: command-line run 1: classes=4 written=6 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=2052 generator-ms=870 (forked JVM, 1083 ms)
+[info] [golden] ap0-domain: diagnostics: none
+[info] [golden] ap0-domain: command-line run 2: classes=4 written=6 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=2052 generator-ms=891 (forked JVM, 1086 ms)
+[info] [golden] ap0-domain: diagnostics: none
+[info] [golden] ap0-domain: 7 oracle files
+[info] [golden] ap0-domain: run 1 vs run 2: byte-identical
+[info] [golden] ap0-domain: command-line output and decoded model vs oracle: byte-identical
+[info] [golden] ap0-domain: build output (Reflect / sourceManaged, resourceManaged) vs oracle: byte-identical
+[info] [golden] ap0-app: command-line run 1: classes=2 written=4 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=980 generator-ms=1265 (forked JVM, 1461 ms)
+[info] [golden] ap0-app: diagnostics: none
+[info] [golden] ap0-app: command-line run 2: classes=2 written=4 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=980 generator-ms=1116 (forked JVM, 1311 ms)
+[info] [golden] ap0-app: diagnostics: none
+[info] [golden] ap0-app: 5 oracle files
+[info] [golden] ap0-app: run 1 vs run 2: byte-identical
+[info] [golden] ap0-app: command-line output and decoded model vs oracle: byte-identical
+[info] [golden] ap0-app: build output (Reflect / sourceManaged, resourceManaged) vs oracle: byte-identical
+[info] [golden] ap0-synthetic (synth/edge): command-line run 1: classes=1112 written=1014 unchanged=0 deleted=0 warnings=6 infos=3 encoded-bytes=1131969 generator-ms=3768 (forked JVM, 3981 ms)
+[info] [golden] ap0-synthetic (synth/edge): diagnostics: info R101 ap0/synthetic/src/main/scala/synth/edge/Edge.scala:17:14: method synth/edge/Edge#twice(). is not invocable: inline method; warning R101 ap0/synthetic/src/main/scala/synth/edge/Edge.scala:18:7: method synth/edge/Edge#refined(). is not invocable: parameter x: <unsupported: refinement synth.edge.Shape { def extra: scala.Int }> is outside the renderable subset; warning R101 ap0/synthetic/src/main/scala/synth/edge/Edge.scala:19:7: method synth/edge/Edge#bounded(). is not invocable: type parameter bound Comparable[bounded()#0] is outside the renderable subset; warning R101 ap0/synthetic/src/main/scala/synth/edge/Edge.scala:23:7: method synth/edge/Edge#lazily(). is not invocable: by-name parameter x: the call would need a closure, and generated code contains no lambdas (ADR-006); warning R102 ap0/synthetic/src/main/scala/synth/edge/Edge.scala:27:57: @synth.base.Tag on synth.edge.Edge.annotatedWithComputation: no typed instance, argument outside the supported subset: synth.edge.Limits.computed; info R103 ap0/synthetic/src/main/scala/synth/edge/Edge.scala:28:29: Java annotation @java.lang.Deprecated on synth.edge.Edge.javaAnnotated is not modelled (ADR-022); info R104 ap0/synthetic/src/main/scala/synth/edge/Edge.scala:31:9: nested class synth.edge.Edge.Inner is not described (AP0 describes top-level classes only); warning R101 ap0/synthetic/src/main/scala/synth/edge/Edge.scala:39:13: constructor synth/edge/Ranked#`<init>`(). is not invocable: type parameter T has a bound outside the renderable subset; warning R101 ap0/synthetic/src/main/scala/synth/edge/Edge.scala:40:7: method synth/edge/Ranked#better(). is not invocable: parameter other: Ranked#0 is outside the renderable subset
+[info] [golden] ap0-synthetic (synth/edge): command-line run 2: classes=1112 written=1014 unchanged=0 deleted=0 warnings=6 infos=3 encoded-bytes=1131969 generator-ms=3700 (forked JVM, 3901 ms)
+[info] [golden] ap0-synthetic (synth/edge): diagnostics: info R101 ap0/synthetic/src/main/scala/synth/edge/Edge.scala:17:14: method synth/edge/Edge#twice(). is not invocable: inline method; warning R101 ap0/synthetic/src/main/scala/synth/edge/Edge.scala:18:7: method synth/edge/Edge#refined(). is not invocable: parameter x: <unsupported: refinement synth.edge.Shape { def extra: scala.Int }> is outside the renderable subset; warning R101 ap0/synthetic/src/main/scala/synth/edge/Edge.scala:19:7: method synth/edge/Edge#bounded(). is not invocable: type parameter bound Comparable[bounded()#0] is outside the renderable subset; warning R101 ap0/synthetic/src/main/scala/synth/edge/Edge.scala:23:7: method synth/edge/Edge#lazily(). is not invocable: by-name parameter x: the call would need a closure, and generated code contains no lambdas (ADR-006); warning R102 ap0/synthetic/src/main/scala/synth/edge/Edge.scala:27:57: @synth.base.Tag on synth.edge.Edge.annotatedWithComputation: no typed instance, argument outside the supported subset: synth.edge.Limits.computed; info R103 ap0/synthetic/src/main/scala/synth/edge/Edge.scala:28:29: Java annotation @java.lang.Deprecated on synth.edge.Edge.javaAnnotated is not modelled (ADR-022); info R104 ap0/synthetic/src/main/scala/synth/edge/Edge.scala:31:9: nested class synth.edge.Edge.Inner is not described (AP0 describes top-level classes only); warning R101 ap0/synthetic/src/main/scala/synth/edge/Edge.scala:39:13: constructor synth/edge/Ranked#`<init>`(). is not invocable: type parameter T has a bound outside the renderable subset; warning R101 ap0/synthetic/src/main/scala/synth/edge/Edge.scala:40:7: method synth/edge/Ranked#better(). is not invocable: parameter other: Ranked#0 is outside the renderable subset
+[info] [golden] ap0-synthetic (synth/edge): 9 oracle files (subset synth/edge/)
+[info] [golden] ap0-synthetic (synth/edge): run 1 vs run 2: byte-identical
+[info] [golden] ap0-synthetic (synth/edge): command-line output and decoded model vs oracle: byte-identical
+[info] [golden] ap0-synthetic (synth/edge): build output (Reflect / sourceManaged, resourceManaged) vs oracle: byte-identical
+[info] [golden] result: PASS
+=== exit 0 after 32 s
+=== forbidden-API scans
+[info] result: PASS (0 violations, 14 exempt findings)
+[info] result: PASS (0 violations, 0 exempt findings)
+=== exit 0 after 7 s
+=== agent trace
+[success] agent trace: framework and application code made no reflective access; only the two ServiceLoader resources were recorded
+=== exit 0 after 9 s
+=== native compare
+[info] [compare] JVM exit code 0, wall 446 ms; native exit code 0, wall 68 ms
+[info] [compare] result lines identical: true
+=== exit 0 after 26 s
+final exit 0

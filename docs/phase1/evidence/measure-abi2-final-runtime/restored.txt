@@ -1,0 +1,32 @@
+[info] Total time: 4976 ms
+[info]   reflectionApi / Compile / packageInternal        : 2110 ms
+[info]   ap0RegistryDump / Compile / packageInternal      : 2063 ms
+[info]   ap0Synthetic / Reflect / compile / compileOptions:  114 ms
+[info]   ap0Synthetic / Compile / compile / compileOptions:  112 ms
+[info]   ap0RegistryDump / allDependencies                :  107 ms
+[info]   reflectionApi / allDependencies                  :  107 ms
+[info]   reflectionRuntime / updateCacheName              :  107 ms
+[info]   ap0Synthetic / Reflect / reflectionClassDirectory:   98 ms
+[info]   ap0Synthetic / Compile / compileIncremental      :   78 ms
+[info]   ap0Synthetic / Reflect / compileIncremental      :   71 ms
+[info]   ap0Synthetic / Reflect / managedSources          :   51 ms
+[success] elapsed time: 5 s, cache 83%, 20 disk cache hits, 4 onsite tasks, 2 errors
+[info] Total time: 5443 ms
+[info]   reflectionApi / Compile / packageInternal                  : 2084 ms
+[info]   ap0RegistryDump / Compile / packageInternal                : 2064 ms
+[info]   ap0Synthetic / Compile / packageInternal                   :  286 ms
+[info]   ap0Synthetic / Compile / packageBin / mappings             :  119 ms
+[info]   ap0Synthetic / Reflect / packageBin / mappings             :  114 ms
+[info]   reflectionApi / updateCacheName                            :  109 ms
+[info]   ap0Synthetic / Reflect / compile / compileOptions          :  108 ms
+[info]   ap0Synthetic / allDependencies                             :  106 ms
+[info]   ap0Synthetic / Compile / compile / compileOptions          :  101 ms
+[info]   ap0Synthetic / Compile / sourcesVF                         :   97 ms
+[info]   reflectionApi / Compile / compile / compileOptions         :   85 ms
+[info]   ap0Synthetic / Reflect / reflectionClassDirectory          :   84 ms
+[info]   ap0Synthetic / Compile / compileIncremental                :   68 ms
+[info]   ap0Synthetic / Reflect / compileIncremental                :   67 ms
+[info]   ap0Synthetic / Compile / unmanagedSources / inputFileStamps:   58 ms
+[info]   ap0Synthetic / Reflect / reflectionGenerate                :   52 ms
+[success] elapsed time: 5 s, cache 85%, 24 disk cache hits, 4 onsite tasks, 2 errors
+client wall time: 10.69 s

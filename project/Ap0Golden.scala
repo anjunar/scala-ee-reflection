@@ -6,18 +6,36 @@ import scala.jdk.CollectionConverters.*
 import sbt.*
 import sbt.util.Logger
 
-/** AP0 golden test of the generator (architecture document 14.1, layer L1; runtime-half.md section 8).
+/** Golden test of the generator (architecture document 14.1, layer L1, and 10.9 "Inspection"; docs/phase1/abi2.md).
   *
-  * The hand-written metadata in `ap0/domain-metadata` and `ap0/app-metadata` is the oracle. For each fixture module the
-  * generator is run twice through its command line (12.4) in a forked JVM, into two fresh directories; both runs must
-  * be byte-identical to each other (determinism, 12.3) and to the oracle. The output the build itself generated and
-  * compiled (`Reflect / sourceManaged`, `Reflect / resourceManaged`) must be byte-identical to the oracle as well.
+  * The oracle of a module is a directory with the generated sources and resources (`src/main/scala`,
+  * `src/main/resources`) and the decoded model in readable form (`model.txt`, the generator's `--report`). For each
+  * module the generator is run twice through its command line (12.4) in a forked JVM, into two fresh directories; both
+  * runs must be byte-identical to each other (determinism, 12.3) and to the oracle. The output the build itself
+  * generated and compiled (`Reflect / sourceManaged`, `Reflect / resourceManaged`) must be byte-identical to the
+  * oracle as well.
+  *
+  * A module can be compared in part (`subset`): only the sources under that package path and only the model blocks of
+  * classes whose `SymbolId` starts with it. The edge cases of the synthetic module are checked this way.
+  *
+  * Since ABI 2 the oracle is generated, reviewed and committed (`goldenUpdate`); the hand-written ABI 1 oracle of AP0
+  * is in the history. Equivalence with ABI 1 is proved separately by the registry dumps (docs/phase1/abi2.md).
   */
 object Ap0Golden {
 
-  final case class Module(label: String, moduleId: String, classDirectory: Path, classpath: Seq[Path], oracle: Path, buildSources: Path, buildResources: Path)
+  final case class Module(
+      label: String,
+      moduleId: String,
+      classDirectory: Path,
+      classpath: Seq[Path],
+      oracle: Path,
+      buildSources: Path,
+      buildResources: Path,
+      subset: Option[String] = None
+  )
 
-  @transient val goldenTest = taskKey[Unit]("AP0: generated metadata equals the hand-written oracle byte for byte; two runs are identical")
+  @transient val goldenTest   = taskKey[Unit]("Generated sources and the decoded model equal the committed oracle byte for byte; two runs are identical")
+  @transient val goldenUpdate = taskKey[Unit]("Rewrites the committed oracle from a command-line run of the generator (review the diff)")
 
   /** Relative path (with '/') to content, for every regular file below `root`. */
   def tree(root: Path): Map[String, Array[Byte]] =
@@ -43,49 +61,81 @@ object Ap0Golden {
           val la = new String(a, UTF_8).split("\n", -1)
           val lb = new String(b, UTF_8).split("\n", -1)
           val i  = la.indices.find(i => i >= lb.length || la(i) != lb(i)).getOrElse(la.length)
-          Some(s"differs  $k at line ${i + 1}:\n    expected: ${la.lift(i).getOrElse("<eof>")}\n    actual:   ${lb.lift(i).getOrElse("<eof>")}")
+          def cut(s: String) = if (s.length > 300) s.take(300) + "..." else s
+          Some(s"differs  $k at line ${i + 1}:\n    expected: ${cut(la.lift(i).getOrElse("<eof>"))}\n    actual:   ${cut(lb.lift(i).getOrElse("<eof>"))}")
         case _ => None
       }
     }
   }
 
+  /** The generated files of a run or a build, restricted to the subset. */
+  private def generated(m: Module, scala: Path, resources: Path): Map[String, Array[Byte]] = {
+    val all = tree(scala).map { case (k, v) => ("src/main/scala/" + k) -> v } ++ tree(resources).map { case (k, v) => ("src/main/resources/" + k) -> v }
+    m.subset match {
+      case Some(prefix) => all.filter { case (k, _) => k.startsWith("src/main/scala/" + prefix) }
+      case None         => all
+    }
+  }
+
+  /** The model report, restricted to the subset: index slots and class blocks of matching ids, without the header. */
+  private def model(m: Module, report: Array[Byte]): Array[Byte] = m.subset match {
+    case None => report
+    case Some(prefix) =>
+      val lines = new String(report, UTF_8).split("\n", -1).toVector.dropRight(1)
+      val out   = Vector.newBuilder[String]
+      var keep  = false
+      lines.foreach { l =>
+        if (l.startsWith("  slot ")) keep = l.split(' ')(4).startsWith(prefix)
+        else if (l.startsWith("class ")) keep = l.split(' ')(1).startsWith(prefix)
+        else if (!l.startsWith("    ") && !l.startsWith("  ")) keep = false
+        if (keep) out += l
+      }
+      out.result().mkString("", "\n", "\n").getBytes(UTF_8)
+  }
+
+  private def oracleOf(m: Module): Map[String, Array[Byte]] =
+    tree(m.oracle).filter { case (k, _) => k.startsWith("src/main/") || k == "model.txt" }
+
+  /** Runs the generator's command line into `dir` and returns its files plus `model.txt`. */
+  private def runOnce(m: Module, generatorClasspath: Seq[Path], dir: Path, report: scala.collection.mutable.Builder[String, Seq[String]], i: Int): Map[String, Array[Byte]] = {
+    IO.delete(dir.toFile)
+    val args = Seq(
+      "--classes", m.classDirectory.toString,
+      "--classpath", m.classpath.map(_.toString).mkString(java.io.File.pathSeparator),
+      "--sources-out", dir.resolve("scala").toString,
+      "--resources-out", dir.resolve("resources").toString,
+      "--module-id", m.moduleId,
+      "--diagnostics", dir.resolve("diagnostics.txt").toString,
+      "--report", dir.resolve("model.txt").toString
+    )
+    val t0     = System.nanoTime()
+    val output = GeneratorRunner.runForked(generatorClasspath, args)
+    val ms     = (System.nanoTime() - t0) / 1000000
+    if (output.startsWith("error")) sys.error(s"generator failed for ${m.label}: $output")
+    report += s"${m.label}: command-line run $i: ${output.linesIterator.next()} (forked JVM, $ms ms)"
+    val diagnostics = Files.readAllLines(dir.resolve("diagnostics.txt"), UTF_8).asScala
+    report += s"${m.label}: diagnostics: ${if (diagnostics.isEmpty) "none" else diagnostics.mkString("; ")}"
+    generated(m, dir.resolve("scala"), dir.resolve("resources")) + ("model.txt" -> model(m, Files.readAllBytes(dir.resolve("model.txt"))))
+  }
+
   def run(modules: Seq[Module], generatorClasspath: Seq[Path], out: File, log: Logger): Unit = {
     val report = Seq.newBuilder[String]
     var failed = false
-    report += "AP0 golden test of the generator (oracle: ap0/*-metadata/src/main)"
+    report += "Golden test of the generator, ABI 2 (oracle: generated sources and decoded model, committed)"
     for (m <- modules) {
-      val oracle = tree(m.oracle.resolve("scala")) ++ tree(m.oracle.resolve("resources"))
-      val runs = (1 to 2).map { i =>
-        val dir = out.toPath.resolve(m.moduleId).resolve("run" + i)
-        IO.delete(dir.toFile)
-        val args = Seq(
-          "--classes", m.classDirectory.toString,
-          "--classpath", m.classpath.map(_.toString).mkString(java.io.File.pathSeparator),
-          "--sources-out", dir.resolve("scala").toString,
-          "--resources-out", dir.resolve("resources").toString,
-          "--module-id", m.moduleId,
-          "--diagnostics", dir.resolve("diagnostics.txt").toString
-        )
-        val t0     = System.nanoTime()
-        val output = GeneratorRunner.runForked(generatorClasspath, args)
-        val ms     = (System.nanoTime() - t0) / 1000000
-        if (output.startsWith("error")) sys.error(s"generator failed for ${m.label}: $output")
-        report += s"${m.label}: command-line run $i: ${output.linesIterator.next()} (forked JVM, $ms ms)"
-        val diagnostics = Files.readAllLines(dir.resolve("diagnostics.txt"), UTF_8).asScala
-        report += s"${m.label}: diagnostics: ${if (diagnostics.isEmpty) "none" else diagnostics.mkString("; ")}"
-        tree(dir.resolve("scala")) ++ tree(dir.resolve("resources"))
-      }
+      val oracle = oracleOf(m)
+      val runs   = (1 to 2).map(i => runOnce(m, generatorClasspath, out.toPath.resolve(m.moduleId).resolve("run" + i), report, i))
       val determinism = diff(runs(0), runs(1))
       val cli         = diff(oracle, runs(0))
-      val build       = diff(oracle, tree(m.buildSources) ++ tree(m.buildResources))
-      report += s"${m.label}: ${oracle.size} oracle files"
+      val build       = diff(oracle.filter(_._1 != "model.txt"), generated(m, m.buildSources, m.buildResources))
+      report += s"${m.label}: ${oracle.size} oracle files${m.subset.fold("")(p => s" (subset $p)")}"
       report += s"${m.label}: run 1 vs run 2: ${if (determinism.isEmpty) "byte-identical" else "DIFFERENT"}"
       determinism.foreach(d => report += "  " + d)
-      report += s"${m.label}: command-line output vs oracle: ${if (cli.isEmpty) "byte-identical" else "DIFFERENT"}"
+      report += s"${m.label}: command-line output and decoded model vs oracle: ${if (cli.isEmpty) "byte-identical" else "DIFFERENT"}"
       cli.foreach(d => report += "  " + d)
       report += s"${m.label}: build output (Reflect / sourceManaged, resourceManaged) vs oracle: ${if (build.isEmpty) "byte-identical" else "DIFFERENT"}"
       build.foreach(d => report += "  " + d)
-      if (determinism.nonEmpty || cli.nonEmpty || build.nonEmpty) failed = true
+      if (determinism.nonEmpty || cli.nonEmpty || build.nonEmpty || oracle.isEmpty) failed = true
     }
     report += s"result: ${if (failed) "FAIL" else "PASS"}"
     val text = report.result()
@@ -93,4 +143,18 @@ object Ap0Golden {
     text.foreach(l => log.info("[golden] " + l))
     if (failed) sys.error("golden test failed; see " + (out / "golden-test.txt"))
   }
+
+  def update(modules: Seq[Module], generatorClasspath: Seq[Path], out: File, log: Logger): Unit =
+    for (m <- modules) {
+      val report = Seq.newBuilder[String]
+      val files  = runOnce(m, generatorClasspath, out.toPath.resolve(m.moduleId).resolve("update"), report, 1)
+      IO.delete(m.oracle.resolve("src").resolve("main").toFile)
+      IO.delete(m.oracle.resolve("model.txt").toFile)
+      files.foreach { case (k, v) =>
+        val target = m.oracle.resolve(k)
+        Files.createDirectories(target.getParent)
+        Files.write(target, v)
+      }
+      log.info(s"[golden] ${m.label}: wrote ${files.size} oracle files to ${m.oracle}")
+    }
 }

@@ -10,6 +10,7 @@ import scala.util.Using
 
 import anjunar.reflection.Type
 import anjunar.reflection.compiler.Renderer.Env
+import anjunar.reflection.spi.{AnnotationSpec, ClassSpec, SpecCodec, TypeFactory}
 
 final class GeneratorException(message: String) extends RuntimeException(message)
 
@@ -19,8 +20,10 @@ final class GeneratorException(message: String) extends RuntimeException(message
   * @param classpath    dependency classpath of the module (needed by the inspector to resolve referenced symbols)
   * @param sourcesOut   directory owned by the generator for Scala sources
   * @param resourcesOut directory owned by the generator for resources
-  * @param moduleId     module id `[a-z][a-z0-9_]*` (P9)
+  * @param moduleId     module id `[a-z][a-z0-9_]*` (9.2)
   * @param diagnostics  optional file for the diagnostics, one per line
+  * @param report       optional file for the decoded model of the module in a readable, stable form (10.9)
+  * @param layout       chunk size and split thresholds of the generated code; lowered only by tests
   */
 final case class Options(
     classes: Path,
@@ -28,23 +31,31 @@ final case class Options(
     sourcesOut: Path,
     resourcesOut: Path,
     moduleId: String,
-    diagnostics: Option[Path]
+    diagnostics: Option[Path],
+    report: Option[Path] = None,
+    layout: Emitter.Layout = Emitter.Layout()
 )
 
-final case class Result(classes: Int, written: Int, unchanged: Int, deleted: Int, diagnostics: List[Diagnostic], millis: Long):
+final case class Result(classes: Int, written: Int, unchanged: Int, deleted: Int, diagnostics: List[Diagnostic], millis: Long, encodedBytes: Long):
   def summary: String =
     val warnings = diagnostics.count(_.severity == "warning")
     "classes=" + classes + " written=" + written + " unchanged=" + unchanged + " deleted=" + deleted +
-      " warnings=" + warnings + " infos=" + (diagnostics.size - warnings) + " generator-ms=" + millis
+      " warnings=" + warnings + " infos=" + (diagnostics.size - warnings) + " encoded-bytes=" + encodedBytes + " generator-ms=" + millis
 
-/** The pipeline of section 4.1: discover, extract, model, validate, emit; then write the output deterministically. */
+/** The pipeline of section 4.1: discover, extract, model, validate, emit; then write the output deterministically.
+  *
+  * Every encoded specification and the encoded index are decoded again with the shared codec before anything is
+  * written; a model that does not survive the round trip unchanged stops the generator (ADR-024: the codec is the
+  * only writer and reader, and the compiler no longer checks what the specifications say).
+  */
 object Generator:
 
   private val ModuleIdPattern = "[a-z][a-z0-9_]*".r
 
   def generate(opts: Options): Result =
     val start = System.nanoTime()
-    if !ModuleIdPattern.matches(opts.moduleId) then throw new GeneratorException("module id must match [a-z][a-z0-9_]*: " + opts.moduleId)
+    if !ModuleIdPattern.matches(opts.moduleId) then
+      throw new GeneratorException("module id must be a package segment matching [a-z][a-z0-9_]*: " + opts.moduleId)
     val classDir = opts.classes.toAbsolutePath.normalize
     val tastyFiles =
       if Files.isDirectory(classDir) then
@@ -68,15 +79,31 @@ object Generator:
     val classes     = extractor.classes.toList.map(validate(_, diagnostics)).sortBy(_.id)
     duplicates(classes)
 
+    // Encode, and prove the round trip before anything is written.
+    val encoded = mutable.HashMap.empty[String, Vector[String]]
+    var bytes   = 0L
+    classes.foreach { c =>
+      val text = SpecCodec.encodeClass(c.spec)
+      val back = SpecCodec.decodeClass(Array(text), new TypeFactory, c.classTokens.size, c.id)
+      if back != c.spec then throw new GeneratorException("round trip of the encoded specification of " + c.id + " changed the model: " + difference(c.spec, back))
+      encoded(c.id) = SpecCodec.chunks(text, opts.layout.chunkSize)
+      bytes += text.length
+    }
+    val indexText = SpecCodec.encodeIndex(classes.map(_.entry))
+    if SpecCodec.decodeIndex(Array(indexText), opts.moduleId) != classes.map(_.entry).toVector then
+      throw new GeneratorException("round trip of the encoded module index changed it")
+    val indexChunks = SpecCodec.chunks(indexText, opts.layout.chunkSize)
+    bytes += indexText.length
+
     val files = mutable.LinkedHashMap.empty[Path, String]
     // A module without described classes contributes nothing, not even a service entry.
     if classes.nonEmpty then
       classes.groupBy(c => (c.packageName, c.fileStem, c.tasty)).toList.sortBy(_._1._3).foreach { case ((pkg, stem, tasty), cs) =>
         val dir = pkg.split('.').filter(_.nonEmpty).foldLeft(opts.sourcesOut)(_.resolve(_))
-        files(dir.resolve(stem + "$$Reflection.scala")) = Emitter.classFile(tasty, pkg, cs.sortBy(_.id))
+        files(dir.resolve(stem + "$$Reflection.scala")) = Emitter.classFile(tasty, pkg, cs.sortBy(_.id), encoded, opts.layout)
       }
       val moduleDir = Emitter.modulePackage(opts.moduleId).split('.').foldLeft(opts.sourcesOut)(_.resolve(_))
-      files(moduleDir.resolve("Module.scala")) = Emitter.moduleFile(opts.moduleId, classes)
+      files(moduleDir.resolve("Module.scala")) = Emitter.moduleFile(opts.moduleId, classes, indexChunks, opts.layout)
       files(opts.resourcesOut.resolve("META-INF").resolve("services").resolve("anjunar.reflection.spi.MetadataModule")) =
         Emitter.serviceFile(opts.moduleId)
 
@@ -88,55 +115,96 @@ object Generator:
       val text = sortedDiagnostics.map(_.render + "\n").mkString
       replace(f, text.getBytes(UTF_8))
     }
-    Result(classes.size, written, unchanged, deleted, sortedDiagnostics, (System.nanoTime() - start) / 1000000L)
+    opts.report.foreach { f =>
+      // The report shows what the runtime will read: the model decoded from the generated chunks.
+      val decodedIndex = SpecCodec.decodeIndex(indexChunks.toArray, opts.moduleId)
+      val decoded = classes.map { c =>
+        (SpecCodec.decodeClass(encoded(c.id).toArray, new TypeFactory, c.classTokens.size, c.id), c.classTokens, encoded(c.id).map(_.length).sum)
+      }
+      replace(f, Report.render(opts.moduleId, decodedIndex, decoded, indexText.length).getBytes(UTF_8))
+    }
+    Result(classes.size, written, unchanged, deleted, sortedDiagnostics, (System.nanoTime() - start) / 1000000L, bytes)
+
+  /** The first field in which two models differ, for the round-trip error. */
+  private def difference(expected: ClassSpec, actual: ClassSpec): String =
+    val names = expected.productElementNames.toVector
+    val i     = names.indices.find(i => expected.productElement(i) != actual.productElement(i))
+    i.fold("no field differs")(i => names(i) + ": expected " + expected.productElement(i) + ", decoded " + actual.productElement(i))
 
   // ---------------------------------------------------------------------------------------------------------------
   // Stage 4: validation. Members outside the renderable subset are kept as metadata, marked not invocable and
-  // reported with their position (4.2 item 6, 12.5); nothing is dropped silently.
+  // reported with their position (4.2 item 6, 12.5); nothing is dropped silently. Annotation instances are numbered.
 
-  private def validate(c: ClassModel, diagnostics: mutable.ArrayBuffer[Diagnostic]): ClassModel =
-    val env = Emitter.classEnv(c)
-    val unboundedClassParams = c.typeParameters.filter(tp => Renderer.source(tp.upperBound, Env.empty).isEmpty)
+  private def validate(c: Described, diagnostics: mutable.ArrayBuffer[Diagnostic]): Described =
+    val spec = c.spec
+    val env  = Emitter.classEnv(spec)
+    val unboundedClassParams = spec.typeParameters.filter(tp => Renderer.source(tp.upperBound, Env.empty).isEmpty)
     def report(code: String, severity: String, position: String, message: String): Unit =
       diagnostics += Diagnostic(code, severity, position, message)
-    def signatureProblem(e: ExecutableModel, eenv: Env): Option[String] =
-      val badBound = e.typeParamUpperBounds.find(b => Renderer.source(b, Env.empty).isEmpty)
-      val badParam = e.parameters.find(p => Renderer.source(p.tpe, eenv).isEmpty || Renderer.erasure(p.tpe, eenv).isEmpty)
+    def signatureProblem(parameters: Seq[anjunar.reflection.spi.ParameterSpec], typeParameterBounds: Seq[Type], eenv: Env): Option[String] =
+      val badBound = typeParameterBounds.find(b => Renderer.source(b, Env.empty).isEmpty)
+      val badParam = parameters.find(p => Renderer.source(p.tpe, eenv).isEmpty || Renderer.erasure(p.tpe, eenv).isEmpty)
       // Every call that passes an argument to a by-name parameter compiles to a closure (invokedynamic), and generated
       // code contains no lambdas (ADR-006, 13.1). 10.3 wants such calls supported: a conflict for the architecture.
-      val byName = e.parameters.find(_.tpe.isInstanceOf[Type.ByName])
+      val byName = parameters.find(_.tpe.isInstanceOf[Type.ByName])
       badBound
         .map(b => "type parameter bound " + b.show + " is outside the renderable subset")
         .orElse(badParam.map(p => "parameter " + p.name + ": " + p.tpe.show + " is outside the renderable subset"))
         .orElse(byName.map(p => "by-name parameter " + p.name + ": the call would need a closure, and generated code contains no lambdas (ADR-006)"))
-    def kindOf(e: ExecutableModel) = if e.name == "<init>" then "constructor" else "method"
 
-    val constructors = c.constructors.map { k =>
+    val constructors = spec.constructors.map { k =>
       val reason = k.notInvocable
         .orElse(if unboundedClassParams.nonEmpty then Some("type parameter " + unboundedClassParams.head.name + " has a bound outside the renderable subset") else None)
-        .orElse(signatureProblem(k, env))
+        .orElse(signatureProblem(k.parameters, Nil, env))
       reason.foreach { r =>
-        if r != "abstract class" then report(Diagnostic.NotInvocable, "warning", k.position, "constructor " + k.id + " is not invocable: " + r)
+        if r != "abstract class" then report(Diagnostic.NotInvocable, "warning", c.position(k.id), "constructor " + k.id + " is not invocable: " + r)
       }
-      k.copy(notInvocable = reason)
+      if reason.isDefined then k.copy(index = -1, notInvocable = reason) else k
     }
-    val methods = c.methods.map { m =>
-      val reason = m.notInvocable.orElse(signatureProblem(m, Emitter.methodEnv(c, m)))
+    val methods = spec.methods.map { m =>
+      val reason = m.notInvocable.orElse(signatureProblem(m.parameters, m.typeParameters.map(_.upperBound), Emitter.methodEnv(spec, m)))
       reason.foreach { r =>
         val severity = if r == "inline method" then "info" else "warning"
-        report(Diagnostic.NotInvocable, severity, m.position, kindOf(m) + " " + m.id + " is not invocable: " + r)
+        report(Diagnostic.NotInvocable, severity, c.position(m.id), "method " + m.id + " is not invocable: " + r)
       }
-      m.copy(notInvocable = reason)
+      if reason.isDefined then m.copy(index = -1, notInvocable = reason) else m
     }
-    val properties = c.properties.map { p =>
-      if p.writable && Renderer.source(p.tpe, env).isEmpty then
-        report(Diagnostic.NotWritable, "warning", p.position, "property " + p.id + " is described as read-only: its type " + p.tpe.show + " is outside the renderable subset")
-        p.copy(writable = false)
+    val properties = spec.properties.map { p =>
+      if p.setter >= 0 && Renderer.source(p.tpe, env).isEmpty then
+        report(Diagnostic.NotWritable, "warning", c.position(p.id), "property " + p.id + " is described as read-only: its type " + p.tpe.show + " is outside the renderable subset")
+        p.copy(setter = -1)
       else p
     }
-    c.copy(constructors = constructors, methods = methods, properties = properties)
+    c.copy(spec = numberInstances(spec.copy(constructors = constructors, methods = methods, properties = properties)))
 
-  private def duplicates(classes: List[ClassModel]): Unit =
+  /** Numbers the annotation instances of a class in the order documented on `AnnotationSpec.instance`: an annotation
+    * whose provisional index is 0 (an instance can be generated) gets the next number, the others keep `-1`.
+    */
+  private def numberInstances(spec: ClassSpec): ClassSpec =
+    var next = 0
+    def number(as: Seq[AnnotationSpec]): Seq[AnnotationSpec] =
+      as.map { a =>
+        if a.instance < 0 then a
+        else
+          val n = next
+          next += 1
+          a.copy(instance = n)
+      }
+    def clauses(cs: Seq[anjunar.reflection.spi.ParameterClause]) =
+      cs.map(cl => cl.copy(parameters = cl.parameters.map(p => p.copy(annotations = number(p.annotations)))))
+    val classAnnotations = number(spec.annotations)
+    val constructors = spec.constructors.map { k =>
+      val own = number(k.annotations)
+      k.copy(annotations = own, clauses = clauses(k.clauses))
+    }
+    val properties = spec.properties.map(p => p.copy(annotations = number(p.annotations)))
+    val methods = spec.methods.map { m =>
+      val own = number(m.annotations)
+      m.copy(annotations = own, clauses = clauses(m.clauses))
+    }
+    spec.copy(annotations = classAnnotations, constructors = constructors, properties = properties, methods = methods)
+
+  private def duplicates(classes: List[Described]): Unit =
     val names = classes.groupBy(c => c.packageName + "." + c.simpleBinaryName).filter(_._2.size > 1)
     if names.nonEmpty then throw new GeneratorException("duplicate classes: " + names.keys.toList.sorted.mkString(", "))
 

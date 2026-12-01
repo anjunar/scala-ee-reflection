@@ -12,8 +12,12 @@ import java.nio.file.Paths
   *       --classpath <entries>    dependency classpath of the module, File.pathSeparator-separated (may be empty)
   *       --sources-out <dir>      directory for generated Scala sources (owned by the generator)
   *       --resources-out <dir>    directory for generated resources (owned by the generator)
-  *       --module-id <id>         module id, [a-z][a-z0-9_]*
+  *       --module-id <id>         module id, [a-z][a-z0-9_]* (organisation and module name, 9.2)
   *       [--diagnostics <file>]   diagnostics, one per line
+  *       [--report <file>]        the decoded model of the module, readable and stable (10.9)
+  *       [--chunk-size <n>]       longest string constant of encoded text (default and maximum 65535)
+  *       [--dispatch-range <n>]   cases per dispatch method before it is split into ranges (default 64)
+  *       [--load-range <n>]       cases of the module loader before it is split into ranges (default 512)
   * }}}
   *
   * The inspector must be the one of the Scala version that compiled the module (A-6). The generator owns both output
@@ -50,7 +54,7 @@ object Main:
       case List(k, v) if k.startsWith("--") => k.drop(2) -> v
       case other                           => throw new GeneratorException("bad option: " + other.mkString(" "))
     }.toMap
-    val known = Set("classes", "classpath", "sources-out", "resources-out", "module-id", "diagnostics")
+    val known = Set("classes", "classpath", "sources-out", "resources-out", "module-id", "diagnostics", "report", "chunk-size", "dispatch-range", "load-range")
     map.keys.find(k => !known(k)).foreach(k => throw new GeneratorException("unknown option --" + k))
     def required(k: String) = map.getOrElse(k, throw new GeneratorException("missing option --" + k))
     Options(
@@ -59,5 +63,18 @@ object Main:
       sourcesOut = Paths.get(required("sources-out")),
       resourcesOut = Paths.get(required("resources-out")),
       moduleId = required("module-id"),
-      diagnostics = map.get("diagnostics").map(Paths.get(_))
+      diagnostics = map.get("diagnostics").map(Paths.get(_)),
+      report = map.get("report").map(Paths.get(_)),
+      layout = Emitter.Layout(
+        chunkSize = number(map, "chunk-size").getOrElse(anjunar.reflection.spi.SpecCodec.MaxChunk),
+        dispatchRange = number(map, "dispatch-range").getOrElse(Emitter.DispatchRange),
+        loadRange = number(map, "load-range").getOrElse(Emitter.LoadRange)
+      )
     )
+
+  private def number(map: Map[String, String], key: String): Option[Int] =
+    map.get(key).map { v =>
+      val n = v.toIntOption.getOrElse(throw new GeneratorException("--" + key + " needs a number: " + v))
+      if n < 1 || (key == "chunk-size" && n > anjunar.reflection.spi.SpecCodec.MaxChunk) then throw new GeneratorException("--" + key + " out of range: " + v)
+      n
+    }

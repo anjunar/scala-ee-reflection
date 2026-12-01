@@ -1,13 +1,17 @@
 package anjunar.reflection.spi
 
-import anjunar.reflection.{ClassKind, ClassRegistry}
+import anjunar.reflection.ClassRegistry
 
 /** Version of the generated-code ABI (architecture document 5.4). Every [[MetadataModule]] reports the version it was
   * generated for; the runtime rejects versions outside the range it supports with a `MetadataAbiException`.
+  *
+  * ABI 1 was the AP0 layout: the specification of a class built by generated code. ABI 2 is the encoded layout of
+  * ADR-024: specifications and the module index are text in string constants, read by [[SpecCodec]]; generated code
+  * contains only what executes. The format of that text is part of the ABI; its version is [[SpecCodec.FormatVersion]].
   */
 object Abi:
   /** The ABI described by this package. Generated code writes the literal value, not a reference to this constant. */
-  final val Version = 1
+  final val Version = 2
 
 /** The metadata of one build module, found at run time through `java.util.ServiceLoader` (9.2, 9.3, ADR-005).
   *
@@ -21,27 +25,53 @@ object Abi:
   *
   * ==Module id==
   *
-  * Matches `[a-z][a-z0-9_]*` and is the last segment of the module class's package. It is derived from the build
-  * module's name (sbt `moduleName`) by lower-casing it and replacing every character outside `[a-z0-9]` with `_`:
-  * `ap0-domain` gives `ap0_domain`. The registry orders modules by id.
+  * `<organization>_<module name>` (9.2), lower-cased, every character outside `[a-z0-9_]` replaced by `_`; the test
+  * configuration appends `_test`: organisation `com.anjunar` and module `ap0-domain` give `com_anjunar_ap0_domain`.
+  * It matches `[a-z][a-z0-9_]*` and is the last segment of the module class's package, so it must be unique on a
+  * class path. The registry orders modules by id.
+  *
+  * ==Shape of a generated module class==
+  *
+  * {{{
+  * final class Module extends _root_.anjunar.reflection.spi.MetadataModule:
+  *   override def id: _root_.java.lang.String = "com_anjunar_ap0_domain"
+  *   override def abiVersion: _root_.scala.Int = 2
+  *   override def index: _root_.scala.Array[_root_.java.lang.String] =
+  *     _root_.scala.Array[_root_.java.lang.String]("anjunar-index 2\n...")
+  *   override def load(slot: _root_.scala.Int): _root_.anjunar.reflection.spi.ClassMetadata[?] =
+  *     (slot: @_root_.scala.annotation.switch) match
+  *       case 0 => (new _root_.com.acme.domain.`Entity$$Reflection`(): _root_.scala.AnyRef).asInstanceOf[_root_.anjunar.reflection.spi.ClassMetadata[?]]
+  *       ...
+  *       case _ => noSuchSlot(slot)
+  * }}}
+  *
+  * The detour through `AnyRef` is deliberate: returned directly, every `new X$$Reflection()` would make the JVM's
+  * bytecode verifier load `X$$Reflection` when it verifies `load` (to check it against the return type), so registry
+  * assembly would load every metadata class of the module.
   *
   * ==Slots==
   *
-  * The [[index]] lists the described classes of the module, sorted by [[IndexEntry.id]] in `String` order. A class's
-  * slot is its position in that array. [[load]] is a `switch` over the slot that instantiates the class's metadata
-  * class with `new`; it is the only place where metadata classes are referenced, so a metadata class is loaded only
-  * when its descriptor is first used, and the reference is visible to static analysis (9.5).
+  * The [[index]] lists the described classes of the module, sorted by `SymbolId` in `String` order. A class's slot is
+  * its position in the index. [[load]] is a `switch` over the slot that instantiates the class's metadata class with
+  * `new`; it is the only place where metadata classes are referenced, so a metadata class is loaded only when its
+  * descriptor is first used, and the reference is visible to static analysis (9.5). Above a threshold the switch is
+  * split into ranges handled by private helper methods, so that no method exceeds the JVM's 64 KB limit (10.7).
   */
 abstract class MetadataModule:
 
   /** The module id, see above. */
   def id: String
 
-  /** The ABI version the module was generated for, written as a literal. */
+  /** The ABI version the module was generated for, written as a literal. The runtime reads it before anything else
+    * and rejects the module if it is outside the supported range; no other member is called then.
+    */
   def abiVersion: Int
 
-  /** Index of the module. Read once at registry assembly; must not load any metadata class or application class. */
-  def index: ModuleIndex
+  /** The encoded module index ([[SpecCodec.decodeIndex]]), in chunks that each stay within the class-file limit of a
+    * string constant and end at a line boundary. Read once at registry assembly; must not load any metadata class or
+    * application class.
+    */
+  def index: Array[String]
 
   /** Creates the metadata of the class in `slot`. Called at most once per slot by the runtime, but must be safe to
     * call repeatedly.
@@ -51,32 +81,6 @@ abstract class MetadataModule:
   /** Default case of [[load]]. */
   protected final def noSuchSlot(slot: Int): Nothing =
     throw new IndexOutOfBoundsException(s"Metadata module '$id' has no slot $slot")
-
-/** The index of one module: one entry per described class, sorted by [[IndexEntry.id]]; position = slot.
-  *
-  * AP0 uses plain arrays. The string-encoded index of section 9.2 can be added later as a second constructor path
-  * without changing [[MetadataModule]].
-  */
-final class ModuleIndex(val entries: Array[IndexEntry])
-
-/** What the registry needs to know about a class without loading its metadata class.
-  *
-  * @param id          `SymbolId` of the class or object, for example `com/acme/domain/User#`
-  * @param fullName    Scala full name, `com.acme.domain.User`; for an object the name without `$`
-  * @param binaryName  JVM binary name as returned by `Class.getName`: `com.acme.domain.User`, `com.acme.app.Conformance$`
-  * @param kind        kind of the declaration
-  * @param annotations `SymbolId`s of the class-level annotations in declaration order, one per occurrence
-  * @param baseClasses `SymbolId`s of all base classes in linearisation order, excluding the class itself and
-  *                    including `java/lang/Object#`, `scala/Matchable#` and `scala/Any#` where the compiler reports them
-  */
-final class IndexEntry(
-    val id: String,
-    val fullName: String,
-    val binaryName: String,
-    val kind: ClassKind,
-    val annotations: Array[String],
-    val baseClasses: Array[String]
-)
 
 /** Binds the runtime to the API (ADR-020). `reflection-runtime` registers exactly one implementation in
   * `META-INF/services/anjunar.reflection.spi.ReflectionProvider`; it must be a public class with a public no-argument

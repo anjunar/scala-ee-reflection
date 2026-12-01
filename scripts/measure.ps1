@@ -14,13 +14,15 @@
 #   $env:SBT_LOCAL_CACHE = <an empty directory>     # optional: no hits from earlier builds
 #   sbt --client compile
 # Then: scripts/measure.ps1 [-Repeat 3] [-Parts fixture,synthetic,bench,native] [-Tag -heap4g].
-# Output: docs/ap0/evidence/measure<tag>-*.log, measure<tag>-summary.txt.
+# Output: docs/phase1/evidence/measure<tag>-*.log, measure<tag>-summary.txt (docs/ap0/evidence is read-only).
+# Superseded for phase 1 by scripts/measure-phase1.ps1, which follows the same method with more runs.
 param([int]$Repeat = 3, [string[]]$Parts = @('fixture', 'synthetic', 'bench', 'native'), [string]$Tag = '')
 
 $ErrorActionPreference = 'Stop'
 $Root = Split-Path -Parent $PSScriptRoot
 Set-Location $Root
-$Ev = Join-Path $Root 'docs/ap0/evidence'
+$Ev = Join-Path $Root 'docs/phase1/evidence'
+New-Item -ItemType Directory -Force $Ev | Out-Null
 $Summary = Join-Path $Ev "measure$Tag-summary.txt"
 $Out = Join-Path $Root 'target/out/jvm/scala-3.9.0'
 

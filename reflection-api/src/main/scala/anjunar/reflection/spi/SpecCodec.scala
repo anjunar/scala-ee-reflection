@@ -1,0 +1,1008 @@
+package anjunar.reflection.spi
+
+import scala.collection.immutable.ArraySeq
+import scala.collection.mutable
+
+import anjunar.reflection.*
+
+/** The codec of ABI 2 (architecture document 10.9, ADR-024): writes and reads the encoded class specifications and
+  * the encoded module index. The generator writes with it, the runtime reads with it; there is no second
+  * implementation of the format. Hand-written: no regular expressions, no reflection, no lazy vals, no arrays through
+  * a `ClassTag` (13.1).
+  *
+  * =Lexical structure (both formats)=
+  *
+  *  - The text is ASCII: every character is in `0x21`-`0x7E`, a single space (field separator) or `\n` (end of
+  *    record). Every record, the last one included, ends with `\n`. Fields are separated by exactly one space.
+  *  - The first line is the header with the format version: `anjunar-spec 2` or `anjunar-index 2`.
+  *  - The last line is the end record `z XXXXXXXX`: eight upper-case hex digits of the 32-bit polynomial hash of
+  *    `String.hashCode` over all text before it. The reader checks it before it reads any other record, so a text that
+  *    was truncated, partly lost, duplicated, reordered or changed in a single character never yields a model.
+  *  - Every further line is one record: a tag, then fields. Tags are one character. The tag `x` marks an extension
+  *    record; it may stand wherever a member record or an index record may stand, and this reader skips it, so that
+  *    additions an older reader can ignore do not change the version (10.9). Any other unknown tag is an error.
+  *  - ''str'': a string field. Characters `0x21`-`0x7E` stand for themselves, except `%`, `"`, `\` and a leading `~`;
+  *    those and every other character are escaped as `%XX` (two hex digits, code below `0x100`) or `%uXXXX` (one UTF-16
+  *    code unit). The field `%` alone is the empty string.
+  *  - ''sym'': a `SymbolId`, written like ''str''. In a class specification a leading unescaped `~` stands for the id
+  *    of the described class: `~greet(+1).` in the specification of `com/acme/User#` is `com/acme/User#greet(+1).`,
+  *    and `~` alone is the class id itself.
+  *  - ''nat'': a decimal number without sign; ''idx'': a ''nat'' or `-` for "none" (`-1` in the model).
+  *  - ''t'': a ''nat'' referring to an entry of the type table; ''c'': a ''nat'' referring to a position in the
+  *    class-token array of the generated class ([[ClassMetadata.classes]]).
+  *
+  * =Class specification=
+  *
+  * {{{
+  * anjunar-spec 2
+  * c sym:id str:fullName str:binaryName kind c:runtimeClass      the class; kind is a ClassKind name
+  * <type record>*                                                 the type table, numbered from 0
+  * g str:name variance t:lower t:upper                            type parameter of the class (repeated)
+  * p t*                                                           parents
+  * b t*                                                           base types
+  * a sym:type idx:instance (str:name value)*                      annotation of the class
+  * k sym:id idx:index primary [str:reason]                        constructor (primary: 1 or 0), then its block
+  * v sym:id str:name kind t:type c:class nat:getter idx:setter    property (kind: a PropertyKind name), then its block
+  * m sym:id str:name idx:index t:result [str:reason]              method, then its block
+  * }}}
+  *
+  * A constructor or method whose index is `-` (not invocable) carries the reason as its last field; an invocable one
+  * carries none.
+  *
+  * Constructors come first, then properties, then methods, each in model order. A constructor's block is its
+  * annotations (`a`), then its clauses; a method's block is its type parameters (`g`), its annotations, then its
+  * clauses; a property's block is its annotations. A clause is `l kind` (kind `p` plain, `u` using, `i` implicit)
+  * followed by its parameters `q str:name t:type c:class`, each followed by its annotations.
+  *
+  * Type records (an entry refers only to earlier entries):
+  *
+  * {{{
+  * C sym             Type.Class            A t t*          Type.Applied (constructor, arguments)
+  * P sym nat         Type.Param            W t t           Type.Wildcard (lower, upper)
+  * U t*              Type.Union            I t*            Type.Intersection
+  * S sym             Type.Singleton        K const         Type.Constant
+  * O sym t*          Type.Opaque           M t str         Type.Member (prefix, name)
+  * B t               Type.ByName           R t             Type.Repeated
+  * X str             Type.Unsupported      N t n data*     Type.Annotated: n times (sym:type n (str:name value)*)
+  * L t n (str:name variance t:lower t:upper)*              Type.Lambda (body, parameters)
+  * }}}
+  *
+  * ''variance'' is `=`, `+` or `-`. ''const'' is a tag and a value: `z 1`/`z 0` (Boolean), `b`, `h`, `c`, `i`, `j`
+  * followed by a decimal number (Byte, Short, Char as its code, Int, Long), `f` and `d` followed by the decimal form
+  * of `Float.toString`/`Double.toString` (Float, Double), `s str` (String).
+  *
+  * ''value'' (annotation arguments, [[AnnotationValue]]): `s str` (Str), `z 1`/`z 0` (Bool), `b`/`h`/`c`/`i`/`j`
+  * followed by a decimal number (Integral with its width), `f`/`d` followed by `Double.toString` of the value
+  * (Floating; `f` if it was a Float), `y t` (ClassRef), `e sym str` (EnumCase), `r n value*` (Arr),
+  * `n sym n (str:name value)*` (Nested), `u str` (Unevaluated).
+  *
+  * =Module index=
+  *
+  * {{{
+  * anjunar-index 2
+  * s sym                                                       symbol table, numbered from 0 (before any entry)
+  * e kind nat:id str:fullName str:binaryName n nat* nat*       one entry per slot: n annotation symbols, then the
+  *                                                             base class symbols to the end of the record
+  * }}}
+  *
+  * =Chunks=
+  *
+  * Generated code stores the text as an array of string constants. [[chunks]] splits it after a `\n` so that every
+  * chunk stays within the class-file limit of a string constant (65,535 bytes of modified UTF-8; the text is ASCII);
+  * the reader joins them.
+  *
+  * =Guarantees=
+  *
+  * The writer is deterministic: the same model gives the same text. Decoding the text of a model gives an equal model.
+  * The reader checks the header, the end record, every tag, every field, every reference and the record order, and
+  * fails with a `MetadataAbiException` that names the source, the line and the problem; it never returns a model for
+  * malformed text. A header with another format version fails with a message that names both versions.
+  */
+object SpecCodec:
+
+  /** Version of both formats; part of the ABI (5.4). */
+  final val FormatVersion = 2
+
+  final val ClassHeader = "anjunar-spec 2"
+  final val IndexHeader = "anjunar-index 2"
+
+  /** Class-file limit of a string constant, in bytes of modified UTF-8 (one byte per character of this ASCII text). */
+  final val MaxChunk = 65535
+
+  // ===============================================================================================================
+  // Writing
+
+  /** The encoded specification of `spec`. */
+  def encodeClass(spec: ClassSpec): String =
+    val types = new TypeTable
+    types.collectClass(spec)
+    val w = new Writer(spec.id)
+    w.header(ClassHeader)
+    w.tag('c'); w.str(spec.id); w.str(spec.fullName); w.str(spec.binaryName); w.word(spec.kind.toString); w.nat(spec.runtimeClass); w.end()
+    types.entries.foreach(t => writeType(w, t, types))
+    spec.typeParameters.foreach(tp => typeParameter(w, tp, types))
+    w.tag('p'); spec.parents.foreach(t => w.nat(types(t))); w.end()
+    w.tag('b'); spec.baseTypes.foreach(t => w.nat(types(t))); w.end()
+    spec.annotations.foreach(a => annotation(w, a, types))
+    spec.constructors.foreach { k =>
+      w.tag('k'); w.sym(k.id); w.idx(k.index); w.word(if k.primary then "1" else "0"); reason(w, k.id, k.index, k.notInvocable); w.end()
+      k.annotations.foreach(a => annotation(w, a, types))
+      k.clauses.foreach(c => clause(w, c, types))
+    }
+    spec.properties.foreach { p =>
+      w.tag('v'); w.sym(p.id); w.str(p.name); w.word(p.kind.toString); w.nat(types(p.tpe)); w.nat(p.runtimeClass); w.nat(p.getter); w.idx(p.setter); w.end()
+      p.annotations.foreach(a => annotation(w, a, types))
+    }
+    spec.methods.foreach { m =>
+      w.tag('m'); w.sym(m.id); w.str(m.name); w.idx(m.index); w.nat(types(m.returnType)); reason(w, m.id, m.index, m.notInvocable); w.end()
+      m.typeParameters.foreach(tp => typeParameter(w, tp, types))
+      m.annotations.foreach(a => annotation(w, a, types))
+      m.clauses.foreach(c => clause(w, c, types))
+    }
+    w.result
+
+  /** The encoded module index of `entries`, in slot order. */
+  def encodeIndex(entries: Seq[IndexEntry]): String =
+    val symbols = mutable.LinkedHashMap.empty[String, Int]
+    def symbol(s: String): Unit = if !symbols.contains(s) then symbols(s) = symbols.size
+    entries.foreach { e =>
+      symbol(e.id); e.annotations.foreach(symbol); e.baseClasses.foreach(symbol)
+    }
+    val w = new Writer("")
+    w.header(IndexHeader)
+    symbols.keys.foreach { s => w.tag('s'); w.str(s); w.end() }
+    entries.foreach { e =>
+      w.tag('e'); w.word(e.kind.toString); w.nat(symbols(e.id)); w.str(e.fullName); w.str(e.binaryName); w.nat(e.annotations.size)
+      e.annotations.foreach(a => w.nat(symbols(a)))
+      e.baseClasses.foreach(b => w.nat(symbols(b)))
+      w.end()
+    }
+    w.result
+
+  /** Splits encoded text after line ends into chunks of at most `limit` characters (at most [[MaxChunk]]). */
+  def chunks(text: String, limit: Int = MaxChunk): Vector[String] =
+    require(limit > 0 && limit <= MaxChunk, "chunk limit must be in 1 to " + MaxChunk + ": " + limit)
+    val out   = Vector.newBuilder[String]
+    var start = 0
+    while start < text.length do
+      if text.length - start <= limit then
+        out += text.substring(start)
+        start = text.length
+      else
+        val cut = text.lastIndexOf('\n', start + limit - 1)
+        if cut < start then
+          throw new IllegalArgumentException("a record of " + (text.indexOf('\n', start) - start + 1) + " characters does not fit into a chunk of " + limit)
+        out += text.substring(start, cut + 1)
+        start = cut + 1
+    out.result()
+
+  private def typeParameter(w: Writer, tp: TypeParameterSpec, types: TypeTable): Unit =
+    w.tag('g'); w.str(tp.name); w.word(variance(tp.variance)); w.nat(types(tp.lowerBound)); w.nat(types(tp.upperBound)); w.end()
+
+  /** The reason field of a constructor or method: present exactly when it is not invocable (index `-1`). */
+  private def reason(w: Writer, id: String, index: Int, reason: Option[String]): Unit =
+    if (index == -1) != reason.exists(_.nonEmpty) then
+      throw new IllegalArgumentException(id + ": a member has dispatch index -1 exactly when it has a non-empty reason why it is not invocable")
+    reason.foreach(w.str)
+
+  private def clause(w: Writer, c: ParameterClause, types: TypeTable): Unit =
+    w.tag('l')
+    w.word(c.kind match
+      case ClauseKind.Plain    => "p"
+      case ClauseKind.Using    => "u"
+      case ClauseKind.Implicit => "i"
+    )
+    w.end()
+    c.parameters.foreach { p =>
+      w.tag('q'); w.str(p.name); w.nat(types(p.tpe)); w.nat(p.runtimeClass); w.end()
+      p.annotations.foreach(a => annotation(w, a, types))
+    }
+
+  private def annotation(w: Writer, a: AnnotationSpec, types: TypeTable): Unit =
+    if a.names.size != a.values.size then throw new IllegalArgumentException("annotation " + a.annotationType + ": names and values differ in length")
+    w.tag('a'); w.sym(a.annotationType); w.idx(a.instance)
+    var i = 0
+    while i < a.names.size do
+      w.str(a.names(i)); value(w, a.values(i), types)
+      i += 1
+    w.end()
+
+  private def value(w: Writer, v: AnnotationValue, types: TypeTable): Unit = v match
+    case AnnotationValue.Str(s)                => w.word("s"); w.str(s)
+    case AnnotationValue.Bool(b)               => w.word("z"); w.word(if b then "1" else "0")
+    case AnnotationValue.Integral(n, width)    => w.word(integralTag(width)); w.word(java.lang.Long.toString(n))
+    case AnnotationValue.Floating(d, isFloat)  => w.word(if isFloat then "f" else "d"); w.word(java.lang.Double.toString(d))
+    case AnnotationValue.ClassRef(t)           => w.word("y"); w.nat(types(t))
+    case AnnotationValue.EnumCase(enumType, n) => w.word("e"); w.sym(enumType.value); w.str(n)
+    case AnnotationValue.Arr(elements)         => w.word("r"); w.nat(elements.size); elements.foreach(value(w, _, types))
+    case AnnotationValue.Nested(data)          => w.word("n"); annotationData(w, data, types)
+    case AnnotationValue.Unevaluated(source)   => w.word("u"); w.str(source)
+
+  private def annotationData(w: Writer, data: AnnotationData, types: TypeTable): Unit =
+    if data.names.size != data.values.size then throw new IllegalArgumentException("annotation " + data.annotationType.value + ": names and values differ in length")
+    w.sym(data.annotationType.value); w.nat(data.names.size)
+    var i = 0
+    while i < data.names.size do
+      w.str(data.names(i)); value(w, data.values(i), types)
+      i += 1
+
+  private def integralTag(width: IntegralWidth): String = width match
+    case IntegralWidth.Byte  => "b"
+    case IntegralWidth.Short => "h"
+    case IntegralWidth.Char  => "c"
+    case IntegralWidth.Int   => "i"
+    case IntegralWidth.Long  => "j"
+
+  private def variance(v: Variance): String = v match
+    case Variance.Invariant     => "="
+    case Variance.Covariant     => "+"
+    case Variance.Contravariant => "-"
+
+  private def writeType(w: Writer, t: Type, types: TypeTable): Unit =
+    t match
+      case Type.Class(s)            => w.tag('C'); w.sym(s.value)
+      case Type.Applied(c, args)    => w.tag('A'); w.nat(types(c)); args.foreach(a => w.nat(types(a)))
+      case Type.Param(o, i)         => w.tag('P'); w.sym(o.value); w.nat(i)
+      case Type.Wildcard(lo, hi)    => w.tag('W'); w.nat(types(lo)); w.nat(types(hi))
+      case Type.Union(ms)           => w.tag('U'); ms.foreach(m => w.nat(types(m)))
+      case Type.Intersection(ms)    => w.tag('I'); ms.foreach(m => w.nat(types(m)))
+      case Type.Singleton(p)        => w.tag('S'); w.sym(p.value)
+      case Type.Constant(v)         => w.tag('K'); constant(w, v)
+      case Type.Opaque(s, args)     => w.tag('O'); w.sym(s.value); args.foreach(a => w.nat(types(a)))
+      case Type.Member(p, n)        => w.tag('M'); w.nat(types(p)); w.str(n)
+      case Type.Lambda(ps, body)    =>
+        w.tag('L'); w.nat(types(body)); w.nat(ps.size)
+        ps.foreach(p => { w.str(p.name); w.word(variance(p.variance)); w.nat(types(p.lowerBound)); w.nat(types(p.upperBound)) })
+      case Type.ByName(u)           => w.tag('B'); w.nat(types(u))
+      case Type.Repeated(e)         => w.tag('R'); w.nat(types(e))
+      case Type.Annotated(u, as)    => w.tag('N'); w.nat(types(u)); w.nat(as.size); as.foreach(a => annotationData(w, a, types))
+      case Type.Unsupported(d)      => w.tag('X'); w.str(d)
+    w.end()
+
+  private def constant(w: Writer, v: Any): Unit = v match
+    case b: Boolean => w.word("z"); w.word(if b then "1" else "0")
+    case b: Byte    => w.word("b"); w.word(java.lang.Byte.toString(b))
+    case s: Short   => w.word("h"); w.word(java.lang.Short.toString(s))
+    case c: Char    => w.word("c"); w.word(Integer.toString(c.toInt))
+    case i: Int     => w.word("i"); w.word(Integer.toString(i))
+    case l: Long    => w.word("j"); w.word(java.lang.Long.toString(l))
+    case f: Float   => w.word("f"); w.word(java.lang.Float.toString(f))
+    case d: Double  => w.word("d"); w.word(java.lang.Double.toString(d))
+    case s: String  => w.word("s"); w.str(s)
+    case other      => throw new IllegalArgumentException("constant type of unsupported value " + other)
+
+  /** The type table of one class: every distinct type in order of first use while walking the records in writing
+    * order, children before the types that contain them.
+    */
+  private final class TypeTable:
+    private val index = new java.util.HashMap[Type, Integer]()
+    private val order = Vector.newBuilder[Type]
+
+    def entries: Vector[Type] = order.result()
+
+    def apply(t: Type): Int =
+      val i = index.get(t)
+      if i == null then throw new IllegalStateException("type not collected: " + t)
+      i.intValue
+
+    def add(t: Type): Unit =
+      if !index.containsKey(t) then
+        t match
+          case Type.Applied(c, args)  => add(c); args.foreach(add)
+          case Type.Wildcard(lo, hi)  => add(lo); add(hi)
+          case Type.Union(ms)         => ms.foreach(add)
+          case Type.Intersection(ms)  => ms.foreach(add)
+          case Type.Opaque(_, args)   => args.foreach(add)
+          case Type.Member(p, _)      => add(p)
+          case Type.Lambda(ps, body)  => add(body); ps.foreach(p => { add(p.lowerBound); add(p.upperBound) })
+          case Type.ByName(u)         => add(u)
+          case Type.Repeated(e)       => add(e)
+          case Type.Annotated(u, as)  => add(u); as.foreach(data)
+          case _                      => ()
+        if !index.containsKey(t) then
+          index.put(t, Integer.valueOf(index.size))
+          order += t
+
+    private def data(d: AnnotationData): Unit = d.values.foreach(value)
+
+    private def value(v: AnnotationValue): Unit = v match
+      case AnnotationValue.ClassRef(t) => add(t)
+      case AnnotationValue.Arr(es)     => es.foreach(value)
+      case AnnotationValue.Nested(d)   => data(d)
+      case _                           => ()
+
+    private def annotations(as: Seq[AnnotationSpec]): Unit = as.foreach(_.values.foreach(value))
+
+    private def clauses(cs: Seq[ParameterClause]): Unit =
+      cs.foreach(_.parameters.foreach { p => add(p.tpe); annotations(p.annotations) })
+
+    def collectClass(spec: ClassSpec): Unit =
+      spec.typeParameters.foreach { tp => add(tp.lowerBound); add(tp.upperBound) }
+      spec.parents.foreach(add)
+      spec.baseTypes.foreach(add)
+      annotations(spec.annotations)
+      spec.constructors.foreach { k => annotations(k.annotations); clauses(k.clauses) }
+      spec.properties.foreach { p => add(p.tpe); annotations(p.annotations) }
+      spec.methods.foreach { m =>
+        add(m.returnType)
+        m.typeParameters.foreach { tp => add(tp.lowerBound); add(tp.upperBound) }
+        annotations(m.annotations)
+        clauses(m.clauses)
+      }
+
+  /** Builds the text. `base` is the class id that a leading `~` abbreviates in ''sym'' fields (empty: none). */
+  private final class Writer(base: String):
+    private val sb = new java.lang.StringBuilder(1024)
+
+    /** The text with its end record. */
+    def result: String =
+      val h = checksum(sb, 0, sb.length)
+      sb.append("z ")
+      var shift = 28
+      while shift >= 0 do
+        sb.append(Hex.charAt((h >>> shift) & 15))
+        shift -= 4
+      sb.append('\n')
+      sb.toString
+
+    def header(h: String): Unit = sb.append(h).append('\n')
+
+    def tag(t: Char): Unit = sb.append(t)
+
+    def end(): Unit = sb.append('\n')
+
+    /** A field known to need no escaping (keywords, numbers). */
+    def word(s: String): Unit = sb.append(' ').append(s)
+
+    def nat(n: Int): Unit =
+      if n < 0 then throw new IllegalArgumentException("negative number where none is allowed: " + n)
+      sb.append(' ').append(n)
+
+    def idx(n: Int): Unit =
+      if n == -1 then sb.append(" -")
+      else nat(n)
+
+    def str(s: String): Unit =
+      sb.append(' ')
+      if s.isEmpty then sb.append('%') else escape(s, 0)
+
+    def sym(s: String): Unit =
+      if base.nonEmpty && s.startsWith(base) then
+        sb.append(" ~")
+        if s.length > base.length then escape(s, base.length)
+      else str(s)
+
+    private def escape(s: String, from: Int): Unit =
+      var i = from
+      while i < s.length do
+        val c = s.charAt(i)
+        val plain = c >= '!' && c <= '~' && c != '%' && c != '"' && c != '\\' && !(c == '~' && i == 0)
+        if plain then sb.append(c)
+        else if c < 0x100 then sb.append('%').append(Hex.charAt(c >> 4)).append(Hex.charAt(c & 15))
+        else
+          sb.append("%u").append(Hex.charAt(c >> 12)).append(Hex.charAt((c >> 8) & 15)).append(Hex.charAt((c >> 4) & 15)).append(Hex.charAt(c & 15))
+        i += 1
+
+  private val Hex = "0123456789ABCDEF"
+
+  /** `body` (header and records, each ending with `\n`) with its end record; for tests that build texts by hand. */
+  private[spi] def seal(body: String): String =
+    val h = checksum(body, 0, body.length)
+    val sb = new java.lang.StringBuilder(body).append("z ")
+    var shift = 28
+    while shift >= 0 do
+      sb.append(Hex.charAt((h >>> shift) & 15))
+      shift -= 4
+    sb.append('\n').toString
+
+  /** The polynomial hash of `String.hashCode` over `text[from, until)`. Detects every single changed character. */
+  private def checksum(text: CharSequence, from: Int, until: Int): Int =
+    var h = 0
+    var i = from
+    while i < until do
+      h = 31 * h + text.charAt(i)
+      i += 1
+    h
+
+  private def checksum(chars: Array[Char], until: Int): Int =
+    var h = 0
+    var i = 0
+    while i < until do
+      h = 31 * h + chars(i)
+      i += 1
+    h
+
+  // ===============================================================================================================
+  // Reading
+
+  /** Decodes the specification in `chunks`.
+    *
+    * @param types      creates (and, in the runtime, interns) every type
+    * @param classCount length of the class-token array of the generated class; every ''c'' field must be below it.
+    *                   Negative: not checked.
+    * @param source     names the specification in error messages, for example the module and slot
+    */
+  def decodeClass(chunks: Array[String], types: TypeFactory, classCount: Int, source: String): ClassSpec =
+    val r = new Reader(join(chunks), "class specification of " + source)
+    r.header(ClassHeader)
+    if r.peek != 'c' then r.fail("the first record must be the class record 'c'")
+    r.record()
+    val id = r.str()
+    if id.isEmpty then r.fail("empty class id")
+    r.base = id
+    val fullName     = r.str()
+    val binaryName   = r.str()
+    val kind         = classKind(r, r.word())
+    val runtimeClass = r.cls(classCount)
+    r.end()
+
+    val table = new TypeReader(r, types)
+    while isTypeTag(r.peek) do table.read()
+
+    val classTypeParameters = Vector.newBuilder[TypeParameterSpec]
+    while r.peek == 'g' do classTypeParameters += typeParameter(r, table)
+    r.expect('p')
+    val parents = Vector.newBuilder[Type]
+    while r.more do parents += table.ref()
+    r.end()
+    r.expect('b')
+    val bases = Vector.newBuilder[Type]
+    while r.more do bases += table.ref()
+    r.end()
+    val classAnnotations = Vector.newBuilder[AnnotationSpec]
+    while r.peek == 'a' do classAnnotations += annotation(r, table)
+
+    val constructors = Vector.newBuilder[ConstructorSpec]
+    val properties   = Vector.newBuilder[PropertySpec]
+    val methods      = Vector.newBuilder[MethodSpec]
+    var section      = 0 // 0 constructors, 1 properties, 2 methods
+    while !r.atEnd do
+      r.peek match
+        case 'k' =>
+          if section > 0 then r.fail("constructor after properties or methods")
+          r.record()
+          val kid     = r.sym()
+          val index   = r.idx()
+          val primary = r.word() match
+            case "1" => true
+            case "0" => false
+            case w   => r.fail("primary flag must be 1 or 0, not '" + w + "'")
+          val reason = notInvocable(r, index)
+          r.end()
+          val annotations = Vector.newBuilder[AnnotationSpec]
+          while r.peek == 'a' do annotations += annotation(r, table)
+          constructors += ConstructorSpec(kid, index, primary, clauses(r, table, classCount), annotations.result(), reason)
+        case 'v' =>
+          if section > 1 then r.fail("property after methods")
+          section = 1
+          r.record()
+          val pid    = r.sym()
+          val name   = r.str()
+          val pkind  = propertyKind(r, r.word())
+          val tpe    = table.ref()
+          val cls    = r.cls(classCount)
+          val getter = r.nat()
+          val setter = r.idx()
+          r.end()
+          val annotations = Vector.newBuilder[AnnotationSpec]
+          while r.peek == 'a' do annotations += annotation(r, table)
+          properties += PropertySpec(pid, name, pkind, tpe, cls, getter, setter, annotations.result())
+        case 'm' =>
+          section = 2
+          r.record()
+          val mid    = r.sym()
+          val name   = r.str()
+          val index  = r.idx()
+          val result = table.ref()
+          val reason = notInvocable(r, index)
+          r.end()
+          val typeParameters = Vector.newBuilder[TypeParameterSpec]
+          while r.peek == 'g' do typeParameters += typeParameter(r, table)
+          val annotations = Vector.newBuilder[AnnotationSpec]
+          while r.peek == 'a' do annotations += annotation(r, table)
+          methods += MethodSpec(mid, name, index, typeParameters.result(), clauses(r, table, classCount), result, annotations.result(), reason)
+        case 'x' => r.skip()
+        case 0   => r.fail("unexpected end of text")
+        case t   => r.fail("unexpected record '" + t + "' (expected a constructor 'k', property 'v' or method 'm')")
+    ClassSpec(id, fullName, binaryName, kind, runtimeClass, classTypeParameters.result(), parents.result(), bases.result(),
+      classAnnotations.result(), constructors.result(), properties.result(), methods.result())
+
+  /** Decodes the module index in `chunks`; the entries in slot order. */
+  def decodeIndex(chunks: Array[String], source: String): Vector[IndexEntry] =
+    val r = new Reader(join(chunks), "module index of " + source)
+    r.header(IndexHeader)
+    val symbols = new mutable.ArrayBuffer[String](64)
+    def symbol(): String =
+      val n = r.nat()
+      if n >= symbols.size then r.fail("symbol " + n + " is not defined (" + symbols.size + " symbols)")
+      symbols(n)
+    val entries = Vector.newBuilder[IndexEntry]
+    var seenEntry = false
+    while !r.atEnd do
+      r.peek match
+        case 's' =>
+          if seenEntry then r.fail("symbol after the first entry")
+          r.record()
+          symbols += r.str()
+          r.end()
+        case 'e' =>
+          seenEntry = true
+          r.record()
+          val kind       = classKind(r, r.word())
+          val id         = symbol()
+          val fullName   = r.str()
+          val binaryName = r.str()
+          val count      = r.nat()
+          val annotations = new Array[String](count)
+          var i = 0
+          while i < count do
+            if !r.more then r.fail("expected " + count + " annotation symbols, found " + i)
+            annotations(i) = symbol()
+            i += 1
+          val bases = new mutable.ArrayBuffer[String](8)
+          while r.more do bases += symbol()
+          r.end()
+          val baseArray = new Array[String](bases.size)
+          var j = 0
+          while j < baseArray.length do
+            baseArray(j) = bases(j)
+            j += 1
+          entries += IndexEntry(id, fullName, binaryName, kind, ArraySeq.unsafeWrapArray(annotations), ArraySeq.unsafeWrapArray(baseArray))
+        case 'x' => r.skip()
+        case t   => r.fail("unexpected record '" + t + "' (expected a symbol 's' or an entry 'e')")
+    entries.result()
+
+  private def join(chunks: Array[String]): String =
+    if chunks == null then throw new MetadataAbiException("encoded text is missing (null)")
+    if chunks.length == 1 then chunks(0)
+    else
+      val sb = new java.lang.StringBuilder
+      var i  = 0
+      while i < chunks.length do
+        if chunks(i) == null then throw new MetadataAbiException("chunk " + i + " of the encoded text is null")
+        sb.append(chunks(i))
+        i += 1
+      sb.toString
+
+  private def isTypeTag(c: Char): Boolean = c match
+    case 'C' | 'A' | 'P' | 'W' | 'U' | 'I' | 'S' | 'K' | 'O' | 'M' | 'L' | 'B' | 'R' | 'N' | 'X' => true
+    case _                                                                                       => false
+
+  private def typeParameter(r: Reader, table: TypeReader): TypeParameterSpec =
+    r.expect('g')
+    val name     = r.str()
+    val v        = varianceOf(r, r.word())
+    val lower    = table.ref()
+    val upper    = table.ref()
+    r.end()
+    TypeParameterSpec(name, v, lower, upper)
+
+  private def clauses(r: Reader, table: TypeReader, classCount: Int): Vector[ParameterClause] =
+    val out = Vector.newBuilder[ParameterClause]
+    while r.peek == 'l' do
+      r.record()
+      val kind = r.word() match
+        case "p" => ClauseKind.Plain
+        case "u" => ClauseKind.Using
+        case "i" => ClauseKind.Implicit
+        case w   => r.fail("clause kind must be p, u or i, not '" + w + "'")
+      r.end()
+      val parameters = Vector.newBuilder[ParameterSpec]
+      while r.peek == 'q' do
+        r.record()
+        val name = r.str()
+        val tpe  = table.ref()
+        val cls  = r.cls(classCount)
+        r.end()
+        val annotations = Vector.newBuilder[AnnotationSpec]
+        while r.peek == 'a' do annotations += annotation(r, table)
+        parameters += ParameterSpec(name, tpe, cls, annotations.result())
+      out += ParameterClause(kind, parameters.result())
+    if r.peek == 'q' || r.peek == 'a' then r.fail("parameter or annotation outside a clause")
+    out.result()
+
+  private def annotation(r: Reader, table: TypeReader): AnnotationSpec =
+    r.expect('a')
+    val tpe      = r.sym()
+    val instance = r.idx()
+    val names    = Vector.newBuilder[String]
+    val values   = Vector.newBuilder[AnnotationValue]
+    while r.more do
+      names += r.str()
+      if !r.more then r.fail("annotation argument without value")
+      values += annotationValue(r, table)
+    r.end()
+    AnnotationSpec(tpe, names.result(), values.result(), instance)
+
+  private def annotationValue(r: Reader, table: TypeReader): AnnotationValue =
+    r.word() match
+      case "s" => AnnotationValue.Str(r.str())
+      case "z" => AnnotationValue.Bool(bool(r))
+      case "b" => AnnotationValue.Integral(r.long(), IntegralWidth.Byte)
+      case "h" => AnnotationValue.Integral(r.long(), IntegralWidth.Short)
+      case "c" => AnnotationValue.Integral(r.long(), IntegralWidth.Char)
+      case "i" => AnnotationValue.Integral(r.long(), IntegralWidth.Int)
+      case "j" => AnnotationValue.Integral(r.long(), IntegralWidth.Long)
+      case "f" => AnnotationValue.Floating(r.double(), true)
+      case "d" => AnnotationValue.Floating(r.double(), false)
+      case "y" => AnnotationValue.ClassRef(table.ref())
+      case "e" => AnnotationValue.EnumCase(SymbolId(r.sym()), r.str())
+      case "r" =>
+        val n  = r.nat()
+        val es = Vector.newBuilder[AnnotationValue]
+        var i  = 0
+        while i < n do
+          es += annotationValue(r, table)
+          i += 1
+        AnnotationValue.Arr(es.result())
+      case "n" => AnnotationValue.Nested(annotationData(r, table))
+      case "u" => AnnotationValue.Unevaluated(r.str())
+      case w   => r.fail("unknown annotation value tag '" + w + "'")
+
+  private def annotationData(r: Reader, table: TypeReader): AnnotationData =
+    val tpe    = r.sym()
+    val n      = r.nat()
+    val names  = Vector.newBuilder[String]
+    val values = Vector.newBuilder[AnnotationValue]
+    var i      = 0
+    while i < n do
+      names += r.str()
+      values += annotationValue(r, table)
+      i += 1
+    AnnotationData(SymbolId(tpe), names.result(), values.result())
+
+  /** The reason field after the index of a constructor or method: required for index `-`, absent otherwise. */
+  private def notInvocable(r: Reader, index: Int): Option[String] =
+    if index >= 0 then None
+    else if !r.more then r.fail("a member that is not invocable needs the reason")
+    else
+      val reason = r.str()
+      if reason.isEmpty then r.fail("empty reason") else Some(reason)
+
+  private def bool(r: Reader): Boolean = r.word() match
+    case "1" => true
+    case "0" => false
+    case w   => r.fail("boolean must be 1 or 0, not '" + w + "'")
+
+  private def classKind(r: Reader, w: String): ClassKind = w match
+    case "Class"          => ClassKind.Class
+    case "Trait"          => ClassKind.Trait
+    case "Object"         => ClassKind.Object
+    case "Enum"           => ClassKind.Enum
+    case "EnumCase"       => ClassKind.EnumCase
+    case "JavaClass"      => ClassKind.JavaClass
+    case "JavaInterface"  => ClassKind.JavaInterface
+    case "JavaEnum"       => ClassKind.JavaEnum
+    case "JavaRecord"     => ClassKind.JavaRecord
+    case "JavaAnnotation" => ClassKind.JavaAnnotation
+    case _                => r.fail("unknown class kind '" + w + "'")
+
+  private def propertyKind(r: Reader, w: String): PropertyKind = w match
+    case "Val"                 => PropertyKind.Val
+    case "Var"                 => PropertyKind.Var
+    case "LazyVal"             => PropertyKind.LazyVal
+    case "Def"                 => PropertyKind.Def
+    case "JavaBean"            => PropertyKind.JavaBean
+    case "JavaRecordComponent" => PropertyKind.JavaRecordComponent
+    case "JavaField"           => PropertyKind.JavaField
+    case _                     => r.fail("unknown property kind '" + w + "'")
+
+  private def varianceOf(r: Reader, w: String): Variance = w match
+    case "=" => Variance.Invariant
+    case "+" => Variance.Covariant
+    case "-" => Variance.Contravariant
+    case _   => r.fail("variance must be =, + or -, not '" + w + "'")
+
+  /** The type table being read: entry `n` is the `n`-th type record; a reference must name an earlier entry. */
+  private final class TypeReader(r: Reader, types: TypeFactory):
+    private var table = new Array[Type](32)
+    private var size  = 0
+
+    def ref(): Type =
+      val n = r.nat()
+      if n >= size then r.fail("type " + n + " is not defined before its use (" + size + " types so far)")
+      table(n)
+
+    private def refs(): Array[Type] =
+      var buffer = new Array[Type](4)
+      var n      = 0
+      while r.more do
+        if n == buffer.length then buffer = grow(buffer)
+        buffer(n) = ref()
+        n += 1
+      val out = new Array[Type](n)
+      System.arraycopy(buffer, 0, out, 0, n)
+      out
+
+    private def grow(a: Array[Type]): Array[Type] =
+      val b = new Array[Type](a.length * 2)
+      System.arraycopy(a, 0, b, 0, a.length)
+      b
+
+    def read(): Unit =
+      val tag = r.peek
+      r.record()
+      val t: Type = tag match
+        case 'C' => types.cls(r.sym())
+        case 'A' =>
+          val constructor = ref()
+          val arguments   = refs()
+          if arguments.length == 0 then r.fail("applied type without arguments")
+          types.applied(constructor, arguments*)
+        case 'P' => types.param(r.sym(), r.nat())
+        case 'W' =>
+          val lower = ref()
+          types.wildcard(lower, ref())
+        case 'U' => types.union(refs()*)
+        case 'I' => types.intersection(refs()*)
+        case 'S' => types.singleton(r.sym())
+        case 'K' => types.constant(constantValue())
+        case 'O' =>
+          val id = r.sym()
+          types.opaque(id, refs()*)
+        case 'M' =>
+          val prefix = ref()
+          types.member(prefix, r.str())
+        case 'L' =>
+          val body = ref()
+          val n    = r.nat()
+          val ps   = Vector.newBuilder[TypeParameterInfo]
+          var i    = 0
+          while i < n do
+            val name  = r.str()
+            val v     = varianceOf(r, r.word())
+            val lower = ref()
+            ps += TypeParameterInfo(name, v, lower, ref())
+            i += 1
+          types.lambda(ps.result(), body)
+        case 'B' => types.byName(ref())
+        case 'R' => types.repeated(ref())
+        case 'N' =>
+          val underlying = ref()
+          val n          = r.nat()
+          val as         = Vector.newBuilder[AnnotationData]
+          var i          = 0
+          while i < n do
+            as += annotationData(r, this)
+            i += 1
+          types.annotated(underlying, as.result())
+        case _ => types.unsupported(r.str()) // 'X'
+      r.end()
+      if size == table.length then table = grow(table)
+      table(size) = t
+      size += 1
+
+    private def constantValue(): Boolean | Byte | Short | Char | Int | Long | Float | Double | String =
+      r.word() match
+        case "z" => bool(r)
+        case "b" => r.long(java.lang.Byte.MIN_VALUE, java.lang.Byte.MAX_VALUE).toByte
+        case "h" => r.long(java.lang.Short.MIN_VALUE, java.lang.Short.MAX_VALUE).toShort
+        case "c" => r.long(0, Char.MaxValue.toLong).toChar
+        case "i" => r.long(Int.MinValue, Int.MaxValue).toInt
+        case "j" => r.long()
+        case "f" => r.float()
+        case "d" => r.double()
+        case "s" => r.str()
+        case w   => r.fail("unknown constant tag '" + w + "'")
+
+  /** A strict cursor over the text. Every method that reads a field first consumes the separating space. */
+  private final class Reader(text: String, what: String):
+    private var pos       = 0
+
+    /** The text as an array: the cold path of registry assembly runs interpreted, and an array access is one bytecode. */
+    private val chars: Array[Char] = text.toCharArray
+
+    /** End of the records: the start of the end record once [[header]] has verified it, the whole text before. */
+    private var limit     = text.length
+    private var lineStart = 0
+    private var line      = 1
+
+    /** The class id a leading `~` abbreviates; set after the class record has been read. */
+    var base: String = ""
+
+    def fail(message: String): Nothing =
+      val end     = { val e = text.indexOf('\n', lineStart); if e < 0 then text.length else e }
+      val excerpt = text.substring(lineStart, math.min(end, lineStart + 200))
+      throw new MetadataAbiException("Malformed " + what + " (format " + FormatVersion + "), line " + line + ": " + message + ": '" + excerpt + "'")
+
+    def atEnd: Boolean = pos >= limit
+
+    def header(expected: String): Unit =
+      if !text.startsWith(expected) || limit <= expected.length || chars(expected.length) != '\n' then
+        val first = { val e = text.indexOf('\n'); if e < 0 then text else text.substring(0, e) }
+        if first.startsWith("anjunar-") then
+          throw new MetadataAbiException("Unsupported " + what + ": header '" + first.take(80) + "', this runtime reads '" + expected + "'")
+        fail("missing header '" + expected + "'")
+      // The end record: everything before it must hash to the value it carries. Checked before any record is read,
+      // so that a truncated, reordered, partially lost or altered text never yields a model.
+      def broken(message: String): Nothing =
+        throw new MetadataAbiException("Malformed " + what + " (format " + FormatVersion + "): " + message)
+      if chars(text.length - 1) != '\n' then broken("the text does not end with a line end (truncated?)")
+      val last = text.lastIndexOf('\n', text.length - 2) + 1
+      if text.length - last != 11 || chars(last) != 'z' || chars(last + 1) != ' ' then
+        broken("the end record 'z' is missing (the text is truncated or chunks are missing)")
+      var stored = 0
+      var i      = last + 2
+      while i < last + 10 do
+        val c = chars(i)
+        val d =
+          if c >= '0' && c <= '9' then c - '0'
+          else if c >= 'A' && c <= 'F' then c - 'A' + 10
+          else broken("the end record carries no checksum")
+        stored = (stored << 4) | d
+        i += 1
+      if checksum(chars, last) != stored then
+        broken("checksum mismatch: the text was changed, or chunks were lost, duplicated or reordered")
+      limit = last
+      pos = expected.length + 1
+      lineStart = pos
+      line = 2
+
+    /** The tag of the next record without consuming it; `0` at the end of the text. */
+    def peek: Char =
+      if pos >= limit then 0
+      else
+        val c = chars(pos)
+        if pos + 1 < limit && chars(pos + 1) != ' ' && chars(pos + 1) != '\n' then fail("a tag is one character")
+        c
+
+    /** Consumes the tag of the next record. */
+    def record(): Unit =
+      if pos >= limit then fail("unexpected end of text")
+      if pos + 1 >= limit then fail("record without end of line")
+      pos += 1
+
+    def expect(tag: Char): Unit =
+      if peek != tag then fail("expected record '" + tag + "'")
+      record()
+
+    def more: Boolean = pos < limit && chars(pos) == ' '
+
+    def end(): Unit =
+      if pos >= limit then fail("missing end of line after the last record")
+      if chars(pos) != '\n' then fail("unexpected field at column " + (pos - lineStart + 1))
+      pos += 1
+      lineStart = pos
+      line += 1
+
+    def skip(): Unit =
+      val e = text.indexOf('\n', pos)
+      if e < 0 then fail("missing end of line after the last record")
+      pos = e + 1
+      lineStart = pos
+      line += 1
+
+    /** Start and end of the next field; consumes it. */
+    private def field(): Int =
+      if pos >= limit || chars(pos) != ' ' then fail("missing field at column " + (pos - lineStart + 1))
+      pos += 1
+      val start = pos
+      fieldEscapes = false
+      // One pass over the field checks every character, so that unescape need not scan it again.
+      while pos < limit && chars(pos) != ' ' && chars(pos) != '\n' do
+        val c = chars(pos)
+        if c < '!' || c > '~' then fail("character 0x" + Integer.toHexString(c) + " outside printable ASCII")
+        if c == '%' then fieldEscapes = true
+        else if c == '"' || c == '\\' then fail("character '" + c + "' must be escaped")
+        pos += 1
+      if pos == start then fail("empty field at column " + (start - lineStart + 1))
+      start
+
+    /** Whether the field read last contains an escape (`%`); set by [[field]]. */
+    private var fieldEscapes = false
+
+    def word(): String =
+      val start = field()
+      text.substring(start, pos)
+
+    def str(): String =
+      val start = field()
+      unescape(start, pos, tildeAtStart = false)
+
+    def sym(): String =
+      val start = field()
+      if chars(start) == '~' then
+        if base.isEmpty then fail("relative symbol '~' outside a class specification")
+        if start + 1 == pos then base else base + unescape(start + 1, pos, tildeAtStart = true)
+      else unescape(start, pos, tildeAtStart = false)
+
+    def nat(): Int =
+      val start = field()
+      var n     = 0L
+      var i     = start
+      while i < pos do
+        val c = chars(i)
+        if c < '0' || c > '9' then fail("'" + text.substring(start, pos) + "' is not a number")
+        n = n * 10 + (c - '0')
+        if n > Int.MaxValue then fail("number out of range: " + text.substring(start, pos))
+        i += 1
+      n.toInt
+
+    def idx(): Int =
+      if pos + 2 <= limit && chars(pos) == ' ' && chars(pos + 1) == '-' &&
+        (pos + 2 == limit || chars(pos + 2) == ' ' || chars(pos + 2) == '\n')
+      then
+        pos += 2
+        -1
+      else nat()
+
+    def cls(classCount: Int): Int =
+      val n = nat()
+      if classCount >= 0 && n >= classCount then fail("class token " + n + " is outside the class-token array of length " + classCount)
+      n
+
+    def long(): Long =
+      val s = word()
+      try java.lang.Long.parseLong(s)
+      catch case _: NumberFormatException => fail("'" + s + "' is not an integral number")
+
+    def long(min: Long, max: Long): Long =
+      val n = long()
+      if n < min || n > max then fail("" + n + " is out of range")
+      n
+
+    def double(): Double =
+      val s = word()
+      if !numeric(s) then fail("'" + s + "' is not a floating-point number")
+      try java.lang.Double.parseDouble(s)
+      catch case _: NumberFormatException => fail("'" + s + "' is not a floating-point number")
+
+    def float(): Float =
+      val s = word()
+      if !numeric(s) then fail("'" + s + "' is not a floating-point number")
+      try java.lang.Float.parseFloat(s)
+      catch case _: NumberFormatException => fail("'" + s + "' is not a floating-point number")
+
+    /** What `Double.toString` and `Float.toString` produce; rejects the suffixes and hex forms `parseDouble` accepts. */
+    private def numeric(s: String): Boolean =
+      s == "NaN" || s == "Infinity" || s == "-Infinity" || {
+        var ok = s.nonEmpty
+        var i  = 0
+        while ok && i < s.length do
+          val c = s.charAt(i)
+          ok = (c >= '0' && c <= '9') || c == '.' || c == '-' || c == 'E'
+          i += 1
+        ok
+      }
+
+    /** Decodes the escapes of the field `[start, end)`. A leading unescaped `~` is an error unless `tildeAtStart` (the
+      * rest of a relative symbol, where the marker has already been consumed).
+      */
+    private def unescape(start: Int, end: Int, tildeAtStart: Boolean): String =
+      if end - start == 1 && chars(start) == '%' then ""
+      else
+        if !tildeAtStart && chars(start) == '~' then fail("unescaped '~' at the start of a field")
+        // `field` has checked the characters and noted whether there is an escape.
+        if !fieldEscapes then new String(chars, start, end - start)
+        else
+          val sb = new java.lang.StringBuilder(end - start)
+          var i  = start
+          while i < end do
+            val c = chars(i)
+            if c == '%' then
+              if i + 1 < end && chars(i + 1) == 'u' then
+                if i + 6 > end then fail("incomplete escape")
+                sb.append(hex(i + 2, 4).toChar)
+                i += 6
+              else
+                if i + 3 > end then fail("incomplete escape")
+                sb.append(hex(i + 1, 2).toChar)
+                i += 3
+            else
+              sb.append(c)
+              i += 1
+          sb.toString
+
+    private def hex(from: Int, digits: Int): Int =
+      var v = 0
+      var i = 0
+      while i < digits do
+        val c = chars(from + i)
+        val d =
+          if c >= '0' && c <= '9' then c - '0'
+          else if c >= 'A' && c <= 'F' then c - 'A' + 10
+          else if c >= 'a' && c <= 'f' then c - 'a' + 10
+          else fail("invalid escape '%" + text.substring(from, from + digits) + "'")
+        v = v * 16 + d
+        i += 1
+      v

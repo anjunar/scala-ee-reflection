@@ -113,7 +113,7 @@ object Conformance:
 
     check(7, "automatic registration") {
       val modules = registry.modules
-      expect(modules.map(_.id) == Seq("ap0_app", "ap0_domain"), s"modules ${modules.map(_.id)}")
+      expect(modules.map(_.id) == Seq("com_anjunar_ap0_app", "com_anjunar_ap0_domain"), s"modules ${modules.map(_.id)}")
       s"${modules.size} metadata modules through ServiceLoader: " +
         modules.map(m => s"${m.id} (ABI ${m.abiVersion}, ${m.classes.size} classes)").mkString(", ")
     }
@@ -149,6 +149,10 @@ object Conformance:
     println(s"RESULT: $passed passed, $failed failed")
     System.err.println(s"# registry bootstrap (ServiceLoader, index merge): ${(bootstrapped - start) / 1000} us")
     System.err.println(s"# time to first descriptor with members ($memberCount members of User): ${(materialised - start) / 1000} us")
+    // Equivalence oracle (docs/phase1/abi2.md): `--dump <file>` writes the full registry dump after the checks.
+    args.toList match
+      case "--dump" :: file :: Nil => System.err.println("# " + ap0.dump.RegistryDump.write(registry, file))
+      case _                       => ()
     if failed > 0 then System.exit(1)
 
   /** `TypeToken` composition: `A` is abstract here, its token comes from the context bound. */

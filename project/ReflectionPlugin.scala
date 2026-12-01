@@ -50,7 +50,7 @@ object ReflectionPlugin extends AutoPlugin:
     val reflectionToolClasspath =
       taskKey[Seq[HashedVirtualFileRef]]("scala3-tasty-inspector and its dependencies for the inspector version.")
     val reflectionInspectorVersion = settingKey[String]("Scala version of the TASTy Inspector; scalaVersion by default.")
-    val reflectionModuleId         = settingKey[String]("Module id of the generated metadata module (P9).")
+    val reflectionModuleId         = settingKey[String]("Module id of the generated metadata module (9.2).")
     val reflectionOutputLayout =
       settingKey[String]("Machine-independent ids of the output directories (part of the cache key).")
 
@@ -73,10 +73,12 @@ object ReflectionPlugin extends AutoPlugin:
 
   val MainClass = "anjunar.reflection.compiler.Main"
 
-  /** P9: `[a-z][a-z0-9_]*` from the module name, lower-cased, every other character replaced by `_`. */
-  def moduleIdOf(name: String): String =
-    val s = name.toLowerCase(java.util.Locale.ROOT).map(c => if (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') then c else '_')
-    if s.isEmpty || !(s.head >= 'a' && s.head <= 'z') then "m" + s else s
+  /** Module id (architecture document 9.2): `<organization>_<module name>`, lower-cased, every character outside
+    * `[a-z0-9_]` replaced by `_`; the test configuration appends `_test`. The generator rejects an id that is not a
+    * valid package segment (`[a-z][a-z0-9_]*`) instead of repairing it here.
+    */
+  def moduleIdOf(organization: String, name: String): String =
+    (organization + "_" + name).toLowerCase(java.util.Locale.ROOT).map(c => if (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '_' then c else '_')
 
   override def projectSettings: Seq[Setting[?]] =
     toolSettings ++ pass(Compile, Reflect) ++ pass(Test, ReflectTest) ++ Seq(
@@ -117,7 +119,7 @@ object ReflectionPlugin extends AutoPlugin:
     unmanagedResourceDirectories := Nil,
     exportJars                   := false,
     bspEnabled                   := false,
-    reflectionModuleId := (if base == Compile then moduleIdOf(moduleName.value) else moduleIdOf(moduleName.value + "_" + base.name)),
+    reflectionModuleId := (if base == Compile then moduleIdOf(organization.value, moduleName.value) else moduleIdOf(organization.value, moduleName.value + "_" + base.name)),
     reflectionSourceOutput      := sourceManaged.value,
     reflectionResourceOutput    := resourceManaged.value,
     reflectionDiagnosticsOutput := target.value / "reflect-diagnostics" / configuration.value.name,
@@ -161,11 +163,19 @@ object ReflectionPlugin extends AutoPlugin:
       lines.drop(1).foreach { d =>
         if d.startsWith("warning") then s.log.warn("[reflection] " + d) else s.log.info("[reflection] " + d)
       }
+      // Declaring an output directory makes sbt store its content in the action cache, synchronously; for the 1,014
+      // generated sources of the synthetic module on Windows that is most of this task's time (docs/phase1/abi2.md, 7.3).
+      val td = System.nanoTime()
       Def.declareOutputDirectory(c.toVirtualFile(srcOut.toPath))
+      val tdSrc = System.nanoTime()
       Def.declareOutputDirectory(c.toVirtualFile(resOut.toPath))
       Def.declareOutputDirectory(c.toVirtualFile(diagOut.toPath))
-      (GeneratorRunner.listFiles(srcOut.toPath) ++ GeneratorRunner.listFiles(resOut.toPath))
+      val t1 = System.nanoTime()
+      s.log.info(s"reflectionGenerate[$moduleId]: declared the output directories in ${(t1 - td) / 1000000} ms (sources ${(tdSrc - td) / 1000000} ms)")
+      val outputs = (GeneratorRunner.listFiles(srcOut.toPath) ++ GeneratorRunner.listFiles(resOut.toPath))
         .map(p => (c.toVirtualFile(p): HashedVirtualFileRef))
+      s.log.info(s"reflectionGenerate[$moduleId]: listed ${outputs.size} output files in ${(System.nanoTime() - t1) / 1000000} ms; body ${(System.nanoTime() - t0) / 1000000} ms")
+      outputs
     },
     sourceGenerators += Def.task {
       val c   = fileConverter.value

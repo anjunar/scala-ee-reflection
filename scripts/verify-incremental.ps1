@@ -3,7 +3,8 @@
 # Every scenario edits fixture sources, runs `compile` against the running sbt server (incremental build), records a
 # snapshot (SHA-256 and mtime of every compiled and generated file of ap0-domain and ap0-app), then cleans the two
 # modules, runs `compile` again (clean build) and compares the two snapshots by content. The fixture is restored at
-# the end, also when a step fails. Output: docs/ap0/evidence/inc-*.log, snap-*.txt, inc-summary.txt.
+# the end, also when a step fails. Output: docs/phase1/evidence/incremental/inc-*.txt, snap-*.txt, inc-summary.txt
+# (docs/ap0/evidence holds the AP0 run and is read-only).
 #
 # sbt 2 restores the outputs of every input state it has built before from its action cache. To make each first build
 # of a scenario state a real incremental compilation, -FreshCache restarts the sbt server with an empty, private action
@@ -15,7 +16,8 @@ param([string[]]$Only = @(), [switch]$FreshCache)
 $ErrorActionPreference = 'Stop'
 $Root = Split-Path -Parent $PSScriptRoot
 Set-Location $Root
-$Ev = Join-Path $Root 'docs/ap0/evidence'
+$Ev = Join-Path $Root 'docs/phase1/evidence/incremental'
+New-Item -ItemType Directory -Force $Ev | Out-Null
 $Summary = Join-Path $Ev 'inc-summary.txt'
 $Out = 'target/out/jvm/scala-3.9.0'
 $Dom = 'ap0/domain/src/main/scala/com/acme/domain'
@@ -35,7 +37,7 @@ function Restore-Fixture {
 }
 
 function Invoke-Sbt([string]$Log, [string]$Commands) {
-  $out = & "$PSScriptRoot/sbtc.ps1" $Log $Commands
+  $out = & "$PSScriptRoot/sbtc.ps1" $Log $Commands -Evidence $Ev
   $text = $out -join "`n"
   $out | Where-Object { $_ -match 'reflectionGenerate|compiling|\[error\]|client wall' } | ForEach-Object { "    $_" } | Out-Host
   if ($text -match '\[error\] .*(Compilation failed|failed)') { throw "sbt failed: $Log" }
@@ -92,7 +94,7 @@ function Invoke-Scenario([string]$Id, [string]$Title, [scriptblock]$Edit, [strin
   $incError = $null
   try { $inc = Invoke-Sbt "inc-$Id-incremental" 'compile' }
   catch {
-    $inc = Get-Content -Raw (Join-Path $Ev "inc-$Id-incremental.log")
+    $inc = Get-Content -Raw (Join-Path $Ev "inc-$Id-incremental.txt")
     $incError = ([regex]::Match($inc, 'wrong number of arguments[^\r\n]*')).Value
     if (-not $incError) { $incError = ([regex]::Match($inc, '\[error\] \([^\r\n]*')).Value }
     if (-not $incError) { $incError = 'sbt reported an error' }

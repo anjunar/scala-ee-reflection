@@ -1,0 +1,31 @@
+# measure-phase1.ps1 -Tag abi2-final-runtime, root C:\Users\Patrick\AppData\Local\Temp\claude\93ef7c431589d045\f36a8bed-0d9d-4679-b212-454de2d89caa\scratchpad\m-abi2f, 2026-12-01T12:45:31, 28 logical CPUs, 5 runs per number
+# git: fdfb08d Phase 1, milestone 3: ABI 2 measured; two cheap layout fixes for the JVM bootstrap
+sbt server restarted; private action cache C:\Users\Patrick\AppData\Local\Temp\scala-ee-measure-abi2-final-runtime-20261201124532; SBT_OPTS -Dsbt.task.timings=true -Dsbt.task.timings.threshold=50
+machine load (start): CPU 15 %, 22 JVM/tool processes (see load-start.txt)
+warm-up build: client wall 34721 ms (not counted)
+STATIC described classes: 1112
+STATIC application: 1005 source files, 14392 lines; 1119 class files, 5131490 bytes
+STATIC generated sources: 1013 files, 48999 lines, 4750900 bytes; per class 44.1 lines, 4272 bytes (module file: 1146 lines)
+STATIC generated class files: 1113 files, 5600049 bytes; per class 5036 bytes (module class files: 147424 bytes)
+STATIC generated TASTy: 1113 files, 6188905 bytes; per class 5566 bytes
+STATIC C0501: C0501$$Reflection.scala 46 lines, 4375 bytes
+STATIC C0501: C0501$$Reflection.class 5229 bytes
+STATIC C0501: C0501$$Reflection.tasty 5671 bytes
+STATIC C0501: C0501$$Reflection.scala 46 lines, 4375 bytes
+machine load (before-native): CPU 2 %, 23 JVM/tool processes (see load-before-native.txt)
+NATIVE # synthetic: measurements of 17.5 (main class synth.Main, 5 cold processes per configuration)
+NATIVE JVM, with metadata:        registry bootstrap median 98655 us (min 91426, max 100260; all 91426,100260,95548,99065,98655); first descriptor median 125740 us (min 117144, max 130218; all 117144,130218,121962,125740,126585); process wall median 226 ms (min 221, max 280; all 280,233,221,226,226); exit codes 0
+NATIVE JVM, without metadata:     registry bootstrap median 80923 us (min 77166, max 84074; all 83801,80923,80194,77166,84074); first descriptor median 83873 us (min 79935, max 86850; all 86653,83873,83035,79935,86850); process wall median 176 ms (min 169, max 190; all 190,176,174,169,176); exit codes 0
+NATIVE JVM stdout (with):         synthetic module: 1112 described classes in modules com_anjunar_ap0_synthetic | C0500: 12 members; greet(String, Int) -> xfive hundredfive hundred; score -> 1.5; @Tag Map(name -> Str(c0500), weight -> Integral(500,Int))
+NATIVE JVM stdout (without):      synthetic module: 0 described classes in modules  | C0500: not described (no metadata on the classpath)
+NATIVE native build, with metadata:    26.657 s, executable 27353088 bytes (26,09 MiB)
+NATIVE native build, without metadata: 18.859 s, executable 14266368 bytes (13,61 MiB)
+NATIVE native build, without metadata, application reachable: 30.415 s, executable 22921216 bytes (21,86 MiB)
+NATIVE metadata adds: 13086720 bytes (12,48 MiB)
+NATIVE of which application code made reachable: 8654848 bytes (8,25 MiB); metadata alone: 4431872 bytes (4,23 MiB)
+NATIVE native, with metadata:     registry bootstrap median 1704 us (min 1665, max 1796; all 1796,1665,1692,1712,1704); first descriptor median 1829 us (min 1781, max 1926; all 1926,1781,1891,1829,1829); process wall median 29 ms (min 25, max 53; all 53,26,25,31,29); exit codes 0
+NATIVE native, without metadata:  registry bootstrap median 938 us (min 886, max 1017; all 1017,938,904,955,886); first descriptor median 941 us (min 889, max 1021; all 1021,941,907,958,889); process wall median 28 ms (min 23, max 61; all 61,23,28,24,30); exit codes 0
+NATIVE native, reachable:         registry bootstrap median 875 us (min 829, max 911; all 911,888,850,875,829); first descriptor median 879 us (min 833, max 915; all 915,892,854,879,833); process wall median 23 ms (min 23, max 61; all 61,26,23,23,23); exit codes 0
+NATIVE native stdout (with):      synthetic module: 1112 described classes in modules com_anjunar_ap0_synthetic | C0500: 12 members; greet(String, Int) -> xfive hundredfive hundred; score -> 1.5; @Tag Map(name -> Str(c0500), weight -> Integral(500,Int))
+machine load (end): CPU 14 %, 24 JVM/tool processes (see load-end.txt)
+# done 2026-12-01T12:47:47

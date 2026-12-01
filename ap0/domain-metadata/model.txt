@@ -1,0 +1,76 @@
+# Decoded model of module com_anjunar_ap0_domain (ABI 2, format 2): 4 classes
+index (545 bytes encoded)
+  slot 0 com/acme/domain/Entity# Class com.acme.domain.Entity com.acme.domain.Entity
+    annotations []
+    baseClasses [scala/annotation/StaticAnnotation#, scala/annotation/Annotation#, java/lang/Object#, scala/Matchable#, scala/Any#]
+  slot 1 com/acme/domain/Repository# Trait com.acme.domain.Repository com.acme.domain.Repository
+    annotations []
+    baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
+  slot 2 com/acme/domain/User# Class com.acme.domain.User com.acme.domain.User
+    annotations [com/acme/domain/Entity#]
+    baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
+  slot 3 com/acme/domain/UserRepository# Class com.acme.domain.UserRepository com.acme.domain.UserRepository
+    annotations []
+    baseClasses [com/acme/domain/Repository#, java/lang/Object#, scala/Matchable#, scala/Any#]
+class com/acme/domain/Entity# (333 bytes encoded)
+  fullName com.acme.domain.Entity; binaryName com.acme.domain.Entity; kind Class; runtimeClass #0
+  classes #0 _root_.com.acme.domain.Entity, #1 _root_.java.lang.String
+  parent scala/annotation/Annotation#
+  parent scala/annotation/StaticAnnotation#
+  base com/acme/domain/Entity#
+  base scala/annotation/StaticAnnotation#
+  base scala/annotation/Annotation#
+  base java/lang/Object#
+  base scala/Matchable#
+  base scala/Any#
+  constructor `<init>`(). index 0 primary
+    clause plain
+      parameter table: java/lang/String# class #1
+  property table. table Val: java/lang/String# class #1 get 0 set -
+class com/acme/domain/Repository# (308 bytes encoded)
+  fullName com.acme.domain.Repository; binaryName com.acme.domain.Repository; kind Trait; runtimeClass #0
+  classes #0 _root_.com.acme.domain.Repository[?], #1 _root_.java.util.UUID
+  typeParameter T Invariant >: scala/Nothing# <: scala/Any#
+  parent java/lang/Object#
+  base com/acme/domain/Repository#[com/acme/domain/Repository#{0}]
+  base java/lang/Object#
+  base scala/Matchable#
+  base scala/Any#
+  method findById(). findById index 0 returns scala/Option#[com/acme/domain/Repository#{0}]
+    clause plain
+      parameter id: java/util/UUID# class #1
+class com/acme/domain/User# (579 bytes encoded)
+  fullName com.acme.domain.User; binaryName com.acme.domain.User; kind Class; runtimeClass #0
+  classes #0 _root_.com.acme.domain.User, #1 _root_.java.util.UUID, #2 _root_.java.lang.String, #3 _root_.scala.collection.immutable.Map[?, ?], #4 _root_.scala.Int
+  parent java/lang/Object#
+  base com/acme/domain/User#
+  base java/lang/Object#
+  base scala/Matchable#
+  base scala/Any#
+  annotation com/acme/domain/Entity# instance 0 (table = Str(users))
+  constructor `<init>`(). index 0 primary
+    clause plain
+      parameter id: java/util/UUID# class #1
+      parameter name: java/lang/String# class #2
+      parameter tags: scala/collection/immutable/Map#[java/lang/String#,scala/Option#[scala/collection/immutable/List#[java/lang/String#]]] class #3
+  property id. id Val: java/util/UUID# class #1 get 0 set -
+  property name. name Var: java/lang/String# class #2 get 1 set 1
+  property tags. tags Val: scala/collection/immutable/Map#[java/lang/String#,scala/Option#[scala/collection/immutable/List#[java/lang/String#]]] class #3 get 2 set -
+  method greet(). greet index 0 returns java/lang/String#
+    clause plain
+      parameter prefix: java/lang/String# class #2
+  method greet(+1). greet index 1 returns java/lang/String#
+    clause plain
+      parameter times: scala/Int# class #4
+class com/acme/domain/UserRepository# (287 bytes encoded)
+  fullName com.acme.domain.UserRepository; binaryName com.acme.domain.UserRepository; kind Class; runtimeClass #0
+  classes #0 _root_.com.acme.domain.UserRepository
+  parent java/lang/Object#
+  parent com/acme/domain/Repository#[com/acme/domain/User#]
+  base com/acme/domain/UserRepository#
+  base com/acme/domain/Repository#[com/acme/domain/User#]
+  base java/lang/Object#
+  base scala/Matchable#
+  base scala/Any#
+  constructor `<init>`(). index 0 primary
+    clause plain

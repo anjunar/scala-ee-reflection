@@ -1,0 +1,71 @@
+========================================================================================================================
+GraalVM Native Image: Generating 'synthetic-without-metadata.exe' (executable)...
+========================================================================================================================
+For detailed information and explanations on the build output, visit:
+https://github.com/oracle/graal/blob/master/docs/reference-manual/native-image/BuildOutput.md
+------------------------------------------------------------------------------------------------------------------------
+[1/8] Initializing...                                                                                   (3,5s @ 0,29GiB)
+ Builder configuration:
+ - Java version: 25.0.4.1+1-LTS, vendor version: Oracle GraalVM 25.3.4.1+1.1
+ - Graal compiler: optimization level: 2, target machine: x86-64-v3, PGO: ML-inferred
+ - C compiler: cl.exe (microsoft, x64, 19.44.35229)
+ - Assertions: disabled, system assertions: disabled
+ Image configuration:
+ - Garbage collector: Serial GC (max heap size: 80% of RAM)
+ - Assertions: disabled (class-specific config may apply), system assertions: disabled
+------------------------------------------------------------------------------------------------------------------------
+Build resources:
+ - 8.00GiB of memory (25.2% of system memory, set via '-Xmx8g')
+ - 28 thread(s) (100,0% of 28 available processor(s), determined at start)
+[2/8] Performing analysis...  [*****]                                                                   (2,7s @ 0,54GiB)
+    4.015 types,   4.280 fields, and  18.883 methods found reachable
+       91 types,      57 fields, and     338 methods registered for reflection
+       62 types,      52 fields, and      52 methods registered for JNI access
+       58 resource accesses registered with 171,39KiB total size
+        1 native library: version
+[3/8] Building universe...                                                                              (0,7s @ 0,45GiB)
+[4/8] Parsing methods...      [*]                                                                       (1,2s @ 0,49GiB)
+[5/8] Inlining methods...     [***]                                                                     (0,1s @ 0,55GiB)
+[6/8] Compiling methods...    [***]                                                                     (5,1s @ 0,92GiB)
+[7/8] Laying out methods...   [*]                                                                       (1,1s @ 0,54GiB)
+[8/8] Creating image...       [*]                                                                       (0,8s @ 0,62GiB)
+   6,31MiB (46,93%) for code area:     9.245 compilation units
+   6,75MiB (50,16%) for image heap:  104.966 objects and 6 resources
+ 401,63KiB ( 2,91%) for other data
+  13,46MiB in total image size, 13,46MiB in total file size
+------------------------------------------------------------------------------------------------------------------------
+Top 10 origins of code area:                                Top 10 object types in image heap:
+ 787,16KiB java.base/java.util                                 1,48MiB byte[] for code metadata
+ 552,26KiB o.g.n.runtime/com.oracle.svm.core.code              1,36MiB byte[] for string data
+ 378,52KiB java.base/java.lang                               785,48KiB java.base/java.lang.String
+ 313,12KiB java.base/java.util.stream                        476,30KiB java.base/java.lang.Class
+ 264,04KiB java.base/java.text                               439,14KiB o.g.n.runtime/c.o.s.core.hub.DynamicHubCompanion
+ 263,44KiB java.base/java.util.concurrent                    344,98KiB byte[] for general heap data
+ 260,48KiB o.g.n.runtime/com.oracle.svm.core.genscavenge     304,59KiB heap alignment
+ 206,42KiB java.base/java.util.regex                         242,13KiB java.base/java.lang.Object[]
+ 178,21KiB scala.collection.immutable                        171,48KiB byte[] for embedded resources
+ 176,41KiB java.base/java.math                               147,03KiB java.base/char[]
+   3,01MiB for 163 more packages                               1,07MiB for 1109 more object types
+                            Use '--emit build-report' to create a report with more details.
+------------------------------------------------------------------------------------------------------------------------
+Security report:
+ - Binary includes Java deserialization.
+ - CycloneDX SBOM with 9 component(s) is embedded in binary (679B). 2 type(s) could not be associated to a component.
+ - Advanced obfuscation not enabled; enable with '-H:AdvancedObfuscation=""' (experimental support).
+------------------------------------------------------------------------------------------------------------------------
+Recommendations:
+ G1GC: Use the G1 GC ('--gc=G1') for improved latency and throughput.
+ PGO:  Use Profile-Guided Optimizations ('--pgo') for improved throughput.
+ FUTR: Use '--future-defaults=all' to prepare for future releases.
+ HEAP: Set max heap for improved and more predictable memory usage.
+ CPU:  Enable more CPU features with '-march=native' for improved performance.
+------------------------------------------------------------------------------------------------------------------------
+                       1,4s (8,5% of total time) in 353 GCs | Peak RSS: 1,95GiB | CPU load: 15,61
+------------------------------------------------------------------------------------------------------------------------
+Build artifacts:
+ C:\Users\Patrick\AppData\Local\Temp\claude\93ef7c431589d045\f36a8bed-0d9d-4679-b212-454de2d89caa\scratchpad\m-abi1\target\out\jvm\scala-3.9.0\ap0-synthetic\ap0\measure\synthetic-without-metadata.exe (executable, 13,46MiB)
+========================================================================================================================
+Finished generating 'synthetic-without-metadata' in 15,8s.
+
+The build process encountered 2 warnings.
+

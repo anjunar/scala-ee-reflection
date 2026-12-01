@@ -1,0 +1,22 @@
+# measure-phase1.ps1 -Tag abi1, root C:\Users\Patrick\AppData\Local\Temp\claude\93ef7c431589d045\f36a8bed-0d9d-4679-b212-454de2d89caa\scratchpad\m-abi1, 2026-12-01T11:20:56, 28 logical CPUs, 5 runs per number
+# git: 8d46c47 Phase 1, milestone 0: equivalence oracle and ABI 1 baseline
+sbt server restarted; private action cache C:\Users\Patrick\AppData\Local\Temp\scala-ee-measure-abi1-20261201112056; SBT_OPTS -Dsbt.task.timings=true -Dsbt.task.timings.threshold=50
+machine load (start): CPU 12 %, 20 JVM/tool processes (see load-start.txt)
+warm-up build: client wall 37045 ms (not counted)
+machine load (before-native): CPU 28 %, 21 JVM/tool processes (see load-before-native.txt)
+NATIVE # synthetic: measurements of 17.5 (main class synth.Main, 5 cold processes per configuration)
+NATIVE JVM, with metadata:        registry bootstrap median 199069 us (min 195884, max 209380; all 199069,195884,209380,204726,197508); first descriptor median 224247 us (min 223129, max 236817; all 223559,223129,236817,229124,224247); process wall median 329 ms (min 320, max 377; all 377,320,338,329,321); exit codes 0
+NATIVE JVM, without metadata:     registry bootstrap median 74016 us (min 73284, max 76643; all 73998,76206,73284,76643,74016); first descriptor median 76947 us (min 76206, max 79324; all 76743,78941,76206,79324,76947); process wall median 170 ms (min 167, max 171; all 167,170,171,171,167); exit codes 0
+NATIVE JVM stdout (with):         synthetic module: 1112 described classes in modules ap0_synthetic | C0500: 12 members; greet(String, Int) -> xfive hundredfive hundred; score -> 1.5; @Tag Map(name -> Str(c0500), weight -> Integral(500,Int))
+NATIVE JVM stdout (without):      synthetic module: 0 described classes in modules  | C0500: not described (no metadata on the classpath)
+NATIVE native build, with metadata:    45.816 s, executable 61751296 bytes (58,89 MiB)
+NATIVE native build, without metadata: 18.001 s, executable 14110720 bytes (13,46 MiB)
+NATIVE native build, without metadata, application reachable: 26.04 s, executable 22757376 bytes (21,70 MiB)
+NATIVE metadata adds: 47640576 bytes (45,43 MiB)
+NATIVE of which application code made reachable: 8646656 bytes (8,25 MiB); metadata alone: 38993920 bytes (37,19 MiB)
+NATIVE native, with metadata:     registry bootstrap median 1668 us (min 1662, max 1770; all 1770,1668,1662,1699,1662); first descriptor median 1747 us (min 1738, max 1857; all 1857,1747,1738,1775,1747); process wall median 23 ms (min 23, max 51; all 51,23,23,24,23); exit codes 0
+NATIVE native, without metadata:  registry bootstrap median 874 us (min 852, max 898; all 895,874,852,898,857); first descriptor median 877 us (min 854, max 901; all 898,877,854,901,861); process wall median 23 ms (min 22, max 59; all 59,23,22,22,42); exit codes 0
+NATIVE native, reachable:         registry bootstrap median 843 us (min 797, max 966; all 966,843,856,797,836); first descriptor median 846 us (min 800, max 970; all 970,846,859,800,839); process wall median 24 ms (min 23, max 61; all 61,24,24,23,23); exit codes 0
+NATIVE native stdout (with):      synthetic module: 1112 described classes in modules ap0_synthetic | C0500: 12 members; greet(String, Int) -> xfive hundredfive hundred; score -> 1.5; @Tag Map(name -> Str(c0500), weight -> Integral(500,Int))
+machine load (end): CPU 13 %, 21 JVM/tool processes (see load-end.txt)
+# done 2026-12-01T11:23:28

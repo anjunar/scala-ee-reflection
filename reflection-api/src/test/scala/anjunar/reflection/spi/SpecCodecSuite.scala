@@ -1,0 +1,322 @@
+package anjunar.reflection.spi
+
+import anjunar.reflection.*
+
+/** Unit tests of the ABI 2 codec (docs/phase1/abi2.md). The round trip of every class the generator emits is checked
+  * by the generator itself, for the fixture, the edge cases and the synthetic module; these tests cover every form of
+  * the model by hand, the lexical rules, chunking, and malformed input.
+  */
+class SpecCodecSuite extends munit.FunSuite:
+
+  private def c(s: String): Type                   = Type.Class(SymbolId(s))
+  private def ap(t: Type, args: Type*): Type        = Type.Applied(t, args)
+  private val Str                                   = c("java/lang/String#")
+  private val IntT                                  = c("scala/Int#")
+  private val AnyT                                  = c("scala/Any#")
+  private val NothingT                              = c("scala/Nothing#")
+  private val Id                                    = "com/acme/Spécial`x y`#"
+
+  /** Every case of `Type`, nested where the case allows it. */
+  private val everyType: Vector[Type] = Vector(
+    Str,
+    ap(c("scala/collection/immutable/Map#"), Str, ap(c("scala/Option#"), ap(c("scala/collection/immutable/List#"), Str))),
+    Type.Param(SymbolId(Id), 0),
+    Type.Param(SymbolId("other/Owner#m()."), 3),
+    Type.Wildcard(NothingT, ap(c("java/lang/Comparable#"), Type.Param(SymbolId(Id), 0))),
+    Type.union(Seq(Str, IntT, c("scala/Null#"))),
+    Type.intersection(Seq(c("a/B#"), c("a/A#"))),
+    Type.Singleton(SymbolId("com/acme/Obj.")),
+    Type.Constant(true),
+    Type.Constant(false),
+    Type.Constant(5.toByte),
+    Type.Constant((-7).toShort),
+    Type.Constant('€'),
+    Type.Constant(Int.MinValue),
+    Type.Constant(Long.MaxValue),
+    Type.Constant(1.5f),
+    Type.Constant(-0.0f),
+    Type.Constant(Float.NaN),
+    Type.Constant(Double.PositiveInfinity),
+    Type.Constant(1e-300),
+    Type.Constant(""),
+    Type.Constant("a b %20 \"q\" \\ ~t 日本 😀\n\t"),
+    Type.Opaque(SymbolId("com/acme/ids$package.UserId#"), Seq.empty),
+    Type.Opaque(SymbolId("com/acme/ids$package.Tagged#"), Seq(Str)),
+    Type.Member(Type.Singleton(SymbolId("com/acme/Obj.")), "Inner"),
+    Type.Lambda(Seq(TypeParameterInfo("A", Variance.Covariant, NothingT, AnyT)), ap(c("scala/collection/immutable/List#"), Type.Param(SymbolId("lambda"), 0))),
+    Type.ByName(IntT),
+    Type.Repeated(Str),
+    Type.Annotated(
+      Str,
+      Seq(
+        AnnotationData(
+          SymbolId("a/Ann#"),
+          Seq("x", "y", "z"),
+          Seq(AnnotationValue.ClassRef(IntT), AnnotationValue.Arr(Seq(AnnotationValue.Str("e"))), AnnotationValue.Nested(AnnotationData(SymbolId("a/In#"), Seq.empty, Seq.empty)))
+        )
+      )
+    ),
+    Type.Unsupported("refinement synth.edge.Shape { def extra: scala.Int }")
+  )
+
+  /** Every case of `AnnotationValue`. */
+  private val everyValue: Vector[AnnotationValue] = Vector(
+    AnnotationValue.Bool(true),
+    AnnotationValue.Integral(-128, IntegralWidth.Byte),
+    AnnotationValue.Integral(32767, IntegralWidth.Short),
+    AnnotationValue.Integral(65535, IntegralWidth.Char),
+    AnnotationValue.Integral(Int.MinValue, IntegralWidth.Int),
+    AnnotationValue.Integral(Long.MinValue, IntegralWidth.Long),
+    AnnotationValue.Floating(0.10000000149011612, true),
+    AnnotationValue.Floating(Double.NegativeInfinity, false),
+    AnnotationValue.Str(""),
+    AnnotationValue.Str("%"),
+    AnnotationValue.Str("~leading and \"quoted\""),
+    AnnotationValue.ClassRef(ap(c("scala/Array#"), Str)),
+    AnnotationValue.EnumCase(SymbolId("com/acme/Color#"), "Red"),
+    AnnotationValue.Arr(Seq(AnnotationValue.Arr(Seq.empty), AnnotationValue.Str("x"))),
+    AnnotationValue.Nested(AnnotationData(SymbolId("com/acme/Inner#"), Seq("v"), Seq(AnnotationValue.Integral(1, IntegralWidth.Int)))),
+    AnnotationValue.Unevaluated("synth.edge.Limits.computed")
+  )
+
+  private def ann(tpe: String, instance: Int, values: Seq[AnnotationValue]): AnnotationSpec =
+    AnnotationSpec(tpe, values.indices.map(i => "arg" + i), values, instance)
+
+  private def param(name: String, tpe: Type, cls: Int, as: AnnotationSpec*): ParameterSpec = ParameterSpec(name, tpe, cls, as)
+
+  /** A specification that uses every record, every type and every value, relative and absolute symbols. */
+  private val rich: ClassSpec = ClassSpec(
+    id = Id,
+    fullName = "com.acme.Spécial`x y`",
+    binaryName = "com.acme.Spécial$x$y",
+    kind = ClassKind.Class,
+    runtimeClass = 0,
+    typeParameters = Seq(
+      TypeParameterSpec("A", Variance.Invariant, NothingT, AnyT),
+      TypeParameterSpec("B", Variance.Covariant, NothingT, ap(c("java/lang/Comparable#"), Type.Param(SymbolId(Id), 1))),
+      TypeParameterSpec("C", Variance.Contravariant, Str, AnyT)
+    ),
+    parents = Seq(c("java/lang/Object#"), ap(c("a/Repo#"), Type.Param(SymbolId(Id), 0))),
+    baseTypes = everyType,
+    annotations = Seq(ann("a/Tag#", 0, everyValue), ann("a/Other#", -1, Seq.empty)),
+    constructors = Seq(
+      ConstructorSpec(Id + "`<init>`().", 0, true, Seq(ParameterClause(ClauseKind.Plain, Seq(param("a", Str, 1), param("b", IntT, 2)))), Seq(ann("a/Ann#", 1, Seq.empty))),
+      ConstructorSpec(
+        Id + "`<init>`(+1).",
+        -1,
+        false,
+        Seq(
+          ParameterClause(ClauseKind.Plain, Seq.empty),
+          ParameterClause(ClauseKind.Using, Seq(param("ctx", Str, 1, ann("a/P#", 2, Seq(AnnotationValue.Str("p")))))),
+          ParameterClause(ClauseKind.Implicit, Seq(param("ev", IntT, 2)))
+        ),
+        Seq.empty,
+        Some("abstract class")
+      )
+    ),
+    properties = Seq(
+      PropertySpec(Id + "a.", "a", PropertyKind.Val, Str, 1, 0, -1, Seq.empty),
+      PropertySpec(Id + "b.", "b", PropertyKind.Var, IntT, 2, 1, 1, Seq(ann("a/Prop#", 3, Seq(AnnotationValue.Bool(false))))),
+      PropertySpec(Id + "c.", "c", PropertyKind.Def, everyType(1), 3, 2, -1, Seq.empty),
+      PropertySpec(Id + "d.", "d", PropertyKind.LazyVal, IntT, 2, 3, -1, Seq.empty),
+      PropertySpec("other/Trait#e.", "e", PropertyKind.Def, IntT, 2, 4, 4, Seq.empty)
+    ),
+    methods = Seq(
+      MethodSpec(Id + "greet().", "greet", 0, Seq.empty, Seq(ParameterClause(ClauseKind.Plain, Seq(param("p", Str, 1)))), Str, Seq.empty),
+      MethodSpec(
+        Id + "pick().",
+        "pick",
+        1,
+        Seq(TypeParameterSpec("X", Variance.Invariant, NothingT, AnyT)),
+        Seq(ParameterClause(ClauseKind.Plain, Seq(param("xs", ap(c("scala/collection/immutable/List#"), Type.Param(SymbolId(Id + "pick()."), 0)), 4), param("i", IntT, 2)))),
+        ap(c("scala/Option#"), Type.Param(SymbolId(Id + "pick()."), 0)),
+        Seq(ann("a/M#", -1, Seq(AnnotationValue.Unevaluated("x + 1"))))
+      ),
+      MethodSpec(Id + "lazily().", "lazily", -1, Seq.empty, Seq(ParameterClause(ClauseKind.Plain, Seq(param("x", Type.ByName(IntT), 2)))), IntT, Seq.empty, Some("by-name parameter x: 100% ~closure, \"quoted\"")),
+      MethodSpec(Id + "varargs().", "varargs", 3, Seq.empty, Seq(ParameterClause(ClauseKind.Plain, Seq(param("xs", Type.Repeated(Str), 5)))), IntT, Seq.empty),
+      MethodSpec(Id + "noArgs().", "noArgs", 4, Seq.empty, Seq(ParameterClause(ClauseKind.Plain, Seq.empty)), Type.Class(SymbolId("scala/Unit#")), Seq.empty),
+      MethodSpec(Id + "tparamOnly().", "tparamOnly", 5, Seq(TypeParameterSpec("T", Variance.Invariant, NothingT, Str)), Seq.empty, Str, Seq.empty),
+      MethodSpec(Id + "`odd name ~%`().", "odd name ~%", 6, Seq.empty, Seq.empty, Str, Seq.empty)
+    )
+  )
+
+  private val objectSpec: ClassSpec = ClassSpec(
+    "com/acme/Obj.", "com.acme.Obj", "com.acme.Obj$", ClassKind.Object, 0, Seq.empty, Seq(c("java/lang/Object#")),
+    Seq(Type.Singleton(SymbolId("com/acme/Obj.")), c("java/lang/Object#")), Seq.empty, Seq.empty, Seq.empty, Seq.empty
+  )
+
+  private val ClassCount = 6
+
+  private def decode(text: String, classCount: Int = ClassCount): ClassSpec =
+    SpecCodec.decodeClass(Array(text), new TypeFactory, classCount, "test")
+
+  private def malformed(text: String, fragment: String = ""): MetadataAbiException =
+    val e = intercept[MetadataAbiException](decode(text))
+    assert(e.getMessage.contains(fragment), "message '" + e.getMessage + "' should contain '" + fragment + "'")
+    e
+
+  test("round trip: decoding an encoded specification gives an equal model, for every form of the model") {
+    for spec <- Seq(rich, objectSpec) do
+      val text = SpecCodec.encodeClass(spec)
+      assertEquals(decode(text), spec)
+  }
+
+  test("every type and every annotation value round-trips on its own") {
+    everyType.zipWithIndex.foreach { (t, i) =>
+      val spec = objectSpec.copy(parents = Seq(t))
+      assertEquals(decode(SpecCodec.encodeClass(spec)), spec, "type " + i + ": " + t)
+    }
+    everyValue.zipWithIndex.foreach { (v, i) =>
+      val spec = objectSpec.copy(annotations = Seq(ann("a/A#", 0, Seq(v))))
+      assertEquals(decode(SpecCodec.encodeClass(spec)), spec, "value " + i + ": " + v)
+    }
+  }
+
+  test("the text is deterministic, ASCII only, begins with the header and ends with the end record") {
+    val text = SpecCodec.encodeClass(rich)
+    assertEquals(SpecCodec.encodeClass(rich), text)
+    assertEquals(SpecCodec.encodeClass(decode(text)), text)
+    assert(text.startsWith(SpecCodec.ClassHeader + "\n"))
+    assert(text.forall(ch => ch == '\n' || (ch >= ' ' && ch <= '~')), "non-ASCII character in " + text)
+    assert(!text.contains("  ") && !text.contains(" \n"), "empty field")
+    assert(text.linesIterator.toVector.last.matches("z [0-9A-F]{8}"))
+    // Relative symbols: the members of the class are written relative to its id.
+    assert(text.contains("\nk ~`<init>`(). 0 1\n"), text)
+    assert(text.contains("\nv other/Trait#e. e Def "), "a symbol of another class stays absolute")
+  }
+
+  test("interning: types of two decodes are the same instances when the factory interns") {
+    val table = new java.util.HashMap[Type, Type]()
+    val interning = new TypeFactory:
+      override def intern(t: Type): Type = { val p = table.putIfAbsent(t, t); if p == null then t else p }
+    val text = SpecCodec.encodeClass(rich)
+    val a    = SpecCodec.decodeClass(Array(text), interning, ClassCount, "a")
+    val b    = SpecCodec.decodeClass(Array(text), interning, ClassCount, "b")
+    assertEquals(a, rich)
+    assert(a.baseTypes.zip(b.baseTypes).forall((x, y) => x eq y))
+  }
+
+  test("chunks split after line ends, stay within the limit, and decode to the same model") {
+    val text = SpecCodec.encodeClass(rich)
+    val longest = text.linesWithSeparators.map(_.length).max
+    for limit <- Seq(longest, longest + 1, 100.max(longest), 1000, SpecCodec.MaxChunk) do
+      val chunks = SpecCodec.chunks(text, limit)
+      assertEquals(chunks.mkString, text)
+      assert(chunks.forall(ch => ch.length <= limit && ch.endsWith("\n")), "limit " + limit)
+      assertEquals(SpecCodec.decodeClass(chunks.toArray, new TypeFactory, ClassCount, "chunks"), rich)
+    intercept[IllegalArgumentException](SpecCodec.chunks(text, longest - 1))
+    intercept[IllegalArgumentException](SpecCodec.chunks(text, SpecCodec.MaxChunk + 1))
+  }
+
+  test("module index: round trip, symbol table, chunks") {
+    val entries = Vector(
+      IndexEntry("a/A#", "a.A", "a.A", ClassKind.Class, Seq("a/Tag#", "a/Tag#"), Seq("java/lang/Object#", "scala/Any#")),
+      IndexEntry("a/B.", "a.B", "a.B$", ClassKind.Object, Seq.empty, Seq.empty),
+      IndexEntry("a/C#", "a.C", "a.C", ClassKind.Trait, Seq.empty, Seq("a/A#", "java/lang/Object#")),
+      IndexEntry("a/%D é#", "a.%D é", "a.%D é", ClassKind.Enum, Seq("a/Tag#"), Seq("a/A#"))
+    )
+    val text = SpecCodec.encodeIndex(entries)
+    assertEquals(SpecCodec.decodeIndex(Array(text), "test"), entries)
+    assert(text.startsWith(SpecCodec.IndexHeader + "\n"))
+    assertEquals(text.linesIterator.count(_.startsWith("s ")), 7, text)
+    val longest = text.linesWithSeparators.map(_.length).max
+    val chunks  = SpecCodec.chunks(text, longest)
+    assert(chunks.size > 3)
+    assertEquals(SpecCodec.decodeIndex(chunks.toArray, "test"), entries)
+    assertEquals(SpecCodec.decodeIndex(Array(SpecCodec.encodeIndex(Vector.empty)), "test"), Vector.empty)
+  }
+
+  test("malformed: every truncation fails") {
+    val text = SpecCodec.encodeClass(rich)
+    (0 until text.length).foreach(n => malformed(text.substring(0, n)))
+  }
+
+  test("malformed: every single changed character fails") {
+    val text = SpecCodec.encodeClass(rich)
+    var checked = 0
+    (0 until text.length).foreach { i =>
+      for replacement <- Seq('0', 'a', ' ', '\n', '~', 'z') if replacement != text.charAt(i) do
+        malformed(text.substring(0, i) + replacement + text.substring(i + 1))
+        checked += 1
+    }
+    assert(checked > 5 * text.length)
+  }
+
+  test("malformed: lost, duplicated and reordered chunks fail") {
+    val text   = SpecCodec.encodeClass(rich)
+    val chunks = SpecCodec.chunks(text, text.linesWithSeparators.map(_.length).max)
+    assert(chunks.size > 3)
+    intercept[MetadataAbiException](SpecCodec.decodeClass(chunks.patch(1, Nil, 1).toArray, new TypeFactory, ClassCount, "lost"))
+    intercept[MetadataAbiException](SpecCodec.decodeClass((chunks.take(2) ++ chunks.drop(1)).toArray, new TypeFactory, ClassCount, "duplicated"))
+    intercept[MetadataAbiException](SpecCodec.decodeClass((chunks(1) +: chunks(0) +: chunks.drop(2)).toArray, new TypeFactory, ClassCount, "reordered"))
+    intercept[MetadataAbiException](SpecCodec.decodeClass(Array.empty[String], new TypeFactory, ClassCount, "none"))
+  }
+
+  test("malformed: another format version is named in the error") {
+    val text = SpecCodec.encodeClass(objectSpec).replace(SpecCodec.ClassHeader, "anjunar-spec 3")
+    val e    = malformed(text, "anjunar-spec 3")
+    assert(e.getMessage.contains("this runtime reads 'anjunar-spec 2'"), e.getMessage)
+    malformed(SpecCodec.encodeIndex(Vector.empty), "header 'anjunar-index 2', this runtime reads 'anjunar-spec 2'")
+    malformed("garbage\n", "missing header 'anjunar-spec 2'")
+  }
+
+  test("malformed: well-sealed texts with structural errors fail with the line and the problem") {
+    val good = SpecCodec.encodeClass(objectSpec)
+    val body = good.substring(0, good.lastIndexOf("z "))
+    def broken(edit: String => String, fragment: String): Unit = malformed(SpecCodec.seal(edit(body)), fragment)
+    broken(_.replace("\np 0\n", "\np 9\n"), "type 9 is not defined")
+    broken(_.replace("c com/acme/Obj.", "c com/acme/Obj. extra"), "unknown class kind")
+    broken(_.replace("Object 0\n", "Object 7\n"), "class token 7 is outside")
+    broken(_.replace("\nb ", "\nq "), "expected record 'b'")
+    broken(_ + "k ~`<init>`(). 0 1\nv ~a. a Val 0 0 0 -\nk ~`<init>`(+1). 0 1\n", "constructor after properties or methods")
+    broken(_ + "m ~f(). f 0 0\nv ~a. a Val 0 0 0 -\n", "property after methods")
+    broken(_ + "w something\n", "unexpected record 'w'")
+    broken(_ + "m ~f(). f 0 0\nq x 0 0\n", "parameter or annotation outside a clause")
+    broken(_ + "m ~f(). f 0  0\n", "empty field")
+    broken(_ + "m ~f(). f -1 0\n", "is not a number")
+    broken(_ + "m ~f(). f 0 0 extra\n", "unexpected field")
+    broken(_ + "m ~f(). f 0 0\nl q\n", "clause kind must be p, u or i")
+    broken(_ + "a a/A# 0 name\n", "annotation argument without value")
+    broken(_ + "a a/A# 0 name w 1\n", "unknown annotation value tag")
+    broken(_ + "a a/A# 0 name s \"q\"\n", "must be escaped")
+    broken(_ + "a a/A# 0 name s %4\n", "incomplete escape")
+    broken(_ + "a a/A# 0 name s %GG\n", "invalid escape")
+    broken(_ + "a a/A# 0 name s ~x\n", "unescaped '~'")
+    broken(_ + "C java/lang/Object#\n", "unexpected record 'C'")
+    broken(_.replace("Object 0\n", "Object 0\nC x/X#\nA 0\n"), "applied type without arguments")
+    broken(_.replace("Object 0\n", "Object 0\nA 0\n"), "type 0 is not defined before its use")
+    broken(_.replace("Object 0\n", "Object 0\nK i 1x\n"), "not an integral number")
+    broken(_.replace("Object 0\n", "Object 0\nK b 300\n"), "out of range")
+    broken(_.replace("Object 0\n", "Object 0\nK d 1d\n"), "not a floating-point number")
+    broken(_.replace("Object 0\n", "Object 0\nPP x 0\n"), "a tag is one character")
+    // An extension record is skipped.
+    assertEquals(decode(SpecCodec.seal(body + "x anything at all\n")), objectSpec)
+  }
+
+  test("malformed index: undefined symbols, symbols after entries, wrong annotation count") {
+    val text = SpecCodec.encodeIndex(Vector(IndexEntry("a/A#", "a.A", "a.A", ClassKind.Class, Seq("a/T#"), Seq("a/B#"))))
+    val body = text.substring(0, text.lastIndexOf("z "))
+    def broken(edit: String => String, fragment: String): Unit =
+      val e = intercept[MetadataAbiException](SpecCodec.decodeIndex(Array(SpecCodec.seal(edit(body))), "idx"))
+      assert(e.getMessage.contains(fragment), e.getMessage)
+    broken(_.replace(" 1 1 2\n", " 1 7 2\n"), "symbol 7 is not defined")
+    broken(_ + "s late/Symbol#\n", "symbol after the first entry")
+    broken(_.replace(" 1 1 2\n", " 3 1 2\n"), "expected 3 annotation symbols")
+    broken(_.replace("e Class", "e Klass"), "unknown class kind")
+    intercept[MetadataAbiException](SpecCodec.decodeIndex(Array(text.dropRight(3)), "truncated"))
+  }
+
+  test("a member that is not invocable carries its reason; the writer and the reader enforce index -1 exactly with a reason") {
+    val text = SpecCodec.encodeClass(rich)
+    assert(text.contains(" - 0 abstract%20class\n"), text)
+    assertEquals(decode(text).methods.find(_.name == "lazily").flatMap(_.notInvocable), Some("by-name parameter x: 100% ~closure, \"quoted\""))
+    val m = rich.methods.head
+    intercept[IllegalArgumentException](SpecCodec.encodeClass(objectSpec.copy(methods = Seq(m.copy(index = -1)))))
+    intercept[IllegalArgumentException](SpecCodec.encodeClass(objectSpec.copy(methods = Seq(m.copy(notInvocable = Some("why"))))))
+    intercept[IllegalArgumentException](SpecCodec.encodeClass(objectSpec.copy(methods = Seq(m.copy(index = -1, notInvocable = Some(""))))))
+    val good = SpecCodec.encodeClass(objectSpec)
+    val body = good.substring(0, good.lastIndexOf("z "))
+    malformed(SpecCodec.seal(body + "m ~f(). f - 0\n"), "needs the reason")
+    malformed(SpecCodec.seal(body + "m ~f(). f 0 0 why\n"), "unexpected field")
+    malformed(SpecCodec.seal(body + "k ~`<init>`(). - 1 %\n"), "empty reason")
+  }
