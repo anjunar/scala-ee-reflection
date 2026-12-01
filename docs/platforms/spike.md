@@ -321,35 +321,36 @@ after the optimiser, before clang; `q5-scala-native-reachability.txt`) [V]:
 | LLVM IR (debug, text) | 22.2 MB | 44.4 MB | 90.3 MB | 97.2 MB |
 
 The reach main's own code is 3 classes and 228 methods. So the application code made reachable is about 1,121 classes and
-6,155 methods, and the metadata about 1,140 classes and 12,700 methods: 11.4 methods per described class, against 9.4 in the
-JavaScript output (Scala Native keeps more of what Scala.js's optimiser inlines). Across the three closed-world targets the
-metadata costs one to two times the application code it makes reachable: native image about 1:1 in bytes (`abi2.md` 7.4,
-corrected), Scala.js 2:1 in code bytes (text excluded), Scala Native 2:1 in methods. LLVM IR text in debug mode does not
-predict executable size; that needs LLVM.
+6,155 methods, and the metadata about 1,140 classes and 12,700 methods: 11.4 methods per described class (every method the
+metadata adds; the JavaScript figure of 9.4 counts only the methods of the metadata classes). Across the three closed-world
+targets the metadata costs one to four times the application code it makes reachable: native image about 1:1 in bytes
+(`abi2.md` 7.4, corrected), Scala.js 2:1 in code bytes with the default minifier and 4:1 with Closure (text excluded),
+Scala Native 2:1 in methods. LLVM IR text in debug mode does not predict executable size; that needs LLVM.
 
 ## 7. Question 6: the SPI decisions
 
 | Decision (`abi2.md` 7.1) | Scala.js | Scala Native | Assessment |
 |---|---|---|---|
-| Dispatch on `AnyRef` without bridges | the four bridges per class exist (`construct__I__AO__O` beside `construct__I__AO__Lsynth_p5_C0501`, …): 281 B per class in `fullLinkJS`, 6 % of the growth [V] | the bridges exist as functions in the LLVM IR (`get(int, Object)` beside `get(int, User)`) [V]; machine-code cost not measured | **Decide it.** Saves on every platform, removes nothing either needs; the cast moves into the method (one `asInstanceOf` per dispatch method). Its only cost, a cast that now happens inside generated code instead of in the bridge, is the same on all platforms |
+| Dispatch on `AnyRef` without bridges | a bridge per overridden dispatch method (`construct__I__AO__O` beside `construct__I__AO__Lsynth_p5_C0501`, …), 3.7 per class: 281 B per class in `fullLinkJS`, 6 % of the growth [V] | the bridges exist as functions in the LLVM IR (`get(int, Object)` beside `get(int, User)`) [V]; machine-code cost not measured | **Decide it.** Saves on every platform, removes nothing either needs; the cast moves into the method (one `asInstanceOf` per dispatch method). Its only cost, a cast that now happens inside generated code instead of in the bridge, is the same on all platforms |
 | One dispatch method with an operation code | three fewer method headers and default cases per class, one more outer switch; a few percent at most [A: estimate from the output above, not measured] | fewer functions; not measured | **Platform-neutral.** Decide on JVM grounds (class-file budget, typer cost). One caution: JavaScript engines optimise very large functions less well [A], so keep the range splitting of 10.7 if methods are merged |
 | `MetadataModule` shape | an abstract class with a public no-argument constructor works with `new` from the module list and with reflective instantiation [V] | the same [V] | keep; see the changes below |
 
-**What to change now, so that phase 1 does not close the door:**
+**What to change now, so that phase 1 does not close the door** (the five changes of section 1):
 
-1. **Discovery seam** (section 4): one internal `Discovery` per platform; the two `ServiceLoader` call sites move there.
-   On the JVM this is a refactoring without behaviour change [V: JVM conformance and dump identical to ABI 2].
-2. **`ModuleList` in the SPI** with its fixed name and the rule "generated once per linked program, never in a library JAR".
-   It is ABI (generated code extends it), so it belongs in ABI 2's SPI before the freeze; the JVM can ignore it.
-3. **Proxies out of `MetadataModule`.** 10.1 plans `newProxyInstance(shape: Int, handler: java.lang.reflect.InvocationHandler)`
+1. **Discovery seam and `ModuleList`** (section 4): one internal `Discovery` per platform; the two `ServiceLoader` call
+   sites move there. On the JVM this is a refactoring without behaviour change [V: JVM conformance and dump identical to
+   ABI 2]. `ModuleList` goes into the SPI with its fixed name and the rule "generated once per linked program, never in a
+   library JAR". It is ABI (generated code extends it), so it belongs in ABI 2's SPI before the freeze; the JVM ignores it.
+2. **Proxies out of `MetadataModule`.** 10.1 plans `newProxyInstance(shape: Int, handler: java.lang.reflect.InvocationHandler)`
    on `MetadataModule`. On Scala.js and Scala Native that signature links only while no shared code calls it [V]
    (`q2-proxy-signature.txt`); the runtime's shared core could never call it, and every Scala.js and Scala Native build
    would carry generated overrides that refer to classes the platform does not have. Instead: a separate SPI class for
    proxy shapes (for example `spi.ProxyShapes`, one generated subclass per module that has shapes, found through
    `ServiceLoader`) in a JVM-only part of the SPI. Its generator output is JVM-only as well.
-4. **`Type.Constant` with an explicit kind** (`Constant(value, kind)`, as `AnnotationValue.Integral` already carries its
+3. **`Type.Constant` with an explicit kind** (`Constant(value, kind)`, as `AnnotationValue.Integral` already carries its
    width): equality, interning, `show` and the codec writer then no longer depend on boxed run-time classes. The text
    format already carries the kind (`K i 1`, `K d 1.0`); only the model loses it. It is public API, so before 1.0.
+4. **Dispatch on `AnyRef` without bridges**: decide it (table above); it saves on every platform.
 5. **The platform semantics in 10.3 and in the conformance rules**: numeric arguments on Scala.js, class names in
    messages, unchecked casts in `fullLinkJS`; conformance lines must not print number formatting or boxed class names
    where they differ (the AP0 lines already avoid both [V]).
@@ -387,10 +388,6 @@ Compile / mainClass := Some(main)` gave every project the first project's main c
 Phase 3's plugin will set tasks from parameters; it needs the same care. (Found because the "reach" program came out
 byte-identical to "bare".)
 
-**PF8b. Bare settings in an sbt 2 `build.sbt` apply to every subproject** [V]: a task defined as a bare setting ran once per
-project, 51 times in parallel, when invoked from the implicit root (`phase3-generator-and-matrix.txt`). The spike now sets
-its tasks on an explicit root that aggregates nothing. Relevant for phase 3's plugin and its documentation.
-
 **PF9. Scala.js 1.23's `fullLinkJS` is not Closure-compressed by default**: the output keeps its layout; only property and
 method names are shortened (`withMinify(true)`); Closure support is deprecated since 1.21 [V]. Raw sizes therefore depend on
 the minifier (4.6 KB against 2.4 KB per class); compressed sizes hardly do (0.25 against 0.19 KB with gzip).
@@ -399,6 +396,10 @@ the minifier (4.6 KB against 2.4 KB per class); compressed sizes hardly do (0.25
 `args.length == 99` (with a guard it cannot know, the output was 2,461,168 bytes; with the generated one 2,460,145) [V]. A
 fourth program, metadata plus the reach main, measures the reach main's own code directly instead of estimating it:
 329,641 bytes, 13 % of the reach program. The same fourth program would sharpen the native-image numbers of 7.4.
+
+**PF11. Bare settings in an sbt 2 `build.sbt` apply to every subproject** [V]: a task defined as a bare setting ran once per
+project, 51 times in parallel, when invoked from the implicit root (`phase3-generator-and-matrix.txt`). The spike now sets
+its tasks on an explicit root that aggregates nothing. Relevant for phase 3's plugin and its documentation.
 
 ## 9. Open issues
 
@@ -436,6 +437,16 @@ fourth program, metadata plus the reach main, measures the reach main's own code
 
 ## 11. Reproduction
 
-`spikes/scala-js-native/README.md` lists every command. Commits on `claude/platforms-spike`:
+`spikes/scala-js-native/README.md` lists every command. Commits on `claude/platforms-spike` (based on `86063bd`):
 
-PENDING-COMMITS
+| Commit | Content |
+|---|---|
+| `c9d0db6` | sbt 2 build with both plugins; stage "orig": unchanged sources linked for Scala.js and Scala Native |
+| `f7ad984` | unchanged copies of api, runtime, conformance main and registry dump (the base of the port's diff) |
+| `3552113` | discovery seam; conformance and probe on JVM, Scala.js, Scala Native |
+| `0f52f88` | unchanged copy of the synthetic main |
+| `dc13e40` | synthetic module and its sizes on Scala.js; module initializers; proxy signature; report draft |
+| `c3e6a63` | Closure variant; Scala Native reachability; generator over Scala.js and Scala Native compilations; `projectMatrix` |
+| (this commit) | report |
+
+`git diff f7ad984 3552113 -- spikes/scala-js-native/port` shows every change the port needed in api, runtime and fixture.
