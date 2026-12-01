@@ -10,7 +10,9 @@ with `native-image` on the `PATH`, scala-cli 1.16.0, Scala 3.9.0.
 | `fixture2/` | The second module of Part 2, point 8 (package `fy`) |
 | `generator/` | TASTy Inspector generator (public `Quotes` API): derives a JVM reference per member, runs the verifier, writes the metadata resources, the module index, `reachability-metadata.json` and the mapping matrix |
 | `verifier/Verify.java` | Checks every reference against the class files with `java.lang.classfile` (Java, because Scala 3.9.0 crashes on that API, docs/ap0/runtime-half.md 5.6) |
-| `runtime/rt.scala` | Minimal runtime: resolves members only from the metadata (`Class.forName`, `getDeclaredMethod`/`Constructor`/`Field`), caches them, validates arguments, adapts value classes and `Unit` |
+| `runtime/rt.scala` | Minimal runtime: resolves members only from the metadata (`Class.forName(name, false, loader)`, `getDeclaredMethod`/`Constructor`/`Field`), caches them with a per-member call plan, validates arguments, adapts value classes and `Unit` |
+| `runtime/resources/` | The runtime's own `reachability-metadata.json`: one `glob` for the index name, so a native image without modules starts |
+| `aggregator/aggregate.scala` | Addendum 3b: one `reachability-metadata.json` for an application, from the metadata resources of its module JARs |
 | `conformance/Main.scala` | The conformance program of Part 2, identical result lines on JVM and native image |
 | `conformance/ProxyMain.scala` | Point 9 in isolation, for the registration ablation |
 | `bench/Bench.java` | Part 3, cost per call |
@@ -43,7 +45,9 @@ the scripts run one build at a time.
 ```text
 generate <module-id> <classes-dir> <resources-out> <report-out> <Verify.java>
          [--index <resource>] [--json-dir <dir>] [--no-registrations] [--no-resources] [--no-class-resources]
-         [--no-proxy-shapes] [--omit-members-of <prefix>]
+         [--no-proxy-shapes] [--omit-members-of <prefix>] [--condition <type>] [--no-json]
 ```
 
-The last two exist only for the ablation of Part 2, point 9.
+`--no-proxy-shapes` and `--omit-members-of` exist only for the ablation of Part 2, point 9. `--condition` puts
+`"condition": {"typeReached": "<type>"}` on every entry, `--no-json` writes no registrations at all (addendum 3).
+`size.ps1` runs the aggregator as `scala-cli run aggregator --server=false -- <out.json> <jar>...`.
