@@ -36,6 +36,8 @@ final case class ClassBinding(
   * @param unbox      arguments that are value classes: position and how to get the underlying value
   * @param box        the result is a value class: how to box the underlying value
   * @param reason     defined if this backend cannot execute the index; every other field is then empty
+  * @param owner      binary name of the class that declares a getter's field when it is not the described class: an
+  *                   object nested in an object is the static field `MODULE$` of its own class; empty otherwise
   */
 final case class MemberBinding(
     op: Char,
@@ -46,7 +48,8 @@ final case class MemberBinding(
     descriptor: String,
     unbox: Vector[(Int, ValueClassBinding)],
     box: Option[ValueClassBinding],
-    reason: Option[String]
+    reason: Option[String],
+    owner: String = ""
 )
 
 /** A value class at the JVM boundary: its binary name, the accessor of the underlying value, and the underlying
@@ -74,8 +77,8 @@ enum AnnotationArg:
   * c str:owner idx-str:instanceField                    the class (`-` for no instance field)
   * t str:jvmName                                       class token, one per position, in order
   * k nat:index flag str:descriptor                     constructor `<init>` (flag: `p` plain, `a` setAccessible)
-  * g nat:index flag kind str:name str:descriptor       getter (kind `m` method, `f` field)
-  * s nat:index flag kind str:name str:descriptor       setter (kind `m` method, `f` field)
+  * g nat:index flag kind str:owner str:name str:desc  getter (kind `m` method, `f` field; owner `-`: the class)
+  * s nat:index flag kind str:owner str:name str:desc  setter (kind `m` method, `f` field; owner `-`: the class)
   * m nat:index flag str:name str:descriptor            method
   * u nat:position str:class str:accessor str:underlying  unbox argument `position` of the preceding member
   * w str:class str:accessor str:underlying             box the result of the preceding member
@@ -102,7 +105,9 @@ object BindingCodec:
           sb.append('x').append(' ').append(m.op).append(' ').append(m.index); str(sb, r); sb.append('\n')
         case None =>
           sb.append(m.op).append(' ').append(m.index).append(' ').append(if m.privileged then 'a' else 'p')
-          if m.op == 'g' || m.op == 's' then sb.append(' ').append(if m.field then 'f' else 'm')
+          if m.op == 'g' || m.op == 's' then
+            sb.append(' ').append(if m.field then 'f' else 'm')
+            str(sb, if m.owner.isEmpty then "-" else m.owner)
           if m.op != 'k' then str(sb, m.name)
           str(sb, m.descriptor)
           sb.append('\n')
@@ -151,7 +156,9 @@ object BindingCodec:
         case "k" =>
           need(4); members += MemberBinding('k', f(1).toInt, f(2) == "a", false, "<init>", unescape(f(3)), Vector.empty, None, None)
         case "g" | "s" =>
-          need(6); members += MemberBinding(f(0).charAt(0), f(1).toInt, f(2) == "a", f(3) == "f", unescape(f(4)), unescape(f(5)), Vector.empty, None, None)
+          need(7)
+          val o = unescape(f(4))
+          members += MemberBinding(f(0).charAt(0), f(1).toInt, f(2) == "a", f(3) == "f", unescape(f(5)), unescape(f(6)), Vector.empty, None, None, if o == "-" then "" else o)
         case "m" =>
           need(5); members += MemberBinding('m', f(1).toInt, f(2) == "a", false, unescape(f(3)), unescape(f(4)), Vector.empty, None, None)
         case "u" =>

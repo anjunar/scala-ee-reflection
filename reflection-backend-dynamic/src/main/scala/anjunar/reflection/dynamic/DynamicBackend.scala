@@ -212,7 +212,8 @@ final class DynamicClassMetadata(module: DynamicModule, specText: String, bindin
           if b.privileged then c.setAccessible(true)
           new ExecPlan(null, c, null, unbox, box, false, params)
         case ('g' | 's') if b.field =>
-          val f = owner.getDeclaredField(b.name)
+          val declaring = if b.owner.isEmpty then owner else module.classOf(b.owner)
+          val f         = declaring.getDeclaredField(b.name)
           if f.getType != module.descriptorClass(b.descriptor) then
             throw new MetadataAbiException(s"$source: field ${binding.owner}.${b.name} has type ${f.getType.getName}, the binding says ${b.descriptor}")
           if b.op == 's' && java.lang.reflect.Modifier.isFinal(f.getModifiers) then

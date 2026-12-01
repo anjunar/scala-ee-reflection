@@ -83,7 +83,7 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, o
     // backend cannot name the wrapper in generated source.
     val topLevelWrapper = s.name.endsWith("$package$")
     val skip =
-      f.is(Flags.Synthetic) || // includes synthesised companions (Synthetic | Module)
+      (f.is(Flags.Synthetic) && !(topLevelWrapper && out.dynamic && out.extensions)) || // synthesised companions (Synthetic | Module); the wrapper is Synthetic too
         (topLevelWrapper && !(out.dynamic && out.extensions)) || // wrapper of top-level definitions
         !isPublic(s)
     if !skip then
@@ -139,7 +139,11 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, o
     // Class tokens: position 0 is the described class itself; every other erased class gets the next position on
     // first use (10.3, 6.9). The environment replaces type parameters by their upper bounds (10.5).
     val tokens = new ClassTokens
-    tokens(Renderer.describedClass(classId, kind == ClassKind.Object, typeParameters.size), binaryName)
+    // A top-level definition wrapper (dynamic backend only) has no source path; its token is keyed by its JVM name.
+    val selfToken =
+      if s.name.endsWith("$package$") then "<jvm>" + binaryName
+      else Renderer.describedClass(classId, kind == ClassKind.Object, typeParameters.size)
+    tokens(selfToken, binaryName)
     val classEnv = Renderer.Env.empty.withOwner(classId, typeParameters.map(_.upperBound))
 
     val positions = Map.newBuilder[String, String]

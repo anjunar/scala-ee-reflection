@@ -154,11 +154,15 @@ object DynamicGenerator:
             box       <- jm.box match
               case Some(vc) => valueClass(vc).map(Some(_))
               case None     => Right(None)
-          yield MemberBinding(op, index, confirmed.privileged, confirmed.ref.kind == "field", confirmed.name, confirmed.ref.desc, unbox, box, None)
+          yield
+            val isField       = confirmed.ref.kind == "field" || confirmed.ref.kind == "staticfield"
+            val declaringName = confirmed.ref.owner.replace('/', '.')
+            MemberBinding(op, index, confirmed.privileged, isField, confirmed.name, confirmed.ref.desc, unbox, box, None,
+              if declaringName == owner then "" else declaringName)
 
     def register(b: MemberBinding, jm: JvmMember): Unit =
       if b.reason.isEmpty then
-        if b.field then registrations.field(owner, b.name, b.descriptor)
+        if b.field then registrations.field(if b.owner.isEmpty then owner else b.owner, b.name, b.descriptor)
         else registrations.method(owner, b.name, b.descriptor)
         (b.unbox.map(_._2) ++ b.box.toVector).foreach { vc =>
           registrations.method(vc.cls, vc.accessor, "()" + vc.underlying)

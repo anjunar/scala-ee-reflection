@@ -29,6 +29,30 @@ object Ap0 {
   @transient val registryDump         = taskKey[Seq[File]]("Equivalence oracle: full registry dump through the public API (docs/phase1/abi2.md)")
   @transient val largeCheck           = taskKey[Unit]("10.7: a class with 1,000 members or a module with 10,000 classes builds and its registry loads on the JVM")
 
+  // AP0-R prototype (docs/ap0r/prototype.md)
+  @transient val registryDumpNative   = taskKey[Seq[File]]("Registry dump of the synthetic module on the JVM and in a native image")
+  @transient val differentialCalls    = taskKey[Seq[File]]("Calls every member of the registry on the JVM and in a native image; result lines per call")
+  @transient val extChecks            = taskKey[Unit]("Extension checks (dynamic-only categories, persistence scenario) on the JVM and in a native image")
+  @transient val benchRun             = taskKey[Unit]("Warm cost per operation: HotSpot with the Graal JIT, HotSpot with C2, native image")
+  @transient val memoryRun            = taskKey[Unit]("Heap and metaspace retained by the registry of the synthetic module")
+
+  /** Runs `mainClass` on the JVM and as a native executable built from the same classpath and writes both outputs to
+    * `<out>/<label>-jvm.txt` and `<out>/<label>-native.txt`; fails if the result lines differ (diagnostics on standard
+    * error are not compared) or a run fails.
+    */
+  def jvmAndNative(cp: Seq[File], mainClass: String, label: String, out: File, log: Logger, programArgs: File => Seq[String] = _ => Nil): Seq[File] = {
+    val jvm    = runJvm(cp, out, log, mainClass, s"$label-jvm", programArgs(out / s"$label-jvm-output.txt"))
+    val build  = buildNative(cp, out, log, mainClass, label)
+    val native = runNative(build, out, log, s"$label-native", programArgs(out / s"$label-native-output.txt"))
+    val files  = Seq(out / s"$label-jvm.txt", out / s"$label-native.txt")
+    IO.write(files(0), (jvm.stdout ++ jvm.stderr.map("# " + _)).mkString("", "\n", "\n") + s"# exit code ${jvm.exitCode}\n")
+    IO.write(files(1), (native.stdout ++ native.stderr.map("# " + _)).mkString("", "\n", "\n") + s"# exit code ${native.exitCode}, executable ${build.sizeBytes} bytes\n")
+    if (jvm.exitCode != 0 || native.exitCode != 0) sys.error(s"$mainClass failed: JVM exit ${jvm.exitCode}, native exit ${native.exitCode}; see $out")
+    if (jvm.stdout != native.stdout) sys.error(s"$mainClass: JVM and native result lines differ; see ${files.mkString(", ")}")
+    log.success(s"$mainClass: JVM and native result lines identical (${jvm.stdout.size} lines)")
+    files
+  }
+
   final case class RunResult(label: String, stdout: Seq[String], stderr: Seq[String], exitCode: Int, wallMillis: Long)
   final case class NativeBuild(executable: File, buildMillis: Long, sizeBytes: Long)
 
@@ -67,9 +91,9 @@ object Ap0 {
   private def lines(file: File): Seq[String] =
     if (file.isFile) Files.readAllLines(file.toPath, StandardCharsets.UTF_8).asScala.toSeq else Seq.empty
 
-  def runJvm(cp: Seq[File], out: File, log: Logger, mainClass: String = ConformanceMain, label: String = "jvm", programArgs: Seq[String] = Nil): RunResult = {
+  def runJvm(cp: Seq[File], out: File, log: Logger, mainClass: String = ConformanceMain, label: String = "jvm", programArgs: Seq[String] = Nil, jvmOptions: Seq[String] = Nil): RunResult = {
     IO.createDirectory(out)
-    val args          = argFile(out / (label + ".args"), Seq("-cp", classpathString(cp), mainClass) ++ programArgs)
+    val args          = argFile(out / (label + ".args"), jvmOptions ++ Seq("-cp", classpathString(cp), mainClass) ++ programArgs)
     val java          = new File(javaHome, if (isWindows) "bin/java.exe" else "bin/java")
     val (exit, wall)  = exec(Seq(java.getAbsolutePath, "@" + args.getAbsolutePath), out / (label + "-stdout.txt"), out / (label + "-stderr.txt"))
     val result        = RunResult(label, lines(out / (label + "-stdout.txt")), lines(out / (label + "-stderr.txt")), exit, wall)

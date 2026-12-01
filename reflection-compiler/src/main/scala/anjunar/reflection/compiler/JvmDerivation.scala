@@ -293,6 +293,10 @@ final class JvmDerivation[Q <: Quotes](val q: Q):
     * one; its field is the fallback.
     */
   def getter(s: Symbol, owner: String, kind: String): JvmMember =
+    // An object nested in an object has no accessor: it is the static field MODULE$ of its own class (pre-study 3.3).
+    if !s.isDefDef && s.flags.is(Flags.Module) && s.owner.flags.is(Flags.Module) then
+      val module = internalOf(s.moduleClass)
+      return JvmMember(Vector(JvmRef("staticfield", module, "MODULE$", "L" + module + ";")), None, Vector.empty, None, isNonPublic(s), Vector.empty)
     try
       val result = resultDescriptor(s)
       val nonPublic = isNonPublic(s)

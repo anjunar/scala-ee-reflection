@@ -197,6 +197,13 @@ lazy val ap0Synthetic = project
       val cp        = (Runtime / fullClasspath).value.map(entry => converter.toPath(entry.data).toFile)
       Ap0.dumpRegistry(cp, "synth.Main", "synthetic", target.value / "ap0" / "dump", streams.value.log)
     },
+    // AP0-R prototype: the same dump on the JVM and in a native image (both backends, docs/ap0r/prototype.md).
+    Ap0.registryDumpNative := {
+      val converter = fileConverter.value
+      val cp        = (Runtime / fullClasspath).value.map(entry => converter.toPath(entry.data).toFile)
+      val out       = target.value / "ap0" / "dump-native"
+      Ap0.dumpRegistry(cp, "synth.Main", "synthetic", out, streams.value.log, Some(Ap0.buildNative(cp, out, streams.value.log, "synth.Main", "synthetic-dump")))
+    },
     // F10: the same main with the runtime but without any metadata module, on the JVM and as a native image.
     Ap0.noModuleCheck := {
       val converter = fileConverter.value
@@ -230,6 +237,71 @@ lazy val ap0SyntheticReach = project
     name := "ap0-synthetic-reach",
     publish / skip := true,
     Compile / mainClass := Some("synth.reach.Main")
+  )
+
+// AP0-R prototype (docs/ap0r/prototype.md). The differential run over the synthetic module and the memory measurement:
+// programs outside the module, so that they are not described themselves. No plugin.
+lazy val ap0SyntheticDiff = project
+  .in(file("ap0/synthetic-diff"))
+  .dependsOn(ap0Synthetic, reflectionApi, reflectionRuntime % "runtime->compile")
+  .settings(
+    name := "ap0-synthetic-diff",
+    run / fork := true,
+    publish / skip := true,
+    backendRuntime,
+    Ap0.differentialCalls := {
+      val converter = fileConverter.value
+      val cp        = (Runtime / fullClasspath).value.map(entry => converter.toPath(entry.data).toFile)
+      Ap0.jvmAndNative(cp, "synth.diff.Calls", "calls", target.value / "ap0" / "calls", streams.value.log, f => Seq("--out", f.getAbsolutePath))
+    },
+    Ap0.memoryRun := {
+      val converter = fileConverter.value
+      val cp        = (Runtime / fullClasspath).value.map(entry => converter.toPath(entry.data).toFile)
+      val out       = target.value / "ap0" / "memory"
+      val r         = Ap0.runJvm(cp, out, streams.value.log, "synth.diff.Memory", "memory", Nil, Seq("-XX:+UseSerialGC", "-Xmx1g"))
+      IO.write(out / "memory.txt", (r.stdout ++ r.stderr.map("# " + _)).mkString("", "\n", "\n"))
+      if (r.exitCode != 0) sys.error("memory run failed")
+    }
+  )
+
+// AP0-R prototype: the extension fixture (members only the dynamic backend executes, persistence entities, benchmark
+// target) and the program that exercises it. The fixture is built with either backend.
+lazy val ap0DynamicExt = project
+  .in(file("ap0/dynamic-ext"))
+  .enablePlugins(ReflectionPlugin)
+  .dependsOn(reflectionApi)
+  .settings(
+    name := "ap0-dynamic-ext",
+    reflected
+  )
+
+lazy val ap0DynamicExtApp = project
+  .in(file("ap0/dynamic-ext-app"))
+  .dependsOn(ap0DynamicExt, reflectionApi, reflectionRuntime % "runtime->compile")
+  .settings(
+    name := "ap0-dynamic-ext-app",
+    run / fork := true,
+    publish / skip := true,
+    backendRuntime,
+    Ap0.extChecks := {
+      val converter = fileConverter.value
+      val cp        = (Runtime / fullClasspath).value.map(entry => converter.toPath(entry.data).toFile)
+      Ap0.jvmAndNative(cp, "ext.app.Checks", "ext-checks", target.value / "ap0" / "ext", streams.value.log)
+      ()
+    },
+    Ap0.benchRun := {
+      val converter = fileConverter.value
+      val cp        = (Runtime / fullClasspath).value.map(entry => converter.toPath(entry.data).toFile)
+      val out       = target.value / "ap0" / "bench"
+      val log       = streams.value.log
+      val quick     = sys.env.get("SCALA_EE_BENCH_QUICK").contains("true")
+      val args      = if (quick) Seq("--quick") else Nil
+      val graal     = Ap0.runJvm(cp, out, log, "ext.app.Bench", "bench-hotspot-graal", args)
+      val c2        = Ap0.runJvm(cp, out, log, "ext.app.Bench", "bench-hotspot-c2", args, Seq("-XX:-UseJVMCICompiler"))
+      val native    = Ap0.runNative(Ap0.buildNative(cp, out, log, "ext.app.Bench", "bench"), out, log, "bench-native", args)
+      IO.write(out / "bench.txt", Seq(graal, c2, native).flatMap(r => r.stdout ++ r.stderr.map("# " + _) :+ "").mkString("", "\n", "\n"))
+      if (Seq(graal, c2, native).exists(_.exitCode != 0)) sys.error("bench failed")
+    }
   )
 
 // Size limits of 10.7 (docs/phase1/abi2.md): a class with 1,000 members and a module with 10,000 classes. Their sources
