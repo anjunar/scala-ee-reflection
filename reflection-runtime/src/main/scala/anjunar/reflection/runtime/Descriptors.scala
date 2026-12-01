@@ -234,12 +234,12 @@ private[runtime] final class ArgumentChecks(parameters: Vector[ParameterImpl]):
 /** Arguments as the dispatch methods take them (docs/phase1/spi-finalisation.md, milestone 5). */
 private[runtime] object Arguments:
 
-  /** Shared by every call without arguments: generated code and the dynamic backend only read the array. */
+  /** Shared by every call without arguments: generated code only reads the array. */
   val Empty: Array[Any] = new Array[Any](0)
 
   /** The array passed to the dispatcher. A call site `m.invoke(t, a, b)` passes its arguments as an immutable
     * `ArraySeq` over a fresh array: that array is passed on as it is, after validation, and nobody writes it (generated
-    * code and the dynamic backend only read it). Any other sequence (`list*`, `vector*`; varargs are immutable
+    * code only reads it). Any other sequence (`list*`, `vector*`; varargs are immutable
     * sequences) is copied once, element by element, so that what is validated is what is dispatched.
     *
     * `arr*` with the caller's own `Array[Any]` also arrives as an `ArraySeq` over that array, without a copy: a caller

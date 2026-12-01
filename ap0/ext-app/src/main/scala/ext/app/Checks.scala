@@ -2,12 +2,14 @@ package ext.app
 
 import anjunar.reflection.*
 
-/** AP0-R prototype (docs/ap0r/prototype.md): the member categories only the dynamic backend executes, and the
-  * persistence-like scenario. One result line per check on standard output, timings on standard error.
+/** Checks over the extension corpus (first written for the AP0-R prototype, docs/ap0r/prototype.md): the member
+  * categories the generated dispatchers do not execute yet, and the persistence-like scenario. One result line per
+  * check on standard output, timings on standard error.
   *
-  * With the static backend, or the dynamic one without the opt-in, every dynamic-only category is refused, which the
-  * lines show; with the dynamic backend and `reflectionDynamicExtensions := true` they execute. Scenario (a) runs with
-  * every backend; scenario (b) needs the opt-in. `--rows <n>` sets the number of rows of the scenario (default 1000).
+  * A refusal (`NotInvocableException`, a member or class that is not described) is an expected outcome and printed as
+  * `[refused]`; ADR-026 removed the dynamic backend that executed these categories, and the static backend closes them
+  * in later phases (16.6). Scenario (a) runs; scenario (b) needs the class author's opt-in (ADR-027). `--rows <n>` sets
+  * the number of rows of the scenario (default 1000).
   */
 object Checks:
 
@@ -16,8 +18,7 @@ object Checks:
   def main(args: Array[String]): Unit =
     val rows     = args.sliding(2).collectFirst { case Array("--rows", n) => n.toInt }.getOrElse(1000)
     val registry = Reflection.registry
-    val backend  = registry.modules.map(_.backend).distinct.mkString("+")
-    println("AP0-R extension checks, backend " + backend)
+    println("extension checks (static backend)")
 
     def cls(name: String): ClassDescriptor[Any] =
       registry.find(name).getOrElse(throw new UnknownTypeException(name + " is not described")).asInstanceOf[ClassDescriptor[Any]]
@@ -133,7 +134,7 @@ object Checks:
     try "ok " + show(body)
     catch case e: Throwable => e.getClass.getSimpleName + ": " + e.getMessage
 
-  /** A refusal by the framework is an expected outcome for backends without the opt-in, not a failure. */
+  /** A refusal by the framework is an expected outcome, not a failure. */
   private def check(label: String)(body: => String): Unit =
     val line =
       try "[ran]     " + label + ": " + body

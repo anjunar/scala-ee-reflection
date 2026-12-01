@@ -22,9 +22,7 @@ public final class ClassFileReferences {
     private ClassFileReferences() {}
 
     /** Result of reading one class file. */
-    /** @param memberReferences every field and method reference as {@code owner.name:descriptor} (AP0-R prototype: the scan
-     *     tells the three-argument {@code Class.forName} from the one-argument form) */
-    public record Result(String className, List<String> references, int invokeDynamicCount, List<String> memberReferences) {}
+    public record Result(String className, List<String> references, int invokeDynamicCount) {}
 
     /**
      * Every class or member the class refers to, as an internal class name ({@code java/lang/Class}) or as
@@ -34,7 +32,6 @@ public final class ClassFileReferences {
     public static Result read(byte[] bytes) {
         ClassModel model = ClassFile.of().parse(bytes);
         List<String> out = new ArrayList<>();
-        List<String> members = new ArrayList<>();
         int indy = 0;
         for (PoolEntry e : model.constantPool()) {
             if (e instanceof ClassEntry c) {
@@ -42,7 +39,6 @@ public final class ClassFileReferences {
                 if (n.startsWith("[")) descriptor(n, out); else out.add(n);
             } else if (e instanceof MemberRefEntry m) {
                 out.add(m.owner().asInternalName() + "." + m.name().stringValue());
-                members.add(m.owner().asInternalName() + "." + m.name().stringValue() + ":" + m.type().stringValue());
                 descriptor(m.type().stringValue(), out);
             } else if (e instanceof NameAndTypeEntry nt) {
                 descriptor(nt.type().stringValue(), out);
@@ -54,7 +50,7 @@ public final class ClassFileReferences {
         }
         for (MethodModel m : model.methods()) descriptor(m.methodType().stringValue(), out);
         for (FieldModel f : model.fields()) descriptor(f.fieldType().stringValue(), out);
-        return new Result(model.thisClass().asInternalName(), out, indy, members);
+        return new Result(model.thisClass().asInternalName(), out, indy);
     }
 
     private static void descriptor(String d, List<String> out) {

@@ -9,7 +9,7 @@ import anjunar.reflection.*
 /** Memory of the registry, AP0-R prototype (docs/ap0r/prototype.md): heap retained after every descriptor of the
   * synthetic module has been materialised (members decoded) and one member of each class resolved and executed
   * (the primary constructor, or the object instance), measured as the difference of used heap after full collections;
-  * plus the metaspace and the number of loaded classes, where the static backend's generated classes go.
+  * plus the metaspace and the number of loaded classes, where the generated classes go.
   *
   * Run on the JVM with `-XX:+UseSerialGC` for stable numbers. The instances created are not retained; the registry is
   * (it is a singleton).
@@ -42,8 +42,7 @@ object Memory:
     }
     val (heap2, meta2, classes2) = (usedHeap(), metaspace(), classLoading.getLoadedClassCount)
     keep = registry
-    val backend = registry.modules.map(_.backend).distinct.mkString("+")
-    println(s"memory, backend $backend: ${described.size} classes, $members members materialised, $resolved classes with one member executed")
+    println(s"memory: ${described.size} classes, $members members materialised, $resolved classes with one member executed")
     println(f"registry bootstrap:          heap ${(heap1 - heap0) / 1024.0}%10.1f KiB, metaspace ${(meta1 - meta0) / 1024.0}%10.1f KiB, classes loaded ${classes1 - classes0}")
     println(f"after materialisation:       heap ${(heap2 - heap0) / 1024.0}%10.1f KiB, metaspace ${(meta2 - meta0) / 1024.0}%10.1f KiB, classes loaded ${classes2 - classes0}")
     println(f"per described class:         heap ${(heap2 - heap0) / 1024.0 / described.size}%10.2f KiB, metaspace ${(meta2 - meta0) / 1024.0 / described.size}%10.2f KiB")

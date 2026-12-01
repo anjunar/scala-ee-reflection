@@ -30,14 +30,6 @@ final class NoMetadataModuleAnchor extends MetadataModule:
   def index: Array[String]              = Array[String](SpecCodec.IndexHeader + "\n")
   def load(slot: Int): ClassMetadata = noSuchSlot(slot)
 
-/** Anchor entry of the runtime's own `META-INF/services/anjunar.reflection.spi.MetadataModuleSource` (AP0-R
-  * prototype), for the same reason as [[NoMetadataModuleAnchor]]: without any registered service file for this service,
-  * `ServiceLoader` fails in a native image built with `--exact-reachability-metadata`. Never instantiated; named by
-  * `anjunar.reflection.internal.Discovery.SourceAnchor`.
-  */
-final class NoMetadataModuleSourceAnchor extends MetadataModuleSource:
-  def modules: Array[MetadataModule] = new Array[MetadataModule](0)
-
 /** One described class: the module that contributes it and its slot there. */
 private[runtime] final class Slot(val module: MetadataModule, val local: Int, val entry: IndexEntry)
 
@@ -61,9 +53,8 @@ private[runtime] object RegistryAssembly:
     */
   def assemble(): Registry =
     // The platform's discovery (anjunar.reflection.internal.Discovery): on the JVM and in the native image the
-    // `ServiceLoader` providers of `MetadataModule` and the modules of every `MetadataModuleSource` (the dynamic backend
-    // of the AP0-R prototype), both anchors skipped by type. The merged list goes through one ABI check, ordering and
-    // duplicate check below.
+    // `ServiceLoader` providers of `MetadataModule`, the anchor skipped by type. The list goes through one ABI check,
+    // ordering and duplicate check below.
     assemble(Discovery.metadataModules())
 
   /** Assembly from given modules; the ServiceLoader-free part, also used by tests. */

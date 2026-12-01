@@ -2,8 +2,8 @@ package ext.app
 
 import anjunar.reflection.*
 
-/** AP0-R prototype (docs/ap0r/prototype.md): warm cost per operation through the public descriptor API, with argument
-  * validation, for whichever backend the program was built with; plus direct calls as the baseline.
+/** Warm cost per operation through the public descriptor API, with argument
+  * validation; plus direct calls as the baseline (first written for the AP0-R prototype, docs/ap0r/prototype.md).
   *
   * Method as in the pre-study (`spikes/java-reflection/bench/Bench.java`, 7.1): every workload runs in rounds of at
   * least 100 ms; 5 warm-up rounds, then 9 measured rounds; the median ns per operation is reported with the range.
@@ -27,7 +27,6 @@ object Bench:
     val warmups  = if quick then 1 else 5
     val measured = if quick then 3 else 9
     val registry = Reflection.registry
-    val backend  = registry.modules.map(_.backend).distinct.mkString("+")
     val target   = registry.find("ext.Target").get.asInstanceOf[ClassDescriptor[Any]]
     val order    = registry.find("ext.Order").get.asInstanceOf[ClassDescriptor[Any]]
     val ctor     = target.primaryConstructor.get
@@ -45,9 +44,9 @@ object Bench:
 
     val vm      = System.getProperty("java.vm.name", "?") + " " + System.getProperty("java.vm.version", "")
     val runtime = if System.getProperty("org.graalvm.nativeimage.imagecode") != null then "native image" else "HotSpot (" + System.getProperty("java.vm.name") + ")"
-    println("AP0-R bench, backend " + backend + ", " + runtime + ", rounds of " + roundNs / 1000000 + " ms, " + warmups + " warm-up and " + measured + " measured")
+    println("bench, " + runtime + ", rounds of " + roundNs / 1000000 + " ms, " + warmups + " warm-up and " + measured + " measured")
 
-    // the backend itself, through the SPI as the runtime calls it (no validation, no message building)
+    // the generated dispatcher itself, through the SPI as the runtime calls it (no validation, no message building)
     val t        = SpiAccess.of("ext.Target")
     val o        = SpiAccess.of("ext.Order")
     val (ci, gi, si, zi, oi, fi, hi) = (t.constructor, t.getter("name"), t.setter("name"), t.method("zero"), t.method("one"), t.method("four"), o.constructor)

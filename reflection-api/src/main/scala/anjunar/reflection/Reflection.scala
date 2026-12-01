@@ -75,10 +75,5 @@ trait ClassRegistry:
   /** The metadata modules the platform's discovery found (on the JVM through `ServiceLoader`), ordered by id. */
   def modules: Seq[ModuleInfo]
 
-/** A metadata module as seen by the registry.
-  *
-  * @param backend the execution backend the module was built for: `static` (generated dispatchers, ABI 2) or `dynamic`
-  *                (cached Java reflection, docs/ap0r/prototype.md). Added for the AP0-R prototype; additive, with the
-  *                static backend as default.
-  */
-final case class ModuleInfo(id: String, abiVersion: Int, classes: Seq[SymbolId], backend: String = "static")
+/** A metadata module as seen by the registry. */
+final case class ModuleInfo(id: String, abiVersion: Int, classes: Seq[SymbolId])

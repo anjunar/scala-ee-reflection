@@ -34,7 +34,7 @@ object RegistryDump:
   def lines(registry: ClassRegistry): Vector[String] =
     val out = Vector.newBuilder[String]
     registry.modules.foreach { m =>
-      out += "module " + m.id + " abi=" + m.abiVersion + " backend=" + m.backend + " classes=" + m.classes.map(_.value).mkString(",")
+      out += "module " + m.id + " abi=" + m.abiVersion + " classes=" + m.classes.map(_.value).mkString(",")
     }
     val classes = registry.classes
     out += "classes " + classes.size

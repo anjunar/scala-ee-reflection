@@ -18,13 +18,11 @@
 # own worktree while work continues elsewhere. Evidence goes to docs/phase1/evidence/measure-<tag>/ of the checkout
 # holding this script (-Evidence overrides it); file names end in .txt because .gitignore ignores *.log.
 #
-# AP0-R prototype (docs/ap0r/prototype.md): -Backend static|dynamic selects the execution backend through
-# SCALA_EE_REFLECTION_BACKEND before the server starts (static, the default, measures exactly what it measured before).
-# Every build line also records sbt's own "Total time" (the "sbt total" of docs/ap0r/decision-rule.md) and the
-# generator's internal phases (extract, class-file check, write; dynamic backend). Further parts:
+# Every build line also records sbt's own "Total time" (sbt total) and the generator's internal phases when it reports
+# them (the class-file check of the AP0-R prototype's dynamic backend, removed by ADR-026, reports 0). Further parts:
 #   jars     sizes of the synthetic module's JAR and of the framework JARs a program needs at run time
 #   rss      peak working set of the three native executables of the native part, five runs each
-#   calls    warm cost per operation (ap0DynamicExtApp/benchRun: HotSpot Graal JIT, HotSpot C2, native image)
+#   calls    warm cost per operation (ap0ExtApp/benchRun: HotSpot Graal JIT, HotSpot C2, native image)
 #   jmhjson  as jmh, with JMH's JSON result: median and range of the measurement iterations, allocation per operation
 #   memory   heap and metaspace retained by the registry (ap0SyntheticDiff/memoryRun)
 # The native part also reports the first invocation (synth.Main constructs C0500 and calls greet) on the cold JVM and
@@ -35,7 +33,6 @@ param(
   [int]$Runs = 5,
   [string[]]$Parts = @('clean', 'edit', 'static', 'native', 'bench'),
   [string]$Evidence = (Join-Path (Split-Path -Parent $PSScriptRoot) "docs/phase1/evidence/measure-$Tag"),
-  [ValidateSet('static', 'dynamic')][string]$Backend = 'static',
   [string]$SbtJvmOptions = ''
 )
 
@@ -97,9 +94,7 @@ Add-Line "# git: $(git -C $Root rev-parse --short HEAD) $(git -C $Root log -1 --
 & sbt --client shutdown 2>&1 | Out-Null
 $env:SBT_LOCAL_CACHE = Join-Path ([IO.Path]::GetTempPath()) ("scala-ee-measure-$Tag-" + (Get-Date -Format 'yyyyMMddHHmmss'))
 $env:SBT_OPTS = ('-Dsbt.task.timings=true -Dsbt.task.timings.threshold=50 ' + $SbtJvmOptions).Trim()
-$env:SCALA_EE_REFLECTION_BACKEND = $Backend
-$env:SCALA_EE_REFLECTION_EXTENSIONS = 'false'
-Add-Line "sbt server restarted; private action cache $env:SBT_LOCAL_CACHE; SBT_OPTS $env:SBT_OPTS; backend $Backend"
+Add-Line "sbt server restarted; private action cache $env:SBT_LOCAL_CACHE; SBT_OPTS $env:SBT_OPTS"
 Save-Load 'start'
 
 try {
@@ -206,8 +201,8 @@ if ($Parts -contains 'static') {
 }
 
 if ($Parts -contains 'jars') {
-  Invoke-Sbt 'jars' 'ap0Synthetic/packageBin; reflectionApi/packageBin; reflectionRuntime/packageBin; reflectionBackendDynamic/packageBin' | Out-Null
-  foreach ($n in 'ap0-synthetic', 'reflection-api', 'reflection-runtime', 'reflection-backend-dynamic') {
+  Invoke-Sbt 'jars' 'ap0Synthetic/packageBin; reflectionApi/packageBin; reflectionRuntime/packageBin' | Out-Null
+  foreach ($n in 'ap0-synthetic', 'reflection-api', 'reflection-runtime') {
     $j = Join-Path $Out "$n/${n}_3-0.1.0-SNAPSHOT.jar"
     if (Test-Path $j) {
       $entries = [IO.Compression.ZipFile]::OpenRead($j)
@@ -251,9 +246,9 @@ public static class ScalaEePsapi {
 
 if ($Parts -contains 'calls') {
   Save-Load 'before-calls'
-  Invoke-Sbt 'calls' 'ap0DynamicExtApp/benchRun' | Out-Null
-  Copy-Item (Join-Path $Out 'ap0-dynamic-ext-app/ap0/bench/bench.txt') (Join-Path $Evidence 'calls-bench.txt')
-  Get-Content (Join-Path $Out 'ap0-dynamic-ext-app/ap0/bench/bench.txt') | Where-Object { $_ -notmatch '^#' -and $_.Trim() -ne '' } | ForEach-Object { Add-Line "CALLS $_" }
+  Invoke-Sbt 'calls' 'ap0ExtApp/benchRun' | Out-Null
+  Copy-Item (Join-Path $Out 'ap0-ext-app/ap0/bench/bench.txt') (Join-Path $Evidence 'calls-bench.txt')
+  Get-Content (Join-Path $Out 'ap0-ext-app/ap0/bench/bench.txt') | Where-Object { $_ -notmatch '^#' -and $_.Trim() -ne '' } | ForEach-Object { Add-Line "CALLS $_" }
 }
 
 if ($Parts -contains 'jmh') {

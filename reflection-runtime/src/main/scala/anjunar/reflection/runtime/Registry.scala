@@ -39,7 +39,7 @@ private[runtime] final class Registry(moduleList: Vector[MetadataModule], slots:
   }
 
   private val moduleInfos: Vector[ModuleInfo] =
-    moduleList.map(m => ModuleInfo(m.id, m.abiVersion, slots.filter(_.module eq m).map(s => SymbolId(s.entry.id)), m.backend))
+    moduleList.map(m => ModuleInfo(m.id, m.abiVersion, slots.filter(_.module eq m).map(s => SymbolId(s.entry.id))))
 
   /** The descriptor of a slot, created on first access. Creation is cheap and idempotent; the first published
     * instance wins.

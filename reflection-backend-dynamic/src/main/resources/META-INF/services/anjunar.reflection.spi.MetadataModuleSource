@@ -1,2 +1,0 @@
-# The dynamic (Java-reflection) backend of the AP0-R prototype contributes its modules through this source.
-anjunar.reflection.dynamic.DynamicModuleSource

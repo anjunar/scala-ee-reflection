@@ -1,10 +1,9 @@
 package ext
 
-import anjunar.reflection.annotation.privateAccess
-
-/** Extension fixture of the AP0-R prototype (docs/ap0r/prototype.md): one class per member category that only the
-  * dynamic (Java-reflection) backend can execute, the persistence-like entities, and the benchmark target. Built with
-  * either backend; the dynamic-only members are executable only with `reflectionDynamicExtensions := true`.
+/** Extension corpus (first written for the AP0-R prototype, docs/ap0r/prototype.md): one class per member category that
+  * the generated dispatchers do not execute yet (opaque types, F-bounded and higher-kinded type parameters, top-level
+  * definitions, private members), the persistence-like entities, and the benchmark target. ADR-026 removed the dynamic
+  * backend that executed them; the corpus stays as a static test corpus whose refused members are reported (16.6).
   */
 
 /** Opaque types in signatures: the static backend cannot render a class literal for an opaque type (10.5, 16.6). */
@@ -24,8 +23,7 @@ class Ranking:
   def max[A <: Comparable[A]](a: A, b: A): A = if a.compareTo(b) >= 0 then a else b
   def sizeOf[F[_] <: Iterable[?]](items: F[Int]): Int = items.size
 
-/** A class whose author opts in to reflective access of its private and protected members (stand-in for Q-10). */
-@privateAccess
+/** Private and protected members: not executable without the author's opt-in (ADR-027). */
 class Vault private (private var secret: String, val owner: String):
   private val created: Long = 7L
   private def this() = this("hidden", "nobody")
@@ -36,14 +34,13 @@ class Vault private (private var secret: String, val owner: String):
 object Vault:
   def open(owner: String): Vault = new Vault("open-" + owner, owner)
 
-/** Persistence scenario (a): hydration through the public primary constructor, with both backends. */
+/** Persistence scenario (a): hydration through the public primary constructor. */
 final class Order(val id: Long, val customer: String, val amount: Double, val paid: Boolean):
   override def toString: String = s"Order($id, $customer, $amount, $paid)"
 
 /** Persistence scenario (b): hydration through a private constructor and private `var` fields, as an ORM does, with the
-  * author's opt-in and the dynamic backend only. `version` is a private `val`: a final field, read but never written.
+  * author's opt-in (ADR-027). `version` is a private `val`: a final field, read but never written.
   */
-@privateAccess
 final class OrderRecord private ():
   private var id: Long         = 0L
   private var customer: String = null

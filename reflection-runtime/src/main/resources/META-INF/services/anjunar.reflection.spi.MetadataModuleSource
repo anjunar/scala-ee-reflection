@@ -1,4 +1,0 @@
-# Anchor only (AP0-R prototype, same reason as the anchor for anjunar.reflection.spi.MetadataModule): never
-# instantiated, skipped by the registry. It keeps this resource registered in native images built with
-# --exact-reachability-metadata when no backend on the classpath contributes a module source.
-anjunar.reflection.runtime.NoMetadataModuleSourceAnchor

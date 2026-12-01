@@ -45,20 +45,9 @@ lazy val reflectionRuntime = project
     frameworkSettings
   )
 
-// AP0-R prototype (docs/ap0r/prototype.md): the dynamic backend, a second implementation of the SPI that executes through
-// cached Java reflection. On a program's run-time classpath only when `reflectionBackend` is `Dynamic` (backendRuntime
-// below). The generator uses its binding codec at build time.
-lazy val reflectionBackendDynamic = project
-  .in(file("reflection-backend-dynamic"))
-  .dependsOn(reflectionApi)
-  .settings(
-    name := "reflection-backend-dynamic",
-    frameworkSettings
-  )
-
 lazy val reflectionCompiler = project
   .in(file("reflection-compiler"))
-  .dependsOn(reflectionApi, reflectionBackendDynamic)
+  .dependsOn(reflectionApi)
   .settings(
     name := "reflection-compiler",
     // The inspector (and with it the compiler) of the processed module's Scala version is supplied at run time by the
@@ -71,29 +60,10 @@ lazy val reflected = Seq(
   reflectionGeneratorClasspath := Def.uncached(
     Seq(
       (reflectionCompiler / Compile / packageBin).value,
-      (reflectionApi / Compile / packageBin).value,
-      (reflectionBackendDynamic / Compile / packageBin).value
+      (reflectionApi / Compile / packageBin).value
     )
   ),
   publish / skip := true
-)
-
-/** AP0-R prototype: the dynamic backend on the run-time classpath of a program, only when it is selected, so that a
-  * static build never contains it (docs/ap0r/prototype.md).
-  */
-lazy val backendRuntime = backendOn(Runtime)
-
-// Both classpaths: `fullClasspath` (the tasks of this build) and the JAR classpath behind `fullClasspathAsJars`, which
-// sbt 2 uses for `run`, `runMain` and therefore `Jmh/run`.
-def backendOn(config: Configuration) = Seq(
-  config / internalDependencyClasspath ++= Def.uncachedTask {
-    if reflectionBackend.value == ReflectionBackend.Dynamic then (reflectionBackendDynamic / Compile / exportedProducts).value
-    else Seq.empty[Attributed[xsbti.HashedVirtualFileRef]]
-  }.value,
-  config / internalDependencyAsJars ++= Def.uncachedTask {
-    if reflectionBackend.value == ReflectionBackend.Dynamic then (reflectionBackendDynamic / Compile / exportedProductJars).value
-    else Seq.empty[Attributed[xsbti.HashedVirtualFileRef]]
-  }.value
 )
 
 // Equivalence oracle (docs/phase1/abi2.md): a full dump of the registry through the public API, used by the
@@ -132,7 +102,6 @@ lazy val ap0Native = project
   .settings(
     name := "ap0-native",
     publish / skip := true,
-    backendRuntime,
     Compile / mainClass := Some(Ap0.ConformanceMain),
     run / fork := true,
     Ap0.conformanceClasspath := {
@@ -175,7 +144,6 @@ lazy val ap0Synthetic = project
   .settings(
     name := "ap0-synthetic",
     reflected,
-    backendRuntime,
     // Analysis (docs/phase1/abi2.md, 7.3): with SCALA_EE_PROFILE_DIR set when the sbt server starts, both passes write the
     // compiler's phase profile (-Yprofile-enabled) to profile-compile.csv and profile-reflect.csv there.
     Compile / scalacOptions ++= sys.env.get("SCALA_EE_PROFILE_DIR").toSeq.flatMap(d => Seq("-Yprofile-enabled", "-Yprofile-destination", d + "/profile-compile.csv")),
@@ -209,7 +177,7 @@ lazy val ap0Synthetic = project
       val cp        = (Runtime / fullClasspath).value.map(entry => converter.toPath(entry.data).toFile)
       Ap0.dumpRegistry(cp, "synth.Main", "synthetic", target.value / "ap0" / "dump", streams.value.log)
     },
-    // AP0-R prototype: the same dump on the JVM and in a native image (both backends, docs/ap0r/prototype.md).
+    // The same dump on the JVM and in a native image (first written for the AP0-R prototype, docs/ap0r/prototype.md).
     Ap0.registryDumpNative := {
       val converter = fileConverter.value
       val cp        = (Runtime / fullClasspath).value.map(entry => converter.toPath(entry.data).toFile)
@@ -231,8 +199,6 @@ lazy val ap0Synthetic = project
     // ADR-007 scan of the generated classes of the synthetic module and the edge cases.
     Ap0.forbiddenApiCheck := {
       val _ = (Reflect / compile).value
-      // AP0-R prototype: the dynamic backend generates no classes; this scan is a static-backend check.
-      if (reflectionBackend.value == ReflectionBackend.Dynamic) sys.error("ap0Synthetic/forbiddenApiCheck scans generated classes; the dynamic backend generates none")
       ForbiddenApiScan.run(
         Seq(ForbiddenApiScan.Target("ap0-synthetic (generated)", (Reflect / classDirectory).value, generated = true)),
         target.value / "ap0" / "forbidden-api-scan.txt",
@@ -253,7 +219,7 @@ lazy val ap0SyntheticReach = project
     Compile / mainClass := Some("synth.reach.Main")
   )
 
-// AP0-R prototype (docs/ap0r/prototype.md). The differential run over the synthetic module and the memory measurement:
+// Calls over every member of the synthetic module and the memory of its registry (first written for the AP0-R prototype):
 // programs outside the module, so that they are not described themselves. No plugin.
 lazy val ap0SyntheticDiff = project
   .in(file("ap0/synthetic-diff"))
@@ -262,7 +228,6 @@ lazy val ap0SyntheticDiff = project
     name := "ap0-synthetic-diff",
     run / fork := true,
     publish / skip := true,
-    backendRuntime,
     Ap0.differentialCalls := {
       val converter = fileConverter.value
       val cp        = (Runtime / fullClasspath).value.map(entry => converter.toPath(entry.data).toFile)
@@ -278,25 +243,24 @@ lazy val ap0SyntheticDiff = project
     }
   )
 
-// AP0-R prototype: the extension fixture (members only the dynamic backend executes, persistence entities, benchmark
-// target) and the program that exercises it. The fixture is built with either backend.
-lazy val ap0DynamicExt = project
-  .in(file("ap0/dynamic-ext"))
+// The extension corpus (member categories the dispatchers do not execute yet, persistence entities, benchmark target;
+// first written for the AP0-R prototype) and the program that exercises it.
+lazy val ap0Ext = project
+  .in(file("ap0/ext"))
   .enablePlugins(ReflectionPlugin)
   .dependsOn(reflectionApi)
   .settings(
-    name := "ap0-dynamic-ext",
+    name := "ap0-ext",
     reflected
   )
 
-lazy val ap0DynamicExtApp = project
-  .in(file("ap0/dynamic-ext-app"))
-  .dependsOn(ap0DynamicExt, reflectionApi, reflectionRuntime % "runtime->compile")
+lazy val ap0ExtApp = project
+  .in(file("ap0/ext-app"))
+  .dependsOn(ap0Ext, reflectionApi, reflectionRuntime % "runtime->compile")
   .settings(
-    name := "ap0-dynamic-ext-app",
+    name := "ap0-ext-app",
     run / fork := true,
     publish / skip := true,
-    backendRuntime,
     Ap0.extChecks := {
       val converter = fileConverter.value
       val cp        = (Runtime / fullClasspath).value.map(entry => converter.toPath(entry.data).toFile)
@@ -318,18 +282,15 @@ lazy val ap0DynamicExtApp = project
     }
   )
 
-// AP0-R prototype: JMH on HotSpot for the call costs of whichever backend the build selects (sbt-jmh 0.4.8):
+// JMH on HotSpot for the call costs of the generated dispatchers (sbt-jmh 0.4.8; first written for the AP0-R prototype):
 // `ap0Jmh/Jmh/run -prof gc`, with `-jvmArgsAppend -XX:-UseJVMCICompiler` for C2. Not aggregated by root.
 lazy val ap0Jmh = project
   .in(file("ap0/jmh"))
   .enablePlugins(JmhPlugin)
-  .dependsOn(ap0DynamicExtApp, ap0DynamicExt, reflectionApi, reflectionRuntime % "runtime->compile")
+  .dependsOn(ap0ExtApp, ap0Ext, reflectionApi, reflectionRuntime % "runtime->compile")
   .settings(
     name := "ap0-jmh",
-    publish / skip := true,
-    backendRuntime,
-    backendOn(Jmh),
-    backendOn(Test)
+    publish / skip := true
   )
 
 // Size limits of 10.7 (docs/phase1/abi2.md): a class with 1,000 members and a module with 10,000 classes. Their sources
@@ -377,7 +338,6 @@ lazy val root = project
     reflectionApi,
     reflectionRuntime,
     reflectionCompiler,
-    reflectionBackendDynamic,
     ap0Domain,
     ap0App,
     ap0Native
@@ -390,23 +350,15 @@ lazy val root = project
       val log = streams.value.log
       val _   = (reflectionApi / Compile / compile).value
       val _   = (reflectionRuntime / Compile / compile).value
-      val _   = (reflectionBackendDynamic / Compile / compile).value
       val _   = (ap0Domain / Reflect / compile).value
       val _   = (ap0App / Reflect / compile).value
-      // AP0-R prototype: with the dynamic backend there are no generated classes (the second pass does not run).
-      val generated =
-        if (reflectionBackend.value == ReflectionBackend.Dynamic) Nil
-        else
-          Seq(
-            ForbiddenApiScan.Target("ap0-domain (generated)", (ap0Domain / Reflect / classDirectory).value, generated = true),
-            ForbiddenApiScan.Target("ap0-app (generated)", (ap0App / Reflect / classDirectory).value, generated = true)
-          )
       ForbiddenApiScan.run(
         Seq(
           ForbiddenApiScan.Target("reflection-api", (reflectionApi / Compile / classDirectory).value, generated = false),
           ForbiddenApiScan.Target("reflection-runtime", (reflectionRuntime / Compile / classDirectory).value, generated = false),
-          ForbiddenApiScan.Target("reflection-backend-dynamic", (reflectionBackendDynamic / Compile / classDirectory).value, generated = false, dynamicBackend = true)
-        ) ++ generated,
+          ForbiddenApiScan.Target("ap0-domain (generated)", (ap0Domain / Reflect / classDirectory).value, generated = true),
+          ForbiddenApiScan.Target("ap0-app (generated)", (ap0App / Reflect / classDirectory).value, generated = true)
+        ),
         target.value / "ap0" / "forbidden-api-scan.txt",
         log
       )

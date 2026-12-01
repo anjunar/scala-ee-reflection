@@ -1,0 +1,155 @@
+# Every static check of the build in one sbt server, with the result files collected for comparison
+# (docs/phase1/annotations-and-private-access.md; replaces scripts/differential-ap0r.ps1 of the AP0-R prototype, whose
+# dynamic backend ADR-026 removed).
+#
+#   1. unit tests (codec, registry assembly, descriptor layer), the golden test, the forbidden-API scans (framework,
+#      fixture and synthetic generated classes), the size-limit check of a class with 1,000 members;
+#   2. the conformance main on the JVM and in a native image (result lines compared), the agent trace;
+#   3. the registry dumps of the fixture (JVM and native image) and of the synthetic module (JVM and native image), the
+#      calls over every member of the synthetic module (JVM and native image), the no-module check;
+#   4. the extension corpus (JVM and native image);
+#   5. with -Extra, further `sbt` tasks whose JVM and native result files are collected (the conformance suites of
+#      milestones 2 and 3).
+#
+# Every result file is copied into -Evidence under a fixed name, and summary.txt lists each with its line count and
+# SHA-256, plus the sizes of the native executables. `-Compare <dir>` compares the result files with those of an
+# earlier run (for example of a snapshot of master), file by file.
+#
+# -Root is the checkout to verify (default: the one holding this script), so that a detached snapshot can be checked
+# while work continues in the main checkout. Project names that differ between checkouts can be passed in.
+#
+# Usage (PowerShell; the thin client does not work from Git Bash on this machine):
+#   scripts/verify-static.ps1 -Evidence <dir> [-Root <checkout>] [-FreshCache] [-Skip native] [-Compare <dir>]
+param(
+  [Parameter(Mandatory)][string]$Evidence,
+  [string]$Root = (Split-Path -Parent $PSScriptRoot),
+  [switch]$FreshCache,
+  [string[]]$Skip = @(),
+  [string]$Compare = '',
+  [string]$ExtProject = 'ap0ExtApp',
+  [string]$ExtTarget = 'ap0-ext-app',
+  [string[]]$Extra = @(),
+  [switch]$KeepServer
+)
+
+$ErrorActionPreference = 'Stop'
+$Root = (Resolve-Path $Root).Path
+Set-Location $Root
+New-Item -ItemType Directory -Force $Evidence | Out-Null
+$Evidence = (Resolve-Path $Evidence).Path
+$Out = Join-Path $Root 'target/out/jvm/scala-3.9.0'
+$Summary = Join-Path $Evidence 'summary.txt'
+Remove-Item -ErrorAction SilentlyContinue $Summary
+
+function Add-Line([string]$Line) { Add-Content -Encoding utf8 $Summary $Line; Write-Host $Line }
+
+function Invoke-Sbt([string]$Log, [string]$Commands) {
+  $sw = [Diagnostics.Stopwatch]::StartNew()
+  $out = @(& sbt --client $Commands 2>&1 | ForEach-Object { "$_" } |
+    Where-Object { $_ -notmatch '^WARNING' -and $_ -notmatch 'jsonRpcNotify' -and $_.Trim() -ne '' -and $_ -notmatch '\[0J$' })
+  $sw.Stop()
+  ($out + "client wall time: $([math]::Round($sw.Elapsed.TotalSeconds, 2)) s") | Set-Content -Encoding utf8 (Join-Path $Evidence "log-$Log.txt")
+  $text = $out -join "`n"
+  $ok = -not ($text -match '\[error\] \(' -or $text -match 'failed to connect to server' -or $text -match '\[error\] Total time')
+  Add-Line ("STEP {0,-14} {1} in {2} s: {3}" -f $Log, $(if ($ok) { 'ok    ' } else { 'FAILED' }), [math]::Round($sw.Elapsed.TotalSeconds), $Commands)
+  if (-not $ok) { $script:Failures += $Log }
+  return $text
+}
+
+function Copy-Result([string]$From, [string]$To) {
+  $src = Join-Path $Out $From
+  if (Test-Path $src) { Copy-Item $src (Join-Path $Evidence $To) } else { Add-Line "missing: $From" }
+}
+
+$script:Failures = @()
+Add-Line "# verify-static.ps1, $(Get-Date -Format s), root $Root"
+Add-Line "# git $(git -C $Root rev-parse --short HEAD) $(git -C $Root log -1 --format=%s)"
+
+if ($FreshCache) {
+  & sbt --client shutdown 2>&1 | Out-Null
+  $env:SBT_LOCAL_CACHE = Join-Path ([IO.Path]::GetTempPath()) ('scala-ee-verify-' + (Get-Date -Format 'yyyyMMddHHmmss'))
+  Add-Line "# sbt server started with a private, empty action cache: $env:SBT_LOCAL_CACHE"
+}
+
+try {
+  # ---- 1. Build-level checks -------------------------------------------------------------------------------------------
+  $t = Invoke-Sbt 'unit' 'reflectionApi/test; reflectionRuntime/test'
+  Add-Line ("UNIT test summaries: {0}" -f (([regex]::Matches($t, 'passed: total (\d+), failed (\d+)') | ForEach-Object { $_.Groups[1].Value + '/' + $_.Groups[2].Value + ' failed' }) -join ', '))
+  Invoke-Sbt 'golden' 'ap0GoldenTest' | Out-Null
+  Copy-Result 'scala-ee-reflection/ap0/golden/golden-test.txt' 'golden-test.txt'
+  Invoke-Sbt 'scan' 'forbiddenApiCheck; ap0Synthetic/forbiddenApiCheck' | Out-Null
+  Copy-Result 'scala-ee-reflection/ap0/forbidden-api-scan.txt' 'forbidden-api-scan.txt'
+  Copy-Result 'ap0-synthetic/ap0/forbidden-api-scan.txt' 'forbidden-api-scan-synthetic.txt'
+  Invoke-Sbt 'large' 'ap0LargeClass/largeCheck' | Out-Null
+  Copy-Result 'ap0-large-class/ap0/large/large-class.txt' 'large-class.txt'
+
+  # ---- 2. Conformance ------------------------------------------------------------------------------------------------
+  Invoke-Sbt 'agent' 'ap0Native/agentTrace' | Out-Null
+  Copy-Result 'ap0-native/ap0/agent/recorded/reachability-metadata.json' 'agent-reachability-metadata.json.txt'
+  if ($Skip -notcontains 'native') {
+    # One task graph, so that the conformance executable is built once for both tasks.
+    Invoke-Sbt 'conformance' 'all ap0Native/nativeCompare ap0Native/registryDump' | Out-Null
+    Copy-Result 'ap0-native/ap0/jvm-stdout.txt' 'conformance-jvm.txt'
+    Copy-Result 'ap0-native/ap0/native-stdout.txt' 'conformance-native.txt'
+    Copy-Result 'ap0-native/ap0/compare.txt' 'conformance-compare.txt'
+    Copy-Result 'ap0-native/ap0/dump/fixture-registry-dump-jvm.txt' 'fixture-registry-dump-jvm.txt'
+    Copy-Result 'ap0-native/ap0/dump/fixture-registry-dump-native.txt' 'fixture-registry-dump-native.txt'
+
+    # ---- 3. Synthetic module ---------------------------------------------------------------------------------------
+    Invoke-Sbt 'synthetic' 'ap0Synthetic/registryDumpNative' | Out-Null
+    Copy-Result 'ap0-synthetic/ap0/dump-native/synthetic-registry-dump-jvm.txt' 'synthetic-registry-dump-jvm.txt'
+    Copy-Result 'ap0-synthetic/ap0/dump-native/synthetic-registry-dump-native.txt' 'synthetic-registry-dump-native.txt'
+    Invoke-Sbt 'calls' 'ap0SyntheticDiff/differentialCalls' | Out-Null
+    Copy-Result 'ap0-synthetic-diff/ap0/calls/calls-jvm-output.txt' 'synthetic-calls-jvm.txt'
+    Copy-Result 'ap0-synthetic-diff/ap0/calls/calls-native-output.txt' 'synthetic-calls-native.txt'
+    Invoke-Sbt 'no-module' 'ap0Synthetic/noModuleCheck' | Out-Null
+    Copy-Result 'ap0-synthetic/ap0/no-module/no-module.txt' 'no-module.txt'
+
+    # ---- 4. Extension corpus ---------------------------------------------------------------------------------------
+    Invoke-Sbt 'ext' "$ExtProject/extChecks" | Out-Null
+    Copy-Result "$ExtTarget/ap0/ext/ext-checks-jvm.txt" 'ext-checks-jvm.txt'
+    Copy-Result "$ExtTarget/ap0/ext/ext-checks-native.txt" 'ext-checks-native.txt'
+
+    # ---- 5. Further suites: "<project>/<task>=<target dir>/<relative result dir>/<label>" -------------------------
+    foreach ($e in $Extra) {
+      $task, $where = $e -split '=', 2
+      $label = Split-Path -Leaf $where
+      Invoke-Sbt "extra-$label" $task | Out-Null
+      Copy-Result "$(Split-Path -Parent $where)/$label-jvm.txt" "$label-jvm.txt"
+      Copy-Result "$(Split-Path -Parent $where)/$label-native.txt" "$label-native.txt"
+    }
+
+    # Native executables: name, size.
+    $exes = Get-ChildItem -Recurse -File -Filter '*.exe' $Out -ErrorAction SilentlyContinue | Sort-Object FullName
+    foreach ($x in $exes) { Add-Line ("EXECUTABLE {0,-70} {1,12} bytes" -f [IO.Path]::GetRelativePath($Out, $x.FullName).Replace('\', '/'), $x.Length) }
+  }
+}
+finally {
+  if (-not $KeepServer) { & sbt --client shutdown 2>&1 | Out-Null }
+}
+
+# ---- Result files ------------------------------------------------------------------------------------------------------
+$results = Get-ChildItem -File $Evidence | Where-Object { $_.Name -ne 'summary.txt' -and $_.Name -notlike 'log-*' -and $_.Name -notlike 'compare-*' } | Sort-Object Name
+foreach ($f in $results) {
+  $lines = @(Get-Content $f.FullName).Count
+  Add-Line ("RESULT {0,-44} {1,7} lines  sha256 {2}" -f $f.Name, $lines, (Get-FileHash -Algorithm SHA256 $f.FullName).Hash.Substring(0, 16))
+}
+
+if ($Compare) {
+  $Compare = (Resolve-Path $Compare).Path
+  foreach ($f in $results) {
+    $other = Join-Path $Compare $f.Name
+    if (-not (Test-Path $other)) { Add-Line ("COMPARE {0,-44} only in this run" -f $f.Name); continue }
+    # Timings differ between runs: diagnostic lines on standard error ("# ...") and wall times are not compared.
+    $timing = '^#|wall time| us;| us$|^client wall'
+    $a = @(Get-Content $other | Where-Object { $_ -notmatch $timing }); $b = @(Get-Content $f.FullName | Where-Object { $_ -notmatch $timing })
+    $d = @(Compare-Object $a $b -SyncWindow 0)
+    Add-Line ("COMPARE {0,-44} {1}" -f $f.Name, $(if ($d.Count -eq 0) { 'identical' } else { "$($d.Count) lines differ (<= $Compare, => this run)" }))
+    $d | Select-Object -First 12 | ForEach-Object { Add-Line "  $($_.SideIndicator) $($_.InputObject)" }
+  }
+  Get-ChildItem -File $Compare | Where-Object { $_.Name -ne 'summary.txt' -and $_.Name -notlike 'log-*' -and $_.Name -notlike 'compare-*' -and -not (Test-Path (Join-Path $Evidence $_.Name)) } |
+    ForEach-Object { Add-Line ("COMPARE {0,-44} only in {1}" -f $_.Name, $Compare) }
+}
+
+Add-Line "# done $(Get-Date -Format s); failed steps: $(if ($script:Failures.Count -eq 0) { 'none' } else { $script:Failures -join ', ' })"
+if ($script:Failures.Count -gt 0) { exit 1 }
