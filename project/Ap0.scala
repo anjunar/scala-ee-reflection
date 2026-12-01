@@ -26,6 +26,7 @@ object Ap0 {
   @transient val agentTrace           = taskKey[Unit]("13.5: runs the conformance main under native-image-agent, restricted to framework and application callers")
   @transient val measureNative        = taskKey[Unit]("17.5: native build time and size with and without metadata; time to first descriptor on JVM and native")
   @transient val noModuleCheck        = taskKey[Unit]("F10: runtime without any metadata module behaves the same on the JVM and in a native image")
+  @transient val registryDump         = taskKey[Seq[File]]("Equivalence oracle: full registry dump through the public API (docs/phase1/abi2.md)")
 
   final case class RunResult(label: String, stdout: Seq[String], stderr: Seq[String], exitCode: Int, wallMillis: Long)
   final case class NativeBuild(executable: File, buildMillis: Long, sizeBytes: Long)
@@ -65,9 +66,9 @@ object Ap0 {
   private def lines(file: File): Seq[String] =
     if (file.isFile) Files.readAllLines(file.toPath, StandardCharsets.UTF_8).asScala.toSeq else Seq.empty
 
-  def runJvm(cp: Seq[File], out: File, log: Logger, mainClass: String = ConformanceMain, label: String = "jvm"): RunResult = {
+  def runJvm(cp: Seq[File], out: File, log: Logger, mainClass: String = ConformanceMain, label: String = "jvm", programArgs: Seq[String] = Nil): RunResult = {
     IO.createDirectory(out)
-    val args          = argFile(out / (label + ".args"), Seq("-cp", classpathString(cp), mainClass))
+    val args          = argFile(out / (label + ".args"), Seq("-cp", classpathString(cp), mainClass) ++ programArgs)
     val java          = new File(javaHome, if (isWindows) "bin/java.exe" else "bin/java")
     val (exit, wall)  = exec(Seq(java.getAbsolutePath, "@" + args.getAbsolutePath), out / (label + "-stdout.txt"), out / (label + "-stderr.txt"))
     val result        = RunResult(label, lines(out / (label + "-stdout.txt")), lines(out / (label + "-stderr.txt")), exit, wall)
@@ -129,8 +130,8 @@ object Ap0 {
     build
   }
 
-  def runNative(build: NativeBuild, out: File, log: Logger, label: String = "native"): RunResult = {
-    val (exit, wall) = exec(Seq(build.executable.getAbsolutePath), out / (label + "-stdout.txt"), out / (label + "-stderr.txt"))
+  def runNative(build: NativeBuild, out: File, log: Logger, label: String = "native", programArgs: Seq[String] = Nil): RunResult = {
+    val (exit, wall) = exec(Seq(build.executable.getAbsolutePath) ++ programArgs, out / (label + "-stdout.txt"), out / (label + "-stderr.txt"))
     val result       = RunResult(label, lines(out / (label + "-stdout.txt")), lines(out / (label + "-stderr.txt")), exit, wall)
     show(result, log)
     result
@@ -162,9 +163,13 @@ object Ap0 {
     log.success("AP0: JVM and native result lines are identical and all checks passed")
   }
 
-  /** 17.5: native build time and executable size with and without generated metadata, and time to first descriptor
-    * on the JVM and in the native image. "Without metadata" is the same program and classpath with the module JARs
-    * replaced by their Compile class directories, which hold no generated class and no service file.
+  /** 17.5 and 14.4: native build time and executable size with and without generated metadata, and time to first
+    * descriptor on the JVM and in the native image. "Without metadata" is the same program and classpath with the
+    * module JARs replaced by their Compile class directories, which hold no generated class and no service file.
+    *
+    * `reachable` adds a third executable (docs/phase1/abi2.md): a classpath without metadata and a main that calls every
+    * member the generated dispatchers call, so that the application code the dispatchers make reachable is compiled
+    * into the image without any metadata. It separates the cost of the metadata from that of application code.
     *
     * Time to first descriptor and registry bootstrap are read from the program's standard error (lines starting with
     * `# registry bootstrap` and `# time to first descriptor`); every run is a fresh process.
@@ -176,7 +181,8 @@ object Ap0 {
       mainClass: String,
       out: File,
       log: Logger,
-      runs: Int = 5
+      runs: Int = 5,
+      reachable: Option[(Seq[File], String)] = None
   ): Unit = {
     IO.createDirectory(out)
     val report = Seq.newBuilder[String]
@@ -188,7 +194,7 @@ object Ap0 {
       val first = results.flatMap(r => micros(r.stderr, "# time to first descriptor"))
       val wall  = results.map(_.wallMillis)
       def fmt(xs: Seq[Long], unit: String) =
-        if (xs.isEmpty) "n/a" else { val s = xs.sorted; s"median ${s(s.size / 2)} $unit (min ${s.head}, max ${s.last})" }
+        if (xs.isEmpty) "n/a" else { val s = xs.sorted; s"median ${s(s.size / 2)} $unit (min ${s.head}, max ${s.last}; all ${xs.mkString(",")})" }
       s"registry bootstrap ${fmt(boot, "us")}; first descriptor ${fmt(first, "us")}; process wall ${fmt(wall, "ms")}; exit codes ${results.map(_.exitCode).distinct.mkString(",")}"
     }
     val jvmWith    = (1 to runs).map(i => runJvm(withMetadata, out, log, mainClass, s"$label-jvm-with-$i"))
@@ -199,19 +205,48 @@ object Ap0 {
     report += s"JVM stdout (without):      ${jvmWithout.head.stdout.mkString(" | ")}"
     val nativeWith    = buildNative(withMetadata, out, log, mainClass, s"$label-with-metadata")
     val nativeWithout = buildNative(withoutMetadata, out, log, mainClass, s"$label-without-metadata")
+    val nativeReach   = reachable.map { case (cp, main) => buildNative(cp, out, log, main, s"$label-reachable-without-metadata") }
     def native(b: NativeBuild, tag: String) = (1 to runs).map(i => runNative(b, out, log, s"$label-native-$tag-$i"))
     val runsWith    = native(nativeWith, "with")
     val runsWithout = native(nativeWithout, "without")
+    val runsReach   = nativeReach.map(native(_, "reachable"))
     def mib(bytes: Long) = f"${bytes / (1024.0 * 1024.0)}%.2f MiB"
     report += s"native build, with metadata:    ${nativeWith.buildMillis / 1000.0} s, executable ${nativeWith.sizeBytes} bytes (${mib(nativeWith.sizeBytes)})"
     report += s"native build, without metadata: ${nativeWithout.buildMillis / 1000.0} s, executable ${nativeWithout.sizeBytes} bytes (${mib(nativeWithout.sizeBytes)})"
+    nativeReach.foreach { r =>
+      report += s"native build, without metadata, application reachable: ${r.buildMillis / 1000.0} s, executable ${r.sizeBytes} bytes (${mib(r.sizeBytes)})"
+    }
     report += s"metadata adds: ${nativeWith.sizeBytes - nativeWithout.sizeBytes} bytes (${mib(nativeWith.sizeBytes - nativeWithout.sizeBytes)})"
+    nativeReach.foreach { r =>
+      report += s"of which application code made reachable: ${r.sizeBytes - nativeWithout.sizeBytes} bytes (${mib(r.sizeBytes - nativeWithout.sizeBytes)}); metadata alone: ${nativeWith.sizeBytes - r.sizeBytes} bytes (${mib(nativeWith.sizeBytes - r.sizeBytes)})"
+    }
     report += s"native, with metadata:     ${series(runsWith)}"
     report += s"native, without metadata:  ${series(runsWithout)}"
+    runsReach.foreach(rs => report += s"native, reachable:         ${series(rs)}")
     report += s"native stdout (with):      ${runsWith.head.stdout.mkString(" | ")}"
     val text = report.result()
     IO.write(out / s"$label-measurements.txt", text.mkString("", "\n", "\n"))
     text.foreach(l => log.info("[measure] " + l))
+  }
+
+  /** Runs `mainClass` with `--dump <file>` on the JVM (and, if given, the native executable built from the same
+    * classpath) and returns the dump files. The dump is the equivalence oracle of docs/phase1/abi2.md.
+    */
+  def dumpRegistry(cp: Seq[File], mainClass: String, label: String, out: File, log: Logger, native: Option[NativeBuild] = None): Seq[File] = {
+    IO.createDirectory(out)
+    val jvmFile = out / s"$label-registry-dump-jvm.txt"
+    val jvm     = runJvm(cp, out, log, mainClass, s"$label-dump-jvm", Seq("--dump", jvmFile.getAbsolutePath))
+    if (jvm.exitCode != 0 || !jvmFile.isFile) sys.error(s"registry dump on the JVM failed (exit code ${jvm.exitCode})")
+    val nativeFile = native.map { b =>
+      val f = out / s"$label-registry-dump-native.txt"
+      val r = runNative(b, out, log, s"$label-dump-native", Seq("--dump", f.getAbsolutePath))
+      if (r.exitCode != 0 || !f.isFile) sys.error(s"registry dump in the native image failed (exit code ${r.exitCode})")
+      val same = java.util.Arrays.equals(Files.readAllBytes(jvmFile.toPath), Files.readAllBytes(f.toPath))
+      log.info(s"[dump] JVM and native registry dumps identical: $same")
+      if (!same) sys.error(s"JVM and native registry dumps differ: $jvmFile, $f")
+      f
+    }
+    Seq(jvmFile) ++ nativeFile
   }
 
   /** The run-time classpath with every JAR of `modules` replaced by the module's Compile class directory. */

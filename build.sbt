@@ -57,6 +57,17 @@ lazy val reflected = Seq(
   publish / skip := true
 )
 
+// Equivalence oracle (docs/phase1/abi2.md): a full dump of the registry through the public API, used by the
+// conformance main and the synthetic main when they are started with `--dump <file>`. No plugin: nothing in it is
+// described.
+lazy val ap0RegistryDump = project
+  .in(file("ap0/registry-dump"))
+  .dependsOn(reflectionApi)
+  .settings(
+    name := "ap0-registry-dump",
+    publish / skip := true
+  )
+
 lazy val ap0Domain = project
   .in(file("ap0/domain"))
   .enablePlugins(ReflectionPlugin)
@@ -70,7 +81,7 @@ lazy val ap0Domain = project
 lazy val ap0App = project
   .in(file("ap0/app"))
   .enablePlugins(ReflectionPlugin)
-  .dependsOn(ap0Domain, reflectionApi)
+  .dependsOn(ap0Domain, reflectionApi, ap0RegistryDump)
   .settings(
     name := "ap0-app",
     reflected
@@ -93,6 +104,15 @@ lazy val ap0Native = project
     Ap0.nativeImage := Ap0.buildNative(Ap0.conformanceClasspath.value, target.value / "ap0", streams.value.log),
     Ap0.nativeConformance := Ap0.runNative(Ap0.nativeImage.value, target.value / "ap0", streams.value.log),
     Ap0.nativeCompare := Ap0.compare(Ap0.jvmConformance.value, Ap0.nativeConformance.value, target.value / "ap0", streams.value.log),
+    // Equivalence oracle: the full registry dump of the conformance main, on the JVM and in the native image.
+    Ap0.registryDump := Ap0.dumpRegistry(
+      Ap0.conformanceClasspath.value,
+      Ap0.ConformanceMain,
+      "fixture",
+      target.value / "ap0" / "dump",
+      streams.value.log,
+      Some(Ap0.nativeImage.value)
+    ),
     Ap0.measureNative := Ap0.measure(
       "fixture",
       Ap0.conformanceClasspath.value,
@@ -111,7 +131,7 @@ lazy val ap0Native = project
 lazy val ap0Synthetic = project
   .in(file("ap0/synthetic"))
   .enablePlugins(ReflectionPlugin)
-  .dependsOn(reflectionApi, reflectionRuntime % "runtime->compile")
+  .dependsOn(reflectionApi, reflectionRuntime % "runtime->compile", ap0RegistryDump)
   .settings(
     name := "ap0-synthetic",
     reflected,
@@ -126,8 +146,23 @@ lazy val ap0Synthetic = project
         Ap0.withoutMetadata(cp, Seq("ap0-synthetic_3" -> (Compile / classDirectory).value)),
         "synth.Main",
         target.value / "ap0" / "measure",
-        streams.value.log
+        streams.value.log,
+        reachable = Some(
+          (
+            Ap0.withoutMetadata(
+              (LocalProject("ap0SyntheticReach") / Runtime / fullClasspath).value.map(entry => converter.toPath(entry.data).toFile),
+              Seq("ap0-synthetic_3" -> (Compile / classDirectory).value)
+            ),
+            "synth.reach.Main"
+          )
+        )
       )
+    },
+    // Equivalence oracle: the full registry dump of the synthetic module (JVM).
+    Ap0.registryDump := {
+      val converter = fileConverter.value
+      val cp        = (Runtime / fullClasspath).value.map(entry => converter.toPath(entry.data).toFile)
+      Ap0.dumpRegistry(cp, "synth.Main", "synthetic", target.value / "ap0" / "dump", streams.value.log)
     },
     // F10: the same main with the runtime but without any metadata module, on the JVM and as a native image.
     Ap0.noModuleCheck := {
@@ -150,6 +185,17 @@ lazy val ap0Synthetic = project
         streams.value.log
       )
     }
+  )
+
+// The third native executable of the measurements (docs/phase1/abi2.md): the synthetic module without metadata, with a
+// generated main (scripts/GenerateSynthetic.java) that calls every member the dispatchers call. No plugin.
+lazy val ap0SyntheticReach = project
+  .in(file("ap0/synthetic-reach"))
+  .dependsOn(ap0Synthetic)
+  .settings(
+    name := "ap0-synthetic-reach",
+    publish / skip := true,
+    Compile / mainClass := Some("synth.reach.Main")
   )
 
 lazy val root = project
