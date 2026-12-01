@@ -109,8 +109,9 @@ abstract class MetadataModuleSource:
 
 /** Binds the runtime to the API (ADR-020). `reflection-runtime` registers exactly one implementation in
   * `META-INF/services/anjunar.reflection.spi.ReflectionProvider`; it must be a public class with a public no-argument
-  * constructor.
+  * constructor. Platforms without `ServiceLoader` instantiate it by its fixed name `anjunar.reflection.runtime.RuntimeProvider`
+  * ([[ReflectivelyInstantiable]], docs/platforms/spike.md section 4).
   */
-abstract class ReflectionProvider:
+abstract class ReflectionProvider extends ReflectivelyInstantiable:
   /** The registry. Called once, during initialisation of `anjunar.reflection.Reflection`'s holder. */
   def registry: ClassRegistry

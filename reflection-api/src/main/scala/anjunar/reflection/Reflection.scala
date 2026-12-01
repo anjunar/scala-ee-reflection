@@ -1,11 +1,10 @@
 package anjunar.reflection
 
-import java.util.ServiceLoader
-
+import anjunar.reflection.internal.Discovery
 import anjunar.reflection.spi.ReflectionProvider
 
 /** Entry point (architecture document 7.1). A thin facade over the [[ReflectionProvider]] that `reflection-runtime`
-  * registers through `ServiceLoader` (ADR-020).
+  * registers through `ServiceLoader` (ADR-020), found through the platform's `Discovery`.
   */
 object Reflection:
 
@@ -31,17 +30,16 @@ private[reflection] object ProviderHolder:
   val registry: ClassRegistry = load()
 
   private def load(): ClassRegistry =
-    val providers = ServiceLoader.load(classOf[ReflectionProvider]).iterator()
-    if !providers.hasNext then
+    val providers: Vector[ReflectionProvider] = Discovery.reflectionProviders()
+    if providers.isEmpty then
       throw new ReflectionException(
         "No anjunar.reflection.spi.ReflectionProvider found: reflection-runtime must be on the run-time classpath"
       )
-    val provider = providers.next()
-    if providers.hasNext then
+    if providers.size > 1 then
       throw new RegistryConflictException(
-        s"More than one anjunar.reflection.spi.ReflectionProvider on the classpath (${provider.getClass.getName} and ${providers.next().getClass.getName})"
+        s"More than one anjunar.reflection.spi.ReflectionProvider on the classpath (${providers(0).getClass.getName} and ${providers(1).getClass.getName})"
       )
-    provider.registry
+    providers(0).registry
 
 /** The closed set of described classes (architecture document 9.4), AP0 subset. All sequence results are ordered by
   * [[SymbolId]].
@@ -74,7 +72,7 @@ trait ClassRegistry:
   /** Classes declared directly in the package. */
   def packageOf(name: String): Seq[ClassDescriptor[?]]
 
-  /** The metadata modules found by `ServiceLoader`, ordered by id. */
+  /** The metadata modules the platform's discovery found (on the JVM through `ServiceLoader`), ordered by id. */
   def modules: Seq[ModuleInfo]
 
 /** A metadata module as seen by the registry.

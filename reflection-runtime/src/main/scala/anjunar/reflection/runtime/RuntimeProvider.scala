@@ -1,11 +1,11 @@
 package anjunar.reflection.runtime
 
-import java.util.ServiceLoader
 import java.util.concurrent.ConcurrentHashMap
 
 import scala.collection.mutable.ArrayBuffer
 
 import anjunar.reflection.*
+import anjunar.reflection.internal.Discovery
 import anjunar.reflection.spi.*
 
 /** The runtime's [[ReflectionProvider]], registered in `META-INF/services/anjunar.reflection.spi.ReflectionProvider`.
@@ -16,8 +16,8 @@ final class RuntimeProvider extends ReflectionProvider:
   override def registry: ClassRegistry = instance
 
 /** Anchor entry of the runtime's own `META-INF/services/anjunar.reflection.spi.MetadataModule` (finding F10 of
-  * docs/ap0/report.md). It is never instantiated and never part of the registry: [[RegistryAssembly]] skips it by its
-  * provider type.
+  * docs/ap0/report.md). It is never instantiated and never part of the registry: the JVM's discovery
+  * (`anjunar.reflection.internal.Discovery.ModuleAnchor`, which names this class) skips it by its provider type.
   *
   * Why it exists: under `--exact-reachability-metadata` the native-image builder registers a `META-INF/services` file
   * only if it names a provider. Without any module with generated metadata on the classpath, `ServiceLoader` would then
@@ -32,7 +32,8 @@ final class NoMetadataModuleAnchor extends MetadataModule:
 
 /** Anchor entry of the runtime's own `META-INF/services/anjunar.reflection.spi.MetadataModuleSource` (AP0-R
   * prototype), for the same reason as [[NoMetadataModuleAnchor]]: without any registered service file for this service,
-  * `ServiceLoader` fails in a native image built with `--exact-reachability-metadata`. Never instantiated.
+  * `ServiceLoader` fails in a native image built with `--exact-reachability-metadata`. Never instantiated; named by
+  * `anjunar.reflection.internal.Discovery.SourceAnchor`.
   */
 final class NoMetadataModuleSourceAnchor extends MetadataModuleSource:
   def modules: Array[MetadataModule] = new Array[MetadataModule](0)
@@ -59,24 +60,11 @@ private[runtime] object RegistryAssembly:
     * class and no application class.
     */
   def assemble(): Registry =
-    val found     = ArrayBuffer.empty[MetadataModule]
-    val providers = ServiceLoader.load(classOf[MetadataModule]).stream().iterator()
-    while providers.hasNext do
-      val provider = providers.next()
-      // The runtime's own anchor entry (F10) is recognised by its type and never instantiated.
-      if provider.`type`() != classOf[NoMetadataModuleAnchor] then found += provider.get()
-    // Module sources (AP0-R prototype): the dynamic backend contributes its modules through one source. Same anchor
-    // rule as above; the merged list goes through the same ABI check, ordering and duplicate check.
-    val sources = ServiceLoader.load(classOf[MetadataModuleSource]).stream().iterator()
-    while sources.hasNext do
-      val source = sources.next()
-      if source.`type`() != classOf[NoMetadataModuleSourceAnchor] then
-        val modules = source.get().modules
-        var i       = 0
-        while i < modules.length do
-          found += modules(i)
-          i += 1
-    assemble(found.toVector)
+    // The platform's discovery (anjunar.reflection.internal.Discovery): on the JVM and in the native image the
+    // `ServiceLoader` providers of `MetadataModule` and the modules of every `MetadataModuleSource` (the dynamic backend
+    // of the AP0-R prototype), both anchors skipped by type. The merged list goes through one ABI check, ordering and
+    // duplicate check below.
+    assemble(Discovery.metadataModules())
 
   /** Assembly from given modules; the ServiceLoader-free part, also used by tests. */
   def assemble(found: Vector[MetadataModule]): Registry =
