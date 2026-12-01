@@ -1,0 +1,28 @@
+# machine load before (c), 2026-12-01T19:10:13: CPU load 0 %
+claude.exe         59972      260 MB  start 20:58  "C:\Program Files\WindowsApps\Claude_7.37095.0.0_x64__pzs8sxrjxfjjc\app\claude.exe" --claude-first-party-sign-in --restarted-by-ap
+claude.exe         53856        1 MB  start 20:58  "C:\Program Files\WindowsApps\Claude_7.37095.0.0_x64__pzs8sxrjxfjjc\app\claude.exe" --type=crashpad-handler --user-data-dir=C:\Use
+claude.exe         11520       50 MB  start 20:58  "C:\Program Files\WindowsApps\Claude_7.37095.0.0_x64__pzs8sxrjxfjjc\app\claude.exe" --type=gpu-process --gpu-recent-crash-count=0 
+claude.exe         45180       26 MB  start 20:58  "C:\Program Files\WindowsApps\Claude_7.37095.0.0_x64__pzs8sxrjxfjjc\app\claude.exe" --type=utility --utility-sub-type=network.mojo
+claude.exe         31900        3 MB  start 20:58  "C:\Program Files\WindowsApps\Claude_7.37095.0.0_x64__pzs8sxrjxfjjc\app\claude.exe" --type=renderer --user-data-dir="C:\Users\Patr
+claude.exe         56632      762 MB  start 20:58  "C:\Program Files\WindowsApps\Claude_7.37095.0.0_x64__pzs8sxrjxfjjc\app\claude.exe" --type=renderer --user-data-dir="C:\Users\Patr
+claude.exe         25472       33 MB  start 20:58  "C:\Program Files\WindowsApps\Claude_7.37095.0.0_x64__pzs8sxrjxfjjc\app\claude.exe" --type=utility --utility-sub-type=node.mojom.N
+claude.exe         35188       34 MB  start 20:58  "C:\Program Files\WindowsApps\Claude_7.37095.0.0_x64__pzs8sxrjxfjjc\app\claude.exe" --type=utility --utility-sub-type=node.mojom.N
+claude.exe         13208       36 MB  start 20:58  "C:\Program Files\WindowsApps\Claude_7.37095.0.0_x64__pzs8sxrjxfjjc\app\claude.exe" --type=utility --utility-sub-type=node.mojom.N
+claude.exe         50024        2 MB  start 20:58  "C:\Program Files\WindowsApps\Claude_7.37095.0.0_x64__pzs8sxrjxfjjc\app\claude.exe" --type=utility --utility-sub-type=audio.mojom.
+claude.exe         58476        5 MB  start 20:58  "C:\Program Files\WindowsApps\Claude_7.37095.0.0_x64__pzs8sxrjxfjjc\app\claude.exe" --type=utility --utility-sub-type=video_captur
+claude.exe         50096       21 MB  start 20:58  "C:\Program Files\WindowsApps\Claude_7.37095.0.0_x64__pzs8sxrjxfjjc\app\claude.exe" --type=utility --utility-sub-type=node.mojom.N
+idea64.exe          7040    3.107 MB  start 09:49  "C:\Program Files\JetBrains\IntelliJ IDEA\bin\idea64.exe" 
+java.exe           18536       23 MB  start 09:22  "D:\Development\graalvm-25.3.4.1+1.1\bin\java.exe" -Xms2G -Xmx6G -Xss2M -Dfile.encoding=UTF-8 -DObjectStoreEnvironmentBean.objectS
+java.exe           61596        2 MB  start 15:52  "D:\Development\graalvm-25.3.4.1+1.1\bin\java.exe" -Xms2G -Xmx6G -Xss2M -Dfile.encoding=UTF-8 -DObjectStoreEnvironmentBean.objectS
+claude.exe         53284      272 MB  start 17:14  C:\Users\Patrick\AppData\Local\Claude-Data\claude_pzs8sxrjxfjjc\claude-code\2.1.331\8ceec14ae60c\claude.exe --output-format stream
+java.exe           56588      149 MB  start 17:15  D:\Development\graalvm-25.3.4.1+1.1\bin\java.exe --enable-native-access=ALL-UNNAMED -XX:+EnableJVMCI -Xmx4G -DObjectStoreEnvironme
+claude.exe         49716      207 MB  start 17:15  C:\Users\Patrick\AppData\Local\Claude-Data\claude_pzs8sxrjxfjjc\claude-code\2.1.331\8ceec14ae60c\claude.exe --output-format stream
+claude.exe         60744       87 MB  start 17:27  C:\Users\Patrick\AppData\Local\Claude-Data\claude_pzs8sxrjxfjjc\claude-code\2.1.331\8ceec14ae60c\claude.exe --output-format stream
+java.exe           34288        1 MB  start 17:37  "D:\Development\graalvm-25.3.4.1+1.1\bin\java.exe" -Dfile.encoding=UTF-8 -Dscala.ext.dirs="C:\Users\Patrick\AppData\Local\sbt\rt\j
+java.exe           25356       36 MB  start 17:37  "D:\Development\graalvm-25.3.4.1+1.1\bin\java.exe" -Dfile.encoding=UTF-8 -Dscala.ext.dirs="C:\Users\Patrick\AppData\Local\sbt\rt\j
+java.exe           53108       43 MB  start 17:50  "D:\Development\graalvm-25.3.4.1+1.1\bin\java.exe" -Xms2G -Xmx6G -Xss2M -Dfile.encoding=UTF-8 -DObjectStoreEnvironmentBean.objectS
+claude.exe         59432      273 MB  start 18:02  C:\Users\Patrick\AppData\Local\Claude-Data\claude_pzs8sxrjxfjjc\claude-code\2.1.331\8ceec14ae60c\claude.exe --output-format stream
+java.exe            1572       53 MB  start 18:06  "D:\Development\graalvm-25.3.4.1+1.1\bin\java.exe" -Xms2G -Xmx12G -Xss2M -Dfile.encoding=UTF-8 -DObjectStoreEnvironmentBean.object
+claude.exe         26536        5 MB  start 18:41  "C:\Program Files\WindowsApps\Claude_7.37095.0.0_x64__pzs8sxrjxfjjc\app\claude.exe" --type=utility --utility-sub-type=node.mojom.N
+java.exe           58208       45 MB  start 18:58  "D:\Development\graalvm-25.3.4.1+1.1\bin\java.exe" -Dfile.encoding=UTF-8 -Dscala.ext.dirs="C:\Users\Patrick\AppData\Local\sbt\rt\j
+java.exe           14980      225 MB  start 18:58  "D:\Development\graalvm-25.3.4.1+1.1\bin\java.exe" -Dfile.encoding=UTF-8 -Dscala.ext.dirs="C:\Users\Patrick\AppData\Local\sbt\rt\j

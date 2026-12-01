@@ -1,0 +1,48 @@
+# scripts/SecondPassProfile.java, 2026-12-01; sittings a and b: one JVM per variant, 6 runs, the first discarded; sitting c: all variants interleaved round by round in one JVM, 8 rounds, the first discarded. Variants in m4-class-file-sizes.txt.
+# second pass: 1013 sources from C:\Users\Patrick\AppData\Local\Temp\claude\c445e473e5558535\db877b1f-e75f-4c0a-9f72-8a1f196c6a13\scratchpad\variants\generic\src (generic, a)
+# java 25.0.4.1, 28 processors, max heap 4096 MiB
+Profile hook start
+Profile hook stop
+run 1 (warm-up): compile 30.938 ms; typer wall 17.595 ms, cpu 6.234 ms; all phases wall 22.441 ms; class files 1113
+Profile hook start
+Profile hook stop
+run 2: compile 6.816 ms; typer wall 3.122 ms, cpu 2.984 ms; all phases wall 6.647 ms; class files 1113
+Profile hook start
+Profile hook stop
+run 3: compile 6.431 ms; typer wall 2.827 ms, cpu 2.609 ms; all phases wall 6.288 ms; class files 1113
+Profile hook start
+Profile hook stop
+run 4: compile 5.176 ms; typer wall 2.919 ms, cpu 2.843 ms; all phases wall 5.015 ms; class files 1113
+Profile hook start
+Profile hook stop
+run 5: compile 4.756 ms; typer wall 2.662 ms, cpu 2.562 ms; all phases wall 4.638 ms; class files 1113
+Profile hook start
+Profile hook stop
+run 6: compile 5.080 ms; typer wall 2.579 ms, cpu 2.484 ms; all phases wall 4.958 ms; class files 1113
+
+median (min to max) over runs 2 to 6, wall ms:
+  parser                                            235 (108 to 288)
+  typer                                            2827 (2579 to 3122)
+  inlinedPositions                                    0 (0 to 1)
+  posttyper                                         121 (76 to 224)
+  unrollDefs                                          0 (0 to 1)
+  pickler                                           137 (127 to 269)
+  inlining                                            1 (0 to 1)
+  postInlining                                        0 (0 to 1)
+  staging                                             0 (0 to 0)
+  splicing                                            0 (0 to 0)
+  pickleQuotes                                        0 (0 to 0)
+  MegaPhase{crossVersionChecks  firstTransform  checkReentrant  elimPackagePrefixes  cookComments  checkLoopingImplicits  betaReduce  inlineVals  expandSAMs  elimRepeated  refchecks  dropForMap}      133 (118 to 280)
+  MegaPhase{protectedAccessors  extmethods  uncacheGivenAliases  checkStatic  elimByName  hoistSuperArgs  forwardDepChecks  specializeApplyMethods  tryCatchPatterns  patternMatcher}      176 (154 to 354)
+  MegaPhase{elimOpaque  explicitOuter  explicitSelf  interpolators  dropBreaks}       30 (24 to 48)
+  MegaPhase{pruneErasedDefs  uninitialized  inlinePatterns  vcInlineMethods  seqLiterals  intercepted  getters  specializeFunctions  specializeTuples  collectNullableFields  elimOuterSelect  resolveSuper  functionXXLForwarders  paramForwarding  genericTuples  letOverApply  arrayConstructors}       62 (48 to 102)
+  erasure                                           245 (208 to 433)
+  MegaPhase{elimErasedValueType  pureStats  vcElideAllocations  etaReduce  arrayApply  elimPolyFunction  tailrec  completeJavaEnums  mixin  lazyVals  memoize  nonLocalReturns  capturedVars}       78 (68 to 111)
+  constructors                                       46 (38 to 58)
+  MegaPhase{lambdaLift  elimStaticThis  countOuterAccesses}       74 (51 to 82)
+  MegaPhase{dropOuterAccessors  dropParentRefinements  checkNoSuperThis  flatten  transformWildcards  moveStatic  expandPrivate  restoreScopes  selectStatic  repeatableAnnotations}       52 (39 to 67)
+  genBCode                                         1125 (849 to 1298)
+  TOTAL                                            5015 (4638 to 6647)
+  compile call (wall clock)                        5176 (4756 to 6816)
+  typer cpu                                        2609 (2484 to 2984)
+# CPU load before: 46 %

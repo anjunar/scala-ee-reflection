@@ -1,0 +1,154 @@
+# scripts/SecondPassProfile.java, 2026-12-01; sittings a and b: one JVM per variant, 6 runs, the first discarded; sitting c: all variants interleaved round by round in one JVM, 8 rounds, the first discarded. Variants in m4-class-file-sizes.txt.
+# second pass, 6 variants interleaved, 8 rounds (round 1 is the warm-up); java 25.0.4.1, 28 processors, max heap 4096 MiB
+Profile hook start
+Profile hook stop
+round 1 (warm-up) generic          1013 sources: typer wall  5.078 ms, cpu  4.875 ms; all phases  9.917 ms; compile call 10.662 ms; 1113 class files
+Profile hook start
+Profile hook stop
+round 1 (warm-up) anyref           1013 sources: typer wall  2.834 ms, cpu  2.687 ms; all phases  5.941 ms; compile call  6.094 ms; 1113 class files
+Profile hook start
+Profile hook stop
+round 1 (warm-up) ascribe          1013 sources: typer wall  2.612 ms, cpu  2.546 ms; all phases  5.375 ms; compile call  5.536 ms; 1113 class files
+Profile hook start
+Profile hook stop
+round 1 (warm-up) percase          1013 sources: typer wall  3.421 ms, cpu  3.359 ms; all phases  5.451 ms; compile call  5.595 ms; 1113 class files
+Profile hook start
+Profile hook stop
+round 1 (warm-up) opcode-ascribe   1013 sources: typer wall  2.893 ms, cpu  2.859 ms; all phases  4.775 ms; compile call  4.915 ms; 1113 class files
+Profile hook start
+Profile hook stop
+round 1 (warm-up) opcode-percase   1013 sources: typer wall  9.505 ms, cpu  3.250 ms; all phases 11.387 ms; compile call 19.206 ms; 1113 class files
+Profile hook start
+Profile hook stop
+round 2 generic          1013 sources: typer wall  2.714 ms, cpu  2.625 ms; all phases  4.578 ms; compile call  4.704 ms; 1113 class files
+Profile hook start
+Profile hook stop
+round 2 anyref           1013 sources: typer wall  2.905 ms, cpu  2.781 ms; all phases  4.638 ms; compile call  4.750 ms; 1113 class files
+Profile hook start
+Profile hook stop
+round 2 ascribe          1013 sources: typer wall  2.562 ms, cpu  2.500 ms; all phases  4.329 ms; compile call  4.443 ms; 1113 class files
+Profile hook start
+Profile hook stop
+round 2 percase          1013 sources: typer wall  2.633 ms, cpu  2.546 ms; all phases  4.431 ms; compile call  4.541 ms; 1113 class files
+Profile hook start
+Profile hook stop
+round 2 opcode-ascribe   1013 sources: typer wall  2.685 ms, cpu  2.640 ms; all phases  4.414 ms; compile call  4.526 ms; 1113 class files
+Profile hook start
+Profile hook stop
+round 2 opcode-percase   1013 sources: typer wall  2.432 ms, cpu  2.359 ms; all phases  4.204 ms; compile call  4.314 ms; 1113 class files
+Profile hook start
+Profile hook stop
+round 3 generic          1013 sources: typer wall  2.378 ms, cpu  2.328 ms; all phases  4.189 ms; compile call  4.309 ms; 1113 class files
+Profile hook start
+Profile hook stop
+round 3 anyref           1013 sources: typer wall  2.510 ms, cpu  2.453 ms; all phases  4.180 ms; compile call  4.288 ms; 1113 class files
+Profile hook start
+Profile hook stop
+round 3 ascribe          1013 sources: typer wall  2.705 ms, cpu  2.671 ms; all phases  4.403 ms; compile call  4.515 ms; 1113 class files
+Profile hook start
+Profile hook stop
+round 3 percase          1013 sources: typer wall  2.617 ms, cpu  2.578 ms; all phases  4.319 ms; compile call  4.433 ms; 1113 class files
+Profile hook start
+Profile hook stop
+round 3 opcode-ascribe   1013 sources: typer wall  2.305 ms, cpu  2.234 ms; all phases  4.023 ms; compile call  4.133 ms; 1113 class files
+Profile hook start
+Profile hook stop
+round 3 opcode-percase   1013 sources: typer wall  2.323 ms, cpu  2.312 ms; all phases  4.045 ms; compile call  4.160 ms; 1113 class files
+Profile hook start
+Profile hook stop
+round 4 generic          1013 sources: typer wall  2.376 ms, cpu  2.343 ms; all phases  4.200 ms; compile call  4.314 ms; 1113 class files
+Profile hook start
+Profile hook stop
+round 4 anyref           1013 sources: typer wall  2.689 ms, cpu  2.625 ms; all phases  4.405 ms; compile call  4.524 ms; 1113 class files
+Profile hook start
+Profile hook stop
+round 4 ascribe          1013 sources: typer wall  2.203 ms, cpu  2.156 ms; all phases  3.914 ms; compile call  4.031 ms; 1113 class files
+Profile hook start
+Profile hook stop
+round 4 percase          1013 sources: typer wall  2.123 ms, cpu  2.078 ms; all phases  3.909 ms; compile call  4.020 ms; 1113 class files
+Profile hook start
+Profile hook stop
+round 4 opcode-ascribe   1013 sources: typer wall  2.528 ms, cpu  2.437 ms; all phases  4.206 ms; compile call  4.319 ms; 1113 class files
+Profile hook start
+Profile hook stop
+round 4 opcode-percase   1013 sources: typer wall  2.396 ms, cpu  2.328 ms; all phases  4.149 ms; compile call  4.256 ms; 1113 class files
+Profile hook start
+Profile hook stop
+round 5 generic          1013 sources: typer wall  2.204 ms, cpu  2.125 ms; all phases  3.959 ms; compile call  4.069 ms; 1113 class files
+Profile hook start
+Profile hook stop
+round 5 anyref           1013 sources: typer wall  2.306 ms, cpu  2.250 ms; all phases  4.016 ms; compile call  4.126 ms; 1113 class files
+Profile hook start
+Profile hook stop
+round 5 ascribe          1013 sources: typer wall  2.427 ms, cpu  2.375 ms; all phases  4.110 ms; compile call  4.232 ms; 1113 class files
+Profile hook start
+Profile hook stop
+round 5 percase          1013 sources: typer wall  2.293 ms, cpu  2.281 ms; all phases  4.024 ms; compile call  4.136 ms; 1113 class files
+Profile hook start
+Profile hook stop
+round 5 opcode-ascribe   1013 sources: typer wall  2.414 ms, cpu  2.359 ms; all phases  4.096 ms; compile call  4.214 ms; 1113 class files
+Profile hook start
+Profile hook stop
+round 5 opcode-percase   1013 sources: typer wall  2.138 ms, cpu  2.062 ms; all phases  3.862 ms; compile call  3.974 ms; 1113 class files
+Profile hook start
+Profile hook stop
+round 6 generic          1013 sources: typer wall  2.223 ms, cpu  2.171 ms; all phases  3.984 ms; compile call  4.096 ms; 1113 class files
+Profile hook start
+Profile hook stop
+round 6 anyref           1013 sources: typer wall  2.193 ms, cpu  2.156 ms; all phases  3.900 ms; compile call  4.017 ms; 1113 class files
+Profile hook start
+Profile hook stop
+round 6 ascribe          1013 sources: typer wall  2.837 ms, cpu  2.750 ms; all phases  4.548 ms; compile call  4.657 ms; 1113 class files
+Profile hook start
+Profile hook stop
+round 6 percase          1013 sources: typer wall  2.435 ms, cpu  2.375 ms; all phases  4.149 ms; compile call  4.261 ms; 1113 class files
+Profile hook start
+Profile hook stop
+round 6 opcode-ascribe   1013 sources: typer wall  2.057 ms, cpu  2.031 ms; all phases  3.747 ms; compile call  3.862 ms; 1113 class files
+Profile hook start
+Profile hook stop
+round 6 opcode-percase   1013 sources: typer wall  2.283 ms, cpu  2.218 ms; all phases  4.043 ms; compile call  4.149 ms; 1113 class files
+Profile hook start
+Profile hook stop
+round 7 generic          1013 sources: typer wall  2.127 ms, cpu  2.093 ms; all phases  3.892 ms; compile call  4.003 ms; 1113 class files
+Profile hook start
+Profile hook stop
+round 7 anyref           1013 sources: typer wall  2.337 ms, cpu  2.281 ms; all phases  4.023 ms; compile call  4.133 ms; 1113 class files
+Profile hook start
+Profile hook stop
+round 7 ascribe          1013 sources: typer wall  2.160 ms, cpu  2.093 ms; all phases  3.841 ms; compile call  3.953 ms; 1113 class files
+Profile hook start
+Profile hook stop
+round 7 percase          1013 sources: typer wall  2.135 ms, cpu  2.046 ms; all phases  3.867 ms; compile call  3.983 ms; 1113 class files
+Profile hook start
+Profile hook stop
+round 7 opcode-ascribe   1013 sources: typer wall  1.973 ms, cpu  1.921 ms; all phases  3.657 ms; compile call  3.770 ms; 1113 class files
+Profile hook start
+Profile hook stop
+round 7 opcode-percase   1013 sources: typer wall  2.236 ms, cpu  2.203 ms; all phases  3.989 ms; compile call  4.096 ms; 1113 class files
+Profile hook start
+Profile hook stop
+round 8 generic          1013 sources: typer wall  2.287 ms, cpu  2.218 ms; all phases  4.173 ms; compile call  4.292 ms; 1113 class files
+Profile hook start
+Profile hook stop
+round 8 anyref           1013 sources: typer wall  2.502 ms, cpu  2.390 ms; all phases  4.215 ms; compile call  4.329 ms; 1113 class files
+Profile hook start
+Profile hook stop
+round 8 ascribe          1013 sources: typer wall  2.351 ms, cpu  2.312 ms; all phases  4.052 ms; compile call  4.168 ms; 1113 class files
+Profile hook start
+Profile hook stop
+round 8 percase          1013 sources: typer wall  2.160 ms, cpu  2.140 ms; all phases  3.839 ms; compile call  3.962 ms; 1113 class files
+Profile hook start
+Profile hook stop
+round 8 opcode-ascribe   1013 sources: typer wall  2.371 ms, cpu  2.265 ms; all phases  3.988 ms; compile call  4.100 ms; 1113 class files
+Profile hook start
+Profile hook stop
+round 8 opcode-percase   1013 sources: typer wall  2.373 ms, cpu  2.359 ms; all phases  4.164 ms; compile call  4.278 ms; 1113 class files
+
+median (min to max) over rounds 2 to 8, ms; typer wall | typer cpu | all phases | compile call
+  generic           2.287 (2.127 to 2.714) |  2.218 (2.093 to 2.625) |  4.173 (3.892 to 4.578) |  4.292 (4.003 to 4.704)
+  anyref            2.502 (2.193 to 2.905) |  2.390 (2.156 to 2.781) |  4.180 (3.900 to 4.638) |  4.288 (4.017 to 4.750)
+  ascribe           2.427 (2.160 to 2.837) |  2.375 (2.093 to 2.750) |  4.110 (3.841 to 4.548) |  4.232 (3.953 to 4.657)
+  percase           2.293 (2.123 to 2.633) |  2.281 (2.046 to 2.578) |  4.024 (3.839 to 4.431) |  4.136 (3.962 to 4.541)
+  opcode-ascribe    2.371 (1.973 to 2.685) |  2.265 (1.921 to 2.640) |  4.023 (3.657 to 4.414) |  4.133 (3.770 to 4.526)
+  opcode-percase    2.323 (2.138 to 2.432) |  2.312 (2.062 to 2.359) |  4.045 (3.862 to 4.204) |  4.160 (3.974 to 4.314)
