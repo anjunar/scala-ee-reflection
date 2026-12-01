@@ -21,7 +21,9 @@ ThisBuild / scalacOptions ++= Seq("-deprecation", "-feature", "-unchecked")
 
 // ADR-015: the framework itself uses no API newer than Java 17.
 lazy val frameworkSettings = Seq(
-  scalacOptions ++= Seq("-java-output-version", "17")
+  scalacOptions ++= Seq("-java-output-version", "17"),
+  // Unit tests (docs/phase1/abi2.md): codec and registry assembly. Test classes are not part of the forbidden-API scan.
+  libraryDependencies += "org.scalameta" %% "munit" % "1.2.0" % Test
 )
 
 lazy val reflectionApi = project
@@ -191,7 +193,8 @@ lazy val ap0Synthetic = project
 // generated main (scripts/GenerateSynthetic.java) that calls every member the dispatchers call. No plugin.
 lazy val ap0SyntheticReach = project
   .in(file("ap0/synthetic-reach"))
-  .dependsOn(ap0Synthetic)
+  // The runtime explicitly: ap0Synthetic has it in its runtime configuration only, which compile->compile does not pass on.
+  .dependsOn(ap0Synthetic, reflectionRuntime % "runtime->compile")
   .settings(
     name := "ap0-synthetic-reach",
     publish / skip := true,
@@ -229,41 +232,66 @@ lazy val root = project
         log
       )
     },
-    // L1 golden test: the generator reproduces the hand-written metadata byte for byte (see project/Ap0Golden.scala).
+    // L1 golden test (project/Ap0Golden.scala): generated sources and decoded model equal the committed oracle; the
+    // edge cases of the synthetic module are compared as a subset. Ap0Golden.goldenUpdate rewrites the oracle.
     Ap0Golden.goldenTest := {
-      val c         = fileConverter.value
-      val _         = (ap0Domain / Reflect / compile).value
-      val _         = (ap0App / Reflect / compile).value
-      val generator = (ap0Domain / Reflect / reflectionGeneratorClasspath).value ++ (ap0Domain / reflectionToolClasspath).value
-      val base      = (ThisBuild / baseDirectory).value.toPath
-      def module(label: String, oracle: String, classDir: File, deps: Seq[xsbti.HashedVirtualFileRef], moduleId: String, src: File, res: File) =
-        Ap0Golden.Module(label, moduleId, classDir.toPath, deps.map(c.toPath(_)), base.resolve(oracle).resolve("src/main"), src.toPath, res.toPath)
-      Ap0Golden.run(
-        Seq(
-          module(
-            "ap0-domain",
-            "ap0/domain-metadata",
-            (ap0Domain / Compile / classDirectory).value,
-            (ap0Domain / Reflect / reflectionDependencyClasspath).value,
-            (ap0Domain / Reflect / reflectionModuleId).value,
-            (ap0Domain / Reflect / reflectionSourceOutput).value,
-            (ap0Domain / Reflect / reflectionResourceOutput).value
-          ),
-          module(
-            "ap0-app",
-            "ap0/app-metadata",
-            (ap0App / Compile / classDirectory).value,
-            (ap0App / Reflect / reflectionDependencyClasspath).value,
-            (ap0App / Reflect / reflectionModuleId).value,
-            (ap0App / Reflect / reflectionSourceOutput).value,
-            (ap0App / Reflect / reflectionResourceOutput).value
-          )
-        ),
-        generator.map(c.toPath(_)),
-        target.value / "ap0" / "golden",
-        streams.value.log
-      )
+      val _ = (ap0Domain / Reflect / compile).value
+      val _ = (ap0App / Reflect / compile).value
+      val _ = (ap0Synthetic / Reflect / compile).value
+      Ap0Golden.run(goldenModules.value, goldenGenerator.value, target.value / "ap0" / "golden", streams.value.log)
+    },
+    Ap0Golden.goldenUpdate := {
+      val _ = (ap0Domain / Reflect / compile).value
+      val _ = (ap0App / Reflect / compile).value
+      val _ = (ap0Synthetic / Reflect / compile).value
+      Ap0Golden.update(goldenModules.value, goldenGenerator.value, target.value / "ap0" / "golden", streams.value.log)
     }
   )
 
+/** The modules of the golden test and their oracles. */
+lazy val goldenModules = Def.task {
+  val c    = fileConverter.value
+  val base = (ThisBuild / baseDirectory).value.toPath
+  def module(label: String, oracle: String, classDir: File, deps: Seq[xsbti.HashedVirtualFileRef], moduleId: String, src: File, res: File, subset: Option[String]) =
+    Ap0Golden.Module(label, moduleId, classDir.toPath, deps.map(c.toPath(_)), base.resolve(oracle), src.toPath, res.toPath, subset)
+  Seq(
+    module(
+      "ap0-domain",
+      "ap0/domain-metadata",
+      (ap0Domain / Compile / classDirectory).value,
+      (ap0Domain / Reflect / reflectionDependencyClasspath).value,
+      (ap0Domain / Reflect / reflectionModuleId).value,
+      (ap0Domain / Reflect / reflectionSourceOutput).value,
+      (ap0Domain / Reflect / reflectionResourceOutput).value,
+      None
+    ),
+    module(
+      "ap0-app",
+      "ap0/app-metadata",
+      (ap0App / Compile / classDirectory).value,
+      (ap0App / Reflect / reflectionDependencyClasspath).value,
+      (ap0App / Reflect / reflectionModuleId).value,
+      (ap0App / Reflect / reflectionSourceOutput).value,
+      (ap0App / Reflect / reflectionResourceOutput).value,
+      None
+    ),
+    module(
+      "ap0-synthetic (synth/edge)",
+      "ap0/synthetic-edge-metadata",
+      (ap0Synthetic / Compile / classDirectory).value,
+      (ap0Synthetic / Reflect / reflectionDependencyClasspath).value,
+      (ap0Synthetic / Reflect / reflectionModuleId).value,
+      (ap0Synthetic / Reflect / reflectionSourceOutput).value,
+      (ap0Synthetic / Reflect / reflectionResourceOutput).value,
+      Some("synth/edge/")
+    )
+  )
+}
+
+lazy val goldenGenerator = Def.task {
+  val c = fileConverter.value
+  ((ap0Domain / Reflect / reflectionGeneratorClasspath).value ++ (ap0Domain / reflectionToolClasspath).value).map(c.toPath(_))
+}
+
 addCommandAlias("ap0GoldenTest", "root/goldenTest")
+addCommandAlias("ap0GoldenUpdate", "root/goldenUpdate")

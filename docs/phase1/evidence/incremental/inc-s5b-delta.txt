@@ -1,0 +1,8 @@
+CHANGED  target/out/jvm/scala-3.9.0/ap0-app/classes/com/acme/app/Conformance.class
+CHANGED  target/out/jvm/scala-3.9.0/ap0-app/classes/com/acme/app/Conformance.tasty
+CHANGED  target/out/jvm/scala-3.9.0/ap0-domain/classes/com/acme/domain/Aliases$package.class
+CHANGED  target/out/jvm/scala-3.9.0/ap0-domain/classes/com/acme/domain/Aliases$package.tasty
+CHANGED  target/out/jvm/scala-3.9.0/ap0-domain/classes/com/acme/domain/User.class
+CHANGED  target/out/jvm/scala-3.9.0/ap0-domain/reflect-classes/com/acme/domain/User$$Reflection.class
+CHANGED  target/out/jvm/scala-3.9.0/ap0-domain/reflect-classes/com/acme/domain/User$$Reflection.tasty
+CHANGED  target/out/jvm/scala-3.9.0/ap0-domain/src_managed/reflect/com/acme/domain/User$$Reflection.scala

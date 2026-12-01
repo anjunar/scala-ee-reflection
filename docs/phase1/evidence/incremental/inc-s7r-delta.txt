@@ -1,0 +1,8 @@
+REMOVED  target/out/jvm/scala-3.9.0/ap0-domain/classes/com/acme/domain/Phone.class
+REMOVED  target/out/jvm/scala-3.9.0/ap0-domain/classes/com/acme/domain/Phone.tasty
+CHANGED  target/out/jvm/scala-3.9.0/ap0-domain/reflect-classes/anjunar/reflection/generated/com_anjunar_ap0_domain/Module.class
+CHANGED  target/out/jvm/scala-3.9.0/ap0-domain/reflect-classes/anjunar/reflection/generated/com_anjunar_ap0_domain/Module.tasty
+REMOVED  target/out/jvm/scala-3.9.0/ap0-domain/reflect-classes/com/acme/domain/Phone$$Reflection.class
+REMOVED  target/out/jvm/scala-3.9.0/ap0-domain/reflect-classes/com/acme/domain/Phone$$Reflection.tasty
+CHANGED  target/out/jvm/scala-3.9.0/ap0-domain/src_managed/reflect/anjunar/reflection/generated/com_anjunar_ap0_domain/Module.scala
+REMOVED  target/out/jvm/scala-3.9.0/ap0-domain/src_managed/reflect/com/acme/domain/Phone$$Reflection.scala

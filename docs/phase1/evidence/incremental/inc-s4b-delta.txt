@@ -1,0 +1,6 @@
+CHANGED  target/out/jvm/scala-3.9.0/ap0-domain/classes/com/acme/domain/Entity.class
+CHANGED  target/out/jvm/scala-3.9.0/ap0-domain/classes/com/acme/domain/Entity.tasty
+CHANGED  target/out/jvm/scala-3.9.0/ap0-domain/classes/com/acme/domain/Entity$.class
+CHANGED  target/out/jvm/scala-3.9.0/ap0-domain/classes/com/acme/domain/Repository.class
+CHANGED  target/out/jvm/scala-3.9.0/ap0-domain/classes/com/acme/domain/Repository.tasty
+CHANGED  target/out/jvm/scala-3.9.0/ap0-domain/classes/com/acme/domain/UserRepository.class

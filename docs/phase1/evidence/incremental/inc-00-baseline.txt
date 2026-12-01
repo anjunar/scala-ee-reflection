@@ -1,0 +1,14 @@
+[info] entering thin client - BEEP WHIRR
+[info] starting sbt server in the background
+[info] use 'sbt shutdown' to shutdown the server
+[info]  
+[info] welcome to sbt 2.1.2 (Oracle Corporation Java 25.0.4.1)
+[info] loading project definition from C:\Users\Patrick\IdeaProjects\scala-ee-reflection\.claude\worktrees\abi2-encoded-specs-0ca551\project
+[info] resolving key references (14729 settings) ...
+[info] set current project to scala-ee-reflection (in build file:/C:/Users/Patrick/IdeaProjects/scala-ee-reflection/.claude/worktrees/abi2-encoded-specs-0ca551/)
+[info] [ap0Domain] compiling 4 Scala sources to C:\Users\Patrick\IdeaProjects\scala-ee-reflection\.claude\worktrees\abi2-encoded-specs-0ca551\target\out\jvm\scala-3.9.0\ap0-domain\classes ...
+[info] [ap0Domain] done compiling
+[info] reflectionGenerate[com_anjunar_ap0_domain]: classes=4 written=0 unchanged=6 deleted=0 warnings=0 infos=0 encoded-bytes=2052 generator-ms=696 in 775 ms (class loader, new, layout ${OUT}/jvm/scala-3.9.0/ap0-domain/src_managed/reflect;${OUT}/jvm/scala-3.9.0/ap0-domain/resource_managed/reflect;${OUT}/jvm/scala-3.9.0/ap0-domain/reflect-diagnostics/reflect)
+[info] reflectionGenerate[com_anjunar_ap0_app]: classes=2 written=0 unchanged=4 deleted=0 warnings=0 infos=0 encoded-bytes=980 generator-ms=376 in 376 ms (class loader, cached, layout ${OUT}/jvm/scala-3.9.0/ap0-app/src_managed/reflect;${OUT}/jvm/scala-3.9.0/ap0-app/resource_managed/reflect;${OUT}/jvm/scala-3.9.0/ap0-app/reflect-diagnostics/reflect)
+[success] elapsed time: 4 s, cache 43%, 16 disk cache hits, 21 onsite tasks
+client wall time: 12.36 s

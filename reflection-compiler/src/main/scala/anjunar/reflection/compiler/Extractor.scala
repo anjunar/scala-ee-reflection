@@ -7,10 +7,12 @@ import scala.quoted.*
 import scala.tasty.inspector.*
 
 import anjunar.reflection.{AnnotationValue, ClassKind, IntegralWidth, PropertyKind, Type, Variance}
+import anjunar.reflection.spi.{AnnotationSpec, ClassSpec, ClauseKind, ConstructorSpec, IndexEntry, MethodSpec, ParameterClause, ParameterSpec, PropertySpec, TypeParameterSpec}
 import anjunar.reflection.internal.quoted.TypeConversion
 
 /** Stages 1 and 2 of the pipeline (architecture document 4.1, 4.2, 9.1): discovers the public top-level classes,
-  * traits and objects of the inspected `.tasty` files and extracts them into [[ClassModel]]s.
+  * traits and objects of the inspected `.tasty` files and extracts them into the specification model of
+  * `anjunar.reflection.spi` ([[Described]]: index entry, class specification, class tokens, positions).
   *
   * Discovery is tree traversal over the compilation units: package clauses are entered, class definitions are taken,
   * method and value bodies are never entered, so local and anonymous classes are never seen. Skipped: compiler
@@ -21,7 +23,7 @@ import anjunar.reflection.internal.quoted.TypeConversion
   */
 final class Extractor(classDirectory: Path) extends Inspector:
 
-  val classes: ArrayBuffer[ClassModel]      = ArrayBuffer.empty
+  val classes: ArrayBuffer[Described]       = ArrayBuffer.empty
   val diagnostics: ArrayBuffer[Diagnostic] = ArrayBuffer.empty
 
   def inspect(using Quotes)(tastys: List[Tasty[quotes.type]]): Unit =
@@ -86,7 +88,7 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, o
   // ---------------------------------------------------------------------------------------------------------------
   // Extraction
 
-  private def describe(cd: ClassDef, tasty: String, stem: String): ClassModel =
+  private def describe(cd: ClassDef, tasty: String, stem: String): Described =
     val s     = cd.symbol
     val f     = s.flags
     val kind =
@@ -94,6 +96,7 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, o
       else if f.is(Flags.Trait) then ClassKind.Trait
       else if f.is(Flags.Enum) then ClassKind.Enum
       else ClassKind.Class
+    val classId    = id(s)
     val pkg        = if s.owner.isPackageDef && s.owner.name != "<empty>" then s.owner.fullName else ""
     val simple     = s.name
     val binaryName = if pkg.isEmpty then simple else pkg + "." + simple
@@ -108,7 +111,7 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, o
             if tp.flags.is(Flags.Covariant) then Variance.Covariant
             else if tp.flags.is(Flags.Contravariant) then Variance.Contravariant
             else Variance.Invariant
-          TypeParamModel(tp.name, variance, lo, hi)
+          TypeParameterSpec(tp.name, variance, lo, hi)
         }
 
     val parents = cd.parents.map {
@@ -124,17 +127,33 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, o
 
     val annotations = annotationsOf(s, tasty)
 
+    // Class tokens: position 0 is the described class itself; every other erased class gets the next position on
+    // first use (10.3, 6.9). The environment replaces type parameters by their upper bounds (10.5).
+    val tokens = new ClassTokens
+    tokens(Renderer.describedClass(classId, kind == ClassKind.Object, typeParameters.size))
+    val classEnv = Renderer.Env.empty.withOwner(classId, typeParameters.map(_.upperBound))
+
+    val positions = Map.newBuilder[String, String]
+    val reasons   = Map.newBuilder[String, String]
+
     val constructors =
       if kind == ClassKind.Class || kind == ClassKind.Enum then
         val primary     = cd.constructor
         val secondaries = cd.body.collect { case d: DefDef if d.symbol.isClassConstructor && d.symbol != primary.symbol => d }
-        (primary :: secondaries).filter(d => isPublic(d.symbol)).map { d =>
-          val reason = if f.is(Flags.Abstract) then Some("abstract class") else None
-          executable(d, tasty, isConstructor = true, primary = d.symbol == primary.symbol, reason)
+        (primary :: secondaries).filter(d => isPublic(d.symbol)).zipWithIndex.map { (d, i) =>
+          positions += id(d.symbol) -> position(d.symbol, tasty)
+          if f.is(Flags.Abstract) then reasons += id(d.symbol) -> "abstract class"
+          ConstructorSpec(
+            id = id(d.symbol),
+            index = i,
+            primary = d.symbol == primary.symbol,
+            clauses = clauses(d, tasty, classEnv, tokens),
+            annotations = annotationsOf(d.symbol, tasty)
+          )
         }
       else Nil
 
-    val properties = ArrayBuffer.empty[PropertyModel]
+    val properties = ArrayBuffer.empty[RawProperty]
     val methods    = ArrayBuffer.empty[DefDef]
     val setters    = ArrayBuffer.empty[DefDef]
     cd.body.foreach {
@@ -144,13 +163,13 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, o
           if vf.is(Flags.Mutable) then PropertyKind.Var
           else if vf.is(Flags.Lazy) then PropertyKind.LazyVal
           else PropertyKind.Val
-        properties += PropertyModel(id(v.symbol), v.name, pkind, toType(v.tpt.tpe), vf.is(Flags.Mutable), annotationsOf(v.symbol, tasty), position(v.symbol, tasty))
+        properties += RawProperty(v.symbol, v.name, pkind, toType(v.tpt.tpe), vf.is(Flags.Mutable))
       case d: DefDef if describable(d.symbol) && !d.symbol.isClassConstructor =>
         if d.name.endsWith("_=") then
-          // `var` setters (FieldAccessor) are folded into the property; user-written setters pair with a `def`.
+          // Setters of vars (FieldAccessor) are folded into the property; user-written setters pair with a def.
           if !d.symbol.flags.is(Flags.FieldAccessor) then setters += d
         else if d.paramss.isEmpty then
-          properties += PropertyModel(id(d.symbol), d.name, PropertyKind.Def, toType(d.returnTpt.tpe), false, annotationsOf(d.symbol, tasty), position(d.symbol, tasty))
+          properties += RawProperty(d.symbol, d.name, PropertyKind.Def, toType(d.returnTpt.tpe), false)
         else methods += d
       case _ => ()
     }
@@ -161,34 +180,69 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, o
       single && properties.exists(p => p.name == base && p.kind == PropertyKind.Def)
     }
     val writableDefs = pairedSetters.map(_.name.stripSuffix("_=")).toSet
-    val allProperties = properties.toList.map(p => if writableDefs(p.name) then p.copy(writable = true) else p)
+    val propertySpecs = properties.toList.zipWithIndex.map { (p, i) =>
+      val pid = id(p.symbol)
+      positions += pid -> position(p.symbol, tasty)
+      PropertySpec(
+        id = pid,
+        name = p.name,
+        kind = p.kind,
+        tpe = p.tpe,
+        runtimeClass = tokens(Renderer.erasure(p.tpe, classEnv).getOrElse(Renderer.ObjectClass)),
+        getter = i,
+        setter = if p.writable || writableDefs(p.name) then i else -1,
+        annotations = annotationsOf(p.symbol, tasty)
+      )
+    }
     val methodDefs = cd.body.collect {
       case d: DefDef if methods.contains(d) || (setters.contains(d) && !pairedSetters.contains(d)) => d
     }
-    val methodModels = methodDefs.map { d =>
-      val reason = if d.symbol.flags.is(Flags.Inline) then Some("inline method") else None
-      executable(d, tasty, isConstructor = false, primary = false, reason)
+    val methodSpecs = methodDefs.zipWithIndex.map { (d, i) =>
+      val mid = id(d.symbol)
+      positions += mid -> position(d.symbol, tasty)
+      if d.symbol.flags.is(Flags.Inline) then reasons += mid -> "inline method"
+      val typeParams = d.paramss.collect { case c: TypeParamClause =>
+        c.params.map { td =>
+          val (lo, hi) = bounds(td.symbol)
+          TypeParameterSpec(td.name, Variance.Invariant, lo, hi)
+        }
+      }.flatten
+      MethodSpec(
+        id = mid,
+        name = d.name,
+        index = i,
+        typeParameters = typeParams,
+        clauses = clauses(d, tasty, classEnv.withOwner(mid, typeParams.map(_.upperBound)), tokens),
+        returnType = toType(d.returnTpt.tpe),
+        annotations = annotationsOf(d.symbol, tasty)
+      )
     }
 
-    ClassModel(
-      id = id(s),
+    val spec = ClassSpec(
+      id = classId,
       fullName = fullName,
       binaryName = binaryName,
-      simpleBinaryName = simple,
-      packageName = pkg,
       kind = kind,
-      tasty = tasty,
-      fileStem = stem,
-      isAbstract = f.is(Flags.Abstract) && kind == ClassKind.Class,
+      runtimeClass = 0,
       typeParameters = typeParameters,
       parents = parents,
       baseTypes = baseTypes,
-      baseClassIds = baseIds,
       annotations = annotations,
       constructors = constructors,
-      properties = allProperties,
-      methods = methodModels
+      properties = propertySpecs,
+      methods = methodSpecs
     )
+    val entry = IndexEntry(classId, fullName, binaryName, kind, annotations.map(_.annotationType), baseIds)
+    Described(entry, spec, tokens.result, tasty, stem, positions.result(), reasons.result())
+
+  /** A property as found in the class body, before setters are paired with parameterless defs. */
+  private final case class RawProperty(symbol: Symbol, name: String, kind: PropertyKind, tpe: Type, writable: Boolean)
+
+  /** Positions of class literals, in order of first use. */
+  private final class ClassTokens:
+    private val positions = scala.collection.mutable.LinkedHashMap.empty[String, Int]
+    def apply(literal: String): Int = positions.getOrElseUpdate(literal, positions.size)
+    def result: Vector[String] = positions.keys.toVector
 
   /** Public, written by the user, not a compiler artefact (default getters and other `$` names). */
   private def describable(s: Symbol): Boolean =
@@ -206,26 +260,20 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, o
           case other             => (Type.Unsupported("bounds " + other.show), Type.Unsupported("bounds " + other.show))
       case _ => (Type.Unsupported("type parameter without tree"), Type.Unsupported("type parameter without tree"))
 
-  private def executable(d: DefDef, tasty: String, isConstructor: Boolean, primary: Boolean, reason: Option[String]): ExecutableModel =
-    val clauses = d.paramss.collect { case c: TermParamClause =>
-      val modifier = if c.isGiven then "using " else if c.isImplicit then "implicit " else ""
-      ClauseModel(modifier, c.params.map(p => ParamModel(p.name, toType(p.tpt.tpe), annotationsOf(p.symbol, tasty))))
+  /** The term parameter clauses of a constructor or method; every parameter gets the class token of its erasure in
+    * `env` (the class's type parameters and, for a method, its own).
+    */
+  private def clauses(d: DefDef, tasty: String, env: Renderer.Env, tokens: ClassTokens): List[ParameterClause] =
+    d.paramss.collect { case c: TermParamClause =>
+      val kind = if c.isGiven then ClauseKind.Using else if c.isImplicit then ClauseKind.Implicit else ClauseKind.Plain
+      ParameterClause(
+        kind,
+        c.params.map { p =>
+          val tpe = toType(p.tpt.tpe)
+          ParameterSpec(p.name, tpe, tokens(Renderer.erasure(tpe, env).getOrElse(Renderer.ObjectClass)), annotationsOf(p.symbol, tasty))
+        }
+      )
     }
-    val typeParamBounds =
-      if isConstructor then Nil
-      else d.paramss.collect { case c: TypeParamClause => c.params.map(td => bounds(td.symbol)._2) }.flatten
-    val returnType = if isConstructor then Type.Class(anjunar.reflection.SymbolId("scala/Unit#")) else toType(d.returnTpt.tpe)
-    ExecutableModel(
-      id = id(d.symbol),
-      name = d.name,
-      primary = primary,
-      clauses = clauses,
-      returnType = returnType,
-      typeParamUpperBounds = typeParamBounds,
-      annotations = annotationsOf(d.symbol, tasty),
-      notInvocable = reason,
-      position = position(d.symbol, tasty)
-    )
 
   // ---------------------------------------------------------------------------------------------------------------
   // Annotations (8.1, 8.6, ADR-022)
@@ -234,7 +282,7 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, o
     val n = cls.fullName
     n.startsWith("scala.annotation.internal.") || n.startsWith("scala.annotation.unchecked.")
 
-  private def annotationsOf(owner: Symbol, tasty: String): List[AnnotationModel] =
+  private def annotationsOf(owner: Symbol, tasty: String): List[AnnotationSpec] =
     owner.annotations.flatMap { term =>
       val cls = term.tpe.typeSymbol
       if isInternalAnnotation(cls) then None
@@ -244,7 +292,7 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, o
       else Some(annotation(term, cls, owner, tasty))
     }
 
-  private def annotation(term: Term, cls: Symbol, owner: Symbol, tasty: String): AnnotationModel =
+  private def annotation(term: Term, cls: Symbol, owner: Symbol, tasty: String): AnnotationSpec =
     val (typeArgs, args) = callParts(term)
     val paramNames       = cls.primaryConstructor.paramSymss.flatten.filterNot(_.isTypeParam).map(_.name)
     // The typer fills omitted arguments with calls of the default getters (`Entity.$lessinit$greater$default$2`).
@@ -267,7 +315,8 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, o
         if unevaluated.nonEmpty then "argument outside the supported subset: " + unevaluated.mkString(", ")
         else "annotation class cannot be instantiated from generated code"
       report(Diagnostic.AnnotationNotEvaluable, "warning", owner, tasty, "@" + cls.fullName + " on " + owner.fullName + ": no typed instance, " + why)
-    AnnotationModel(id(cls), named.map(_._1), values, instantiable)
+    // The instance index is provisional (0: an instance can be generated); validation numbers the instances (10.1).
+    AnnotationSpec(id(cls), named.map(_._1), values, if instantiable then 0 else -1)
 
   private def callParts(t: Term): (List[TypeTree], List[Term]) = t match
     case Apply(fn, args) =>

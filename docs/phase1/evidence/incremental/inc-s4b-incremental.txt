@@ -1,0 +1,37 @@
+[info] [ap0Domain] compiling 2 Scala sources to C:\Users\Patrick\IdeaProjects\scala-ee-reflection\.claude\worktrees\abi2-encoded-specs-0ca551\target\out\jvm\scala-3.9.0\ap0-domain\classes ...
+[info] [ap0Domain] done compiling
+[info] [ap0Domain] compiling 1 Scala source to C:\Users\Patrick\IdeaProjects\scala-ee-reflection\.claude\worktrees\abi2-encoded-specs-0ca551\target\out\jvm\scala-3.9.0\ap0-domain\classes ...
+[info] [ap0Domain] done compiling
+[31m[31m-- Error: ap0\domain\src\main\scala\com\acme\domain\User.scala:5:0 -------------[0m[0m
+[31m5 |[0m@[32mEntity[0m(table = [32m"users"[0m)
+[31m[31m  |[0m^^^^^^^^^^^^^^^^^^^^^^^[0m
+[31m  |[0mwrong number of arguments at <no phase> for (table: String, schema: String): com.acme.domain.Entity: (com.acme.domain.Entity#<init> :
+[31m  |[0m  (table: String, schema: String): com.acme.domain.Entity), expected: 2, found: 1
+1 error found
+[info] reflectionGenerate[com_anjunar_ap0_domain]: error: error: the TASTy inspector reported errors (printed above). The class directory holds TASTy that does not type-check against the current classpath. Known cause: after a change to an annotation class, incremental compilation does not recompile the classes that use the annotation (docs/ap0/report.md, finding F1); a clean build of the module repairs it. in 254 ms (class loader, cached, layout ${OUT}/jvm/scala-3.9.0/ap0-domain/src_managed/reflect;${OUT}/jvm/scala-3.9.0/ap0-domain/resource_managed/reflect;${OUT}/jvm/scala-3.9.0/ap0-domain/reflect-diagnostics/reflect)
+[error] java.lang.RuntimeException: reflection generator failed for com_anjunar_ap0_domain: error: error: the TASTy inspector reported errors (printed above). The class directory holds TASTy that does not type-check against the current classpath. Known cause: after a change to an annotation class, incremental compilation does not recompile the classes that use the annotation (docs/ap0/report.md, finding F1); a clean build of the module repairs it.
+[error] 	at scala.sys.package$.error(package.scala:29)
+[error] 	at ReflectionPlugin$.passSettings$$anonfun$12$$anonfun$1(ReflectionPlugin.scala:162)
+[error] 	at sbt.util.ActionCache$.organicTask$1(ActionCache.scala:135)
+[error] 	at sbt.util.ActionCache$.cache(ActionCache.scala:235)
+[error] 	at ReflectionPlugin$.passSettings$$anonfun$12(ReflectionPlugin.scala:171)
+[error] 	at scala.Function1.$anonfun$compose$1(Function1.scala:79)
+[error] 	at scala.Function1.$anonfun$compose$1(Function1.scala:79)
+[error] 	at sbt.std.Transform$$anon$3.work(Transform.scala:76)
+[error] 	at sbt.std.Transform$$anon$3.work(Transform.scala:76)
+[error] 	at sbt.Execute.submit$$anonfun$1$$anonfun$1(Execute.scala:282)
+[error] 	at sbt.internal.util.ErrorHandling$.wideConvert(ErrorHandling.scala:21)
+[error] 	at sbt.Execute.work(Execute.scala:292)
+[error] 	at sbt.Execute.submit$$anonfun$1(Execute.scala:282)
+[error] 	at sbt.ConcurrentRestrictions$$anon$4.$anonfun$2(ConcurrentRestrictions.scala:276)
+[error] 	at sbt.CompletionService$$anon$2.call(CompletionService.scala:81)
+[error] 	at sbt.CompletionService$$anon$2.call(CompletionService.scala:80)
+[error] 	at java.base/java.util.concurrent.FutureTask.run(FutureTask.java:328)
+[error] 	at java.base/java.util.concurrent.Executors$RunnableAdapter.call(Executors.java:545)
+[error] 	at java.base/java.util.concurrent.FutureTask.run(FutureTask.java:328)
+[error] 	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1090)
+[error] 	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:614)
+[error] 	at java.base/java.lang.Thread.run(Thread.java:1474)
+[error] (ap0Domain / Reflect / reflectionGenerate) reflection generator failed for com_anjunar_ap0_domain: error: error: the TASTy inspector reported errors (printed above). The class directory holds TASTy that does not type-check against the current classpath. Known cause: after a change to an annotation class, incremental compilation does not recompile the classes that use the annotation (docs/ap0/report.md, finding F1); a clean build of the module repairs it.
+[error] elapsed time: 5 s, cache 68%, 22 disk cache hits, 10 onsite tasks, 3 errors
+client wall time: 5.1 s

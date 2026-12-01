@@ -113,7 +113,7 @@ object Conformance:
 
     check(7, "automatic registration") {
       val modules = registry.modules
-      expect(modules.map(_.id) == Seq("ap0_app", "ap0_domain"), s"modules ${modules.map(_.id)}")
+      expect(modules.map(_.id) == Seq("com_anjunar_ap0_app", "com_anjunar_ap0_domain"), s"modules ${modules.map(_.id)}")
       s"${modules.size} metadata modules through ServiceLoader: " +
         modules.map(m => s"${m.id} (ABI ${m.abiVersion}, ${m.classes.size} classes)").mkString(", ")
     }

@@ -2,4 +2,5 @@
 # operating systems, docs/phase1/abi2.md). Keep them LF in every working tree, also where core.autocrlf is true.
 ap0/domain-metadata/** text eol=lf
 ap0/app-metadata/** text eol=lf
+ap0/synthetic-edge-metadata/** text eol=lf
 *.sh text eol=lf

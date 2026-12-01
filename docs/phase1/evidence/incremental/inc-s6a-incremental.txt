@@ -1,0 +1,10 @@
+[info] [ap0Domain] compiling 2 Scala sources to C:\Users\Patrick\IdeaProjects\scala-ee-reflection\.claude\worktrees\abi2-encoded-specs-0ca551\target\out\jvm\scala-3.9.0\ap0-domain\classes ...
+[info] [ap0Domain] done compiling
+[info] reflectionGenerate[com_anjunar_ap0_domain]: classes=5 written=3 unchanged=4 deleted=0 warnings=0 infos=0 encoded-bytes=2457 generator-ms=98 in 98 ms (class loader, cached, layout ${OUT}/jvm/scala-3.9.0/ap0-domain/src_managed/reflect;${OUT}/jvm/scala-3.9.0/ap0-domain/resource_managed/reflect;${OUT}/jvm/scala-3.9.0/ap0-domain/reflect-diagnostics/reflect)
+[info] [ap0Domain] compiling 3 Scala sources to C:\Users\Patrick\IdeaProjects\scala-ee-reflection\.claude\worktrees\abi2-encoded-specs-0ca551\target\out\jvm\scala-3.9.0\ap0-domain\reflect-classes ...
+[info] [ap0Domain] done compiling
+[info] [ap0App] compiling 1 Scala source to C:\Users\Patrick\IdeaProjects\scala-ee-reflection\.claude\worktrees\abi2-encoded-specs-0ca551\target\out\jvm\scala-3.9.0\ap0-app\classes ...
+[info] [ap0App] done compiling
+[info] reflectionGenerate[com_anjunar_ap0_app]: classes=2 written=0 unchanged=4 deleted=0 warnings=0 infos=0 encoded-bytes=980 generator-ms=224 in 225 ms (class loader, cached, layout ${OUT}/jvm/scala-3.9.0/ap0-app/src_managed/reflect;${OUT}/jvm/scala-3.9.0/ap0-app/resource_managed/reflect;${OUT}/jvm/scala-3.9.0/ap0-app/reflect-diagnostics/reflect)
+[success] elapsed time: 6 s, cache 62%, 25 disk cache hits, 15 onsite tasks, 3 errors
+client wall time: 6.23 s

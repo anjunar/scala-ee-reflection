@@ -50,7 +50,7 @@ object ReflectionPlugin extends AutoPlugin:
     val reflectionToolClasspath =
       taskKey[Seq[HashedVirtualFileRef]]("scala3-tasty-inspector and its dependencies for the inspector version.")
     val reflectionInspectorVersion = settingKey[String]("Scala version of the TASTy Inspector; scalaVersion by default.")
-    val reflectionModuleId         = settingKey[String]("Module id of the generated metadata module (P9).")
+    val reflectionModuleId         = settingKey[String]("Module id of the generated metadata module (9.2).")
     val reflectionOutputLayout =
       settingKey[String]("Machine-independent ids of the output directories (part of the cache key).")
 
@@ -73,10 +73,12 @@ object ReflectionPlugin extends AutoPlugin:
 
   val MainClass = "anjunar.reflection.compiler.Main"
 
-  /** P9: `[a-z][a-z0-9_]*` from the module name, lower-cased, every other character replaced by `_`. */
-  def moduleIdOf(name: String): String =
-    val s = name.toLowerCase(java.util.Locale.ROOT).map(c => if (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') then c else '_')
-    if s.isEmpty || !(s.head >= 'a' && s.head <= 'z') then "m" + s else s
+  /** Module id (architecture document 9.2): `<organization>_<module name>`, lower-cased, every character outside
+    * `[a-z0-9_]` replaced by `_`; the test configuration appends `_test`. The generator rejects an id that is not a
+    * valid package segment (`[a-z][a-z0-9_]*`) instead of repairing it here.
+    */
+  def moduleIdOf(organization: String, name: String): String =
+    (organization + "_" + name).toLowerCase(java.util.Locale.ROOT).map(c => if (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '_' then c else '_')
 
   override def projectSettings: Seq[Setting[?]] =
     toolSettings ++ pass(Compile, Reflect) ++ pass(Test, ReflectTest) ++ Seq(
@@ -117,7 +119,7 @@ object ReflectionPlugin extends AutoPlugin:
     unmanagedResourceDirectories := Nil,
     exportJars                   := false,
     bspEnabled                   := false,
-    reflectionModuleId := (if base == Compile then moduleIdOf(moduleName.value) else moduleIdOf(moduleName.value + "_" + base.name)),
+    reflectionModuleId := (if base == Compile then moduleIdOf(organization.value, moduleName.value) else moduleIdOf(organization.value, moduleName.value + "_" + base.name)),
     reflectionSourceOutput      := sourceManaged.value,
     reflectionResourceOutput    := resourceManaged.value,
     reflectionDiagnosticsOutput := target.value / "reflect-diagnostics" / configuration.value.name,

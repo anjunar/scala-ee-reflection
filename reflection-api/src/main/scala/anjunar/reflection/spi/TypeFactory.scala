@@ -1,45 +1,53 @@
 package anjunar.reflection.spi
 
-import anjunar.reflection.Type
+import anjunar.reflection.{AnnotationData, SymbolId, Type, TypeParameterInfo}
 
-/** Creates the [[Type]] values of a [[ClassSpec]] (architecture document 6.7). The runtime's implementation interns
-  * them registry-wide, so equal types are usually the same instance.
+/** Creates the [[Type]] values of a decoded [[ClassSpec]] (architecture document 6.7). [[SpecCodec]] builds every type
+  * through a factory; the runtime's subclass overrides [[intern]] to intern types registry-wide, so equal types are
+  * usually the same instance. The plain factory interns nothing.
   *
-  * Generated code calls only these methods; it never calls the `Type` case constructors directly. Arguments are
-  * `SymbolId` strings and types previously obtained from the same factory. Every result is normalised (6.6); unions and
-  * intersections are flattened, deduplicated and ordered by the factory. Variadic parameters take the elements of the
-  * sequence directly: `types.applied(t2, t1, t5)`.
+  * Arguments are `SymbolId` strings and types previously obtained from the same factory. Unions and intersections are
+  * flattened, deduplicated and ordered (6.6 rule 3). Variadic parameters take the elements directly:
+  * `types.applied(t2, t1, t5)`.
   */
-abstract class TypeFactory:
+class TypeFactory:
+
+  /** The canonical instance of `t`; `t` itself unless overridden. */
+  def intern(t: Type): Type = t
 
   /** `Type.Class`: class, trait, enum, primitive, or unapplied type constructor. */
-  def cls(id: String): Type
+  final def cls(id: String): Type = intern(Type.Class(SymbolId(id)))
 
   /** `Type.Applied`: `applied(cls("scala/Option#"), t)` for `Option[T]`. */
-  def applied(constructor: Type, arguments: Type*): Type
+  final def applied(constructor: Type, arguments: Type*): Type = intern(Type.Applied(constructor, arguments))
 
   /** `Type.Param`: type parameter `index` of the class or method `owner`. */
-  def param(owner: String, index: Int): Type
+  final def param(owner: String, index: Int): Type = intern(Type.Param(SymbolId(owner), index))
 
   /** `Type.Wildcard`: `? >: lower <: upper`, only as a type argument. */
-  def wildcard(lower: Type, upper: Type): Type
+  final def wildcard(lower: Type, upper: Type): Type = intern(Type.Wildcard(lower, upper))
 
-  def union(members: Type*): Type
+  final def union(members: Type*): Type = intern(Type.union(members))
 
-  def intersection(members: Type*): Type
+  final def intersection(members: Type*): Type = intern(Type.intersection(members))
 
   /** `Type.Singleton`: `O.type` for the object or stable value `id`. */
-  def singleton(id: String): Type
+  final def singleton(id: String): Type = intern(Type.Singleton(SymbolId(id)))
 
-  def constant(value: Boolean | Byte | Short | Char | Int | Long | Float | Double | String): Type
+  final def constant(value: Boolean | Byte | Short | Char | Int | Long | Float | Double | String): Type =
+    intern(Type.Constant(value))
 
   /** `Type.Opaque`: reference to the opaque type alias `id`. */
-  def opaque(id: String, arguments: Type*): Type
+  final def opaque(id: String, arguments: Type*): Type = intern(Type.Opaque(SymbolId(id), arguments))
 
-  def member(prefix: Type, name: String): Type
+  final def member(prefix: Type, name: String): Type = intern(Type.Member(prefix, name))
 
-  def byName(underlying: Type): Type
+  final def lambda(parameters: Seq[TypeParameterInfo], body: Type): Type = intern(Type.Lambda(parameters, body))
 
-  def repeated(element: Type): Type
+  final def byName(underlying: Type): Type = intern(Type.ByName(underlying))
 
-  def unsupported(description: String): Type
+  final def repeated(element: Type): Type = intern(Type.Repeated(element))
+
+  final def annotated(underlying: Type, annotations: Seq[AnnotationData]): Type = intern(Type.Annotated(underlying, annotations))
+
+  final def unsupported(description: String): Type = intern(Type.Unsupported(description))
