@@ -447,6 +447,6 @@ its tasks on an explicit root that aggregates nothing. Relevant for phase 3's pl
 | `0f52f88` | unchanged copy of the synthetic main |
 | `dc13e40` | synthetic module and its sizes on Scala.js; module initializers; proxy signature; report draft |
 | `c3e6a63` | Closure variant; Scala Native reachability; generator over Scala.js and Scala Native compilations; `projectMatrix` |
-| (this commit) | report |
+| `013584e` | report; this table (one more commit) |
 
 `git diff f7ad984 3552113 -- spikes/scala-js-native/port` shows every change the port needed in api, runtime and fixture.
