@@ -11,7 +11,6 @@ final class `Shape$$Reflection` extends _root_.anjunar.reflection.spi.ClassMetad
     _root_.scala.Array[_root_.java.lang.Class[?]](_root_.scala.Predef.classOf[_root_.synth.edge.Shape], _root_.scala.Predef.classOf[_root_.scala.Double])
 
   override def get(index: _root_.scala.Int, target: _root_.scala.AnyRef): _root_.scala.Any =
-    val t = target.asInstanceOf[_root_.synth.edge.Shape]
     (index: @_root_.scala.annotation.switch) match
-      case 0 => t.area
+      case 0 => target.asInstanceOf[_root_.synth.edge.Shape].area
       case _ => noSuchMember(index)

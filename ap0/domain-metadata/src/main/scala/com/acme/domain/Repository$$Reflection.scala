@@ -11,7 +11,6 @@ final class `Repository$$Reflection` extends _root_.anjunar.reflection.spi.Class
     _root_.scala.Array[_root_.java.lang.Class[?]](_root_.scala.Predef.classOf[_root_.com.acme.domain.Repository[?]], _root_.scala.Predef.classOf[_root_.java.util.UUID])
 
   override def invoke(index: _root_.scala.Int, target: _root_.scala.AnyRef, args: _root_.scala.Array[_root_.scala.Any]): _root_.scala.Any =
-    val t = target.asInstanceOf[_root_.com.acme.domain.Repository[_root_.scala.Any]]
     (index: @_root_.scala.annotation.switch) match
-      case 0 => t.findById(args(0).asInstanceOf[_root_.java.util.UUID])
+      case 0 => target.asInstanceOf[_root_.com.acme.domain.Repository[_root_.scala.Any]].findById(args(0).asInstanceOf[_root_.java.util.UUID])
       case _ => noSuchMember(index)

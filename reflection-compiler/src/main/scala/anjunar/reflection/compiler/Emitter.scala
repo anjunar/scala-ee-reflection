@@ -113,31 +113,36 @@ object Emitter:
     val constructCases = spec.constructors.collect {
       case k if k.index >= 0 => (k.index, call(newPrefix, k.clauses, env))
     }
-    dispatch(sb, "construct", Seq(IndexParam, ArgsParam), None, AnyType, constructCases, layout)
+    dispatch(sb, "construct", Seq(IndexParam, ArgsParam), AnyType, constructCases, layout)
 
-    val getCases = spec.properties.map(p => (p.getter, "t." + Renderer.name(p.name)))
-    dispatch(sb, "get", Seq(IndexParam, TargetParam), Some(tpe), AnyType, getCases, layout)
+    // Every case casts the target itself. One shared `val t = target.asInstanceOf[...]` before the match made the typer widen
+    // the cases' paths `t.member` to the members' declared types when it typed the block (to avoid the local `t`), so type
+    // aliases of member types ended up in the generated class's TASTy, and an incremental build that did not recompile it
+    // differed from a clean build (scenario s5a of 14.3; docs/phase1/spi-evidence/m3-correction-s5a.txt).
+    val self     = "target.asInstanceOf[" + tpe + "]."
+    val getCases = spec.properties.map(p => (p.getter, self + Renderer.name(p.name)))
+    dispatch(sb, "get", Seq(IndexParam, TargetParam), AnyType, getCases, layout)
 
     val setCases = spec.properties.collect {
-      case p if p.setter >= 0 => (p.setter, "t." + Renderer.name(p.name) + " = value.asInstanceOf[" + Renderer.source(p.tpe, env).get + "]")
+      case p if p.setter >= 0 => (p.setter, self + Renderer.name(p.name) + " = value.asInstanceOf[" + Renderer.source(p.tpe, env).get + "]")
     }
-    dispatch(sb, "set", Seq(IndexParam, TargetParam, ("value", AnyType)), Some(tpe), "_root_.scala.Unit", setCases, layout)
+    dispatch(sb, "set", Seq(IndexParam, TargetParam, ("value", AnyType)), "_root_.scala.Unit", setCases, layout)
 
     val invokeCases = spec.methods.collect {
       case m if m.index >= 0 =>
         val targs =
           if m.typeParameters.isEmpty then ""
           else m.typeParameters.map(tp => Renderer.source(tp.upperBound, Env.empty).get).mkString("[", ", ", "]")
-        (m.index, call("t." + Renderer.name(m.name) + targs, m.clauses, methodEnv(spec, m)))
+        (m.index, call(self + Renderer.name(m.name) + targs, m.clauses, methodEnv(spec, m)))
     }
-    dispatch(sb, "invoke", Seq(IndexParam, TargetParam, ArgsParam), Some(tpe), AnyType, invokeCases, layout)
+    dispatch(sb, "invoke", Seq(IndexParam, TargetParam, ArgsParam), AnyType, invokeCases, layout)
 
     val instanceCases = annotationsInOrder(spec).collect {
       case a if a.instance >= 0 =>
         val args = a.names.zip(a.values).map((n, v) => Renderer.name(n) + " = " + Renderer.literal(v).get)
         (a.instance, "new " + Renderer.path(a.annotationType).get + "(" + args.mkString(", ") + ")")
     }
-    dispatch(sb, "annotationInstance", Seq(IndexParam), None, AnyType, instanceCases, layout)
+    dispatch(sb, "annotationInstance", Seq(IndexParam), AnyType, instanceCases, layout)
 
     if c.isObject then
       sb ++= "\n"
@@ -167,16 +172,15 @@ object Emitter:
   private val TargetParam = ("target", "_root_.scala.AnyRef")
 
   /** One dispatch method (docs/phase1/spi-finalisation.md, milestone 3). The SPI's signatures do not mention the
-    * described class, so there are no bridges: a method with a target (`described` defined) casts it once, as
-    * `val t = target.asInstanceOf[<described>]`, and the cases use `t`. Above `layout.dispatchRange` cases the method
-    * switches on the range and every range is a private method `<name><range>` with its own switch, which takes the
-    * cast target `t` (10.7).
+    * described class, so there are no bridges; every case that needs the target casts it itself
+    * (`target.asInstanceOf[<described>].name`, see [[metadataClass]]). Above `layout.dispatchRange` cases the method
+    * switches on the range and every range is a private method `<name><range>` with the same parameters and its own
+    * switch (10.7).
     */
   private def dispatch(
       sb: StringBuilder,
       name: String,
       params: Seq[(String, String)],
-      described: Option[String],
       result: String,
       cases: Seq[(Int, String)],
       layout: Layout
@@ -186,16 +190,14 @@ object Emitter:
       val sorted = cases.sortBy(_._1)
       sb ++= "\n"
       sb ++= "  override def " ++= name ++= "(" ++= signature(params) ++= "): " ++= result ++= " =\n"
-      described.foreach(d => sb ++= "    val t = target.asInstanceOf[" ++= d ++= "]\n")
       if sorted.last._1 < layout.dispatchRange then switch(sb, "index", sorted, "noSuchMember(index)")
       else
-        val inner  = params.map((n, t) => if n == "target" then ("t", described.get) else (n, t))
         val ranges = sorted.groupBy(_._1 / layout.dispatchRange).toVector.sortBy(_._1)
-        val call   = inner.map(_._1).mkString(", ")
+        val call   = params.map(_._1).mkString(", ")
         switch(sb, "index / " + layout.dispatchRange, ranges.map((r, _) => (r, name + r + "(" + call + ")")), "noSuchMember(index)")
         ranges.foreach { (r, rangeCases) =>
           sb ++= "\n"
-          sb ++= "  private def " ++= name ++= r.toString ++= "(" ++= signature(inner) ++= "): " ++= result ++= " =\n"
+          sb ++= "  private def " ++= name ++= r.toString ++= "(" ++= signature(params) ++= "): " ++= result ++= " =\n"
           switch(sb, "index", rangeCases, "noSuchMember(index)")
         }
 

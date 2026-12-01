@@ -11,7 +11,6 @@ final class `Ranked$$Reflection` extends _root_.anjunar.reflection.spi.ClassMeta
     _root_.scala.Array[_root_.java.lang.Class[?]](_root_.scala.Predef.classOf[_root_.synth.edge.Ranked[?]], _root_.scala.Predef.classOf[_root_.java.lang.Comparable[?]])
 
   override def get(index: _root_.scala.Int, target: _root_.scala.AnyRef): _root_.scala.Any =
-    val t = target.asInstanceOf[_root_.synth.edge.Ranked[?]]
     (index: @_root_.scala.annotation.switch) match
-      case 0 => t.item
+      case 0 => target.asInstanceOf[_root_.synth.edge.Ranked[?]].item
       case _ => noSuchMember(index)

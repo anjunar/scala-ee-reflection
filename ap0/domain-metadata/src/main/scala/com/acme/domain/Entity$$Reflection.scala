@@ -16,7 +16,6 @@ final class `Entity$$Reflection` extends _root_.anjunar.reflection.spi.ClassMeta
       case _ => noSuchMember(index)
 
   override def get(index: _root_.scala.Int, target: _root_.scala.AnyRef): _root_.scala.Any =
-    val t = target.asInstanceOf[_root_.com.acme.domain.Entity]
     (index: @_root_.scala.annotation.switch) match
-      case 0 => t.table
+      case 0 => target.asInstanceOf[_root_.com.acme.domain.Entity].table
       case _ => noSuchMember(index)

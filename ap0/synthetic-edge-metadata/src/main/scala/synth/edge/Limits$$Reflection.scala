@@ -11,10 +11,9 @@ final class `Limits$$$Reflection` extends _root_.anjunar.reflection.spi.ClassMet
     _root_.scala.Array[_root_.java.lang.Class[?]](_root_.scala.Predef.classOf[_root_.synth.edge.Limits.type], _root_.scala.Predef.classOf[_root_.scala.Int])
 
   override def get(index: _root_.scala.Int, target: _root_.scala.AnyRef): _root_.scala.Any =
-    val t = target.asInstanceOf[_root_.synth.edge.Limits.type]
     (index: @_root_.scala.annotation.switch) match
-      case 0 => t.Max
-      case 1 => t.computed
+      case 0 => target.asInstanceOf[_root_.synth.edge.Limits.type].Max
+      case 1 => target.asInstanceOf[_root_.synth.edge.Limits.type].computed
       case _ => noSuchMember(index)
 
   override def instance: _root_.scala.Any = _root_.synth.edge.Limits

@@ -11,9 +11,8 @@ final class `Conformance$$$Reflection` extends _root_.anjunar.reflection.spi.Cla
     _root_.scala.Array[_root_.java.lang.Class[?]](_root_.scala.Predef.classOf[_root_.com.acme.app.Conformance.type], _root_.scala.Predef.classOf[_root_.scala.Array[_root_.java.lang.String]])
 
   override def invoke(index: _root_.scala.Int, target: _root_.scala.AnyRef, args: _root_.scala.Array[_root_.scala.Any]): _root_.scala.Any =
-    val t = target.asInstanceOf[_root_.com.acme.app.Conformance.type]
     (index: @_root_.scala.annotation.switch) match
-      case 0 => t.main(args(0).asInstanceOf[_root_.scala.Array[_root_.java.lang.String]])
+      case 0 => target.asInstanceOf[_root_.com.acme.app.Conformance.type].main(args(0).asInstanceOf[_root_.scala.Array[_root_.java.lang.String]])
       case _ => noSuchMember(index)
 
   override def instance: _root_.scala.Any = _root_.com.acme.app.Conformance

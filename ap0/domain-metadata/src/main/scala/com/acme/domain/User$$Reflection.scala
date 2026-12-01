@@ -16,24 +16,21 @@ final class `User$$Reflection` extends _root_.anjunar.reflection.spi.ClassMetada
       case _ => noSuchMember(index)
 
   override def get(index: _root_.scala.Int, target: _root_.scala.AnyRef): _root_.scala.Any =
-    val t = target.asInstanceOf[_root_.com.acme.domain.User]
     (index: @_root_.scala.annotation.switch) match
-      case 0 => t.id
-      case 1 => t.name
-      case 2 => t.tags
+      case 0 => target.asInstanceOf[_root_.com.acme.domain.User].id
+      case 1 => target.asInstanceOf[_root_.com.acme.domain.User].name
+      case 2 => target.asInstanceOf[_root_.com.acme.domain.User].tags
       case _ => noSuchMember(index)
 
   override def set(index: _root_.scala.Int, target: _root_.scala.AnyRef, value: _root_.scala.Any): _root_.scala.Unit =
-    val t = target.asInstanceOf[_root_.com.acme.domain.User]
     (index: @_root_.scala.annotation.switch) match
-      case 1 => t.name = value.asInstanceOf[_root_.java.lang.String]
+      case 1 => target.asInstanceOf[_root_.com.acme.domain.User].name = value.asInstanceOf[_root_.java.lang.String]
       case _ => noSuchMember(index)
 
   override def invoke(index: _root_.scala.Int, target: _root_.scala.AnyRef, args: _root_.scala.Array[_root_.scala.Any]): _root_.scala.Any =
-    val t = target.asInstanceOf[_root_.com.acme.domain.User]
     (index: @_root_.scala.annotation.switch) match
-      case 0 => t.greet(args(0).asInstanceOf[_root_.java.lang.String])
-      case 1 => t.greet(args(0).asInstanceOf[_root_.scala.Int])
+      case 0 => target.asInstanceOf[_root_.com.acme.domain.User].greet(args(0).asInstanceOf[_root_.java.lang.String])
+      case 1 => target.asInstanceOf[_root_.com.acme.domain.User].greet(args(0).asInstanceOf[_root_.scala.Int])
       case _ => noSuchMember(index)
 
   override def annotationInstance(index: _root_.scala.Int): _root_.scala.Any =

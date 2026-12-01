@@ -16,8 +16,7 @@ final class `Point$$Reflection` extends _root_.anjunar.reflection.spi.ClassMetad
       case _ => noSuchMember(index)
 
   override def get(index: _root_.scala.Int, target: _root_.scala.AnyRef): _root_.scala.Any =
-    val t = target.asInstanceOf[_root_.synth.edge.Point]
     (index: @_root_.scala.annotation.switch) match
-      case 0 => t.x
-      case 1 => t.y
+      case 0 => target.asInstanceOf[_root_.synth.edge.Point].x
+      case 1 => target.asInstanceOf[_root_.synth.edge.Point].y
       case _ => noSuchMember(index)
