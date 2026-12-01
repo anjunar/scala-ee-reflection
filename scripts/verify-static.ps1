@@ -110,7 +110,14 @@ try {
     Copy-Result "$ExtTarget/ap0/ext/ext-checks-jvm.txt" 'ext-checks-jvm.txt'
     Copy-Result "$ExtTarget/ap0/ext/ext-checks-native.txt" 'ext-checks-native.txt'
 
-    # ---- 5. Further suites: "<project>/<task>=<target dir>/<relative result dir>/<label>" -------------------------
+    # ---- 5. Effective annotations (8.7), where the checkout has the suite ---------------------------------------
+    if (Test-Path (Join-Path $Root 'ap0/annotations/checks')) {
+      Invoke-Sbt 'annotations' 'ap0AnnChecks/annotationChecks' | Out-Null
+      Copy-Result 'ap0-ann-checks/ap0/annotations/annotation-checks-jvm.txt' 'annotation-checks-jvm.txt'
+      Copy-Result 'ap0-ann-checks/ap0/annotations/annotation-checks-native.txt' 'annotation-checks-native.txt'
+    }
+
+    # ---- 6. Further suites: "<project>/<task>=<target dir>/<relative result dir>/<label>" -------------------------
     foreach ($e in $Extra) {
       $task, $where = $e -split '=', 2
       $label = Split-Path -Leaf $where

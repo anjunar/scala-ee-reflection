@@ -1,10 +1,13 @@
 package anjunar.reflection.compiler
 
-import java.nio.file.{Path, Paths}
+import java.nio.file.{Files, Path, Paths}
 
+import scala.collection.mutable
 import scala.collection.mutable.ArrayBuffer
+import scala.jdk.CollectionConverters.*
 import scala.quoted.*
 import scala.tasty.inspector.*
+import scala.util.Using
 
 import anjunar.reflection.{AnnotationValue, ClassKind, IntegralWidth, PropertyKind, Type, Variance}
 import anjunar.reflection.spi.{AnnotationSpec, ClassSpec, ClauseKind, ConstructorSpec, IndexEntry, MethodSpec, ParameterClause, ParameterSpec, PropertySpec, TypeParameterSpec}
@@ -19,18 +22,44 @@ import anjunar.reflection.internal.quoted.TypeConversion
   * synthesised companions (`Synthetic | Module`), top-level definition wrappers (`<file>$package`), non-public classes.
   * Nested classes are reported and skipped (AP0 describes top-level classes only).
   *
+  * Annotations (8.7, ADR-025): the declared annotations of every element in source order (`Symbol.annotations` lists
+  * them in reverse), compiler-internal ones (`scala.annotation.internal`) and Java ones left out; per property and
+  * method the members it overrides (`Symbol.allOverriddenSymbols`); and the annotations of ancestors that have no
+  * descriptor, copied with their source. An ancestor has a descriptor if this run describes it or if its module put a
+  * generated `$$Reflection` class next to it on the dependency classpath ([[MetadataLookup]]).
+  *
   * Not thread-safe; one instance per inspector run.
   */
-final class Extractor(classDirectory: Path) extends Inspector:
+final class Extractor(classDirectory: Path, classpath: List[String] = Nil) extends Inspector:
 
   val classes: ArrayBuffer[Described]       = ArrayBuffer.empty
   val diagnostics: ArrayBuffer[Diagnostic] = ArrayBuffer.empty
 
-  def inspect(using Quotes)(tastys: List[Tasty[quotes.type]]): Unit =
-    val run = new ExtractionRun[quotes.type](quotes, classDirectory, this)
-    tastys.foreach(t => run.unit(t.path, t.ast))
+  /** `SymbolId`s of the annotation classes marked `@notInherited` that the declared annotations of this module use. */
+  val notInherited: mutable.TreeSet[String] = mutable.TreeSet.empty
 
-private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, out: Extractor):
+  def inspect(using Quotes)(tastys: List[Tasty[quotes.type]]): Unit =
+    val run   = new ExtractionRun[quotes.type](quotes, classDirectory, new MetadataLookup(classpath), this)
+    val found = tastys.flatMap(t => run.discover(t.path, t.ast))
+    run.describeAll(found)
+
+/** Whether a class on the dependency classpath has a descriptor: its module generated `<binary name>$$Reflection`
+  * next to it (9.2). Build-time code; reads directories and JAR directories, each JAR once.
+  */
+final class MetadataLookup(classpath: List[String]):
+  private val jars = mutable.HashMap.empty[String, Set[String]]
+
+  /** `resource` is a class-file path such as `com/acme/User$$Reflection.class`. */
+  def has(resource: String): Boolean =
+    classpath.exists { entry =>
+      val p = Paths.get(entry)
+      if Files.isDirectory(p) then Files.isRegularFile(p.resolve(resource))
+      else if Files.isRegularFile(p) && entry.endsWith(".jar") then
+        jars.getOrElseUpdate(entry, Using.resource(new java.util.zip.ZipFile(p.toFile))(_.entries.asScala.map(_.getName).toSet)).contains(resource)
+      else false
+    }
+
+private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, lookup: MetadataLookup, out: Extractor):
   import q.reflect.*
 
   /** The shared conversion, with one addition: the primary constructor of a generic class has type parameters of its
@@ -48,14 +77,28 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, o
   private def toType(t: TypeRepr): Type = conversion.toType(t)
   private def id(s: Symbol): String     = conversion.symbolId(s).value
 
-  def unit(tastyPath: String, ast: Tree): Unit =
+  /** A class this run describes, with the `.tasty` file it comes from. */
+  final case class Found(cd: ClassDef, tasty: String, stem: String)
+
+  /** `SymbolId`s of the classes this run describes; set by [[describeAll]] before any class is extracted. */
+  private var describedHere: Set[String] = Set.empty
+
+  /** Stage 1: the describable top-level classes of one compilation unit. */
+  def discover(tastyPath: String, ast: Tree): List[Found] =
     val rel  = relative(tastyPath)
     val stem = rel.substring(rel.lastIndexOf('/') + 1).stripSuffix(".tasty")
+    val found = ArrayBuffer.empty[Found]
     def walk(tree: Tree): Unit = tree match
       case p: PackageClause => p.stats.foreach(walk)
-      case cd: ClassDef     => topLevel(cd, rel, stem)
+      case cd: ClassDef     => topLevel(cd, rel, stem).foreach(found += _)
       case _                => ()
     walk(ast)
+    found.toList
+
+  /** Stage 2, after discovery of the whole module: which ancestors have a descriptor depends on all of it. */
+  def describeAll(found: List[Found]): Unit =
+    describedHere = found.iterator.map(f => id(f.cd.symbol)).toSet
+    found.foreach(f => out.classes += describe(f.cd, f.tasty, f.stem))
 
   private def relative(path: String): String =
     val p = Paths.get(path).toAbsolutePath.normalize
@@ -70,20 +113,39 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, o
     !f.is(Flags.Private) && !f.is(Flags.Protected) && !f.is(Flags.PrivateLocal) && !f.is(Flags.Local) &&
       s.privateWithin.isEmpty && s.protectedWithin.isEmpty
 
-  private def topLevel(cd: ClassDef, tasty: String, stem: String): Unit =
+  private def topLevel(cd: ClassDef, tasty: String, stem: String): Option[Found] =
     val s = cd.symbol
     val f = s.flags
     val skip =
       f.is(Flags.Synthetic) || // includes synthesised companions (Synthetic | Module)
         s.name.endsWith("$package$") || // wrapper of top-level definitions
         !isPublic(s)
-    if !skip then
-      out.classes += describe(cd, tasty, stem)
+    if skip then None
+    else
       cd.body.foreach {
         case nested: ClassDef if isPublic(nested.symbol) && !nested.symbol.flags.is(Flags.Synthetic) =>
           report(Diagnostic.NestedClass, "info", nested.symbol, tasty, "nested class " + nested.symbol.fullName + " is not described (AP0 describes top-level classes only)")
         case _ => ()
       }
+      Some(Found(cd, tasty, stem))
+
+  /** Whether `cls` has a descriptor at run time: described by this run, or a top-level class whose module generated
+    * its metadata class (9.2). Nested, local and non-public classes are never described.
+    */
+  private val hasDescriptorCache = mutable.HashMap.empty[String, Boolean]
+  private def hasDescriptor(cls: Symbol): Boolean =
+    val cid = id(cls)
+    if describedHere(cid) then true
+    else
+      hasDescriptorCache.getOrElseUpdate(
+        cid, {
+          val owner = cls.owner
+          owner.isPackageDef && isPublic(cls) && !cls.flags.is(Flags.JavaDefined) && {
+            val pkg = if owner.name == "<empty>" then "" else owner.fullName.replace('.', '/') + "/"
+            lookup.has(pkg + cls.name + "$$Reflection.class")
+          }
+        }
+      )
 
   // ---------------------------------------------------------------------------------------------------------------
   // Extraction
@@ -125,7 +187,9 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, o
     val baseTypes = bases.map(b => toType(self.baseType(b)))
     val baseIds   = bases.drop(1).map(id)
 
-    val annotations = annotationsOf(s, tasty)
+    val annotations = annotationsOf(List(s), tasty)
+    // 8.7: the annotations of base classes without a descriptor, copied in linearisation order.
+    val classCopies = bases.drop(1).filterNot(hasDescriptor).flatMap(b => copiesOf(b, s, tasty))
 
     // Class tokens: position 0 is the described class itself; every other erased class gets the next position on
     // first use (10.3, 6.9). The environment replaces type parameters by their upper bounds (10.5).
@@ -146,8 +210,8 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, o
             id = id(d.symbol),
             index = if reason.isDefined then -1 else i,
             primary = d.symbol == primary.symbol,
-            clauses = clauses(d, tasty, classEnv, tokens),
-            annotations = annotationsOf(d.symbol, tasty),
+            clauses = clauses(d, tasty, classEnv, tokens, None),
+            annotations = annotationsOf(List(d.symbol), tasty),
             notInvocable = reason
           )
         }
@@ -156,6 +220,7 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, o
     val properties = ArrayBuffer.empty[RawProperty]
     val methods    = ArrayBuffer.empty[DefDef]
     val setters    = ArrayBuffer.empty[DefDef]
+    val varSetters = mutable.HashMap.empty[String, Symbol]
     cd.body.foreach {
       case v: ValDef if describable(v.symbol) =>
         val vf = v.symbol.flags
@@ -168,6 +233,7 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, o
         if d.name.endsWith("_=") then
           // Setters of vars (FieldAccessor) are folded into the property; user-written setters pair with a def.
           if !d.symbol.flags.is(Flags.FieldAccessor) then setters += d
+          else varSetters(d.name.stripSuffix("_=")) = d.symbol
         else if d.paramss.isEmpty then
           properties += RawProperty(d.symbol, d.name, PropertyKind.Def, toType(d.returnTpt.tpe), false)
         else methods += d
@@ -180,9 +246,19 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, o
       single && properties.exists(p => p.name == base && p.kind == PropertyKind.Def)
     }
     val writableDefs = pairedSetters.map(_.name.stripSuffix("_=")).toSet
+    // 8.4: a constructor `val` or `var` keeps its annotations on the constructor parameter (E-2).
+    val constructorParams: Map[String, Symbol] =
+      if kind == ClassKind.Class || kind == ClassKind.Enum then cd.constructor.termParamss.flatMap(_.params).map(p => p.name -> p.symbol).toMap
+      else Map.empty
     val propertySpecs = properties.toList.zipWithIndex.map { (p, i) =>
       val pid = id(p.symbol)
       positions += pid -> position(p.symbol, tasty)
+      val sites =
+        p.symbol ::
+          (if p.symbol.flags.is(Flags.ParamAccessor) then constructorParams.get(p.name).toList else Nil) :::
+          varSetters.get(p.name).toList :::
+          pairedSetters.find(_.name == p.name + "_=").map(_.symbol).toList
+      val (overrides, copies, _) = inheritance(p.symbol, None, tasty)
       PropertySpec(
         id = pid,
         name = p.name,
@@ -191,7 +267,9 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, o
         runtimeClass = tokens(Renderer.erasure(p.tpe, classEnv).getOrElse(Renderer.ObjectClass)),
         getter = i,
         setter = if p.writable || writableDefs(p.name) then i else -1,
-        annotations = annotationsOf(p.symbol, tasty)
+        annotations = annotationsOf(sites, tasty),
+        overrides = overrides,
+        copiedAnnotations = copies
       )
     }
     val methodDefs = cd.body.collect {
@@ -207,15 +285,18 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, o
           TypeParameterSpec(td.name, Variance.Invariant, lo, hi)
         }
       }.flatten
+      val (overrides, copies, parameterCopies) = inheritance(d.symbol, Some(d), tasty)
       MethodSpec(
         id = mid,
         name = d.name,
         index = if reason.isDefined then -1 else i,
         typeParameters = typeParams,
-        clauses = clauses(d, tasty, classEnv.withOwner(mid, typeParams.map(_.upperBound)), tokens),
+        clauses = clauses(d, tasty, classEnv.withOwner(mid, typeParams.map(_.upperBound)), tokens, Some(parameterCopies)),
         returnType = toType(d.returnTpt.tpe),
-        annotations = annotationsOf(d.symbol, tasty),
-        notInvocable = reason
+        annotations = annotationsOf(List(d.symbol), tasty),
+        notInvocable = reason,
+        overrides = overrides,
+        copiedAnnotations = copies
       )
     }
 
@@ -231,9 +312,10 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, o
       annotations = annotations,
       constructors = constructors,
       properties = propertySpecs,
-      methods = methodSpecs
+      methods = methodSpecs,
+      copiedAnnotations = classCopies
     )
-    val entry = IndexEntry(classId, fullName, binaryName, kind, annotations.map(_.annotationType), baseIds)
+    val entry = IndexEntry(classId, fullName, binaryName, kind, annotations.map(_.annotationType), baseIds, classCopies.map(_.annotationType))
     Described(entry, spec, tokens.result, tasty, stem, positions.result())
 
   /** A property as found in the class body, before setters are paired with parameterless defs. */
@@ -262,35 +344,118 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, o
       case _ => (Type.Unsupported("type parameter without tree"), Type.Unsupported("type parameter without tree"))
 
   /** The term parameter clauses of a constructor or method; every parameter gets the class token of its erasure in
-    * `env` (the class's type parameters and, for a method, its own).
+    * `env` (the class's type parameters and, for a method, its own). `copies` holds the annotations copied into
+    * parameters by position (clause, index within the clause), for methods (8.7).
     */
-  private def clauses(d: DefDef, tasty: String, env: Renderer.Env, tokens: ClassTokens): List[ParameterClause] =
-    d.paramss.collect { case c: TermParamClause =>
+  private def clauses(d: DefDef, tasty: String, env: Renderer.Env, tokens: ClassTokens, copies: Option[Map[(Int, Int), List[AnnotationSpec]]]): List[ParameterClause] =
+    d.paramss.collect { case c: TermParamClause => c }.zipWithIndex.map { (c, ci) =>
       val kind = if c.isGiven then ClauseKind.Using else if c.isImplicit then ClauseKind.Implicit else ClauseKind.Plain
       ParameterClause(
         kind,
-        c.params.map { p =>
+        c.params.zipWithIndex.map { (p, pi) =>
           val tpe = toType(p.tpt.tpe)
-          ParameterSpec(p.name, tpe, tokens(Renderer.erasure(tpe, env).getOrElse(Renderer.ObjectClass)), annotationsOf(p.symbol, tasty))
+          ParameterSpec(
+            p.name,
+            tpe,
+            tokens(Renderer.erasure(tpe, env).getOrElse(Renderer.ObjectClass)),
+            annotationsOf(List(p.symbol), tasty),
+            copies.flatMap(_.get((ci, pi))).getOrElse(Nil)
+          )
         }
       )
     }
 
   // ---------------------------------------------------------------------------------------------------------------
-  // Annotations (8.1, 8.6, ADR-022)
+  // Inheritance of annotations (8.7, ADR-025)
+
+  /** The term parameter clauses of a method symbol, without type parameter clauses. */
+  private def termParamss(m: Symbol): List[List[Symbol]] =
+    m.paramSymss.filterNot(ps => ps.nonEmpty && ps.head.isTypeParam)
+
+  /** For a property getter or a method: the members it overrides that the runtime can read (their owner has a
+    * descriptor and describes them), plus those whose annotations were copied; the copied annotations of the member;
+    * and those of its parameters by position.
+    */
+  private def inheritance(member: Symbol, method: Option[DefDef], tasty: String): (List[String], List[AnnotationSpec], Map[(Int, Int), List[AnnotationSpec]]) =
+    val refs        = ArrayBuffer.empty[String]
+    val copies      = ArrayBuffer.empty[AnnotationSpec]
+    val paramCopies = mutable.LinkedHashMap.empty[(Int, Int), List[AnnotationSpec]]
+    val shape       = method.map(d => termParamss(d.symbol).map(_.size)).getOrElse(Nil)
+    member.allOverriddenSymbols.foreach { o =>
+      if hasDescriptor(o.owner) && describable(o) then refs += id(o)
+      else
+        val own = copiesOf(o, member, tasty)
+        val ps =
+          for
+            (clause, ci) <- termParamss(o).zipWithIndex
+            (p, pi)      <- clause.zipWithIndex
+            if ci < shape.size && pi < shape(ci)
+            a            <- copiesOf(p, member, tasty, Some(id(o)))
+          yield ((ci, pi), a)
+        if own.nonEmpty || ps.nonEmpty then
+          refs += id(o)
+          copies ++= own
+          ps.foreach((k, a) => paramCopies(k) = paramCopies.getOrElse(k, Nil) :+ a)
+    }
+    (refs.toList, copies.toList, paramCopies.toMap)
+
+  /** The inheritable annotations declared on `ancestor` (a class, a member or a parameter), copied with their source:
+    * `ancestor` itself, or `sourceOverride` (for a parameter, its method).
+    */
+  private def copiesOf(ancestor: Symbol, into: Symbol, tasty: String, sourceOverride: Option[String] = None): List[AnnotationSpec] =
+    val source = sourceOverride.getOrElse(id(ancestor))
+    sourceOrdered(List(ancestor)).collect {
+      case term if !isNotInherited(term.tpe.typeSymbol) => annotation(term, term.tpe.typeSymbol, into, tasty).copy(source = source)
+    }
+
+  // ---------------------------------------------------------------------------------------------------------------
+  // Annotations (8.1, 8.4, 8.6, ADR-022)
+
+  private val NotInheritedClass = "anjunar.reflection.annotation.notInherited"
+
+  private def isNotInherited(cls: Symbol): Boolean =
+    cls.annotations.exists(_.tpe.typeSymbol.fullName == NotInheritedClass)
 
   private def isInternalAnnotation(cls: Symbol): Boolean =
     val n = cls.fullName
     n.startsWith("scala.annotation.internal.") || n.startsWith("scala.annotation.unchecked.")
 
-  private def annotationsOf(owner: Symbol, tasty: String): List[AnnotationSpec] =
-    owner.annotations.flatMap { term =>
+  /** The Scala annotations of `sites` (one element, or the sites of a property, 8.4), in source order: by the start of
+    * the annotation tree, then by the element. `Symbol.annotations` lists them in reverse source order
+    * (docs/ap0r/prestudy.md 8); the reverse is the fallback where a tree has no position. Compiler-internal and Java
+    * annotations are left out; an occurrence that two sites share is kept once.
+    */
+  private def sourceOrdered(sites: List[Symbol]): List[Term] =
+    val all = sites.zipWithIndex.flatMap { (s, si) =>
+      val as = s.annotations
+      as.zipWithIndex.map((t, i) => (t, si, as.size - 1 - i))
+    }.filter((t, _, _) => !isInternalAnnotation(t.tpe.typeSymbol) && !t.tpe.typeSymbol.flags.is(Flags.JavaDefined))
+    def start(t: Term): Int =
+      try
+        val p = t.pos
+        if p.sourceFile.path.isEmpty then -1 else p.start
+      catch case _: Throwable => -1
+    val keyed = all.map((t, si, rev) => (t, start(t), si, rev))
+    val sorted =
+      if keyed.forall(_._2 >= 0) then keyed.sortBy(k => (k._2, k._3, k._4))
+      else keyed.sortBy(k => (k._3, k._4))
+    val seen = mutable.HashSet.empty[(Int, String)]
+    sorted.collect { case (t, st, _, _) if st < 0 || seen.add((st, t.tpe.typeSymbol.fullName)) => t }
+
+  /** The declared annotations of an element (`sites` as for [[sourceOrdered]]); Java annotations are reported. */
+  private def annotationsOf(sites: List[Symbol], tasty: String): List[AnnotationSpec] =
+    val owner = sites.head
+    sites.foreach { s =>
+      s.annotations.foreach { term =>
+        val cls = term.tpe.typeSymbol
+        if !isInternalAnnotation(cls) && cls.flags.is(Flags.JavaDefined) then
+          report(Diagnostic.JavaAnnotation, "info", s, tasty, "Java annotation @" + cls.fullName + " on " + s.fullName + " is not modelled (ADR-022)")
+      }
+    }
+    sourceOrdered(sites).map { term =>
       val cls = term.tpe.typeSymbol
-      if isInternalAnnotation(cls) then None
-      else if cls.flags.is(Flags.JavaDefined) then
-        report(Diagnostic.JavaAnnotation, "info", owner, tasty, "Java annotation @" + cls.fullName + " on " + owner.fullName + " is not modelled (ADR-022)")
-        None
-      else Some(annotation(term, cls, owner, tasty))
+      if isNotInherited(cls) then out.notInherited += id(cls)
+      annotation(term, cls, owner, tasty)
     }
 
   private def annotation(term: Term, cls: Symbol, owner: Symbol, tasty: String): AnnotationSpec =

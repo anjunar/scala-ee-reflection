@@ -76,13 +76,39 @@ import anjunar.reflection.*
   * (Floating; `f` if it was a Float), `y t` (ClassRef), `e sym str` (EnumCase), `r n value*` (Arr),
   * `n sym n (str:name value)*` (Nested), `u str` (Unevaluated).
   *
+  * =Extension records of format 2: effective annotations (8.7, ADR-025)=
+  *
+  * Additions that a reader of format 2 without them skips, so the format version stays 2 (10.9). The first field of
+  * an `x` record is a sub-tag; this reader skips sub-tags it does not know.
+  *
+  * {{{
+  * x c sym:source idx:instance (str:name value)*                  annotation copied into the class from base class
+  *                                                                 `source`, which has no descriptor (before the first
+  *                                                                 member record)
+  * x o sym*                                                        the members the preceding property or method
+  *                                                                 overrides, in the compiler's override order
+  * x d sym:source idx:instance (str:name value)*                  annotation copied into the preceding property or
+  *                                                                 method from overridden member `source`
+  * x e sym:source nat:clause nat:index idx:instance (str:name value)*
+  *                                                                 annotation copied into parameter `index` of clause
+  *                                                                 `clause` of the preceding method from the same
+  *                                                                 position of overridden method `source`
+  * }}}
+  *
+  * The records of a member follow its block; `x c` records follow the class annotations. Declared annotations (`a`)
+  * are written in source order.
+  *
   * =Module index=
   *
   * {{{
   * anjunar-index 2
   * s sym                                                       symbol table, numbered from 0 (before any entry)
+  * x n nat*                                                    annotation symbols whose class is `@notInherited`
+  *                                                             (extension of format 2; before the first entry)
   * e kind nat:id str:fullName str:binaryName n nat* nat*       one entry per slot: n annotation symbols, then the
   *                                                             base class symbols to the end of the record
+  * x c nat*                                                    annotation symbols copied into the preceding entry's
+  *                                                             class from base classes without descriptor (extension)
   * }}}
   *
   * =Chunks=
@@ -124,6 +150,7 @@ object SpecCodec:
     w.tag('p'); spec.parents.foreach(t => w.nat(types(t))); w.end()
     w.tag('b'); spec.baseTypes.foreach(t => w.nat(types(t))); w.end()
     spec.annotations.foreach(a => annotation(w, a, types))
+    spec.copiedAnnotations.foreach(a => copied(w, 'c', a, types))
     spec.constructors.foreach { k =>
       w.tag('k'); w.sym(k.id); w.idx(k.index); w.word(if k.primary then "1" else "0"); reason(w, k.id, k.index, k.notInvocable); w.end()
       k.annotations.foreach(a => annotation(w, a, types))
@@ -132,30 +159,63 @@ object SpecCodec:
     spec.properties.foreach { p =>
       w.tag('v'); w.sym(p.id); w.str(p.name); w.word(p.kind.toString); w.nat(types(p.tpe)); w.nat(p.runtimeClass); w.nat(p.getter); w.idx(p.setter); w.end()
       p.annotations.foreach(a => annotation(w, a, types))
+      inheritance(w, p.overrides, p.copiedAnnotations, Nil, types)
     }
     spec.methods.foreach { m =>
       w.tag('m'); w.sym(m.id); w.str(m.name); w.idx(m.index); w.nat(types(m.returnType)); reason(w, m.id, m.index, m.notInvocable); w.end()
       m.typeParameters.foreach(tp => typeParameter(w, tp, types))
       m.annotations.foreach(a => annotation(w, a, types))
       m.clauses.foreach(c => clause(w, c, types))
+      inheritance(w, m.overrides, m.copiedAnnotations, m.clauses, types)
     }
     w.result
 
-  /** The encoded module index of `entries`, in slot order. */
-  def encodeIndex(entries: Seq[IndexEntry]): String =
+  /** The extension records of a member (8.7): its override chain, the annotations copied into it and into its
+    * parameters.
+    */
+  private def inheritance(w: Writer, overrides: Seq[String], copies: Seq[AnnotationSpec], clauses: Seq[ParameterClause], types: TypeTable): Unit =
+    if overrides.nonEmpty then
+      w.tag('x'); w.word("o"); overrides.foreach(w.sym); w.end()
+    copies.foreach(a => copied(w, 'd', a, types))
+    var c = 0
+    while c < clauses.size do
+      val ps = clauses(c).parameters
+      var i  = 0
+      while i < ps.size do
+        ps(i).copiedAnnotations.foreach { a =>
+          if a.source.isEmpty then throw new IllegalArgumentException("a copied annotation needs its source: " + a.annotationType)
+          w.tag('x'); w.word("e"); w.sym(a.source); w.nat(c); w.nat(i); annotationFields(w, a, types); w.end()
+        }
+        i += 1
+      c += 1
+
+  /** `x c` or `x d`: a copied annotation with its source. */
+  private def copied(w: Writer, sub: Char, a: AnnotationSpec, types: TypeTable): Unit =
+    if a.source.isEmpty then throw new IllegalArgumentException("a copied annotation needs its source: " + a.annotationType)
+    w.tag('x'); w.word(sub.toString); w.sym(a.source); annotationFields(w, a, types); w.end()
+
+  /** The encoded module index of `entries`, in slot order; `notInherited` lists the annotation classes marked
+    * `@notInherited` that the module's specifications use (8.7).
+    */
+  def encodeIndex(entries: Seq[IndexEntry], notInherited: Seq[String] = Nil): String =
     val symbols = mutable.LinkedHashMap.empty[String, Int]
     def symbol(s: String): Unit = if !symbols.contains(s) then symbols(s) = symbols.size
     entries.foreach { e =>
-      symbol(e.id); e.annotations.foreach(symbol); e.baseClasses.foreach(symbol)
+      symbol(e.id); e.annotations.foreach(symbol); e.baseClasses.foreach(symbol); e.copiedAnnotations.foreach(symbol)
     }
+    notInherited.foreach(symbol)
     val w = new Writer("")
     w.header(IndexHeader)
     symbols.keys.foreach { s => w.tag('s'); w.str(s); w.end() }
+    if notInherited.nonEmpty then
+      w.tag('x'); w.word("n"); notInherited.foreach(a => w.nat(symbols(a))); w.end()
     entries.foreach { e =>
       w.tag('e'); w.word(e.kind.toString); w.nat(symbols(e.id)); w.str(e.fullName); w.str(e.binaryName); w.nat(e.annotations.size)
       e.annotations.foreach(a => w.nat(symbols(a)))
       e.baseClasses.foreach(b => w.nat(symbols(b)))
       w.end()
+      if e.copiedAnnotations.nonEmpty then
+        w.tag('x'); w.word("c"); e.copiedAnnotations.foreach(a => w.nat(symbols(a))); w.end()
     }
     w.result
 
@@ -199,13 +259,16 @@ object SpecCodec:
     }
 
   private def annotation(w: Writer, a: AnnotationSpec, types: TypeTable): Unit =
+    if a.source.nonEmpty then throw new IllegalArgumentException("a declared annotation has no source: " + a.annotationType + " from " + a.source)
+    w.tag('a'); annotationFields(w, a, types); w.end()
+
+  private def annotationFields(w: Writer, a: AnnotationSpec, types: TypeTable): Unit =
     if a.names.size != a.values.size then throw new IllegalArgumentException("annotation " + a.annotationType + ": names and values differ in length")
-    w.tag('a'); w.sym(a.annotationType); w.idx(a.instance)
+    w.sym(a.annotationType); w.idx(a.instance)
     var i = 0
     while i < a.names.size do
       w.str(a.names(i)); value(w, a.values(i), types)
       i += 1
-    w.end()
 
   private def value(w: Writer, v: AnnotationValue, types: TypeTable): Unit = v match
     case AnnotationValue.Str(s)                => w.word("s"); w.str(s)
@@ -331,6 +394,13 @@ object SpecCodec:
         annotations(m.annotations)
         clauses(m.clauses)
       }
+      // Copied annotations last, so that the table of a class without copies is the one of before (8.7).
+      annotations(spec.copiedAnnotations)
+      spec.properties.foreach(p => annotations(p.copiedAnnotations))
+      spec.methods.foreach { m =>
+        annotations(m.copiedAnnotations)
+        m.clauses.foreach(_.parameters.foreach(p => annotations(p.copiedAnnotations)))
+      }
 
   /** Builds the text. `base` is the class id that a leading `~` abbreviates in ''sym'' fields (empty: none). */
   private final class Writer(base: String):
@@ -455,13 +525,17 @@ object SpecCodec:
     while r.peek == 'a' do classAnnotations += annotation(r, table)
 
     val constructors = Vector.newBuilder[ConstructorSpec]
-    val properties   = Vector.newBuilder[PropertySpec]
-    val methods      = Vector.newBuilder[MethodSpec]
+    val properties   = mutable.ArrayBuffer.empty[PropertySpec]
+    val methods      = mutable.ArrayBuffer.empty[MethodSpec]
+    val classCopies  = Vector.newBuilder[AnnotationSpec]
     var section      = 0 // 0 constructors, 1 properties, 2 methods
+    var last         = ' ' // the member record whose block was read last: ' ' none, 'k', 'v', 'm'
+    var overridesSet = false
     while !r.atEnd do
       r.peek match
         case 'k' =>
           if section > 0 then r.fail("constructor after properties or methods")
+          last = 'k'
           r.record()
           val kid     = r.sym()
           val index   = r.idx()
@@ -477,6 +551,8 @@ object SpecCodec:
         case 'v' =>
           if section > 1 then r.fail("property after methods")
           section = 1
+          last = 'v'
+          overridesSet = false
           r.record()
           val pid    = r.sym()
           val name   = r.str()
@@ -491,6 +567,8 @@ object SpecCodec:
           properties += PropertySpec(pid, name, pkind, tpe, cls, getter, setter, annotations.result())
         case 'm' =>
           section = 2
+          last = 'm'
+          overridesSet = false
           r.record()
           val mid    = r.sym()
           val name   = r.str()
@@ -503,14 +581,65 @@ object SpecCodec:
           val annotations = Vector.newBuilder[AnnotationSpec]
           while r.peek == 'a' do annotations += annotation(r, table)
           methods += MethodSpec(mid, name, index, typeParameters.result(), clauses(r, table, classCount), result, annotations.result(), reason)
-        case 'x' => r.skip()
+        case 'x' =>
+          r.record()
+          r.word() match
+            case "c" =>
+              if last != ' ' then r.fail("an annotation copied into the class after a member")
+              classCopies += copiedAnnotation(r, table)
+              r.end()
+            case "o" =>
+              if last != 'v' && last != 'm' then r.fail("overridden members without a preceding property or method")
+              if overridesSet then r.fail("a second list of overridden members for one member")
+              overridesSet = true
+              val refs = Vector.newBuilder[String]
+              while r.more do refs += r.sym()
+              val list = refs.result()
+              if list.isEmpty then r.fail("empty list of overridden members")
+              if last == 'v' then properties(properties.length - 1) = properties.last.copy(overrides = list)
+              else methods(methods.length - 1) = methods.last.copy(overrides = list)
+              r.end()
+            case "d" =>
+              if last != 'v' && last != 'm' then r.fail("a copied member annotation without a preceding property or method")
+              val a = copiedAnnotation(r, table)
+              if last == 'v' then
+                val p = properties.last
+                properties(properties.length - 1) = p.copy(copiedAnnotations = p.copiedAnnotations :+ a)
+              else
+                val m = methods.last
+                methods(methods.length - 1) = m.copy(copiedAnnotations = m.copiedAnnotations :+ a)
+              r.end()
+            case "e" =>
+              if last != 'm' then r.fail("a copied parameter annotation without a preceding method")
+              val source = r.sym()
+              val c      = r.nat()
+              val i      = r.nat()
+              val a      = annotationFields(r, table).copy(source = source)
+              val m      = methods.last
+              if c >= m.clauses.size || i >= m.clauses(c).parameters.size then r.fail("no parameter " + i + " in clause " + c + " of " + m.id)
+              val cl = m.clauses(c)
+              val p  = cl.parameters(i)
+              val updated = cl.copy(parameters = cl.parameters.updated(i, p.copy(copiedAnnotations = p.copiedAnnotations :+ a)))
+              methods(methods.length - 1) = m.copy(clauses = m.clauses.updated(c, updated))
+              r.end()
+            case _ => r.skip() // an extension this reader does not know
         case 0   => r.fail("unexpected end of text")
         case t   => r.fail("unexpected record '" + t + "' (expected a constructor 'k', property 'v' or method 'm')")
     ClassSpec(id, fullName, binaryName, kind, runtimeClass, classTypeParameters.result(), parents.result(), bases.result(),
-      classAnnotations.result(), constructors.result(), properties.result(), methods.result())
+      classAnnotations.result(), constructors.result(), properties.toVector, methods.toVector, classCopies.result())
+
+  /** The fields of a copied annotation after its sub-tag: `sym:source` and the annotation. */
+  private def copiedAnnotation(r: Reader, table: TypeReader): AnnotationSpec =
+    val source = r.sym()
+    annotationFields(r, table).copy(source = source)
 
   /** Decodes the module index in `chunks`; the entries in slot order. */
-  def decodeIndex(chunks: Array[String], source: String): Vector[IndexEntry] =
+  def decodeIndex(chunks: Array[String], source: String): Vector[IndexEntry] = decodeModuleIndex(chunks, source).entries
+
+  /** Decodes the module index in `chunks`: the entries in slot order and the module's `@notInherited` annotation
+    * classes (8.7).
+    */
+  def decodeModuleIndex(chunks: Array[String], source: String): ModuleIndex =
     val r = new Reader(join(chunks), "module index of " + source)
     r.header(IndexHeader)
     val symbols = new mutable.ArrayBuffer[String](64)
@@ -518,8 +647,14 @@ object SpecCodec:
       val n = r.nat()
       if n >= symbols.size then r.fail("symbol " + n + " is not defined (" + symbols.size + " symbols)")
       symbols(n)
-    val entries = Vector.newBuilder[IndexEntry]
-    var seenEntry = false
+    def symbolList(): Vector[String] =
+      val b = Vector.newBuilder[String]
+      while r.more do b += symbol()
+      b.result()
+    val entries      = mutable.ArrayBuffer.empty[IndexEntry]
+    var notInherited = Vector.empty[String]
+    var seenEntry    = false
+    var copiesSet    = false
     while !r.atEnd do
       r.peek match
         case 's' =>
@@ -529,6 +664,7 @@ object SpecCodec:
           r.end()
         case 'e' =>
           seenEntry = true
+          copiesSet = false
           r.record()
           val kind       = classKind(r, r.word())
           val id         = symbol()
@@ -550,9 +686,23 @@ object SpecCodec:
             baseArray(j) = bases(j)
             j += 1
           entries += IndexEntry(id, fullName, binaryName, kind, ArraySeq.unsafeWrapArray(annotations), ArraySeq.unsafeWrapArray(baseArray))
-        case 'x' => r.skip()
+        case 'x' =>
+          r.record()
+          r.word() match
+            case "n" =>
+              if seenEntry then r.fail("the not-inherited annotation classes after the first entry")
+              if notInherited.nonEmpty then r.fail("a second list of not-inherited annotation classes")
+              notInherited = symbolList()
+              r.end()
+            case "c" =>
+              if !seenEntry then r.fail("copied annotation classes without a preceding entry")
+              if copiesSet then r.fail("a second list of copied annotation classes for one entry")
+              copiesSet = true
+              entries(entries.length - 1) = entries.last.copy(copiedAnnotations = symbolList())
+              r.end()
+            case _ => r.skip() // an extension this reader does not know
         case t   => r.fail("unexpected record '" + t + "' (expected a symbol 's' or an entry 'e')")
-    entries.result()
+    ModuleIndex(entries.toVector, notInherited)
 
   private def join(chunks: Array[String]): String =
     if chunks == null then throw new MetadataAbiException("encoded text is missing (null)")
@@ -605,6 +755,12 @@ object SpecCodec:
 
   private def annotation(r: Reader, table: TypeReader): AnnotationSpec =
     r.expect('a')
+    val a = annotationFields(r, table)
+    r.end()
+    a
+
+  /** `sym:type idx:instance (str:name value)*` to the end of the record (the line end is not consumed). */
+  private def annotationFields(r: Reader, table: TypeReader): AnnotationSpec =
     val tpe      = r.sym()
     val instance = r.idx()
     val names    = Vector.newBuilder[String]
@@ -613,7 +769,6 @@ object SpecCodec:
       names += r.str()
       if !r.more then r.fail("annotation argument without value")
       values += annotationValue(r, table)
-    r.end()
     AnnotationSpec(tpe, names.result(), values.result(), instance)
 
   private def annotationValue(r: Reader, table: TypeReader): AnnotationValue =

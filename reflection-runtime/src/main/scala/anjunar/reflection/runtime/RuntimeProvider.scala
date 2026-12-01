@@ -75,9 +75,12 @@ private[runtime] object RegistryAssembly:
         throw new RegistryConflictException(s"Two metadata modules with id '${m.id}' on the classpath")
       i += 1
 
-    val slots = ArrayBuffer.empty[Slot]
+    val slots        = ArrayBuffer.empty[Slot]
+    val notInherited = scala.collection.mutable.HashSet.empty[String]
     for m <- modules do
-      val entries = SpecCodec.decodeIndex(m.index, "module '" + m.id + "'")
+      val index   = SpecCodec.decodeModuleIndex(m.index, "module '" + m.id + "'")
+      val entries = index.entries
+      notInherited ++= index.notInherited
       var s       = 0
       while s < entries.length do
         slots += new Slot(m, s, entries(s))
@@ -90,4 +93,4 @@ private[runtime] object RegistryAssembly:
           s"${sorted(k).entry.id} is described by module '${sorted(k - 1).module.id}' and by module '${sorted(k).module.id}'"
         )
       k += 1
-    new Registry(modules, sorted)
+    new Registry(modules, sorted, notInherited.toSet)

@@ -27,10 +27,15 @@ import anjunar.reflection.{AnnotationValue, ClassKind, PropertyKind, Type, Varia
   *                       `java/lang/Object#` or superclass the compiler inserts)
   * @param baseTypes      every base type in linearisation order as seen from this class, starting with the class
   *                       applied to its own type parameters (or `Type.Singleton(id)` for an object)
-  * @param annotations    class-level annotations in declaration order
+  * @param annotations    class-level annotations as written on the class, in source order (8.5); compiler-internal
+  *                       annotations (`scala.annotation.internal`) and Java annotations excluded
   * @param constructors   public constructors; the primary constructor first
   * @param properties     public properties: `val`, `var`, parameterless `def` (7.4)
   * @param methods        public methods other than property accessors, including overloads, in declaration order
+  * @param copiedAnnotations class-level annotations of base classes that have no descriptor (8.7, ADR-025), copied at
+  *                       build time with `source` naming the base class, in linearisation order and source order
+  *                       within one base class; annotations whose class carries `@notInherited` are not copied.
+  *                       Encoded as `x c` records (an addition within format 2).
   */
 final case class ClassSpec(
     id: String,
@@ -44,7 +49,8 @@ final case class ClassSpec(
     annotations: Seq[AnnotationSpec],
     constructors: Seq[ConstructorSpec],
     properties: Seq[PropertySpec],
-    methods: Seq[MethodSpec]
+    methods: Seq[MethodSpec],
+    copiedAnnotations: Seq[AnnotationSpec] = Nil
 )
 
 /** A type parameter of a class or of a method. Method type parameters are always `Invariant`.
@@ -83,7 +89,15 @@ final case class ConstructorSpec(
   * @param typeParameters the method's own type parameters; `Type.Param(id, i)` refers to element `i`
   * @param clauses        parameter clauses in order; a method declared with `()` has one clause without parameters
   * @param returnType     declared result type, normalised
+  * @param annotations    annotations as written on the method, in source order
   * @param notInvocable   why no dispatch case exists; defined exactly when `index` is `-1` (10.3)
+  * @param overrides      `SymbolId`s of the members this method overrides, in the order of the compiler's override chain
+  *                       (`Symbol.allOverriddenSymbols`, the linearisation order of their owners): every overridden
+  *                       member whose owner has a descriptor, and the others only where annotations were copied from
+  *                       them (8.7, ADR-025). The runtime reads the annotations of a described one from its descriptor.
+  *                       Encoded as an `x o` record.
+  * @param copiedAnnotations annotations of overridden members whose owner has no descriptor, copied at build time, each
+  *                       with `source` naming the overridden member, in the order of `overrides`. Encoded as `x d`.
   */
 final case class MethodSpec(
     id: String,
@@ -93,7 +107,9 @@ final case class MethodSpec(
     clauses: Seq[ParameterClause],
     returnType: Type,
     annotations: Seq[AnnotationSpec],
-    notInvocable: Option[String] = None
+    notInvocable: Option[String] = None,
+    overrides: Seq[String] = Nil,
+    copiedAnnotations: Seq[AnnotationSpec] = Nil
 ):
   /** Parameters of all clauses, flattened: the order in which dispatch arguments are passed. */
   def parameters: Seq[ParameterSpec] = ParameterClause.flatten(clauses)
@@ -120,8 +136,18 @@ enum ClauseKind:
   * @param tpe          declared type, normalised (6.6)
   * @param runtimeClass position in [[ClassMetadata.classes]] of the erased class used for argument validation (10.3):
   *                     `classOf[Int]` (the primitive `int`) for `Int`, `classOf[Map[?, ?]]` for `Map[String, Int]`
+  * @param annotations  annotations as written on the parameter, in source order
+  * @param copiedAnnotations annotations of the parameter at the same position (clause, index within the clause) of
+  *                     overridden methods whose owner has no descriptor, each with `source` naming that method (8.7),
+  *                     in the order of the method's `overrides`. Encoded as `x e` records after the method's block.
   */
-final case class ParameterSpec(name: String, tpe: Type, runtimeClass: Int, annotations: Seq[AnnotationSpec])
+final case class ParameterSpec(
+    name: String,
+    tpe: Type,
+    runtimeClass: Int,
+    annotations: Seq[AnnotationSpec],
+    copiedAnnotations: Seq[AnnotationSpec] = Nil
+)
 
 /** A public property.
   *
@@ -130,8 +156,10 @@ final case class ParameterSpec(name: String, tpe: Type, runtimeClass: Int, annot
   * @param runtimeClass position in [[ClassMetadata.classes]] of the erased class of the value
   * @param getter       dispatch index for [[ClassMetadata.get]]: the position in `ClassSpec.properties`
   * @param setter       dispatch index for [[ClassMetadata.set]]: the same position if writable, `-1` otherwise
-  * @param annotations  annotations on the getter, the setter, the field and the primary-constructor parameter of the
-  *                     same name (8.4)
+  * @param annotations  annotations on the field or getter, on a user-written setter paired with a parameterless `def`,
+  *                     and on the primary-constructor parameter of the same name (8.4), merged in source order
+  * @param overrides    `SymbolId`s of the members the getter overrides, as for [[MethodSpec.overrides]] (`x o`)
+  * @param copiedAnnotations annotations of overridden members whose owner has no descriptor, as for methods (`x d`)
   */
 final case class PropertySpec(
     id: String,
@@ -141,7 +169,9 @@ final case class PropertySpec(
     runtimeClass: Int,
     getter: Int,
     setter: Int,
-    annotations: Seq[AnnotationSpec]
+    annotations: Seq[AnnotationSpec],
+    overrides: Seq[String] = Nil,
+    copiedAnnotations: Seq[AnnotationSpec] = Nil
 )
 
 /** One annotation occurrence.
@@ -152,9 +182,13 @@ final case class PropertySpec(
   * @param instance       index for [[ClassMetadata.annotationInstance]], or `-1` if no instance can be generated.
   *                       Numbered from 0 across the class in this order: class annotations; for each constructor its
   *                       annotations, then those of its parameters; for each property its annotations; for each method
-  *                       its annotations, then those of its parameters.
+  *                       its annotations, then those of its parameters; then the copied annotations (8.7): those of the
+  *                       class; for each property its copies; for each method its copies, then those of its parameters.
+  * @param source         empty for an annotation written on the element itself; for a copied annotation the `SymbolId`
+  *                       of the element that declares it: a base class, or an overridden member (for a parameter, the
+  *                       overridden method)
   */
-final case class AnnotationSpec(annotationType: String, names: Seq[String], values: Seq[AnnotationValue], instance: Int)
+final case class AnnotationSpec(annotationType: String, names: Seq[String], values: Seq[AnnotationValue], instance: Int, source: String = "")
 
 /** What the registry needs to know about a class without loading its metadata class: one entry of the module index
   * (9.2, 9.3).
@@ -163,9 +197,12 @@ final case class AnnotationSpec(annotationType: String, names: Seq[String], valu
   * @param fullName    Scala full name, `com.acme.domain.User`; for an object the name without `$`
   * @param binaryName  JVM binary name as returned by `Class.getName`: `com.acme.domain.User`, `com.acme.app.Conformance$`
   * @param kind        kind of the declaration
-  * @param annotations `SymbolId`s of the class-level annotations in declaration order, one per occurrence
+  * @param annotations `SymbolId`s of the class-level annotations as written, in source order, one per occurrence
   * @param baseClasses `SymbolId`s of all base classes in linearisation order, excluding the class itself and
   *                    including `java/lang/Object#`, `scala/Matchable#` and `scala/Any#` where the compiler reports them
+  * @param copiedAnnotations `SymbolId`s of the annotation classes copied from base classes without descriptor
+  *                    ([[ClassSpec.copiedAnnotations]]), one per occurrence, so that `annotatedWith` (9.4) needs no
+  *                    class specification. Encoded as an `x c` record after the entry.
   */
 final case class IndexEntry(
     id: String,
@@ -173,5 +210,12 @@ final case class IndexEntry(
     binaryName: String,
     kind: ClassKind,
     annotations: Seq[String],
-    baseClasses: Seq[String]
+    baseClasses: Seq[String],
+    copiedAnnotations: Seq[String] = Nil
 )
+
+/** A decoded module index: the entries in slot order, and the annotation classes used in the module's specifications
+  * whose class carries `anjunar.reflection.annotation.notInherited` (8.7): their occurrences stay declared-only. The
+  * registry merges the sets of all modules. Encoded as an `x n` record before the first entry.
+  */
+final case class ModuleIndex(entries: Vector[IndexEntry], notInherited: Seq[String])

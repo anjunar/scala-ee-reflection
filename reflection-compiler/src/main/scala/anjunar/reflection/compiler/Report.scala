@@ -8,20 +8,24 @@ import anjunar.reflection.spi.*
   * code; the encoded text itself is not meant to be read.
   *
   * Types are written in their canonical rendering with full `SymbolId`s (`Type.canonicalKey`), member ids relative to
-  * their class (`greet(+1).`), class tokens as `#n` with the class literals of the generated `classes` array.
+  * their class (`greet(+1).`), class tokens as `#n` with the class literals of the generated `classes` array. The
+  * additions of 8.7 (override references, copied annotations, `@notInherited` classes) are printed only where a class
+  * or module has them, so that the report of a module without them is the one of before.
   */
 object Report:
 
-  def render(moduleId: String, index: Seq[IndexEntry], classes: Seq[(ClassSpec, Vector[String], Int)], indexBytes: Int): String =
+  def render(moduleId: String, index: ModuleIndex, classes: Seq[(ClassSpec, Vector[String], Int)], indexBytes: Int): String =
     val sb = new StringBuilder
     // One record per line: line ends and other control characters in names, types and reasons are escaped.
     def line(indent: Int, text: String): Unit = sb ++= " " * indent ++= escapeControl(text) ++= "\n"
-    line(0, "# Decoded model of module " + moduleId + " (ABI " + Abi.Version + ", format " + SpecCodec.FormatVersion + "): " + index.size + " classes")
+    line(0, "# Decoded model of module " + moduleId + " (ABI " + Abi.Version + ", format " + SpecCodec.FormatVersion + "): " + index.entries.size + " classes")
     line(0, "index (" + indexBytes + " bytes encoded)")
-    index.zipWithIndex.foreach { (e, slot) =>
+    if index.notInherited.nonEmpty then line(2, "notInherited " + index.notInherited.mkString("[", ", ", "]"))
+    index.entries.zipWithIndex.foreach { (e, slot) =>
       line(2, "slot " + slot + " " + e.id + " " + e.kind + " " + e.fullName + " " + e.binaryName)
       line(4, "annotations " + e.annotations.mkString("[", ", ", "]"))
       line(4, "baseClasses " + e.baseClasses.mkString("[", ", ", "]"))
+      if e.copiedAnnotations.nonEmpty then line(4, "copiedAnnotations " + e.copiedAnnotations.mkString("[", ", ", "]"))
     }
     classes.foreach { (spec, tokens, bytes) =>
       def rel(id: String): String = if id.startsWith(spec.id) && id.length > spec.id.length then id.substring(spec.id.length) else id
@@ -30,7 +34,8 @@ object Report:
       def annotations(indent: Int, as: Seq[AnnotationSpec]): Unit =
         as.foreach { a =>
           val args = a.names.zip(a.values).map((n, v) => n + " = " + value(v))
-          line(indent, "annotation " + a.annotationType + " instance " + idx(a.instance) + args.mkString(" (", ", ", ")"))
+          val from = if a.source.isEmpty then "" else " copied from " + a.source
+          line(indent, "annotation " + a.annotationType + " instance " + idx(a.instance) + args.mkString(" (", ", ", ")") + from)
         }
       def clauses(indent: Int, cs: Seq[ParameterClause]): Unit =
         cs.foreach { c =>
@@ -38,10 +43,13 @@ object Report:
           c.parameters.foreach { p =>
             line(indent + 2, "parameter " + p.name + ": " + tpe(p.tpe) + " class " + cls(p.runtimeClass))
             annotations(indent + 4, p.annotations)
+            annotations(indent + 4, p.copiedAnnotations)
           }
         }
       def typeParameter(indent: Int, tp: TypeParameterSpec): Unit =
         line(indent, "typeParameter " + tp.name + " " + tp.variance + " >: " + tpe(tp.lowerBound) + " <: " + tpe(tp.upperBound))
+      def overrides(indent: Int, refs: Seq[String]): Unit =
+        if refs.nonEmpty then line(indent, "overrides " + refs.mkString("[", ", ", "]"))
 
       line(0, "class " + spec.id + " (" + bytes + " bytes encoded)")
       line(2, "fullName " + spec.fullName + "; binaryName " + spec.binaryName + "; kind " + spec.kind + "; runtimeClass " + cls(spec.runtimeClass))
@@ -50,6 +58,7 @@ object Report:
       spec.parents.foreach(t => line(2, "parent " + tpe(t)))
       spec.baseTypes.foreach(t => line(2, "base " + tpe(t)))
       annotations(2, spec.annotations)
+      annotations(2, spec.copiedAnnotations)
       spec.constructors.foreach { k =>
         line(2, "constructor " + rel(k.id) + " index " + idx(k.index) + (if k.primary then " primary" else "") + why(k.notInvocable))
         annotations(4, k.annotations)
@@ -59,11 +68,15 @@ object Report:
         line(2, "property " + rel(p.id) + " " + p.name + " " + p.kind + ": " + tpe(p.tpe) + " class " + cls(p.runtimeClass) +
           " get " + idx(p.getter) + " set " + idx(p.setter))
         annotations(4, p.annotations)
+        overrides(4, p.overrides)
+        annotations(4, p.copiedAnnotations)
       }
       spec.methods.foreach { m =>
         line(2, "method " + rel(m.id) + " " + m.name + " index " + idx(m.index) + " returns " + tpe(m.returnType) + why(m.notInvocable))
         m.typeParameters.foreach(typeParameter(4, _))
         annotations(4, m.annotations)
+        overrides(4, m.overrides)
+        annotations(4, m.copiedAnnotations)
         clauses(4, m.clauses)
       }
     }

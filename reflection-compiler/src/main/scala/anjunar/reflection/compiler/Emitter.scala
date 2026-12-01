@@ -91,6 +91,10 @@ object Emitter:
     spec.constructors.foreach { k => out ++= k.annotations; k.parameters.foreach(p => out ++= p.annotations) }
     spec.properties.foreach(p => out ++= p.annotations)
     spec.methods.foreach { m => out ++= m.annotations; m.parameters.foreach(p => out ++= p.annotations) }
+    // The copied annotations of 8.7 come after every declared one (`AnnotationSpec.instance`).
+    out ++= spec.copiedAnnotations
+    spec.properties.foreach(p => out ++= p.copiedAnnotations)
+    spec.methods.foreach { m => out ++= m.copiedAnnotations; m.parameters.foreach(p => out ++= p.copiedAnnotations) }
     out.result()
 
   private def metadataClass(c: Described, chunks: Vector[String], layout: Layout, sb: StringBuilder): Unit =

@@ -1,0 +1,198 @@
+# Decoded model of module com_anjunar_ap0_ann_base (ABI 2, format 2): 9 classes
+index (831 bytes encoded)
+  notInherited [ann/base/Local#]
+  slot 0 ann/base/Base# Class ann.base.Base ann.base.Base
+    annotations [ann/base/Marker#, ann/base/Local#]
+    baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
+  slot 1 ann/base/HasName# Trait ann.base.HasName ann.base.HasName
+    annotations [ann/base/Marker#]
+    baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
+  slot 2 ann/base/Left# Trait ann.base.Left ann.base.Left
+    annotations [ann/base/Marker#]
+    baseClasses [ann/base/Root#, java/lang/Object#, scala/Matchable#, scala/Any#]
+  slot 3 ann/base/Local# Class ann.base.Local ann.base.Local
+    annotations [anjunar/reflection/annotation/notInherited#]
+    baseClasses [scala/annotation/StaticAnnotation#, scala/annotation/Annotation#, java/lang/Object#, scala/Matchable#, scala/Any#]
+  slot 4 ann/base/Marker# Class ann.base.Marker ann.base.Marker
+    annotations []
+    baseClasses [scala/annotation/StaticAnnotation#, scala/annotation/Annotation#, java/lang/Object#, scala/Matchable#, scala/Any#]
+  slot 5 ann/base/Named# Class ann.base.Named ann.base.Named
+    annotations []
+    baseClasses [scala/annotation/StaticAnnotation#, scala/annotation/Annotation#, java/lang/Object#, scala/Matchable#, scala/Any#]
+  slot 6 ann/base/Repo# Trait ann.base.Repo ann.base.Repo
+    annotations [ann/base/Marker#]
+    baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
+  slot 7 ann/base/Right# Trait ann.base.Right ann.base.Right
+    annotations [ann/base/Marker#]
+    baseClasses [ann/base/Root#, java/lang/Object#, scala/Matchable#, scala/Any#]
+  slot 8 ann/base/Root# Trait ann.base.Root ann.base.Root
+    annotations [ann/base/Marker#]
+    baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
+class ann/base/Base# (639 bytes encoded)
+  fullName ann.base.Base; binaryName ann.base.Base; kind Class; runtimeClass #0
+  classes #0 _root_.ann.base.Base, #1 _root_.java.lang.String, #2 _root_.scala.Int
+  parent java/lang/Object#
+  base ann/base/Base#
+  base java/lang/Object#
+  base scala/Matchable#
+  base scala/Any#
+  annotation ann/base/Marker# instance 0 (value = Str(Base))
+  annotation ann/base/Local# instance 1 (value = Str(Base))
+  constructor `<init>`(). index - primary (not invocable: abstract class)
+    clause plain
+  property prop(). prop Def: java/lang/String# class #1 get 0 set -
+    annotation ann/base/Marker# instance 2 (value = Str(Base.prop))
+  method local(). local index 0 returns java/lang/String#
+    annotation ann/base/Local# instance 3 (value = Str(Base.local))
+    annotation ann/base/Marker# instance 4 (value = Str(Base.local))
+    clause plain
+  method curried(). curried index 1 returns scala/Int#
+    annotation ann/base/Marker# instance 5 (value = Str(Base.curried))
+    clause plain
+      parameter a: scala/Int# class #2
+        annotation ann/base/Named# instance 6 (value = Str(Base.curried.a))
+    clause plain
+      parameter b: scala/Int# class #2
+        annotation ann/base/Named# instance 7 (value = Str(Base.curried.b))
+class ann/base/HasName# (285 bytes encoded)
+  fullName ann.base.HasName; binaryName ann.base.HasName; kind Trait; runtimeClass #0
+  classes #0 _root_.ann.base.HasName, #1 _root_.java.lang.String
+  parent java/lang/Object#
+  base ann/base/HasName#
+  base java/lang/Object#
+  base scala/Matchable#
+  base scala/Any#
+  annotation ann/base/Marker# instance 0 (value = Str(HasName))
+  property name(). name Def: java/lang/String# class #1 get 0 set -
+    annotation ann/base/Marker# instance 1 (value = Str(HasName.name))
+class ann/base/Left# (359 bytes encoded)
+  fullName ann.base.Left; binaryName ann.base.Left; kind Trait; runtimeClass #0
+  classes #0 _root_.ann.base.Left, #1 _root_.scala.Int
+  parent java/lang/Object#
+  parent ann/base/Root#
+  base ann/base/Left#
+  base ann/base/Root#
+  base java/lang/Object#
+  base scala/Matchable#
+  base scala/Any#
+  annotation ann/base/Marker# instance 0 (value = Str(Left))
+  method m(). m index 0 returns java/lang/String#
+    annotation ann/base/Marker# instance 1 (value = Str(Left.m))
+    overrides [ann/base/Root#m().]
+    clause plain
+      parameter l: scala/Int# class #1
+        annotation ann/base/Named# instance 2 (value = Str(Left.m.l))
+class ann/base/Local# (357 bytes encoded)
+  fullName ann.base.Local; binaryName ann.base.Local; kind Class; runtimeClass #0
+  classes #0 _root_.ann.base.Local, #1 _root_.java.lang.String
+  parent scala/annotation/Annotation#
+  parent scala/annotation/StaticAnnotation#
+  base ann/base/Local#
+  base scala/annotation/StaticAnnotation#
+  base scala/annotation/Annotation#
+  base java/lang/Object#
+  base scala/Matchable#
+  base scala/Any#
+  annotation anjunar/reflection/annotation/notInherited# instance 0 ()
+  constructor `<init>`(). index 0 primary
+    clause plain
+      parameter value: java/lang/String# class #1
+  property value. value Val: java/lang/String# class #1 get 0 set -
+class ann/base/Marker# (312 bytes encoded)
+  fullName ann.base.Marker; binaryName ann.base.Marker; kind Class; runtimeClass #0
+  classes #0 _root_.ann.base.Marker, #1 _root_.java.lang.String
+  parent scala/annotation/Annotation#
+  parent scala/annotation/StaticAnnotation#
+  base ann/base/Marker#
+  base scala/annotation/StaticAnnotation#
+  base scala/annotation/Annotation#
+  base java/lang/Object#
+  base scala/Matchable#
+  base scala/Any#
+  constructor `<init>`(). index 0 primary
+    clause plain
+      parameter value: java/lang/String# class #1
+  property value. value Val: java/lang/String# class #1 get 0 set -
+class ann/base/Named# (309 bytes encoded)
+  fullName ann.base.Named; binaryName ann.base.Named; kind Class; runtimeClass #0
+  classes #0 _root_.ann.base.Named, #1 _root_.java.lang.String
+  parent scala/annotation/Annotation#
+  parent scala/annotation/StaticAnnotation#
+  base ann/base/Named#
+  base scala/annotation/StaticAnnotation#
+  base scala/annotation/Annotation#
+  base java/lang/Object#
+  base scala/Matchable#
+  base scala/Any#
+  constructor `<init>`(). index 0 primary
+    clause plain
+      parameter value: java/lang/String# class #1
+  property value. value Val: java/lang/String# class #1 get 0 set -
+class ann/base/Repo# (554 bytes encoded)
+  fullName ann.base.Repo; binaryName ann.base.Repo; kind Trait; runtimeClass #0
+  classes #0 _root_.ann.base.Repo[?], #1 _root_.java.lang.Object, #2 _root_.scala.DummyImplicit
+  typeParameter T Invariant >: scala/Nothing# <: scala/Any#
+  parent java/lang/Object#
+  base ann/base/Repo#[ann/base/Repo#{0}]
+  base java/lang/Object#
+  base scala/Matchable#
+  base scala/Any#
+  annotation ann/base/Marker# instance 0 (value = Str(Repo))
+  method save(). save index 0 returns java/lang/String#
+    annotation ann/base/Marker# instance 1 (value = Str(Repo.save))
+    clause plain
+      parameter t: ann/base/Repo#{0} class #1
+        annotation ann/base/Named# instance 2 (value = Str(Repo.save.t))
+    clause using
+      parameter ev: scala/DummyImplicit# class #2
+        annotation ann/base/Named# instance 3 (value = Str(Repo.save.ev))
+  method id(). id index 1 returns ann/base/Repo#id().{0}
+    typeParameter X Invariant >: scala/Nothing# <: scala/Any#
+    annotation ann/base/Marker# instance 4 (value = Str(Repo.id))
+    clause plain
+      parameter x: ann/base/Repo#id().{0} class #1
+        annotation ann/base/Named# instance 5 (value = Str(Repo.id.x))
+class ann/base/Right# (468 bytes encoded)
+  fullName ann.base.Right; binaryName ann.base.Right; kind Trait; runtimeClass #0
+  classes #0 _root_.ann.base.Right, #1 _root_.scala.Int
+  parent java/lang/Object#
+  parent ann/base/Root#
+  base ann/base/Right#
+  base ann/base/Root#
+  base java/lang/Object#
+  base scala/Matchable#
+  base scala/Any#
+  annotation ann/base/Marker# instance 0 (value = Str(Right))
+  method m(). m index 0 returns java/lang/String#
+    annotation ann/base/Marker# instance 1 (value = Str(Right.m))
+    overrides [ann/base/Root#m().]
+    clause plain
+      parameter r: scala/Int# class #1
+        annotation ann/base/Named# instance 2 (value = Str(Right.m.r))
+  method over(). over index 1 returns java/lang/String#
+    annotation ann/base/Marker# instance 3 (value = Str(Right.over(Int)))
+    overrides [ann/base/Root#over().]
+    clause plain
+      parameter i: scala/Int# class #1
+class ann/base/Root# (472 bytes encoded)
+  fullName ann.base.Root; binaryName ann.base.Root; kind Trait; runtimeClass #0
+  classes #0 _root_.ann.base.Root, #1 _root_.scala.Int, #2 _root_.java.lang.String
+  parent java/lang/Object#
+  base ann/base/Root#
+  base java/lang/Object#
+  base scala/Matchable#
+  base scala/Any#
+  annotation ann/base/Marker# instance 0 (value = Str(Root))
+  method m(). m index 0 returns java/lang/String#
+    annotation ann/base/Marker# instance 1 (value = Str(Root.m))
+    clause plain
+      parameter x: scala/Int# class #1
+        annotation ann/base/Named# instance 2 (value = Str(Root.m.x))
+  method over(). over index 1 returns java/lang/String#
+    annotation ann/base/Marker# instance 3 (value = Str(Root.over(Int)))
+    clause plain
+      parameter i: scala/Int# class #1
+  method over(+1). over index 2 returns java/lang/String#
+    annotation ann/base/Marker# instance 4 (value = Str(Root.over(String)))
+    clause plain
+      parameter s: java/lang/String# class #2

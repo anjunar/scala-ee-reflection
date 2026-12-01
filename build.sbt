@@ -282,6 +282,59 @@ lazy val ap0ExtApp = project
     }
   )
 
+// Effective annotations (architecture document 8.7, ADR-025; docs/phase1/annotations-and-private-access.md, milestone
+// 2). Three fixture modules: described ancestors and the annotation classes (base, plugin), an ancestor without a
+// descriptor (lib, no plugin, like a library without metadata), the classes under test (app, plugin); and the checks
+// main (no plugin), run on the JVM and in a native image.
+lazy val ap0AnnBase = project
+  .in(file("ap0/annotations/base"))
+  .enablePlugins(ReflectionPlugin)
+  .dependsOn(reflectionApi)
+  .settings(
+    name := "ap0-ann-base",
+    reflected
+  )
+
+lazy val ap0AnnLib = project
+  .in(file("ap0/annotations/lib"))
+  .dependsOn(ap0AnnBase)
+  .settings(
+    name := "ap0-ann-lib",
+    publish / skip := true
+  )
+
+lazy val ap0AnnApp = project
+  .in(file("ap0/annotations/app"))
+  .enablePlugins(ReflectionPlugin)
+  .dependsOn(ap0AnnBase, ap0AnnLib, reflectionApi)
+  .settings(
+    name := "ap0-ann-app",
+    reflected
+  )
+
+lazy val ap0AnnChecks = project
+  .in(file("ap0/annotations/checks"))
+  .dependsOn(ap0AnnApp, reflectionApi, reflectionRuntime % "runtime->compile")
+  .settings(
+    name := "ap0-ann-checks",
+    run / fork := true,
+    publish / skip := true,
+    Ap0.annotationChecks := {
+      val converter = fileConverter.value
+      val cp        = (Runtime / fullClasspath).value.map(entry => converter.toPath(entry.data).toFile)
+      Ap0.jvmAndNative(cp, "ann.checks.AnnotationChecks", "annotation-checks", target.value / "ap0" / "annotations", streams.value.log)
+      ()
+    },
+    Ap0.annotationViews := {
+      val converter = fileConverter.value
+      val cp        = (Runtime / fullClasspath).value.map(entry => converter.toPath(entry.data).toFile)
+      val out       = target.value / "ap0" / "annotations"
+      val r         = Ap0.runJvm(cp, out, streams.value.log, "ann.checks.AnnotationChecks", "annotation-views", Seq("--views"))
+      IO.write(out / "annotation-views.txt", r.stdout.mkString("", "\n", "\n"))
+      if (r.exitCode != 0) sys.error("annotation views failed")
+    }
+  )
+
 // JMH on HotSpot for the call costs of the generated dispatchers (sbt-jmh 0.4.8; first written for the AP0-R prototype):
 // `ap0Jmh/Jmh/run -prof gc`, with `-jvmArgsAppend -XX:-UseJVMCICompiler` for C2. Not aggregated by root.
 lazy val ap0Jmh = project
@@ -352,12 +405,16 @@ lazy val root = project
       val _   = (reflectionRuntime / Compile / compile).value
       val _   = (ap0Domain / Reflect / compile).value
       val _   = (ap0App / Reflect / compile).value
+      val _   = (ap0AnnBase / Reflect / compile).value
+      val _   = (ap0AnnApp / Reflect / compile).value
       ForbiddenApiScan.run(
         Seq(
           ForbiddenApiScan.Target("reflection-api", (reflectionApi / Compile / classDirectory).value, generated = false),
           ForbiddenApiScan.Target("reflection-runtime", (reflectionRuntime / Compile / classDirectory).value, generated = false),
           ForbiddenApiScan.Target("ap0-domain (generated)", (ap0Domain / Reflect / classDirectory).value, generated = true),
-          ForbiddenApiScan.Target("ap0-app (generated)", (ap0App / Reflect / classDirectory).value, generated = true)
+          ForbiddenApiScan.Target("ap0-app (generated)", (ap0App / Reflect / classDirectory).value, generated = true),
+          ForbiddenApiScan.Target("ap0-ann-base (generated)", (ap0AnnBase / Reflect / classDirectory).value, generated = true),
+          ForbiddenApiScan.Target("ap0-ann-app (generated)", (ap0AnnApp / Reflect / classDirectory).value, generated = true)
         ),
         target.value / "ap0" / "forbidden-api-scan.txt",
         log
@@ -369,12 +426,16 @@ lazy val root = project
       val _ = (ap0Domain / Reflect / compile).value
       val _ = (ap0App / Reflect / compile).value
       val _ = (ap0Synthetic / Reflect / compile).value
+      val _ = (ap0AnnBase / Reflect / compile).value
+      val _ = (ap0AnnApp / Reflect / compile).value
       Ap0Golden.run(goldenModules.value, goldenGenerator.value, target.value / "ap0" / "golden", streams.value.log)
     },
     Ap0Golden.goldenUpdate := {
       val _ = (ap0Domain / Reflect / compile).value
       val _ = (ap0App / Reflect / compile).value
       val _ = (ap0Synthetic / Reflect / compile).value
+      val _ = (ap0AnnBase / Reflect / compile).value
+      val _ = (ap0AnnApp / Reflect / compile).value
       Ap0Golden.update(goldenModules.value, goldenGenerator.value, target.value / "ap0" / "golden", streams.value.log)
     }
   )
@@ -415,6 +476,26 @@ lazy val goldenModules = Def.task {
       (ap0Synthetic / Reflect / reflectionSourceOutput).value,
       (ap0Synthetic / Reflect / reflectionResourceOutput).value,
       Some("synth/edge/")
+    ),
+    module(
+      "ap0-ann-base",
+      "ap0/annotations/base-metadata",
+      (ap0AnnBase / Compile / classDirectory).value,
+      (ap0AnnBase / Reflect / reflectionDependencyClasspath).value,
+      (ap0AnnBase / Reflect / reflectionModuleId).value,
+      (ap0AnnBase / Reflect / reflectionSourceOutput).value,
+      (ap0AnnBase / Reflect / reflectionResourceOutput).value,
+      None
+    ),
+    module(
+      "ap0-ann-app",
+      "ap0/annotations/app-metadata",
+      (ap0AnnApp / Compile / classDirectory).value,
+      (ap0AnnApp / Reflect / reflectionDependencyClasspath).value,
+      (ap0AnnApp / Reflect / reflectionModuleId).value,
+      (ap0AnnApp / Reflect / reflectionSourceOutput).value,
+      (ap0AnnApp / Reflect / reflectionResourceOutput).value,
+      None
     )
   )
 }

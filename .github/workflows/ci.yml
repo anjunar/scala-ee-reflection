@@ -94,6 +94,18 @@ jobs:
       - name: Extension corpus (JVM and native image)
         run: sbt --server -batch ap0ExtApp/extChecks
 
+      # Effective annotations (8.7, ADR-025): classes, traits, diamonds, override chains, parameters by position, a
+      # described ancestor in another module, an ancestor without descriptor (copies), @notInherited, registry queries.
+      - name: Effective annotations - conformance on the JVM and in a native image, result lines compared
+        run: sbt --server -batch ap0AnnChecks/annotationChecks
+
+      # R23/Q-20: an annotation on an ancestor in another module changes; the dependent module's effective views must
+      # follow after an incremental build and equal a clean build. Uses the thin client (PowerShell 7 on both runners;
+      # written and run on Windows, untested on Linux).
+      - name: Effective annotations - incremental scenarios across modules
+        shell: pwsh
+        run: scripts/verify-annotations-incremental.ps1 -Evidence target/evidence/annotations-incremental
+
       - name: Upload the check reports
         if: always()
         uses: actions/upload-artifact@v7
@@ -111,5 +123,7 @@ jobs:
             target/out/jvm/scala-3.9.0/ap0-synthetic-diff/ap0/calls/calls-*.txt
             target/out/jvm/scala-3.9.0/ap0-ext-app/ap0/ext/*.txt
             target/out/jvm/scala-3.9.0/ap0-large-class/ap0/large/*.txt
+            target/out/jvm/scala-3.9.0/ap0-ann-checks/ap0/annotations/*.txt
+            target/evidence/
           if-no-files-found: warn
           retention-days: 14

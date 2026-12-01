@@ -64,7 +64,7 @@ object Generator:
           .sortBy(p => classDir.relativize(p).toString.replace('\\', '/'))
       else Nil
 
-    val extractor = new Extractor(classDir)
+    val extractor = new Extractor(classDir, opts.classpath)
     if tastyFiles.nonEmpty then
       val ok = TastyInspector.inspectAllTastyFiles(tastyFiles.map(_.toString), Nil, classDir.toString :: opts.classpath)(extractor)
       if !ok then
@@ -89,8 +89,9 @@ object Generator:
       encoded(c.id) = SpecCodec.chunks(text, opts.layout.chunkSize)
       bytes += text.length
     }
-    val indexText = SpecCodec.encodeIndex(classes.map(_.entry))
-    if SpecCodec.decodeIndex(Array(indexText), opts.moduleId) != classes.map(_.entry).toVector then
+    val notInherited = extractor.notInherited.toList
+    val indexText = SpecCodec.encodeIndex(classes.map(_.entry), notInherited)
+    if SpecCodec.decodeModuleIndex(Array(indexText), opts.moduleId) != anjunar.reflection.spi.ModuleIndex(classes.map(_.entry).toVector, notInherited) then
       throw new GeneratorException("round trip of the encoded module index changed it")
     val indexChunks = SpecCodec.chunks(indexText, opts.layout.chunkSize)
     bytes += indexText.length
@@ -110,14 +111,15 @@ object Generator:
     val (written, unchanged) = write(files)
     val keep    = files.keySet.map(_.toAbsolutePath.normalize).toSet
     val deleted = List(opts.sourcesOut, opts.resourcesOut).map(prune(_, keep)).sum
-    val sortedDiagnostics = diagnostics.toList.sortBy(d => (d.position, d.code, d.message))
+    // distinct: a copied annotation (8.7) without a typed instance is reported once per class it is copied into.
+    val sortedDiagnostics = diagnostics.toList.distinct.sortBy(d => (d.position, d.code, d.message))
     opts.diagnostics.foreach { f =>
       val text = sortedDiagnostics.map(_.render + "\n").mkString
       replace(f, text.getBytes(UTF_8))
     }
     opts.report.foreach { f =>
       // The report shows what the runtime will read: the model decoded from the generated chunks.
-      val decodedIndex = SpecCodec.decodeIndex(indexChunks.toArray, opts.moduleId)
+      val decodedIndex = SpecCodec.decodeModuleIndex(indexChunks.toArray, opts.moduleId)
       val decoded = classes.map { c =>
         (SpecCodec.decodeClass(encoded(c.id).toArray, new TypeFactory, c.classTokens.size, c.id), c.classTokens, encoded(c.id).map(_.length).sum)
       }
@@ -202,7 +204,17 @@ object Generator:
       val own = number(m.annotations)
       m.copy(annotations = own, clauses = clauses(m.clauses))
     }
-    spec.copy(annotations = classAnnotations, constructors = constructors, properties = properties, methods = methods)
+    // The copied annotations of 8.7 after every declared one, so that a class without copies keeps its numbering.
+    val classCopies    = number(spec.copiedAnnotations)
+    val propertyCopies = properties.map(p => p.copy(copiedAnnotations = number(p.copiedAnnotations)))
+    val methodCopies = methods.map { m =>
+      val own = number(m.copiedAnnotations)
+      m.copy(
+        copiedAnnotations = own,
+        clauses = m.clauses.map(cl => cl.copy(parameters = cl.parameters.map(p => p.copy(copiedAnnotations = number(p.copiedAnnotations)))))
+      )
+    }
+    spec.copy(annotations = classAnnotations, constructors = constructors, properties = propertyCopies, methods = methodCopies, copiedAnnotations = classCopies)
 
   private def duplicates(classes: List[Described]): Unit =
     val names = classes.groupBy(c => c.packageName + "." + c.simpleBinaryName).filter(_._2.size > 1)

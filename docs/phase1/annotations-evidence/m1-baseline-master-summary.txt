@@ -1,0 +1,37 @@
+# verify-static.ps1, 2026-12-01T21:24:22, root C:\Users\Patrick\AppData\Local\Temp\claude\bf7c7971b260bddb\f78d14c3-cfe7-41e6-8612-1e5782d3a751\scratchpad\snap-master
+# git 591cabe Merge the Q-10 spike: private access through companion-expanded derivation
+# sbt server started with a private, empty action cache: C:\Users\Patrick\AppData\Local\Temp\scala-ee-verify-20261201212423
+STEP unit           ok     in 38 s: reflectionApi/test; reflectionRuntime/test
+UNIT tests passed: 
+STEP golden         ok     in 74 s: ap0GoldenTest
+STEP scan           ok     in 12 s: forbiddenApiCheck; ap0Synthetic/forbiddenApiCheck
+STEP large          ok     in 6 s: ap0LargeClass/largeCheck
+STEP agent          ok     in 8 s: ap0Native/agentTrace
+STEP conformance    ok     in 41 s: all ap0Native/nativeCompare ap0Native/registryDump
+STEP synthetic      ok     in 63 s: ap0Synthetic/registryDumpNative
+STEP calls          ok     in 39 s: ap0SyntheticDiff/differentialCalls
+STEP no-module      ok     in 27 s: ap0Synthetic/noModuleCheck
+STEP ext            ok     in 27 s: ap0DynamicExtApp/extChecks
+EXECUTABLE ap0-dynamic-ext-app/ap0/ext/ext-checks.exe                                 14610432 bytes
+EXECUTABLE ap0-native/ap0/ap0-conformance.exe                                         16089088 bytes
+EXECUTABLE ap0-synthetic-diff/ap0/calls/calls.exe                                     27742208 bytes
+EXECUTABLE ap0-synthetic/ap0/dump-native/synthetic-dump.exe                           27582464 bytes
+EXECUTABLE ap0-synthetic/ap0/no-module/no-module.exe                                  14282752 bytes
+RESULT agent-reachability-metadata.json.txt              13 lines  sha256 04FABD19516D41CA
+RESULT conformance-compare.txt                            2 lines  sha256 E06E761EB71944DA
+RESULT conformance-jvm.txt                               12 lines  sha256 7CBAE11C8FDDA356
+RESULT conformance-native.txt                            12 lines  sha256 7CBAE11C8FDDA356
+RESULT ext-checks-jvm.txt                                16 lines  sha256 1E3793AE129745F5
+RESULT ext-checks-native.txt                             16 lines  sha256 A7AEA9F62FBC5E58
+RESULT fixture-registry-dump-jvm.txt                    162 lines  sha256 62774DC4E6E96346
+RESULT fixture-registry-dump-native.txt                 162 lines  sha256 62774DC4E6E96346
+RESULT forbidden-api-scan-synthetic.txt                   3 lines  sha256 5A9D4DB5AFB345D3
+RESULT forbidden-api-scan.txt                            42 lines  sha256 DA80E22C7085C9ED
+RESULT golden-test.txt                                   26 lines  sha256 C8F2ADEB7731EDA6
+RESULT large-class.txt                                    3 lines  sha256 BFC1D41D4BD61E6B
+RESULT no-module.txt                                      5 lines  sha256 CB67F649180F9D1A
+RESULT synthetic-calls-jvm.txt                        17249 lines  sha256 DEBFC10FD6DB73E0
+RESULT synthetic-calls-native.txt                     17249 lines  sha256 DEBFC10FD6DB73E0
+RESULT synthetic-registry-dump-jvm.txt                61371 lines  sha256 77263FFB84156A76
+RESULT synthetic-registry-dump-native.txt             61371 lines  sha256 77263FFB84156A76
+# done 2026-12-01T21:30:00; failed steps: none

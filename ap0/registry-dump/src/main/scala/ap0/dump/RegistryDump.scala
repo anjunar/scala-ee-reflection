@@ -43,6 +43,8 @@ object RegistryDump:
     val annotationTypes = classes.flatMap(_.annotations.map(_.annotationType.value)).distinct.sorted
     annotationTypes.foreach { a =>
       out += "query annotatedWith " + a + " = " + ids(registry.annotatedWith(using token(Type.Class(SymbolId(a)))))
+      // 8.7: the declared view next to the effective one.
+      out += "query declaredAnnotatedWith " + a + " = " + ids(registry.declaredAnnotatedWith(using token(Type.Class(SymbolId(a)))))
     }
     val baseSymbols = classes.flatMap(_.baseTypes.flatMap(_.classSymbol).map(_.value)).distinct.sorted
     baseSymbols.foreach { b =>
@@ -114,7 +116,7 @@ object RegistryDump:
     val values   = a.values.toSeq.sortBy(_._1).map((k, v) => k + "=" + v).mkString("[", ", ", "]")
     val explicit = a.values.keys.toSeq.sorted.filter(a.isExplicit).mkString("[", ",", "]")
     out += indent + "annotation " + a.annotationType.value + " values=" + values + " explicit=" + explicit +
-      " instance=" + attempt(a.instance.map(_.getClass.getName))
+      " instance=" + attempt(a.instance.map(_.getClass.getName)) + " source=" + a.source.value + " inherited=" + a.isInherited
 
   /** The result of `body`, or the exception it raised, as text. */
   private def attempt(body: => Any): String =

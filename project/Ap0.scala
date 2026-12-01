@@ -36,6 +36,10 @@ object Ap0 {
   @transient val benchRun             = taskKey[Unit]("Warm cost per operation: HotSpot with the Graal JIT, HotSpot with C2, native image")
   @transient val memoryRun            = taskKey[Unit]("Heap and metaspace retained by the registry of the synthetic module")
 
+  // docs/phase1/annotations-and-private-access.md
+  @transient val annotationChecks     = taskKey[Unit]("8.7: effective annotations on the JVM and in a native image, result lines compared")
+  @transient val annotationViews      = taskKey[Unit]("8.7, Q-20: the effective views the incremental scenario compares, JVM only")
+
   /** Runs `mainClass` on the JVM and as a native executable built from the same classpath and writes both outputs to
     * `<out>/<label>-jvm.txt` and `<out>/<label>-native.txt`; fails if the result lines differ (diagnostics on standard
     * error are not compared) or a run fails.

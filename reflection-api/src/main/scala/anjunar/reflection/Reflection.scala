@@ -61,8 +61,14 @@ trait ClassRegistry:
 
   def forClass[T](cls: Class[T]): Option[ClassDescriptor[T]]
 
-  /** Classes with a direct class-level annotation of type `A`. */
+  /** Classes whose effective class annotations (8.7) contain `A`: written on the class, or inherited from a base class
+    * or trait (unless `A`'s class carries `@notInherited`). Computed from the module indexes; no class specification is
+    * decoded.
+    */
   def annotatedWith[A](using TypeToken[A]): Seq[ClassDescriptor[?]]
+
+  /** Classes on which `A` is written directly (9.4). */
+  def declaredAnnotatedWith[A](using TypeToken[A]): Seq[ClassDescriptor[?]]
 
   /** Described classes that have the class of `T` among their base classes, excluding that class itself. If `T` has
     * type arguments other than unbounded wildcards, the base type must be equal to `T` (no conformance in AP0).
