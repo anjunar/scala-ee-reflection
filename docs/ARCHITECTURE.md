@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Draft 0.7: effective annotations (ADR-025) added. The results of phase 1's first step (`docs/phase1/abi2.md`) and of the AP0-R pre-study (`docs/ap0r/`) are not yet folded in (changes: Appendix C) |
+| Status | Draft 0.8: one execution backend (ADR-026), private access through companion derivation (ADR-027), Scala.js and Scala Native as goals after 1.0 (N6); effective annotations (ADR-025). The measurements and corrections of `docs/phase1/abi2.md`, `docs/phase1/spi-finalisation.md`, `docs/platforms/spike.md` and the AP0-R reports in `docs/ap0r/` are not yet folded into sections 4 to 14 (changes: Appendix C) |
 | Project | Scala EE Reflection; directory and build name `scala-ee-reflection`. It was called Anjunar Reflection until 2026-12-01: the brief, the AP0 reports and the spikes use that name. |
 | Date | 2026-12-01 |
 | Responds to | *Anjunar Reflection – Architecture & Implementation Specification* (the brief) |
@@ -114,7 +114,7 @@ Scala EE Reflection replaces run-time reflection for Scala 3 with metadata and a
 | N3 | Access to private state without an opt-in by the class author. |
 | N4 | Local classes, anonymous classes and lambdas. |
 | N5 | Custom proxy or bytecode generation at build or run time: generated subclass or delegation proxies, Byte Buddy, CGLIB, Javassist, GraalVM's experimental run-time class loading (ADR-023). |
-| N6 | Scala 2, Scala 3.3 LTS, Scala.js and Scala Native in version 1.0. The design does not preclude the last two. |
+| N6 | Scala 2 and Scala 3.3 LTS. Scala.js and Scala Native in version 1.0: they are goals after 1.0 (decided 2026-12-01), for the core of the API without JDK proxies. Until then the design must not preclude them: no JVM-only API in `reflection-api`, the runtime core or generated code without a platform seam (`docs/platforms/spike.md`). |
 | N7 | Build tools other than sbt in version 1.0. The generator itself is build-tool neutral. |
 | N8 | Replacing `scala.deriving.Mirror` or type-class derivation. They remain the better tool for statically known product and sum types. |
 | N9 | Mutation of metadata at run time. |
@@ -1115,9 +1115,9 @@ Generated accessors are ordinary Scala code, so an illegal access cannot compile
 
 * Accessors are generated for public members.
 * Qualified-private members (`private[pkg]`) that are visible from the package of the generated class can be included by opt-in, for owned types only **[E]**.
-* `private` and `protected` members never get accessors **[D]** ADR-008.
+* `private` and `protected` members get accessors only through the class author's opt-in `derives PrivateAccess` **[D]** ADR-027.
 
-A class author who wants reflective access to private state has one language-sanctioned route: derivation that expands inside the companion object, which has companion access. This would be a separate, opt-in feature (`derives`-style macro) **[Q-10]**.
+`derives PrivateAccess` expands an index-based accessor in the companion object, which has companion access; the generated class delegates the private and protected cases to it. Rules, layout check and limits: ADR-027. Verified on the JVM, in a native image, on Scala.js and on Scala Native in the Q-10 spike **[V]** (`docs/ap0r/q10-private-access.md`); the generator side is not built yet.
 
 ### 10.7 Size limits
 
@@ -1601,7 +1601,7 @@ Allowed only at the proxy boundary, that is in the runtime's proxy package and i
 Allowed everywhere: class literals; `Object.getClass`; `Class.getName`, `isInstance`, `cast`, `isAssignableFrom`; `java.util.ServiceLoader` for the two provider interfaces.
 On HotSpot the JDK generates proxy classes at run time; that is the platform mechanism and permitted. A native image prepares them at build time. Build-time code (generator, plugin) is not restricted. Enforced by the checks of 13.5 and the coding rules of 13.1.
 
-**ADR-008 — Accessibility follows the language.** *Accepted.*
+**ADR-008 — Accessibility follows the language.** *Accepted; revised by ADR-027 (private access through companion-expanded derivation).*
 Decision: accessors are generated only for members that generated code may legally call: public members, and qualified-private members by opt-in. `private` and `protected` members can appear as metadata without accessors. No mechanism bypasses access control. Consequences: frameworks that want private state need an opt-in by the class author (Q-10).
 
 **ADR-009 — Symbolic, normalised, interned type model with a sound, incomplete algebra.** *Accepted.*
@@ -1682,6 +1682,19 @@ Context: draft 0.6 inherited only class annotations whose class carried `@inheri
 Decision: every annotated element has `declaredAnnotations` and the effective `annotations`. The effective view collects class annotations along the linearisation and member and parameter annotations along the override chain, parameters matched by position; the nearest declaration comes first; nothing is merged; every occurrence records its source. Annotation classes marked `@notInherited` stay declared-only. The rule is part of the shared model and independent of execution backend and platform. Section 8.7.
 Consequences: `@inherited` is replaced by `@notInherited`, inverting the default; `annotations` changes its meaning from declared to effective; the encoded specification gains references to overridden members; `annotatedWith` follows the effective view and `declaredAnnotatedWith` is added; annotations of ancestors without a descriptor are copied at build time and can go stale (R23).
 Alternatives rejected: Java's `@Inherited` semantics (classes only, superclasses only); merging argument values across levels (no rule that suits every framework); aggregation entirely at build time (copies everything into every subclass and goes stale across modules).
+
+**ADR-026 — One execution backend: generated dispatchers.** *Accepted (2026-12-01), decided by the project owner after AP0-R.*
+Context: two proposals of 2026-12-01 questioned execution through generated dispatchers: executing through Java reflection instead, or keeping both behind the SPI as development and production backends. A pre-study (`docs/ap0r/prestudy.md`), a reflective implementation of the SPI with verified parity (`docs/ap0r/prototype.md`), the SPI finalisation with a fixed descriptor layer (`docs/phase1/spi-finalisation.md`) and the Q-10 spike (`docs/ap0r/q10-private-access.md`) compared them on functional scope, Persistence, the JVM development build, and run-time cost and memory (`docs/ap0r/decision-rule.md`).
+Decision: the generated dispatchers of ABI 2 are the only execution backend. No reflective backend is offered. G3 and ADR-007 stay as written.
+Evidence: through the public API the static backend is 2.3 to 3.0 times as fast on HotSpot and 1.8 to 2.0 times in a native image; its native executable is 13 % smaller; it needs no reflection registration in a native image; it runs on Scala.js and Scala Native; private state is reachable without reflection (ADR-027). The reflective backend shortened the edit cycle by about 10 to 20 % and the backend's share of a clean build from 2.2 to 0.5 times plain compilation.
+Consequences: the dynamic backend is removed from the build: the module `reflection-backend-dynamic`, the setting `reflectionBackend`, the generator's dynamic mode with its class-file verifier and resources, the scoped exception in the forbidden-API scan, and the differential CI steps. Its reports and evidence remain. The renderer's "at first" limits (opaque types in signatures, F-bounded and higher-kinded type parameters, refinements, top-level definitions; 10.5, 16.6) are closed in the static backend in phases 1 and 4. The cost of the second pass remains the subject of 14.4, phase 3 and Q-13.
+Revisit if the second pass becomes the dominant cost of development builds after phase 3 and Q-13, or a downstream framework needs a capability that generated code cannot provide.
+
+**ADR-027 — Private access through companion-expanded derivation.** *Accepted (2026-12-01); revises ADR-008 and 10.6; closes Q-10.*
+Context: generated code reaches only what its package can see (ADR-008), but Persistence hydrates entities through private constructors and private fields. In the Q-10 spike, a macro expanding in the companion object reached private and protected members through the language's own companion access, without reflection, with identical results on the JVM, in a native image without registrations, on Scala.js and on Scala Native; scenario (b) cost 6.2 to 8.3 ns per row on HotSpot (`docs/ap0r/q10-private-access.md`).
+Decision: a class author opts in per class with `derives PrivateAccess`; a generic class declares the accessor as a `val` in its companion instead. The macro expands an index-based accessor in the companion. The generator finds it in TASTy by its type, gives the class's private and protected members ordinary dispatch indices, and the generated class delegates those cases to the accessor, which it holds in a field. Macro and generator compute the member indices with one shared function. The specification records the accessor's layout per class; the runtime compares it once per class, and the generated class repeats the comparison at compile time, so that a stale pair fails with a message instead of returning a wrong value. Reached: private and protected constructors, private `val`s (read only), private `var`s (read and written), private and protected methods and parameterless `def`s, private `lazy val`s. Not reached: constructor parameters without `val` or `var`, and private members of a superclass, which use the superclass's own accessor. Final fields are never written.
+Scope of 13.1 and ADR-007: `derives` compiles the given to a `lazy val` whose initialiser uses the compiler's lazy-val support. That is compiler output in the author's companion, not framework or generated code, and it is accepted; the macro's own output follows 13.1. The `val` form is documented for authors who prefer it.
+Consequences: private and protected members become invocable only through this opt-in, which the specification records per member as its visibility. The bytecode makes the private members the accessor uses public under mangled names, as for any companion access in Scala; Java code could call them. Zinc does not recompile the generated class when only a private member changes; the layout check covers that (scenario to be added to 14.3). Rejected: a macro annotation (experimental in Scala 3.9.0; its member is missing from TASTy, so the second pass cannot name it) and the reflective route (ADR-026).
 
 ---
 
@@ -1776,7 +1789,6 @@ Resolved and moved to 16.2: A-1 to A-5, A-13 to A-15. Retired by ADR-022: A-9, A
 | Q-6 | Whether downstream frameworks need a build-time extension point in the generator | Phase 3 |
 | Q-7 | Skeletons for classes that occur only in member signatures | Phase 4 |
 | Q-8 | An index of extension methods by receiver type | Phase 4 |
-| Q-10 | Opt-in access to private state through companion-expanded derivation | After 1.0 |
 | Q-13 | Partial extraction limited to recompiled classes | Phase 3 |
 | Q-14 | Numeric budgets. Build and size budgets are set (14.4); invocation budgets follow the first invocation benchmarks. | Phase 1 |
 | Q-17 | Mitigation for R20: automatic recompilation of the affected sources, degradation per annotation in the generator, or only a diagnostic; plus an upstream report | Phase 3 |
@@ -1784,7 +1796,7 @@ Resolved and moved to 16.2: A-1 to A-5, A-13 to A-15. Retired by ADR-022: A-9, A
 | Q-19 | Version control and continuous integration: the project is under neither, and there is no Linux runner | Before phase 1 |
 | Q-20 | Does Zinc regenerate a dependent module when only an annotation on an ancestor in another module changes? If not: record a hash of the copied annotations and compare it at registry bootstrap, or forbid copies across modules | Phase 2 |
 
-Closed: Q-4 and Q-9 by ADR-022; Q-5, Q-11, Q-12 and Q-15 by ADR-023; Q-16 by AP0-P (11.5).
+Closed: Q-4 and Q-9 by ADR-022; Q-5, Q-11, Q-12 and Q-15 by ADR-023; Q-16 by AP0-P (11.5); Q-10 by ADR-027.
 
 ### 16.5 Experimental features
 
@@ -1794,7 +1806,7 @@ Registry initialisation at image build time; one registry per class loader on th
 
 * Scala 2 and Scala 3.3 LTS.
 * Local classes, anonymous classes, inner classes of class instances; the wrapper objects of top-level definitions.
-* Accessors for `private` and `protected` members.
+* Accessors for `private` and `protected` members without the class author's opt-in (ADR-027); constructor parameters without `val` or `var`; private members of a superclass through a subclass's accessor.
 * Semantics of match types, refinements and recursive types (they are represented as `Unsupported`).
 * Run-time given resolution, static overload resolution, implicit conversions, numeric widening of arguments.
 * Invocation of inline methods; initially also of methods with F-bounded or higher-kinded type parameters and of members with opaque types in their signature.
@@ -2124,3 +2136,4 @@ E-1 to E-18 are experiments and readings of 2026-12-01; the experiments ran on W
 | 0.5 | 2026-12-01 | Revised after AP0 and AP0-P (17.10). ADR-024: specifications and module index as encoded text, ABI 2; supersedes ADR-017. Initial budgets set in 14.4. ADR-023 confirmed with additions: representation rules at the proxy boundary, `Member` in the interception API, key derivation and shape rules; Q-16 closed. 12.1 rewritten from the verified wiring, with the Zinc analysis attached to the class directory. By-name arguments are `Function0`, passed through `ByNameCall`. Module id includes the organisation; anchor provider; `AnnotationData`, `Type.Bound`, definition of `baseTypes`; conversion rules for repeated parameters and constructor type parameters; ADR-007 reworded; coding rules of 13.1 extended; diagnostic codes. Sections 1, 4.4, 10.1, 11.2 to 11.7, 12.1 and 16 rewritten; 10.9, 11.8 and 17.10 added. New: R20 to R22, A-16 to A-19, Q-17 to Q-19, E-19 to E-22. Resolved: A-1 to A-5, A-13 to A-15. |
 | 0.6 | 2026-12-01 | Project renamed from Anjunar Reflection to Scala EE Reflection (`scala-ee-reflection`): title, product name, header of generated files, layout. Packages, organisation and artifact names unchanged (Q-1). No change of content. |
 | 0.7 | 2026-12-01 | ADR-025: effective annotations across classes, traits, override chains and parameters, with provenance; new section 8.7. `declaredAnnotations` added and `annotations` made effective (7.2); `Annotation.source` and `isInherited` (8.1); `@inherited` replaced by `@notInherited` (5.3, 8.5, ADR-022 revised); `declaredAnnotatedWith` added (9.4); R23, Q-20, E-23; phase-2 criteria revised. Results of ABI 2 and AP0-R not yet folded in. |
+| 0.8 | 2026-12-01 | ADR-026: generated dispatchers stay the only execution backend; the reflective backend of AP0-R is not offered (decision of the project owner after the comparison in `docs/ap0r/decision-rule.md`). ADR-027: private and protected members through `derives PrivateAccess`, revising ADR-008 and 10.6; Q-10 closed; 16.6 adjusted. N6: Scala.js and Scala Native are goals after 1.0. Measurements of phase 1 and AP0-R not yet folded into sections 4 to 14. |

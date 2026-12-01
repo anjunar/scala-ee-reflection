@@ -2,7 +2,27 @@
 
 Status: accepted by the project owner on 2026-12-01, before any of the measurements it refers to existed. The rule is
 fixed in advance so that the numbers cannot shape the bar they are judged against. It will be folded into
-`docs/ARCHITECTURE.md` when that document is revised after AP0-R.
+`docs/ARCHITECTURE.md` when that document is revised after AP0-R. **Decided on 2026-12-01: the static backend only**
+(section "Decision" below; ADR-026 in the architecture document).
+
+## Decision of 2026-12-01: the static backend only
+
+After the comparison of two implementations that the amendment below asks for, the project owner decided to keep only
+the static backend (generated dispatchers, ABI 2). The dynamic backend is removed from `master`; its reports and
+evidence stay as the record (`docs/ap0r/prestudy.md`, `docs/ap0r/prototype.md`).
+
+The comparison on the four criteria of the amendment:
+
+| Criterion | Evidence | Outcome |
+|---|---|---|
+| Functional scope | Private and protected state, the one category the static renderer could not reach, is reachable without reflection through companion-expanded derivation, on the JVM, in a native image, on Scala.js and on Scala Native (`docs/ap0r/q10-private-access.md`). The other dynamic-only categories are "at first" limits of the static renderer (`docs/ap0r/prototype.md` 1.3). | Static, once the renderer limits are closed |
+| Scala EE Persistence | Scenario (b), hydration through a private constructor and private `var` fields: 6.2 to 8.3 ns per row statically on HotSpot, about 68 ns estimated for the dynamic backend (`q10-private-access.md` 5) | Static |
+| JVM development build | Edit cycle about 10 to 20 % shorter with the dynamic backend; clean build: the backend's own phases 0.5 instead of 2.2 times plain compilation (`prototype.md` 5.2) | Dynamic |
+| Run-time performance and memory | After the descriptor-layer fix, static 2.3 to 3.0 times as fast through the public API on HotSpot, 1.8 to 2.0 times in the native image; native executable 13 % smaller (`docs/phase1/spi-finalisation.md` 7, `prototype.md` 5.3) | Static |
+
+The orientation values: D not met (16 to 21 %); P1 not met (13 %); P2 met on HotSpot and at the threshold in the native
+image; P3 met. The dynamic backend's one advantage, build time, did not outweigh about 1,900 lines of backend-specific
+code, a second CI path, a scoped exception to ADR-007 and the parity work every later capability would need.
 
 ## Amendment of 2026-12-01: orientation values, decided on a comparison
 
