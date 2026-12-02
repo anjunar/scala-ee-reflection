@@ -21,9 +21,10 @@ E-37). Appendix C of the architecture document lists the changes by section.
   in 14.2; the realistic module as the second measuring module in 14.4; new rows in 16.2; A-6 and A-7 hold for 3.10.1.
   The phase-1b criteria of 19 are met, the class removal in substance; phase 1's Scala Next criterion is met locally
   for the static checks and open for the incremental scenarios, the ABI run with 3.10.1 and CI.
-* **CI.** The run that the push of `61a608c` started (run 46860175227, with the `scala-next` job and the phase-1b
-  checks) had not finished when this revision was written. The document states that the workflow of phase 1b has not
-  run in CI and cites no run for it.
+* **CI.** The run that the push of `61a608c` started, run 46860175227 with the `scala-next` job and the phase-1b
+  checks, is green in all six jobs; every step ran. It is evidence E-38. With it, phase 1b's criterion "on Linux and
+  Windows" is met, and phase 1's Scala Next criterion is met for the static checks locally and in CI on Linux; it stays
+  open for the incremental scenarios and the ABI run with 3.10.1.
 
 ## Revision 3: summary
 
