@@ -1,5 +1,5 @@
-# Continuous integration of the AP0, phase-1 and phase-1b checks (docs/phase1/abi2.md, section 9; docs/phase1/completion.md;
-# docs/phase1/phase1b.md; 14.2, 19). The job scala-next runs the static checks with the current Scala Next release.
+# Continuous integration of the AP0, phase-1, phase-1b and phase-3 checks (docs/phase1/abi2.md, section 9; docs/phase1/completion.md;
+# docs/phase1/phase1b.md; docs/phase3/report.md; 14.2, 19). The job scala-next runs the static checks with the current Scala Next release.
 # Linux and Windows, GraalVM for JDK 25 with native-image, sbt 2.1.2 (project/build.properties). Each check is one
 # one-shot sbt invocation (`sbt --server -batch`, no thin client), so that a failing step names the failing check.
 # Action versions and inputs as documented on 2026-12-01: actions/checkout v7, graalvm/setup-graalvm v1, sbt/setup-sbt
@@ -388,5 +388,105 @@ jobs:
             target/out/jvm/scala-3.10.1/ap0-ann-checks/ap0/annotations/*.txt
             target/out/jvm/scala-3.10.1/ap0-phase1-checks/ap0/phase1/*.txt
             target/out/jvm/scala-3.10.1/ap0-synthetic-diff/ap0/concurrency/*.txt
+          if-no-files-found: warn
+          retention-days: 14
+
+  # Phase 3 (docs/phase3/report.md): the sbt plugin sbt-scala-ee-reflection as its own module. Its scripted tests
+  # publish the plugin and the three framework artifacts to the runner's local Ivy repository and run each test build in a
+  # fresh directory with a private action cache; the external sample build samples/hello then consumes the same
+  # published plugin.
+  plugin:
+    name: sbt plugin, scripted tests and sample (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    env:
+      SBT_OPTS: -Xmx4g -Xss4M
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+
+      - name: GraalVM for JDK 25
+        uses: graalvm/setup-graalvm@v1
+        with:
+          java-version: '25'
+          distribution: 'graalvm'
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          cache: 'sbt'
+
+      - name: sbt launcher
+        uses: sbt/setup-sbt@v1
+        with:
+          sbt-runner-version: 2.1.2
+          disk-cache: false
+
+      - name: Scripted tests of the plugin (publishLocal of plugin, api, runtime, compiler first)
+        id: scripted
+        timeout-minutes: 60
+        shell: bash
+        run: sbt --server -batch sbtScalaEeReflection/scripted
+
+      - name: External sample build samples/hello with the published plugin
+        if: ${{ !cancelled() && (success() || steps.scripted.outcome == 'failure') }}
+        timeout-minutes: 20
+        shell: pwsh
+        run: scripts/verify-sample.ps1 -Evidence target/evidence/sample
+
+      - name: Upload the reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: plugin-reports-${{ matrix.os }}
+          path: target/evidence/
+          if-no-files-found: warn
+          retention-days: 14
+
+  # Phase 3, milestone 7 (13.7, decision on Q-29): the link check. scala-ee-reflection-api and -runtime are a projectMatrix
+  # for the JVM, Scala.js and Scala Native; the program ap0LinkCheck is linked with fastLinkJS and nativeLink and run on
+  # the JVM, Node.js and natively, with the lines compared. Linux only; Node.js and clang are on the runner.
+  link-check:
+    name: link check, Scala.js and Scala Native (ubuntu-latest)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      SBT_OPTS: -Xmx4g -Xss4M
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+
+      - name: GraalVM for JDK 25
+        uses: graalvm/setup-graalvm@v1
+        with:
+          java-version: '25'
+          distribution: 'graalvm'
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          cache: 'sbt'
+
+      - name: sbt launcher
+        uses: sbt/setup-sbt@v1
+        with:
+          sbt-runner-version: 2.1.2
+          disk-cache: false
+
+      - name: Toolchain versions
+        run: |
+          node --version
+          clang --version
+
+      - name: Link check (fastLinkJS, nativeLink; JVM, Node.js and native lines compared)
+        run: sbt --server -batch linkCheck
+
+      - name: Upload the reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: link-check-reports
+          path: target/out/jvm/scala-3.9.0/scala-ee-reflection/ap0/link-check/
           if-no-files-found: warn
           retention-days: 14
