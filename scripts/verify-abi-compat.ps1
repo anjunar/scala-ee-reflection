@@ -50,14 +50,14 @@ function Stop-Server([string]$Dir, [string]$Log) {
 
 # The class path of a JVM run of the build: Ap0.runJvm writes it into an argument file ("-cp", "<entries>", main).
 function Get-Classpath([string]$ArgsFile) {
-  $lines = @(Get-Content $ArgsFile | ForEach-Object { $_.Trim('"').Replace('\', '\') })
+  $lines = @(Get-Content $ArgsFile | ForEach-Object { $_.Trim('"').Replace('\\', '\') })
   $i = [Array]::IndexOf($lines, '-cp')
   return @($lines[$i + 1] -split [regex]::Escape($Sep))
 }
 
 function Invoke-Java([string]$Label, [string[]]$Classpath, [string[]]$Arguments) {
   $argFile = Join-Path $Evidence "abi-$Label.args"
-  (@('-cp', ($Classpath -join $Sep)) + $Arguments | ForEach-Object { '"' + $_.Replace('\', '\') + '"' }) | Set-Content -Encoding utf8 $argFile
+  (@('-cp', ($Classpath -join $Sep)) + $Arguments | ForEach-Object { '"' + $_.Replace('\', '\\') + '"' }) | Set-Content -Encoding utf8 $argFile
   $out = @(& $Java "@$argFile" 2>&1 | ForEach-Object { "$_" })
   $out | Set-Content -Encoding utf8 (Join-Path $Evidence "abi-$Label-output.txt")
   return $out
@@ -93,8 +93,8 @@ try {
   $newOut = Join-Path $Root 'target/out/jvm/scala-3.9.0'
   $oldCp  = Get-Classpath (Join-Path $oldOut 'ap0-synthetic-diff/ap0/memory/memory.args')
   $newCp  = Get-Classpath (Join-Path $newOut 'ap0-synthetic-diff/ap0/memory/memory.args')
-  $oldSynthetic = @($oldCp | Where-Object { $_ -match 'ap0-synthetic_3-[^\/]*\.jar$' })[0]
-  $newSynthetic = @($newCp | Where-Object { $_ -match 'ap0-synthetic_3-[^\/]*\.jar$' })[0]
+  $oldSynthetic = @($oldCp | Where-Object { $_ -match 'ap0-synthetic_3-[^\\/]*\.jar$' })[0]
+  $newSynthetic = @($newCp | Where-Object { $_ -match 'ap0-synthetic_3-[^\\/]*\.jar$' })[0]
   Add-Line "# old synthetic module: $oldSynthetic"
   Add-Line "# new synthetic module: $newSynthetic"
 
