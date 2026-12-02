@@ -18,7 +18,7 @@ Every non-trivial statement carries one of the following markers. Sections 16.2 
 | **[V]** | Verified capability. Evidence is listed in Appendix A: `E-x (exp)` is a local experiment run on 2026-12-01, `E-x (src)` is a reading of primary source code, `E-x (doc)` is official documentation or release notes, `E-x (poc)` is a proof-of-concept, spike or phase report in `docs/`, `E-x (rec)` is a recorded decision of the project owner, `E-x (ci)` is a run of the project's CI workflow. Experiments and reports ran on Windows; only the CI runs also cover Linux (E-32, E-33). |
 | **[D]** | Architectural decision, recorded as an ADR in section 15. |
 | **[A]** | Assumption: plausible and designed for, but not yet verified. Each one names the phase that must verify it. |
-| **[Q]** | Open question that needs a decision or more information. |
+| **[Q-n]** | Open question n of 16.4: it needs a decision or more information. |
 | **[E]** | Experimental feature: may ship behind a setting and may be removed. |
 | **[U]** | Explicitly unsupported. The build or the API reports it; it never yields silent wrong behaviour. |
 
