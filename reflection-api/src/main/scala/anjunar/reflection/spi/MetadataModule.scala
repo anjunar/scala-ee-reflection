@@ -8,10 +8,20 @@ import anjunar.reflection.ClassRegistry
   * ABI 1 was the AP0 layout: the specification of a class built by generated code. ABI 2 is the encoded layout of
   * ADR-024: specifications and the module index are text in string constants, read by [[SpecCodec]]; generated code
   * contains only what executes. The format of that text is part of the ABI; its version is [[SpecCodec.FormatVersion]].
+  *
+  * ABI 3 (docs/phase1/annotations-and-private-access.md, milestone 3; ADR-027) adds private access: a metadata class
+  * may delegate the dispatch of private and protected members to the class author's `PrivateAccess`, and reports the
+  * accessor's layout through [[ClassMetadata.accessorLayout]], which the runtime must compare with the layout in the
+  * specification before it dispatches anything. A runtime of ABI 2 knows neither and would dispatch without the
+  * comparison, so a module that contains such a class declares ABI 3 and such a runtime rejects it at start-up. A module
+  * without one still declares ABI 2, which it is: its generated code is unchanged. The encoded format stays version 2.
   */
 object Abi:
   /** The ABI described by this package. Generated code writes the literal value, not a reference to this constant. */
-  final val Version = 2
+  final val Version = 3
+
+  /** What a module declares that contains no class with a private accessor: its code is ABI 2 code. */
+  final val WithoutPrivateAccess = 2
 
 /** The metadata of one build module, found at run time through `java.util.ServiceLoader` (9.2, 9.3, ADR-005).
   *
@@ -78,34 +88,9 @@ abstract class MetadataModule:
     */
   def load(slot: Int): ClassMetadata
 
-  /** The execution backend that serves this module: `static` for generated module classes (the default, never
-    * overridden by generated code), `dynamic` for the modules of the Java-reflection backend of the AP0-R prototype
-    * (docs/ap0r/prototype.md). Reported by `ModuleInfo.backend`. Additive: ABI 2 code generated before it existed
-    * inherits the default.
-    */
-  def backend: String = "static"
-
   /** Default case of [[load]]. */
   protected final def noSuchSlot(slot: Int): Nothing =
     throw new IndexOutOfBoundsException(s"Metadata module '$id' has no slot $slot")
-
-/** A provider of metadata modules that are not classes of their own (AP0-R prototype, docs/ap0r/prototype.md): the
-  * dynamic backend reads its modules from named resources and returns one [[MetadataModule]] per module.
-  *
-  * Found through `java.util.ServiceLoader` like [[MetadataModule]] (ADR-005), in
-  * `META-INF/services/anjunar.reflection.spi.MetadataModuleSource`. The registry adds the modules of every source to
-  * those found directly, then sorts all of them by id and refuses duplicate ids, whatever their origin. As for
-  * `MetadataModule`, `reflection-runtime` names an anchor provider for this service, so that a native image without
-  * any source starts (13.2); the registry skips it by its type.
-  *
-  * Additive to ABI 2: a runtime that does not know this type ignores the service file.
-  */
-abstract class MetadataModuleSource:
-
-  /** The modules of this source, in any order. Called once, at registry assembly; must not load any metadata or
-    * application class.
-    */
-  def modules: Array[MetadataModule]
 
 /** Binds the runtime to the API (ADR-020). `reflection-runtime` registers exactly one implementation in
   * `META-INF/services/anjunar.reflection.spi.ReflectionProvider`; it must be a public class with a public no-argument

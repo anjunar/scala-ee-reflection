@@ -1,0 +1,98 @@
+# verify-static.ps1, 2026-12-01T21:31:12, root <scratch>\snap-m1
+# git 3af55d6 Milestone 1: remove the dynamic backend (ADR-026)
+# sbt server started with a private, empty action cache: C:\Users\Patrick\AppData\Local\Temp\scala-ee-verify-20261201213112
+STEP unit           ok     in 35 s: reflectionApi/test; reflectionRuntime/test
+UNIT test summaries: 1/0 failed, 1/0 failed, 2/0 failed, 2/0 failed
+STEP golden         ok     in 67 s: ap0GoldenTest
+STEP scan           ok     in 10 s: forbiddenApiCheck; ap0Synthetic/forbiddenApiCheck
+STEP large          ok     in 4 s: ap0LargeClass/largeCheck
+STEP agent          ok     in 6 s: ap0Native/agentTrace
+STEP conformance    ok     in 25 s: all ap0Native/nativeCompare ap0Native/registryDump
+STEP synthetic      ok     in 33 s: ap0Synthetic/registryDumpNative
+STEP calls          ok     in 34 s: ap0SyntheticDiff/differentialCalls
+STEP no-module      ok     in 24 s: ap0Synthetic/noModuleCheck
+STEP ext            ok     in 24 s: ap0ExtApp/extChecks
+EXECUTABLE ap0-ext-app/ap0/ext/ext-checks.exe                                         14622720 bytes
+EXECUTABLE ap0-native/ap0/ap0-conformance.exe                                         16089088 bytes
+EXECUTABLE ap0-synthetic-diff/ap0/calls/calls.exe                                     27742208 bytes
+EXECUTABLE ap0-synthetic/ap0/dump-native/synthetic-dump.exe                           27570176 bytes
+EXECUTABLE ap0-synthetic/ap0/no-module/no-module.exe                                  14274560 bytes
+RESULT agent-reachability-metadata.json.txt              10 lines  sha256 6C64D5E6EBEC0EDD
+RESULT conformance-compare.txt                            2 lines  sha256 34C7AA1405185FCC
+RESULT conformance-jvm.txt                               12 lines  sha256 F7086F4B76699D76
+RESULT conformance-native.txt                            12 lines  sha256 F7086F4B76699D76
+RESULT ext-checks-jvm.txt                                16 lines  sha256 0E869529CC89A457
+RESULT ext-checks-native.txt                             16 lines  sha256 D7F70A1F305FC042
+RESULT fixture-registry-dump-jvm.txt                    162 lines  sha256 410023315463DE60
+RESULT fixture-registry-dump-native.txt                 162 lines  sha256 410023315463DE60
+RESULT forbidden-api-scan-synthetic.txt                   3 lines  sha256 5A9D4DB5AFB345D3
+RESULT forbidden-api-scan.txt                            21 lines  sha256 E8C19ECF58232E99
+RESULT golden-test.txt                                   26 lines  sha256 548377DE489597F9
+RESULT large-class.txt                                    3 lines  sha256 597F782A000E42F1
+RESULT no-module.txt                                      5 lines  sha256 CB67F649180F9D1A
+RESULT synthetic-calls-jvm.txt                        17248 lines  sha256 75AFE084B1E38E05
+RESULT synthetic-calls-native.txt                     17248 lines  sha256 75AFE084B1E38E05
+RESULT synthetic-registry-dump-jvm.txt                61371 lines  sha256 50785BF3D66EEB18
+RESULT synthetic-registry-dump-native.txt             61371 lines  sha256 50785BF3D66EEB18
+COMPARE agent-reachability-metadata.json.txt         11 lines differ (<= <scratch>\baseline-master, => this run)
+  <=       "glob": "META-INF/services/anjunar.reflection.spi.MetadataModuleSource"
+  <=     },
+  <=     {
+  <=       "glob": "META-INF/services/anjunar.reflection.spi.ReflectionProvider"
+  <=     }
+  <=   ]
+  <= }
+COMPARE conformance-compare.txt                      2 lines differ (<= <scratch>\baseline-master, => this run)
+  <= JVM exit code 0, wall 447 ms; native exit code 0, wall 57 ms
+COMPARE conformance-jvm.txt                          4 lines differ (<= <scratch>\baseline-master, => this run)
+  <= [PASS] 07 automatic registration: 2 metadata modules, backend static: com_anjunar_ap0_app (ABI 2, 2 classes), com_anjunar_ap0_domain (ABI 2, 4 classes)
+  <= [PASS] 10 no run-time reflection or class-path scanning: checks 01-09 raised no reflection error (backend static); static proof: forbiddenApiCheck; native proof: this program as a native image built with --exact-reachability-metadata and no hand-written metadata file
+COMPARE conformance-native.txt                       4 lines differ (<= <scratch>\baseline-master, => this run)
+  <= [PASS] 07 automatic registration: 2 metadata modules, backend static: com_anjunar_ap0_app (ABI 2, 2 classes), com_anjunar_ap0_domain (ABI 2, 4 classes)
+  <= [PASS] 10 no run-time reflection or class-path scanning: checks 01-09 raised no reflection error (backend static); static proof: forbiddenApiCheck; native proof: this program as a native image built with --exact-reachability-metadata and no hand-written metadata file
+COMPARE ext-checks-jvm.txt                           2 lines differ (<= <scratch>\baseline-master, => this run)
+  <= AP0-R extension checks, backend static
+COMPARE ext-checks-native.txt                        2 lines differ (<= <scratch>\baseline-master, => this run)
+  <= AP0-R extension checks, backend static
+COMPARE fixture-registry-dump-jvm.txt                4 lines differ (<= <scratch>\baseline-master, => this run)
+  <= module com_anjunar_ap0_app abi=2 backend=static classes=com/acme/app/AuditEntry#,com/acme/app/Conformance.
+  <= module com_anjunar_ap0_domain abi=2 backend=static classes=com/acme/domain/Entity#,com/acme/domain/Repository#,com/acme/domain/User#,com/acme/domain/UserRepository#
+COMPARE fixture-registry-dump-native.txt             4 lines differ (<= <scratch>\baseline-master, => this run)
+  <= module com_anjunar_ap0_app abi=2 backend=static classes=com/acme/app/AuditEntry#,com/acme/app/Conformance.
+  <= module com_anjunar_ap0_domain abi=2 backend=static classes=com/acme/domain/Entity#,com/acme/domain/Repository#,com/acme/domain/User#,com/acme/domain/UserRepository#
+COMPARE forbidden-api-scan-synthetic.txt             identical
+COMPARE forbidden-api-scan.txt                       61 lines differ (<= <scratch>\baseline-master, => this run)
+  <= reflection-api          149 class files,  14833 references checked, 225 invokedynamic constants (classes with lambdas: 9, with indy string concatenation: 21)
+  <= reflection-runtime       28 class files,   3828 references checked,  84 invokedynamic constants (classes with lambdas: 11, with indy string concatenation: 10)
+  <= reflection-backend-dynamic   24 class files,   3127 references checked,  43 invokedynamic constants (classes with lambdas: 3, with indy string concatenation: 6)
+  <= ap0-domain (generated)    5 class files,    150 references checked,   0 invokedynamic constants (classes with lambdas: 0, with indy string concatenation: 0); generated code: must be 0
+  <= ap0-app (generated)       3 class files,     85 references checked,   0 invokedynamic constants (classes with lambdas: 0, with indy string concatenation: 0); generated code: must be 0
+  <= note: reflection-api: anjunar/reflection/internal/Discovery$ uses java.util.ServiceLoader (allowed for the two provider interfaces, ADR-007)
+COMPARE golden-test.txt                              12 lines differ (<= <scratch>\baseline-master, => this run)
+  <= ap0-domain: command-line run 1: classes=4 written=6 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=2052 generator-ms=871 (forked JVM, 1097 ms)
+  <= ap0-domain: command-line run 2: classes=4 written=6 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=2052 generator-ms=941 (forked JVM, 1135 ms)
+  <= ap0-app: command-line run 1: classes=2 written=4 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=980 generator-ms=1251 (forked JVM, 1490 ms)
+  <= ap0-app: command-line run 2: classes=2 written=4 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=980 generator-ms=1110 (forked JVM, 1318 ms)
+  <= ap0-synthetic (synth/edge): command-line run 1: classes=1112 written=1014 unchanged=0 deleted=0 warnings=6 infos=3 encoded-bytes=1131969 generator-ms=3731 (forked JVM, 3944 ms)
+  <= ap0-synthetic (synth/edge): command-line run 2: classes=1112 written=1014 unchanged=0 deleted=0 warnings=6 infos=3 encoded-bytes=1131969 generator-ms=3850 (forked JVM, 4074 ms)
+COMPARE large-class.txt                              identical
+COMPARE no-module.txt                                identical
+COMPARE synthetic-calls-jvm.txt                      34497 lines differ (<= <scratch>\baseline-master, => this run)
+  <= backend static
+  <= class synth/Main.
+  <=   invoke synth/Main.main(). -> ok ()
+  <= class synth/base/Base#
+  <=   new synth/base/Base#`<init>`(). -> throws anjunar.reflection.NotInvocableException: synth.base.Base.<init>(key: Base#0) is not invocable: abstract class
+  <=   invoke synth/base/Base#describe(). -> throws anjunar.reflection.ArgumentTypeException: synth.base.Base.describe(prefix: String): target is null
+COMPARE synthetic-calls-native.txt                   34497 lines differ (<= <scratch>\baseline-master, => this run)
+  <= backend static
+  <= class synth/Main.
+  <=   invoke synth/Main.main(). -> ok ()
+  <= class synth/base/Base#
+  <=   new synth/base/Base#`<init>`(). -> throws anjunar.reflection.NotInvocableException: synth.base.Base.<init>(key: Base#0) is not invocable: abstract class
+  <=   invoke synth/base/Base#describe(). -> throws anjunar.reflection.ArgumentTypeException: synth.base.Base.describe(prefix: String): target is null
+COMPARE synthetic-registry-dump-jvm.txt              2 lines differ (<= <scratch>\baseline-master, => this run)
+  <= module com_anjunar_ap0_synthetic abi=2 backend=static classes=synth/Main.,synth/base/Base#,synth/base/Repo#,synth/base/Tag#,synth/edge/Box#,synth/edge/Color#,synth/edge/Edge#,synth/edge/Limits.,synth/edge/Point#,synth/edge/Ranked#,synth/edge/Shape#,synth/edge/Template#,synth/p0/C0000#,synth/p0/C0000.,synth/p0/C0001#,synth/p0/C0002#,synth/p0/C0003#,synth/p0/C0004#,synth/p0/C0005#,synth/p0/C000
+COMPARE synthetic-registry-dump-native.txt           2 lines differ (<= <scratch>\baseline-master, => this run)
+  <= module com_anjunar_ap0_synthetic abi=2 backend=static classes=synth/Main.,synth/base/Base#,synth/base/Repo#,synth/base/Tag#,synth/edge/Box#,synth/edge/Color#,synth/edge/Edge#,synth/edge/Limits.,synth/edge/Point#,synth/edge/Ranked#,synth/edge/Shape#,synth/edge/Template#,synth/p0/C0000#,synth/p0/C0000.,synth/p0/C0001#,synth/p0/C0002#,synth/p0/C0003#,synth/p0/C0004#,synth/p0/C0005#,synth/p0/C000
+# done 2026-12-01T21:35:40; failed steps: none

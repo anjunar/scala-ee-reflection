@@ -1,0 +1,170 @@
+# Decoded model of module com_anjunar_ap0_ann_app (ABI 2, format 2): 5 classes
+index (700 bytes encoded)
+  notInherited [ann/base/Local#]
+  slot 0 ann/app/C# Class ann.app.C ann.app.C
+    annotations [ann/base/Marker#]
+    baseClasses [ann/lib/Audited#, ann/base/Repo#, ann/base/Right#, ann/base/Left#, ann/base/Root#, ann/base/Base#, java/lang/Object#, scala/Matchable#, scala/Any#]
+    copiedAnnotations [ann/base/Marker#]
+  slot 1 ann/app/D# Class ann.app.D ann.app.D
+    annotations [ann/base/Marker#, ann/base/Local#]
+    baseClasses [ann/app/C#, ann/lib/Audited#, ann/base/Repo#, ann/base/Right#, ann/base/Left#, ann/base/Root#, ann/base/Base#, java/lang/Object#, scala/Matchable#, scala/Any#]
+    copiedAnnotations [ann/base/Marker#]
+  slot 2 ann/app/Person# Class ann.app.Person ann.app.Person
+    annotations [ann/base/Marker#]
+    baseClasses [java/io/Serializable#, scala/Product#, scala/Equals#, ann/base/HasName#, java/lang/Object#, scala/Matchable#, scala/Any#]
+  slot 3 ann/app/Plain# Class ann.app.Plain ann.app.Plain
+    annotations []
+    baseClasses [ann/base/Right#, ann/base/Root#, java/lang/Object#, scala/Matchable#, scala/Any#]
+  slot 4 ann/app/PlainAudited# Class ann.app.PlainAudited ann.app.PlainAudited
+    annotations []
+    baseClasses [ann/lib/Audited#, java/lang/Object#, scala/Matchable#, scala/Any#]
+    copiedAnnotations [ann/base/Marker#]
+class ann/app/C# (1405 bytes encoded)
+  fullName ann.app.C; binaryName ann.app.C; kind Class; runtimeClass #0
+  classes #0 _root_.ann.app.C, #1 _root_.java.lang.String, #2 _root_.scala.Int, #3 _root_.scala.DummyImplicit, #4 _root_.java.lang.Object
+  parent ann/base/Base#
+  parent ann/base/Left#
+  parent ann/base/Right#
+  parent ann/base/Repo#[java/lang/String#]
+  parent ann/lib/Audited#
+  base ann/app/C#
+  base ann/lib/Audited#
+  base ann/base/Repo#[java/lang/String#]
+  base ann/base/Right#
+  base ann/base/Left#
+  base ann/base/Root#
+  base ann/base/Base#
+  base java/lang/Object#
+  base scala/Matchable#
+  base scala/Any#
+  annotation ann/base/Marker# instance 0 (value = Str(C))
+  annotation ann/base/Marker# instance 5 (value = Str(Audited)) copied from ann/lib/Audited#
+  constructor `<init>`(). index 0 primary
+    clause plain
+  property prop. prop Val: java/lang/String# class #1 get 0 set -
+    overrides [ann/base/Base#prop().]
+  method m(). m index 0 returns java/lang/String#
+    annotation ann/base/Marker# instance 1 (value = Str(C.m))
+    overrides [ann/base/Right#m()., ann/base/Left#m()., ann/base/Root#m().]
+    clause plain
+      parameter z: scala/Int# class #2
+  method over(). over index 1 returns java/lang/String#
+    overrides [ann/base/Right#over()., ann/base/Root#over().]
+    clause plain
+      parameter i: scala/Int# class #2
+  method over(+1). over index 2 returns java/lang/String#
+    overrides [ann/base/Root#over(+1).]
+    clause plain
+      parameter s: java/lang/String# class #1
+  method local(). local index 3 returns java/lang/String#
+    overrides [ann/base/Base#local().]
+    clause plain
+  method curried(). curried index 4 returns scala/Int#
+    overrides [ann/base/Base#curried().]
+    clause plain
+      parameter a: scala/Int# class #2
+    clause plain
+      parameter b: scala/Int# class #2
+  method save(). save index 5 returns java/lang/String#
+    overrides [ann/base/Repo#save().]
+    clause plain
+      parameter s: java/lang/String# class #1
+    clause using
+      parameter d: scala/DummyImplicit# class #3
+  method id(). id index 6 returns ann/app/C#id().{0}
+    typeParameter Y Invariant >: scala/Nothing# <: scala/Any#
+    overrides [ann/base/Repo#id().]
+    clause plain
+      parameter y: ann/app/C#id().{0} class #4
+  method audit(). audit index 7 returns java/lang/String#
+    overrides [ann/lib/Audited#audit().]
+    annotation ann/base/Marker# instance 6 (value = Str(Audited.audit)) copied from ann/lib/Audited#audit().
+    clause plain
+      parameter who: java/lang/String# class #1
+        annotation ann/base/Named# instance 7 (value = Str(Audited.audit.who)) copied from ann/lib/Audited#audit().
+  method repeated(). repeated index 8 returns java/lang/String#
+    annotation ann/base/Marker# instance 2 (value = Str(C.rep1))
+    annotation ann/base/Marker# instance 3 (value = Str(C.rep2))
+    annotation ann/base/Named# instance 4 (value = Str(C.rep3))
+    clause plain
+class ann/app/D# (622 bytes encoded)
+  fullName ann.app.D; binaryName ann.app.D; kind Class; runtimeClass #0
+  classes #0 _root_.ann.app.D, #1 _root_.scala.Int
+  parent ann/app/C#
+  base ann/app/D#
+  base ann/app/C#
+  base ann/lib/Audited#
+  base ann/base/Repo#[java/lang/String#]
+  base ann/base/Right#
+  base ann/base/Left#
+  base ann/base/Root#
+  base ann/base/Base#
+  base java/lang/Object#
+  base scala/Matchable#
+  base scala/Any#
+  annotation ann/base/Marker# instance 0 (value = Str(D))
+  annotation ann/base/Local# instance 1 (value = Str(D))
+  annotation ann/base/Marker# instance 4 (value = Str(Audited)) copied from ann/lib/Audited#
+  constructor `<init>`(). index 0 primary
+    clause plain
+  method m(). m index 0 returns java/lang/String#
+    annotation ann/base/Marker# instance 2 (value = Str(D.m))
+    overrides [ann/app/C#m()., ann/base/Right#m()., ann/base/Left#m()., ann/base/Root#m().]
+    clause plain
+      parameter q: scala/Int# class #1
+        annotation ann/base/Named# instance 3 (value = Str(D.m.q))
+class ann/app/Person# (470 bytes encoded)
+  fullName ann.app.Person; binaryName ann.app.Person; kind Class; runtimeClass #0
+  classes #0 _root_.ann.app.Person, #1 _root_.java.lang.String
+  parent java/lang/Object#
+  parent ann/base/HasName#
+  parent scala/Product#
+  parent java/io/Serializable#
+  base ann/app/Person#
+  base java/io/Serializable#
+  base scala/Product#
+  base scala/Equals#
+  base ann/base/HasName#
+  base java/lang/Object#
+  base scala/Matchable#
+  base scala/Any#
+  annotation ann/base/Marker# instance 0 (value = Str(Person))
+  constructor `<init>`(). index 0 primary
+    clause plain
+      parameter name: java/lang/String# class #1
+        annotation ann/base/Marker# instance 1 (value = Str(Person.name))
+  property name. name Val: java/lang/String# class #1 get 0 set -
+    annotation ann/base/Marker# instance 2 (value = Str(Person.name))
+    overrides [ann/base/HasName#name().]
+class ann/app/Plain# (213 bytes encoded)
+  fullName ann.app.Plain; binaryName ann.app.Plain; kind Class; runtimeClass #0
+  classes #0 _root_.ann.app.Plain
+  parent java/lang/Object#
+  parent ann/base/Right#
+  base ann/app/Plain#
+  base ann/base/Right#
+  base ann/base/Root#
+  base java/lang/Object#
+  base scala/Matchable#
+  base scala/Any#
+  constructor `<init>`(). index 0 primary
+    clause plain
+class ann/app/PlainAudited# (504 bytes encoded)
+  fullName ann.app.PlainAudited; binaryName ann.app.PlainAudited; kind Class; runtimeClass #0
+  classes #0 _root_.ann.app.PlainAudited, #1 _root_.java.lang.String
+  parent java/lang/Object#
+  parent ann/lib/Audited#
+  base ann/app/PlainAudited#
+  base ann/lib/Audited#
+  base java/lang/Object#
+  base scala/Matchable#
+  base scala/Any#
+  annotation ann/base/Marker# instance 0 (value = Str(Audited)) copied from ann/lib/Audited#
+  constructor `<init>`(). index 0 primary
+    clause plain
+  method audit(). audit index 0 returns java/lang/String#
+    overrides [ann/lib/Audited#audit().]
+    annotation ann/base/Marker# instance 1 (value = Str(Audited.audit)) copied from ann/lib/Audited#audit().
+    clause plain
+      parameter who: java/lang/String# class #1
+        annotation ann/base/Named# instance 2 (value = Str(Audited.audit.who)) copied from ann/lib/Audited#audit().

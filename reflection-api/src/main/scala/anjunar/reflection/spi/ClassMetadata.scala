@@ -39,7 +39,10 @@ package anjunar.reflection.spi
   *    `Conformance$$$Reflection` for `object Conformance` (binary name `Conformance$`). Written in backquotes. It lives
   *    in the package of the described class, in the file `<top-level class>$$Reflection.scala`, which also holds the
   *    metadata classes of the companion object and of nested classes.
-  *  - Public, `final`, with a public no-argument constructor and no state.
+  *  - Public, `final`, with a public no-argument constructor and no state, except one field for a class that derives
+  *    `anjunar.reflection.PrivateAccess` (ABI 3, ADR-027): `private val access`, the class author's accessor, read when
+  *    the runtime instantiates the metadata class, the private cases delegate to it, and [[accessorLayout]] reports its
+  *    layout.
   *  - The dispatch methods take the target as `AnyRef` and return `Any` (docs/phase1/spi-finalisation.md,
   *    milestone 3): their signatures do not mention the described class, so the compiler generates no bridge methods.
   *    Draft 0.7 had `ClassMetadata[T]` with `target: T`, which gave every overriding dispatch method a bridge: about
@@ -116,6 +119,14 @@ abstract class ClassMetadata:
 
   /** Creates the typed instance of annotation occurrence `index`. */
   def annotationInstance(index: Int): Any = noSuchMember(index)
+
+  /** The layout of the private accessor the generated class delegates to (ADR-027): `access.layout` in the metadata
+    * class of a class that derives `anjunar.reflection.PrivateAccess`, `null` otherwise. The runtime compares it once
+    * per class, when it first decodes the specification, with the layout the generator recorded there (`x a`), and
+    * refuses a stale pair with a `MetadataAbiException` that shows both. Added in ABI 3 with a default, so classes
+    * generated for ABI 2 override nothing.
+    */
+  def accessorLayout: String = null
 
   /** Default case of every dispatch method. Reaching it means the runtime and the generated code disagree. */
   protected final def noSuchMember(index: Int): Nothing =

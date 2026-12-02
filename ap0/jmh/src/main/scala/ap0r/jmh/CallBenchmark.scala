@@ -6,8 +6,8 @@ import org.openjdk.jmh.annotations.*
 
 import anjunar.reflection.*
 
-/** AP0-R prototype (docs/ap0r/prototype.md): warm cost per operation through the public descriptor API, with argument
-  * validation, for whichever backend the build selected, against the direct call. HotSpot only; the native image is
+/** Warm cost per operation through the public descriptor API, with argument
+  * validation, against the direct call (first written for the AP0-R prototype). HotSpot only; the native image is
   * measured with the timed loops of `ext.app.Bench`. Run with `-prof gc` for the allocation per operation.
   *
   * Workloads as `ext.app.Bench`: construct `Target(Int, String)`; get and set `var name`; invoke with 0, 1 and 4
@@ -15,7 +15,8 @@ import anjunar.reflection.*
   * values. Arguments are boxed once in the setup, as a caller that holds values of type `Any` has them.
   *
   * Three variants per workload: `direct` (the compiled call), `descriptor` (the public API: validation, then the
-  * backend) and `spi` (the backend alone, `ClassMetadata` called with prepared arguments as the runtime calls it).
+  * generated dispatcher) and `spi` (the dispatcher alone, `ClassMetadata` called with prepared arguments as the runtime
+  * calls it).
   */
 @State(Scope.Thread)
 @BenchmarkMode(Array(Mode.AverageTime))
@@ -40,7 +41,7 @@ class CallBenchmark:
   var str: String                   = null
   var row: Array[Any]               = null
   var seed: Int                     = 7
-  // the backend itself, called through the SPI as the runtime calls it (no validation, no message building)
+  // the generated dispatcher itself, called through the SPI as the runtime calls it (no validation, no message building)
   var target: ext.app.SpiAccess     = null
   var order: ext.app.SpiAccess      = null
   var ctorIndex, getIndex, setIndex, zeroIndex, oneIndex, fourIndex, orderIndex = 0
@@ -76,7 +77,6 @@ class CallBenchmark:
     str = "value"
     row = Array[Any](java.lang.Long.valueOf(42L), "customer-42", java.lang.Double.valueOf(21.0), java.lang.Boolean.TRUE)
     if registry.modules.isEmpty then throw new IllegalStateException("no metadata module on the classpath")
-    System.err.println("# backend " + registry.modules.map(_.backend).distinct.mkString("+"))
 
   @Benchmark def construct_direct(): AnyRef     = new ext.Target(seed, str)
   @Benchmark def construct_descriptor(): Any    = ctor.newInstance(i7, str)

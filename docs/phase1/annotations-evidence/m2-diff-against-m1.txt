@@ -1,0 +1,12 @@
+# Milestone 2 against milestone 1: the registry dumps differ only by the provenance suffix of annotation lines
+# (' source=<id> inherited=false') and one added query line per annotation class ('query declaredAnnotatedWith ...').
+fixture-registry-dump-jvm: 0 differing lines after that normalisation; inherited=true lines: 0
+fixture-registry-dump-native: 0 differing lines after that normalisation; inherited=true lines: 0
+synthetic-registry-dump-jvm: 0 differing lines after that normalisation; inherited=true lines: 0
+synthetic-registry-dump-native: 0 differing lines after that normalisation; inherited=true lines: 0
+synthetic-calls-jvm: 0 differing lines after that normalisation; inherited=true lines: 0
+synthetic-calls-native: 0 differing lines after that normalisation; inherited=true lines: 0
+conformance-jvm: 0 differing lines after that normalisation; inherited=true lines: 0
+conformance-native: 0 differing lines after that normalisation; inherited=true lines: 0
+ext-checks-jvm: 0 differing lines after that normalisation; inherited=true lines: 0
+ext-checks-native: 0 differing lines after that normalisation; inherited=true lines: 0

@@ -30,14 +30,6 @@ final class NoMetadataModuleAnchor extends MetadataModule:
   def index: Array[String]              = Array[String](SpecCodec.IndexHeader + "\n")
   def load(slot: Int): ClassMetadata = noSuchSlot(slot)
 
-/** Anchor entry of the runtime's own `META-INF/services/anjunar.reflection.spi.MetadataModuleSource` (AP0-R
-  * prototype), for the same reason as [[NoMetadataModuleAnchor]]: without any registered service file for this service,
-  * `ServiceLoader` fails in a native image built with `--exact-reachability-metadata`. Never instantiated; named by
-  * `anjunar.reflection.internal.Discovery.SourceAnchor`.
-  */
-final class NoMetadataModuleSourceAnchor extends MetadataModuleSource:
-  def modules: Array[MetadataModule] = new Array[MetadataModule](0)
-
 /** One described class: the module that contributes it and its slot there. */
 private[runtime] final class Slot(val module: MetadataModule, val local: Int, val entry: IndexEntry)
 
@@ -52,18 +44,19 @@ private[runtime] final class InterningTypeFactory extends TypeFactory:
 
 private[runtime] object RegistryAssembly:
 
-  /** Range of generated-code ABI versions this runtime accepts (5.4). ABI 1, the AP0 layout, is not supported. */
+  /** Range of generated-code ABI versions this runtime accepts (5.4). ABI 1, the AP0 layout, is not supported; ABI 3
+    * adds private access (ADR-027), ABI 2 modules run unchanged.
+    */
   final val MinAbi = 2
-  final val MaxAbi = 2
+  final val MaxAbi = 3
 
   /** Registry assembly (9.3): find the modules, check their ABI, decode and merge their indexes. Loads no metadata
     * class and no application class.
     */
   def assemble(): Registry =
     // The platform's discovery (anjunar.reflection.internal.Discovery): on the JVM and in the native image the
-    // `ServiceLoader` providers of `MetadataModule` and the modules of every `MetadataModuleSource` (the dynamic backend
-    // of the AP0-R prototype), both anchors skipped by type. The merged list goes through one ABI check, ordering and
-    // duplicate check below.
+    // `ServiceLoader` providers of `MetadataModule`, the anchor skipped by type. The list goes through one ABI check,
+    // ordering and duplicate check below.
     assemble(Discovery.metadataModules())
 
   /** Assembly from given modules; the ServiceLoader-free part, also used by tests. */
@@ -84,9 +77,12 @@ private[runtime] object RegistryAssembly:
         throw new RegistryConflictException(s"Two metadata modules with id '${m.id}' on the classpath")
       i += 1
 
-    val slots = ArrayBuffer.empty[Slot]
+    val slots        = ArrayBuffer.empty[Slot]
+    val notInherited = scala.collection.mutable.HashSet.empty[String]
     for m <- modules do
-      val entries = SpecCodec.decodeIndex(m.index, "module '" + m.id + "'")
+      val index   = SpecCodec.decodeModuleIndex(m.index, "module '" + m.id + "'")
+      val entries = index.entries
+      notInherited ++= index.notInherited
       var s       = 0
       while s < entries.length do
         slots += new Slot(m, s, entries(s))
@@ -99,4 +95,4 @@ private[runtime] object RegistryAssembly:
           s"${sorted(k).entry.id} is described by module '${sorted(k - 1).module.id}' and by module '${sorted(k).module.id}'"
         )
       k += 1
-    new Registry(modules, sorted)
+    new Registry(modules, sorted, notInherited.toSet)

@@ -3,4 +3,7 @@
 ap0/domain-metadata/** text eol=lf
 ap0/app-metadata/** text eol=lf
 ap0/synthetic-edge-metadata/** text eol=lf
+ap0/annotations/base-metadata/** text eol=lf
+ap0/annotations/app-metadata/** text eol=lf
+ap0/ext-metadata/** text eol=lf
 *.sh text eol=lf

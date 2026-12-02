@@ -11,7 +11,7 @@ import anjunar.reflection.spi.MetadataModule
   * they are published through the final fields of this instance. Descriptors are created on first access to their slot;
   * a descriptor loads its metadata class on first access to its members.
   */
-private[runtime] final class Registry(moduleList: Vector[MetadataModule], slots: Vector[Slot]) extends ClassRegistry:
+private[runtime] final class Registry(moduleList: Vector[MetadataModule], slots: Vector[Slot], notInherited: Set[String] = Set.empty) extends ClassRegistry:
 
   val types: InterningTypeFactory = new InterningTypeFactory
 
@@ -39,7 +39,7 @@ private[runtime] final class Registry(moduleList: Vector[MetadataModule], slots:
   }
 
   private val moduleInfos: Vector[ModuleInfo] =
-    moduleList.map(m => ModuleInfo(m.id, m.abiVersion, slots.filter(_.module eq m).map(s => SymbolId(s.entry.id)), m.backend))
+    moduleList.map(m => ModuleInfo(m.id, m.abiVersion, slots.filter(_.module eq m).map(s => SymbolId(s.entry.id))))
 
   /** The descriptor of a slot, created on first access. Creation is cheap and idempotent; the first published
     * instance wins.
@@ -84,7 +84,44 @@ private[runtime] final class Registry(moduleList: Vector[MetadataModule], slots:
   def forClass[T](cls: Class[T]): Option[ClassDescriptor[T]] =
     byBinaryName.get(cls.getName).map(slot => descriptor(slot).asInstanceOf[ClassDescriptor[T]])
 
+  /** Whether an occurrence of `a`'s class is passed on to subclasses and overriding members (8.7): not if its class
+    * carries `@notInherited` according to the index of any module.
+    */
+  def inheritable(a: Annotation): Boolean = !notInherited.contains(a.annotationType.value)
+
+  /** Annotation class to the slots whose effective class annotations contain it (8.7, 9.4), from the module indexes
+    * alone: the declared annotations of the class, the ones its generator copied from base classes without descriptor,
+    * and the inheritable declared annotations of every described base class. Built on the first query and published
+    * through a volatile field (7.7).
+    */
+  @volatile private var effectiveIndex: Map[String, Vector[Int]] = null
+
+  private def effectiveByAnnotation: Map[String, Vector[Int]] =
+    val existing = effectiveIndex
+    if existing ne null then existing
+    else
+      val m    = mutable.HashMap.empty[String, mutable.ArrayBuffer[Int]]
+      var slot = 0
+      while slot < slots.size do
+        val e     = slots(slot).entry
+        val types = mutable.LinkedHashSet.empty[String]
+        types ++= e.annotations
+        types ++= e.copiedAnnotations
+        e.baseClasses.foreach { b =>
+          bySymbolId.get(b).foreach(s => slots(s).entry.annotations.foreach(a => if !notInherited.contains(a) then types += a))
+        }
+        types.foreach(a => m.getOrElseUpdate(a, mutable.ArrayBuffer.empty) += slot)
+        slot += 1
+      val built = m.iterator.map((k, v) => k -> v.toVector).toMap
+      effectiveIndex = built
+      built
+
   def annotatedWith[A](using token: TypeToken[A]): Seq[ClassDescriptor[?]] =
+    effectiveByAnnotation.get(symbolOf(token).value) match
+      case Some(list) => list.map(descriptor)
+      case None       => Vector.empty
+
+  def declaredAnnotatedWith[A](using token: TypeToken[A]): Seq[ClassDescriptor[?]] =
     descriptorsOf(byAnnotation.get(symbolOf(token).value))
 
   def subtypesOf[T](using token: TypeToken[T]): Seq[ClassDescriptor[?]] =

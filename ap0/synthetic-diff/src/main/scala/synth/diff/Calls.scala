@@ -7,10 +7,10 @@ import scala.util.hashing.MurmurHash3
 
 import anjunar.reflection.*
 
-/** Differential run of the AP0-R prototype (docs/ap0r/prototype.md): calls every constructor, property getter and
+/** Calls every constructor, property getter and
   * setter and method of every class of the registry through the public API, with arguments chosen from the run-time
-  * classes of the parameters, and writes one line per call with its result or exception. Run once per backend; the
-  * files must be identical apart from the backend line.
+  * classes of the parameters, and writes one line per call with its result or exception: an oracle that two builds
+  * behave alike (first written for the AP0-R prototype, docs/ap0r/prototype.md).
   *
   * Instances: one per class, from its primary constructor (or the object instance). Results are printed with identity
   * hashes masked. `--out <file>` writes the lines; standard output gets the summary.
@@ -21,7 +21,6 @@ object Calls:
     val out      = args.sliding(2).collectFirst { case Array("--out", f) => f }.getOrElse("calls.txt")
     val registry = Reflection.registry
     val lines    = Vector.newBuilder[String]
-    lines += "backend " + registry.modules.map(_.backend).distinct.mkString("+")
     val classes = registry.classes.sortBy(_.id.value)
     val start   = System.nanoTime()
     var calls   = 0

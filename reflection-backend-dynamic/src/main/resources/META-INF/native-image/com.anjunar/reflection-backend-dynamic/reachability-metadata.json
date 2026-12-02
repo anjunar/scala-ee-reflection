@@ -1,5 +1,0 @@
-{
-  "resources": [
-    {"glob": "META-INF/scala-ee-reflection/modules"}
-  ]
-}
