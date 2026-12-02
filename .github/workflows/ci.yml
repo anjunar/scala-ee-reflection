@@ -221,7 +221,8 @@ jobs:
           sbt-runner-version: 2.1.2
           disk-cache: false
 
-      # 14.3: the incremental scenarios of the fixture; s4b, the stale-TASTy case of R20, is the one known failure.
+      # 14.3: the incremental scenarios of the fixture, scenario 4 across modules since phase 3; s4b (scenario 9, R20)
+      # passes when it shows its defined behaviour: R111 for the stale TASTy with the repair, clean repairs it (Q-17).
       - name: Incremental scenarios (14.3)
         id: incremental
         timeout-minutes: 60

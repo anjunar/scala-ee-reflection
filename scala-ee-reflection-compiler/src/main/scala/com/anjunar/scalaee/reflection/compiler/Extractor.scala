@@ -30,7 +30,7 @@ import com.anjunar.scalaee.reflection.internal.quoted.{PrivateLayout, TypeConver
   *
   * Not thread-safe; one instance per inspector run.
   */
-final class Extractor(classDirectory: Path, classpath: List[String] = Nil, val selection: Selection = Selection.All) extends Inspector:
+final class Extractor(classDirectory: Path, classpath: List[String] = Nil, val selection: Selection = Selection.All, val adoptedRoot: Option[Path] = None) extends Inspector:
 
   val classes: ArrayBuffer[Described]       = ArrayBuffer.empty
   val diagnostics: ArrayBuffer[Diagnostic] = ArrayBuffer.empty
@@ -253,7 +253,9 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
   private def relative(path: String): String =
     val p = Paths.get(path).toAbsolutePath.normalize
     val base = classDirectory.toAbsolutePath.normalize
-    (if p.startsWith(base) then base.relativize(p) else p.getFileName).toString.replace('\\', '/')
+    // Phase 3: an adopted class's TASTy file lies in the adoption directory, under its path in the dependency.
+    val adopted = out.adoptedRoot.map(_.toAbsolutePath.normalize).filter(p.startsWith)
+    (if p.startsWith(base) then base.relativize(p) else adopted.fold(p.getFileName)(_.relativize(p))).toString.replace('\\', '/')
 
   // ---------------------------------------------------------------------------------------------------------------
   // Discovery

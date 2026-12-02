@@ -77,6 +77,8 @@ object ScalaEeReflectionPlugin extends AutoPlugin:
     val reflectionScope   = settingKey[ReflectionScope]("Discovery scope (9.1): All (default) or Annotated (@reflect roots and what their signatures reach).")
     val reflectionInclude = settingKey[Seq[String]]("Globs over full class names (* within a segment, ** across); empty means every class (12.2).")
     val reflectionExclude = settingKey[Seq[String]]("Globs over full class names (* within a segment, ** across) never described (12.2).")
+    val reflectionAdopt =
+      settingKey[Seq[String]]("Dependency classes to describe in this module, globs over full class names (9.1, 12.2); not those a dependency's manifest lists.")
     val reflectionReport =
       taskKey[File]("Writes a report of the module's metadata: described classes, classes and members left out with the reason, Java annotations, sizes, the decoded model (12.2).")
 
@@ -137,6 +139,7 @@ object ScalaEeReflectionPlugin extends AutoPlugin:
         reflectionScope      := ReflectionScope.All,
         reflectionInclude    := Nil,
         reflectionExclude    := Nil,
+        reflectionAdopt      := Nil,
         reflectionModuleList := platform.value != Platform.jvm,
         // The report of the main metadata module; `ReflectTest / reflectionReport` for the test configuration's.
         reflectionReport := Def.uncached((Reflect / reflectionReport).value)
@@ -253,7 +256,8 @@ object ScalaEeReflectionPlugin extends AutoPlugin:
     reflectionGeneratorOptions :=
       (if reflectionScope.value == ReflectionScope.Annotated then Seq("--scope", "annotated") else Nil) ++
         (if reflectionInclude.value.nonEmpty then Seq("--include", reflectionInclude.value.mkString(",")) else Nil) ++
-        (if reflectionExclude.value.nonEmpty then Seq("--exclude", reflectionExclude.value.mkString(",")) else Nil),
+        (if reflectionExclude.value.nonEmpty then Seq("--exclude", reflectionExclude.value.mkString(",")) else Nil) ++
+        (if reflectionAdopt.value.nonEmpty then Seq("--adopt", reflectionAdopt.value.mkString(",")) else Nil),
     reflectionReport := Def.uncached {
       val s        = streams.value
       val c        = fileConverter.value

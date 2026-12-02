@@ -13,7 +13,7 @@
 # Usage (PowerShell, project root):  scripts/verify-incremental.ps1 [-FreshCache] [-Only s1a,s2,...] [-Batch]
 # -Batch runs every sbt call as one sbt process (`sbt --server -batch`), as CI does; the action cache and Zinc's analysis
 # are on disk, so the incremental builds are the same. Without it the thin client talks to one server (scripts/SbtClient.ps1).
-param([string[]]$Only = @(), [switch]$FreshCache, [string]$Evidence = '', [string[]]$Known = @('s4b'), [switch]$Batch)
+param([string[]]$Only = @(), [switch]$FreshCache, [string]$Evidence = '', [string[]]$Known = @(), [switch]$Batch)
 
 $ErrorActionPreference = 'Stop'
 $Root = Split-Path -Parent $PSScriptRoot
@@ -23,6 +23,7 @@ New-Item -ItemType Directory -Force $Ev | Out-Null
 $Summary = Join-Path $Ev 'inc-summary.txt'
 $Out = 'target/out/jvm/scala-3.9.0'
 $Dom = 'ap0/domain/src/main/scala/com/acme/domain'
+ = 'ap0/app/src/main/scala/com/acme/app'
 
 $Fixture = @{}
 foreach ($f in 'User.scala', 'Repository.scala', 'Entity.scala', 'UserRepository.scala') {
@@ -36,6 +37,8 @@ function Remove-Source([string]$Name) { Remove-Item -ErrorAction SilentlyContinu
 function Restore-Fixture {
   foreach ($k in $Fixture.Keys) { Write-Source $k $Fixture[$k] }
   foreach ($extra in 'Aliases.scala', 'Score.scala', 'Address.scala', 'Phone.scala') { Remove-Source $extra }
+  # Phase 3: scenario 4 across modules adds a subclass to ap0-app.
+  Remove-Item -ErrorAction SilentlyContinue (Join-Path $Root "$App/AdminRepository.scala")
 }
 
 function Invoke-Sbt([string]$Log, [string]$Commands) {
@@ -117,6 +120,17 @@ function Invoke-Scenario([string]$Id, [string]$Title, [scriptblock]$Edit, [strin
   $eq.Lines | Set-Content -Encoding utf8 (Join-Path $Ev "inc-$Id-vs-clean.txt")
   $changed = ($delta.Lines | Where-Object { $_ -match 'src_managed|resource_managed' } | ForEach-Object { ($_ -split '\s+', 2)[0] + ' ' + [IO.Path]::GetFileName(($_ -split '\s+', 2)[1]) }) -join ', '
   $pass = ($eq.Lines.Count -eq 0) -and (-not $incError)
+  # Scenario 9 of 14.3 (s4b; R20, Q-17), phase 3: the defined behaviour. Zinc does not recompile the classes that use an
+  # annotation whose constructor changed, so their TASTy is stale and an incremental build cannot equal a clean one.
+  # Defined: the incremental build reports every stale TASTy file it cannot read as R111 with the repair (a clean build
+  # of the module), describes nothing from it, and the repair, the clean build compared below, gives the clean result.
+  if ($Id -eq 's4b') {
+    $reported = ($inc -match 'warning R111 [^\r\n]*User\.tasty') -and ($inc -match 'a clean build of the module repairs it')
+    $staleDescribed = (Test-Path (Join-Path $Root "$Out/ap0-domain/src_managed/reflect/com/acme/domain/User`$`$Reflection.scala"))
+    $defined = $reported -and (-not $staleDescribed) -and (-not $incError)
+    Write-Result $Id $defined "$Title | scenario 9 (R20): defined behaviour: R111 for the stale User.tasty with the repair: $reported; a stale User described: $staleDescribed | generator: $gen | incremental vs clean: $($eq.Lines.Count) differences, repaired by the clean build | expected: $Expect"
+    return
+  }
   $failure = if ($incError) { " | INCREMENTAL BUILD FAILED: $incError" } else { '' }
   Write-Result $Id $pass "$Title$failure | generator: $gen | compiled: $compiled | generated files changed: $(if ($changed) { $changed } else { 'none' }) | incremental vs clean: $(if ($pass) { "identical ($($eq.Same) files)" } else { "$($eq.Lines.Count) differences" }) | expected: $Expect"
 }
@@ -182,6 +196,17 @@ try {
   } 'clean build: Entity$$Reflection.scala changes, no warning. Incremental: expected to FAIL (finding F1): Zinc recompiles only Entity.scala, User.tasty keeps an annotation tree for the old constructor, the inspector rejects it'
   Invoke-Scenario 's4r' 'restore Entity' { Restore-Fixture } 'back to the baseline'
 
+  # Phase 3: scenario 4 in an upstream module (14.3, never run before): a class of ap0-app extends a class of ap0-domain,
+  # then a member is added to the domain class. Declared members only (ADR-012): app's generated text stays as it is,
+  # its generator runs because the domain JAR changed (12.1), the inherited member resolves at run time.
+  Invoke-Scenario 's4c' 'a class of the app module extends a class of the domain module (AdminRepository)' {
+    [IO.File]::WriteAllText((Join-Path $Root "$App/AdminRepository.scala"), "package com.acme.app`n`nclass AdminRepository extends com.acme.domain.UserRepository:`n  def admins: Int = 1`n", [Text.UTF8Encoding]::new($false))
+  } 'AdminRepository$$Reflection.scala added in ap0-app; Module.scala of ap0-app changes'
+  Invoke-Scenario 's4d' 'add a member to the upstream superclass (UserRepository.size in ap0-domain)' {
+    Write-Source 'UserRepository.scala' ($Fixture['UserRepository.scala'].TrimEnd() + ":`n  def size: Int = 0`n")
+  } 'UserRepository$$Reflection.scala changes in ap0-domain; ap0-app generator runs, its generated text unchanged'
+  Invoke-Scenario 's4e' 'restore the domain and remove the subclass' { Restore-Fixture } 'back to the baseline'
+
   Invoke-Scenario 's5a' 'introduce a type alias for the tags type' {
     Write-Source 'Aliases.scala' "package com.acme.domain`n`ntype Tags = Map[String, Option[List[String]]]`n"
     Write-Source 'User.scala' $Fixture['User.scala'].Replace('val tags: Map[String, Option[List[String]]]', 'val tags: Tags')
@@ -221,8 +246,8 @@ finally {
   Save-Snapshot 'final'
 }
 
-# Exit code (docs/phase1/completion.md, milestone 10, for CI): 1 if a scenario fails that is not a known failure. s4b is
-# the known stale-TASTy case of R20 (finding F1): incremental and clean builds differ until phase 3 decides Q-17.
+# Exit code (docs/phase1/completion.md, milestone 10, for CI): 1 if a scenario fails that is not a known failure. Since
+# phase 3 there is none: s4b, the stale-TASTy case of R20, passes when it shows its defined behaviour (Q-17).
 $failedIds = @(Get-Content $Summary | Where-Object { $_ -match '^(\S+)\s+FAIL' } | ForEach-Object { ($_ -split '\s+')[0] })
 $unexpected = @($failedIds | Where-Object { $Known -notcontains $_ })
 Write-Host "failed scenarios: $(if ($failedIds.Count -eq 0) { 'none' } else { $failedIds -join ', ' }); unexpected: $(if ($unexpected.Count -eq 0) { 'none' } else { $unexpected -join ', ' })"

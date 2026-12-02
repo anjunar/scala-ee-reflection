@@ -23,6 +23,7 @@ import java.nio.file.Paths
   *       [--scope all|annotated]  discovery scope (9.1 reflectionScope; [[Selection]])
   *       [--include <globs>]      comma-separated globs over full class names (reflectionInclude)
   *       [--exclude <globs>]      comma-separated globs over full class names (reflectionExclude)
+  *       [--adopt <globs>]        dependency classes to describe in this module, globs over full names (9.1 reflectionAdopt)
   * }}}
   *
   * A second mode writes the module list of a linked program (9.3, [[ModuleListGenerator]]) from the build manifests of
@@ -80,7 +81,7 @@ object Main:
       case List(k, v) if k.startsWith("--") => k.drop(2) -> v
       case other                           => throw new GeneratorException("bad option: " + other.mkString(" "))
     }.toMap
-    val known = Set("classes", "classpath", "sources-out", "resources-out", "module-id", "diagnostics", "report", "chunk-size", "dispatch-range", "load-range", "archive", "strict", "scope", "include", "exclude")
+    val known = Set("classes", "classpath", "sources-out", "resources-out", "module-id", "diagnostics", "report", "chunk-size", "dispatch-range", "load-range", "archive", "strict", "scope", "include", "exclude", "adopt")
     map.keys.find(k => !known(k)).foreach(k => throw new GeneratorException("unknown option --" + k))
     def required(k: String) = map.getOrElse(k, throw new GeneratorException("missing option --" + k))
     Options(
@@ -102,7 +103,8 @@ object Main:
         annotated = choice(map, "scope", "all" -> false, "annotated" -> true),
         include = map.get("include").map(Selection.globs).getOrElse(Nil),
         exclude = map.get("exclude").map(Selection.globs).getOrElse(Nil)
-      )
+      ),
+      adopt = map.get("adopt").map(Selection.globs).getOrElse(Nil)
     )
 
   /** The value of an option that takes one of a few words; the first is the default. */

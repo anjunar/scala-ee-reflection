@@ -121,3 +121,6 @@ object Diagnostic:
     * not described; one info for all of them.
     */
   val OutOfScope = "R122"
+
+  /** A class that `reflectionAdopt` names is not adopted: a build manifest on the classpath lists it (9.6). */
+  val NotAdopted = "R123"

@@ -1,0 +1,4 @@
+> c/runMain c.Checks named
+# An annotation argument in a, two modules up: c's effective view follows on an incremental build.
+$ copy-file changes/Base.scala a/src/main/scala/a/Base.scala
+> c/runMain c.Checks renamed
