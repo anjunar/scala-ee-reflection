@@ -6,7 +6,7 @@
 | Scope | Phase 3 of `docs/ARCHITECTURE.md` (18, 19 "Phase 3"): the plugin as its own module (milestone 1), generated sources without the synchronous action-cache write (2), manifests and module lists (3), correctness (4), build modes and BSP (5), scopes and the report (6), the link check for Scala.js and Scala Native (7), evidence for Q-3, Q-13, Q-17 and Q-18 (8) |
 | Environment | Windows 11 Pro, 28 logical CPUs, 32 GiB; Oracle GraalVM 25.3.4.1 (JDK 25.0.4.1), sbt 2.1.2, Scala 3.9.0 (3.10.1 where named), Scala.js 1.23.0 with Node.js 26.4.0, Scala Native 0.5.13 with LLVM 23.1.6 |
 | Branch | `claude/phase3-8eaccc`, cut from `master` at `00a4d67`; commits in section 14 |
-| Status | Milestones 1 to 8 built and committed, except two parts reported with what they would take: the run-time duplicate rules of 9.6 and `@unreflected` on members (12). Every check of this repository green on Windows with Scala 3.9.0, the static set also with 3.10.1 (1, 13). Budgets of 14.4 measured before and after from detached snapshots, all met (9). `master` merged twice (phase 2, then its corpus fix) and the checks re-run (13). CI changed and not run (nothing pushed). Q-3, Q-13, Q-17 and Q-18: proposals for the owner (10). |
+| Status | Milestones 1 to 8 built and committed, except two parts reported with what they would take: the run-time duplicate rules of 9.6 and `@unreflected` on members (12). Every check of this repository green on Windows with Scala 3.9.0, the static set also with 3.10.1 (1, 13). Budgets of 14.4 measured before and after from detached snapshots, all met (9). `master` merged twice (phase 2, then its corpus fix) and the checks re-run (13). CI changed and not run (nothing pushed). Q-3, Q-13, Q-17 and Q-18: proposals for the owner (10), accepted on 2026-12-02. **Follow-up (16):** Q-17, Q-18 and the run-time rules of 9.6 built on `claude/phase3-followup`; the first CI run (`72d36b5`) passed but for one script fault in the sample step, fixed; generated sources identical on Linux and Windows. |
 
 Marks: **[V]** verified in this work, with the evidence file named; **[D]** taken from documentation or an earlier report
 of this repository (named); **[A]** assumed. Evidence is in [`evidence/`](evidence/) as `.txt` files.
@@ -44,6 +44,10 @@ Windows, because CI has not run; and Q-3, Q-13, Q-17 and Q-18 are not decided, w
 the generated sources (Q-22) made the edit cycle 0.27 s faster but the clean build on this machine no faster, because
 most of the cost it was blamed for is the first read of the freshly written files, which now shows up in sbt's
 `managedSources` (3.3).
+
+**After the merge** (16): the owner decided Q-3, Q-13, Q-17 and Q-18 as proposed; the run-time duplicate rules of 9.6
+are built and tested on the JVM and in a native image; CI has run, and the generated sources and resources are
+identical on Linux and Windows. Of the three exceptions above none remains but CI on the follow-up branch itself.
 
 **Order of the milestones.** 1 first, because every other milestone changes the plugin and is tested through it. 2 next,
 because it rewrites the plugin's central task, which the scripted tests of later milestones restore from caches. 7 came
@@ -677,3 +681,56 @@ scripts/measure-phase1.ps1 -Tag phase3-after -Root <detached snapshot> -Parts cl
 ```
 
 `scripts/generated-digest.ps1 -Out <file>` writes the digests the CI job `determinism` compares.
+
+## 16. Follow-up after the merge: Q-17, Q-18, 9.6 at run time, the first CI run
+
+After phase 3 reached `master` (`72d36b5`), the owner accepted the proposals on Q-3, Q-13, Q-17 and Q-18 as written
+in 10 (2026-12-02). Q-3 and Q-13 need no code. Branch `claude/phase3-followup`, cut from `72d36b5`, has one commit per
+item **[V]**:
+
+| Item | Commit | What changed | Tested by |
+|---|---|---|---|
+| Q-18 | `aa87a93` | One filter on the base configuration's `packageBin / mappings`, which `packageInternal` takes too: no `$$Reflection.tasty` in the JARs; `Module.tasty` stays; the class directory keeps everything (`exportJars := false`). The synthetic module's JAR entries shrink from 9,284,987 to 5,886,716 bytes compressed (−37 %), `ap0-domain`'s from 20,095 to 12,495 (`q18-after.txt`). | Scripted `basic` (the JAR has no generated TASTy, has `Module.tasty` and the application's TASTy), `adopt`, `export-jars-false`, `publish`; the link check, whose Scala.js and Scala Native module lists compile against `Module.tasty` from the JARs; the corpus run |
+| Q-17 | `73c6057` | An unreadable TASTy file of the module's own class directory is an R111 **error** with the repair; the generator still describes the rest and writes its output (R4), then fails. A file of an adopted class stays a warning. So that a plain `compile` fails too, the base configuration's `compile` is now sbt's compilation (`reflectionBaseCompile`, `Defaults.compileTask`) followed by the pass, instead of triggering the pass, which sbt does not fail a command for (11, item 3, now resolved). **No setting** turns the error back into a warning: it would be a key, a generator option and a test, and the repair is one clean build. | Scenario 9 (s4b): `compile` fails, R111 errors for `User.tasty` and `UserRepository.tasty` with the repair, nothing stale described, the clean build repairs it; new scripted test `stale-tasty` (one module: `-> compile`, the diagnostics, `-> packageBin`, `clean`, `compile`); `annotation-hash` now expects `compile` to fail in strict mode |
+| 9.6 | `a7dee94` | The index marks an adopted class with an `x a` extension record holding its structural fingerprint (16 hex digits of a 64-bit FNV-1a hash of its encoded class specification); format 2 and ABI 3 unchanged, `IndexEntry` gains two fields with defaults, a module that adopts nothing writes the index of before (golden test unchanged). Assembly: the owning module wins over adopted descriptors; adopted ones with equal fingerprints: the first module in id order; different fingerprints: a warning on standard error with the first in id order, or with `-Dcom.anjunar.scalaee.reflection.strict=true` a `RegistryConflictException`; two owning modules stay a conflict. `Reflection.registry` now throws a registry error as it is, on every access, instead of an `ExceptionInInitializerError` around a `ServiceConfigurationError` and then `NoClassDefFoundError` (the open issue of 5.4). | `AdoptionCodecSuite` (4 tests), 5 new tests in `RegistryAssemblySuite`; fixture `ap0/duplicates` with modules the plugin generated (an owner, two adopters of one version, one of another version), 10 checks on the JVM and in a native image with identical lines (`followup-duplicates.txt`; `ap0DupConflict/duplicateChecks`, in `verify-static.ps1` and CI); scripted `adopt` now expects two adopters of one version to share the class |
+| CI | `c64b1db` | `verify-sample.ps1` and `verify-bsp.ps1` make `-Evidence` absolute before changing into the temporary copy | `verify-sample.ps1 -Evidence target/evidence/sample` as CI calls it: PASS |
+| Q-17, follow-up | `7a1e668` | Found by the full check set on `c64b1db`: the corpus run hands a library's TASTy to the generator as its class directory, so scalatest-core's four files the inspector cannot read became errors and the run failed; the generator gets the command-line option `--own-unreadable error\|warning` (default `error`) and the corpus run passes `warning`, which keeps R111 a warning for library classes as decided (no sbt setting). The R4 isolation check now expects the run to fail with the broken file as an R111 error, after describing every other class as the oracle does. The summary's `infos=` counts infos only. | Corpus run: PASS, four R111 warnings in scalatest-core as in phase 2; isolation check: PASS, 51 of 52 classes as the oracle, the 52nd reported |
+
+**The first CI run** (46961188734, `72d36b5`; `ci-run-46961188734.txt`) **[V]**: every job passed except `plugin`, on
+Linux and Windows, and that one only in its last step: all eight scripted tests passed, then `verify-sample.ps1` wrote
+its log under the relative `-Evidence` path after changing into the sample's temporary copy. With it, phase 3's open
+CI items are answered: the link check passes on Linux; the scenarios, the static checks and Scala 3.10.1 pass on Linux
+and Windows; and the `determinism` job finds the 1,150 generated sources and 18 generated resources identical on Linux
+and Windows, which meets the criterion of 1 that was open. The same job lists 16 class files of the second pass that
+differ between the two (generated classes of `ap0-ann-base`, `ap0-domain`, `ap0-phase1`, `ap0-phase2` and
+`ap0-synthetic`); it reports them without failing. Not investigated; a likely cause is the fixtures' sources checked out with CRLF on Windows, whose character
+offsets reach the TASTy of generated code that refers to them **[A]**.
+
+Findings and limits **[V]** unless marked:
+
+* **`compile` runs the pass.** Since Q-17 a failed generator or second pass fails `compile`, also in strict mode and for
+  errors in generated code, not only `package`, `run` and `test`; a no-op `compile` still runs neither generator nor
+  compiler (scenario 8). 12.1 "Trigger" should say that `compile` is the base compilation followed by the pass.
+* **Scenario 9 needs an empty action cache**: without `-FreshCache` the scenario script once got the changed state's
+  compilation from sbt's action cache, from an earlier clean build of the same sources, and R20 did not occur. The
+  scripts and CI use fresh caches.
+* **Adopters' generated classes share their names** (`dup/lib/Common$$Reflection` in each adopter's JAR), and the class
+  loader, or the native-image builder, takes the first on the class path. With equal fingerprints the generated code is
+  the same text; with different ones the descriptor that wins may dispatch through the other module's class, which is
+  why the warning says so and strict mode exists. A native image built from a class path with such duplicates links and
+  runs.
+* **The warning has no channel of its own**: the runtime has no logger, so it goes to standard error with the prefix
+  `[scala-ee-reflection] warning RegistryConflict:`. 9.6's "a warning by default and an error in strict mode" is met in
+  that form; exposing the diagnostics through the API would be an addition for the owner to decide.
+* Fingerprints are only on adopted entries: an owner's descriptor wins regardless, and two owners are a conflict
+  regardless, so owning entries need none and the size budgets are untouched.
+
+**Checks of the follow-up** **[V]** (`followup-checks.txt`): on the final commit `7a1e668`, every step of
+`verify-static.ps1 -FreshCache` with Scala 3.9.0 (the new step `duplicates` and the link check included), the corpus
+run, the isolation check and the golden test. On `c64b1db`, which differs from `7a1e668` only by the generator option
+and the two checks of the last row: phase 2's negative check, checks and registry dump, the realistic module's checks
+and native dump; the nine scripted tests, `stale-tasty` new; the 27 steps of `verify-incremental.ps1 -FreshCache`, the
+five annotation and four private-access scenarios; the BSP probe, with the same answers as in 6.4; and the sample with
+the relative `-Evidence` path CI passes. Not run for the follow-up: the static set with Scala 3.10.1, the measurements
+of 9 (generated code of modules that adopt nothing is unchanged: the golden test), and CI, which runs when the branch
+is pushed.
