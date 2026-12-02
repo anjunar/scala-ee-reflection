@@ -1,5 +1,5 @@
-# Decoded model of module com_anjunar_ap0_phase1 (ABI 4, format 2): 30 classes
-index (2132 bytes encoded)
+# Decoded model of module com_anjunar_ap0_phase1 (ABI 4, format 2): 34 classes
+index (2455 bytes encoded)
   slot 0 p1/Animal# Trait p1.Animal p1.Animal
     annotations []
     baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
@@ -63,31 +63,43 @@ index (2132 bytes encoded)
   slot 20 p1/Pair# Class p1.Pair p1.Pair
     annotations []
     baseClasses [java/io/Serializable#, scala/Product#, scala/Equals#, java/lang/Object#, scala/Matchable#, scala/Any#]
-  slot 21 p1/Point# Class p1.Point p1.Point
+  slot 21 p1/Planet# Enum p1.Planet p1.Planet
+    annotations []
+    baseClasses [scala/reflect/Enum#, java/io/Serializable#, scala/Product#, scala/Equals#, java/lang/Object#, scala/Matchable#, scala/Any#]
+  slot 22 p1/Point# Class p1.Point p1.Point
     annotations [anjunar/reflection/annotation/arrays#]
     baseClasses [java/io/Serializable#, scala/Product#, scala/Equals#, java/lang/Object#, scala/Matchable#, scala/Any#]
-  slot 22 p1/Sealed# Class p1.Sealed p1.Sealed
+  slot 23 p1/Sealed# Class p1.Sealed p1.Sealed
     annotations []
     baseClasses [java/io/Serializable#, scala/Product#, scala/Equals#, java/lang/Object#, scala/Matchable#, scala/Any#]
-  slot 23 p1/Sealed. Object p1.Sealed p1.Sealed$
+  slot 24 p1/Sealed. Object p1.Sealed p1.Sealed$
     annotations []
     baseClasses [scala/deriving/Mirror.Product#, scala/deriving/Mirror#, java/lang/Object#, scala/Matchable#, scala/Any#]
-  slot 24 p1/Shape# Class p1.Shape p1.Shape
+  slot 25 p1/Shape# Class p1.Shape p1.Shape
     annotations []
     baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
-  slot 25 p1/Shelf# Class p1.Shelf p1.Shelf
+  slot 26 p1/Shelf# Class p1.Shelf p1.Shelf
     annotations []
     baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
-  slot 26 p1/Tagged# Class p1.Tagged p1.Tagged
+  slot 27 p1/Signal# Enum p1.Signal p1.Signal
+    annotations []
+    baseClasses [scala/reflect/Enum#, java/io/Serializable#, scala/Product#, scala/Equals#, java/lang/Object#, scala/Matchable#, scala/Any#]
+  slot 28 p1/Signal.Blink# EnumCase p1.Signal.Blink p1.Signal$Blink
+    annotations []
+    baseClasses [p1/Signal#, scala/reflect/Enum#, java/io/Serializable#, scala/Product#, scala/Equals#, java/lang/Object#, scala/Matchable#, scala/Any#]
+  slot 29 p1/Signal.Custom# EnumCase p1.Signal.Custom p1.Signal$Custom
+    annotations []
+    baseClasses [p1/Signal#, scala/reflect/Enum#, java/io/Serializable#, scala/Product#, scala/Equals#, java/lang/Object#, scala/Matchable#, scala/Any#]
+  slot 30 p1/Tagged# Class p1.Tagged p1.Tagged
     annotations []
     baseClasses [java/io/Serializable#, scala/Product#, scala/Equals#, java/lang/Object#, scala/Matchable#, scala/Any#]
-  slot 27 p1/Texts. Object p1.Texts p1.Texts$
+  slot 31 p1/Texts. Object p1.Texts p1.Texts$
     annotations []
     baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
-  slot 28 p1/Version# Class p1.Version p1.Version
+  slot 32 p1/Version# Class p1.Version p1.Version
     annotations []
     baseClasses [scala/math/Ordered#, java/lang/Comparable#, java/lang/Object#, scala/Matchable#, scala/Any#]
-  slot 29 p1/Window# Class p1.Window p1.Window
+  slot 33 p1/Window# Class p1.Window p1.Window
     annotations []
     baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
 class p1/Animal# (298 bytes encoded)
@@ -491,6 +503,29 @@ class p1/Pair# (368 bytes encoded)
       parameter right: p1/Pair#{0} class #1
   property left. left Val: p1/Pair#{0} class #1 get 0 set - update 0
   property right. right Val: p1/Pair#{0} class #1 get 1 set - update 1
+class p1/Planet# (422 bytes encoded)
+  fullName p1.Planet; binaryName p1.Planet; kind Enum; runtimeClass #0
+  classes #0 _root_.p1.Planet, #1 _root_.scala.Double
+  parent java/lang/Object#
+  parent scala/reflect/Enum#
+  base p1/Planet#
+  base scala/reflect/Enum#
+  base java/io/Serializable#
+  base scala/Product#
+  base scala/Equals#
+  base java/lang/Object#
+  base scala/Matchable#
+  base scala/Any#
+  case 0 Mercury value 0
+  case 1 Earth value 1
+  modifiers abstract sealed
+  constructor `<init>`(). index - primary (not invocable: abstract class)
+    clause plain
+      parameter mass: scala/Double# class #1
+  property mass. mass Val: scala/Double# class #1 get 0 set -
+  method heavier(). heavier index 0 returns scala/Boolean#
+    clause plain
+      parameter than: p1/Planet# class #0
 class p1/Point# (440 bytes encoded)
   fullName p1.Point; binaryName p1.Point; kind Class; runtimeClass #0
   classes #0 _root_.p1.Point, #1 _root_.scala.Int, #2 _root_.java.lang.String
@@ -573,6 +608,67 @@ class p1/Shelf# (251 bytes encoded)
     clause plain
       parameter rows: scala/Array#[scala/Array#[p1/Pair#[scala/Int#]]] class #1
   property rows. rows Val: scala/Array#[scala/Array#[p1/Pair#[scala/Int#]]] class #1 get 0 set -
+class p1/Signal# (379 bytes encoded)
+  fullName p1.Signal; binaryName p1.Signal; kind Enum; runtimeClass #0
+  classes #0 _root_.p1.Signal
+  parent java/lang/Object#
+  parent scala/reflect/Enum#
+  base p1/Signal#
+  base scala/reflect/Enum#
+  base java/io/Serializable#
+  base scala/Product#
+  base scala/Equals#
+  base java/lang/Object#
+  base scala/Matchable#
+  base scala/Any#
+  case 0 Red value 0
+  case 1 Amber value 1
+  case 2 Custom class p1/Signal.Custom#
+  case 3 Green value 2
+  case 4 Blink class p1/Signal.Blink#
+  modifiers abstract sealed
+  constructor `<init>`(). index - primary (not invocable: abstract class)
+    clause plain
+class p1/Signal.Blink# (365 bytes encoded)
+  fullName p1.Signal.Blink; binaryName p1.Signal$Blink; kind EnumCase; runtimeClass #0
+  classes #0 _root_.p1.Signal.Blink, #1 _root_.scala.Int
+  parent p1/Signal#
+  base p1/Signal.Blink#
+  base p1/Signal#
+  base scala/reflect/Enum#
+  base java/io/Serializable#
+  base scala/Product#
+  base scala/Equals#
+  base java/lang/Object#
+  base scala/Matchable#
+  base scala/Any#
+  modifiers final case
+  constructor `<init>`(). index 0 primary withDefaults 0
+    clause plain
+      parameter times: scala/Int# class #1 default
+  property times. times Val: scala/Int# class #1 get 0 set - update 0
+class p1/Signal.Custom# (416 bytes encoded)
+  fullName p1.Signal.Custom; binaryName p1.Signal$Custom; kind EnumCase; runtimeClass #0
+  classes #0 _root_.p1.Signal.Custom, #1 _root_.scala.Int
+  parent p1/Signal#
+  base p1/Signal.Custom#
+  base p1/Signal#
+  base scala/reflect/Enum#
+  base java/io/Serializable#
+  base scala/Product#
+  base scala/Equals#
+  base java/lang/Object#
+  base scala/Matchable#
+  base scala/Any#
+  modifiers final case
+  constructor `<init>`(). index 0 primary
+    clause plain
+      parameter r: scala/Int# class #1
+      parameter g: scala/Int# class #1
+      parameter b: scala/Int# class #1
+  property r. r Val: scala/Int# class #1 get 0 set - update 0
+  property g. g Val: scala/Int# class #1 get 1 set - update 1
+  property b. b Val: scala/Int# class #1 get 2 set - update 2
 class p1/Tagged# (350 bytes encoded)
   fullName p1.Tagged; binaryName p1.Tagged; kind Class; runtimeClass #0
   classes #0 _root_.p1.Tagged, #1 _root_.java.lang.String, #2 _root_.scala.Int

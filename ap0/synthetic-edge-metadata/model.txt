@@ -38,7 +38,7 @@ class synth/edge/Box# (296 bytes encoded)
   method replace(). replace index 0 returns synth/edge/Box#[synth/edge/Box#{0}]
     clause plain
       parameter other: synth/edge/Box#{0} class #1
-class synth/edge/Color# (306 bytes encoded)
+class synth/edge/Color# (328 bytes encoded)
   fullName synth.edge.Color; binaryName synth.edge.Color; kind Enum; runtimeClass #0
   classes #0 _root_.synth.edge.Color
   parent java/lang/Object#
@@ -51,6 +51,8 @@ class synth/edge/Color# (306 bytes encoded)
   base java/lang/Object#
   base scala/Matchable#
   base scala/Any#
+  case 0 Red value 0
+  case 1 Green value 1
   modifiers abstract sealed
   constructor `<init>`(). index - primary (not invocable: abstract class)
     clause plain

@@ -150,6 +150,12 @@ abstract class ClassMetadata:
     */
   def newArray(length: Int): Array[?] = throw new UnsupportedOperationException(s"${getClass.getName} does not create arrays")
 
+  /** The value of singleton case `index` of an enum (`ClassSpec.enumCases`; 7.4, milestone 3d): `Color.Red`. Accessing
+    * it initialises the enum's companion. Added in phase 1 with a default, so classes generated before override nothing
+    * and a runtime that predates it never calls it: no change of `abiVersion`.
+    */
+  def enumCase(index: Int): Any = noSuchMember(index)
+
   /** The singleton, for objects only. Accessing it initialises the object. */
   def instance: Any = throw new UnsupportedOperationException(s"${getClass.getName} does not describe an object")
 

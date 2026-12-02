@@ -209,6 +209,33 @@ private[runtime] final class ObjectDescriptorImpl[T](registry: Registry, slot: S
   def instance: T = state.metadata.instance.asInstanceOf[T]
   def companionClass: Option[ClassDescriptor[?]] = registry.bySymbol(SymbolId(id.value.stripSuffix(".") + "#"))
 
+/** An enum (milestone 3d): its cases from the specification (`x n`), built on first use under the descriptor's lock. */
+private[runtime] final class EnumDescriptorImpl[T](registry: Registry, slot: Slot)
+    extends ClassDescriptorImpl[T](registry, slot),
+      EnumDescriptor[T]:
+
+  @volatile private var built: Vector[EnumCase[T]] = null
+
+  def cases: Seq[EnumCase[T]] =
+    val c = built
+    if c ne null then c
+    else
+      this.synchronized {
+        if built eq null then
+          val s = state
+          built = s.spec.enumCases.iterator.zipWithIndex.map((c, i) => new EnumCaseImpl[T](this, c, i, s.metadata)).toVector
+        built
+      }
+
+  def valueOf(name: String): Option[T] = cases.find(_.name == name).flatMap(_.value)
+
+private[runtime] final class EnumCaseImpl[T](owner: EnumDescriptorImpl[T], spec: EnumCaseSpec, val ordinal: Int, metadata: ClassMetadata)
+    extends EnumCase[T]:
+  def name: String                          = spec.name
+  def value: Option[T]                      = if spec.index < 0 then None else Some(metadata.enumCase(spec.index).asInstanceOf[T])
+  def caseClass: Option[ClassDescriptor[?]] = spec.caseClass.flatMap(c => owner.registry.bySymbol(SymbolId(c)))
+  override def toString: String             = s"${owner.fullName}.$name (ordinal $ordinal)"
+
 private[runtime] final class TypeParameterImpl(owner: SymbolId, val index: Int, spec: TypeParameterSpec) extends TypeParameter:
   def name: String       = spec.name
   def variance: Variance = spec.variance

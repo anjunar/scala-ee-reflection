@@ -23,6 +23,7 @@ object Phase1Checks:
     structure()
     inheritance()
     nestedClasses()
+    enumCases()
     println(s"Summary: $passed passed, $failed failed")
     if failed > 0 then System.exit(1)
 
@@ -403,6 +404,47 @@ object Phase1Checks:
         s"$nested $size $level ${deep.enclosing} ${holder.nested} $inner $props"
       )
       s"Catalog.nested=$nested; Limits.size -> $size; Deep(3).level -> $level (enclosing ${deep.enclosing.map(_.fullName)}); Holder.Inner described: ${inner.isDefined}; Catalog properties: $props"
+    }
+
+  // ---------------------------------------------------------------------------------------------------------------
+  // Milestone 3d: enum cases (7.4)
+
+  private def enumCases(): Unit =
+    check(38, "enum cases in declaration order: singleton values through generated code, ordinals as Scala's, valueOf") {
+      val signal = Reflection.of[Signal].asInstanceOf[EnumDescriptor[Signal]]
+      val cases  = signal.cases.map(c => c.name + ":" + c.ordinal + c.caseClass.fold("")(k => "(" + k.kind + ")")).mkString(" ")
+      val scala  = Seq(Signal.Red.ordinal, Signal.Amber.ordinal, Signal.Custom(1, 2, 3).ordinal, Signal.Green.ordinal, Signal.Blink().ordinal)
+      val values = signal.cases.flatMap(_.value)
+      val found  = Seq("Green", "Custom", "Nope").map(n => n + "->" + signal.valueOf(n))
+      val byInstance = Reflection.ofInstance(Signal.Red).map(_.fullName)
+      expect(
+        cases == "Red:0 Amber:1 Custom:2(EnumCase) Green:3 Blink:4(EnumCase)" && scala == Seq(0, 1, 2, 3, 4) &&
+          values == Seq(Signal.Red, Signal.Amber, Signal.Green) && signal.valueOf("Green").contains(Signal.Green) &&
+          signal.valueOf("Custom").isEmpty && signal.valueOf("Nope").isEmpty && signal.kind == ClassKind.Enum &&
+          byInstance.contains("p1.Signal"),
+        s"$cases $scala $values $found"
+      )
+      s"$cases; Scala ordinals $scala; values $values; valueOf: ${found.mkString(", ")}; ofInstance(Red) -> $byInstance"
+    }
+    check(39, "a case with parameters is a class nested in the companion: construction, defaults, update; singleton cases with arguments") {
+      val signal = Reflection.of[Signal].asInstanceOf[EnumDescriptor[Signal]]
+      val custom = signal.cases(2).caseClass.get.asInstanceOf[ClassDescriptor[Any]]
+      val blink  = signal.cases(4).caseClass.get.asInstanceOf[ClassDescriptor[Any]]
+      val made   = custom.primaryConstructor.get.newInstance(1, 2, 3)
+      val twice  = blink.primaryConstructor.get.newInstanceWith(Arguments())
+      val bumped = prop(custom, "g").updatedAny(made, 9)
+      val planet = Reflection.of[Planet].asInstanceOf[EnumDescriptor[Planet]]
+      val earth  = planet.valueOf("Earth").get
+      val mass   = prop(planet, "mass").get(earth)
+      val heavy  = planet.methodsNamed("heavier").head.invoke(earth, planet.valueOf("Mercury").get)
+      val names  = s"${custom.id.value} ${custom.fullName} ${custom.binaryName} enclosing=${custom.enclosing}"
+      expect(
+        made == Signal.Custom(1, 2, 3) && twice == Signal.Blink(2) && bumped == Signal.Custom(1, 9, 3) &&
+          names == "p1/Signal.Custom# p1.Signal.Custom p1.Signal$Custom enclosing=None" && custom.isSubclassOf(signal) &&
+          planet.cases.map(_.name) == Seq("Mercury", "Earth") && mass == 5.97 && heavy == true,
+        s"$made $twice $bumped $names $mass $heavy"
+      )
+      s"$names; new(1, 2, 3) -> $made; Blink() with defaults -> $twice; updated(g = 9) -> $bumped; Planet.Earth.mass -> $mass; heavier(Mercury) -> $heavy"
     }
 
   // ---------------------------------------------------------------------------------------------------------------

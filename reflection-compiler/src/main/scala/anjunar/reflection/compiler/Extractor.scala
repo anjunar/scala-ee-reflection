@@ -231,7 +231,11 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
       f.is(Flags.Synthetic) || // includes synthesised companions (Synthetic | Module)
         s.name.endsWith("$package$") || // wrapper of top-level definitions
         !isPublic(s)
-    if skip then Nil
+    if f.is(Flags.Synthetic) && isEnumCompanion(s) && isPublic(s) then
+      // Milestone 3d: the compiler-generated companion of an enum is not described; its cases with parameters (case
+      // classes flagged `Enum`) are, as classes nested in it.
+      cd.body.collect { case c: ClassDef if isEnumCaseClass(c.symbol) && isPublic(c.symbol) => Found(c, tasty, stem) }
+    else if skip then Nil
     else
       val inner = cd.body.flatMap {
         case nested: ClassDef if isPublic(nested.symbol) && !nested.symbol.flags.is(Flags.Synthetic) =>
@@ -243,6 +247,36 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
         case _ => Nil
       }
       Found(cd, tasty, stem) :: inner
+
+  /** The module class of an enum's companion (compiler-generated unless the author wrote one). */
+  private def isEnumCompanion(s: Symbol): Boolean =
+    s.flags.is(Flags.Module) && {
+      val c = s.companionClass
+      !c.isNoSymbol && c.flags.is(Flags.Enum) && !c.flags.is(Flags.Case)
+    }
+
+  /** A case of an enum that has parameters: a case class flagged `Enum`. */
+  private def isEnumCaseClass(s: Symbol): Boolean =
+    s.isClassDef && s.flags.is(Flags.Enum) && s.flags.is(Flags.Case) && !s.flags.is(Flags.Module)
+
+  /** The cases of enum `cls` in declaration order (7.4, milestone 3d), from the body of its companion: singleton cases
+    * are values flagged `Enum` (numbered for `enumCase`), cases with parameters are case classes flagged `Enum`.
+    */
+  private def enumCasesOf(cls: Symbol): List[anjunar.reflection.spi.EnumCaseSpec] =
+    val companion = cls.companionModule
+    if companion.isNoSymbol then Nil
+    else
+      companion.moduleClass.tree match
+        case body: ClassDef =>
+          var singleton = 0
+          body.body.collect {
+            case v: ValDef if v.symbol.flags.is(Flags.Enum) && !v.symbol.flags.is(Flags.Module) =>
+              singleton += 1
+              anjunar.reflection.spi.EnumCaseSpec(v.name, singleton - 1, None)
+            case c: ClassDef if isEnumCaseClass(c.symbol) =>
+              anjunar.reflection.spi.EnumCaseSpec(c.name, -1, Some(id(c.symbol)))
+          }
+        case _ => Nil
 
   /** The JVM binary name of a class or object that is top-level or nested in objects: `p.O$N` for class `N` in object
     * `p.O`, `p.O$P$` for object `P` in it (the owner's module class name `O$` followed by the name).
@@ -258,10 +292,12 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
     if o.isPackageDef then (if o.name == "<empty>" then "" else o.fullName + ".") + s.name.stripSuffix("$")
     else fullNameOf(o) + "." + s.name.stripSuffix("$")
 
-  /** Top-level, or nested in public objects only (the classes [[topLevel]] describes). */
+  /** Top-level, or nested in public objects only (the classes [[topLevel]] describes); the compiler-generated companion
+    * of an enum counts as an object here, for the enum's cases with parameters.
+    */
   private def staticallyNested(s: Symbol): Boolean =
     val o = s.owner
-    o.isPackageDef || (o.flags.is(Flags.Module) && !o.flags.is(Flags.Synthetic) && isPublic(o) && staticallyNested(o))
+    o.isPackageDef || (o.flags.is(Flags.Module) && (!o.flags.is(Flags.Synthetic) || isEnumCompanion(o)) && isPublic(o) && staticallyNested(o))
 
   /** Whether `cls` has a descriptor at run time: described by this run, or a class (top-level or nested in objects)
     * whose module generated its metadata class (9.2). Inner, local and non-public classes are never described.
@@ -286,6 +322,7 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
     val kind =
       if f.is(Flags.Module) then ClassKind.Object
       else if f.is(Flags.Trait) then ClassKind.Trait
+      else if f.is(Flags.Enum) && f.is(Flags.Case) then ClassKind.EnumCase // a case with parameters (milestone 3d)
       else if f.is(Flags.Enum) then ClassKind.Enum
       else ClassKind.Class
     val classId    = id(s)
@@ -322,7 +359,7 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
     // ADR-027: the class author's private accessor in the companion, and what it reaches (PrivateLayout, the function
     // the macro used).
     val accessor =
-      if kind == ClassKind.Class || kind == ClassKind.Enum then accessorOf(s, classId, typeParameters, tasty) else None
+      if kind != ClassKind.Object && kind != ClassKind.Trait then accessorOf(s, classId, typeParameters, tasty) else None
     val privateConstructors = accessor.fold(List.empty[Symbol])(_ => PrivateLayout.constructors(using q)(s))
     val privateProperties   = accessor.fold(List.empty[Symbol])(_ => PrivateLayout.properties(using q)(s))
     val privateMethods      = accessor.fold(List.empty[Symbol])(_ => PrivateLayout.methods(using q)(s))
@@ -352,7 +389,7 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
         defaults += id(d.symbol) -> defaultGetters(d, owner)
 
     val constructors =
-      if kind == ClassKind.Class || kind == ClassKind.Enum then
+      if kind != ClassKind.Object && kind != ClassKind.Trait then
         val primary     = cd.constructor
         val secondaries = cd.body.collect { case d: DefDef if d.symbol.isClassConstructor && d.symbol != primary.symbol => d }
         (primary :: secondaries).filter(d => isPublic(d.symbol) || reached(d.symbol)).zipWithIndex.map { (d, i) =>
@@ -413,13 +450,13 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
     val writableDefs = pairedSetters.map(_.name.stripSuffix("_=")).toSet
     // 8.4: a constructor `val` or `var` keeps its annotations on the constructor parameter (E-2).
     val constructorParams: Map[String, Symbol] =
-      if kind == ClassKind.Class || kind == ClassKind.Enum then cd.constructor.termParamss.flatMap(_.params).map(p => p.name -> p.symbol).toMap
+      if kind != ClassKind.Object && kind != ClassKind.Trait then cd.constructor.termParamss.flatMap(_.params).map(p => p.name -> p.symbol).toMap
       else Map.empty
     // 7.4: immutable update through `copy`. A concrete case class whose public `copy` has one parameter clause in which
     // every parameter has a default (the compiler's form: each defaults to the current value) can update each of its
     // constructor properties that is a parameter of `copy` with `t.copy(name = value)`.
     val copyParameters: Set[String] =
-      if kind == ClassKind.Class && f.is(Flags.Case) && !f.is(Flags.Abstract) then
+      if (kind == ClassKind.Class || kind == ClassKind.EnumCase) && f.is(Flags.Case) && !f.is(Flags.Abstract) then
         s.declaredMethod("copy").filter(isPublic) match
           case List(copy) =>
             termParamss(copy) match
@@ -538,7 +575,9 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
         isCase = f.is(Flags.Case),
         isOpen = f.is(Flags.Open),
         isValueClass = kind == ClassKind.Class && bases.exists(_.fullName == "scala.AnyVal")
-      )
+      ),
+      // 7.4, milestone 3d: the cases of an enum.
+      enumCases = if kind == ClassKind.Enum then enumCasesOf(s) else Nil
     )
     val entry = IndexEntry(classId, fullName, binaryName, kind, annotations.map(_.annotationType), baseIds, classCopies.map(_.annotationType))
     val companionPath = if companion.isNoSymbol then None else Renderer.path(id(companion))

@@ -61,6 +61,7 @@ object Report:
       annotations(2, spec.copiedAnnotations)
       spec.accessorLayout.foreach(l => line(2, "privateAccess " + l))
       if spec.newArray then line(2, "newArray")
+      spec.enumCases.zipWithIndex.foreach((e, i) => line(2, "case " + i + " " + e.name + e.caseClass.fold(" value " + e.index)(c => " class " + c)))
       if spec.modifiers != anjunar.reflection.Modifiers.Empty then
         val m = spec.modifiers
         line(2, "modifiers " + Seq(m.isAbstract -> "abstract", m.isFinal -> "final", m.isSealed -> "sealed", m.isCase -> "case", m.isOpen -> "open", m.isValueClass -> "value").collect { case (true, w) => w }.mkString(" "))

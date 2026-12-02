@@ -115,6 +115,11 @@ import anjunar.reflection.*
   * {{{
   * x y                                                             the metadata class implements `newArray` (before the
   *                                                                 first member record, after any `x c`)
+  * x n str:name idx:index sym?:caseClass                           a case of the enum, in declaration order (before the
+  *                                                                 first member record): a singleton case with its
+  *                                                                 `enumCase` index (its position among the singleton
+  *                                                                 cases) and no class, or a case with parameters with
+  *                                                                 `-` and its class (milestone 3d)
   * x f idx:index nat*                                              the parameters of the preceding constructor or method
   *                                                                 that have a default, by flattened position
   *                                                                 (ascending), and the index of its `…WithDefaults`
@@ -193,6 +198,14 @@ object SpecCodec:
       w.tag('x'); w.word("y"); w.end()
     words(w, Seq(spec.modifiers.isAbstract -> "abstract", spec.modifiers.isFinal -> "final", spec.modifiers.isSealed -> "sealed",
       spec.modifiers.isCase -> "case", spec.modifiers.isOpen -> "open", spec.modifiers.isValueClass -> "value"))
+    // x n: the cases of an enum, in declaration order; singleton cases numbered for `enumCase` (milestone 3d).
+    var singleton = 0
+    spec.enumCases.foreach { c =>
+      if (c.index >= 0) == c.caseClass.isDefined then throw new IllegalArgumentException(spec.id + ": enum case " + c.name + " needs exactly one of a value index and a case class")
+      if c.index >= 0 && c.index != singleton then throw new IllegalArgumentException(spec.id + ": enum case " + c.name + ": the value index is the position among the singleton cases")
+      if c.index >= 0 then singleton += 1
+      w.tag('x'); w.word("n"); w.str(c.name); w.idx(c.index); c.caseClass.foreach(w.sym); w.end()
+    }
     spec.constructors.foreach { k =>
       w.tag('k'); w.sym(k.id); w.idx(k.index); w.word(if k.primary then "1" else "0"); reason(w, k.id, k.index, k.notInvocable); w.end()
       k.annotations.foreach(a => annotation(w, a, types))
@@ -621,6 +634,7 @@ object SpecCodec:
     var newArray      = false
     var classModifiersSet = false
     var classModifiers    = Modifiers.Empty
+    val enumCases         = scala.collection.mutable.ArrayBuffer.empty[EnumCaseSpec]
     var accessorLayout: Option[String] = None
     while !r.atEnd do
       r.peek match
@@ -737,6 +751,16 @@ object SpecCodec:
               if accessorLayout.isDefined then r.fail("a second accessor layout")
               accessorLayout = Some(r.str())
               r.end()
+            case "n" =>
+              if last != ' ' then r.fail("an enum case after a member")
+              val name  = r.str()
+              val index = r.idx()
+              val cls   = if r.more then Some(r.sym()) else None
+              if index >= 0 && cls.isDefined then r.fail("an enum case with both a value index and a case class")
+              if index < 0 && cls.isEmpty then r.fail("an enum case with neither a value index nor a case class")
+              if index >= 0 && index != enumCases.count(_.index >= 0) then r.fail("enum case index " + index + " out of order")
+              enumCases += EnumCaseSpec(name, index, cls)
+              r.end()
             case "y" =>
               if last != ' ' then r.fail("the array flag after a member")
               if newArray then r.fail("a second array flag")
@@ -815,7 +839,7 @@ object SpecCodec:
         case 0   => r.fail("unexpected end of text")
         case t   => r.fail("unexpected record '" + t + "' (expected a constructor 'k', property 'v' or method 'm')")
     ClassSpec(id, fullName, binaryName, kind, runtimeClass, classTypeParameters.result(), parents.result(), bases.result(),
-      classAnnotations.result(), constructors.toVector, properties.toVector, methods.toVector, classCopies.result(), accessorLayout, newArray, classModifiers)
+      classAnnotations.result(), constructors.toVector, properties.toVector, methods.toVector, classCopies.result(), accessorLayout, newArray, classModifiers, enumCases.toVector)
 
   /** `clauses` with `hasDefault` set on the parameters at the given flattened positions (ascending). */
   private def withDefaults(r: Reader, clauses: Seq[ParameterClause], positions: collection.Seq[Int]): Vector[ParameterClause] =

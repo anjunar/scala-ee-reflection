@@ -205,6 +205,14 @@ object Emitter:
     }
     dispatch(sb, "annotationInstance", Seq(IndexParam), None, AnyType, instanceCases, layout)
 
+    // 7.4, milestone 3d: the singleton cases of an enum, read from its companion (compiler-generated, not described).
+    val enumCases = spec.enumCases.collect {
+      case e if e.index >= 0 =>
+        val companion = c.companion.getOrElse(throw new GeneratorException("no companion path for the cases of " + spec.id))
+        (e.index, companion + "." + Renderer.name(e.name))
+    }
+    dispatch(sb, "enumCase", Seq(IndexParam), None, AnyType, enumCases, layout)
+
     if c.isObject then
       sb ++= "\n"
       sb ++= "  override def instance: " ++= AnyType ++= " = " ++= path ++= "\n"

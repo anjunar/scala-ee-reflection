@@ -156,3 +156,22 @@ class EntryPointCodecSuite extends munit.FunSuite:
     broken(ls => ls.patch(first, Seq("x i " + Anc + "\n", "x i " + Anc + "\n"), 1), "a second ancestor for one property")
     broken(ls => ls.patch(ls.indexWhere(_.startsWith("k ")), Seq("x i " + Anc + "\n"), 0), "an ancestor without a preceding property or method")
   }
+
+  test("x n: enum cases round-trip in declaration order; a reader without the record sees none; inconsistent ones fail") {
+    val cases = Seq(EnumCaseSpec("Red", 0, None), EnumCaseSpec("Rgb", -1, Some("com/acme/Color.Rgb#")), EnumCaseSpec("Green", 1, None))
+    val enumSpec = spec.copy(kind = ClassKind.Enum, newArray = false, enumCases = cases)
+    val text = SpecCodec.encodeClass(enumSpec)
+    assertEquals(decode(text), enumSpec)
+    assertEquals(text.linesIterator.count(_.startsWith("x n ")), 3, text)
+    val body = text.linesWithSeparators.filterNot(l => l.startsWith("x n ") || l.startsWith("z ")).mkString
+    assertEquals(decode(SpecCodec.seal(body)).enumCases, Nil)
+    intercept[IllegalArgumentException](SpecCodec.encodeClass(enumSpec.copy(enumCases = Seq(EnumCaseSpec("Red", 1, None)))))
+    intercept[IllegalArgumentException](SpecCodec.encodeClass(enumSpec.copy(enumCases = Seq(EnumCaseSpec("Red", 0, Some("com/acme/Color.Red#"))))))
+    val lines = text.linesWithSeparators.filterNot(_.startsWith("z ")).toVector
+    def broken(edit: Vector[String] => Vector[String], expected: String): Unit =
+      val e = intercept[MetadataAbiException](decode(SpecCodec.seal(edit(lines).mkString)))
+      assert(e.getMessage.contains(expected), e.getMessage)
+    val red = lines.indexWhere(_.startsWith("x n Red"))
+    broken(ls => ls.patch(red, Nil, 1), "out of order")
+    broken(ls => ls :+ ls(red), "an enum case after a member")
+  }

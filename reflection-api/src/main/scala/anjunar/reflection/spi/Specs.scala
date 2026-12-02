@@ -42,6 +42,8 @@ import anjunar.reflection.{AnnotationValue, ClassKind, MethodModifiers, Modifier
   * @param newArray       whether the metadata class implements [[ClassMetadata.newArray]] (7.2): for a class, trait or enum
   *                       that is the element type of an array in a described signature of its module, or carries
   *                       `@anjunar.reflection.annotation.arrays`; never for objects. Encoded as `x y` (format 2).
+  * @param enumCases      the cases of an enum, in declaration order (their ordinals; 7.4, milestone 3d). Encoded as `x n`
+  *                       records (format 2).
   */
 final case class ClassSpec(
     id: String,
@@ -59,8 +61,18 @@ final case class ClassSpec(
     copiedAnnotations: Seq[AnnotationSpec] = Nil,
     accessorLayout: Option[String] = None,
     newArray: Boolean = false,
-    modifiers: Modifiers = Modifiers.Empty
+    modifiers: Modifiers = Modifiers.Empty,
+    enumCases: Seq[EnumCaseSpec] = Nil
 )
+
+/** One case of an enum (7.4, 10.1; milestone 3d).
+  *
+  * @param name      the case's name
+  * @param index     dispatch index for [[ClassMetadata.enumCase]] for a singleton case (`case Red`), `-1` for a case with
+  *                  parameters, which is a class
+  * @param caseClass `SymbolId` of the class of a case with parameters (`p/Color.Rgb#`), `None` for a singleton case
+  */
+final case class EnumCaseSpec(name: String, index: Int, caseClass: Option[String])
 
 /** A type parameter of a class or of a method. Method type parameters are always `Invariant`.
   *

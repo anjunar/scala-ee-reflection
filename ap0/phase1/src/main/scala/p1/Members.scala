@@ -152,3 +152,17 @@ object Catalog:
     def visit(e: Entry): String
   class Holder:
     class Inner
+
+/** Milestone 3d: enum cases (7.4). Singleton cases, singleton cases with constructor arguments, and cases
+  * with parameters, which are classes nested in the enum's compiler-generated companion.
+  */
+enum Signal:
+  case Red, Amber
+  case Custom(r: Int, g: Int, b: Int)
+  case Green
+  case Blink(times: Int = 2)
+
+enum Planet(val mass: Double):
+  case Mercury extends Planet(0.33)
+  case Earth extends Planet(5.97)
+  def heavier(than: Planet): Boolean = mass > than.mass

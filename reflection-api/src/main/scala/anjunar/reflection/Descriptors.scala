@@ -113,6 +113,36 @@ trait ObjectDescriptor[T] extends ClassDescriptor[T]:
   /** The class, trait or enum this object is the companion of, if it is described. */
   def companionClass: Option[ClassDescriptor[?]]
 
+/** Description of a Scala 3 enum (7.2, 7.4 "Nested classes, enum cases"; milestone 3d). Its cases are those the module
+  * that declares it described; a case with parameters is a class of kind `EnumCase`, nested in the enum's companion.
+  */
+trait EnumDescriptor[T] extends ClassDescriptor[T]:
+
+  /** The cases in declaration order: `cases(i).ordinal == i`. Empty for an enum whose module was generated before
+    * milestone 3d.
+    */
+  def cases: Seq[EnumCase[T]]
+
+  /** The value of the singleton case `name`; `None` for an unknown name and for a case with parameters, which has no
+    * single value.
+    */
+  def valueOf(name: String): Option[T]
+
+/** One case of an enum. */
+trait EnumCase[T]:
+  def name: String
+  def ordinal: Int
+
+  /** The value of a singleton case (`case Red`), read through generated code; accessing it initialises the enum's
+    * companion. `None` for a case with parameters.
+    */
+  def value: Option[T]
+
+  /** The class of a case with parameters (`case Rgb(r: Int, g: Int, b: Int)`), if it is described; `None` for a
+    * singleton case.
+    */
+  def caseClass: Option[ClassDescriptor[?]]
+
 /** Modifiers of a described class (7.2). A trait is abstract. */
 final case class Modifiers(isAbstract: Boolean, isFinal: Boolean, isSealed: Boolean, isCase: Boolean, isOpen: Boolean, isValueClass: Boolean)
 
