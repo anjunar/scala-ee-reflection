@@ -103,20 +103,40 @@ jobs:
         run: sbt --server -batch ap0AnnChecks/annotationChecks
 
       # R23/Q-20: an annotation on an ancestor in another module changes; the dependent module's effective views must
-      # follow after an incremental build and equal a clean build. Uses the thin client (PowerShell 7 on both runners;
-      # written and run on Windows, untested on Linux).
+      # follow after an incremental build and equal a clean build. Uses the thin client through scripts/SbtClient.ps1
+      # (PowerShell 7 on both runners). Each sbt call has a limit of 15 minutes in the script, the step one of 30, so
+      # that a hang ends with its output instead of using up the job (run 46784417140 hung here on Windows for 69
+      # minutes).
       - name: Effective annotations - incremental scenarios across modules
+        id: annotation-scenarios
+        timeout-minutes: 30
         shell: pwsh
         run: scripts/verify-annotations-incremental.ps1 -Evidence target/evidence/annotations-incremental
 
       # ADR-027: a private member changes (rename, insert); then a stale pair of metadata class and accessor must fail
       # with the layout message at run time and at compile time, never return a value. Needs scala-cli for the second.
-      - name: scala-cli (compiles a stale generated source in the next step)
+      # These steps also run when the annotation scenarios failed, so that one run reports both.
+      - name: scala-cli (compiles a stale generated source in the private-access scenarios)
+        if: ${{ !cancelled() && (success() || contains(fromJSON('["failure", "cancelled"]'), steps.annotation-scenarios.outcome)) }}
         uses: VirtusLab/scala-cli-setup@v1
 
-      - name: Private access - incremental scenarios and stale pairs
+      # The scala-cli setup installs a JDK 17 of its own and points JAVA_HOME at it. In run 46784417140 the private-access
+      # scenarios then started sbt on it, and the build definition, which uses java.lang.classfile (JDK 24 and later),
+      # did not compile. Point JAVA_HOME and PATH back at GraalVM for JDK 25 for every later step.
+      - name: GraalVM for JDK 25 back on JAVA_HOME and PATH
+        if: ${{ !cancelled() && (success() || contains(fromJSON('["failure", "cancelled"]'), steps.annotation-scenarios.outcome)) }}
         shell: pwsh
-        run: scripts/verify-private-incremental.ps1 -Evidence target/evidence/private-incremental
+        run: |
+          "JAVA_HOME=$env:GRAALVM_HOME" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          Join-Path $env:GRAALVM_HOME 'bin' | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
+
+      - name: Private access - incremental scenarios and stale pairs
+        if: ${{ !cancelled() && (success() || contains(fromJSON('["failure", "cancelled"]'), steps.annotation-scenarios.outcome)) }}
+        timeout-minutes: 30
+        shell: pwsh
+        run: |
+          java -version
+          scripts/verify-private-incremental.ps1 -Evidence target/evidence/private-incremental
 
       - name: Upload the check reports
         if: always()
