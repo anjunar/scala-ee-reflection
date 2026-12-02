@@ -1,6 +1,44 @@
 # Architecture draft 0.9: decisions for the project owner
 
-Date 2026-12-02. Companion to `docs/ARCHITECTURE.md`, draft 0.9, revision 4.
+Date 2026-12-02. Companion to `docs/ARCHITECTURE.md`, draft 0.9, revision 6.
+
+## Revision 6: summary
+
+Revision 6 folds in phase 2 (`docs/phase2/report.md`, evidence in `docs/phase2/evidence/`, merged into `master` as
+`7a682cf`; evidence E-40) and applies the owner's decisions of 2026-12-02 on its proposals P1 to P8 (P8 from the addendum, section 17), all accepted as
+proposed (below, after revision 2's questions). Revision 5, the rename of Q-1 and the decision on Q-35, was made by its
+own work and is recorded in `docs/rename-q1.md`; this file did not change with it. Appendix C of the architecture
+document lists the changes by section. Phase 3 is still on its own branch; its sections are left for a later revision.
+
+* **Phase 2, as built.** The annotation model of section 8: sites, with the new site `Constructor`, structural data
+  and targets (8.1, 8.4; A-8 holds and moves to 16.2); every argument form of 8.6 with a structural value and a typed
+  instance; known defaults; meta-annotations and `metaAnnotatedWith` (8.5, 9.4); annotations of type parameters; the
+  `@reflect` checks with R115 and R102 as errors (8.2, 12); Java annotations listed by the generator (8, ADR-022).
+  Java classes, interfaces, enums and records as described types (7.4, 9.1). Copies of 8.7 take the site of the
+  element they are copied into. Format 2 gains eight extension records (10.9); the generated-code SPI, the ABI (3)
+  and the format version (2) are unchanged (10.1, ADR-028). The phase-2 criteria of 19 are met; the budgets of 14.4
+  gain a phase-2 column: sizes and bootstraps met, the clean build in the median, the edit cycle not judged on a
+  loaded machine.
+* **Deviations D1 to D15.** Folded in where they correct or extend the document: D1 and D2 in 8.1, D3 with P1, D4 with
+  P3, D5 with P4, D6 in 8.4 and 16.2, D7 in 8.7, D8 with P5, D9, D10 and D12 in 7.4, D11 with P6 in 9.1, D15 with
+  P7 in 14.1. D13 (`ClassKind.JavaAnnotation`, never produced) is stated in 7.2 and its removal opened as Q-36; the
+  report's open issue on deprecation warnings in generated code is opened as Q-37. D14 concerns the commits only.
+* **Decisions.** P1 to P5 are recorded where they belong (8.1, 8.3, 8.5, 9.2, 7.4); P6 and P7 are phase-3
+  deliverables in 18; P8, from the addendum, is recorded in 8.1 as decided and not yet built. 16.4 lists all eight.
+* **CI.** The first run of the phase-2 workflow, run 46933626640 on `7a682cf`, failed: `checks`, `scenarios` and
+  `scala-next` passed on Linux and Windows with the phase-2 steps, but the corpus run in `size-and-corpus` failed,
+  because twelve generated sources of scala-library did not compile (E134), all in classes with `@specialized` type
+  parameters, whose annotations phase 2 extracts for the first time. Phase 2's verification had not run the corpus.
+  The run is not cited as evidence; the document states the failure in 1, 14.2, 18 and 19, where the corpus criterion
+  of phase 1 is open again.
+* **Addendum.** The phase-2 fix (`1e49e68`, report section 17, merged into `master` as `e1b6f6c`) confirms the cause:
+  `@specialized(Int, Long)` calls a secondary constructor, and the generated instance named its arguments after the
+  primary one. Argument names now follow the constructor the occurrence calls, and a typed instance is generated only
+  where the generated call selects that constructor; otherwise the occurrence keeps its structural data and gets R102
+  (architecture 8.1, 8.2, 8.6, 12). The corpus run passes locally, and CI run 46948368868 on `e1b6f6c` is green in
+  all six jobs, the corpus run, the realistic module and the phase-2 steps on both systems included. It is evidence
+  E-41, and with it the corpus criterion of phase 1 is met again. P8 is decided and recorded in 8.1 as not yet built
+  (below).
 
 ## Revision 4: summary
 
@@ -266,3 +304,55 @@ case: a margin of 121 to 161 bytes. Phase 1's growth came from runtime code that
 generated code (14.4, E-34). *Recommendation:* re-base it together with the class-file budget before phase 2 adds Java
 members, or measure growth on a module whose classes are larger than the synthetic ones, where the fixed runtime share
 weighs less. *What it changes:* one row of 14.4, and whether phase 2 must stay within today's margin.
+
+## Decisions on the proposals of phase 2 (revision 6)
+
+The phase-2 report put seven proposals to the owner (`docs/phase2/report.md`, section 12; E-40), and an eighth, P8, in its addendum (section 17). Each was accepted as
+proposed on 2026-12-02; the decision leads each paragraph.
+
+**P1 — A stable object as an annotation argument.** **Decided on 2026-12-02:** a stable object stays encoded as an
+enum case within format 2, `EnumCase(enumType = the object's SymbolId, name = its simple name)`, recognisable by the
+`SymbolId` ending in `.`; `AnnotationValue.ObjectRef` is added only together with another reason to raise the format
+version (architecture 8.1, ADR-011). *The question:* `AnnotationValue` has no case for an object (D3). A new case would
+be a new value tag, which a reader of format 2 cannot skip, so it would need format 3.
+
+**P2 — `Constructor` as an annotation site.** **Decided on 2026-12-02:** `Constructor` is an annotation site in 8.1.
+*The question:* 8.1 listed no site for an annotation written on a constructor (`@Inject def this(...)`), and `Method`
+would mislead (D1).
+
+**P3 — Defaults of annotation classes without descriptor.** **Decided on 2026-12-02:** they are unknown; framework
+annotations, the case that needs defaults, are compiled with the plugin (architecture 8.1, 8.3, 16.6). *The question:*
+the inspector has no default-getter bodies for classes from the class path, so the defaults of an annotation class from
+a library without the plugin cannot be read; `values` then holds the explicit arguments (D4).
+
+**P4 — Meta-annotations of annotation classes without descriptor.** **Decided on 2026-12-02:** they are stored once per
+module that uses them (architecture 8.5, 9.2). *The question:* 8.5 said "once"; that holds per annotation class where it
+has a descriptor, while one without is stored in a carrier class's specification and an index entry of each module that
+uses it (D5). *Reason given:* they are few, and the alternative, a type table in the module index, would grow the index
+format for little.
+
+**P5 — Static members of Java classes.** **Decided on 2026-12-02:** static members appear as members of an
+`ObjectDescriptor` whose `instance` is a marker (architecture 7.4). *The question:* no Java object exists for the
+statics; the companion of kind `Object` hands out a runtime marker, its members accept any non-null target, its
+run-time class is the Java class and its binary name `p.C$` names no JVM class (D8). Frameworks see static members as
+members of an `ObjectDescriptor`, as they see a Scala object's.
+
+**P6 — Java-only modules.** **Decided on 2026-12-02:** a module with Java classes and no TASTy is described through a
+carrier TASTy file handed to the inspector at the generator's entry point; phase 3 implements it (architecture 9.1,
+18). *The question:* the TASTy inspector needs at least one TASTy file, so such a module is reported (R116) and not
+described (D11). The report proposes one small TASTy file of `scala-ee-reflection-api`; the extractor already ignores
+what is not under the class directory.
+
+**P7 — The phase-2 golden test and scans.** **Decided on 2026-12-02:** they join the root's lists; phase 3 implements
+it (architecture 14.1, 18). *The question:* the phase-2 fixtures have their own golden test, scan and negative check in
+a separate block at the end of `build.sbt`, so that the root's lists stayed untouched for phase 3 (D15).
+
+**P8 — The defaults of an occurrence written through a secondary constructor.** **Decided on 2026-12-02:** every
+annotation occurrence records which constructor it calls, as an extension record that a reader of format 2 skips; the
+runtime then fills `values` with the defaults of that constructor, not the primary one's. It is built with the next
+change of the annotation records, not now (architecture 8.1). *The question* (section 17 of the phase-2 report, after
+the fix of the corpus regression): the runtime fills `values` with the defaults of the primary constructor also for an
+occurrence written through a secondary constructor, whose parameters are different ones, so its `values` show those
+defaults beside the secondary constructor's arguments. *Alternative named by the report:* merge defaults only when
+every explicit name is a parameter of the primary constructor; cheap, but wrong for overloads that share names. The
+fixtures do not have this case, and the corpus was not searched for it.
