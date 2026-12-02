@@ -26,3 +26,9 @@ Compile / sourceGenerators += Def.task {
   )
   Seq(file)
 }.taskValue
+
+// Phase 3, milestone 7 (13.7, decision on Q-29): scala-ee-reflection-api and -runtime as a projectMatrix for the JVM,
+// Scala.js and Scala Native, and the link check of one program on both. The versions of the platforms spike
+// (docs/platforms/spike.md, section 2): the first releases for Scala 3.9.0 with plugins for sbt 2.
+addSbtPlugin("org.scala-js"     % "sbt-scalajs"      % "1.23.0")
+addSbtPlugin("org.scala-native" % "sbt-scala-native" % "0.5.13")

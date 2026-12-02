@@ -35,7 +35,8 @@ final case class Options(
     diagnostics: Option[Path],
     report: Option[Path] = None,
     layout: Emitter.Layout = Emitter.Layout(),
-    archive: Option[Path] = None
+    archive: Option[Path] = None,
+    strict: Boolean = false
 )
 
 final case class Result(classes: Int, written: Int, unchanged: Int, deleted: Int, diagnostics: List[Diagnostic], millis: Long, encodedBytes: Long):
@@ -145,6 +146,9 @@ object Generator:
       files(moduleDir.resolve("Module.scala")) = Emitter.moduleFile(opts.moduleId, classes, indexChunks, opts.layout, Emitter.abiVersion(classes))
       files(opts.resourcesOut.resolve("META-INF").resolve("services").resolve("com.anjunar.scalaee.reflection.spi.MetadataModule")) =
         Emitter.serviceFile(opts.moduleId)
+      // Phase 3 (9.2, Q-24): the build manifest for downstream generators and for the build's module list.
+      val manifest = BuildManifest(opts.moduleId, Emitter.abiVersion(classes), classes.map(_.spec.binaryName).toVector, extractor.ancestorHashes.toVector)
+      files(BuildManifest.path(opts.moduleId).split('/').foldLeft(opts.resourcesOut)(_.resolve(_))) = manifest.render
 
     val (written, unchanged) = write(files)
     val keep    = files.keySet.map(_.toAbsolutePath.normalize).toSet

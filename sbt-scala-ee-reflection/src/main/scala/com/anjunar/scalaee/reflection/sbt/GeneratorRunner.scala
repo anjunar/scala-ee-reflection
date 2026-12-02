@@ -77,7 +77,8 @@ object GeneratorRunner:
       val m   = loader.loadClass(MainClass).getMethod("run", classOf[Array[String]])
       val out = m.invoke(null, args.toArray).asInstanceOf[String]
       val (code, report) = out.span(_ != '|')
-      if code == "0" then report.drop(1) else "error: " + report.drop(1)
+      val text = report.drop(1)
+      if code == "0" then text else if text.startsWith("error") then text else "error: " + text
     catch
       case e: java.lang.reflect.InvocationTargetException =>
         val cause = Option(e.getCause).getOrElse(e)

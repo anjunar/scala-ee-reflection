@@ -19,6 +19,13 @@ import java.nio.file.Paths
   *       [--dispatch-range <n>]   cases per dispatch method before it is split into ranges (default 64)
   *       [--load-range <n>]       cases of the module loader before it is split into ranges (default 512)
   *       [--archive <file>]       every generated file and the diagnostics in one archive (phase 3, [[Archive]])
+  *       [--strict true|false]    a run with warnings fails, after writing its output (12.2 reflectionStrict)
+  * }}}
+  *
+  * A second mode writes the module list of a linked program (9.3, [[ModuleListGenerator]]) from the build manifests of
+  * its class path:
+  * {{{
+  *     com.anjunar.scalaee.reflection.compiler.Main --module-list <dir> --classpath <entries>
   * }}}
   *
   * The inspector must be the one of the Scala version that compiled the module (A-6). The generator owns both output
@@ -40,8 +47,15 @@ object Main:
     */
   def run(args: Array[String]): String =
     try
-      val result = Generator.generate(parse(args.toList))
-      "0|" + (result.summary :: result.diagnostics.map(_.render)).mkString("\n")
+      if args.contains("--module-list") then moduleList(args.toList)
+      else
+        val options = parse(args.toList)
+        val result  = Generator.generate(options)
+        val lines   = (result.summary :: result.diagnostics.map(_.render)).mkString("\n")
+        val warnings = result.diagnostics.count(_.severity == "warning")
+        if options.strict && warnings > 0 then
+          "1|error: strict mode (reflectionStrict): " + warnings + " warnings; " + result.summary + "\n" + result.diagnostics.map(_.render).mkString("\n")
+        else "0|" + lines
     catch
       case e: GeneratorException => "1|error: " + e.getMessage
       case e: Throwable =>
@@ -49,13 +63,21 @@ object Main:
         e.printStackTrace(new java.io.PrintWriter(sw))
         "1|error: " + e + "\n" + sw.toString
 
+  private def moduleList(args: List[String]): String =
+    if args.size % 2 != 0 then throw new GeneratorException("options come in pairs: " + args.mkString(" "))
+    val map = args.grouped(2).map(p => p.head.stripPrefix("--") -> p(1)).toMap
+    map.keys.find(k => k != "module-list" && k != "classpath").foreach(k => throw new GeneratorException("unknown option --" + k + " with --module-list"))
+    val classpath = map.getOrElse("classpath", "").split(File.pathSeparator).toList.filter(_.nonEmpty)
+    val r = ModuleListGenerator.generate(classpath, Paths.get(map("module-list")), com.anjunar.scalaee.reflection.spi.Abi.Version)
+    "0|" + (r.summary +: r.problems.map(_.diagnostic.render)).mkString("\n")
+
   private def parse(args: List[String]): Options =
     if args.size % 2 != 0 then throw new GeneratorException("options come in pairs: " + args.mkString(" "))
     val map = args.grouped(2).map {
       case List(k, v) if k.startsWith("--") => k.drop(2) -> v
       case other                           => throw new GeneratorException("bad option: " + other.mkString(" "))
     }.toMap
-    val known = Set("classes", "classpath", "sources-out", "resources-out", "module-id", "diagnostics", "report", "chunk-size", "dispatch-range", "load-range", "archive")
+    val known = Set("classes", "classpath", "sources-out", "resources-out", "module-id", "diagnostics", "report", "chunk-size", "dispatch-range", "load-range", "archive", "strict")
     map.keys.find(k => !known(k)).foreach(k => throw new GeneratorException("unknown option --" + k))
     def required(k: String) = map.getOrElse(k, throw new GeneratorException("missing option --" + k))
     Options(
@@ -71,7 +93,11 @@ object Main:
         dispatchRange = number(map, "dispatch-range").getOrElse(Emitter.DispatchRange),
         loadRange = number(map, "load-range").getOrElse(Emitter.LoadRange)
       ),
-      archive = map.get("archive").map(Paths.get(_))
+      archive = map.get("archive").map(Paths.get(_)),
+      strict = map.get("strict") match
+        case None | Some("false") => false
+        case Some("true")         => true
+        case Some(other)          => throw new GeneratorException("--strict takes true or false: " + other)
     )
 
   private def number(map: Map[String, String], key: String): Option[Int] =

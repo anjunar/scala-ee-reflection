@@ -51,6 +51,15 @@ object ScalaEeReflectionPlugin extends AutoPlugin:
     /** Hidden tool configuration: the generator and the TASTy Inspector of the project's own Scala version. */
     val ReflectTool = config("reflect-tool").hide
 
+    /** Hidden configurations that compile the module list of the program Compile and Test link (9.3): on Scala.js and
+      * Scala Native only, never part of a JAR.
+      */
+    val ReflectLink     = config("reflect-link").hide
+    val ReflectLinkTest = config("reflect-link-test").hide
+
+    val reflectionModuleList =
+      settingKey[Boolean]("Generate spi.ModuleList for the linked programs of Compile and Test (9.3); true on Scala.js and Scala Native.")
+
     val reflectionGenerate =
       taskKey[HashedVirtualFileRef]("Runs the generator; cached on its inputs. Returns the archive of everything it generated.")
     val reflectionOutputs =
@@ -109,10 +118,57 @@ object ScalaEeReflectionPlugin extends AutoPlugin:
     (organization + "_" + name).toLowerCase(java.util.Locale.ROOT).map(c => if (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '_' then c else '_')
 
   override def projectSettings: Seq[Setting[?]] =
-    toolSettings ++ dependencySettings ++ pass(Compile, Reflect) ++ pass(Test, ReflectTest) ++ Seq(
-      reflectionFork   := sys.env.get("SCALA_EE_REFLECTION_FORK").contains("true"),
-      reflectionStrict := false
+    toolSettings ++ dependencySettings ++ pass(Compile, Reflect) ++ pass(Test, ReflectTest) ++
+      linkPass(Compile, ReflectLink) ++ linkPass(Test, ReflectLinkTest) ++ Seq(
+        reflectionFork       := sys.env.get("SCALA_EE_REFLECTION_FORK").contains("true"),
+        reflectionStrict     := false,
+        reflectionModuleList := platform.value != Platform.jvm
+      )
+
+  /** The module list of the program that `base` links (9.3, 13.7): generated from the build manifests on the program's
+    * class path into `cfg`, a configuration of its own, whose classes are added to `base / fullClasspath`, the class
+    * path the Scala.js and Scala Native linkers read, and to nothing that is packaged or exported, so that no library JAR
+    * holds a list. On the JVM (and in a native image) `ServiceLoader` finds the modules and nothing is generated.
+    */
+  private def linkPass(base: Configuration, cfg: Configuration): Seq[Setting[?]] =
+    inConfig(cfg)(
+      Defaults.configSettings ++ Seq(
+        unmanagedSourceDirectories   := Nil,
+        unmanagedResourceDirectories := Nil,
+        exportJars                   := false,
+        bspEnabled                   := false,
+        // What the linker sees besides this configuration: the program's own products and its dependencies. Not
+        // `base / fullClasspath`, to which this configuration's products are added.
+        dependencyClasspath := Def.uncached(((base / exportedProducts).value ++ (base / dependencyClasspath).value).distinctBy(_.data.id)),
+        sourceGenerators += Def.task {
+          val enabled   = reflectionModuleList.value
+          val s         = streams.value
+          val c         = fileConverter.value
+          val out       = sourceManaged.value.toPath
+          val cp        = dependencyClasspath.value.map(e => c.toPath(e.data).toString)
+          val generator = reflectionGeneratorClasspath.value ++ reflectionToolClasspath.value
+          val fork      = reflectionFork.value
+          val label     = thisProject.value.id + "/" + base.name
+          if !enabled then Seq.empty[File]
+          else
+            val runCp = generator.map(r => (c.toPath(r), r.contentHashStr))
+            val args  = Vector("--module-list", out.toString, "--classpath", cp.mkString(java.io.File.pathSeparator))
+            val (_, result) = GeneratorRunner.run(runCp, args, fork)
+            val lines = result.linesIterator.toList
+            if lines.headOption.exists(_.startsWith("error")) then sys.error(s"module list of $label: " + result)
+            s.log.info(s"reflectionModuleList[$label]: ${lines.headOption.getOrElse("")}")
+            lines.drop(1).foreach(l => s.log.warn("[reflection] " + l))
+            GeneratorRunner.listFiles(out).map(_.toFile)
+        }.taskValue
+      )
+    ) ++ Seq(
+      base / fullClasspath ++= Def.uncached(linkProducts(cfg).value)
     )
+
+  /** The products of a link pass where module lists are generated; nothing, and no compilation, elsewhere. */
+  private def linkProducts(cfg: Configuration): Def.Initialize[Task[Seq[Attributed[HashedVirtualFileRef]]]] = Def.taskDyn {
+    if reflectionModuleList.value then Def.task((cfg / exportedProducts).value) else Def.task(Seq.empty[Attributed[HashedVirtualFileRef]])
+  }
 
   /** The framework artifacts of the plugin's version: api on the compile classpath, runtime on the run-time classpath. */
   private def dependencySettings: Seq[Setting[?]] = Seq(
@@ -134,7 +190,7 @@ object ScalaEeReflectionPlugin extends AutoPlugin:
 
   /** Resolves the TASTy Inspector for the project's Scala version, not for the metabuild's. */
   private def toolSettings: Seq[Setting[?]] = Seq(
-    ivyConfigurations ++= Seq(Reflect, ReflectTest, ReflectTool),
+    ivyConfigurations ++= Seq(Reflect, ReflectTest, ReflectTool, ReflectLink, ReflectLinkTest),
     reflectionInspectorVersion := scalaVersion.value,
     libraryDependencies += ("org.scala-lang" % "scala3-tasty-inspector_3" % reflectionInspectorVersion.value % ReflectTool),
     reflectionToolClasspath := Def.uncached {

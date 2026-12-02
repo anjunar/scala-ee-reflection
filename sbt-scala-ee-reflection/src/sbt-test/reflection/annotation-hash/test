@@ -1,0 +1,15 @@
+# The module generated against version 1 records the hash of lib.Audited's annotations and warns about nothing.
+> mid/compile
+> expectDiagnostics mid !R120
+$ exists target/out/jvm/scala-3.9.0/mid/resource_managed/reflect/META-INF/com/anjunar/scalaee/reflection/com_example_mid.manifest
+
+# The application sees version 2 of lib.Audited: R120 names the module and the ancestor.
+> app/compile
+> expectDiagnostics app R120
+
+# With reflectionStrict the warning fails generation. `compile` triggers generation and the second pass and reports the
+# failure, but sbt does not fail a command for a failed triggered task; every task that needs the products does fail.
+> set app / reflectionStrict := true
+> app/compile
+-> app/Compile/packageBin
+-> app/run

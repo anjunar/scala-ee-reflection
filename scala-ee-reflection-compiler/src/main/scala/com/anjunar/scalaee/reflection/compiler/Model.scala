@@ -106,3 +106,13 @@ object Diagnostic:
     * and not invocable (R101) or not readable (R112).
     */
   val Experimental = "R114"
+
+  // Phase 3 (build integration) uses R120 to R129.
+
+  /** An upstream module copied the annotations of an ancestor without descriptor from another version of it than the
+    * one on this module's classpath (Q-24, R23), or the hash could not be computed.
+    */
+  val ManifestHash = "R120"
+
+  /** A build manifest on the dependency classpath cannot be read; the classes it would list count as undescribed. */
+  val ManifestUnreadable = "R121"

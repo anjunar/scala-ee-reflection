@@ -1,0 +1,7 @@
+scala-ee-reflection-manifest 1
+m com_anjunar_ap0_domain 3
+d com.acme.domain.Entity
+d com.acme.domain.Repository
+d com.acme.domain.User
+d com.acme.domain.UserRepository
+z 694E32E6

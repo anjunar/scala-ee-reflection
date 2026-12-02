@@ -38,8 +38,16 @@ final class Extractor(classDirectory: Path, classpath: List[String] = Nil) exten
   /** `SymbolId`s of the annotation classes marked `@notInherited` that the declared annotations of this module use. */
   val notInherited: mutable.TreeSet[String] = mutable.TreeSet.empty
 
+  /** Phase 3 (Q-24, 8.7): the hash of the inheritable annotations of every ancestor without descriptor whose
+    * annotations this module copied, by the ancestor's Scala full name; recorded in the module's build manifest.
+    */
+  val ancestorHashes: mutable.TreeMap[String, String] = mutable.TreeMap.empty
+
+  /** The manifests of the dependency classpath, read once. */
+  lazy val lookup: MetadataLookup = new MetadataLookup(classpath)
+
   def inspect(using Quotes)(tastys: List[Tasty[quotes.type]]): Unit =
-    val run   = new ExtractionRun[quotes.type](quotes, classDirectory, new MetadataLookup(classpath), this)
+    val run   = new ExtractionRun[quotes.type](quotes, classDirectory, lookup, this)
     // R4: a compilation unit whose trees cannot be traversed is reported and left out (milestone 7).
     val found = tastys.flatMap { t =>
       try run.discover(t.path, t.ast)
@@ -50,22 +58,19 @@ final class Extractor(classDirectory: Path, classpath: List[String] = Nil) exten
           Nil
     }
     run.describeAll(found)
+    run.recordAncestorHashes()
+    run.compareManifestHashes()
 
-/** Whether a class on the dependency classpath has a descriptor: its module generated `<binary name>$$Reflection`
-  * next to it (9.2). Build-time code; reads directories and JAR directories, each JAR once.
+/** Whether a class on the dependency classpath has a descriptor: a build manifest on the dependency classpath lists it
+  * (9.1, 9.2; phase 3). Until phase 3 the test was a generated `<binary name>$$Reflection.class` next to the class
+  * (E-31). Build-time code; reads every directory and JAR of the classpath once.
   */
 final class MetadataLookup(classpath: List[String]):
-  private val jars = mutable.HashMap.empty[String, Set[String]]
+  lazy val read: BuildManifest.Read = BuildManifest.readAll(classpath)
+  private lazy val describedClasses: Set[String] = read.manifests.iterator.flatMap(_.manifest.described).toSet
 
-  /** `resource` is a class-file path such as `com/acme/User$$Reflection.class`. */
-  def has(resource: String): Boolean =
-    classpath.exists { entry =>
-      val p = Paths.get(entry)
-      if Files.isDirectory(p) then Files.isRegularFile(p.resolve(resource))
-      else if Files.isRegularFile(p) && entry.endsWith(".jar") then
-        jars.getOrElseUpdate(entry, Using.resource(new java.util.zip.ZipFile(p.toFile))(_.entries.asScala.map(_.getName).toSet)).contains(resource)
-      else false
-    }
+  /** `binaryName` is the JVM binary name of a class, `com.acme.User` or `com.acme.Outer$Inner`. */
+  def described(binaryName: String): Boolean = describedClasses(binaryName)
 
 private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, lookup: MetadataLookup, out: Extractor):
   import q.reflect.*
@@ -346,8 +351,7 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
     else
       hasDescriptorCache.getOrElseUpdate(
         cid,
-        isPublic(cls) && !cls.flags.is(Flags.JavaDefined) && staticallyNested(cls) &&
-          lookup.has(binaryNameOf(cls).replace('.', '/') + "$$Reflection.class")
+        isPublic(cls) && !cls.flags.is(Flags.JavaDefined) && staticallyNested(cls) && lookup.described(binaryNameOf(cls))
       )
 
   // ---------------------------------------------------------------------------------------------------------------
@@ -1003,9 +1007,11 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
     */
   private def copiesOf(ancestor: Symbol, into: Symbol, tasty: String, sourceOverride: Option[String] = None): List[AnnotationSpec] =
     val source = sourceOverride.getOrElse(id(ancestor))
-    sourceOrdered(List(ancestor)).collect {
+    val copies = sourceOrdered(List(ancestor)).collect {
       case term if !isNotInherited(term.tpe.typeSymbol) => annotation(term, term.tpe.typeSymbol, into, tasty).copy(source = source)
     }
+    if copies.nonEmpty then copiedFrom += enclosingClass(ancestor)
+    copies
 
   // ---------------------------------------------------------------------------------------------------------------
   // Annotations (8.1, 8.4, 8.6, ADR-022)
@@ -1134,4 +1140,84 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
       case None    => tasty
 
   private def report(code: String, severity: String, s: Symbol, tasty: String, message: String): Unit =
-    out.diagnostics += Diagnostic(code, severity, position(s, tasty), message)
+    if !silent then out.diagnostics += Diagnostic(code, severity, position(s, tasty), message)
+
+  // ---------------------------------------------------------------------------------------------------------------
+  // Build manifest: hashes of copied annotations (phase 3; Q-24, R23, 8.7)
+
+  /** While hashing an ancestor's annotations nothing is reported: the hash reads them, it describes nothing. */
+  private var silent = false
+
+  /** The ancestors without descriptor whose annotations [[copiesOf]] copied into a class of this module. */
+  private val copiedFrom = mutable.LinkedHashSet.empty[Symbol]
+
+  /** The class that declares `s`: `s` itself for a class, the owner for a member, the owner's owner for a parameter. */
+  private def enclosingClass(s: Symbol): Symbol =
+    var c = s
+    while !c.isNoSymbol && !c.isClassDef do c = c.owner
+    c
+
+  /** A canonical text of every inheritable annotation of `cls` (8.7): those of the class, of its declared members and of
+    * their parameters by position, as [[copiesOf]] would copy them, without `@notInherited` ones. It depends on the class
+    * alone, not on the classes that inherit from it, so that a downstream generator computes the same text from the same
+    * TASTy and a different one from another version of the class.
+    */
+  private def inheritableAnnotationText(cls: Symbol): String =
+    val previous = silent
+    silent = true
+    try
+      def render(a: AnnotationSpec): String =
+        a.annotationType + a.names.zip(a.values).map((n, v) => n + "=" + v).mkString("(", ",", ")")
+      def of(s: Symbol): List[String] =
+        sourceOrdered(List(s)).collect { case t if !isNotInherited(t.tpe.typeSymbol) => render(annotation(t, t.tpe.typeSymbol, cls, "")) }
+      val members = (cls.declaredMethods ++ cls.declaredFields).filter(m => isPublic(m) || m.flags.is(Flags.Protected)).sortBy(id)
+      val lines = of(cls).map("c " + _) ++ members.flatMap { m =>
+        of(m).map(a => "m " + id(m) + " " + a) ++
+          termParamss(m).zipWithIndex.flatMap((clause, ci) => clause.zipWithIndex.flatMap((p, pi) => of(p).map(a => "p " + id(m) + " " + ci + " " + pi + " " + a)))
+      }
+      lines.mkString("", "\n", "\n")
+    finally silent = previous
+
+  private def annotationHash(cls: Symbol): String =
+    val digest = java.security.MessageDigest.getInstance("SHA-256").digest(inheritableAnnotationText(cls).getBytes(java.nio.charset.StandardCharsets.UTF_8))
+    digest.take(8).map(b => f"${b & 0xff}%02x").mkString
+
+  /** Records the hash of every ancestor this module copied annotations from (Q-24). */
+  def recordAncestorHashes(): Unit =
+    copiedFrom.foreach { c =>
+      try out.ancestorHashes(c.fullName) = annotationHash(c)
+      catch
+        case e: VirtualMachineError => throw e
+        case e: Throwable           => out.diagnostics += Diagnostic(Diagnostic.ManifestHash, "warning", c.fullName, "the hash of the annotations of " + c.fullName + " could not be computed: " + describeError(e))
+    }
+
+  /** Q-24, R23: an upstream module copied the annotations of an ancestor without descriptor; if the ancestor on this
+    * module's classpath has other inheritable annotations than the version the upstream module was generated against
+    * (dependency eviction, or a build that skipped that module's generator), its copies are stale: warn, naming both.
+    */
+  def compareManifestHashes(): Unit =
+    lookup.read.problems.foreach(p => out.diagnostics += p.diagnostic)
+    for
+      found      <- lookup.read.manifests
+      (name, up) <- found.manifest.annotationHashes
+    do
+      val cls =
+        try Some(Symbol.requiredClass(name)).filter(s => !s.isNoSymbol)
+        catch
+          case e: VirtualMachineError => throw e
+          case _: Throwable           => None
+      cls.foreach { c =>
+        val here =
+          try Some(annotationHash(c))
+          catch
+            case e: VirtualMachineError => throw e
+            case _: Throwable           => None
+        here.filter(_ != up).foreach { h =>
+          out.diagnostics += Diagnostic(
+            Diagnostic.ManifestHash, "warning", found.source,
+            "module " + found.manifest.moduleId + " copied the annotations of " + name + " (8.7) from another version of it than the one on this classpath " +
+              "(annotation hash " + up + " there, " + h + " here): its descriptors carry the annotations of that version. " +
+              "Rebuild " + found.manifest.moduleId + " against this version of " + name + ", or align the versions (R23)."
+          )
+        }
+      }

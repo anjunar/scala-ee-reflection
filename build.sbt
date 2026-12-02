@@ -21,34 +21,47 @@ ThisBuild / organization := "com.anjunar"
 // The Scala Next axis of 14.2 (docs/phase1/phase1b.md, milestone 4): SCALA_EE_SCALA_VERSION, read when the build is
 // loaded, sets the Scala version of the whole build, framework, generator and fixtures; the generator then runs on the
 // TASTy Inspector of that version (ScalaEeReflectionPlugin: reflectionInspectorVersion := scalaVersion). Default: 3.9.0 (LTS).
-ThisBuild / scalaVersion := sys.env.get("SCALA_EE_SCALA_VERSION").map(_.trim).filter(_.nonEmpty).getOrElse("3.9.0")
+lazy val scalaV: String = sys.env.get("SCALA_EE_SCALA_VERSION").map(_.trim).filter(_.nonEmpty).getOrElse("3.9.0")
+ThisBuild / scalaVersion := scalaV
 ThisBuild / scalacOptions ++= Seq("-deprecation", "-feature", "-unchecked")
 
-// ADR-015: the framework itself uses no API newer than Java 17.
-lazy val frameworkSettings = Seq(
+// ADR-015: the framework itself uses no API newer than Java 17. Unit tests (docs/phase1/abi2.md): codec and registry
+// assembly, on the JVM. Test classes are not part of the forbidden-API scan.
+lazy val jvmFrameworkSettings = Seq(
   scalacOptions ++= Seq("-java-output-version", "17"),
-  // Platform-specific sources (docs/phase1/spi-finalisation.md, milestone 1): the JVM's variant of a per-platform seam
-  // such as com.anjunar.scalaee.reflection.internal.Discovery lives in src/main/scalajvm, the directory sbt's projectMatrix uses
-  // for its JVM row; Scala.js and Scala Native would add src/main/scalajs and src/main/scalanative.
-  Compile / unmanagedSourceDirectories += baseDirectory.value / "src" / "main" / "scalajvm",
-  // Unit tests (docs/phase1/abi2.md): codec and registry assembly. Test classes are not part of the forbidden-API scan.
   libraryDependencies += "org.scalameta" %% "munit" % "1.2.0" % Test
 )
 
-lazy val scalaEeReflectionApi = project
-  .in(file("scala-ee-reflection-api"))
-  .settings(
-    name := "scala-ee-reflection-api",
-    frameworkSettings
-  )
+// Phase 3, milestone 7 (architecture document 13.7, decision on Q-29): scala-ee-reflection-api and -runtime as a
+// projectMatrix for the JVM, Scala.js and Scala Native. The JVM rows keep the project ids scalaEeReflectionApi and
+// scalaEeReflectionRuntime (the vals below refer to them by id), and are the published, tested ones; the Scala.js and
+// Scala Native rows (...JS, ...Native) are linked into the link-check program ap0LinkCheck. Platform sources: the
+// discovery seam of each platform in src/main/scalajvm, src/main/scalajs, src/main/scalanative (9.3).
+lazy val otherPlatformSettings = Seq(
+  publish / skip                  := true,
+  Test / unmanagedSourceDirectories := Nil
+)
 
-lazy val scalaEeReflectionRuntime = project
+lazy val scalaEeReflectionApiMatrix = projectMatrix
+  .in(file("scala-ee-reflection-api"))
+  .withId("scalaEeReflectionApi")
+  .settings(name := "scala-ee-reflection-api")
+  .jvmPlatform(scalaVersions = Seq(scalaV), settings = jvmFrameworkSettings)
+  .jsPlatform(scalaVersions = Seq(scalaV), settings = otherPlatformSettings)
+  .nativePlatform(scalaVersions = Seq(scalaV), settings = otherPlatformSettings)
+
+lazy val scalaEeReflectionRuntimeMatrix = projectMatrix
   .in(file("scala-ee-reflection-runtime"))
-  .dependsOn(scalaEeReflectionApi)
-  .settings(
-    name := "scala-ee-reflection-runtime",
-    frameworkSettings
-  )
+  .withId("scalaEeReflectionRuntime")
+  .dependsOn(scalaEeReflectionApiMatrix)
+  .settings(name := "scala-ee-reflection-runtime")
+  .jvmPlatform(scalaVersions = Seq(scalaV), settings = jvmFrameworkSettings)
+  .jsPlatform(scalaVersions = Seq(scalaV), settings = otherPlatformSettings)
+  .nativePlatform(scalaVersions = Seq(scalaV), settings = otherPlatformSettings)
+
+// The JVM rows by project id, so that every other project refers to them as before the matrix.
+lazy val scalaEeReflectionApi: ProjectReference     = LocalProject("scalaEeReflectionApi")
+lazy val scalaEeReflectionRuntime: ProjectReference = LocalProject("scalaEeReflectionRuntime")
 
 lazy val scalaEeReflectionCompiler = project
   .in(file("scala-ee-reflection-compiler"))
@@ -121,13 +134,56 @@ lazy val reflected = Seq(
 // Equivalence oracle (docs/phase1/abi2.md): a full dump of the registry through the public API, used by the
 // conformance main and the synthetic main when they are started with `--dump <file>`. No plugin: nothing in it is
 // described.
-lazy val ap0RegistryDump = project
+// A projectMatrix since phase 3, so that the link-check program prints the same dump on every platform.
+lazy val ap0RegistryDumpMatrix = projectMatrix
   .in(file("ap0/registry-dump"))
-  .dependsOn(scalaEeReflectionApi)
+  .withId("ap0RegistryDump")
+  .dependsOn(scalaEeReflectionApiMatrix)
   .settings(
     name := "ap0-registry-dump",
     publish / skip := true
   )
+  .jvmPlatform(scalaVersions = Seq(scalaV))
+  .jsPlatform(scalaVersions = Seq(scalaV))
+  .nativePlatform(scalaVersions = Seq(scalaV))
+
+lazy val ap0RegistryDump: ProjectReference = LocalProject("ap0RegistryDump")
+
+// Phase 3, milestone 7 (13.7, decision on Q-29): the link check. One program, linked with fastLinkJS and nativeLink and
+// run on the JVM, on Node.js and as a Scala Native executable: the AP0 domain fixture (its sources, compiled for each
+// platform and described by the plugin there), the registry dump of 9.4 over it through the public API, and calls
+// through the generated dispatchers. A JVM-only API in api, runtime or generated code reached from it fails the link.
+// The plugin generates the program's spi.ModuleList on Scala.js and Scala Native (9.3). Not aggregated by root; run
+// with `linkCheck` (project/LinkCheck.scala).
+// Two modules with the plugin, as in AP0: the domain fixture's sources as a library, and the program. The program's
+// module list (Scala.js, Scala Native) is generated from the build manifests of its class path, the library's in its JAR.
+lazy val ap0LinkCheckDomainMatrix = projectMatrix
+  .in(file("ap0/link-check/domain"))
+  .withId("ap0LinkCheckDomain")
+  .enablePlugins(ScalaEeReflectionPlugin)
+  .dependsOn(scalaEeReflectionApiMatrix)
+  .settings(
+    name := "ap0-link-check-domain",
+    reflected,
+    Compile / unmanagedSourceDirectories += (ThisBuild / baseDirectory).value / "ap0" / "domain" / "src" / "main" / "scala"
+  )
+  .jvmPlatform(scalaVersions = Seq(scalaV))
+  .jsPlatform(scalaVersions = Seq(scalaV))
+  .nativePlatform(scalaVersions = Seq(scalaV))
+
+lazy val ap0LinkCheckMatrix = projectMatrix
+  .in(file("ap0/link-check"))
+  .withId("ap0LinkCheck")
+  .enablePlugins(ScalaEeReflectionPlugin)
+  .dependsOn(ap0LinkCheckDomainMatrix, scalaEeReflectionApiMatrix, scalaEeReflectionRuntimeMatrix, ap0RegistryDumpMatrix)
+  .settings(
+    name := "ap0-link-check",
+    reflected,
+    Compile / mainClass := Some("link.Main")
+  )
+  .jvmPlatform(scalaVersions = Seq(scalaV))
+  .jsPlatform(scalaVersions = Seq(scalaV), settings = Seq(scalaJSUseMainModuleInitializer := true))
+  .nativePlatform(scalaVersions = Seq(scalaV))
 
 lazy val ap0Domain = project
   .in(file("ap0/domain"))
@@ -620,6 +676,22 @@ lazy val root = project
   .settings(
     name := "scala-ee-reflection",
     publish / skip := true,
+    // Phase 3, milestone 7 (13.7, Q-29): link and run the link-check program on Scala.js and Scala Native, and on the JVM
+    // for the expected lines.
+    LinkCheck.linkCheck := {
+      val conv   = fileConverter.value
+      val jvmCp  = (LocalProject("ap0LinkCheck") / Runtime / fullClasspath).value.map(e => conv.toPath(e.data).toFile)
+      val _      = (LocalProject("ap0LinkCheckJS") / Compile / fastLinkJS).value
+      val jsDir  = (LocalProject("ap0LinkCheckJS") / Compile / fastLinkJS / scalaJSLinkerOutputDirectory).value
+      val native = (LocalProject("ap0LinkCheckNative") / Compile / nativeLink).value
+      val jars = Seq(
+        (LocalProject("ap0LinkCheckJS") / Compile / packageBin).value,
+        (LocalProject("ap0LinkCheckDomainJS") / Compile / packageBin).value,
+        (LocalProject("ap0LinkCheckNative") / Compile / packageBin).value,
+        (LocalProject("ap0LinkCheckDomainNative") / Compile / packageBin).value
+      ).map(j => conv.toPath(j).toFile)
+      LinkCheck.run(jvmCp, "link.Main", jsDir / "main.js", conv.toPath(native).toFile, jars, target.value / "ap0" / "link-check", streams.value.log)
+    },
     // ADR-007 / section 13.5: static scan of the class files of api, runtime and the generated metadata.
     Ap0.forbiddenApiCheck := {
       val log = streams.value.log
