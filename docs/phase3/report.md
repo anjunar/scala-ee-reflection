@@ -11,7 +11,7 @@
 Marks: **[V]** verified in this work, with the evidence file named; **[D]** taken from documentation or an earlier report
 of this repository (named); **[A]** assumed. Evidence is in [`evidence/`](evidence/) as `.txt` files.
 `docs/ARCHITECTURE.md`, every earlier report and its evidence under `docs/`, and `spikes/**` were not changed. Nothing was
-pushed or merged. `publishLocal` wrote only `com.anjunar:sbt-scala-ee-reflection`, `com.anjunar:scala-ee-reflection-api_3`,
+pushed; `master` was merged into this branch (13), nothing into `master`. `publishLocal` wrote only `com.anjunar:sbt-scala-ee-reflection`, `com.anjunar:scala-ee-reflection-api_3`,
 `-runtime_3` and `-compiler_3` (version `0.1.0-SNAPSHOT`) and, from the scripted test `publish`, `scalaee.scripted:lib_3`
 (`0.1.0`) to the local Ivy repository; none of the owner's other artifacts there was touched. Nothing was published to
 a remote repository.
@@ -33,7 +33,7 @@ a remote repository.
 | The link check for Scala.js and Scala Native runs in CI (13.7, Q-29) | **Built and run locally** **[V]**: one program linked with `fastLinkJS` and `nativeLink`, run on the JVM, Node.js and natively, 164 lines identical; CI job `link-check` added, **not run** (nothing pushed) | 8; `m7-link-check.txt` |
 | Every phase: the conformance suite green on the JVM and in a native image | **Met on Windows** **[V]** with Scala 3.9.0: every step of `verify-static.ps1` (unit tests of api, runtime and generator; golden test; scans; the 1,000-member class; agent trace; conformance and registry dumps of the fixture and the synthetic module; calls over every member; no-module checks; extension corpus; effective annotations; phase-1 checks; concurrency; allocation; isolation; link check) passes, JVM and native lines compared where the tasks compare them | `final-static.txt` |
 | Every phase: on Linux and Windows | **Not verified for phase 3**: CI is changed (jobs `plugin`, `link-check`, `determinism`, steps in `checks` and `scenarios`) and has not run | 11.4 |
-| Every phase: for Scala 3.9 LTS and the current Next release | ⟨REQ-NEXT⟩ | `final-static-3.10.1.txt` |
+| Every phase: for Scala 3.9 LTS and the current Next release | **Met locally for the static checks** **[V]**: the whole static set with Scala 3.10.1 on the merged code, phase 2's checks included; not run with 3.10.1: the scripted tests, the scenarios, the link check (Scala.js and Scala Native for 3.10.1 not tried) | `final-static-3.10.1.txt` |
 | Every phase: no new forbidden-API finding | **Met** **[V]**: the scans of framework, fixture and synthetic generated classes pass; phase 3 adds no runtime or generated code except the Scala.js and Scala Native variants of `Discovery`, which the JVM scan does not see and the link check links | `final-static.txt` |
 | Every phase: every unsupported construct of the phase covered by a negative test | **Met** **[V]**: an unreadable manifest (R121, unit test), a copied annotation from another version (R120, scripted), strict mode failing a run (scripted), a class not adopted because its module owns it (R123, scripted), a class adopted twice (scripted), classes outside the scope (R122, scripted), no metadata module (JVM and native image) | 4, 5, 7 |
 
@@ -378,8 +378,8 @@ output), it stops the build.
 ### 10.4 Q-18: TASTy of generated classes in the JAR
 
 Facts **[V]** (`q18-sizes.txt`): the TASTy files of the generated classes are the largest part of a described module's
-JAR. Compressed, in the JARs of this build: 37.2 % of `ap0-phase1` (125,572 of 337,656 bytes), 45.4 % of `ap0-domain`,
-41.5 % of `ap0-ann-app`; uncompressed, on the synthetic module, 6.43 MB of `$$Reflection.tasty` against 4.89 MB of
+JAR. Compressed, in the JARs of the merged build: 37.0 % of the synthetic module's (3.43 of 9.28 MB), 37.2 % of `ap0-phase1`,
+45.6 % of `ap0-domain`, 41.6 % of `ap0-ann-app`, 42.2 % of `ap0-phase2`; uncompressed, on the synthetic module, 6.43 MB of `$$Reflection.tasty` against 4.89 MB of
 generated class files and 5.13 MB of the application's own class files, 5,778 bytes per class. Nothing reads them at run
 time (JVM, native image) or when downstream modules compile, since no code refers to generated classes; the module list
 of Scala.js and Scala Native refers to `generated.<id>.Module` only, and the Scala 3 compiler needs that class's TASTy to
@@ -471,7 +471,18 @@ branch merged `master` (`fa1c635`, a merge commit) **[V]**:
   remaining phase-2 tasks. The phase-2 oracles gained their manifests; no other oracle changed in the merge, the
   manifests of phase 3 included **[V]**.
 * `build.sbt` imports `GeneratorRunner` from the plugin's package for phase 2's negative check.
-* **Checks after the merge**: ⟨AFTERMERGE⟩
+* **Checks after the merge**, on the merged code **[V]**: the static set of `verify-static.ps1` with Scala 3.9.0
+  (`d150d58`) and with Scala 3.10.1 (`5794494`; link check skipped, the platforms' artifacts for 3.10.1 were not tried),
+  every step green; phase 2's checks, registry dump and negative check (JVM and native image, both Scala versions); the
+  eight scripted tests, `scope-annotated` failing after the merge until the follow-up below; all 27 steps of
+  `verify-incremental.ps1`, the five annotation scenarios and the four private-access scenarios.
+* **Follow-up** (`5794494`): phase 2's R115 rejected `@reflect` on any class that does not extend `StaticAnnotation`,
+  which made a root of 9.1 written as `@reflect class C` an error. R115 now applies to annotation classes (those that
+  extend `scala.annotation.Annotation`), which is what phase 2's negative fixture tests. It reads 8.2 and 9.1 together;
+  the owner should confirm it.
+* **Not run here: the corpus run**, red on `master` since `7a682cf` (CI run 46933626640: generated code for
+  scala-library's `Product1`, `Tuple2` and others, from phase 2's annotation instances). Phase 2 fixes it on its side;
+  this branch takes the fix with the next merge of `master`.
 
 ## 14. Commits
 

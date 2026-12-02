@@ -1,8 +1,11 @@
-# Q-18: the TASTy of generated classes in the module JARs and class directories of this build (phase 3, 2026-12-02)
+# Q-18: the TASTy of generated classes in the module JARs and class directories of this build (phase 3, 2026-12-02, merged code)
 ## Compressed sizes of JAR entries (unzip -v)
-ap0-phase1/ap0-phase1_3-0.1.0-SNAPSHOT.jar: compressed total 337656; generated TASTy 67 files 125572 bytes (37.2%); generated class files 75772; own TASTy 60853; own class files 74842
-ap0-ann-app/ap0-ann-app_3-0.1.0-SNAPSHOT.jar: compressed total 29303; generated TASTy 6 files 12163 bytes (41.5%); generated class files 7464; own TASTy 5084; own class files 4237
+ap0-domain/ap0-domain_3.jar: compressed total 20095; generated TASTy 5 files 9157 bytes (45.6%); generated class files 5254; own TASTy 2567; own class files 2877
+ap0-phase1/ap0-phase1_3.jar: compressed total 338230; generated TASTy 67 files 125957 bytes (37.2%); generated class files 76056; own TASTy 60853; own class files 74842
+ap0-ann-app/ap0-ann-app_3.jar: compressed total 29207; generated TASTy 6 files 12163 bytes (41.6%); generated class files 7464; own TASTy 5084; own class files 4237
+ap0-phase2/ap0-phase2_3.jar: compressed total 154364; generated TASTy 35 files 65149 bytes (42.2%); generated class files 39702; own TASTy 25665; own class files 23486
+ap0-synthetic/ap0-synthetic_3.jar: compressed total 9284987; generated TASTy 1113 files 3432967 bytes (37.0%); generated class files 2288234; own TASTy 1555900; own class files 2005552
 ## Uncompressed sizes in the class directories (synthetic module: 1,112 described classes)
-ap0-synthetic: generated TASTy 1113 files 6430875 bytes; generated class files 1114 files 4890423 bytes; own class files 5131946 bytes; own TASTy 1919035 bytes
-ap0-phase1: generated TASTy 67 files 193415 bytes; generated class files 76 files 155053 bytes; own class files 139612 bytes; own TASTy 74155 bytes
-ap0-domain: generated TASTy 5 files 13973 bytes; generated class files 5 files 10592 bytes; own class files 5726 bytes; own TASTy 2936 bytes
+ap0-synthetic: generated TASTy 1113 files 6430895 bytes; generated class files 1114 files 4890443 bytes; own class files 5131946 bytes; own TASTy 1919035 bytes
+ap0-phase1: generated TASTy 67 files 194559 bytes; generated class files 76 files 156079 bytes; own class files 139612 bytes; own TASTy 74155 bytes
+ap0-domain: generated TASTy 5 files 13983 bytes; generated class files 5 files 10602 bytes; own class files 5726 bytes; own TASTy 2936 bytes

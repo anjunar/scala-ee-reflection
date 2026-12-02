@@ -1,0 +1,63 @@
+# verify-static.ps1, 2026-12-02T18:59:50, root C:\Users\Patrick\AppData\Local\Temp\claude\601451bc4e47312b\1738f0f8-5f79-43ac-98f4-f1d7895c4a71\scratchpad\snap-after
+# git 5794494 Merge follow-up: R115 applies to annotation classes; @reflect on another class is a discovery root (9.1)
+# Scala 3.10.1 (SCALA_EE_SCALA_VERSION for an sbt server this script starts)
+# sbt server started with a private, empty action cache: C:\Users\Patrick\AppData\Local\Temp\scala-ee-verify-20261202185950
+STEP unit           ok     in 44 s: scalaEeReflectionApi/test; scalaEeReflectionRuntime/test; scalaEeReflectionCompiler/test
+UNIT test summaries: 7/0 failed, 7/0 failed, 4/0 failed, 4/0 failed, 1/0 failed, 1/0 failed
+STEP golden         ok     in 124 s: ap0GoldenTest
+STEP scan           ok     in 13 s: forbiddenApiCheck; ap0Synthetic/forbiddenApiCheck
+STEP large          ok     in 5 s: ap0LargeClass/largeCheck
+STEP agent          ok     in 6 s: ap0Native/agentTrace
+STEP conformance    ok     in 33 s: all ap0Native/nativeCompare ap0Native/registryDump
+STEP synthetic      ok     in 57 s: ap0Synthetic/registryDumpNative
+STEP calls          ok     in 43 s: ap0SyntheticDiff/differentialCalls
+STEP no-module      ok     in 36 s: ap0Synthetic/noModuleCheck
+STEP ext            ok     in 30 s: ap0ExtApp/extChecks
+STEP annotations    ok     in 37 s: ap0AnnChecks/annotationChecks
+STEP phase1         ok     in 55 s: ap0Phase1Checks/phase1Checks
+STEP concurrency    ok     in 150 s: ap0Phase1Checks/concurrencyCheck; ap0SyntheticDiff/concurrencyCheck
+STEP allocation     ok     in 6 s: ap0Phase1Checks/allocationCheck
+STEP isolation      ok     in 11 s: ap0IsolationCheck
+STEP no-module-lookup ok     in 65 s: noModuleLookup
+EXECUTABLE ap0-ann-checks/ap0/annotations/annotation-checks.exe                       15548416 bytes
+EXECUTABLE ap0-ext-app/ap0/ext/ext-checks.exe                                         15511552 bytes
+EXECUTABLE ap0-native/ap0/ap0-conformance.exe                                         16195584 bytes
+EXECUTABLE ap0-phase1-checks/ap0/phase1/concurrency.exe                               16064512 bytes
+EXECUTABLE ap0-phase1-checks/ap0/phase1/phase1-checks.exe                             16228352 bytes
+EXECUTABLE ap0-synthetic-diff/ap0/calls/calls.exe                                     27951104 bytes
+EXECUTABLE ap0-synthetic-diff/ap0/concurrency/concurrency.exe                         18808832 bytes
+EXECUTABLE ap0-synthetic/ap0/dump-native/synthetic-dump.exe                           27705344 bytes
+EXECUTABLE ap0-synthetic/ap0/no-module/no-module.exe                                  14680064 bytes
+EXECUTABLE scala-ee-reflection/ap0/no-module-lookup/no-module.exe                     14204928 bytes
+RESULT agent-reachability-metadata.json.txt              10 lines  sha256 1AD5A20675DD7407
+RESULT allocation.txt                                    22 lines  sha256 6EFD796C80785318
+RESULT annotation-checks-jvm.txt                         15 lines  sha256 043C0025015A9DAC
+RESULT annotation-checks-native.txt                      15 lines  sha256 EF79D8AB8EB5B006
+RESULT concurrency-phase1-jvm.txt                        10 lines  sha256 E238099EA04BAC75
+RESULT concurrency-phase1-native.txt                     10 lines  sha256 D18BE8D27249E6DE
+RESULT concurrency-synthetic-jvm.txt                     10 lines  sha256 92682893721D9BBE
+RESULT concurrency-synthetic-native.txt                  10 lines  sha256 7DC379C3A33D51CD
+RESULT conformance-compare.txt                            2 lines  sha256 A5617F5431577B3A
+RESULT conformance-jvm.txt                               12 lines  sha256 26ED2A18E0FAC92B
+RESULT conformance-native.txt                            12 lines  sha256 26ED2A18E0FAC92B
+RESULT ext-checks-jvm.txt                                19 lines  sha256 41549D752C79BF4E
+RESULT ext-checks-native.txt                             19 lines  sha256 6DC3A623B0D8EC71
+RESULT fixture-registry-dump-jvm.txt                    192 lines  sha256 30570656652A411D
+RESULT fixture-registry-dump-native.txt                 192 lines  sha256 30570656652A411D
+RESULT forbidden-api-scan-synthetic.txt                   3 lines  sha256 8C52FEBE8444D9CB
+RESULT forbidden-api-scan.txt                            28 lines  sha256 596DBB14B5554865
+RESULT golden-test.txt                                   74 lines  sha256 41CA539CE6EA55B5
+RESULT isolation.txt                                      8 lines  sha256 ABED4A06411DB68F
+RESULT large-class.txt                                    3 lines  sha256 603BEAB9FA2A029A
+RESULT no-module-lookup.txt                               5 lines  sha256 90A76B3027F2E068
+RESULT no-module.txt                                      5 lines  sha256 CB67F649180F9D1A
+RESULT phase1-checks-jvm.txt                             54 lines  sha256 1FCDFD73F2D4BEC9
+RESULT phase1-checks-native.txt                          54 lines  sha256 EFE3880ADAE4B9C8
+RESULT synthetic-calls-jvm.txt                        21248 lines  sha256 F99A9D7BC81D8A02
+RESULT synthetic-calls-native.txt                     21248 lines  sha256 F99A9D7BC81D8A02
+RESULT synthetic-registry-dump-jvm.txt                87622 lines  sha256 4A929EE1805EDD40
+RESULT synthetic-registry-dump-native.txt             87622 lines  sha256 4A929EE1805EDD40
+# done 2026-12-02T19:11:49; failed steps: none
+[info] [phase2-negative] result: PASS
+[info] [phase2-checks-jvm] Summary: 24 passed, 0 failed
+phase2 exit 0
