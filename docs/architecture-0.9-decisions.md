@@ -18,8 +18,10 @@ the document with the second round of the phase-1 completion (section 13 of `doc
   its deliverables (18) and acceptance criteria (19), `metaAnnotatedWith` in phase 2, `typeInfo` and conformance-based
   `subtypesOf` in phase 4 (9.4, 18, 19); Q-34 stays open, with phase 1b's measurement on a more realistic module as the
   basis of the decision, and phase 2 within the current budget until then (14.4, R7).
-* **CI.** The first run of the merged workflow with all its jobs (run 46831528796 on `master` `36518da`) had not completed
-  when this revision was written; the document keeps those jobs "not completed on GitHub".
+* **CI.** The first run of the merged workflow with all its jobs, run 46831528796 on `master` `36518da`, is green on
+  Linux and Windows: `checks` with the phase-1 steps, `scenarios` with the incremental scenarios and the ABI run, and
+  `size-and-corpus`. It is evidence E-36, and with it the phase-1 criterion "on Linux and Windows" is met; the Scala
+  Next release stays open.
 
 ## Revision 2: summary
 
