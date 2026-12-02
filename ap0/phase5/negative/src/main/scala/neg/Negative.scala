@@ -1,0 +1,105 @@
+package neg
+
+import p5.lib.{Logged, Remote, RequestScoped}
+
+// Every case of 11.4 and 11.5 that the generator diagnoses (phase 5). The generator runs over this class directory in
+// `ap0Phase5Negative/phase5NegativeCheck`; the expected diagnostics are listed there.
+
+/** A Scala sealed trait requests a target-less shape: not proxyable (R131). */
+@Remote
+sealed trait Sealed:
+  def x(): Int
+final class SealedImpl extends Sealed:
+  def x(): Int = 1
+
+/** A class without trait requests a proxy (R130). */
+@RequestScoped
+final class Plain:
+  def x(): Int = 1
+
+/** A value class without descriptor in a signature: not proxyable (R131), so its implementation has no shape (R130). */
+trait UsesCm:
+  def f(c: neglib.Cm): neglib.Cm
+@RequestScoped
+final class UsesCmImpl extends UsesCm:
+  def f(c: neglib.Cm): neglib.Cm = c
+
+/** A generic member fixed to a primitive: `get()I` beside `get()Ljava/lang/Object;`, which the JDK refuses (R131). */
+trait Box[T]:
+  def get(): T
+trait IntBox extends Box[Int]:
+  override def get(): Int
+@RequestScoped
+final class IntBoxImpl extends IntBox:
+  def get(): Int = 1
+
+/** An interceptor binding on a method no proxied trait declares (R133). */
+trait Svc:
+  def api(): Int
+@RequestScoped
+final class SvcImpl extends Svc:
+  def api(): Int = 1
+  @Logged
+  def extra(): Int = 2
+
+/** An implementation that declares a checked exception its trait method lacks (R134). */
+trait Io:
+  def read(): String
+@RequestScoped
+final class IoImpl extends Io:
+  @throws[java.io.IOException]
+  def read(): String = "x"
+
+/** A member outside the renderable subset, a context function: not proxyable (R131). */
+trait Ctx:
+  def c: Int ?=> Int
+@RequestScoped
+final class CtxImpl extends Ctx:
+  def c: Int ?=> Int = summon[Int]
+
+/** A trait without descriptor (a library without the plugin): no proxyable trait (R130 names it). */
+@RequestScoped
+final class UsesLib extends neglib.LibTrait:
+  def lib(): Int = 1
+
+/** Two traits with the same key and incompatible return types: the shape [A1, B1] that `--proxy-shapes` declares is
+  * refused (R132).
+  */
+trait A1:
+  def id(): Int
+trait B1:
+  def id(): Long
+
+/** A proxyable trait that requests its own target-less shape: registered, no diagnostic. */
+@Remote
+trait Fine:
+  def ok(): Int
+
+object Units:
+  opaque type Celsius = Double
+  def celsius(d: Double): Celsius = d
+
+/** A member with an opaque type in its signature is outside the renderable subset until phase 4 (16.6), so it is not
+  * invocable, and its trait is not proxyable (11.4, R131): the AP0-P fixture's `Exotic.temp`, moved here.
+  */
+trait Thermo:
+  def temp(c: Units.Celsius): Double
+@p5.lib.Scoped
+final class ThermoImpl extends Thermo:
+  def temp(c: Units.Celsius): Double = 1.0
+
+/** A value class over a reference type. */
+final class Name(val value: String) extends AnyVal
+
+trait GBox[T]:
+  def get(): T
+
+/** A value-class result that shares its JVM key with a generic member: `get()Ljava/lang/String;` and the bridge
+  * `get()Ljava/lang/Object;` are both declared in `NameBox`, and only `Method.getReturnType`, which ADR-007 does not
+  * allow, could tell them apart: not proxyable (R131).
+  */
+trait NameBox extends GBox[Name]:
+  override def get(): Name
+@p5.lib.Scoped
+final class NameBoxImpl extends NameBox:
+  def get(): Name = new Name("n")

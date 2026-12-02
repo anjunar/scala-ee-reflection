@@ -304,7 +304,7 @@ private[proxy] object MemberTable:
         pm = ProxyMember.of(slots, kind, best.owner, best.position, registry)
         slots += 1
         members.put(id, pm)
-      byKey.put(key, KeyEntry.of(pm, best.descriptor, list.iterator.map(c => ProxyKeys.returnOf(c.descriptor)).toVector, registry))
+      byKey.put(key, KeyEntry.of(pm, best.descriptor, registry))
 
     // equals, hashCode and toString reach the handler like any other method (11.2); the ObjectMethods policy decides.
     byKey.put("equals(Ljava/lang/Object;)", KeyEntry.objectMethod(KeyEntry.Equals, "equals"))
@@ -346,9 +346,13 @@ private[proxy] object ValueClassCodec:
         case _ => null
 
 /** One JVM key of a shape as the handler sees it: the member it reaches and the conversions between the proxy's
-  * representation and the descriptor representation for this key (11.2): a value-class parameter whose JVM descriptor is
-  * not the value class itself arrives as the underlying value and is boxed; a value-class result is unboxed unless every
-  * declaration of the key returns the value class itself. Only such keys copy the argument array.
+  * representation and the descriptor representation (11.2). A value-class parameter arrives as the underlying value where
+  * the called JVM method declares the underlying type, and as the boxed value class where the method is the bridge of an
+  * overridden generic member (another key, `load(Ljava/lang/Object;)` beside `load(J)`): it is boxed unless it is an
+  * instance of the value class already. A value-class result is unboxed when the stored descriptor of the key returns
+  * the underlying type. The generator makes a trait whose value-class result shares its key with a generic declaration
+  * not proxyable: the JDK passes two `Method`s that the allowed accessors cannot tell apart (docs/phase5/report.md).
+  * Only keys with value classes copy the argument array.
   */
 private[proxy] final class KeyEntry(
     val objectKind: Int,
@@ -366,7 +370,8 @@ private[proxy] final class KeyEntry(
       var i   = 0
       while i < args.length do
         val w = wrap(i)
-        out(i) = if w == null then args(i) else w.box(args(i))
+        val a = args(i)
+        out(i) = if (w == null) || w.cls.isInstance(a) then a else w.box(a)
         i += 1
       out
 
@@ -379,22 +384,18 @@ private[proxy] object KeyEntry:
 
   def objectMethod(kind: Int, name: String): KeyEntry = new KeyEntry(kind, null, null, null, name)
 
-  def of(pm: ProxyMember, descriptor: String, returns: Vector[String], registry: Registry): KeyEntry =
-    val parameters = ProxyKeys.parametersOf(descriptor)
-    val classes    = pm.parameterClasses
+  def of(pm: ProxyMember, descriptor: String, registry: Registry): KeyEntry =
+    val classes = pm.parameterClasses
     var wrap: Array[ValueClassCodec] = null
     var i = 0
-    while i < parameters.size && i < classes.length do
+    while i < classes.length do
       val codec = ValueClassCodec.of(classes(i), registry)
-      if codec != null && parameters(i) != codec.cls.descriptorString then
-        if wrap == null then wrap = new Array[ValueClassCodec](parameters.size)
+      if codec != null then
+        if wrap == null then wrap = new Array[ValueClassCodec](classes.length)
         wrap(i) = codec
       i += 1
     val resultCodec = ValueClassCodec.of(pm.resultClass, registry)
-    val unwrap =
-      if resultCodec == null then null
-      else if returns.forall(_ == resultCodec.cls.descriptorString) then null
-      else resultCodec
+    val unwrap      = if resultCodec == null || ProxyKeys.returnOf(descriptor) == resultCodec.cls.descriptorString then null else resultCodec
     new KeyEntry(0, pm, wrap, unwrap, descriptor)
 
 /** One member of a shape: the descriptor of the trait that declares it, the generated dispatcher and index to call, the

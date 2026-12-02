@@ -113,6 +113,7 @@ object Emitter:
     out.result()
 
   private def metadataClass(c: Described, chunks: Vector[String], layout: Layout, sb: StringBuilder): Unit =
+    val classStart = sb.length
     val spec = c.spec
     val tpe  = describedType(c)
     val env  = classEnv(spec)
@@ -244,6 +245,11 @@ object Emitter:
       sb ++= "\n"
       sb ++= "  override def instance: " ++= AnyType ++= " = " ++= path ++= "\n"
 
+    // 10.5 (phase 5): the helper of generic array parameters, only where a dispatch case uses it.
+    if sb.indexOf("genericArray[", classStart) >= 0 then
+      sb ++= "\n"
+      sb ++= "  private def genericArray[A](x: _root_.scala.Any): _root_.scala.Array[A] = x.asInstanceOf[_root_.scala.Array[A]]\n"
+
     // 7.2, 10.1: a typed array of the described class (its class literal's type), compiled to `anewarray`.
     if spec.newArray then
       sb ++= "\n"
@@ -276,7 +282,14 @@ object Emitter:
             sb ++= "byName" ++= k.toString
             k += 1
           case _ =>
-            sb ++= "args(" ++= i.toString ++= ").asInstanceOf[" ++= Renderer.source(p.tpe, env).get ++= "]"
+            p.tpe match
+              // 10.5 (phase 5): an array whose element type is a type parameter erases to Object, and may be a primitive
+              // array (`int[]`); a cast to `Array[Any]` would check `Object[]` and reject it. The generic helper
+              // `genericArray` compiles to no cast at all.
+              case Type.Applied(Type.Class(a), Seq(element)) if a.value == "scala/Array#" && Renderer.erasure(p.tpe, env).contains(Renderer.ObjectClass) =>
+                sb ++= "genericArray[" ++= Renderer.source(element, env).get ++= "](args(" ++= i.toString ++= "))"
+              case _ =>
+                sb ++= "args(" ++= i.toString ++= ").asInstanceOf[" ++= Renderer.source(p.tpe, env).get ++= "]"
             if p.tpe.isInstanceOf[Type.Repeated] then sb ++= "*"
         first = false
         i += 1
@@ -317,7 +330,9 @@ object Emitter:
       result: String,
       cases: Seq[(Int, String)],
       layout: Layout,
-      range: Int = -1
+      range: Int = -1,
+      selector: String = "index",
+      fallback: String = "noSuchMember(index)"
   ): Unit =
     def signature(ps: Seq[(String, String)]): String = ps.map((n, t) => n + ": " + t).mkString(", ")
     val size = if range > 0 then range else layout.dispatchRange
@@ -327,16 +342,16 @@ object Emitter:
       sb ++= "\n"
       sb ++= "  override def " ++= name ++= "(" ++= signature(params) ++= "): " ++= result ++= " =\n"
       described.foreach(d => sb ++= "    val t = target.asInstanceOf[" ++= d ++= "]\n")
-      if sorted.last._1 < size then switch(sb, "index", sorted, "noSuchMember(index)", ascribed)
+      if sorted.last._1 < size then switch(sb, selector, sorted, fallback, ascribed)
       else
         val inner  = params.map((n, t) => if n == "target" then ("t", described.get) else (n, t))
         val ranges = sorted.groupBy(_._1 / size).toVector.sortBy(_._1)
         val call   = inner.map(_._1).mkString(", ")
-        switch(sb, "index / " + size, ranges.map((r, _) => (r, name + r + "(" + call + ")")), "noSuchMember(index)", ascribed)
+        switch(sb, selector + " / " + size, ranges.map((r, _) => (r, name + r + "(" + call + ")")), fallback, ascribed)
         ranges.foreach { (r, rangeCases) =>
           sb ++= "\n"
           sb ++= "  private def " ++= name ++= r.toString ++= "(" ++= signature(inner) ++= "): " ++= result ++= " =\n"
-          switch(sb, "index", rangeCases, "noSuchMember(index)")
+          switch(sb, selector, rangeCases, fallback)
         }
 
   /** A `@switch` match, one case per line; with `ascribed` non-empty the match is wrapped as `(…): <ascribed>`. */
@@ -395,3 +410,50 @@ object Emitter:
   def serviceFile(moduleId: String): String = modulePackage(moduleId) + ".Module\n"
 
   val ServicePath = "META-INF/services/com.anjunar.scalaee.reflection.spi.MetadataModule"
+
+  // ---------------------------------------------------------------------------------------------------------------
+  // Proxy call sites (phase 5; 10.1, 11.1, 13.2)
+
+  /** The proxy creation call sites of a module with proxy shapes (JVM only): `Proxies extends spi.ProxyModule`, one case
+    * per shape in index order, each a `Proxy.newProxyInstance` call whose interface array is an array literal of class
+    * constants, which lets the native-image builder register the shape by itself (13.2). Above `layout.dispatchRange`
+    * shapes the switch is split into ranges (10.7).
+    */
+  def proxiesFile(moduleId: String, shapes: Seq[ProxyShapeOut], layout: Layout, abi: Int): String =
+    val sb = new StringBuilder
+    sb ++= header(abi) ++= "\n"
+    sb ++= "// Source: module " ++= moduleId ++= "\n"
+    sb ++= "package " ++= modulePackage(moduleId) ++= "\n"
+    sb ++= "\n"
+    sb ++= "final class Proxies extends " ++= Spi ++= "ProxyModule:\n"
+    sb ++= "\n"
+    sb ++= "  override def id: _root_.java.lang.String = " ++= quote(moduleId) ++= "\n"
+    sb ++= "\n"
+    sb ++= "  override def abiVersion: _root_.scala.Int = " ++= abi.toString ++= "\n"
+    val cases = shapes.zipWithIndex.map { (s, i) =>
+      val first   = classOf(s.interfaces.head.classLiteral)
+      val classes = s.interfaces.map(t => classOf(t.classLiteral)).mkString(", ")
+      (i, "_root_.java.lang.reflect.Proxy.newProxyInstance(" + first + ".getClassLoader, _root_.scala.Array[_root_.java.lang.Class[?]](" + classes + "), h)")
+    }
+    dispatch(sb, "newProxyInstance", Seq(("shape", "_root_.scala.Int"), ("h", "_root_.java.lang.reflect.InvocationHandler")), None, "_root_.scala.AnyRef", cases, layout,
+      selector = "shape", fallback = "noSuchShape(shape)")
+    sb.toString
+
+  /** The service file of a module's proxy call sites. */
+  def proxiesServiceFile(moduleId: String): String = modulePackage(moduleId) + ".Proxies\n"
+
+  val ProxiesServicePath = "META-INF/services/com.anjunar.scalaee.reflection.spi.ProxyModule"
+
+  /** The module's shapes in the documented registration format of GraalVM (13.2), one entry per shape, interfaces in
+    * canonical order; read by the image builder from `META-INF/native-image/<organization>/<module>/`.
+    */
+  def reachabilityMetadata(shapes: Seq[ProxyShapeOut]): String =
+    val sb = new StringBuilder
+    sb ++= "{\n  \"reflection\": [\n"
+    shapes.zipWithIndex.foreach { (s, i) =>
+      sb ++= "    { \"type\": { \"proxy\": [" ++= s.interfaces.map(t => "\"" + t.binaryName + "\"").mkString(", ") ++= "] } }"
+      if i < shapes.size - 1 then sb ++= ","
+      sb ++= "\n"
+    }
+    sb ++= "  ]\n}\n"
+    sb.toString

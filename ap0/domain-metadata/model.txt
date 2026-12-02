@@ -1,11 +1,12 @@
 # Decoded model of module com_anjunar_ap0_domain (ABI 3, format 2): 4 classes
-index (545 bytes encoded)
+index (549 bytes encoded)
   slot 0 com/acme/domain/Entity# Class com.acme.domain.Entity com.acme.domain.Entity
     annotations []
     baseClasses [scala/annotation/StaticAnnotation#, scala/annotation/Annotation#, java/lang/Object#, scala/Matchable#, scala/Any#]
   slot 1 com/acme/domain/Repository# Trait com.acme.domain.Repository com.acme.domain.Repository
     annotations []
     baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
+    proxyable
   slot 2 com/acme/domain/User# Class com.acme.domain.User com.acme.domain.User
     annotations [com/acme/domain/Entity#]
     baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
@@ -29,7 +30,7 @@ class com/acme/domain/Entity# (361 bytes encoded)
       parameter table: java/lang/String# class #1 default = Str()
   property table. table Val: java/lang/String# class #1 get 0 set -
     field constructorParameter 0
-class com/acme/domain/Repository# (321 bytes encoded)
+class com/acme/domain/Repository# (366 bytes encoded)
   fullName com.acme.domain.Repository; binaryName com.acme.domain.Repository; kind Trait; runtimeClass #0
   classes #0 _root_.com.acme.domain.Repository[?], #1 _root_.java.util.UUID
   typeParameter T Invariant >: scala/Nothing# <: scala/Any#
@@ -42,6 +43,7 @@ class com/acme/domain/Repository# (321 bytes encoded)
   method findById(). findById index 0 returns scala/Option#[com/acme/domain/Repository#{0}]
     clause plain
       parameter id: java/util/UUID# class #1
+    proxyKeys findById(Ljava/util/UUID;)Lscala/Option;
 class com/acme/domain/User# (579 bytes encoded)
   fullName com.acme.domain.User; binaryName com.acme.domain.User; kind Class; runtimeClass #0
   classes #0 _root_.com.acme.domain.User, #1 _root_.java.util.UUID, #2 _root_.java.lang.String, #3 _root_.scala.collection.immutable.Map[?, ?], #4 _root_.scala.Int

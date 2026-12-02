@@ -25,6 +25,11 @@ import java.nio.file.Paths
   *       [--exclude <globs>]      comma-separated globs over full class names (reflectionExclude)
   *       [--adopt <globs>]        dependency classes to describe in this module, globs over full names (9.1 reflectionAdopt)
   *       [--own-unreadable error|warning]  an unreadable TASTy file of --classes: an error (default, Q-17) or a warning (library classes, corpus run)
+  *       [--proxy-shapes <shapes>]  proxy shapes known at assembly (12.2 reflectionProxyShapes; phase 5): shapes separated by
+  *                                `;`, the trait names of one shape by `,` (a single class name: that class's shape)
+  *       [--platform jvm|js|native]   the platform the module is compiled for: proxy call sites and their native-image
+  *                                registration are generated for the JVM only (phase 5; default jvm)
+  *       [--native-image-dir <org>/<module>]  where `reachability-metadata.json` goes under `META-INF/native-image/` (13.2)
   * }}}
   *
   * A second mode writes the module list of a linked program (9.3, [[ModuleListGenerator]]) from the build manifests of
@@ -89,7 +94,7 @@ object Main:
       case List(k, v) if k.startsWith("--") => k.drop(2) -> v
       case other                           => throw new GeneratorException("bad option: " + other.mkString(" "))
     }.toMap
-    val known = Set("classes", "classpath", "sources-out", "resources-out", "module-id", "diagnostics", "report", "chunk-size", "dispatch-range", "load-range", "archive", "strict", "scope", "include", "exclude", "adopt", "own-unreadable")
+    val known = Set("classes", "classpath", "sources-out", "resources-out", "module-id", "diagnostics", "report", "chunk-size", "dispatch-range", "load-range", "archive", "strict", "scope", "include", "exclude", "adopt", "own-unreadable", "proxy-shapes", "platform", "native-image-dir")
     map.keys.find(k => !known(k)).foreach(k => throw new GeneratorException("unknown option --" + k))
     def required(k: String) = map.getOrElse(k, throw new GeneratorException("missing option --" + k))
     Options(
@@ -113,7 +118,10 @@ object Main:
         exclude = map.get("exclude").map(Selection.globs).getOrElse(Nil)
       ),
       adopt = map.get("adopt").map(Selection.globs).getOrElse(Nil),
-      ownUnreadableIsError = choice(map, "own-unreadable", "error" -> true, "warning" -> false)
+      ownUnreadableIsError = choice(map, "own-unreadable", "error" -> true, "warning" -> false),
+      requestedShapes = map.get("proxy-shapes").toList.flatMap(_.split(';').toList).map(_.split(',').toList.map(_.trim).filter(_.nonEmpty)).filter(_.nonEmpty),
+      platform = choice(map, "platform", "jvm" -> "jvm", "js" -> "js", "native" -> "native"),
+      nativeImageDir = map.get("native-image-dir").filter(_.nonEmpty)
     )
 
   /** The value of an option that takes one of a few words; the first is the default. */

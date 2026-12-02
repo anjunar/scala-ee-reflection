@@ -33,7 +33,10 @@ object Ap0Golden {
       oracle: Path,
       buildSources: Path,
       buildResources: Path,
-      subset: Option[String] = None
+      subset: Option[String] = None,
+      // Phase 5: the generator options the plugin derives from the module's settings (reflectionProxyShapes, the
+      // native-image directory), so that the command-line runs generate what the build generated.
+      options: Seq[String] = Nil
   )
 
   @transient val goldenTest   = taskKey[Unit]("Generated sources and the decoded model equal the committed oracle byte for byte; two runs are identical")
@@ -109,7 +112,7 @@ object Ap0Golden {
       "--module-id", m.moduleId,
       "--diagnostics", dir.resolve("diagnostics.txt").toString,
       "--report", dir.resolve("model.txt").toString
-    )
+    ) ++ m.options
     val t0     = System.nanoTime()
     val output = GeneratorRunner.runForked(generatorClasspath, args)
     val ms     = (System.nanoTime() - t0) / 1000000

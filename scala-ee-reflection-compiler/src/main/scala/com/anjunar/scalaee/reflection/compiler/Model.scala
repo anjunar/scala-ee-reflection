@@ -157,3 +157,44 @@ object Diagnostic:
 
   /** A class that `reflectionAdopt` names is not adopted: a build manifest on the classpath lists it (9.6). */
   val NotAdopted = "R123"
+
+  // Phase 5 (proxies, 11.4, 11.5) uses R130 to R139.
+
+  /** A class requests a proxy (an annotation whose class carries `@proxied`, on the class or a member), but implements
+    * no proxyable trait or Java interface (11.5): the message names the class, the annotation and the traits left out.
+    */
+  val ProxyNotPossible = "R130"
+
+  /** A trait or Java interface that a proxy request reaches is not proxyable (11.4): a Scala sealed trait, a Java sealed
+    * interface, a member that is not invocable or whose JVM key cannot be derived, a value class that is not described,
+    * return types the JDK refuses, a base trait that is not proxyable, or a trait without descriptor. The trait is left
+    * out of the shape, or the shape is not registered.
+    */
+  val NotProxyable = "R131"
+
+  /** A requested shape combines traits that declare the same JVM key with return types the JDK refuses (11.4): the
+    * shape is not registered.
+    */
+  val ShapeRejected = "R132"
+
+  /** An annotation that requests a proxy sits on a method that no trait of the class's shape declares: calls to it do
+    * not go through the proxy and are not intercepted (11.5, R15).
+    */
+  val NotIntercepted = "R133"
+
+  /** A method of a proxied class declares a checked exception with `@throws` that the trait method it implements lacks:
+    * through the proxy it arrives as `UndeclaredThrowableException` (11.5, R16).
+    */
+  val UndeclaredThrows = "R134"
+
+  /** An entry of `reflectionProxyShapes` names no class, trait or Java interface on the classpath (12.2). */
+  val ProxyShapeSetting = "R135"
+
+/** A proxy shape the module registers (11.4; phase 5): its interfaces in canonical order (JVM binary name). */
+final case class ProxyShapeOut(interfaces: Vector[ShapeInterface]):
+  def key: String = interfaces.map(_.binaryName).mkString(",")
+
+/** One interface of a shape: its `SymbolId`, JVM binary name and the source text of its class literal's type
+  * (`_root_.com.acme.Base[?]`).
+  */
+final case class ShapeInterface(id: String, binaryName: String, classLiteral: String)

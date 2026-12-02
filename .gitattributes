@@ -11,3 +11,5 @@ ap0/phase2/*-metadata/** text eol=lf
 *.sh text eol=lf
 # Scripted tests of the sbt plugin (phase 3): their `test` scripts and builds are read line by line by sbt; keep them LF.
 sbt-scala-ee-reflection/src/sbt-test/** text eol=lf
+# Phase 5: the golden oracles of the proxy fixtures.
+ap0/phase5/*-metadata/** text eol=lf

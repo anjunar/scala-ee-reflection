@@ -5,7 +5,7 @@ package com.acme.domain
 final class `Repository$$Reflection` extends _root_.com.anjunar.scalaee.reflection.spi.ClassMetadata:
 
   override def encoded: _root_.scala.Array[_root_.java.lang.String] =
-    _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc com/acme/domain/Repository# com.acme.domain.Repository com.acme.domain.Repository Trait 0\nC scala/Nothing#\nC scala/Any#\nC java/lang/Object#\nC ~\nP ~ 0\nA 3 4\nC scala/Matchable#\nC scala/Option#\nA 7 4\nC java/util/UUID#\ng T = 0 1\np 2\nb 5 2 6 1\nx m abstract\nm ~findById(). findById 0 8\nl p\nq id 9 1\nz 1C0D7667\n")
+    _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc com/acme/domain/Repository# com.acme.domain.Repository com.acme.domain.Repository Trait 0\nC scala/Nothing#\nC scala/Any#\nC java/lang/Object#\nC ~\nP ~ 0\nA 3 4\nC scala/Matchable#\nC scala/Option#\nA 7 4\nC java/util/UUID#\ng T = 0 1\np 2\nb 5 2 6 1\nx m abstract\nm ~findById(). findById 0 8\nl p\nq id 9 1\nx b findById(Ljava/util/UUID;)Lscala/Option;\nz AF6D4874\n")
 
   override def classes: _root_.scala.Array[_root_.java.lang.Class[?]] =
     _root_.scala.Array[_root_.java.lang.Class[?]](_root_.scala.Predef.classOf[_root_.com.acme.domain.Repository[?]], _root_.scala.Predef.classOf[_root_.java.util.UUID])

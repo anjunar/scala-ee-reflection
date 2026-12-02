@@ -1,0 +1,11 @@
+scala-ee-reflection-manifest 1
+m com_anjunar_ap0_phase5_lib 3
+d p5.lib.Clock
+d p5.lib.JNamed
+d p5.lib.Logged
+d p5.lib.Remote
+d p5.lib.RequestScoped
+d p5.lib.Scoped
+p p5.lib.Clock
+p p5.lib.JNamed
+z 4CB7E731

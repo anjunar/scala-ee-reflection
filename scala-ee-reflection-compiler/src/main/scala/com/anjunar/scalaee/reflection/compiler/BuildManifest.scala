@@ -16,8 +16,14 @@ import scala.util.Using
   * d com.acme.domain.User                   one per described class: JVM binary name, sorted
   * h lib.Audited 3f1c0a9be2d47c10           one per ancestor without descriptor whose annotations the module copied:
   *                                          Scala full name and the hash of its inheritable annotations (Q-24), sorted
+  * p com.acme.domain.Repository             one per described trait or Java interface that is proxyable (11.4; phase 5)
+  * q com.acme.domain.Event reason           one per described trait or Java interface that is not, with the reason
   * z 1A2B3C4D                               CRC-32 of everything before this line
   * }}}
+  *
+  * The `p` and `q` records came with phase 5 (CDI requirement RR-4): a downstream generator that builds a proxy shape
+  * from traits of this module knows whether they are proxyable without reading their index; a reader of phase 3 skips
+  * them.
   *
   * Lies at `META-INF/com/anjunar/scalaee/reflection/<module id>.manifest` among the module's resources (9.2). Fields are
   * separated by one space; a field escapes `%`, space and every character outside `!` to `~` as `%XX` or `%uXXXX`. A
@@ -27,7 +33,14 @@ import scala.util.Using
   * Replaces the test for a generated `<binary name>$$Reflection.class` next to a dependency class (E-31): a class is
   * described by a dependency exactly when a manifest on the dependency classpath lists it.
   */
-final case class BuildManifest(moduleId: String, abiVersion: Int, described: Vector[String], annotationHashes: Vector[(String, String)]):
+final case class BuildManifest(
+    moduleId: String,
+    abiVersion: Int,
+    described: Vector[String],
+    annotationHashes: Vector[(String, String)],
+    proxyable: Vector[String] = Vector.empty,
+    notProxyable: Vector[(String, String)] = Vector.empty
+):
 
   def render: String =
     val sb = new StringBuilder
@@ -35,6 +48,8 @@ final case class BuildManifest(moduleId: String, abiVersion: Int, described: Vec
     sb ++= "m " ++= BuildManifest.escape(moduleId) ++= " " ++= abiVersion.toString ++= "\n"
     described.sorted.foreach(d => sb ++= "d " ++= BuildManifest.escape(d) ++= "\n")
     annotationHashes.sortBy(_._1).foreach((n, h) => sb ++= "h " ++= BuildManifest.escape(n) ++= " " ++= h ++= "\n")
+    proxyable.sorted.foreach(p => sb ++= "p " ++= BuildManifest.escape(p) ++= "\n")
+    notProxyable.sortBy(_._1).foreach((n, r) => sb ++= "q " ++= BuildManifest.escape(n) ++= " " ++= BuildManifest.escape(r) ++= "\n")
     val checksum = BuildManifest.crc(sb.toString)
     sb ++= "z " ++= checksum ++= "\n"
     sb.toString
@@ -101,6 +116,8 @@ object BuildManifest:
           var moduleId: Option[(String, Int)] = None
           val described = Vector.newBuilder[String]
           val hashes    = Vector.newBuilder[(String, String)]
+          val proxyable = Vector.newBuilder[String]
+          val notProxy  = Vector.newBuilder[(String, String)]
           val errors    = Vector.newBuilder[String]
           lines.slice(1, endAt).foreach { l =>
             val f = l.split(' ').toVector
@@ -108,13 +125,15 @@ object BuildManifest:
               case Some("m") if f.size == 3 && f(2).toIntOption.isDefined => moduleId = Some((unescape(f(1)), f(2).toInt))
               case Some("d") if f.size == 2                               => described += unescape(f(1))
               case Some("h") if f.size == 3                               => hashes += unescape(f(1)) -> f(2)
-              case Some("m" | "d" | "h")                                  => errors += "bad record: " + l
+              case Some("p") if f.size == 2                               => proxyable += unescape(f(1))
+              case Some("q") if f.size == 3                               => notProxy += unescape(f(1)) -> unescape(f(2))
+              case Some("m" | "d" | "h" | "p" | "q")                      => errors += "bad record: " + l
               case _                                                      => () // a record of a later version
           }
           (moduleId, errors.result()) match
             case (_, e) if e.nonEmpty => Left(e.mkString("; "))
             case (None, _)            => Left("no module record")
-            case (Some((id, abi)), _) => Right(BuildManifest(id, abi, described.result(), hashes.result()))
+            case (Some((id, abi)), _) => Right(BuildManifest(id, abi, described.result(), hashes.result(), proxyable.result(), notProxy.result()))
 
   private[compiler] def crc(text: String): String =
     val c = new CRC32

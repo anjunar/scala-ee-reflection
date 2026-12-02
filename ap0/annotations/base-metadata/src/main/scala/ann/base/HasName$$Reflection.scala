@@ -5,7 +5,7 @@ package ann.base
 final class `HasName$$Reflection` extends _root_.com.anjunar.scalaee.reflection.spi.ClassMetadata:
 
   override def encoded: _root_.scala.Array[_root_.java.lang.String] =
-    _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc ann/base/HasName# ann.base.HasName ann.base.HasName Trait 0\nC java/lang/Object#\nC ~\nC scala/Matchable#\nC scala/Any#\nC java/lang/String#\np 0\nb 1 0 2 3\na ann/base/Marker# 0 value s HasName\nx m abstract\nv ~name(). name Def 4 1 0 -\na ann/base/Marker# 1 value s HasName.name\nz F140ADB1\n")
+    _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc ann/base/HasName# ann.base.HasName ann.base.HasName Trait 0\nC java/lang/Object#\nC ~\nC scala/Matchable#\nC scala/Any#\nC java/lang/String#\np 0\nb 1 0 2 3\na ann/base/Marker# 0 value s HasName\nx m abstract\nv ~name(). name Def 4 1 0 -\na ann/base/Marker# 1 value s HasName.name\nx b name()Ljava/lang/String;\nz 5B3033FD\n")
 
   override def classes: _root_.scala.Array[_root_.java.lang.Class[?]] =
     _root_.scala.Array[_root_.java.lang.Class[?]](_root_.scala.Predef.classOf[_root_.ann.base.HasName], _root_.scala.Predef.classOf[_root_.java.lang.String])

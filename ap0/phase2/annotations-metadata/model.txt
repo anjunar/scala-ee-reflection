@@ -1,5 +1,5 @@
 # Decoded model of module com_anjunar_ap0_phase2 (ABI 3, format 2): 40 classes
-index (2966 bytes encoded)
+index (3133 bytes encoded)
   metaAnnotations p2lib/LibMarker# carrier 38 [p2lib/LibRole#]
   metaAnnotations scala/deprecated# carrier 0 [scala/annotation/meta/getter#, scala/annotation/meta/setter#, scala/annotation/meta/beanGetter#, scala/annotation/meta/beanSetter#, scala/annotation/meta/field#, scala/deprecatedInheritance#]
   metaAnnotations scala/deprecatedInheritance# carrier 0 [scala/annotation/meta/getter#, scala/annotation/meta/setter#, scala/annotation/meta/beanGetter#, scala/annotation/meta/beanSetter#]
@@ -63,6 +63,7 @@ index (2966 bytes encoded)
   slot 19 p2/Mode# Trait p2.Mode p2.Mode
     annotations []
     baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
+    notProxyable it is a Scala sealed trait: the JVM does not know sealed, so the JDK would implement it and break exhaustive matches
   slot 20 p2/Mode. Object p2.Mode p2.Mode$
     annotations []
     baseClasses [scala/deriving/Mirror.Sum#, scala/deriving/Mirror#, java/lang/Object#, scala/Matchable#, scala/Any#]
@@ -102,6 +103,7 @@ index (2966 bytes encoded)
   slot 32 p2/Shape# Trait p2.Shape p2.Shape
     annotations []
     baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
+    proxyable
   slot 33 p2/Stereotype# Class p2.Stereotype p2.Stereotype
     annotations []
     baseClasses [scala/annotation/StaticAnnotation#, scala/annotation/Annotation#, java/lang/Object#, scala/Matchable#, scala/Any#]
@@ -816,7 +818,7 @@ class p2/Service# (341 bytes encoded)
       parameter name: java/lang/String# class #1 default = Str()
   property name. name Val: java/lang/String# class #1 get 0 set -
     field constructorParameter 0
-class p2/Shape# (228 bytes encoded)
+class p2/Shape# (240 bytes encoded)
   fullName p2.Shape; binaryName p2.Shape; kind Trait; runtimeClass #0
   classes #0 _root_.p2.Shape, #1 _root_.scala.Double
   parent java/lang/Object#
@@ -827,6 +829,7 @@ class p2/Shape# (228 bytes encoded)
   modifiers abstract
   property area. area Val: scala/Double# class #1 get 0 set -
     annotation p2/Tag# instance 0 (value = Str(abstract-val)) site Getter
+    proxyKeys area()D
 class p2/Stereotype# (256 bytes encoded)
   fullName p2.Stereotype; binaryName p2.Stereotype; kind Class; runtimeClass #0
   classes #0 _root_.p2.Stereotype

@@ -66,29 +66,29 @@ object Ap0 {
   final case class RunResult(label: String, stdout: Seq[String], stderr: Seq[String], exitCode: Int, wallMillis: Long)
   final case class NativeBuild(executable: File, buildMillis: Long, sizeBytes: Long)
 
-  private def isWindows: Boolean = sys.props("os.name").toLowerCase.contains("windows")
+  def isWindows: Boolean = sys.props("os.name").toLowerCase.contains("windows")
 
-  private def javaHome: File =
+  def javaHome: File =
     sys.env.get("JAVA_HOME").map(new File(_)).filter(_.isDirectory).getOrElse(new File(sys.props("java.home")))
 
-  private def tool(name: String): File = {
+  def tool(name: String): File = {
     val candidates =
       if (isWindows) Seq(new File(javaHome, s"bin/$name.cmd"), new File(javaHome, s"bin/$name.exe"))
       else Seq(new File(javaHome, s"bin/$name"))
     candidates.find(_.isFile).getOrElse(sys.error(s"$name not found under $javaHome (JAVA_HOME must point to a GraalVM)"))
   }
 
-  private def classpathString(cp: Seq[File]): String = cp.map(_.getAbsolutePath).mkString(File.pathSeparator)
+  def classpathString(cp: Seq[File]): String = cp.map(_.getAbsolutePath).mkString(File.pathSeparator)
 
   /** Writes an argument file: one argument per line, quoted as the JDK launcher and native-image expect. */
-  private def argFile(file: File, args: Seq[String]): File = {
+  def argFile(file: File, args: Seq[String]): File = {
     def quote(a: String): String = "\"" + a.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
     IO.createDirectory(file.getParentFile)
     Files.write(file.toPath, args.map(quote).mkString("\n").getBytes(StandardCharsets.UTF_8))
     file
   }
 
-  private def exec(command: Seq[String], out: File, err: File): (Int, Long) = {
+  def exec(command: Seq[String], out: File, err: File): (Int, Long) = {
     val pb = new java.lang.ProcessBuilder(command.asJava)
     pb.redirectOutput(out)
     pb.redirectError(err)
@@ -98,7 +98,7 @@ object Ap0 {
     (exit, (System.nanoTime() - start) / 1000000L)
   }
 
-  private def lines(file: File): Seq[String] =
+  def lines(file: File): Seq[String] =
     if (file.isFile) Files.readAllLines(file.toPath, StandardCharsets.UTF_8).asScala.toSeq else Seq.empty
 
   def runJvm(cp: Seq[File], out: File, log: Logger, mainClass: String = ConformanceMain, label: String = "jvm", programArgs: Seq[String] = Nil, jvmOptions: Seq[String] = Nil): RunResult = {

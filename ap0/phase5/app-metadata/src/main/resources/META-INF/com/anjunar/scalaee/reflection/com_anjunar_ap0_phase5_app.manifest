@@ -1,0 +1,5 @@
+scala-ee-reflection-manifest 1
+m com_anjunar_ap0_phase5_app 3
+d p5.app.AppService
+d p5.app.ClockGreeter
+z EB833B98
