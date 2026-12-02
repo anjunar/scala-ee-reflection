@@ -64,17 +64,35 @@ object Generator:
           .sortBy(p => classDir.relativize(p).toString.replace('\\', '/'))
       else Nil
 
+    // Phase 2 (7.4, 9.1): the module's Java classes, which have no TASTy. Build time reads the names of the class
+    // directory: a top-level class file `p/Name.class` (no `$` in `Name`, not module-info or package-info) without a
+    // `p/Name.tasty` is javac's output; the inspector's class-file reader gives its symbol, nested static classes are
+    // found from there. No class file is read by the generator itself.
+    val javaClasses: List[(String, String)] =
+      if !Files.isDirectory(classDir) then Nil
+      else
+        val tastyStems = tastyFiles.map(p => classDir.relativize(p).toString.replace('\\', '/').stripSuffix(".tasty")).toSet
+        Using.resource(Files.walk(classDir))(_.iterator.asScala.filter(_.toString.endsWith(".class")).toList)
+          .map(p => classDir.relativize(p.toAbsolutePath.normalize).toString.replace('\\', '/'))
+          .filter { rel =>
+            val stem   = rel.stripSuffix(".class")
+            val simple = stem.substring(stem.lastIndexOf('/') + 1)
+            !simple.contains('$') && simple != "module-info" && simple != "package-info" && !tastyStems(stem)
+          }
+          .sorted
+          .map(rel => (rel.stripSuffix(".class").replace('/', '.'), rel))
+
     // One inspector run over every file. Error isolation (R4, docs/phase1/completion.md, milestone 7): if the inspector
     // reports errors or throws, the files it cannot read are found by bisection, each probe a run of its own, reported
     // as R111 and left out, and the other files are inspected together once more. Classes whose extraction fails are
     // isolated inside the run (Extractor.describeAll).
     def inspect(files: List[Path]): (Boolean, Extractor, Option[String]) =
-      val ex = new Extractor(classDir, opts.classpath)
+      val ex = new Extractor(classDir, opts.classpath, javaClasses)
       try (TastyInspector.inspectAllTastyFiles(files.map(_.toString), Nil, classDir.toString :: opts.classpath)(ex), ex, None)
       catch
         case e: VirtualMachineError => throw e
         case e: Throwable           => (false, ex, Some(e.getClass.getName + ": " + String.valueOf(e.getMessage).linesIterator.take(2).mkString(" ")))
-    val (firstOk, firstExtractor, firstError) = if tastyFiles.isEmpty then (true, new Extractor(classDir, opts.classpath), None) else inspect(tastyFiles)
+    val (firstOk, firstExtractor, firstError) = if tastyFiles.isEmpty then (true, new Extractor(classDir, opts.classpath, javaClasses), None) else inspect(tastyFiles)
     val unreadable = mutable.ArrayBuffer.empty[Diagnostic]
     val extractor =
       if firstOk then firstExtractor
@@ -88,7 +106,7 @@ object Generator:
         val (l, r) = tastyFiles.splitAt(tastyFiles.size / 2)
         val bad    = if tastyFiles.size == 1 then tastyFiles else failing(l) ++ failing(r)
         val good   = tastyFiles.filterNot(bad.contains)
-        val (ok, ex, error) = if good.isEmpty then (bad.nonEmpty, new Extractor(classDir, opts.classpath), None) else inspect(good)
+        val (ok, ex, error) = if good.isEmpty then (bad.nonEmpty, new Extractor(classDir, opts.classpath, javaClasses), None) else inspect(good)
         if bad.isEmpty || !ok then
           throw new GeneratorException(
             "the TASTy inspector reported errors (printed above)" + (firstError.orElse(error).fold("")(" and threw " + _)) +

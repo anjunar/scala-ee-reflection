@@ -1,0 +1,283 @@
+# Decoded model of module com_anjunar_ap0_phase2_java (ABI 3, format 2): 14 classes
+index (1004 bytes encoded)
+  slot 0 p2j/Bean# JavaClass p2j.Bean p2j.Bean
+    annotations []
+    baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
+  slot 1 p2j/Bean. Object p2j.Bean p2j.Bean$
+    annotations []
+    baseClasses []
+  slot 2 p2j/Bean.Nested# JavaClass p2j.Bean.Nested p2j.Bean$Nested
+    annotations []
+    baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
+  slot 3 p2j/Box# JavaClass p2j.Box p2j.Box
+    annotations []
+    baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
+  slot 4 p2j/Color# JavaEnum p2j.Color p2j.Color
+    annotations []
+    baseClasses [java/lang/Enum#, java/io/Serializable#, java/lang/Comparable#, java/lang/constant/Constable#, java/lang/Object#, scala/Matchable#, scala/Any#]
+  slot 5 p2j/Color. Object p2j.Color p2j.Color$
+    annotations []
+    baseClasses []
+  slot 6 p2j/Point# JavaRecord p2j.Point p2j.Point
+    annotations []
+    baseClasses [java/lang/Record#, java/lang/Object#, scala/Matchable#, scala/Any#]
+  slot 7 p2j/Point. Object p2j.Point p2j.Point$
+    annotations []
+    baseClasses []
+  slot 8 p2j/ScalaBean# Class p2j.ScalaBean p2j.ScalaBean
+    annotations []
+    baseClasses [p2j/Bean#, java/lang/Object#, scala/Matchable#, scala/Any#]
+  slot 9 p2j/Shape# JavaInterface p2j.Shape p2j.Shape
+    annotations []
+    baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
+  slot 10 p2j/Shape. Object p2j.Shape p2j.Shape$
+    annotations []
+    baseClasses []
+  slot 11 p2j/Shapes. Object p2j.Shapes p2j.Shapes$
+    annotations []
+    baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
+  slot 12 p2j/SpecialBean# JavaClass p2j.SpecialBean p2j.SpecialBean
+    annotations []
+    baseClasses [p2j/Bean#, java/lang/Object#, scala/Matchable#, scala/Any#]
+  slot 13 p2j/Square# JavaClass p2j.Square p2j.Square
+    annotations []
+    baseClasses [p2j/Shape#, java/lang/Object#, scala/Matchable#, scala/Any#]
+class p2j/Bean# (1379 bytes encoded)
+  fullName p2j.Bean; binaryName p2j.Bean; kind JavaClass; runtimeClass #0
+  classes #0 _root_.p2j.Bean, #1 _root_.java.lang.String, #2 _root_.scala.Boolean, #3 _root_.scala.Int, #4 _root_.scala.collection.immutable.Seq[?], #5 _root_.java.lang.Comparable[?], #6 _root_.java.lang.Object
+  parent java/lang/Object#
+  base p2j/Bean#
+  base java/lang/Object#
+  base scala/Matchable#
+  base scala/Any#
+  constructor `<init>`(). index 0
+    clause plain
+  constructor `<init>`(+1). index 1
+    clause plain
+      parameter name: java/lang/String# class #1
+  constructor `<init>`(+2). index 2
+    clause plain
+      parameter name: java/lang/String# class #1
+      parameter active: scala/Boolean# class #2
+  property getName(). name JavaBean: java/lang/String# class #1 get 0 set 0
+  property isActive(). active JavaBean: scala/Boolean# class #2 get 1 set 1
+  property getLength(). length JavaBean: scala/Int# class #3 get 2 set -
+  property getURL(). URL JavaBean: java/lang/String# class #1 get 3 set -
+  property label. label JavaField: java/lang/String# class #1 get 4 set 4
+    field
+  property fixed. fixed JavaField: scala/Int# class #3 get 5 set -
+    field
+  method greet(). greet index 0 returns java/lang/String#
+    clause plain
+      parameter prefix: java/lang/String# class #1
+      parameter times: scala/Int# class #3
+  method greet(+1). greet index 1 returns java/lang/String#
+    clause plain
+      parameter prefix: java/lang/String# class #1
+  method join(). join index 2 returns java/lang/String#
+    clause plain
+      parameter parts: java/lang/String#* class #4
+  method max(). max index - returns p2j/Bean#max().{0} (not invocable: type parameter bound Comparable[<unsupported: type form not handled: <<Internal compiler type LazyRef(...) does not have a corresponding reflect extractor> does not have a source representation>>] is outside the renderable subset)
+    typeParameter T Invariant >: scala/Nothing# <: java/lang/Comparable#[unsupported:type form not handled: <<Internal compiler type LazyRef(...) does not have a corresponding reflect extractor> does not have a source representation>]
+    clause plain
+      parameter x$0: p2j/Bean#max().{0} class #5
+      parameter x$1: p2j/Bean#max().{0} class #5
+  method twice(). twice index 4 returns java/util/List#[p2j/Bean#twice().{0}]
+    typeParameter T Invariant >: scala/Nothing# <: java/lang/Object#
+    clause plain
+      parameter x$0: p2j/Bean#twice().{0} class #6
+  method fail(). fail index 5 returns scala/Unit#
+    clause plain
+      parameter message: java/lang/String# class #1
+class p2j/Bean. (278 bytes encoded)
+  fullName p2j.Bean; binaryName p2j.Bean$; kind Object; runtimeClass #0
+  classes #0 _root_.p2j.Bean, #1 _root_.java.lang.String, #2 _root_.scala.Int, #3 _root_.java.util.List[?]
+  javaStatics
+  property CONSTANT. CONSTANT JavaField: java/lang/String# class #1 get 0 set -
+    field static
+  property counter. counter JavaField: scala/Int# class #2 get 1 set 1
+    field static
+  method util(). util index 0 returns java/lang/String#
+    clause plain
+      parameter xs: java/util/List#[java/lang/String#] class #3
+  method next(). next index 1 returns scala/Int#
+    clause plain
+class p2j/Bean.Nested# (225 bytes encoded)
+  fullName p2j.Bean.Nested; binaryName p2j.Bean$Nested; kind JavaClass; runtimeClass #0
+  classes #0 _root_.p2j.Bean.Nested, #1 _root_.scala.Int
+  parent java/lang/Object#
+  base p2j/Bean.Nested#
+  base java/lang/Object#
+  base scala/Matchable#
+  base scala/Any#
+  constructor `<init>`(). index 0
+    clause plain
+  property getV(). v JavaBean: scala/Int# class #1 get 0 set -
+class p2j/Box# (414 bytes encoded)
+  fullName p2j.Box; binaryName p2j.Box; kind JavaClass; runtimeClass #0
+  classes #0 _root_.p2j.Box[?], #1 _root_.java.lang.Object, #2 _root_.java.util.function.Function[?, ?]
+  typeParameter T Invariant >: scala/Nothing# <: java/lang/Object#
+  parent java/lang/Object#
+  base p2j/Box#[p2j/Box#{0}]
+  base java/lang/Object#
+  base scala/Matchable#
+  base scala/Any#
+  constructor `<init>`(). index 0
+    clause plain
+      parameter value: p2j/Box#{0} class #1
+  property getValue(). value JavaBean: p2j/Box#{0} class #1 get 0 set 0
+  method map(). map index 0 returns p2j/Box#[p2j/Box#map().{0}]
+    typeParameter R Invariant >: scala/Nothing# <: java/lang/Object#
+    clause plain
+      parameter x$0: java/util/function/Function#[?>:p2j/Box#{0}<:java/lang/Object#,?>:scala/Nothing#<:p2j/Box#map().{0}] class #2
+  method toString(). toString index 1 returns java/lang/String#
+    clause plain
+class p2j/Color# (371 bytes encoded)
+  fullName p2j.Color; binaryName p2j.Color; kind JavaEnum; runtimeClass #0
+  classes #0 _root_.p2j.Color, #1 _root_.java.lang.String
+  parent java/lang/Enum#[p2j/Color#]
+  base p2j/Color#
+  base java/lang/Enum#[p2j/Color#]
+  base java/io/Serializable#
+  base java/lang/Comparable#[p2j/Color#]
+  base java/lang/constant/Constable#
+  base java/lang/Object#
+  base scala/Matchable#
+  base scala/Any#
+  newArray
+  case 0 RED value 0
+  case 1 GREEN value 1
+  case 2 BLUE value 2
+  modifiers abstract final
+  property getCode(). code JavaBean: java/lang/String# class #1 get 0 set -
+class p2j/Color. (237 bytes encoded)
+  fullName p2j.Color; binaryName p2j.Color$; kind Object; runtimeClass #0
+  classes #0 _root_.p2j.Color, #1 _root_.java.lang.String
+  javaStatics
+  method values(). values index 0 returns scala/Array#[p2j/Color#]
+    clause plain
+  method valueOf(). valueOf index 1 returns p2j/Color#
+    clause plain
+      parameter name: java/lang/String# class #1
+  method parse(). parse index 2 returns p2j/Color#
+    clause plain
+      parameter code: java/lang/String# class #1
+class p2j/Point# (372 bytes encoded)
+  fullName p2j.Point; binaryName p2j.Point; kind JavaRecord; runtimeClass #0
+  classes #0 _root_.p2j.Point, #1 _root_.scala.Int
+  parent java/lang/Record#
+  base p2j/Point#
+  base java/lang/Record#
+  base java/lang/Object#
+  base scala/Matchable#
+  base scala/Any#
+  modifiers final
+  constructor `<init>`(). index 0 primary
+    clause plain
+      parameter x: scala/Int# class #1
+      parameter y: scala/Int# class #1
+  constructor `<init>`(+1). index 1
+    clause plain
+      parameter both: scala/Int# class #1
+  property x(). x JavaRecordComponent: scala/Int# class #1 get 0 set -
+    constructorParameter 0
+  property y(). y JavaRecordComponent: scala/Int# class #1 get 1 set -
+    constructorParameter 1
+  method sum(). sum index 0 returns scala/Int#
+    clause plain
+class p2j/Point. (118 bytes encoded)
+  fullName p2j.Point; binaryName p2j.Point$; kind Object; runtimeClass #0
+  classes #0 _root_.p2j.Point
+  javaStatics
+  method origin(). origin index 0 returns p2j/Point#
+    clause plain
+class p2j/ScalaBean# (247 bytes encoded)
+  fullName p2j.ScalaBean; binaryName p2j.ScalaBean; kind Class; runtimeClass #0
+  classes #0 _root_.p2j.ScalaBean, #1 _root_.java.lang.String
+  parent p2j/Bean#
+  base p2j/ScalaBean#
+  base p2j/Bean#
+  base java/lang/Object#
+  base scala/Matchable#
+  base scala/Any#
+  constructor `<init>`(). index 0 primary
+    clause plain
+      parameter name: java/lang/String# class #1
+  property shout(). shout Def: java/lang/String# class #1 get 0 set -
+class p2j/Shape# (263 bytes encoded)
+  fullName p2j.Shape; binaryName p2j.Shape; kind JavaInterface; runtimeClass #0
+  classes #0 _root_.p2j.Shape
+  parent java/lang/Object#
+  base p2j/Shape#
+  base java/lang/Object#
+  base scala/Matchable#
+  base scala/Any#
+  modifiers abstract
+  method area(). area index 0 returns scala/Double#
+    modifiers abstract
+    clause plain
+  method describe(). describe index 1 returns java/lang/String#
+    clause plain
+class p2j/Shape. (203 bytes encoded)
+  fullName p2j.Shape; binaryName p2j.Shape$; kind Object; runtimeClass #0
+  classes #0 _root_.p2j.Shape, #1 _root_.java.lang.String, #2 _root_.scala.Double
+  javaStatics
+  property KIND. KIND JavaField: java/lang/String# class #1 get 0 set -
+    field static
+  method square(). square index 0 returns p2j/Shape#
+    clause plain
+      parameter side: scala/Double# class #2
+class p2j/Shapes. (366 bytes encoded)
+  fullName p2j.Shapes; binaryName p2j.Shapes$; kind Object; runtimeClass #0
+  classes #0 _root_.p2j.Shapes.type, #1 _root_.p2j.Color, #2 _root_.scala.collection.immutable.Seq[?], #3 _root_.p2j.Point
+  parent java/lang/Object#
+  base p2j/Shapes.type
+  base java/lang/Object#
+  base scala/Matchable#
+  base scala/Any#
+  modifiers final
+  property favourite(). favourite Def: p2j/Color# class #1 get 0 set -
+  method total(). total index 0 returns scala/Double#
+    clause plain
+      parameter shapes: scala/collection/immutable/Seq#[p2j/Shape#] class #2
+  method at(). at index 1 returns scala/Int#
+    clause plain
+      parameter p: p2j/Point# class #3
+class p2j/SpecialBean# (292 bytes encoded)
+  fullName p2j.SpecialBean; binaryName p2j.SpecialBean; kind JavaClass; runtimeClass #0
+  classes #0 _root_.p2j.SpecialBean, #1 _root_.java.lang.String
+  parent p2j/Bean#
+  base p2j/SpecialBean#
+  base p2j/Bean#
+  base java/lang/Object#
+  base scala/Matchable#
+  base scala/Any#
+  constructor `<init>`(). index 0
+    clause plain
+      parameter name: java/lang/String# class #1
+  method greet(). greet index 0 returns java/lang/String#
+    clause plain
+      parameter prefix: java/lang/String# class #1
+  method extra(). extra index 1 returns java/lang/String#
+    clause plain
+class p2j/Square# (281 bytes encoded)
+  fullName p2j.Square; binaryName p2j.Square; kind JavaClass; runtimeClass #0
+  classes #0 _root_.p2j.Square, #1 _root_.scala.Double
+  parent java/lang/Object#
+  parent p2j/Shape#
+  base p2j/Square#
+  base p2j/Shape#
+  base java/lang/Object#
+  base scala/Matchable#
+  base scala/Any#
+  modifiers final
+  constructor `<init>`(). index 0
+    clause plain
+      parameter side: scala/Double# class #1
+  property getSide(). side JavaBean: scala/Double# class #1 get 0 set -
+  method area(). area index 0 returns scala/Double#
+    clause plain
+java annotations (not modelled, ADR-022): 3
+  p2j/Bean# @java/lang/Deprecated# at p2j/Bean.class
+  p2j/Bean#greet(). @java/lang/Deprecated# at p2j/Bean.class
+  p2j/SpecialBean# @p2j/Marker# at p2j/SpecialBean.class

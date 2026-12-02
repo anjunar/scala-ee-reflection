@@ -29,6 +29,19 @@ private[runtime] final class Loaded[T](
     methods.foreach { case m: InheritingMember => b += m.id.value -> m; case _ => () }
     b.result()
 
+/** The class a target of a member must be an instance of: the described class; `Object` for the members of the
+  * companion that holds a Java class's statics (7.4; phase 2), which ignore their target, so that any non-null value,
+  * [[JavaStatics]] included, is accepted.
+  */
+private[runtime] def targetClass(spec: ClassSpec, classes: Array[Class[?]]): Class[?] =
+  if spec.javaStatics then classOf[Object] else classes(spec.runtimeClass)
+
+/** The `instance` of a companion that holds a Java class's statics (7.4; phase 2): there is no object, and the static
+  * members ignore their target, so a marker stands in for it.
+  */
+private[runtime] object JavaStatics:
+  override def toString: String = "<static members of a Java class>"
+
 /** Descriptor of a class or trait. Identity, names and kind come from the module index; members are decoded from the
   * metadata class's encoded specification on first use (double-checked, no `lazy val`).
   */
@@ -82,8 +95,8 @@ private[runtime] class ClassDescriptorImpl[T](val registry: Registry, val slot: 
       AnnotationImpl.declared(spec.annotations, metadata, id, registry),
       AnnotationImpl.copied(spec.copiedAnnotations, metadata, registry),
       spec.constructors.iterator.map(c => new ConstructorImpl[T](this, c, metadata, classes)).toVector,
-      spec.properties.iterator.map(p => new PropertyImpl[T](this, p, metadata, classes, classes(spec.runtimeClass))).toVector,
-      spec.methods.iterator.map(m => new MethodImpl[T](this, m, metadata, classes, classes(spec.runtimeClass))).toVector
+      spec.properties.iterator.map(p => new PropertyImpl[T](this, p, metadata, classes, targetClass(spec, classes))).toVector,
+      spec.methods.iterator.map(m => new MethodImpl[T](this, m, metadata, classes, targetClass(spec, classes))).toVector
     )
 
   final val id: SymbolId           = SymbolId(slot.entry.id)
@@ -270,7 +283,8 @@ private[runtime] final class TraitDescriptorImpl[T](registry: Registry, slot: Sl
 private[runtime] final class ObjectDescriptorImpl[T](registry: Registry, slot: Slot)
     extends ClassDescriptorImpl[T](registry, slot),
       ObjectDescriptor[T]:
-  def instance: T = state.metadata.instance.asInstanceOf[T]
+  /** For the companion holding a Java class's statics (7.4; phase 2): a marker, since static members ignore their target. */
+  def instance: T = (if state.spec.javaStatics then JavaStatics else state.metadata.instance).asInstanceOf[T]
   def companionClass: Option[ClassDescriptor[?]] = registry.bySymbol(SymbolId(id.value.stripSuffix(".") + "#"))
 
 /** An enum (milestone 3d): its cases from the specification (`x n`), built on first use under the descriptor's lock. */
@@ -1028,7 +1042,7 @@ private[runtime] final class FieldImpl[T](owner: ClassDescriptorImpl[T], propert
   def isInherited: Boolean               = property.isInherited
   def visibility: Visibility             = property.visibility
   def tpe: Type                          = property.tpe
-  def isMutable: Boolean                 = property.kind == PropertyKind.Var
+  def isMutable: Boolean                 = property.kind == PropertyKind.Var || (property.kind == PropertyKind.JavaField && property.isWritable)
   def isLazy: Boolean                    = property.kind == PropertyKind.LazyVal
   def isStatic: Boolean                  = spec.isStatic
   val declaredAnnotations: Seq[Annotation] =

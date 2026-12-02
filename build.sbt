@@ -732,7 +732,7 @@ addCommandAlias("ap0IsolationCheck", "root/isolationCheck")
 //   ap0Phase2Negative   @reflect violations (no plugin); the generator must fail on its class directory
 //   ap0Phase2Checks     the checks main, on the JVM and in a native image, and the phase-2 golden test and scans
 //
-// Tasks: ap0Phase2Checks/phase2Checks, ap0Phase2Checks/phase2ChecksJvm, ap0Phase2Checks/phase2GoldenTest,
+// Tasks: ap0Phase2Checks/phase2Checks, ap0Phase2Checks/phase2ChecksJvm, ap0Phase2Checks/phase2RegistryDump, ap0Phase2Checks/phase2GoldenTest,
 // ap0Phase2Checks/phase2GoldenUpdate, ap0Phase2Checks/phase2ForbiddenApiCheck, ap0Phase2Negative/phase2NegativeCheck.
 // =====================================================================================================================
 
@@ -741,6 +741,7 @@ addCommandAlias("ap0IsolationCheck", "root/isolationCheck")
 @transient lazy val phase2GoldenTest        = taskKey[Unit]("Phase 2: generated sources and decoded model of the phase-2 fixtures equal their committed oracles")
 @transient lazy val phase2GoldenUpdate      = taskKey[Unit]("Phase 2: rewrites the oracles of the phase-2 fixtures (review the diff)")
 @transient lazy val phase2ForbiddenApiCheck = taskKey[Unit]("Phase 2: ADR-007 scan of the generated classes of the phase-2 fixtures")
+@transient lazy val phase2RegistryDump      = taskKey[Unit]("Phase 2: full registry dump of the phase-2 fixtures, JVM against native image")
 @transient lazy val phase2NegativeCheck     = taskKey[Unit]("Phase 2: the generator fails on @reflect violations with R115 and R102 errors and their positions")
 
 lazy val ap0Phase2Lib = project
@@ -756,6 +757,18 @@ lazy val ap0Phase2 = project
   .dependsOn(scalaEeReflectionApi, ap0Phase2Lib)
   .settings(
     name := "ap0-phase2",
+    reflected
+  )
+
+// Java sources (src/main/java, compiled by javac into the same class directory) and one Scala source. `-parameters`
+// keeps the parameter names, which the class-file reader takes from the MethodParameters attribute.
+lazy val ap0Phase2Java = project
+  .in(file("ap0/phase2/java"))
+  .enablePlugins(ReflectionPlugin)
+  .dependsOn(scalaEeReflectionApi)
+  .settings(
+    name := "ap0-phase2-java",
+    javacOptions ++= Seq("-parameters"),
     reflected
   )
 
@@ -819,13 +832,22 @@ lazy val phase2GoldenModules = Def.task {
       base.resolve("ap0/phase2/annotations-metadata"),
       (ap0Phase2 / Reflect / reflectionSourceOutput).value.toPath,
       (ap0Phase2 / Reflect / reflectionResourceOutput).value.toPath
+    ),
+    Ap0Golden.Module(
+      "ap0-phase2-java",
+      (ap0Phase2Java / Reflect / reflectionModuleId).value,
+      (ap0Phase2Java / Compile / classDirectory).value.toPath,
+      (ap0Phase2Java / Reflect / reflectionDependencyClasspath).value.map(c.toPath(_)),
+      base.resolve("ap0/phase2/java-metadata"),
+      (ap0Phase2Java / Reflect / reflectionSourceOutput).value.toPath,
+      (ap0Phase2Java / Reflect / reflectionResourceOutput).value.toPath
     )
   )
 }
 
 lazy val ap0Phase2Checks = project
   .in(file("ap0/phase2/checks"))
-  .dependsOn(ap0Phase2, scalaEeReflectionApi, scalaEeReflectionRuntime % "runtime->compile", ap0RegistryDump)
+  .dependsOn(ap0Phase2, ap0Phase2Java, scalaEeReflectionApi, scalaEeReflectionRuntime % "runtime->compile", ap0RegistryDump)
   .settings(
     name := "ap0-phase2-checks",
     run / fork := true,
@@ -834,6 +856,13 @@ lazy val ap0Phase2Checks = project
       val converter = fileConverter.value
       val cp        = (Runtime / fullClasspath).value.map(entry => converter.toPath(entry.data).toFile)
       Ap0.jvmAndNative(cp, "p2.checks.Phase2Checks", "phase2-checks", target.value / "ap0" / "phase2", streams.value.log)
+      ()
+    },
+    phase2RegistryDump := {
+      val converter = fileConverter.value
+      val cp        = (Runtime / fullClasspath).value.map(entry => converter.toPath(entry.data).toFile)
+      val out       = target.value / "ap0" / "phase2-dump"
+      Ap0.dumpRegistry(cp, "p2.checks.Phase2Checks", "phase2", out, streams.value.log, Some(Ap0.buildNative(cp, out, streams.value.log, "p2.checks.Phase2Checks", "phase2-dump")))
       ()
     },
     phase2ChecksJvm := {
@@ -846,16 +875,22 @@ lazy val ap0Phase2Checks = project
     },
     phase2GoldenTest := {
       val _ = (ap0Phase2 / Reflect / compile).value
+      val _ = (ap0Phase2Java / Reflect / compile).value
       Ap0Golden.run(phase2GoldenModules.value, goldenGenerator.value, target.value / "ap0" / "phase2-golden", streams.value.log)
     },
     phase2GoldenUpdate := {
       val _ = (ap0Phase2 / Reflect / compile).value
+      val _ = (ap0Phase2Java / Reflect / compile).value
       Ap0Golden.update(phase2GoldenModules.value, goldenGenerator.value, target.value / "ap0" / "phase2-golden", streams.value.log)
     },
     phase2ForbiddenApiCheck := {
       val _ = (ap0Phase2 / Reflect / compile).value
+      val _ = (ap0Phase2Java / Reflect / compile).value
       ForbiddenApiScan.run(
-        Seq(ForbiddenApiScan.Target("ap0-phase2 (generated)", (ap0Phase2 / Reflect / classDirectory).value, generated = true)),
+        Seq(
+          ForbiddenApiScan.Target("ap0-phase2 (generated)", (ap0Phase2 / Reflect / classDirectory).value, generated = true),
+          ForbiddenApiScan.Target("ap0-phase2-java (generated)", (ap0Phase2Java / Reflect / classDirectory).value, generated = true)
+        ),
         target.value / "ap0" / "phase2-forbidden-api-scan.txt",
         streams.value.log
       )

@@ -394,7 +394,7 @@ object SpecCodec:
         if stored then
           w.tag('x'); w.word("l"); w.word("-"); w.end()
       case Some(f) =>
-        if !stored then throw new IllegalArgumentException(p.id + ": a field needs a property of kind Val, Var or LazyVal, not " + p.kind)
+        if !stored then throw new IllegalArgumentException(p.id + ": a field needs a property of kind Val, Var, LazyVal or JavaField, not " + p.kind)
         var last = -1
         f.annotations.foreach { a =>
           if a <= last || a >= p.annotations.size then throw new IllegalArgumentException(p.id + ": field annotation positions must ascend within the property's " + p.annotations.size)
@@ -407,8 +407,8 @@ object SpecCodec:
     if p.constructorParameter != derivedConstructorParameter(p, p.field.isDefined, primary) then
       w.tag('x'); w.word("p"); w.idx(p.constructorParameter); w.end()
 
-  /** The kinds of property that have storage unless an `x l -` says otherwise (phase 1b). */
-  private def storageKind(k: PropertyKind): Boolean = k == PropertyKind.Val || k == PropertyKind.Var || k == PropertyKind.LazyVal
+  /** The kinds of property that have storage unless an `x l -` says otherwise (phase 1b); a public Java field (phase 2). */
+  private def storageKind(k: PropertyKind): Boolean = k == PropertyKind.Val || k == PropertyKind.Var || k == PropertyKind.LazyVal || k == PropertyKind.JavaField
 
   /** The names of the flattened parameters of the primary constructor; none if it is not described. Loops, not collection
     * operations, here and in the two functions below: the runtime runs them (see `derivedFieldAnnotations`).

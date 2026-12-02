@@ -30,7 +30,7 @@ import com.anjunar.scalaee.reflection.internal.quoted.{PrivateLayout, TypeConver
   *
   * Not thread-safe; one instance per inspector run.
   */
-final class Extractor(classDirectory: Path, classpath: List[String] = Nil) extends Inspector:
+final class Extractor(classDirectory: Path, classpath: List[String] = Nil, javaClasses: List[(String, String)] = Nil) extends Inspector:
 
   val classes: ArrayBuffer[Described]       = ArrayBuffer.empty
   val diagnostics: ArrayBuffer[Diagnostic] = ArrayBuffer.empty
@@ -59,7 +59,9 @@ final class Extractor(classDirectory: Path, classpath: List[String] = Nil) exten
           diagnostics += Diagnostic(Diagnostic.Unreadable, "warning", run.relativePath(t.path), "the classes of this TASTy file are not described: the generator could not read it: " + run.describeError(e))
           Nil
     }
-    run.describeAll(found)
+    // Phase 2 (7.4): the Java classes of the module, found by the generator in the class directory.
+    val java = run.discoverJava(javaClasses)
+    run.describeAll(found, java)
 
 /** Whether a class on the dependency classpath has a descriptor: its module generated `<binary name>$$Reflection`
   * next to it (9.2). Build-time code; reads directories and JAR directories, each JAR once.
@@ -97,8 +99,14 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
     /** The poly type of the generic member being flattened and its id (milestone 3b): its parameters are the member's. */
     var polyOwner: Option[(TypeRepr, String)] = None
     override protected def paramRef(binder: TypeRepr, index: Int, tpe: TypeRepr): Type =
+      // Phase 2: in the signature of a Java method as seen through `memberType` the references can name a copy of the
+      // poly type rather than the instance itself (seen for `<T> List<T> twice(T)`); within one signature the poly type
+      // is identified by its parameter names as well.
+      def samePoly: Boolean = (polyOwner.map(_._1), binder) match
+        case (Some(a: PolyType), b: PolyType) => a.paramNames == b.paramNames
+        case _                                => false
       polyOwner match
-        case Some((pt, owner)) if pt.asInstanceOf[AnyRef] eq binder.asInstanceOf[AnyRef] => Type.Param(com.anjunar.scalaee.reflection.SymbolId(owner), index)
+        case Some((pt, owner)) if (pt.asInstanceOf[AnyRef] eq binder.asInstanceOf[AnyRef]) || samePoly => Type.Param(com.anjunar.scalaee.reflection.SymbolId(owner), index)
         case _ => super.paramRef(binder, index, tpe)
 
   private def toType(t: TypeRepr): Type = conversion.toType(t)
@@ -128,8 +136,8 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
     * TASTy refers to is missing from the class path, a tree the extractor does not expect) is reported as R111 with its
     * position and left out; the other classes are described. Fatal errors (out of memory) are not caught.
     */
-  def describeAll(found: List[Found]): Unit =
-    describedHere = found.iterator.map(f => id(f.cd.symbol)).toSet
+  def describeAll(found: List[Found], java: List[FoundJava] = Nil): Unit =
+    describedHere = found.iterator.map(f => id(f.cd.symbol)).toSet ++ java.flatMap(j => id(j.cls) :: (if javaStatics(j.cls).nonEmpty then List(id(j.cls.companionModule.moduleClass)) else Nil))
     found.foreach { f =>
       try
         fBoundedHigherKinded(f.cd.symbol) match
@@ -154,7 +162,290 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
           val where = try position(f.cd.symbol, f.tasty) catch case _: Throwable => f.tasty
           out.diagnostics += Diagnostic(Diagnostic.Unreadable, "warning", where, "class " + name + " is not described: the generator could not read it: " + describeError(e))
     }
+    java.foreach { j =>
+      try out.classes ++= describeJava(j)
+      catch
+        case e: VirtualMachineError => throw e
+        case e: Throwable =>
+          out.diagnostics += Diagnostic(Diagnostic.Unreadable, "warning", j.classFile, "Java class " + j.cls.fullName + " is not described: the generator could not read it: " + describeError(e))
+    }
     metaAnnotationClosure()
+
+  // ---------------------------------------------------------------------------------------------------------------
+  // Java classes as described types (7.4; phase 2 milestone 5)
+
+  /** A public Java class of the module and its class file (relative to the class directory, for diagnostics). */
+  final case class FoundJava(cls: Symbol, classFile: String)
+
+  /** The Java classes of the module: the generator names the top-level ones by the class files of the class directory
+    * that have no TASTy (`p/Name.class` without `p/Name.tasty`); the compiler's class-file reader gives their symbols
+    * (`Symbol.requiredClass`), and their public static nested classes are found among the members of the companion
+    * that holds a Java class's statics. Package-private classes and Java annotation interfaces are not described.
+    */
+  def discoverJava(classFiles: List[(String, String)]): List[FoundJava] =
+    classFiles.flatMap { (name, file) =>
+      try
+        val s = Symbol.requiredClass(name)
+        if s.isNoSymbol || !s.flags.is(Flags.JavaDefined) then Nil else javaClassesIn(s, file)
+      catch
+        case e: VirtualMachineError => throw e
+        case e: Throwable =>
+          out.diagnostics += Diagnostic(Diagnostic.Unreadable, "warning", file, "Java class " + name + " is not described: the generator could not read it: " + describeError(e))
+          Nil
+    }
+
+  private def isJavaAnnotation(s: Symbol): Boolean = s.typeRef.baseClasses.exists(_.fullName == "java.lang.annotation.Annotation")
+
+  private def javaClassesIn(s: Symbol, file: String): List[FoundJava] =
+    if !isPublic(s) then Nil
+    else if isJavaAnnotation(s) then
+      out.diagnostics += Diagnostic(Diagnostic.JavaMemberSkipped, "info", file, "Java annotation interface " + s.fullName + " is not described: Java annotations are not modelled (ADR-022)")
+      Nil
+    else
+      s.declarations.filter(d => d.isClassDef && !d.flags.is(Flags.Module) && isPublic(d)).foreach { inner =>
+        report(Diagnostic.NestedClass, "info", inner, file, "class " + inner.fullName + " is not described: an inner class of instances of " + s.fullName + " (7.4)")
+      }
+      val nested = javaCompanionMembers(s).filter(d => d.isClassDef && !d.flags.is(Flags.Module)).flatMap(n => javaClassesIn(n, file))
+      FoundJava(s, file) :: nested
+
+  /** The members of the companion that holds a Java class's statics (its module class), if it has one. */
+  private def javaCompanionMembers(s: Symbol): List[Symbol] =
+    val module = s.companionModule
+    if module.isNoSymbol then Nil else module.moduleClass.declarations.filter(_.flags.is(Flags.JavaStatic))
+
+  /** The public static members of a Java class that its statics companion describes: fields other than enum
+    * constants (those are the enum's cases), and methods other than the class initialiser.
+    */
+  private def javaStatics(s: Symbol): List[Symbol] =
+    javaCompanionMembers(s).filter { m =>
+      m.isTerm && !m.isClassDef && !m.flags.is(Flags.Module) && isPublic(m) && m.flags.is(Flags.JavaDefined) && !m.flags.is(Flags.Synthetic) &&
+        m.name != "<clinit>" && !m.flags.is(Flags.Enum)
+    }
+
+  /** `getName` gives `name`, `getURL` gives `URL`, as `java.beans.Introspector.decapitalize` (JavaBeans 8.8). */
+  private def decapitalize(n: String): String =
+    if n.length > 1 && n.charAt(0).isUpper && n.charAt(1).isUpper then n else n.charAt(0).toLower.toString + n.substring(1)
+
+  /** The type parameters, parameter clauses and result of a Java constructor or method from its type as seen from
+    * `receiver`. A poly type's parameters become `Param(polyOwner, i)`: the class's for a constructor (the class-file
+    * reader gives a generic class's constructor type parameters of its own, like Scala's), the method's otherwise.
+    * Parameter names are those of the class file (`MethodParameters`, javac `-parameters`), `x$0` where it has none.
+    */
+  private def javaSignature(tpe: TypeRepr, polyOwner: String, env0: Renderer.Env, tokens: ClassTokens): (List[TypeParameterSpec], List[ParameterClause], Type, Renderer.Env) =
+    val typeParams = ArrayBuffer.empty[TypeParameterSpec]
+    val clauses    = ArrayBuffer.empty[ParameterClause]
+    var env        = env0
+    var t          = tpe
+    var done       = false
+    try
+      while !done do
+        t match
+          case pt: PolyType =>
+            conversion.polyOwner = Some((pt, polyOwner))
+            typeParams ++= pt.paramNames.zip(pt.paramBounds).map((n, bd) => TypeParameterSpec(n, Variance.Invariant, toType(bd.low), toType(bd.hi)))
+            env = env.withOwner(polyOwner, typeParams.map(_.upperBound).toList)
+            t = pt.resType
+          case mt: MethodType =>
+            clauses += ParameterClause(
+              ClauseKind.Plain,
+              mt.paramNames.zip(mt.paramTypes).map { (n, pt0) =>
+                ParameterSpec(n, toType(pt0), tokens(if mentionsExperimental(pt0) then Renderer.ObjectClass else Renderer.erasure(tokenType(pt0), env).getOrElse(Renderer.ObjectClass)), Nil)
+              }
+            )
+            t = mt.resType
+          case _ => done = true
+      (typeParams.toList, clauses.toList, toType(t), env)
+    finally conversion.polyOwner = None
+
+  /** One Java class (and, if it has public static members, its statics companion): constructors, methods, Java bean
+    * properties, record components and public fields of the class; static methods and fields on the companion (7.4).
+    * Java annotations are not modelled; they are reported (R103) and listed (ADR-022). Members outside the renderable
+    * subset are described and not invocable, as Scala members are (R101).
+    */
+  private def describeJava(j: FoundJava): List[Described] =
+    val s    = j.cls
+    val file = j.classFile
+    currentUses.clear()
+    currentVarargs.clear()
+    reportJavaAnnotations(s, file)
+    val classId    = id(s)
+    val binaryName = binaryNameOf(s)
+    generatedPackage = binaryName.lastIndexOf('.') match
+      case -1 => ""
+      case i  => binaryName.substring(0, i)
+    val self   = This(s).tpe
+    val bases  = self.baseClasses
+    val isInterface = s.flags.is(Flags.Trait)
+    val kind =
+      if isInterface then ClassKind.JavaInterface
+      else if s.flags.is(Flags.Enum) then ClassKind.JavaEnum
+      else if bases.exists(_.fullName == "java.lang.Record") then ClassKind.JavaRecord
+      else ClassKind.JavaClass
+    val typeParameters = s.declaredTypes.filter(_.isTypeParam).map { tp =>
+      val (lo, hi) = s.typeRef.memberType(tp) match
+        case TypeBounds(l, h) => (toType(l), toType(h))
+        case _                => (Type.Class(Type.NothingSymbol), Type.Class(Type.AnySymbol))
+      TypeParameterSpec(tp.name, Variance.Invariant, lo, hi)
+    }
+    val parents = s.tree match
+      case cd: ClassDef => cd.parents.map { case t: TypeTree => toType(t.tpe); case t: Term => toType(t.tpe); case o => Type.Unsupported("parent " + o.show) }
+      case _            => bases.drop(1).take(1).map(b => toType(self.baseType(b)))
+    val tokens   = new ClassTokens
+    tokens(Renderer.describedClass(classId, false, typeParameters.size))
+    val classEnv = Renderer.Env.empty.withOwner(classId, typeParameters.map(_.upperBound))
+    val positions = Map.newBuilder[String, String]
+    val javaMembers = Map.newBuilder[String, JavaMember]
+    def skipped(m: Symbol, why: String): Unit =
+      out.diagnostics += Diagnostic(Diagnostic.JavaMemberSkipped, "info", file, "member " + id(m) + " of Java class " + fullNameOf(s) + " is not described: " + why)
+
+    val declared = s.declarations.filter(m => m.isTerm && !m.isClassDef && !m.flags.is(Flags.Module) && m.flags.is(Flags.JavaDefined) && !m.flags.is(Flags.Synthetic))
+    declared.foreach(m => reportJavaAnnotations(m, file))
+    val publicMembers = declared.filter(isPublic)
+
+    // Constructors: an interface has none; an abstract class's are described and not invocable.
+    val ctorSymbols = if isInterface then Nil else publicMembers.filter(_.isClassConstructor)
+    val ctorSignatures = ctorSymbols.map(k => k -> javaSignature(self.memberType(k), classId, classEnv, tokens))
+    // A record's canonical constructor: the one whose parameters are its components, `n: T` for every accessor `n(): T`.
+    val accessorsByName = publicMembers.filter(m => m.isDefDef && !m.isClassConstructor && m.paramSymss == List(Nil)).map(m => m.name -> m).toMap
+    val canonical: Option[Symbol] =
+      if kind != ClassKind.JavaRecord then None
+      else
+        ctorSignatures.filter { (_, sig) =>
+          val ps = sig._2.flatMap(_.parameters)
+          ps.nonEmpty && ps.forall(p => accessorsByName.get(p.name).exists(a => toType(self.memberType(a) match { case mt: MethodType => mt.resType; case o => o }) == p.tpe))
+        }.sortBy(-_._2._2.flatMap(_.parameters).size).headOption.map(_._1)
+    val constructors = ctorSignatures.zipWithIndex.map { case ((k, (_, cs, _, _)), i) =>
+      positions += id(k) -> file
+      val reason = if s.flags.is(Flags.Abstract) then Some("abstract class") else None
+      ConstructorSpec(id(k), if reason.isDefined then -1 else i, canonical.contains(k), cs, Nil, reason)
+    }
+    val components: List[String] = canonical.toList.flatMap(k => constructors.find(_.id == id(k)).toList.flatMap(_.parameters.map(_.name)))
+
+    // Properties: record components, Java bean accessors (`getX()`, `isX()` for a boolean, writable with a matching
+    // `setX(v)`), public fields. Their accessor methods are not methods as well, as for Scala properties (7.4).
+    val instanceMethods = publicMembers.filter(m => m.isDefDef && !m.isClassConstructor)
+    def result(m: Symbol): TypeRepr = self.memberType(m) match
+      case mt: MethodType => mt.resType
+      case o              => o
+    def isGetterShape(m: Symbol): Boolean = m.paramSymss == List(Nil) && !(result(m) =:= defn.UnitClass.typeRef)
+    val properties = ArrayBuffer.empty[PropertySpec]
+    val accessorIds = mutable.HashSet.empty[String]
+    def addProperty(m: Symbol, name: String, kind: PropertyKind, tpe0: TypeRepr, setter: Option[Symbol], field: Option[FieldSpec], get: String): Unit =
+      if properties.exists(_.name == name) then skipped(m, "a second property named " + name)
+      else
+        val tpe = tpe0.widen
+        val i   = properties.size
+        positions += id(m) -> file
+        accessorIds += id(m)
+        setter.foreach(st => accessorIds += id(st))
+        val restricted = mentionsExperimental(tpe)
+        javaMembers += id(m) -> JavaMember(get = Some(get), set = setter.map(st => Renderer.name(st.name) + "(").orElse(
+          if kind == PropertyKind.JavaField && !m.flags.is(Flags.Final) then Some(Renderer.name(m.name) + " = ") else None))
+        val writable = (setter.isDefined || (kind == PropertyKind.JavaField && !m.flags.is(Flags.Final))) && !restricted
+        properties += PropertySpec(
+          id = id(m), name = name, kind = kind, tpe = toType(tpe),
+          runtimeClass = tokens(if restricted then Renderer.ObjectClass else Renderer.erasure(tokenType(tpe), classEnv).getOrElse(Renderer.ObjectClass)),
+          getter = i, setter = if writable then i else -1, annotations = Nil,
+          notReadable = if restricted then Some("it is or uses an experimental, compile-time-only or inaccessible definition") else None,
+          field = field,
+          constructorParameter = if kind == PropertyKind.JavaRecordComponent then components.indexOf(name) else -1
+        )
+    components.foreach(n => accessorsByName.get(n).foreach(a => addProperty(a, n, PropertyKind.JavaRecordComponent, result(a), None, None, Renderer.name(n) + "()")))
+    instanceMethods.foreach { m =>
+      val n = m.name
+      val bean =
+        if n.startsWith("get") && n.length > 3 && n.charAt(3).isUpper && isGetterShape(m) && n != "getClass" then Some(decapitalize(n.substring(3)))
+        else if n.startsWith("is") && n.length > 2 && n.charAt(2).isUpper && isGetterShape(m) && result(m) =:= defn.BooleanClass.typeRef then Some(decapitalize(n.substring(2)))
+        else None
+      bean.filterNot(_ => accessorIds(id(m))).foreach { p =>
+        val tpe    = result(m)
+        val setter = instanceMethods.find { st =>
+          st.name == "set" + n.substring(if n.startsWith("get") then 3 else 2) && (self.memberType(st) match
+            case mt: MethodType => mt.paramTypes.size == 1 && mt.paramTypes.head =:= tpe && mt.resType =:= defn.UnitClass.typeRef
+            case _              => false)
+        }
+        addProperty(m, p, PropertyKind.JavaBean, tpe, setter, None, Renderer.name(n) + "()")
+      }
+    }
+    publicMembers.filter(m => m.isValDef).foreach { f =>
+      addProperty(f, f.name, PropertyKind.JavaField, self.memberType(f), None, Some(FieldSpec(false, Nil)), Renderer.name(f.name))
+    }
+
+    // Methods: the other public instance methods, in declaration order (a record's own equals, hashCode and toString,
+    // which javac generates, are left out as Scala leaves out a case class's).
+    val recordMembers = Set("equals", "hashCode", "toString")
+    val methodSymbols = instanceMethods.filterNot(m => accessorIds(id(m)) || (kind == ClassKind.JavaRecord && recordMembers(m.name)))
+    val methods = methodSymbols.zipWithIndex.map { (m, i) =>
+      val mid = id(m)
+      positions += mid -> file
+      val (tps, cs, res, _) = javaSignature(self.memberType(m), mid, classEnv, tokens)
+      MethodSpec(
+        id = mid, name = m.name, index = i, typeParameters = tps, clauses = cs, returnType = res, annotations = Nil,
+        modifiers = MethodModifiers(m.flags.is(Flags.Deferred), m.flags.is(Flags.Final), false, false, false, false)
+      )
+    }
+
+    val enumCases =
+      if kind != ClassKind.JavaEnum then Nil
+      else javaCompanionMembers(s).filter(m => m.flags.is(Flags.Enum) && m.isValDef).zipWithIndex.map((m, i) => com.anjunar.scalaee.reflection.spi.EnumCaseSpec(m.name, i, None))
+    val spec = ClassSpec(
+      id = classId, fullName = fullNameOf(s), binaryName = binaryName, kind = kind, runtimeClass = 0,
+      typeParameters = typeParameters, parents = parents, baseTypes = bases.map(b => toType(self.baseType(b))), annotations = Nil,
+      constructors = constructors, properties = properties.toList, methods = methods,
+      modifiers = Modifiers(s.flags.is(Flags.Abstract) || isInterface, s.flags.is(Flags.Final), false, false, false, false),
+      enumCases = enumCases
+    )
+    val entry     = IndexEntry(classId, spec.fullName, binaryName, kind, Nil, bases.drop(1).map(id))
+    val companion = s.companionModule
+    val companionPath = if companion.isNoSymbol then None else Renderer.path(id(companion))
+    val described = Described(entry, spec, tokens.result, file, file.substring(file.lastIndexOf('/') + 1).stripSuffix(".class").takeWhile(_ != '$'),
+      positions.result(), companion = companionPath, javaMembers = javaMembers.result())
+    described :: javaStaticsCompanion(s, file, companionPath).toList
+
+  /** The companion of a Java class that describes its public static members (7.4): kind `Object`, no instance (the
+    * runtime hands out a marker), its run-time class the Java class; static fields are properties of kind `JavaField`
+    * (constants read-only), static methods methods, each reached through the class's path (`_root_.p.C.m(...)`).
+    */
+  private def javaStaticsCompanion(s: Symbol, file: String, path: Option[String]): Option[Described] =
+    val statics = javaStatics(s)
+    if statics.isEmpty || path.isEmpty then None
+    else
+      val module   = s.companionModule.moduleClass
+      val classId  = id(module)
+      val receiver = path.get
+      val tokens   = new ClassTokens
+      tokens(Renderer.describedClass(id(s), false, s.declaredTypes.count(_.isTypeParam)))
+      val env       = Renderer.Env.empty
+      val positions = Map.newBuilder[String, String]
+      val members   = Map.newBuilder[String, JavaMember]
+      val fields    = statics.filter(_.isValDef)
+      val properties = fields.zipWithIndex.map { (f, i) =>
+        positions += id(f) -> file
+        val tpe      = s.companionModule.termRef.memberType(f).widen
+        val writable = !f.flags.is(Flags.Final)
+        members += id(f) -> JavaMember(get = Some(Renderer.name(f.name)), set = if writable then Some(Renderer.name(f.name) + " = ") else None, static = Some(receiver))
+        PropertySpec(
+          id = id(f), name = f.name, kind = PropertyKind.JavaField, tpe = toType(tpe),
+          runtimeClass = tokens(Renderer.erasure(tokenType(tpe), env).getOrElse(Renderer.ObjectClass)),
+          getter = i, setter = if writable then i else -1, annotations = Nil, field = Some(FieldSpec(true, Nil))
+        )
+      }
+      val methods = statics.filter(_.isDefDef).zipWithIndex.map { (m, i) =>
+        val mid = id(m)
+        positions += mid -> file
+        members += mid -> JavaMember(static = Some(receiver))
+        val (tps, cs, res, _) = javaSignature(s.companionModule.termRef.memberType(m), mid, env, tokens)
+        MethodSpec(id = mid, name = m.name, index = i, typeParameters = tps, clauses = cs, returnType = res, annotations = Nil,
+          modifiers = MethodModifiers(false, m.flags.is(Flags.Final), false, false, false, false))
+      }
+      val spec = ClassSpec(
+        id = classId, fullName = fullNameOf(s), binaryName = binaryNameOf(module), kind = ClassKind.Object, runtimeClass = 0,
+        typeParameters = Nil, parents = Nil, baseTypes = Nil, annotations = Nil, constructors = Nil,
+        properties = properties, methods = methods, javaStatics = true
+      )
+      val entry = IndexEntry(classId, spec.fullName, spec.binaryName, ClassKind.Object, Nil, Nil)
+      Some(Described(entry, spec, tokens.result, file, file.substring(file.lastIndexOf('/') + 1).stripSuffix(".class").takeWhile(_ != '$'),
+        positions.result(), javaMembers = members.result()))
 
   /** 8.5 (phase 2 milestone 2): the meta-annotations of every annotation class the module's annotations use,
     * transitively through the annotation classes of those meta-annotations; each annotation class is visited once, so

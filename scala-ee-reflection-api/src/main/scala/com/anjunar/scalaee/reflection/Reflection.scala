@@ -24,7 +24,7 @@ object Reflection:
     val cls = value.getClass
     registry.forClass(cls).orElse {
       val parent = cls.getSuperclass
-      if parent == null then None else registry.forClass(parent).filter(_.kind == ClassKind.Enum)
+      if parent == null then None else registry.forClass(parent).filter(d => d.kind == ClassKind.Enum || d.kind == ClassKind.JavaEnum)
     }
 
   def typeOf[T](using token: TypeToken[T]): Type = token.tpe
