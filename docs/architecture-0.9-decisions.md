@@ -1,6 +1,29 @@
 # Architecture draft 0.9: decisions for the project owner
 
-Date 2026-12-02. Companion to `docs/ARCHITECTURE.md`, draft 0.9, revision 3.
+Date 2026-12-02. Companion to `docs/ARCHITECTURE.md`, draft 0.9, revision 4.
+
+## Revision 4: summary
+
+Revision 4 applies the owner's decision of 2026-12-02 on Q-34 (below, under revision 2's questions) and folds in phase
+1b (`docs/phase1/phase1b.md`, evidence in `docs/phase1/phase1b-evidence/`, merged into `master` as `61a608c`; evidence
+E-37). Appendix C of the architecture document lists the changes by section.
+
+* **Q-34, decided.** The native budget is stated per described member on the metadata alone: at most 450 bytes per
+  member, measured on the synthetic and on the realistic module in every phase report; today 385 (synthetic), 387 (worst
+  case) and 408 (realistic). Total growth, application share and fixed share are reported without a budget; there is no
+  per-class native budget any more; the application share belongs to Q-2 in phase 6, measured on the realistic module.
+  The document says so in 14.4 (budget table, a table of the unbudgeted figures, the readings), 1, 2.3, the status notes
+  of ADR-018 and ADR-024, R7, Q-2, 16.4, 18, 18.1 and 19.
+* **Phase 1b, as built.** `fields` and `Field`, `sealedChildren`, `TraitDescriptor`, `Property.constructorParameter`
+  and `typed[W]` (by type equality until phase 4) in 7.2, 7.3, 7.4 and 7.6; the derived records `x h`, `x l`, `x p`
+  in 10.9; `InaccessibleMemberException` pinned absent, as it never existed outside the AP0-R spike (7.5); update ranges
+  bounded by 2,048 locals for the ASM of Scala 3.10.1 (10.7); the generator on 3.10.1 in 12.3; the `scala-next` CI job
+  in 14.2; the realistic module as the second measuring module in 14.4; new rows in 16.2; A-6 and A-7 hold for 3.10.1.
+  The phase-1b criteria of 19 are met, the class removal in substance; phase 1's Scala Next criterion is met locally
+  for the static checks and open for the incremental scenarios, the ABI run with 3.10.1 and CI.
+* **CI.** The run that the push of `61a608c` started (run 46860175227, with the `scala-next` job and the phase-1b
+  checks) had not finished when this revision was written. The document states that the workflow of phase 1b has not
+  run in CI and cites no run for it.
 
 ## Revision 3: summary
 
@@ -208,7 +231,8 @@ programme before phase 6.
 ## Decisions of revision 2, on the questions the phase-1 completion raised
 
 Each question was put to the owner with the completion report's recommendation; the decision now leads each
-paragraph (`docs/phase1/completion.md`, E-34). Q-34 stays open with the approach decided.
+paragraph (`docs/phase1/completion.md`, E-34). Q-34 was first decided in its approach and then, in revision 4, on
+phase 1b's measurement (`docs/phase1/phase1b.md`, E-37).
 
 **Q-30 — `InaccessibleMemberException`.** **Decided on 2026-12-02:** removed from the error model of 7.5; the exception class itself is removed in phase 1b. *The question:* Since ADR-027 no member is described without its
 accessor, so the exception cannot be raised (7.5; E-34, deviation D9). *Recommendation:* remove it from 7.5, or keep it
@@ -236,7 +260,7 @@ setting listing such classes, read by the generator of the module that declares 
 meta-annotation closure built at assembly, a `TypeInfo` for opaque types and aliases, the subtype test of 6.8 for the
 filter. *What it changes:* the deliverables of phases 2 to 4 in section 18.
 
-**Q-34 — The native size budget.** **Approach decided on 2026-12-02; the question stays open:** before re-basing, phase 1b measures native growth with the method of 14.4 on a more realistic module (larger classes than the synthetic ones; a mix of annotated overrides, `derives PrivateAccess`, arrays and defaults); re-basing is decided on that result; until then phase 2 stays within the current budget. *Needed by the end of phase 1b. The question:* 11,839 bytes per class against 12,000, 11,879 in the worst
+**Q-34 — The native size budget.** **Decided on 2026-12-02, on phase 1b's measurement (E-37):** the native budget is stated per described member, on the metadata alone (the executable with metadata minus the executable with the application made reachable): **at most 450 bytes per member**, measured on the synthetic and on the realistic module in every phase report. The total growth per class and per member, the application share and the fixed share from the two-size fit are reported without a budget. There is no per-class native budget any more. The application share is left to the scope decision of Q-2 in phase 6, with the realistic module as its measurement (architecture 14.4, R7, Q-2). *Phase 1b's measurement:* the metadata alone costs 385 bytes per member on the synthetic module (387 in the worst case) and 408 on the realistic module of `scripts/GenerateRealistic.java` (1,088 classes, 16.2 members per class); a realistic class grows the executable by 26,266 bytes, 74 % of it application code made reachable; the synthetic module's per-class margin to 12,000 bytes had shrunk to 18 to 43 bytes. The report proposed the per-member budget, the unbudgeted figures and Q-2 for the application share as decided, and, only if a per-class total were kept as well, 12.5 KB; the owner kept none. *Approach decided earlier on 2026-12-02 (revision 3):* before re-basing, phase 1b measures native growth with the method of 14.4 on a more realistic module (larger classes than the synthetic ones; a mix of annotated overrides, `derives PrivateAccess`, arrays and defaults); re-basing is decided on that result; until then phase 2 stays within the current budget. *The question, as put at the end of phase 1:* 11,839 bytes per class against 12,000, 11,879 in the worst
 case: a margin of 121 to 161 bytes. Phase 1's growth came from runtime code that metadata makes reachable, not from
 generated code (14.4, E-34). *Recommendation:* re-base it together with the class-file budget before phase 2 adds Java
 members, or measure growth on a module whose classes are larger than the synthetic ones, where the fixed runtime share
