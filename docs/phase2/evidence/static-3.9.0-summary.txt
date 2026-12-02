@@ -1,0 +1,148 @@
+# verify-static.ps1, 2026-12-02T16:35:56, root C:\Users\Patrick\IdeaProjects\scala-ee-reflection\.claude\worktrees\phase2-2d6400
+# git 61a2272 Phase 2, milestone 5: Java classes, interfaces, enums and records as described types
+# Scala 3.9.0 (SCALA_EE_SCALA_VERSION for an sbt server this script starts)
+# sbt server started with a private, empty action cache: C:\Users\Patrick\AppData\Local\Temp\scala-ee-verify-20261202163557
+STEP unit           ok     in 15 s: scalaEeReflectionApi/test; scalaEeReflectionRuntime/test
+UNIT test summaries: 7/0 failed, 7/0 failed, 4/0 failed, 4/0 failed
+STEP golden         ok     in 46 s: ap0GoldenTest
+STEP scan           ok     in 15 s: forbiddenApiCheck; ap0Synthetic/forbiddenApiCheck
+STEP large          ok     in 9 s: ap0LargeClass/largeCheck
+STEP agent          ok     in 6 s: ap0Native/agentTrace
+STEP conformance    ok     in 39 s: all ap0Native/nativeCompare ap0Native/registryDump
+STEP synthetic      ok     in 50 s: ap0Synthetic/registryDumpNative
+STEP calls          ok     in 37 s: ap0SyntheticDiff/differentialCalls
+STEP no-module      ok     in 24 s: ap0Synthetic/noModuleCheck
+STEP ext            ok     in 22 s: ap0ExtApp/extChecks
+STEP annotations    ok     in 27 s: ap0AnnChecks/annotationChecks
+STEP phase1         ok     in 25 s: ap0Phase1Checks/phase1Checks
+STEP concurrency    ok     in 55 s: ap0Phase1Checks/concurrencyCheck; ap0SyntheticDiff/concurrencyCheck
+STEP allocation     ok     in 5 s: ap0Phase1Checks/allocationCheck
+STEP isolation      ok     in 10 s: ap0IsolationCheck
+STEP extra-phase2-checks ok     in 25 s: ap0Phase2Checks/phase2Checks
+STEP extra-phase2-registry-dump ok     in 32 s: ap0Phase2Checks/phase2RegistryDump
+STEP extra-realistic-registry-dump ok     in 136 s: ap0Realistic/registryDumpNative
+EXECUTABLE ap0-ann-checks/ap0/annotations/annotation-checks.exe                       15626240 bytes
+EXECUTABLE ap0-ext-app/ap0/ext/ext-checks.exe                                         15572992 bytes
+EXECUTABLE ap0-native/ap0/ap0-conformance.exe                                         16453632 bytes
+EXECUTABLE ap0-phase1-checks/ap0/phase1/concurrency.exe                               16314368 bytes
+EXECUTABLE ap0-phase1-checks/ap0/phase1/phase1-checks.exe                             16224256 bytes
+EXECUTABLE ap0-phase2-checks/ap0/phase2-dump/phase2-dump.exe                          16830464 bytes
+EXECUTABLE ap0-phase2-checks/ap0/phase2/phase2-checks.exe                             16830464 bytes
+EXECUTABLE ap0-realistic/ap0/dump-native/realistic-dump.exe                           43921408 bytes
+EXECUTABLE ap0-synthetic-diff/ap0/calls/calls.exe                                     28164096 bytes
+EXECUTABLE ap0-synthetic-diff/ap0/concurrency/concurrency.exe                         18989056 bytes
+EXECUTABLE ap0-synthetic/ap0/dump-native/synthetic-dump.exe                           27983872 bytes
+EXECUTABLE ap0-synthetic/ap0/no-module/no-module.exe                                  14675968 bytes
+RESULT agent-reachability-metadata.json.txt              10 lines  sha256 1AD5A20675DD7407
+RESULT allocation.txt                                    22 lines  sha256 6EFD796C80785318
+RESULT annotation-checks-jvm.txt                         15 lines  sha256 043C0025015A9DAC
+RESULT annotation-checks-native.txt                      15 lines  sha256 20D570F46689C3DC
+RESULT concurrency-phase1-jvm.txt                        10 lines  sha256 E238099EA04BAC75
+RESULT concurrency-phase1-native.txt                     10 lines  sha256 D52A2097E4125E98
+RESULT concurrency-synthetic-jvm.txt                     10 lines  sha256 92682893721D9BBE
+RESULT concurrency-synthetic-native.txt                  10 lines  sha256 BB7883EAC5C2438A
+RESULT conformance-compare.txt                            2 lines  sha256 BC69CA8088DE3656
+RESULT conformance-jvm.txt                               12 lines  sha256 26ED2A18E0FAC92B
+RESULT conformance-native.txt                            12 lines  sha256 26ED2A18E0FAC92B
+RESULT ext-checks-jvm.txt                                19 lines  sha256 CE7B829CA10A5635
+RESULT ext-checks-native.txt                             19 lines  sha256 45A714E2FD8375FA
+RESULT fixture-registry-dump-jvm.txt                    192 lines  sha256 30570656652A411D
+RESULT fixture-registry-dump-native.txt                 192 lines  sha256 30570656652A411D
+RESULT forbidden-api-scan-synthetic.txt                   3 lines  sha256 8C52FEBE8444D9CB
+RESULT forbidden-api-scan.txt                            26 lines  sha256 0974A34841BA1A41
+RESULT golden-test.txt                                   58 lines  sha256 3EDF84F00370979F
+RESULT isolation.txt                                      8 lines  sha256 0998B3B149FDD434
+RESULT large-class.txt                                    3 lines  sha256 589DD1AECE2BC933
+RESULT no-module.txt                                      5 lines  sha256 CB67F649180F9D1A
+RESULT phase1-checks-jvm.txt                             54 lines  sha256 EC973AEAC85B9E30
+RESULT phase1-checks-native.txt                          54 lines  sha256 3DE5A49BA2B7B44D
+RESULT phase2-checks-jvm.txt                             27 lines  sha256 BAA516D5E83C3117
+RESULT phase2-checks-native.txt                          27 lines  sha256 82E2AEECA6AA6849
+RESULT phase2-registry-dump-jvm.txt                    1679 lines  sha256 B2226C981767F90E
+RESULT phase2-registry-dump-native.txt                 1679 lines  sha256 B2226C981767F90E
+RESULT realistic-registry-dump-jvm.txt                94171 lines  sha256 F9D875677185A509
+RESULT realistic-registry-dump-native.txt             94171 lines  sha256 F9D875677185A509
+RESULT synthetic-calls-jvm.txt                        21248 lines  sha256 F99A9D7BC81D8A02
+RESULT synthetic-calls-native.txt                     21248 lines  sha256 F99A9D7BC81D8A02
+RESULT synthetic-registry-dump-jvm.txt                87622 lines  sha256 4A929EE1805EDD40
+RESULT synthetic-registry-dump-native.txt             87622 lines  sha256 4A929EE1805EDD40
+COMPARE agent-reachability-metadata.json.txt         identical
+COMPARE allocation.txt                               identical
+COMPARE annotation-checks-jvm.txt                    identical
+COMPARE annotation-checks-native.txt                 identical
+COMPARE concurrency-phase1-jvm.txt                   identical
+COMPARE concurrency-phase1-native.txt                identical
+COMPARE concurrency-synthetic-jvm.txt                identical
+COMPARE concurrency-synthetic-native.txt             identical
+COMPARE conformance-compare.txt                      2 lines differ (<= C:\Users\Patrick\AppData\Local\Temp\claude\f1e0ea023ef6f711\bb8930fb-8034-44df-80c9-f3e5ebc53e82\scratchpad\baseline-3.9.0, => this run)
+  => JVM exit code 0, wall 498 ms; native exit code 0, wall 72 ms
+  <= JVM exit code 0, wall 523 ms; native exit code 0, wall 94 ms
+COMPARE conformance-jvm.txt                          identical
+COMPARE conformance-native.txt                       identical
+COMPARE ext-checks-jvm.txt                           identical
+COMPARE ext-checks-native.txt                        identical
+COMPARE fixture-registry-dump-jvm.txt                37 lines differ (<= C:\Users\Patrick\AppData\Local\Temp\claude\f1e0ea023ef6f711\bb8930fb-8034-44df-80c9-f3e5ebc53e82\scratchpad\baseline-3.9.0, => this run)
+  =>   annotation com/acme/domain/Entity# values=[table=Str(audit_log)] explicit=[table] instance=ok Some(com.acme.domain.Entity) source=com/acme/app/AuditEntry# inherited=false site=Class meta=[]
+  <=   annotation com/acme/domain/Entity# values=[table=Str(audit_log)] explicit=[table] instance=ok Some(com.acme.domain.Entity) source=com/acme/app/AuditEntry# inherited=false
+  =>   annotation com/acme/domain/Entity# values=[table=Str(users)] explicit=[table] instance=ok Some(com.acme.domain.Entity) source=com/acme/domain/User# inherited=false site=Class meta=[]
+  <=   annotation com/acme/domain/Entity# values=[table=Str(users)] explicit=[table] instance=ok Some(com.acme.domain.Entity) source=com/acme/domain/User# inherited=false
+  => query metaAnnotatedWith com/acme/domain/Entity# = [com/acme/app/AuditEntry#,com/acme/domain/User#]
+  <= query subtypesOf com/acme/app/AuditEntry# = []
+  => query subtypesOf com/acme/app/AuditEntry# = []
+  <= query subtypesOf com/acme/app/Conformance. = []
+  => query subtypesOf com/acme/app/Conformance. = []
+  <= query subtypesOf com/acme/domain/Entity# = []
+  => query subtypesOf com/acme/domain/Entity# = []
+  <= query subtypesOf com/acme/domain/Repository# = [com/acme/domain/UserRepository#]
+COMPARE fixture-registry-dump-native.txt             37 lines differ (<= C:\Users\Patrick\AppData\Local\Temp\claude\f1e0ea023ef6f711\bb8930fb-8034-44df-80c9-f3e5ebc53e82\scratchpad\baseline-3.9.0, => this run)
+  =>   annotation com/acme/domain/Entity# values=[table=Str(audit_log)] explicit=[table] instance=ok Some(com.acme.domain.Entity) source=com/acme/app/AuditEntry# inherited=false site=Class meta=[]
+  <=   annotation com/acme/domain/Entity# values=[table=Str(audit_log)] explicit=[table] instance=ok Some(com.acme.domain.Entity) source=com/acme/app/AuditEntry# inherited=false
+  =>   annotation com/acme/domain/Entity# values=[table=Str(users)] explicit=[table] instance=ok Some(com.acme.domain.Entity) source=com/acme/domain/User# inherited=false site=Class meta=[]
+  <=   annotation com/acme/domain/Entity# values=[table=Str(users)] explicit=[table] instance=ok Some(com.acme.domain.Entity) source=com/acme/domain/User# inherited=false
+  => query metaAnnotatedWith com/acme/domain/Entity# = [com/acme/app/AuditEntry#,com/acme/domain/User#]
+  <= query subtypesOf com/acme/app/AuditEntry# = []
+  => query subtypesOf com/acme/app/AuditEntry# = []
+  <= query subtypesOf com/acme/app/Conformance. = []
+  => query subtypesOf com/acme/app/Conformance. = []
+  <= query subtypesOf com/acme/domain/Entity# = []
+  => query subtypesOf com/acme/domain/Entity# = []
+  <= query subtypesOf com/acme/domain/Repository# = [com/acme/domain/UserRepository#]
+COMPARE forbidden-api-scan-synthetic.txt             identical
+COMPARE forbidden-api-scan.txt                       6 lines differ (<= C:\Users\Patrick\AppData\Local\Temp\claude\f1e0ea023ef6f711\bb8930fb-8034-44df-80c9-f3e5ebc53e82\scratchpad\baseline-3.9.0, => this run)
+  => scala-ee-reflection-api  203 class files,  23269 references checked, 418 invokedynamic constants (classes with lambdas: 16, with indy string concatenation: 30)
+  <= scala-ee-reflection-api  197 class files,  22071 references checked, 371 invokedynamic constants (classes with lambdas: 16, with indy string concatenation: 29)
+  => scala-ee-reflection-runtime   54 class files,   9148 references checked, 204 invokedynamic constants (classes with lambdas: 21, with indy string concatenation: 20)
+  <= scala-ee-reflection-runtime   52 class files,   8437 references checked, 184 invokedynamic constants (classes with lambdas: 21, with indy string concatenation: 20)
+  => ap0-phase1 (generated)   76 class files,   2769 references checked,   0 invokedynamic constants (classes with lambdas: 0, with indy string concatenation: 0); generated code: must be 0
+  <= ap0-phase1 (generated)   76 class files,   2757 references checked,   0 invokedynamic constants (classes with lambdas: 0, with indy string concatenation: 0); generated code: must be 0
+COMPARE golden-test.txt                              36 lines differ (<= C:\Users\Patrick\AppData\Local\Temp\claude\f1e0ea023ef6f711\bb8930fb-8034-44df-80c9-f3e5ebc53e82\scratchpad\baseline-3.9.0, => this run)
+  => ap0-domain: command-line run 1: classes=4 written=6 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=2093 generator-ms=905 (forked JVM, 1106 ms)
+  <= ap0-domain: command-line run 1: classes=4 written=6 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=2083 generator-ms=1352 (forked JVM, 1629 ms)
+  => ap0-domain: command-line run 2: classes=4 written=6 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=2093 generator-ms=912 (forked JVM, 1092 ms)
+  <= ap0-domain: command-line run 2: classes=4 written=6 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=2083 generator-ms=1189 (forked JVM, 1422 ms)
+  => ap0-app: command-line run 1: classes=2 written=4 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=1000 generator-ms=1153 (forked JVM, 1344 ms)
+  <= ap0-app: command-line run 1: classes=2 written=4 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=1000 generator-ms=1331 (forked JVM, 1535 ms)
+  => ap0-app: command-line run 2: classes=2 written=4 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=1000 generator-ms=1478 (forked JVM, 1673 ms)
+  <= ap0-app: command-line run 2: classes=2 written=4 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=1000 generator-ms=1322 (forked JVM, 1542 ms)
+  => ap0-synthetic (synth/edge): command-line run 1: classes=1112 written=1014 unchanged=0 deleted=0 warnings=5 infos=3 encoded-bytes=1133024 generator-ms=5835 (forked JVM, 6055 ms)
+  <= ap0-synthetic (synth/edge): command-line run 1: classes=1112 written=1014 unchanged=0 deleted=0 warnings=5 infos=3 encoded-bytes=1133004 generator-ms=20803 (forked JVM, 21053 ms)
+  => ap0-synthetic (synth/edge): diagnostics: info R101 ap0/synthetic/src/main/scala/synth/edge/Edge.scala:17:14: method synth/edge/Edge#twice(). is not invocable: inline method; warning R101 ap0/synthetic/src/main/scala/synth/edge/Edge.scala:18:7: method synth/edge/Edge#refined(). is not invocable: parameter x: <unsupported: refinement synth.edge.Shape { def extra: scala.Int }> is outside the renderable subset; warning R101 ap0/synthetic/src/main/scala/synth/edge/Edge.scala:19:7: method synth/edge/Edge#bounded(). is not invocable: type parameter bound Comparable[bounded()#0] is outside the renderable subset; warning R102 ap0/synthetic/src/main/scala/synth/edge/Edge.scala:27:3: @synth.base.Tag on synth.edge.Edge.annotatedWithComputation: no typed instance, argument outside the supported subset: synth.edge.Limits.computed; info R103 ap0/synthetic/src/main/scala/synth/edge/Edge.scala:28:29: Java annotation @java.lang.Deprecated on synth.edge.Edge.javaAnnotated is not modelled (ADR-022); info R104 ap0/synthetic/src/main/scala/synth/edge/Edge.scala:31:9: class synth.edge.Edge.Inner is not described: an inner class of instances of synth.edge.Edge (7.4); warning R101 ap0/synthetic/src/main/scala/synth/edge/Edge.scala:39:13: constructor synth/edge/Ranked#`<init>`(). is not invocable: type parameter T has a bound outside the renderable subset; warning R101 ap0/synthetic/src/main/scala/synth/edge/Edge.scala:40:7: method synth/edge/Ranked#better(). is not invocable: parameter other: Ranked#0 is outside the renderable subset
+  <= ap0-synthetic (synth/edge): diagnostics: info R101 ap0/synthetic/src/main/scala/synth/edge/Edge.scala:17:14: method synth/edge/Edge#twice(). is not invocable: inline method; warning R101 ap0/synthetic/src/main/scala/synth/edge/Edge.scala:18:7: method synth/edge/Edge#refined(). is not invocable: parameter x: <unsupported: refinement synth.edge.Shape { def extra: scala.Int }> is outside the renderable subset; warning R101 ap0/synthetic/src/main/scala/synth/edge/Edge.scala:19:7: method synth/edge/Edge#bounded(). is not invocable: type parameter bound Comparable[bounded()#0] is outside the renderable subset; warning R102 ap0/synthetic/src/main/scala/synth/edge/Edge.scala:27:57: @synth.base.Tag on synth.edge.Edge.annotatedWithComputation: no typed instance, argument outside the supported subset: synth.edge.Limits.computed; info R103 ap0/synthetic/src/main/scala/synth/edge/Edge.scala:28:29: Java annotation @java.lang.Deprecated on synth.edge.Edge.javaAnnotated is not modelled (ADR-022); info R104 ap0/synthetic/src/main/scala/synth/edge/Edge.scala:31:9: class synth.edge.Edge.Inner is not described: an inner class of instances of synth.edge.Edge (7.4); warning R101 ap0/synthetic/src/main/scala/synth/edge/Edge.scala:39:13: constructor synth/edge/Ranked#`<init>`(). is not invocable: type parameter T has a bound outside the renderable subset; warning R101 ap0/synthetic/src/main/scala/synth/edge/Edge.scala:40:7: method synth/edge/Ranked#better(). is not invocable: parameter other: Ranked#0 is outside the renderable subset
+COMPARE isolation.txt                                2 lines differ (<= C:\Users\Patrick\AppData\Local\Temp\claude\f1e0ea023ef6f711\bb8930fb-8034-44df-80c9-f3e5ebc53e82\scratchpad\baseline-3.9.0, => this run)
+  => ap0-phase1: command-line run 1: classes=63 written=53 unchanged=0 deleted=0 warnings=6 infos=2 encoded-bytes=25541 generator-ms=2142 (forked JVM, 2339 ms)
+  <= ap0-phase1: command-line run 1: classes=63 written=53 unchanged=0 deleted=0 warnings=6 infos=2 encoded-bytes=24871 generator-ms=2502 (forked JVM, 2709 ms)
+COMPARE large-class.txt                              identical
+COMPARE no-module.txt                                identical
+COMPARE phase1-checks-jvm.txt                        identical
+COMPARE phase1-checks-native.txt                     identical
+COMPARE phase2-checks-jvm.txt                        only in this run
+COMPARE phase2-checks-native.txt                     only in this run
+COMPARE phase2-registry-dump-jvm.txt                 only in this run
+COMPARE phase2-registry-dump-native.txt              only in this run
+COMPARE realistic-registry-dump-jvm.txt              only in this run
+COMPARE realistic-registry-dump-native.txt           only in this run
+COMPARE synthetic-calls-jvm.txt                      only in this run
+COMPARE synthetic-calls-native.txt                   only in this run
+COMPARE synthetic-registry-dump-jvm.txt              only in this run
+COMPARE synthetic-registry-dump-native.txt           only in this run
+# done 2026-12-02T16:45:41; failed steps: none

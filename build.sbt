@@ -806,13 +806,36 @@ lazy val ap0Phase2Negative = project
       val found    = expected.map { case (prefix, fragment) => (prefix, fragment, diagnostics.find(d => d.startsWith(prefix) && d.contains(fragment))) }
       val failed   = output.startsWith("error")
       val noOutput = !(out / "scala").exists
-      val ok       = failed && noOutput && found.forall(_._3.isDefined) && !diagnostics.exists(d => d.startsWith("error") && d.contains("Uses.good"))
+      // D11: the Java classes of a module without any Scala source (a copy of ap0/phase2/java's class directory without
+      // its TASTy files) are reported, not dropped silently.
+      val _         = (ap0Phase2Java / Compile / compile).value
+      val javaOnly  = out / "java-only" / "classes"
+      IO.copyDirectory((ap0Phase2Java / Compile / classDirectory).value, javaOnly)
+      (javaOnly ** "*.tasty").get().foreach(IO.delete)
+      val javaArgs = Seq(
+        "--classes", javaOnly.toString,
+        "--classpath", deps.map(_.toString).mkString(java.io.File.pathSeparator),
+        "--sources-out", (out / "java-only" / "scala").toString,
+        "--resources-out", (out / "java-only" / "resources").toString,
+        "--module-id", "com_anjunar_ap0_phase2_java_only",
+        "--diagnostics", (out / "java-only" / "diagnostics.txt").toString
+      )
+      val javaOutput      = GeneratorRunner.runForked(goldenGenerator.value, javaArgs)
+      val javaDiagnostics = if ((out / "java-only" / "diagnostics.txt").exists) IO.readLines(out / "java-only" / "diagnostics.txt") else Nil
+      val javaReported    = javaDiagnostics.find(d => d.startsWith("warning R116") && d.contains("the module has no Scala source"))
+      val ok = failed && noOutput && found.forall(_._3.isDefined) && !diagnostics.exists(d => d.startsWith("error") && d.contains("Uses.good")) &&
+        !javaOutput.startsWith("error") && javaReported.isDefined
       val report = Seq(
         "Phase 2 negative check (8.2, 8.6): the generator on the class directory of ap0/phase2/negative",
         "generator result: " + output.linesIterator.take(1).mkString,
         "generated sources: " + (if (noOutput) "none" else "some (unexpected)")
       ) ++ found.map { case (p, f, d) => (if (d.isDefined) "found    " else "MISSING  ") + p + " ... " + f + d.fold("")(" -> " + _) } ++
-        Seq("all diagnostics:") ++ diagnostics.map("  " + _) ++ Seq("result: " + (if (ok) "PASS" else "FAIL"))
+        Seq("all diagnostics:") ++ diagnostics.map("  " + _) ++
+        Seq(
+          "Java classes of a module without Scala source (7.4, D11): the class directory of ap0/phase2/java without its TASTy files",
+          "generator result: " + javaOutput.linesIterator.take(1).mkString,
+          (if (javaReported.isDefined) "found    " else "MISSING  ") + "warning R116 ... the module has no Scala source" + javaReported.fold("")(" -> " + _)
+        ) ++ Seq("result: " + (if (ok) "PASS" else "FAIL"))
       IO.write(out / "phase2-negative.txt", report.mkString("", "\n", "\n"))
       report.foreach(l => log.info("[phase2-negative] " + l))
       if (!ok) sys.error("phase-2 negative check failed; see " + (out / "phase2-negative.txt"))

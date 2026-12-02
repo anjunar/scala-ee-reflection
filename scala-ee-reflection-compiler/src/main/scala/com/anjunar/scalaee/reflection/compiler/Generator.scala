@@ -124,6 +124,13 @@ object Generator:
         ex
 
     val diagnostics = mutable.ArrayBuffer.from(extractor.diagnostics ++ unreadable)
+    // Phase 2 (7.4): the inspector needs at least one TASTy file; Java classes of a module without any are reported, not
+    // dropped silently (docs/phase2/report.md, D11).
+    if tastyFiles.isEmpty && javaClasses.nonEmpty then
+      diagnostics += Diagnostic(
+        Diagnostic.JavaMemberSkipped, "warning", javaClasses.head._2,
+        "the Java classes of the module (" + javaClasses.size.toString + " top-level class files without TASTy) are not described: the module has no Scala source, and the TASTy inspector needs one"
+      )
     val validated   = extractor.classes.toList.map(validate(_, diagnostics)).sortBy(_.id)
     // 7.2, 10.1: array creation for the classes that are array element types in the module's described signatures,
     // besides those that opt in with @arrays (the extractor's part). Objects never.

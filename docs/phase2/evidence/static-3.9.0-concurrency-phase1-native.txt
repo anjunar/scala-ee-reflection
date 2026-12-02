@@ -1,0 +1,10 @@
+Concurrent first access: 32 threads
+[PASS] every thread finished without an exception
+[PASS] one registry instance
+[PASS] identical descriptor instances for all 66 classes, whichever query found them
+[PASS] identical member lists (constructors, properties, methods) per class: the specification was published once
+[PASS] equal effective annotation views of classes and members
+[PASS] identical field lists per class (phase 1b)
+classes: 66, from p1/Account# to p1/hidden/Tokens.
+Summary: all checks passed
+# exit code 0, executable 16314368 bytes
