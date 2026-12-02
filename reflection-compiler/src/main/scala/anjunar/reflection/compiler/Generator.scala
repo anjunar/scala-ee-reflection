@@ -64,18 +64,48 @@ object Generator:
           .sortBy(p => classDir.relativize(p).toString.replace('\\', '/'))
       else Nil
 
-    val extractor = new Extractor(classDir, opts.classpath)
-    if tastyFiles.nonEmpty then
-      val ok = TastyInspector.inspectAllTastyFiles(tastyFiles.map(_.toString), Nil, classDir.toString :: opts.classpath)(extractor)
-      if !ok then
-        throw new GeneratorException(
-          "the TASTy inspector reported errors (printed above). The class directory holds TASTy that does not type-check " +
-            "against the current classpath. Known cause: after a change to an annotation class, incremental compilation " +
-            "does not recompile the classes that use the annotation (docs/ap0/report.md, finding F1); a clean build of " +
-            "the module repairs it."
-        )
+    // One inspector run over every file. Error isolation (R4, docs/phase1/completion.md, milestone 7): if the inspector
+    // reports errors or throws, the files it cannot read are found by bisection, each probe a run of its own, reported
+    // as R111 and left out, and the other files are inspected together once more. Classes whose extraction fails are
+    // isolated inside the run (Extractor.describeAll).
+    def inspect(files: List[Path]): (Boolean, Extractor, Option[String]) =
+      val ex = new Extractor(classDir, opts.classpath)
+      try (TastyInspector.inspectAllTastyFiles(files.map(_.toString), Nil, classDir.toString :: opts.classpath)(ex), ex, None)
+      catch
+        case e: VirtualMachineError => throw e
+        case e: Throwable           => (false, ex, Some(e.getClass.getName + ": " + String.valueOf(e.getMessage).linesIterator.take(2).mkString(" ")))
+    val (firstOk, firstExtractor, firstError) = if tastyFiles.isEmpty then (true, new Extractor(classDir, opts.classpath), None) else inspect(tastyFiles)
+    val unreadable = mutable.ArrayBuffer.empty[Diagnostic]
+    val extractor =
+      if firstOk then firstExtractor
+      else
+        def failing(files: List[Path]): List[Path] =
+          if files.isEmpty || inspect(files)._1 then Nil
+          else if files.size == 1 then files
+          else
+            val (l, r) = files.splitAt(files.size / 2)
+            failing(l) ++ failing(r)
+        val (l, r) = tastyFiles.splitAt(tastyFiles.size / 2)
+        val bad    = if tastyFiles.size == 1 then tastyFiles else failing(l) ++ failing(r)
+        val good   = tastyFiles.filterNot(bad.contains)
+        val (ok, ex, error) = if good.isEmpty then (bad.nonEmpty, new Extractor(classDir, opts.classpath), None) else inspect(good)
+        if bad.isEmpty || !ok then
+          throw new GeneratorException(
+            "the TASTy inspector reported errors (printed above)" + (firstError.orElse(error).fold("")(" and threw " + _)) +
+              ", and no single file could be isolated. The class directory holds TASTy that does not type-check against " +
+              "the current classpath. Known cause: after a change to an annotation class, incremental compilation does not " +
+              "recompile the classes that use the annotation (docs/ap0/report.md, finding F1); a clean build of the module repairs it."
+          )
+        bad.foreach { f =>
+          unreadable += Diagnostic(
+            Diagnostic.Unreadable, "warning", classDir.relativize(f).toString.replace('\\', '/'),
+            "the classes of this TASTy file are not described: the TASTy inspector cannot read it (its errors are printed above). " +
+              "If an annotation class it uses changed, a clean build of the module repairs it (docs/ap0/report.md, finding F1)."
+          )
+        }
+        ex
 
-    val diagnostics = mutable.ArrayBuffer.from(extractor.diagnostics)
+    val diagnostics = mutable.ArrayBuffer.from(extractor.diagnostics ++ unreadable)
     val validated   = extractor.classes.toList.map(validate(_, diagnostics)).sortBy(_.id)
     // 7.2, 10.1: array creation for the classes that are array element types in the module's described signatures,
     // besides those that opt in with @arrays (the extractor's part). Objects never.

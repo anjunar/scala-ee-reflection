@@ -240,6 +240,13 @@ lazy val ap0SyntheticDiff = project
       val r         = Ap0.runJvm(cp, out, streams.value.log, "synth.diff.Memory", "memory", Nil, Seq("-XX:+UseSerialGC", "-Xmx1g"))
       IO.write(out / "memory.txt", (r.stdout ++ r.stderr.map("# " + _)).mkString("", "\n", "\n"))
       if (r.exitCode != 0) sys.error("memory run failed")
+    },
+    // 9.7, L5: concurrent first access from 32 threads over the 1,112 classes of the synthetic module.
+    Ap0.concurrencyCheck := {
+      val converter = fileConverter.value
+      val cp        = (Runtime / fullClasspath).value.map(entry => converter.toPath(entry.data).toFile)
+      Ap0.jvmAndNative(cp, "ap0.dump.Concurrency", "concurrency", target.value / "ap0" / "concurrency", streams.value.log)
+      ()
     }
   )
 
@@ -359,7 +366,7 @@ lazy val ap0Phase1 = project
 
 lazy val ap0Phase1Checks = project
   .in(file("ap0/phase1-checks"))
-  .dependsOn(ap0Phase1, reflectionApi, reflectionRuntime % "runtime->compile")
+  .dependsOn(ap0Phase1, reflectionApi, reflectionRuntime % "runtime->compile", ap0RegistryDump)
   .settings(
     name := "ap0-phase1-checks",
     run / fork := true,
@@ -377,6 +384,12 @@ lazy val ap0Phase1Checks = project
       val r         = Ap0.runJvm(cp, out, streams.value.log, "p1.checks.Phase1Checks", "phase1-checks-jvm-only")
       IO.write(out / "phase1-checks-jvm-only.txt", (r.stdout ++ r.stderr.map("# " + _)).mkString("", "\n", "\n"))
       if (r.exitCode != 0) sys.error("phase-1 checks failed on the JVM; see " + (out / "phase1-checks-jvm-only.txt"))
+    },
+    Ap0.concurrencyCheck := {
+      val converter = fileConverter.value
+      val cp        = (Runtime / fullClasspath).value.map(entry => converter.toPath(entry.data).toFile)
+      Ap0.jvmAndNative(cp, "ap0.dump.Concurrency", "concurrency", target.value / "ap0" / "phase1", streams.value.log)
+      ()
     }
   )
 
@@ -484,6 +497,13 @@ lazy val root = project
       val _ = (ap0Phase1 / Reflect / compile).value
       Ap0Golden.run(goldenModules.value, goldenGenerator.value, target.value / "ap0" / "golden", streams.value.log)
     },
+    // R4 (docs/phase1/completion.md, milestone 7): one unreadable TASTy file and one missing class in a copy of the
+    // phase-1 module's class directory; the generator reports them and describes the rest.
+    Ap0Golden.isolationCheck := {
+      val _ = (ap0Phase1 / Reflect / compile).value
+      val m = goldenModules.value.find(_.label == "ap0-phase1").get
+      Ap0Golden.isolation(m, goldenGenerator.value, "p1/Overloads.tasty", "p1/Texts", target.value / "ap0" / "isolation", streams.value.log)
+    },
     Ap0Golden.goldenUpdate := {
       val _ = (ap0Domain / Reflect / compile).value
       val _ = (ap0App / Reflect / compile).value
@@ -583,3 +603,4 @@ lazy val goldenGenerator = Def.task {
 
 addCommandAlias("ap0GoldenTest", "root/goldenTest")
 addCommandAlias("ap0GoldenUpdate", "root/goldenUpdate")
+addCommandAlias("ap0IsolationCheck", "root/isolationCheck")

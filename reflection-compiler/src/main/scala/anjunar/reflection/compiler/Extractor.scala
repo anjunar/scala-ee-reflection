@@ -40,7 +40,15 @@ final class Extractor(classDirectory: Path, classpath: List[String] = Nil) exten
 
   def inspect(using Quotes)(tastys: List[Tasty[quotes.type]]): Unit =
     val run   = new ExtractionRun[quotes.type](quotes, classDirectory, new MetadataLookup(classpath), this)
-    val found = tastys.flatMap(t => run.discover(t.path, t.ast))
+    // R4: a compilation unit whose trees cannot be traversed is reported and left out (milestone 7).
+    val found = tastys.flatMap { t =>
+      try run.discover(t.path, t.ast)
+      catch
+        case e: VirtualMachineError => throw e
+        case e: Throwable =>
+          diagnostics += Diagnostic(Diagnostic.Unreadable, "warning", run.relativePath(t.path), "the classes of this TASTy file are not described: the generator could not read it: " + run.describeError(e))
+          Nil
+    }
     run.describeAll(found)
 
 /** Whether a class on the dependency classpath has a descriptor: its module generated `<binary name>$$Reflection`
@@ -95,10 +103,29 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
     walk(ast)
     found.toList
 
-  /** Stage 2, after discovery of the whole module: which ancestors have a descriptor depends on all of it. */
+  /** Stage 2, after discovery of the whole module: which ancestors have a descriptor depends on all of it.
+    *
+    * Error isolation per class (R4, docs/phase1/completion.md, milestone 7): a class whose extraction fails (a symbol
+    * TASTy refers to is missing from the class path, a tree the extractor does not expect) is reported as R111 with its
+    * position and left out; the other classes are described. Fatal errors (out of memory) are not caught.
+    */
   def describeAll(found: List[Found]): Unit =
     describedHere = found.iterator.map(f => id(f.cd.symbol)).toSet
-    found.foreach(f => out.classes += describe(f.cd, f.tasty, f.stem))
+    found.foreach { f =>
+      try out.classes += describe(f.cd, f.tasty, f.stem)
+      catch
+        case e: VirtualMachineError => throw e
+        case e: Throwable =>
+          val name = try f.cd.symbol.fullName catch case _: Throwable => f.tasty
+          val where = try position(f.cd.symbol, f.tasty) catch case _: Throwable => f.tasty
+          out.diagnostics += Diagnostic(Diagnostic.Unreadable, "warning", where, "class " + name + " is not described: the generator could not read it: " + describeError(e))
+    }
+
+  def describeError(e: Throwable): String =
+    val first = e.getClass.getName + (if e.getMessage == null then "" else ": " + e.getMessage)
+    first.linesIterator.take(3).mkString(" ")
+
+  def relativePath(path: String): String = relative(path)
 
   private def relative(path: String): String =
     val p = Paths.get(path).toAbsolutePath.normalize

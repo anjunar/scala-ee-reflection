@@ -82,3 +82,9 @@ object Diagnostic:
 
   /** A case-class property is a parameter of `copy`, but its type is outside the renderable subset: not updatable. */
   val NotUpdatable = "R110"
+
+  /** A class or a `.tasty` file the generator cannot read (R4): the inspector reports errors for the file, or the
+    * extraction of the class fails. It is not described; the rest of the module is (docs/phase1/completion.md,
+    * milestone 7).
+    */
+  val Unreadable = "R111"
