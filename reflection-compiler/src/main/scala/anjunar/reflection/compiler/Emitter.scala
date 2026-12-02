@@ -171,10 +171,18 @@ object Emitter:
       val getters  = c.defaultGetters.get(id).flatMap(_.toOption).getOrElse(throw new GeneratorException("no default getters for " + id))
       val clauseOf = clauses.zipWithIndex.flatMap((cl, ci) => cl.parameters.map(_ => ci)).toVector
       val types    = clauses.flatMap(_.parameters).map(p => Renderer.source(p.tpe, fenv).get).toVector
+      val params   = clauses.flatMap(_.parameters).toVector
       getters.toSeq.sortBy(_._1).map { (i, name) =>
         val earlier = clauses.take(clauseOf(i)).map(_.parameters.size).sum
         val args    = (0 until earlier).map(j => ", args(" + j + ").asInstanceOf[" + types(j) + "]").mkString
-        "if ((defaults & " + bit(i) + ") != 0L) args(" + i + ") = " + Spi + "DefaultArguments.get(" + prefix + ", " + quote(name) + args + "); "
+        val get     = Spi + "DefaultArguments.get(" + prefix + ", " + quote(name) + args + ")"
+        // A by-name parameter takes a function: one that runs the default getter whenever the callee reads it, as the
+        // compiler's own call would (an anonymous class, not a lambda).
+        val value =
+          if params(i).tpe.isInstanceOf[Type.ByName] then
+            "new _root_.scala.Function0[" + types(i) + "] { def apply(): " + types(i) + " = " + get + " }"
+          else get
+        "if ((defaults & " + bit(i) + ") != 0L) args(" + i + ") = " + value + "; "
       }.mkString
     val constructDefaultCases = spec.constructors.collect {
       case k if k.defaultsIndex >= 0 =>
@@ -209,23 +217,40 @@ object Emitter:
   /** The bit of flattened parameter position `i` in the mask of omitted arguments, as a hexadecimal `Long` literal. */
   private def bit(i: Int): String = "0x" + java.lang.Long.toHexString(1L << i).toUpperCase(java.util.Locale.ROOT) + "L"
 
-  /** A call with one argument expression per parameter, in clause order, on one line. */
+  /** A call with one argument expression per parameter, in clause order, on one line.
+    *
+    * By-name parameters (10.3, docs/phase1/completion.md, milestone 2): the argument is a `Function0`; the call is
+    * wrapped, once per by-name parameter from the first to the last, in an anonymous subclass of the SPI's `ByNameCall`
+    * whose `call` method takes the by-name parameter `byName<k>` and makes the inner call with it. Generated code thus
+    * passes by-name arguments only by forwarding by-name parameters, which needs no closure.
+    */
   private def call(prefix: String, clauses: Seq[ParameterClause], env: Env): String =
-    val sb = new StringBuilder(prefix)
-    var i  = 0
+    val sb      = new StringBuilder(prefix)
+    val byNames = Vector.newBuilder[(Int, String)] // (argument position, source of the value type)
+    var k       = 0
+    var i       = 0
     clauses.foreach { cl =>
       sb ++= (if cl.kind == ClauseKind.Using then "(using " else "(")
       var first = true
       cl.parameters.foreach { p =>
         if !first then sb ++= ", "
-        sb ++= "args(" ++= i.toString ++= ").asInstanceOf[" ++= Renderer.source(p.tpe, env).get ++= "]"
-        if p.tpe.isInstanceOf[Type.Repeated] then sb ++= "*"
+        p.tpe match
+          case Type.ByName(_) =>
+            byNames += ((i, Renderer.source(p.tpe, env).get))
+            sb ++= "byName" ++= k.toString
+            k += 1
+          case _ =>
+            sb ++= "args(" ++= i.toString ++= ").asInstanceOf[" ++= Renderer.source(p.tpe, env).get ++= "]"
+            if p.tpe.isInstanceOf[Type.Repeated] then sb ++= "*"
         first = false
         i += 1
       }
       sb ++= ")"
     }
-    sb.toString
+    byNames.result().zipWithIndex.foldRight(sb.toString) { case (((position, valueType), k), inner) =>
+      "(new " + Spi + "ByNameCall[" + valueType + ", " + AnyType + "] { def call(byName" + k + ": => " + valueType + "): " + AnyType + " = " +
+        inner + " }).apply(args(" + position + ").asInstanceOf[_root_.scala.Function0[" + valueType + "]])"
+    }
 
   private val AnyType     = "_root_.scala.Any"
   private val IndexParam  = ("index", "_root_.scala.Int")

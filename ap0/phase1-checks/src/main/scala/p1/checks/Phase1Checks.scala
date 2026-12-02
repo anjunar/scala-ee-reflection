@@ -17,6 +17,7 @@ object Phase1Checks:
     updates()
     defaults()
     arrays()
+    byName()
     println(s"Summary: $passed passed, $failed failed")
     if failed > 0 then System.exit(1)
 
@@ -173,6 +174,13 @@ object Phase1Checks:
     }
     check(16, "by-name: an argument that is not a Function0 is rejected before the call") {
       fails[ArgumentTypeException](lazyD.methodsNamed("twice").head.invoke(new Lazy(0), 5))
+    }
+    check(17, "by-name with a default: the default getter runs whenever the callee reads the parameter") {
+      val before = Defaults.next()
+      val result = lazyD.methodsNamed("orDefault").head.invokeWith(new Lazy(0), Arguments())
+      val after  = Defaults.next()
+      expect(after - before == 3 && result == (before + 1) + (before + 2), s"before=$before result=$result after=$after")
+      "evaluated twice"
     }
 
   // ---------------------------------------------------------------------------------------------------------------

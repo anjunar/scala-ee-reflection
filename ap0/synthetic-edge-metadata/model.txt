@@ -55,9 +55,9 @@ class synth/edge/Color# (290 bytes encoded)
   newArray
   constructor `<init>`(). index - primary (not invocable: abstract class)
     clause plain
-class synth/edge/Edge# (1632 bytes encoded)
+class synth/edge/Edge# (1501 bytes encoded)
   fullName synth.edge.Edge; binaryName synth.edge.Edge; kind Class; runtimeClass #0
-  classes #0 _root_.synth.edge.Edge, #1 _root_.scala.collection.immutable.List[?], #2 _root_.scala.Int, #3 _root_.java.lang.Object, #4 _root_.java.lang.Comparable[?], #5 _root_.scala.collection.immutable.Seq[?], #6 _root_.scala.Array[_root_.scala.Int], #7 _root_.scala.Array[_root_.java.lang.String]
+  classes #0 _root_.synth.edge.Edge, #1 _root_.scala.collection.immutable.List[?], #2 _root_.scala.Int, #3 _root_.java.lang.Object, #4 _root_.java.lang.Comparable[?], #5 _root_.scala.collection.immutable.Seq[?], #6 _root_.scala.Function0[?], #7 _root_.scala.Array[_root_.scala.Int], #8 _root_.scala.Array[_root_.java.lang.String]
   parent java/lang/Object#
   base synth/edge/Edge#
   base java/lang/Object#
@@ -94,13 +94,13 @@ class synth/edge/Edge# (1632 bytes encoded)
   method varargs(). varargs index 5 returns scala/Int#
     clause plain
       parameter xs: java/lang/String#* class #5
-  method lazily(). lazily index - returns scala/Int# (not invocable: by-name parameter x: the call would need a closure, and generated code contains no lambdas (ADR-006))
+  method lazily(). lazily index 6 returns scala/Int#
     clause plain
-      parameter x: =>scala/Int# class #2
+      parameter x: =>scala/Int# class #6
   method arrays(). arrays index 7 returns scala/Int#
     clause plain
-      parameter xs: scala/Array#[scala/Int#] class #6
-      parameter ys: scala/Array#[java/lang/String#] class #7
+      parameter xs: scala/Array#[scala/Int#] class #7
+      parameter ys: scala/Array#[java/lang/String#] class #8
   method union(). union index 8 returns java/lang/String#
     clause plain
       parameter x: (java/lang/String#|scala/Int#) class #3

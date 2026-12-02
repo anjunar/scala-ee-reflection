@@ -51,3 +51,5 @@ class Lazy(init: => Int):
   def unless(cond: Boolean)(body: => String): String = if cond then "skipped" else body
   def both(a: => Int, b: => String): String = b * a
   def never(x: => Int): Int = 0
+  /** A by-name parameter with a default: the default runs whenever the method reads the parameter. */
+  def orDefault(x: => Int = Defaults.next()): Int = x + x

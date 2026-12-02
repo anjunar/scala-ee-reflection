@@ -146,13 +146,11 @@ object Generator:
     def signatureProblem(parameters: Seq[anjunar.reflection.spi.ParameterSpec], typeParameterBounds: Seq[Type], eenv: Env): Option[String] =
       val badBound = typeParameterBounds.find(b => Renderer.source(b, Env.empty).isEmpty)
       val badParam = parameters.find(p => Renderer.source(p.tpe, eenv).isEmpty || Renderer.erasure(p.tpe, eenv).isEmpty)
-      // Every call that passes an argument to a by-name parameter compiles to a closure (invokedynamic), and generated
-      // code contains no lambdas (ADR-006, 13.1). 10.3 wants such calls supported: a conflict for the architecture.
-      val byName = parameters.find(_.tpe.isInstanceOf[Type.ByName])
+      // By-name parameters (10.3): the argument is a Function0, handed on through the SPI's ByNameCall, so generated
+      // code needs no closure of its own (docs/phase1/completion.md, milestone 2).
       badBound
         .map(b => "type parameter bound " + b.show + " is outside the renderable subset")
         .orElse(badParam.map(p => "parameter " + p.name + ": " + p.tpe.show + " is outside the renderable subset"))
-        .orElse(byName.map(p => "by-name parameter " + p.name + ": the call would need a closure, and generated code contains no lambdas (ADR-006)"))
 
     // A private or protected member is dispatched by the class author's accessor (ADR-027), which casts the arguments
     // itself: the generated case passes the argument array on, so only the run-time classes of the parameters, which

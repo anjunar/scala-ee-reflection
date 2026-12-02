@@ -82,34 +82,37 @@ class p1/Defaults. (274 bytes encoded)
     clause plain
       parameter base: scala/Int# class #1 default
       parameter label: java/lang/String# class #2 default
-class p1/Lazy# (1080 bytes encoded)
+class p1/Lazy# (469 bytes encoded)
   fullName p1.Lazy; binaryName p1.Lazy; kind Class; runtimeClass #0
-  classes #0 _root_.p1.Lazy, #1 _root_.scala.Int, #2 _root_.scala.Boolean, #3 _root_.java.lang.String
+  classes #0 _root_.p1.Lazy, #1 _root_.scala.Function0[?], #2 _root_.scala.Int, #3 _root_.scala.Boolean
   parent java/lang/Object#
   base p1/Lazy#
   base java/lang/Object#
   base scala/Matchable#
   base scala/Any#
   newArray
-  constructor `<init>`(). index - primary (not invocable: by-name parameter init: the call would need a closure, and generated code contains no lambdas (ADR-006))
+  constructor `<init>`(). index 0 primary
     clause plain
       parameter init: =>scala/Int# class #1
-  property value(). value Def: scala/Int# class #1 get 0 set -
-  method twice(). twice index - returns scala/Int# (not invocable: by-name parameter x: the call would need a closure, and generated code contains no lambdas (ADR-006))
+  property value(). value Def: scala/Int# class #2 get 0 set -
+  method twice(). twice index 0 returns scala/Int#
     clause plain
       parameter x: =>scala/Int# class #1
-  method unless(). unless index - returns java/lang/String# (not invocable: by-name parameter body: the call would need a closure, and generated code contains no lambdas (ADR-006))
+  method unless(). unless index 1 returns java/lang/String#
     clause plain
-      parameter cond: scala/Boolean# class #2
+      parameter cond: scala/Boolean# class #3
     clause plain
-      parameter body: =>java/lang/String# class #3
-  method both(). both index - returns java/lang/String# (not invocable: by-name parameter a: the call would need a closure, and generated code contains no lambdas (ADR-006))
+      parameter body: =>java/lang/String# class #1
+  method both(). both index 2 returns java/lang/String#
     clause plain
       parameter a: =>scala/Int# class #1
-      parameter b: =>java/lang/String# class #3
-  method never(). never index - returns scala/Int# (not invocable: by-name parameter x: the call would need a closure, and generated code contains no lambdas (ADR-006))
+      parameter b: =>java/lang/String# class #1
+  method never(). never index 3 returns scala/Int#
     clause plain
       parameter x: =>scala/Int# class #1
+  method orDefault(). orDefault index 4 returns scala/Int# withDefaults 4
+    clause plain
+      parameter x: =>scala/Int# class #1 default
 class p1/Pair# (353 bytes encoded)
   fullName p1.Pair; binaryName p1.Pair; kind Class; runtimeClass #0
   classes #0 _root_.p1.Pair[?], #1 _root_.java.lang.Object

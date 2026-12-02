@@ -114,7 +114,8 @@ object Renderer:
     case Type.Union(_)               => Some(ObjectClass)
     case Type.Intersection(_)        => Some(ObjectClass)
     case Type.Wildcard(_, hi)        => erasure(hi, env)
-    case Type.ByName(u)              => erasure(u, env)
+    // 6.9, 10.3: the argument of a by-name parameter is the function the callee evaluates.
+    case Type.ByName(_)              => Some("_root_.scala.Function0[?]")
     case Type.Repeated(_)            => Some("_root_.scala.collection.immutable.Seq[?]")
     case _                           => None
 
