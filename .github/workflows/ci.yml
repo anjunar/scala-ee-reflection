@@ -62,10 +62,17 @@ jobs:
           git config --get core.autocrlf || true
 
       - name: Compile everything and run the unit tests (codec, registry assembly)
-        run: sbt --server -batch compile ap0Synthetic/compile scalaEeReflectionApi/test scalaEeReflectionRuntime/test
+        run: sbt --server -batch compile ap0Synthetic/compile scalaEeReflectionApi/test scalaEeReflectionRuntime/test scalaEeReflectionCompiler/test
 
       - name: Golden test (generated sources and decoded model, fixture and synth/edge)
         run: sbt --server -batch ap0GoldenTest
+
+      # Phase 3, milestone 4 (12.3, 19): digests of every generated source, resource and second-pass class file of the
+      # modules built so far (the fixtures and the whole synthetic module), compared between Linux and Windows by the
+      # job determinism.
+      - name: Digests of the generated files
+        shell: pwsh
+        run: scripts/generated-digest.ps1 -Out target/evidence/digests/${{ matrix.os }}.txt
 
       # docs/phase1/spi-finalisation.md, milestone 3: the only fixture whose dispatch methods are split into ranges
       # (10.7), the code path in which the cast target is passed to the private range methods.
@@ -184,6 +191,46 @@ jobs:
             target/out/jvm/scala-3.9.0/ap0-phase1-checks/ap0/phase1/*.txt
             target/out/jvm/scala-3.9.0/ap0-synthetic-diff/ap0/concurrency/*.txt
             target/evidence/
+          if-no-files-found: warn
+          retention-days: 14
+
+  # Phase 3, milestone 4 (12.3, 19): generated sources and resources byte-identical across Linux and Windows; the class
+  # files of the second pass are compared and reported, not required to match.
+  determinism:
+    name: generated files identical on Linux and Windows
+    needs: checks
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+
+      - name: Reports of the checks job, Linux
+        uses: actions/download-artifact@v7
+        with:
+          name: check-reports-ubuntu-latest
+          path: reports/linux
+
+      - name: Reports of the checks job, Windows
+        uses: actions/download-artifact@v7
+        with:
+          name: check-reports-windows-latest
+          path: reports/windows
+
+      - name: Compare the digests
+        shell: pwsh
+        run: |
+          $linux = Get-ChildItem -Recurse reports/linux -Filter 'ubuntu-latest.txt' | Select-Object -First 1
+          $windows = Get-ChildItem -Recurse reports/windows -Filter 'windows-latest.txt' | Select-Object -First 1
+          scripts/generated-digest.ps1 -Compare $linux.FullName, $windows.FullName -Out target/evidence/determinism.txt
+
+      - name: Upload the comparison
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: determinism
+          path: target/evidence/determinism.txt
           if-no-files-found: warn
           retention-days: 14
 
@@ -345,7 +392,7 @@ jobs:
 
       - name: Compile everything with Scala 3.10.1 and run the unit tests
         timeout-minutes: 20
-        run: sbt --server -batch compile ap0Synthetic/compile scalaEeReflectionApi/test scalaEeReflectionRuntime/test
+        run: sbt --server -batch compile ap0Synthetic/compile scalaEeReflectionApi/test scalaEeReflectionRuntime/test scalaEeReflectionCompiler/test
 
       - name: Golden test against the oracles of 3.9.0
         timeout-minutes: 15

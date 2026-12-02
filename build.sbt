@@ -70,7 +70,9 @@ lazy val scalaEeReflectionCompiler = project
     name := "scala-ee-reflection-compiler",
     // The inspector (and with it the compiler) of the processed module's Scala version is supplied at run time by the
     // build integration (ReflectTool configuration), never bundled with the generator (12.1, A-6).
-    libraryDependencies += ("org.scala-lang" %% "scala3-tasty-inspector" % scalaVersion.value) % Provided
+    libraryDependencies += ("org.scala-lang" %% "scala3-tasty-inspector" % scalaVersion.value) % Provided,
+    // Phase 3: unit tests of the build-integration pieces (manifest, globs, archive, module list).
+    libraryDependencies += "org.scalameta" %% "munit" % "1.2.0" % Test
   )
 
 // Phase 3 (docs/phase3/report.md, milestone 1): the sbt plugin as its own module, published as
@@ -676,6 +678,19 @@ lazy val root = project
   .settings(
     name := "scala-ee-reflection",
     publish / skip := true,
+    // Phase 3, milestone 8 (Q-13): the generator over the synthetic module and over 1, 10 and 100 of its TASTy files.
+    Q13Probe.q13Probe := Def.uncached {
+      val c = fileConverter.value
+      val _ = (ap0Synthetic / Compile / compile).value
+      Q13Probe.run(
+        (ap0Synthetic / Compile / classDirectory).value.toPath,
+        (ap0Synthetic / Reflect / reflectionDependencyClasspath).value.map(c.toPath(_)),
+        ((ap0Synthetic / Reflect / reflectionGeneratorClasspath).value ++ (ap0Synthetic / reflectionToolClasspath).value).map(r => (c.toPath(r), r.contentHashStr)),
+        (ap0Synthetic / Reflect / reflectionModuleId).value,
+        target.value / "ap0" / "q13",
+        streams.value.log
+      )
+    },
     // Phase 3, milestone 7 (13.7, Q-29): link and run the link-check program on Scala.js and Scala Native, and on the JVM
     // for the expected lines.
     LinkCheck.linkCheck := {

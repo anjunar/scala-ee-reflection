@@ -23,7 +23,7 @@ New-Item -ItemType Directory -Force $Ev | Out-Null
 $Summary = Join-Path $Ev 'inc-summary.txt'
 $Out = 'target/out/jvm/scala-3.9.0'
 $Dom = 'ap0/domain/src/main/scala/com/acme/domain'
- = 'ap0/app/src/main/scala/com/acme/app'
+$App = 'ap0/app/src/main/scala/com/acme/app'
 
 $Fixture = @{}
 foreach ($f in 'User.scala', 'Repository.scala', 'Entity.scala', 'UserRepository.scala') {
@@ -126,7 +126,8 @@ function Invoke-Scenario([string]$Id, [string]$Title, [scriptblock]$Edit, [strin
   # of the module), describes nothing from it, and the repair, the clean build compared below, gives the clean result.
   if ($Id -eq 's4b') {
     $reported = ($inc -match 'warning R111 [^\r\n]*User\.tasty') -and ($inc -match 'a clean build of the module repairs it')
-    $staleDescribed = (Test-Path (Join-Path $Root "$Out/ap0-domain/src_managed/reflect/com/acme/domain/User`$`$Reflection.scala"))
+    # The state after the incremental build, from its snapshot (the clean build above has regenerated it since).
+    $staleDescribed = @(Get-Content (Join-Path $Ev "snap-$Id-incremental.txt") | Where-Object { $_ -match 'ap0-domain/src_managed/reflect/com/acme/domain/User\$\$Reflection\.scala$' }).Count -gt 0
     $defined = $reported -and (-not $staleDescribed) -and (-not $incError)
     Write-Result $Id $defined "$Title | scenario 9 (R20): defined behaviour: R111 for the stale User.tasty with the repair: $reported; a stale User described: $staleDescribed | generator: $gen | incremental vs clean: $($eq.Lines.Count) differences, repaired by the clean build | expected: $Expect"
     return
