@@ -236,7 +236,7 @@ object SpecCodec:
     // x h: the described children of a sealed class (phase 1b).
     if spec.sealedChildren.nonEmpty then
       w.tag('x'); w.word("h"); spec.sealedChildren.foreach(w.sym); w.end()
-    val primary = primaryParameters(spec.constructors)
+    val primary = primaryNames(spec.constructors)
     spec.constructors.foreach { k =>
       w.tag('k'); w.sym(k.id); w.idx(k.index); w.word(if k.primary then "1" else "0"); reason(w, k.id, k.index, k.notInvocable); w.end()
       k.annotations.foreach(a => annotation(w, a, types))
@@ -275,7 +275,7 @@ object SpecCodec:
     w.result
 
   /** `x l` and `x p` of a property, each only where the model differs from the derived rule (phase 1b). */
-  private def storage(w: Writer, p: PropertySpec, primary: Seq[ParameterSpec]): Unit =
+  private def storage(w: Writer, p: PropertySpec, primary: Array[String]): Unit =
     val stored = storageKind(p.kind)
     p.field match
       case None =>
@@ -290,33 +290,76 @@ object SpecCodec:
         }
         if f.isStatic || f.annotations != derivedFieldAnnotations(p, p.constructorParameter) then
           w.tag('x'); w.word("l"); w.nat(if f.isStatic then 1 else 0); f.annotations.foreach(w.nat); w.end()
-    if p.constructorParameter < -1 || p.constructorParameter >= primary.size then
-      throw new IllegalArgumentException(p.id + ": constructor parameter " + p.constructorParameter + " outside the " + primary.size + " parameters of the primary constructor")
+    if p.constructorParameter < -1 || p.constructorParameter >= primary.length then
+      throw new IllegalArgumentException(p.id + ": constructor parameter " + p.constructorParameter + " outside the " + primary.length + " parameters of the primary constructor")
     if p.constructorParameter != derivedConstructorParameter(p, p.field.isDefined, primary) then
       w.tag('x'); w.word("p"); w.idx(p.constructorParameter); w.end()
 
   /** The kinds of property that have storage unless an `x l -` says otherwise (phase 1b). */
   private def storageKind(k: PropertyKind): Boolean = k == PropertyKind.Val || k == PropertyKind.Var || k == PropertyKind.LazyVal
 
-  /** The flattened parameters of the primary constructor, empty if it is not described. */
-  private def primaryParameters(constructors: collection.Seq[ConstructorSpec]): Seq[ParameterSpec] =
-    constructors.find(_.primary).fold(Nil)(_.parameters)
+  /** The names of the flattened parameters of the primary constructor; none if it is not described. Loops, not collection
+    * operations, here and in the two functions below: the runtime runs them (see `derivedFieldAnnotations`).
+    */
+  private def primaryNames(constructors: collection.Seq[ConstructorSpec]): Array[String] =
+    var k = 0
+    while k < constructors.length && !constructors(k).primary do k += 1
+    if k == constructors.length then NoNames
+    else
+      val clauses = constructors(k).clauses
+      var n       = 0
+      var c       = 0
+      while c < clauses.length do
+        n += clauses(c).parameters.length
+        c += 1
+      val names = new Array[String](n)
+      var i     = 0
+      c = 0
+      while c < clauses.length do
+        val ps = clauses(c).parameters
+        var j  = 0
+        while j < ps.length do
+          names(i) = ps(j).name
+          i += 1
+          j += 1
+        c += 1
+      names
+
+  private val NoNames = new Array[String](0)
 
   /** The constructor parameter of a property without `x p`: for a declared property with a field, the parameter of the
     * primary constructor with its name.
     */
-  private def derivedConstructorParameter(p: PropertySpec, hasField: Boolean, primary: Seq[ParameterSpec]): Int =
-    if !hasField || p.inheritedFrom.isDefined then -1 else primary.indexWhere(_.name == p.name)
+  private def derivedConstructorParameter(p: PropertySpec, hasField: Boolean, primary: Array[String]): Int =
+    if !hasField || p.inheritedFrom.isDefined then -1
+    else
+      var i = 0
+      while i < primary.length && primary(i) != p.name do i += 1
+      if i < primary.length then i else -1
 
-  /** The positions of a field's own annotations without `x l`: none for a constructor val or var, all otherwise. */
+  /** The positions of a field's own annotations without `x l`: none for a constructor val or var, all otherwise.
+    *
+    * Built with a loop, not `Vector.range`: that one goes through `NumericRange`, and a collection type that the runtime
+    * instantiates becomes a possible receiver of every collection call in application code. In a native image the
+    * dispatchers inline such calls (`weights.sum` of the synthetic classes), and `Vector.range` alone added about 1.2 KB
+    * to every class of the synthetic module (docs/phase1/phase1b.md, milestone 1).
+    */
   private def derivedFieldAnnotations(p: PropertySpec, constructorParameter: Int): Seq[Int] =
-    if constructorParameter >= 0 then Vector.empty else Vector.range(0, p.annotations.size)
+    val n = p.annotations.size
+    if constructorParameter >= 0 || n == 0 then Vector.empty
+    else
+      val b = Vector.newBuilder[Int]
+      var i = 0
+      while i < n do
+        b += i
+        i += 1
+      b.result()
 
   /** `spec` with the field and constructor parameter of every property replaced by what the rule derives: the model whose
     * text has no `x l` and no `x p` record. For tests that build models by hand.
     */
   private[spi] def derivedStorage(spec: ClassSpec): ClassSpec =
-    val primary = primaryParameters(spec.constructors)
+    val primary = primaryNames(spec.constructors)
     spec.copy(properties = spec.properties.map { p =>
       val stored = storageKind(p.kind)
       val ctor   = derivedConstructorParameter(p, stored, primary)
@@ -717,10 +760,14 @@ object SpecCodec:
     var classModifiers    = Modifiers.Empty
     val enumCases         = scala.collection.mutable.ArrayBuffer.empty[EnumCaseSpec]
     var sealedChildren: Vector[String] = Vector.empty
-    // Phase 1b: the properties whose field (`x l`) or constructor parameter (`x p`) the text states; the others follow
-    // the derived rule, applied once every record is read.
-    val fieldStated       = mutable.BitSet.empty
-    val parameterStated   = mutable.BitSet.empty
+    // Phase 1b: per property, whether the text states its field (`x l`, bit 1) or its constructor parameter (`x p`, bit
+    // 2); the others follow the derived rule, applied once every record is read. A byte array rather than a collection
+    // such as `mutable.BitSet`, for the reason given at `derivedFieldAnnotations` (36 KB in the synthetic image).
+    var stated = new Array[Byte](8)
+    def state(i: Int): Int = if i < stated.length then stated(i) else 0
+    def mark(i: Int, bit: Int): Unit =
+      if i >= stated.length then stated = java.util.Arrays.copyOf(stated, math.max(i + 1, stated.length * 2))
+      stated(i) = (stated(i) | bit).toByte
     var accessorLayout: Option[String] = None
     while !r.atEnd do
       r.peek match
@@ -932,8 +979,8 @@ object SpecCodec:
             case "l" =>
               if last != 'v' then r.fail("a field without a preceding property")
               val i = properties.length - 1
-              if fieldStated(i) then r.fail("a second field record for one property")
-              fieldStated += i
+              if (state(i) & 1) != 0 then r.fail("a second field record for one property")
+              mark(i, 1)
               val p = properties(i)
               if !storageKind(p.kind) then r.fail("a field record for a property of kind " + p.kind)
               val static = r.idx()
@@ -953,24 +1000,24 @@ object SpecCodec:
             case "p" =>
               if last != 'v' then r.fail("a constructor parameter without a preceding property")
               val i = properties.length - 1
-              if parameterStated(i) then r.fail("a second constructor parameter for one property")
-              parameterStated += i
+              if (state(i) & 2) != 0 then r.fail("a second constructor parameter for one property")
+              mark(i, 2)
               val n       = r.idx()
-              val primary = primaryParameters(constructors)
-              if n >= primary.size then r.fail("constructor parameter " + n + " beyond the " + primary.size + " parameters of the primary constructor")
+              val primary = primaryNames(constructors)
+              if n >= primary.length then r.fail("constructor parameter " + n + " beyond the " + primary.length + " parameters of the primary constructor")
               properties(i) = properties(i).copy(constructorParameter = n)
               r.end()
             case _ => r.skip() // an extension this reader does not know
         case 0   => r.fail("unexpected end of text")
         case t   => r.fail("unexpected record '" + t + "' (expected a constructor 'k', property 'v' or method 'm')")
     // Phase 1b: fields and constructor parameters the text does not state follow the derived rule (see the format above).
-    val primary = primaryParameters(constructors)
+    val primary = primaryNames(constructors)
     var i = 0
     while i < properties.length do
       val p        = properties(i)
-      val hasField = if fieldStated(i) then p.field.isDefined else storageKind(p.kind)
-      val ctor     = if parameterStated(i) then p.constructorParameter else derivedConstructorParameter(p, hasField, primary)
-      val field    = if fieldStated(i) || !hasField then p.field else Some(FieldSpec(false, derivedFieldAnnotations(p, ctor)))
+      val hasField = if (state(i) & 1) != 0 then p.field.isDefined else storageKind(p.kind)
+      val ctor     = if (state(i) & 2) != 0 then p.constructorParameter else derivedConstructorParameter(p, hasField, primary)
+      val field    = if (state(i) & 1) != 0 || !hasField then p.field else Some(FieldSpec(false, derivedFieldAnnotations(p, ctor)))
       if (field ne p.field) || ctor != p.constructorParameter then properties(i) = p.copy(field = field, constructorParameter = ctor)
       i += 1
     ClassSpec(id, fullName, binaryName, kind, runtimeClass, classTypeParameters.result(), parents.result(), bases.result(),
