@@ -2,11 +2,11 @@
 
 | | |
 |---|---|
-| Status | Draft 0.8: one execution backend (ADR-026), private access through companion derivation (ADR-027), Scala.js and Scala Native as goals after 1.0 (N6); effective annotations (ADR-025). The measurements and corrections of `docs/phase1/abi2.md`, `docs/phase1/spi-finalisation.md`, `docs/platforms/spike.md` and the AP0-R reports in `docs/ap0r/` are not yet folded into sections 4 to 14 (changes: Appendix C) |
+| Status | Draft 0.9, revision 2: the design at the end of phase 1, on the evidence of the phase-1 and AP0-R reports (E-24 to E-31, E-34) and the CI runs (E-32, E-33, E-35), with the owner's decisions of 2026-12-02 on Q-14 and Q-21 to Q-29 applied (ADR-028; 16.4). The questions the phase-1 completion raised are open (Q-30 to Q-34). Both are listed in `docs/architecture-0.9-decisions.md` (changes: Appendix C) |
 | Project | Scala EE Reflection; directory and build name `scala-ee-reflection`. It was called Anjunar Reflection until 2026-12-01: the brief, the AP0 reports and the spikes use that name. |
-| Date | 2026-12-01 |
+| Date | 2026-12-02 |
 | Responds to | *Anjunar Reflection – Architecture & Implementation Specification* (the brief) |
-| Scope | Architecture, AP0 proof of concept, phased roadmap with acceptance criteria |
+| Scope | Architecture, AP0 proof of concept, state of phase 1, phased roadmap with acceptance criteria |
 | Not in scope | CDI, ORM, REST or any other downstream framework |
 
 ## How to read this document
@@ -15,10 +15,10 @@ Every non-trivial statement carries one of the following markers. Sections 16.2 
 
 | Marker | Meaning |
 |---|---|
-| **[V]** | Verified capability. Evidence is listed in Appendix A: `E-x (exp)` is a local experiment run on 2026-12-01, `E-x (src)` is a reading of primary source code, `E-x (doc)` is official documentation or release notes, `E-x (poc)` is a proof-of-concept report in `docs/ap0/`. All experiments and proofs of concept ran on Windows only. |
+| **[V]** | Verified capability. Evidence is listed in Appendix A: `E-x (exp)` is a local experiment run on 2026-12-01, `E-x (src)` is a reading of primary source code, `E-x (doc)` is official documentation or release notes, `E-x (poc)` is a proof-of-concept, spike or phase report in `docs/`, `E-x (rec)` is a recorded decision of the project owner, `E-x (ci)` is a run of the project's CI workflow. Experiments and reports ran on Windows; only the CI runs also cover Linux (E-32, E-33). |
 | **[D]** | Architectural decision, recorded as an ADR in section 15. |
 | **[A]** | Assumption: plausible and designed for, but not yet verified. Each one names the phase that must verify it. |
-| **[Q]** | Open question that needs a decision or more information. |
+| **[Q-n]** | Open question n of 16.4: it needs a decision or more information. |
 | **[E]** | Experimental feature: may ship behind a setting and may be removed. |
 | **[U]** | Explicitly unsupported. The build or the API reports it; it never yields silent wrong behaviour. |
 
@@ -38,12 +38,12 @@ Group id and root package are placeholders in this document (`com.anjunar`, `anj
 10. [Invocation infrastructure](#10-invocation-infrastructure)
 11. [Proxy generation architecture](#11-proxy-generation-architecture)
 12. [Build integration](#12-build-integration)
-13. [Native Image compatibility strategy](#13-native-image-compatibility-strategy)
+13. [Native Image and platform compatibility](#13-native-image-and-platform-compatibility)
 14. [Testing and benchmarking strategy](#14-testing-and-benchmarking-strategy)
 15. [Architectural decision records](#15-architectural-decision-records)
 16. [Technical risks and limitations](#16-technical-risks-and-limitations)
 17. [AP0 — proof-of-concept specification](#17-ap0--proof-of-concept-specification)
-18. [Phased implementation roadmap](#18-phased-implementation-roadmap)
+18. [Phased implementation roadmap](#18-phased-implementation-roadmap), with the state of phase 1
 19. [Acceptance criteria per phase](#19-acceptance-criteria-per-phase)
 
 Appendices: [A — Evidence](#appendix-a--evidence), [B — Sources](#appendix-b--sources), [C — Change log](#appendix-c--change-log)
@@ -54,18 +54,20 @@ Appendices: [A — Evidence](#appendix-a--evidence), [B — Sources](#appendix-b
 
 Scala EE Reflection replaces run-time reflection for Scala 3 with metadata and accessors that are produced during the build and linked statically. At run time an application sees an immutable `ClassRegistry` and descriptors whose operations are ordinary method calls into generated code. The same artifacts run unchanged on HotSpot and in a GraalVM native image: application code is never invoked reflectively, nothing is scanned, and the framework generates no code at run time.
 
-**Status.** The proof of concept AP0 and the proxy proof of concept AP0-P are complete (17.10). Every bet of the architecture held for the tested slice on Windows; the Linux run is pending. Two results changed the design. Class specifications are no longer generated as code but as compact encoded text (ADR-024), because the AP0 layout cost too much build time and executable size. JDK interface proxies are confirmed as the only proxy mechanism, with representation rules added (ADR-023).
+**Status.** The proof of concept AP0 and the proxy proof of concept AP0-P are complete (17.10). Phase 1 is complete on Windows, on the JVM and in a native image (18.1, E-34): ABI 2 with encoded specifications (ADR-024), the SPI settled for every platform and frozen (E-29, ADR-028), one execution backend (ADR-026), effective annotations (ADR-025), opt-in private access (ADR-027), the member categories of 7.4, and a corpus run over three large libraries. With the class-file and clean-build budgets re-based by the owner, every budget of 14.4 is met, the native one by 121 to 161 bytes per class. CI passes on Linux and Windows for what ran there (E-32, E-35); the steps that phase 1's completion adds have not run yet. Decisions the reports propose and the owner has not yet taken are open questions (16.4).
 
 **Architecture: a generator-centric hybrid.**
 
 1. **Analyse after compilation, with the compiler's own TASTy Inspector.** A build-time generator reads the module's `.tasty` files through `scala3-tasty-inspector` and the stable `scala.quoted.Quotes` API, on the Scala version of the module it processes. This gives the real compiler's view of types, base types, members and annotations, with no dependency on compiler internals and no lag behind new Scala releases. `Quotes` supplied everything AP0 needed **[V]** (E-1 to E-6, E-21).
 2. **One canonical model, one codec.** The generator and the runtime share one immutable specification model and one text codec for it; the `TypeToken` macro shares the type conversion **[D]**.
 3. **Generate little code, compile it in a second incremental pass.** For each described class the generator emits one small Scala class: indexed dispatch methods as code, the specification as encoded string constants. The normal compiler type-checks the dispatch code, so language accessibility is enforced by the compiler rather than re-implemented **[D]** ADR-003, ADR-024.
-4. **Application code never references generated code.** Generated modules are found through `java.util.ServiceLoader`; lookups go through the registry. This removes the cyclic compilation problem by construction **[D]**. It works for generated Scala modules in a native image built with exact reachability metadata and no configuration files **[V]** (E-21).
-5. **Indexed dispatch instead of one lambda per member.** Each described class gets one generated class with `construct`, `get`, `set` and `invoke` methods that switch on a member index. Generated code contains no `invokedynamic` at all **[D]**; a bytecode scan enforces it **[V]** (E-21).
+4. **Application code never references generated code.** Generated modules are found through `java.util.ServiceLoader` behind an internal seam that can use a generated module list on platforms without it; lookups go through the registry. This removes the cyclic compilation problem by construction **[D]**. It works for generated Scala modules in a native image built with exact reachability metadata and no configuration files **[V]** (E-21).
+5. **Indexed dispatch instead of one lambda per member.** Each described class gets one generated class with `construct`, `get`, `set`, `invoke` and the other entry points of 10.1, on `AnyRef` targets, that switch on a member index; the shape is frozen, one ABI version per generator release **[D]** ADR-028. Generated code contains no `invokedynamic` at all **[D]**; a bytecode scan enforces it **[V]** (E-21). Through the public API a call costs a few nanoseconds above the direct call (14.4).
 6. **Macros only where call-site knowledge is needed.** `TypeToken[T]` is derived by an inline macro so that `Reflection.of[User]` and `registry.subtypesOf[Repository[?]]` capture full static types **[D]**.
 7. **JDK interface proxies, no proxy compiler.** Contextual references and interception use `java.lang.reflect.Proxy` over a bean's traits. Reflection generates only the table from `java.lang.reflect.Method` to dispatcher index, the proxy creation call sites and the native-image registrations. Application methods are still called through the generated dispatcher, never through `Method.invoke` **[D]** ADR-023, confirmed by AP0-P **[V]** (E-22).
-8. **Scala annotations only.** Framework annotations are Scala classes extending `StaticAnnotation`, read completely from TASTy. Java annotations are not part of the model **[D]** ADR-022.
+8. **Scala annotations only.** Framework annotations are Scala classes extending `StaticAnnotation`, read completely from TASTy. Java annotations are not part of the model **[D]** ADR-022. Annotations are inherited across classes, traits, override chains and parameters, with provenance **[D]** ADR-025.
+9. **Private state only by the class author's opt-in.** `derives PrivateAccess` expands an accessor in the companion object, which the generated class delegates to; no reflection is involved **[D]** ADR-027, **[V]** (E-30, E-31).
+10. **One execution backend.** Generated dispatchers are the only way application code is executed; Java reflection is not offered as an alternative **[D]** ADR-026.
 
 **Rejected as the backbone:** a compiler plugin (unstable internal API, per-compiler-version artifacts, hand-built typed trees), macro-only derivation (no whole-module discovery, expansion at every use site), and pure bytecode analysis (Scala types are lost after erasure). Bytecode analysis is not used at all: its only purpose would have been details of Java annotations that the Scala front-end skips (E-8), and Java annotations are not part of the model (ADR-022).
 
@@ -79,11 +81,13 @@ Scala EE Reflection replaces run-time reflection for Scala 3 with metadata and a
 | A second sbt configuration integrates with sbt 2.x caching and packaging | **[V]** (E-20, E-21), with one correction: the class directory entry carries its Zinc analysis (12.1) |
 | Incremental builds stay correct without custom dependency tracking | **[V]** for 23 of 24 scenario steps (E-21). The exception is a gap in Zinc's tracking of annotation classes (R20). |
 | JDK proxies combined with the generated dispatcher behave identically on JVM and native image, without hand-written metadata | **[V]** (E-22): eleven checks; two registrations that each work alone |
-| Generated code is cheap enough to build and to ship | **Not met by the AP0 layout** (E-21): the second pass cost about seven times plain compilation, and metadata added about 41 KB of native executable per described class. ADR-024 addresses it; the budgets of 14.4 are verified at the start of phase 1. |
+| Generated code is cheap enough to build and to ship | **Not met by the AP0 layout** (E-21): the second pass cost about seven times plain compilation, and metadata added about 41 KB of native executable per described class. **Met by ABI 2** (E-24, E-34): the second pass costs about 1.3 times plain compilation, and the native executable grows by 11.8 KB per class; every budget of 14.4 is met with the class-file budget re-based on 4.5 KB and the clean-build budget on the generator's own time. |
+| The generator handles real libraries | **[V]** (E-34): scala-library, scala3-compiler and scalatest-core, 4,710 classes, generated code compiles; members outside the subset are reported |
+| The design does not preclude Scala.js and Scala Native (N6) | **[V]** (E-26, E-29): the generated code runs unchanged on both; discovery needed a seam, which is in place on the JVM (13.7) |
 
-**Largest risks:** build time and executable size until ADR-024 is measured (R1, R7); stale TASTy after changes to annotation classes (R20); the breadth of Scala signatures the source renderer must handle (R2); the semantic limits of interface proxies (R14 to R16); the strategic position of GraalVM Native Image (R6).
+**Largest risks:** the thin margin of native executable size, 121 to 161 bytes per class (R7, Q-34); build time of the second pass and of sbt's caching (R1); stale TASTy after changes to annotation classes (R20); the breadth of Scala signatures the source renderer must handle (R2); the semantic limits of interface proxies (R14 to R16); the strategic position of GraalVM Native Image (R6).
 
-**Next step:** phase 1 (section 18). It starts with the encoded specifications of ADR-024 measured against the budgets of 14.4, and with the Linux run that AP0 still owes.
+**Next step:** before phase 2: the first CI run with phase 1's new steps, the ABI rule of ADR-028 in the code, and the open questions Q-33 and Q-34 (18). Then phases 2 to 5.
 
 ---
 
@@ -114,7 +118,7 @@ Scala EE Reflection replaces run-time reflection for Scala 3 with metadata and a
 | N3 | Access to private state without an opt-in by the class author. |
 | N4 | Local classes, anonymous classes and lambdas. |
 | N5 | Custom proxy or bytecode generation at build or run time: generated subclass or delegation proxies, Byte Buddy, CGLIB, Javassist, GraalVM's experimental run-time class loading (ADR-023). |
-| N6 | Scala 2 and Scala 3.3 LTS. Scala.js and Scala Native in version 1.0: they are goals after 1.0 (decided 2026-12-01), for the core of the API without JDK proxies. Until then the design must not preclude them: no JVM-only API in `reflection-api`, the runtime core or generated code without a platform seam (`docs/platforms/spike.md`). |
+| N6 | Scala 2 and Scala 3.3 LTS. Scala.js and Scala Native in version 1.0: they are goals after 1.0 (decided 2026-12-01), for the core of the API without JDK proxies. Until then the design must not preclude them: no JVM-only API in `reflection-api`, the runtime core or generated code without a platform seam (`docs/platforms/spike.md`, E-26; 13.7). |
 | N7 | Build tools other than sbt in version 1.0. The generator itself is build-tool neutral. |
 | N8 | Replacing `scala.deriving.Mirror` or type-class derivation. They remain the better tool for statically known product and sum types. |
 | N9 | Mutation of metadata at run time. |
@@ -127,8 +131,8 @@ Scala EE Reflection replaces run-time reflection for Scala 3 with metadata and a
 |---|---|---|
 | "Zero Runtime Reflection" | Too absolute. A literal reading would forbid `getClass`, class literals, `ServiceLoader` and JDK proxies. What matters is that application code is never invoked reflectively and nothing is scanned. | Replaced by precise guarantees: G3 and ADR-007. |
 | "Zero Runtime Code Generation" | Holds for the framework itself. On HotSpot the JDK spins classes for lambdas and for JDK proxies; a native image prepares proxy classes at build time (E-18). | Scoped to "no custom code generation". Generated code contains no `invokedynamic`, so it causes no class spinning either (ADR-006). |
-| Generated accessors are faster than reflection (implied by section 12 of the brief) | Not assumed. Core reflection has been implemented on method handles since JDK 18 (JEP 416) and is fast once warm. | The case for this design rests on native-image compatibility, start-up and Scala type fidelity. Invocation speed is measured (14.4), not promised. |
-| "Automatic discovery" of all application classes | Every described class and member becomes reachable for the native-image analysis, which defeats dead-code elimination for those classes. | Discovery scope is a policy (9.1). AP0 measured 41 KB of native executable per described class in the code-based layout (E-21); the default is frozen only after the encoded layout is measured **[Q-2]**. |
+| Generated accessors are faster than reflection (implied by section 12 of the brief) | Not assumed. Core reflection has been implemented on method handles since JDK 18 (JEP 416) and is fast once warm. Measured since: through the public API generated dispatchers are 2.3 to 3.0 times as fast as cached core reflection with the same validation on HotSpot, and 1.8 to 2.0 times in a native image (E-29). | The case for this design rests on native-image compatibility, start-up, portability and Scala type fidelity. Invocation speed is measured (14.4), not promised. |
+| "Automatic discovery" of all application classes | Every described class and member becomes reachable for the native-image analysis, which defeats dead-code elimination for those classes. | Discovery scope is a policy (9.1). The encoded layout costs 11.7 KB of native executable per described class, about 7.8 KB of it application code made reachable (14.4, E-24); the default is decided in phase 6 **[Q-2]**. |
 | "Native First" | A strategic dependency on GraalVM, whose relationship to the Java SE product line changed in 2025 (E-16). | The properties this design needs (closed world, no reflection, no run-time class generation) help HotSpot with an AOT cache equally. Both targets are tested (13.6). |
 | "One Shared Type System" covering the full list in section 5 of the brief | Achievable for *representation*. Not achievable for full *semantics* without re-implementing the compiler. | Structure is always complete. The type algebra is a documented subset with three-valued answers (6.8). |
 | API "inspired by Java Reflection" | The concepts transfer. Several mechanisms should not: `setAccessible`, `InvocationTargetException`, `Class.forName`, `null` results, arrays in signatures. | Section 7. |
@@ -162,9 +166,11 @@ Versions were researched on 2026-12-01 (E-11 to E-14, E-17).
 | `scala3-tasty-inspector` | Same version as the project's `scalaVersion` | TASTy front-end of the generator. Public methods are neither experimental nor deprecated **[V]** (E-9). Using the module's own version is required, not optional: the 3.9.0 inspector rejects TASTy written by 3.10.1 **[V]** (E-20). | **[D]** ADR-002 |
 | tasty-query | 1.10.0, reads TASTy up to Scala 3.10 | Documented alternative front-end. | ADR-002 |
 | JDK Class-File API | `java.lang.classfile`, final since JDK 24 (JEP 484) | Not used by the generator (ADR-016, superseded by ADR-022). Used by build-time test tooling, the forbidden-API scan (13.5). Such code is written in Java: calling the API from Scala 3.9.0 crashed the compiler (E-19). | n/a |
-| Test and benchmark libraries | MUnit, sbt scripted tests, JMH | Versions pinned when the build is created. | n/a |
+| Test and benchmark libraries | MUnit, sbt scripted tests, JMH 1.37 through sbt-jmh 0.4.8 | Versions pinned in the build. | n/a |
+| Scala.js | 1.22.0 or later for Scala 3.9.0; 1.23.0 in the platforms spike; sbt plugin for sbt 2 | Platform after 1.0 (N6, 13.7) | **[V]** (E-26) |
+| Scala Native | 0.5.12 or later for Scala 3.9.0; 0.5.13 with LLVM 23.1.6 in the platforms spike; sbt plugin for sbt 2 | Platform after 1.0 (N6, 13.7) | **[V]** (E-26) |
 
-Local machine (E-17): Oracle GraalVM 25.3.4.1 with `native-image`, sbt launcher 2.1.2 (2.1.1 during most AP0 runs), scala-cli 1.16.0 and Visual Studio 2022 (the MSVC toolchain `native-image` needs on Windows). AP0 and AP0-P ran here; no Linux machine was available.
+Local machine (E-17): Oracle GraalVM 25.3.4.1 with `native-image`, sbt launcher 2.1.2 (2.1.1 during most AP0 runs), scala-cli 1.16.0 and Visual Studio 2022 (the MSVC toolchain `native-image` needs on Windows); since the platforms spike also LLVM 23.1.6 and Node.js 26.4.0. AP0, AP0-P, AP0-R and the phase-1 reports ran here, on a machine that other projects' builds shared, which is why their timings are given as medians with ranges. CI runs on GitHub's `ubuntu-latest` and `windows-latest` runners (E-32).
 
 ### 3.2 Implementation strategies compared
 
@@ -183,11 +189,13 @@ Local machine (E-17): Oracle GraalVM 25.3.4.1 with `native-image`, sbt launcher 
 
 Assessment of each strategy:
 
-* **Strategy 1 (recommended backbone).** The only strategy that gives whole-module discovery, full Scala types and compiler-checked output through public APIs. Its costs are the second compilation pass and the need to render types as source text. AP0 measured the first cost and found it too high when specifications are generated as code; ADR-024 reduces the generated code to dispatchers (14.4).
+* **Strategy 1 (recommended backbone).** The only strategy that gives whole-module discovery, full Scala types and compiler-checked output through public APIs. Its costs are the second compilation pass and the need to render types as source text. AP0 measured the first cost and found it too high when specifications are generated as code; ADR-024 reduces the generated code to dispatchers, and the second pass now costs about 1.2 times plain compilation (14.4, E-24).
 * **Strategy 2 (rejected).** A standard plugin runs after the type checker and would have to synthesise symbols and typed trees with internal APIs. Those APIs change between minor releases, so the plugin would need one artifact per compiler version, as compiler plugins already do. Research plugins are limited to nightly compilers. The registry index would still need an aggregation step outside the compiler. Revisit only if the second compilation pass proves unacceptable (ADR-001).
 * **Strategy 3 (complement, not backbone).** Macros cannot enumerate a module. Since Scala 3.9 `Symbol.newClass` and `ClassDef.apply` are no longer experimental **[V]** (E-10), so macros could synthesise classes; the architecture does not need that (ADR-023). Macros are used for `TypeToken[T]`.
 * **Strategy 4 (not used).** It would only be needed where the Scala front-end has gaps for Java-defined classes: annotation default values and parameter annotations are not read by the compiler's class-file parser **[V]** (E-8). Since Java annotations are not part of the model (ADR-022), the gap does not matter.
-* **Strategy 5 (hybrid, recommended).** Strategy 1 as backbone, strategy 3 for call-site types.
+* **Strategy 5 (hybrid, recommended).** Strategy 1 as backbone, strategy 3 for call-site types and for the private accessor that a class author opts into (ADR-027).
+
+**Execution through Java reflection** is not a generation strategy but an alternative to generated dispatchers: keep the TASTy analysis and the model, ship the metadata as resources, execute through cached `java.lang.reflect` members. AP0-R built it: TASTy alone cannot name every JVM member, so each reference must be checked against the class file; with that check and one registration per member it works on the JVM and in a native image (E-25), and as a second implementation of the SPI it reached parity with generated dispatchers (E-27). Through the public API it is 2.3 to 3.0 times slower on HotSpot and 1.8 to 2.0 times in a native image, its native executable is 13 % larger, it needs a registration for every executed member, and it cannot run on Scala.js or Scala Native; it shortens the edit cycle by 16 to 21 % (E-27, E-29). Method handles cost 379 to 2,025 ns per call in a native image (E-25). Not offered: ADR-026.
 
 ### 3.3 TASTy front-end: TASTy Inspector versus tasty-query
 
@@ -257,7 +265,7 @@ The design borrows deliberately instead of inventing:
 2. **Extraction is written once against `Quotes`.** The conversion from `TypeRepr` to the canonical `Type` lives in `reflection-api` and is used by both the generator and the `TypeToken` macro. A property type and a `TypeToken` for the same type are therefore equal by construction.
 3. **The generator's model is the runtime's model.** The generator builds the specification model of `anjunar.reflection.spi` in memory and writes it with the shared codec; the runtime reads it with the same codec (10.9). There is no parallel model hierarchy and no second implementation of the format.
 4. **Generated code lives in the package of the described class**, in a class named `<simple binary name>$$Reflection`, which cannot be written in ordinary source without backticks. Its naming and location are not part of any contract (ADR-004).
-5. **Bootstrap through `ServiceLoader`.** Each module contributes one `MetadataModule`. The registry merges module indexes and loads individual descriptors lazily.
+5. **Bootstrap through `ServiceLoader`**, behind an internal discovery seam per platform (9.3). Each module contributes one `MetadataModule`. The registry merges module indexes and loads individual descriptors lazily.
 6. **Validation before emission.** Members whose signatures fall outside the renderable subset are kept as metadata, marked non-invocable with a reason, and reported as build diagnostics with source positions.
 
 ### 4.3 Why this is the simplest viable approach
@@ -269,79 +277,106 @@ The design borrows deliberately instead of inventing:
 
 ### 4.4 Shape of the generated code
 
-For the brief's example
+For the class `User` of the AP0 fixture (17.3)
 
 ```scala
-package com.acme
+package com.acme.domain
 
 @Entity(table = "users")
-class User(val id: UUID, var name: String):
+class User(val id: UUID, var name: String, val tags: Map[String, Option[List[String]]]):
   def greet(prefix: String): String = s"$prefix $name"
+  def greet(times: Int): String = name * times
 ```
 
-the generator emits one file with one class. It contains three kinds of content: the encoded specification, the table of run-time class tokens the specification refers to, and the dispatch methods. The SPI is defined in 10.1, the encoding in 10.9.
+the generator emits one file with one class. It contains three kinds of content: the encoded specification, the table of run-time class tokens the specification refers to, and the dispatch methods. The SPI is defined in 10.1, the encoding in 10.9. The listing is the golden file `ap0/domain-metadata/src/main/scala/com/acme/domain/User$$Reflection.scala`, shortened where marked:
 
 ```scala
 // GENERATED by scala-ee-reflection, ABI 2. Do not edit.
-// Source: com/acme/User.tasty
-package com.acme
+// Source: com/acme/domain/User.tasty
+package com.acme.domain
 
-final class `User$$Reflection` extends _root_.anjunar.reflection.spi.ClassMetadata[_root_.com.acme.User]:
+final class `User$$Reflection` extends _root_.anjunar.reflection.spi.ClassMetadata:
 
   override def encoded: _root_.scala.Array[_root_.java.lang.String] =
-    _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nclass com/acme/User# ...")
+    _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc com/acme/domain/User# ...\nz 25C414B2\n")
 
   override def classes: _root_.scala.Array[_root_.java.lang.Class[?]] =
-    _root_.scala.Array[_root_.java.lang.Class[?]](
-      _root_.scala.Predef.classOf[_root_.com.acme.User],
-      _root_.scala.Predef.classOf[_root_.java.util.UUID],
-      _root_.scala.Predef.classOf[_root_.java.lang.String])
+    _root_.scala.Array[_root_.java.lang.Class[?]](_root_.scala.Predef.classOf[_root_.com.acme.domain.User], _root_.scala.Predef.classOf[_root_.java.util.UUID], ...)
 
-  override def construct(index: _root_.scala.Int, args: _root_.scala.Array[_root_.scala.Any]): _root_.com.acme.User =
+  override def construct(index: _root_.scala.Int, args: _root_.scala.Array[_root_.scala.Any]): _root_.scala.Any =
     (index: @_root_.scala.annotation.switch) match
-      case 0 => new _root_.com.acme.User(args(0).asInstanceOf[_root_.java.util.UUID], args(1).asInstanceOf[_root_.java.lang.String])
+      case 0 => new _root_.com.acme.domain.User(args(0).asInstanceOf[_root_.java.util.UUID], args(1).asInstanceOf[_root_.java.lang.String], args(2).asInstanceOf[...])
       case _ => noSuchMember(index)
 
-  override def get(index: _root_.scala.Int, target: _root_.com.acme.User): _root_.scala.Any =
-    (index: @_root_.scala.annotation.switch) match
-      case 0 => target.id
-      case 1 => target.name
+  override def get(index: _root_.scala.Int, target: _root_.scala.AnyRef): _root_.scala.Any =
+    val t = target.asInstanceOf[_root_.com.acme.domain.User]
+    ((index: @_root_.scala.annotation.switch) match
+      case 0 => t.id
+      case 1 => t.name
+      case 2 => t.tags
       case _ => noSuchMember(index)
+    ): _root_.scala.Any
 
-  override def set(index: _root_.scala.Int, target: _root_.com.acme.User, value: _root_.scala.Any): _root_.scala.Unit =
-    (index: @_root_.scala.annotation.switch) match
-      case 1 => target.name = value.asInstanceOf[_root_.java.lang.String]
+  override def set(index: _root_.scala.Int, target: _root_.scala.AnyRef, value: _root_.scala.Any): _root_.scala.Unit =
+    val t = target.asInstanceOf[_root_.com.acme.domain.User]
+    ((index: @_root_.scala.annotation.switch) match
+      case 1 => t.name = value.asInstanceOf[_root_.java.lang.String]
       case _ => noSuchMember(index)
+    ): _root_.scala.Unit
 
-  override def invoke(index: _root_.scala.Int, target: _root_.com.acme.User, args: _root_.scala.Array[_root_.scala.Any]): _root_.scala.Any =
-    (index: @_root_.scala.annotation.switch) match
-      case 0 => target.greet(args(0).asInstanceOf[_root_.java.lang.String])
+  override def invoke(index: _root_.scala.Int, target: _root_.scala.AnyRef, args: _root_.scala.Array[_root_.scala.Any]): _root_.scala.Any =
+    val t = target.asInstanceOf[_root_.com.acme.domain.User]
+    ((index: @_root_.scala.annotation.switch) match
+      case 0 => t.greet(args(0).asInstanceOf[_root_.java.lang.String])
+      case 1 => t.greet(args(0).asInstanceOf[_root_.scala.Int])
       case _ => noSuchMember(index)
+    ): _root_.scala.Any
 
   override def annotationInstance(index: _root_.scala.Int): _root_.scala.Any =
     (index: @_root_.scala.annotation.switch) match
-      case 0 => new _root_.com.acme.Entity(table = "users")
+      case 0 => new _root_.com.acme.domain.Entity(table = "users")
       case _ => noSuchMember(index)
 ```
 
-The encoded specification is line-oriented text. Its content for `User`, shown decoded for illustration; the grammar is defined by the codec and its tests, not by this listing:
+The encoded specification of `User`, 579 bytes, one record per line; its grammar is the Scaladoc of the codec `SpecCodec` (10.9):
 
 ```text
 anjunar-spec 2
-class com/acme/User# com.acme.User com.acme.User Class c0
-t0 cls java/lang/Object#
-t1 cls java/util/UUID#
-t2 cls java/lang/String#
-parents t0
-annotation com/acme/Entity# instance=0 table=str:users
-constructor com/acme/User#`<init>`(). index=0 primary
-  parameter id t1 c1
-  parameter name t2 c2
-property com/acme/User#id. id Val t1 c1 get=0
-property com/acme/User#name. name Var t2 c2 get=1 set=1
-method com/acme/User#greet(). greet index=0 returns=t2
-  parameter prefix t2 c2
+c com/acme/domain/User# com.acme.domain.User com.acme.domain.User Class 0
+C java/lang/Object#
+C ~
+C scala/Matchable#
+C scala/Any#
+C java/util/UUID#
+C java/lang/String#
+C scala/collection/immutable/Map#
+C scala/Option#
+C scala/collection/immutable/List#
+A 8 5
+A 7 9
+A 6 5 10
+C scala/Int#
+p 0
+b 1 0 2 3
+a com/acme/domain/Entity# 0 table s users
+k ~`<init>`(). 0 1
+l p
+q id 4 1
+q name 5 2
+q tags 11 3
+v ~id. id Val 4 1 0 -
+v ~name. name Var 5 2 1 1
+v ~tags. tags Val 11 3 2 -
+m ~greet(). greet 0 5
+l p
+q prefix 5 2
+m ~greet(+1). greet 1 5
+l p
+q times 12 4
+z 25C414B2
 ```
+
+The first record is the class; records such as `C` (class type) and `A` (applied type) form the type table, numbered from 0 and referring only to earlier entries; `~` stands for the class's own symbol; `p` and `b` list parents and base types by number, `a` is an annotation with its arguments, `k`, `v` and `m` are a constructor, a property and a method with their dispatch indices, `l` and `q` a parameter clause and its parameters. The end record `z` carries a checksum of everything before it.
 
 Properties of this shape:
 
@@ -349,14 +384,16 @@ Properties of this shape:
 * Arrays are typed array literals; no run-time `ClassTag` is involved (13.1).
 * There is no lambda, no string concatenation and therefore no `invokedynamic` (13.1).
 * The specification costs one string constant and one line of source, whatever the size of the class. In the AP0 layout it was about 250 lines of constructor calls per class (E-21).
-* Class tokens are class literals, so referring to a class does not load or initialise it.
+* Class tokens are class literals, so referring to a class does not load or initialise it. Position 0 is always the described class; the others follow in order of first use.
+* Each dispatch method casts its target once and ascribes the `match` to its result type. Without the ascription the typer widens the paths `t.member` to their declared types while it types the block, type aliases end up in the generated TASTy, and an incremental build no longer equals a clean one (scenario s5a of 14.3); a cast in every case avoids that too, but costs about 180 bytes of machine code per class in a native image **[V]** (E-29).
 
 ### 4.5 Fallback paths
 
 | If this bet fails | Fallback |
 |---|---|
 | TASTy Inspector is too slow or lacks information | tasty-query front-end behind the same model (ADR-002) |
-| The encoded specifications do not reach the budgets of 14.4 | Describe less: scope `Annotated` (9.1). If the clean-build budget is still missed by more than a factor of two, revisit ADR-001 (kill criterion 4 of 17.6). |
+| The encoded specifications do not reach the budgets of 14.4 | Describe less: scope `Annotated` (9.1). If the clean-build budget is still missed by more than a factor of two, revisit ADR-001 (kill criterion 4 of 17.6). Measured: two budgets missed at first, none by a factor of two; with the budgets as decided on Q-21 and Q-22 all are met (14.4). |
+| `ServiceLoader` is missing or restricted on a platform (Scala.js, Scala Native) | A generated module list per linked program behind the discovery seam (9.3) |
 | The source renderer cannot express a signature | The member is reported and marked non-invocable; a trait containing it is not proxyable |
 | GraalVM stops recognising the constant proxy call sites | The generated `reachability-metadata.json` registers every shape anyway (11.4, 13.2) |
 
@@ -368,7 +405,7 @@ Properties of this shape:
 
 | Module | Compiled with | Depends on | Contains | Must not contain |
 |---|---|---|---|---|
-| `reflection-api` | Scala 3.9 LTS | Scala library | Public API (`Reflection`, `ClassRegistry`, descriptors, `Type`, `TypeToken`, annotation model, interception contracts, exceptions); the SPI that generated code links against, with the specification model and its codec; the `TypeToken` macro and the shared `TypeRepr → Type` conversion | Registry implementation, any I/O, any use of forbidden APIs (ADR-007) |
+| `reflection-api` | Scala 3.9 LTS | Scala library | Public API (`Reflection`, `ClassRegistry`, descriptors, `Type`, `TypeToken`, `PrivateAccess`, annotation model, interception contracts, exceptions); the SPI that generated code links against, with the specification model and its codec; the macros (`TypeToken`, `PrivateAccess`) and the shared `TypeRepr → Type` conversion; the platform's discovery seam (in `src/main/scalajvm` for the JVM) | Registry implementation, any I/O, any use of forbidden APIs (ADR-007) |
 | `reflection-runtime` | Scala 3.9 LTS | `reflection-api` | Registry bootstrap and indexes, type algebra, descriptor implementations, proxy handler and interceptor chain, run-time diagnostics | Compiler or TASTy classes, build logic |
 | `reflection-compiler` | Scala 3.9 LTS | `reflection-api`; `scala3-tasty-inspector` (provided, resolved at the project's Scala version) | Extraction, validation, emitters, diagnostics, command-line entry point | sbt types |
 | `reflection-sbt` | Scala 3.9 (sbt 2.1 metabuild) | sbt | AutoPlugin: resolves the generator, wires tasks and configurations | Extraction or emission logic |
@@ -376,7 +413,7 @@ Properties of this shape:
 | `reflection-native-tests` | project Scala versions | fixtures, runtime | The conformance suite built as a native executable | n/a |
 | `reflection-benchmarks` | project Scala versions | fixtures, runtime, JMH | Benchmarks of section 14.4 | n/a |
 
-State after AP0: `reflection-api`, `reflection-runtime` and `reflection-compiler` exist. The sbt plugin is build code in `project/ReflectionPlugin.scala` until phase 3 extracts it. Fixtures, conformance programs and measurements live under `ap0/`; the proxy runtime and its fixture live in `spikes/ap0-proxy/` until phase 5 moves them.
+State on 2026-12-02: `reflection-api`, `reflection-runtime` and `reflection-compiler` exist and implement phase 1 (E-24, E-29, E-31, E-34), with the content-dependent ABI versions that ADR-028 replaces (5.4). They are JVM projects; the Scala.js and Scala Native variants of the discovery seam exist only in the platforms spike (13.7). The sbt plugin is build code in `project/ReflectionPlugin.scala` until phase 3 extracts it. Fixtures, golden oracles, conformance programs, registry dumps and measurement programs live under `ap0/`. The proxy runtime and its fixture live in `spikes/ap0-proxy/`, still on ABI 1, until phase 5 moves them onto the current SPI. The dynamic backend of AP0-R (`reflection-backend-dynamic`) was removed by ADR-026 (E-31).
 
 ### 5.2 Dependency directions
 
@@ -392,18 +429,20 @@ Rules:
 
 * Application and downstream-framework code compiles against `reflection-api` only. `reflection-runtime` is a run-time dependency that the plugin adds.
 * Generated code compiles against `reflection-api` (package `spi`) and the classes it describes. Nothing else.
-* `reflection-runtime` never appears on a compile classpath of user code. It registers a `ReflectionProvider` through `ServiceLoader`; `Reflection` in the api module is a thin facade over it. This avoids split packages and keeps the runtime free to change.
+* `reflection-runtime` never appears on a compile classpath of user code. It provides a `ReflectionProvider`, which the discovery seam finds (9.3); `Reflection` in the api module is a thin facade over it. This avoids split packages and keeps the runtime free to change.
 * `reflection-compiler` and `reflection-sbt` never appear on an application's run-time classpath.
 
 ### 5.3 Packages
 
 ```text
-anjunar.reflection                   Reflection, ClassRegistry, descriptors, Type, TypeToken, exceptions
+anjunar.reflection                   Reflection, ClassRegistry, descriptors, Type, TypeToken, PrivateAccess, exceptions
 anjunar.reflection.annotation        directives read by the generator: @reflect, @unreflected, @proxied, @notInherited
 anjunar.reflection.intercept         Interceptor, InvocationContext, TargetSource, ProxyHandler, ProxyShape, ObjectMethods, ProxyFactory
-anjunar.reflection.spi               generated-code ABI: MetadataModule, ClassMetadata, ByNameCall, ReflectionProvider;
-                                     specification model and codec
-anjunar.reflection.internal.quoted   TypeToken macro, TypeRepr → Type conversion (compile time only)
+anjunar.reflection.spi               generated-code ABI: MetadataModule, ClassMetadata, ModuleList, ByNameCall (phase 1),
+                                     ReflectionProvider, ReflectivelyInstantiable; specification model and codec;
+                                     a JVM-only class for proxy creation call sites (phase 5, 10.1)
+anjunar.reflection.internal          Discovery, one implementation per platform (9.3)
+anjunar.reflection.internal.quoted   TypeToken and PrivateAccess macros, PrivateLayout, TypeRepr → Type conversion (compile time only)
 anjunar.reflection.runtime           registry, type algebra, descriptor implementations, proxy runtime (not public)
 anjunar.reflection.compiler          extract, validate, emit, cli
 anjunar.reflection.sbt               plugin
@@ -416,7 +455,7 @@ Three contracts are versioned separately.
 | Contract | Consumers | Compatibility policy |
 |---|---|---|
 | Public API (`anjunar.reflection`, `.intercept`, `.annotation`) | Applications, downstream frameworks | Semantic versioning; checked with MiMa and TASTy-MiMa from 1.0 on |
-| Generated-code ABI (`anjunar.reflection.spi`): the dispatch contracts of `MetadataModule` and `ClassMetadata`, and the format of the encoded specifications | Generated code inside published JARs | Integer `abiVersion` in every `MetadataModule`. A runtime supports a documented range and rejects others at start-up with a clear message. Changes are additive within a major version. The SPI types are abstract classes, so that members can be added with defaults. ABI 1 was the AP0 layout (specifications as code) and is not supported further; ABI 2 is the encoded layout (ADR-024). |
+| Generated-code ABI (`anjunar.reflection.spi`): the dispatch contracts of `MetadataModule` and `ClassMetadata`, and the format of the encoded specifications | Generated code inside published JARs | Integer `abiVersion` in every `MetadataModule`. A runtime supports a documented range and rejects others at start-up with a message that names the module, its class, its version and the range **[V]** (E-24). The SPI types are abstract classes, so that members can be added with defaults. **[D]** ADR-028: one version per generator release, not per module content; every module of the current generator declares ABI 3, and the runtime accepts exactly 3 until 1.0. The SPI shape is frozen: it changes only additively, by members with defaults; a change to the dispatch contract needs a new version, also before 1.0. History: ABI 1 was the AP0 layout (specifications as code); ABI 2 the encoded layout (ADR-024), with dispatch on `AnyRef` (E-29); E-31 and E-34 made the version depend on content, 3 for a module with a private accessor and 4 with a by-name case, and the code still does so until it follows ADR-028. The format version of the encoded text (10.9) is separate and still 2. |
 | Build manifest (`META-INF/anjunar/reflection/*.manifest`) | Generators of downstream modules | Versioned text format, read at build time only |
 
 ### 5.5 Extension points
@@ -474,7 +513,7 @@ enum Type:
   case Union(members: Seq[Type])                             // flattened, deduplicated, canonical order
   case Intersection(members: Seq[Type])                      // flattened, deduplicated, canonical order
   case Singleton(path: SymbolId)                             // Foo.type for objects and stable values
-  case Constant(value: Boolean | Byte | Short | Char | Int | Long | Float | Double | String)
+  case Constant(value: Boolean | Byte | Short | Char | Int | Long | Float | Double | String, kind: ConstantKind)
   case Opaque(symbol: SymbolId, arguments: Seq[Type])        // nominal reference to an opaque type alias
   case Member(prefix: Type, name: String)                    // path-dependent type or type projection
   case Lambda(parameters: Seq[TypeParameterInfo], body: Type)// higher-kinded type
@@ -492,6 +531,8 @@ Notes:
 * Sequences are array-backed and hash codes are cached. Plain arrays are not used inside `Type`, because arrays have reference equality.
 * The parameters of a `Lambda` are referenced by `Bound(level, index)`, not by `Param`: a lambda has no `SymbolId` that could own them. Parameter names are not part of equality, so alpha-equivalent lambdas are equal.
 * `AnnotationData(annotationType, names, values)` is the structural part of an annotation (8.1). A `Type` never holds a typed annotation instance; otherwise it could not compare structurally.
+* A constant type carries its kind (`enum ConstantKind { Boolean, Byte, Short, Char, Int, Long, Float, Double, String }`). Equality, interning, `show`, the canonical order of 6.6 and the codec decide by the kind, not by the run-time class of the boxed value: on Scala.js `1`, `1.toByte`, `1.0` and `1.0f` are one value, so constant types of different kinds became equal there **[V]** (E-26). `Type.constant(v)` is overloaded per kind, so the kind comes from the static type of its argument **[V]** on the JVM (E-29); that this fixes Scala.js is **[A]** A-20.
+* The codec carries every case of `Type`; the shared conversion does not produce `Lambda` and `Annotated` yet (E-24). Higher-kinded types are phase 4 (6.10).
 
 ### 6.4 Declarations and applied types
 
@@ -572,7 +613,7 @@ Not part of the algebra **[U]**: implicit or given resolution, match-type reduct
 
 `Type` is purely symbolic and carries no `java.lang.Class`. Run-time class tokens are attached where a value flows: `ClassDescriptor.runtimeClass`, `Parameter.runtimeClass`, `Property.runtimeClass`. They are class literals in generated code. They serve instance checks, argument validation and the mapping from a value to its descriptor (`getClass`).
 
-The token of a parameter or property is the erased JVM class of its type as the compiler computes it (`Symbol.signature`), with two exceptions: for a value class it is the value class itself, because arguments travel boxed through `Any`, and for a by-name parameter it is `scala.Function0` (10.3). Observed erasures **[V]** (E-22): a union erases to the least upper bound of its members' classes (`String | StringBuilder` to `CharSequence`, `Int | String` to `Object`), an intersection to its first member, an opaque type to the erasure of its underlying type, `Array[A]` with an unbounded `A` to `Object`. Primitive tokens such as `int` are validated through their box classes, because `int.class.isInstance` is false for every value **[V]** (E-19).
+The token of a parameter or property is the erased JVM class of its type as the compiler computes it (`Symbol.signature`), with two exceptions: for a value class it is the value class itself, because arguments travel boxed through `Any`, and for a by-name parameter it is `scala.Function0` (10.3). Observed erasures **[V]** (E-22, E-25): a union erases to the first common Java class or interface of its members (`String | StringBuilder` to `CharSequence`, `ArrayList | LinkedList` to `Serializable`, `Int | String` to `Object`), an intersection to its first member, an opaque type to the erasure of its underlying type, `Array[A]` with an unbounded `A` to `Object`, a value class over a type parameter to the box of its argument (`GenericVC[Int]` to `java.lang.Integer`). `Symbol.signature` gives `[D` for `Array[V]` of a value class `V` over `Double`, where the back end emits `[L…V;`, and carries no result type for parameterless members **[V]** (E-25); where a JVM descriptor is needed (proxy keys, 11.3) the generator must erase such types itself. Primitive tokens such as `int` are validated through their box classes, because `int.class.isInstance` is false for every value **[V]** (E-19).
 
 ### 6.10 Coverage of the brief's type list
 
@@ -608,7 +649,7 @@ object Reflection:
   def registry: ClassRegistry
   def of[T](using TypeToken[T]): ClassDescriptor[T]            // UnknownTypeException if not registered
   def find[T](using TypeToken[T]): Option[ClassDescriptor[T]]
-  def ofInstance(value: AnyRef): Option[ClassDescriptor[?]]     // by value.getClass
+  def ofInstance(value: AnyRef): Option[ClassDescriptor[?]]     // by value.getClass; for a singleton enum case, its enum
   def typeOf[T](using token: TypeToken[T]): Type
 
 final class TypeToken[T](val tpe: Type)
@@ -665,16 +706,26 @@ trait ClassDescriptor[T] extends AnnotatedElement:
   def sealedChildren: Seq[ClassDescriptor[?]]
 
   def isInstance(value: Any): Boolean
-  def newArray(length: Int): Array[T]    // statically typed array creation in generated code
+  def newArray(length: Int): Array[T]    // statically typed array creation in generated code, where generated (below)
   def proxyShape: Option[ProxyShape]     // section 11
 
 trait TraitDescriptor[T]  extends ClassDescriptor[T]
 trait ObjectDescriptor[T] extends ClassDescriptor[T]:
   def instance: T
+  def companionClass: Option[ClassDescriptor[?]]
 trait EnumDescriptor[T]   extends ClassDescriptor[T]:
   def cases: Seq[EnumCase[T]]
-  def valueOf(name: String): Option[T]
+  def valueOf(name: String): Option[T]   // None for a case with parameters
+trait EnumCase[T]:
+  def name: String
+  def ordinal: Int
+  def value: Option[T]                   // a singleton case
+  def caseClass: Option[ClassDescriptor[?]]   // a case with parameters, a class of kind EnumCase
 ```
+
+**Array creation [D]** (decision on E-34's option a): `newArray` is generated only for a class that occurs as the element type of an array in a described signature of its own module (a property, parameter or result type, nested arrays included), and for a class that carries the directive `@anjunar.reflection.annotation.arrays`. For any other class `newArray` raises `NotInvocableException` naming the directive. Generated for every class, it made every array class reachable in a native image and broke the size budget (14.4) **[V]** (E-34). Limit: a class that occurs as an array element only in another module's signatures needs the directive, because its array creation lives in its own module's metadata **[Q-32]**.
+
+**State** (E-34): phase 1 built, among others, `modifiers`, `companion`, `companionClass`, `enclosing`, `nested`, `declared`, `baseType`, `resolveMethod`, `newArray` and the enum descriptors. Not built yet: `fields` and `Field`, `sealedChildren`, `proxyShape` (phase 5), `TraitDescriptor`, `Property.constructorParameter`, `typed[W]`; to which phases they belong is open **[Q-33]**.
 
 ### 7.3 Members
 
@@ -682,13 +733,12 @@ trait EnumDescriptor[T]   extends ClassDescriptor[T]:
 trait Member extends AnnotatedElement:
   def id: SymbolId
   def name: String
-  def declaringClass: ClassDescriptor[?]
-  def visibility: Visibility
-  def isAccessible: Boolean              // false: metadata only; operations throw InaccessibleMemberException
-  def isInherited: Boolean
+  def declaringClass: ClassDescriptor[?] // for a member flattened from an ancestor without descriptor: the first described subclass
+  def visibility: Visibility             // Public, Protected, Private
+  def isInherited: Boolean               // true also for a flattened member
 
 trait Property[T, V] extends Member:
-  def tpe: Type                          // as seen from the owning descriptor
+  def tpe: Type                          // as seen from the owning descriptor (below)
   def runtimeClass: Class[?]
   def kind: PropertyKind                 // Val, Var, LazyVal, Def, JavaBean, JavaRecordComponent, JavaField
   def isWritable: Boolean
@@ -697,6 +747,7 @@ trait Property[T, V] extends Member:
   def setAny(target: T, value: Any): Unit // dynamic variant: validates the value's run-time class first
   def isUpdatable: Boolean               // immutable update through copy
   def updated(target: T, value: V): T
+  def updatedAny(target: T, value: Any): T
   def constructorParameter: Option[Parameter]
   def typed[W: TypeToken]: Option[Property[T, W]]
 
@@ -745,7 +796,13 @@ trait TypeParameter extends AnnotatedElement:
   def ref: Type.Param
 ```
 
-`Arguments` carries positional or named arguments. Parameters that are omitted and have a default are filled by the generated default getter (10.3).
+`Arguments` carries positional or named arguments; `Arguments.Omitted` marks an argument to be filled by the generated default getter (10.3).
+
+**Argument arrays [D]** (decision on Q-25): a varargs call such as `invoke(target, a, b)` hands its argument array to the dispatcher without a copy. A caller that passes its own array with `arr*` must not change it during the call (10.3).
+
+**No `isAccessible` [D]** (decision on Q-26): non-public members are described only through the class author's accessor (10.6), so every described member can be operated on; `Member` has no `isAccessible`.
+
+**Types as seen from the descriptor [V]** (E-34): the property, parameter and result types of an inherited member are substituted with the base type's arguments; the bounds of a method's own type parameters are not, and the run-time class checked is the erasure in the declaring class.
 
 Usage, as in the brief:
 
@@ -763,26 +820,28 @@ Without a statically known value type the property has type `Property[User, ?]`;
 | Topic | Semantics | Marker |
 |---|---|---|
 | Read-only and writable properties | A property is a named member read without arguments: `val`, `var`, `lazy val`, parameterless `def`, constructor `val`/`var`, Java bean accessors, record components, public Java fields. It is writable for `var`, for a getter with a matching `name_=` setter, and for Java setters or non-final fields. `kind` tells stored from computed. | **[D]** |
-| Immutable objects | Case-class properties are updatable: `updated` calls `copy`. | **[D]** |
-| Public, protected, private | Only public members are described by default and only they get accessors. Protected and private members can be included as metadata without accessors (`isAccessible == false`). | **[D]** ADR-008 |
-| Inherited members | `properties` and `methods` include inherited members with types as seen from the descriptor's class. Descriptors store declared members only; inherited ones are resolved through the stored base types and cached. Members of ancestors that have no full descriptor are flattened into the first described subclass. Members of `Any`, `AnyRef`, `Object` and `Product` are excluded by default. | **[D]** ADR-012 |
-| Overloaded methods | Each overload is its own `Method` with its own `SymbolId`. `methodsNamed` returns all. A helper selects by parameter types. Dynamic resolution by run-time argument classes is explicit and fails on ambiguity (10.4). | **[D]** |
-| Default parameters | `Parameter.hasDefault`; omitted arguments are filled by generated default getters, including defaults that depend on earlier parameters. | **[D]**; defaults are detectable **[V]** (E-2) |
+| Immutable objects | Case-class properties are updatable: `updated` calls the public `copy` when the class's one parameter clause has a default for every parameter; otherwise the property is not updatable (R110) **[V]** (E-34). | **[D]** |
+| Public, protected, private | Only public members are described by default. Private and protected members that a class declares are described and invocable when its author opts in with `derives PrivateAccess` (10.6); `Member.visibility` tells them apart. Without the opt-in they are not described **[V]** (E-31). Private members of a described base class are not inherited; protected ones are, and operate through the base class's accessor **[V]** (E-34). | **[D]** ADR-008, ADR-027 |
+| Inherited members | `properties` and `methods` include inherited members with types as seen from the descriptor's class (7.3). Descriptors store declared members only; those of described base classes are resolved at run time from their descriptors, in linearisation order with the base type's arguments substituted, and cached, so every caller sees the same member objects. Members of ancestors that have no full descriptor are flattened into the first described subclass by the generator; a member overridden in an intermediate ancestor is flattened once. Members of `Any`, `AnyRef`, `Object` and `Product` are excluded by default. **[V]** (E-34). Limits of flattened members: a generic one is described with its own type parameters but not invocable, its defaults are not filled (R109), and one overloaded with a method of another owner with as many parameters in its first clause is not invocable, because the dispatch call could be ambiguous **[Q-31]**. | **[D]** ADR-012 |
+| Overloaded methods | Each overload is its own `Method` with its own `SymbolId`. `methodsNamed` returns all. A helper selects by parameter types. Dynamic resolution by run-time argument classes is explicit and fails on ambiguity (10.4) **[V]** (E-34). | **[D]** |
+| Default parameters | `Parameter.hasDefault`; omitted arguments are filled by generated default getters, including defaults that depend on earlier parameters and clauses, and defaults of a `using` clause **[V]** (E-34). | **[D]**; defaults are detectable **[V]** (E-2) |
 | Multiple parameter lists | `parameterLists` keeps the structure; invocation takes the flattened arguments. | **[D]** |
 | Contextual parameters | `using` and implicit lists are marked by `ParameterList.kind`. Dynamic invocation requires their values to be passed explicitly. No given resolution at run time. | **[D]**, **[U]** for resolution |
 | Generic methods | Invoked with type parameters instantiated to their upper bounds. Methods with F-bounded or higher-kinded bounds are not invocable at first. | **[D]**, partly **[U]** |
 | Extension methods | Described on the object or class that defines them, flagged `isExtension`, receiver is the first parameter. An index "extensions for type X" is not provided at first. | **[Q-8]** |
-| Scala objects | `ObjectDescriptor.instance` returns the singleton; methods are invoked with it as target. | **[D]** |
-| Companion objects | Linked through `companion`. Compiler-synthesised companions that only hold default getters are not described **[V]** (E-1 shows them as synthetic). | **[D]** |
+| Scala objects | `ObjectDescriptor.instance` returns the singleton; methods are invoked with it as target. An object nested in an object is its own descriptor (`nested`), not a property of the enclosing object **[V]** (E-34). | **[D]** |
+| Companion objects | Linked through `companion` and `companionClass`. Compiler-synthesised companions that only hold default getters are not described **[V]** (E-1 shows them as synthetic). | **[D]** |
 | Java interoperability | Java classes use the same descriptors, with `kind` and origin set. Static members appear on a synthetic companion descriptor. Parameter names are available only if the class file has them. | **[D]**, phase 2 |
 | Inline methods | Described, not invocable. | **[U]** at first |
-| Nested classes, enum cases | Classes nested in objects and enum cases are described from phase 1 on. AP0 described top-level classes only and reported nested ones. | **[D]**, phase 1 |
+| Nested classes, enum cases | Classes, traits and objects nested in objects, at any depth, and enum cases are described: singleton cases through `EnumDescriptor.cases` and the SPI entry point `enumCase`, cases with parameters as classes of kind `EnumCase` nested in the compiler-generated companion **[V]** (E-34). | **[D]** |
 | Top-level definitions | The synthetic wrapper object of top-level definitions (`<file>$package`) is not described. | **[U]** at first |
 | Inner classes of class instances, local and anonymous classes | Not described. | **[U]** |
 
 ### 7.5 Error model
 
-All failures are subclasses of `ReflectionException`: `UnknownTypeException`, `MemberNotFoundException`, `InaccessibleMemberException`, `ReadOnlyPropertyException`, `ArgumentCountException`, `ArgumentTypeException`, `AmbiguousOverloadException`, `NotInvocableException` (carries the reason recorded at build time), `AnnotationInstanceUnavailable`, `MetadataAbiException`, `RegistryConflictException`, `UnregisteredProxyShapeException`, `UnmappedProxyMethodException`.
+All failures are subclasses of `ReflectionException`: `UnknownTypeException` (names the reflection plugin and the modules found, and says when no metadata module was found), `MemberNotFoundException`, `InaccessibleMemberException` (cannot be raised since ADR-027: no member is described without accessor **[Q-30]**), `ReadOnlyPropertyException`, `ArgumentCountException`, `ArgumentTypeException`, `AmbiguousOverloadException`, `NotInvocableException` (carries the reason recorded at build time **[V]**, E-24), `AnnotationInstanceUnavailable`, `MetadataAbiException` (an unsupported ABI version, a malformed specification, a stale private accessor; 9.3, 10.6), `RegistryConflictException`, `UnregisteredProxyShapeException`, `UnmappedProxyMethodException`.
+
+Messages are built only when an exception is thrown; their content and the order of the checks are pinned by a test (`DescriptorCallSuite`) **[V]** (E-29). Every exception that phase 1 can raise is raised by at least one check with its documented message; the two proxy exceptions belong to phase 5 **[V]** (E-34).
 
 Exceptions thrown by the invoked code propagate unchanged. There is no equivalent of `InvocationTargetException` **[D]** ADR-014.
 
@@ -793,7 +852,7 @@ Exceptions thrown by the invoked code propagate unchanged. There is no equivalen
 
 ### 7.7 Immutability and thread safety
 
-Descriptors, types and the registry are immutable after publication. Lazily computed views (inherited members, indexes) are published through final fields or JVM class initialisation. The runtime and generated code do not use `lazy val` (13.1).
+Descriptors, types and the registry are immutable after publication. Lazily computed views (inherited members, effective annotations, indexes) are published through final or volatile fields or JVM class initialisation; two threads may assemble the same view, and the results are equal **[V]** (E-31). The runtime and generated code do not use `lazy val` (13.1).
 
 ---
 
@@ -859,7 +918,7 @@ For comparison, and as the reason for ADR-022: for Java annotations the compiler
 
 An annotation written on a constructor `val` or `var` parameter is attached to the constructor parameter symbol, not to the field symbol **[V]** (E-2). Therefore:
 
-* `Property.declaredAnnotations` is the union of the annotations on the field or getter, on the setter and on the primary-constructor parameter of the same name. Each `Annotation` records its `site`. `Property.annotations` adds the inherited ones (8.7).
+* `Property.declaredAnnotations` is the union of the annotations on the field or getter, on the setter (of a `var`, or a user-written setter paired with a `def`) and on the primary-constructor parameter of the same name, in source order **[V]** (E-31). A case-class parameter's annotation therefore appears on the property and on the constructor parameter. Each `Annotation` records its `site`: designed, not built yet; `site`, `data` and `metaAnnotations` of 8.1 are phase 2 (E-31). `Property.annotations` adds the inherited ones (8.7).
 * `Parameter.declaredAnnotations` returns only what is written on the parameter. `Parameter.annotations` adds the annotations of the parameters at the same position in overridden methods (8.7).
 * Scala's target meta-annotations (`@field`, `@getter`, `@setter`, `@param`, `@beanGetter`, `@beanSetter`) are recorded as declared targets **[A]** (phase 2).
 * The model reports sites; it does not enforce placement rules.
@@ -869,15 +928,15 @@ An annotation written on a constructor `val` or `var` parameter is attached to t
 * **Meta-annotations.** For every annotation type used in a module the generator stores its meta-annotations once, transitively and cycle-safe. No full descriptor of the annotation class is needed.
 * **Stereotypes.** `registry.annotatedWith[A]` matches the effective class annotations of 8.7. `registry.metaAnnotatedWith[A]` also matches classes carrying an annotation that is itself annotated with `A`, transitively.
 * **Inheritance.** Annotations are inherited across classes, traits, override chains and parameters, with provenance: 8.7 and ADR-025.
-* **Repeatable.** Scala allows the same annotation several times on one element, as with repeated `@throws`. `annotationsOf[A]` returns all occurrences: the declared ones in source order, then the inherited ones in the order of 8.7. No container annotations exist. `Symbol.annotations` lists the annotations of an element in reverse source order (`docs/ap0r/prestudy.md`, section 8); the generator sorts them by source position.
+* **Repeatable.** Scala allows the same annotation several times on one element, as with repeated `@throws`. `annotationsOf[A]` returns all occurrences: the declared ones in source order, then the inherited ones in the order of 8.7. No container annotations exist. `Symbol.annotations` lists the annotations of an element in reverse source order (E-25); the generator sorts them by the start of the annotation tree, with the reverse order as fallback where a tree has no position **[V]** (E-31).
 
 ### 8.6 Supported argument expressions
 
-Literals; `classOf[T]`; references to enum cases and to stable objects; arrays and varargs of these; nested annotation instantiations; named and default arguments. A reference to a constant (`weight = Limits.Max`) arrives folded to its value and counts as a literal **[V]** (E-21). Anything else is stored as `AnnotationValue.Unevaluated(source)`, a build warning is reported with the source position, and no typed instance is generated for that annotation occurrence. For annotation classes marked `@reflect` it is a build error instead, because a framework relies on the value.
+Literals; `classOf[T]`; references to enum cases and to stable objects; arrays and varargs of these; nested annotation instantiations; named and default arguments. A reference to a constant (`weight = Limits.Max`) arrives folded to its value and counts as a literal **[V]** (E-21). Named arguments of a nested annotation written out of order (`new Entity(level = Level.High, weight = 3)`) arrive as a block that binds each argument to a local `val`, omitted ones as default-getter references in those `val`s **[V]** (E-25); the extractor must resolve the block (phase 2). Anything else is stored as `AnnotationValue.Unevaluated(source)`, a build warning is reported with the source position, and no typed instance is generated for that annotation occurrence. For annotation classes marked `@reflect` it is a build error instead, because a framework relies on the value.
 
 ### 8.7 Effective annotations: inheritance and aggregation
 
-**Decision [D] ADR-025.** Annotations are collected across the complete inheritance hierarchy: classes, abstract classes and traits, and for members across the complete override chain, also where the implementation does not repeat them. Aggregation belongs to the shared canonical model: it is identical for every execution backend and every target platform. Java's `@Inherited` semantics are not used.
+**Decision [D] ADR-025.** Annotations are collected across the complete inheritance hierarchy: classes, abstract classes and traits, and for members across the complete override chain, also where the implementation does not repeat them. Aggregation belongs to the shared canonical model: it is identical on every target platform. Java's `@Inherited` semantics are not used.
 
 Every annotated element offers two views (7.2): `declaredAnnotations`, what is written on the element itself, and `annotations`, the effective view, which is the declared annotations followed by the inherited ones.
 
@@ -886,7 +945,7 @@ Every annotated element offers two views (7.2): `declaredAnnotations`, what is w
 | Class, trait, object | Annotations written on the class | Declared, then those of each base class in linearisation order (`baseTypes`), every base class once |
 | Method | Annotations written on the method | Declared, then those of every method it overrides, in the order of the compiler's override chain (`Symbol.allOverriddenSymbols`), which is the linearisation order of their owners |
 | Parameter of a method | Annotations written on the parameter | Declared, then those of the parameter at the same position (parameter list, index within the list) of every overridden method, in the same order |
-| Property | The sites of 8.4 | Declared, then those of every getter and setter it overrides, with their sites, in the same order |
+| Property | The sites of 8.4 | Declared, then those of every getter it overrides, in the same order. **[D]** Setter override chains are not followed (decision on Q-27); an annotation written on a trait `var` sits on its getter **[V]** (E-31). To be revisited when a framework needs setter chains |
 | Constructor, constructor parameter, field, type parameter | Annotations written on the element | The same as declared: constructors, fields and type parameters have no override relation |
 
 Rules:
@@ -902,13 +961,14 @@ Rules:
 
 Where it is computed:
 
-* **Build time.** The generator stores the declared annotations of each described class and member and, for every member, references to the members it overrides. It derives those already for the proxy key tables (11.3). They are an additive part of the encoded specification (10.9).
-* **Run time.** The effective views are assembled from the descriptors of the ancestors and cached, like inherited members (ADR-012). A changed annotation on an ancestor in another module therefore takes effect without regenerating the modules that depend on it.
-* **Ancestors without a descriptor** (outside the discovery scope, or in a library without metadata): the generator copies their declared annotations into the first described subclass, with `source` naming the ancestor, as ADR-012 does for members. Such a copy can go stale when the ancestor changes in another module and the dependent module is not regenerated (R23, Q-20).
+* **Build time.** The generator stores the declared annotations of each described class and member and, for every property and method, references to the members it overrides, in the order of `allOverriddenSymbols`. A reference is recorded where the overridden member's owner has a descriptor and describes the member. The additions are extension records of format 2 (10.9); a class that inherits nothing is encoded byte for byte as before **[V]** (E-31).
+* **Run time.** The effective views are assembled from the descriptors of the ancestors on first use and cached, like inherited members (ADR-012). A changed annotation on a described ancestor in another module therefore takes effect without regenerating the modules that depend on it. Typed instances of inherited occurrences come from the declaring class's metadata.
+* **Ancestors without a descriptor** (outside the discovery scope, or in a library without metadata): the generator copies their inheritable annotations into every described class whose linearisation or override chain contains them, member annotations into the overriding member and parameter annotations into the parameter at the same position, each copy with `source` naming the ancestor **[V]** (E-31). Each descriptor thus assembles its view alone. Copies get typed instances numbered after every declared one. "Has a descriptor" means described in the same generator run, or a public top-level class whose module placed `<binary name>$$Reflection.class` next to it on the dependency classpath; the build manifest of 9.1 replaces that test in phase 3 (E-31). A member that overrides a protected or otherwise undescribed member of a described ancestor gets copies instead of a reference.
+* **Staleness.** The generator's cache key covers the content hashes of the dependency classpath (12.1), so a change to an ancestor's annotations in another module runs the dependent module's generator again; five cross-module scenarios equal clean builds **[V]** (E-31; Q-20 closed). A copy can still go stale when the run-time class path holds another version of the ancestor than the one the module was generated against, for example after dependency eviction, or when a build skips the generator (R12, R23); the run time cannot detect it. **[D]** Phase 3 records a hash of each ancestor's copied annotations in the build manifest, and a downstream generator that sees the ancestor on its own class path compares it and warns (decision on Q-24).
 
-Queries: `registry.annotatedWith[A]` uses the effective class annotations, `registry.declaredAnnotatedWith[A]` the declared ones (9.4).
+Queries: `registry.annotatedWith[A]` uses the effective class annotations, computed from the module indexes alone on the first query, so that no specification is decoded; `registry.declaredAnnotatedWith[A]` uses the declared ones (9.4). The index lists the annotation classes copied into each class and the module's `@notInherited` annotation classes.
 
-Conformance tests (phase 2) cover classes, methods, properties and parameters; several traits, diamonds and abstract classes; generic traits and generic methods; overloads; several parameter lists and `using` lists; renamed parameters; a `val` that overrides a `def`; case-class constructor parameters; repeated annotations; `@notInherited`; order and provenance; and identical results for every execution backend, on the JVM and in a native image.
+**Conformance [V]** (E-31): twelve checks with identical lines on the JVM and in a native image cover every case listed in the rules above, typed instances of inherited and copied occurrences, both queries, and the provenance of all 77 annotated elements of the fixture. Not built yet (phase 2): `Annotation.site`, `data`, `metaAnnotations`, `metaAnnotatedWith`, annotations of type parameters (`TypeParameter` is not yet an `AnnotatedElement`).
 
 ---
 
@@ -928,9 +988,10 @@ Not described: local and anonymous classes, compiler-synthesised companions, the
 
 * Default: every public owned type gets a full descriptor. This is the least surprising behaviour and matches "the user must not register anything".
 * Narrowing: `reflectionInclude` and `reflectionExclude` globs; `@unreflected` on a class or member.
+* Widening of what a described class supports: `@arrays` asks for array creation where no signature of the module needs it (7.2); a build setting for the same purpose is open **[Q-32]**.
 * Root-driven scope (phase 3): `reflectionScope := Annotated` describes only classes that carry `@reflect`, or an annotation whose class carries `@reflect`, plus the types reachable from their property and method signatures. Downstream frameworks mark their own annotations (`@Entity`, `@ApplicationScoped`, `@Path`) once.
 
-Dependencies that were built with the plugin already contain their metadata. The generator recognises them by their build manifest on the classpath and does not describe their classes again.
+Dependencies that were built with the plugin already contain their metadata. The generator recognises them by their build manifest on the classpath and does not describe their classes again. Until the manifest exists (phase 3), the generator takes a generated `$$Reflection` class next to a dependency class as the sign that it has a descriptor (8.7; E-31).
 
 ### 9.2 Artifacts contributed by a module
 
@@ -941,26 +1002,32 @@ anjunar/reflection/generated/<module id>/Module.class   extends MetadataModule: 
 META-INF/services/anjunar.reflection.spi.MetadataModule one line naming the module class
 META-INF/anjunar/reflection/<module id>.manifest        build-time manifest for downstream generators
 META-INF/native-image/<organization>/<module>/reachability-metadata.json
-                                                        proxy shapes of the module (11.4, 13.2)
+                                                        proxy shapes of the module (11.4, 13.2; phase 5)
+anjunar/reflection/generated/Modules.class              spi.ModuleList; only in a linked program for Scala.js or
+                                                        Scala Native, never in a library JAR (9.3; phase 3)
 ```
 
-The module index (names, kinds, annotation types, base classes and the proxyable flag per described class, plus the module's proxy shapes) is embedded as chunked string constants and decoded at start-up (10.9). It needs no resource registration for native images and does not run into class-file limits on large modules. AP0 built the index as code instead and hit the 64 KiB method limit at a few hundred classes (E-21).
+The module index (names, kinds, annotation types, base classes, the annotation classes copied into each class and the module's `@notInherited` classes; from phase 5 also the proxyable flag per class and the module's proxy shapes) is embedded as chunked string constants and decoded at start-up (10.9). It needs no resource registration for native images and does not run into the method-size limit on large modules. AP0 built the index as code instead and hit the 64 KiB method limit at a few hundred classes (E-21). The module class itself holds about three constant-pool entries per described class, so one module class reaches the class-file limit of 65,535 entries at roughly 20,000 described classes **[V]** (E-24, 10.7).
 
 **Names.** An object and its companion class need distinct names, hence the simple binary name: `object Conformance` gives `Conformance$$$Reflection`, in the file `Conformance$$Reflection.scala` **[V]** (E-19).
 
-**Module id.** `<organization>_<module name>`, lower-cased, with every character outside `[a-z0-9_]` replaced by `_`; the test configuration appends `_test`. The id is the last package segment of the module class, so it must be unique on a class path. Including the organisation keeps common module names such as `core` or `domain` from colliding **[D]**. The generator rejects an id that is not a valid package segment.
+**Module id.** `<organization>_<module name>`, lower-cased, with every character outside `[a-z0-9_]` replaced by `_`; the test configuration appends `_test` (`com_anjunar_ap0_domain`). The id is the last package segment of the module class, so it must be unique on a class path. Including the organisation keeps common module names such as `core` or `domain` from colliding **[D]**. The generator rejects an id that is not a valid package segment **[V]** (E-24).
 
 **Anchor.** `reflection-runtime` itself names a placeholder provider in its own `META-INF/services/anjunar.reflection.spi.MetadataModule` (13.2).
 
 ### 9.3 Run-time assembly
 
-1. `ServiceLoader.load(classOf[MetadataModule]).stream()` yields the providers on the class path. The runtime's anchor provider is skipped by its type without being instantiated (13.2). Modules are sorted by module id for determinism.
-2. Each module's `abiVersion` is checked against the range the runtime supports.
+1. The internal `Discovery` of the platform yields the runtime provider and the modules; it is the only code in `reflection-api` and `reflection-runtime` that knows how **[V]** (E-29):
+   * **JVM and native image:** `ServiceLoader.load(classOf[MetadataModule]).stream()` yields the providers on the class path (ADR-005). The runtime's anchor provider is skipped by its type name without being instantiated (13.2).
+   * **Scala.js and Scala Native** (after 1.0, N6): Scala.js has no `ServiceLoader`, and Scala Native's link-time `ServiceLoader` reads one service file per service for the whole class path and loads only providers listed in the build configuration **[V]** (E-26). The build therefore generates one `spi.ModuleList` per linked program, under the fixed name `anjunar.reflection.generated.Modules`, which instantiates every module of the class path with `new`. `Discovery` looks up this class and the runtime provider, by their two fixed names, through the platform's reflective instantiation (`Reflect.lookupInstantiatableClass` for classes marked `ReflectivelyInstantiable`). No list means an empty registry. Verified in the platforms spike with hand-written lists (E-26); the platform variants of `Discovery` and the generation of the list are not in the build yet (13.7).
+
+   Modules are sorted by module id for determinism; a duplicate id is a conflict (9.6).
+2. Each module's `abiVersion` is read first and checked against what the runtime supports: exactly 3 under ADR-028 (5.4); the code of E-34 still accepts 2 to 4. A module outside it is rejected with a `MetadataAbiException` that names the module, its class, its version and the range; no other member of it is called **[V]** (E-24).
 3. Indexes are merged: name to (module, slot); annotation type to classes; base class to subclasses; package to classes; binary name to slot. The index holds names only: class literals in it would load every application class at bootstrap **[V]** (E-19). `forClass` looks up `Class.getName`.
 4. Conflicts are resolved (9.6).
-5. Materialisation has two levels. A descriptor shell with identity, names, kind and index data is created from the index on first access to a slot. The generated class is instantiated, through the module's loader method, and its specification decoded on first access to members. No class is loaded for descriptors nobody asks for.
+5. Materialisation has two levels. A descriptor shell with identity, names, kind and index data is created from the index on first access to a slot. The generated class is instantiated, through the module's loader method, and its specification decoded on first access to members; the runtime checks that the specification names the class of the index entry, and for a class with a private accessor that the layouts agree (10.6). No class is loaded for descriptors nobody asks for. Each case of the loader casts the new instance through `AnyRef` before it returns it as `ClassMetadata`: returned directly, the HotSpot verifier loads every metadata class when it verifies the module class. That cost about 45 ms at 1,112 classes; at 10,000 classes the bootstrap fell from 615 to 146 ms with this cast and the reader of 10.9 **[V]** (E-24; rule 9 of 13.1).
 
-The registry is created once, on first use, through JVM class initialisation.
+The registry is created once, on first use, through the initialisation of a Scala `object`, which is lazy on every platform (E-26).
 
 ### 9.4 Query API and semantics
 
@@ -985,7 +1052,7 @@ trait ClassRegistry:
 | Query | Semantics |
 |---|---|
 | `find("com.acme.User")` | By Scala full name. Returns the class, trait or enum of that name; if only an object has the name, returns the object. `findObject` addresses the object of a companion pair. |
-| `resolve[T]` | The descriptor of the class of `T`. Fails with `UnknownTypeException` that names the module settings to check. |
+| `resolve[T]` | The descriptor of the class of `T`. Fails with `UnknownTypeException` that names the module settings to check; until the settings of 9.1 exist (phase 3), it names the plugin, the modules found and what is described (E-34). |
 | `annotatedWith[A]` | Classes whose effective class annotations (8.7) contain `A`: written on the class or inherited from a base class or trait. |
 | `declaredAnnotatedWith[A]` | Classes on which `A` is written directly. |
 | `metaAnnotatedWith[A]` | As above, plus classes carrying an annotation whose class is itself annotated with `A`, transitively. |
@@ -994,7 +1061,9 @@ trait ClassRegistry:
 | `packageOf("com.acme")` | Classes declared directly in that package. |
 | `classes` | Forces nothing: returns lazily materialising descriptors. |
 
-All sequence results have a deterministic order (by `SymbolId`). `modules` returns `ModuleInfo(id, abiVersion, classes)` per module.
+All sequence results have a deterministic order (by `SymbolId`), independent of the order in which modules are found **[V]** (E-34). `modules` returns `ModuleInfo(id, abiVersion, classes)` per module.
+
+State (E-34): `metaAnnotatedWith` and `typeInfo` are not implemented, and `subtypesOf` with type arguments compares base types for equality, not for conformance (6.8) **[Q-33]**.
 
 ### 9.5 Static resolution versus class loading
 
@@ -1010,7 +1079,7 @@ On the JVM a registry can additionally be created for a specific class loader, t
 
 ### 9.7 Concurrency
 
-The published registry is an immutable snapshot. Materialisation of a descriptor is idempotent and guarded by JVM class initialisation of the generated class; the slot table is an `AtomicReferenceArray`. Concurrent first access from many threads is part of the test matrix (14.1, layer L5).
+The published registry is an immutable snapshot. Materialisation of a descriptor is idempotent and guarded by JVM class initialisation of the generated class; the slot table is an `AtomicReferenceArray`. Concurrent first access is tested **[V]** (E-34): 32 threads make the process's first registry call at a barrier and then visit every class in their own order, by name, symbol and run-time class, with its members and annotation views; they see one registry, one descriptor per class whichever query found it, one published member list per class and equal views, for the phase-1 fixture and the synthetic module of 1,112 classes, on the JVM and in a native image. Scala.js is single-threaded; on Scala Native the registry under threads is untested **[A]** A-23.
 
 ---
 
@@ -1021,43 +1090,58 @@ The published registry is an immutable snapshot. Materialisation of a descriptor
 ```scala
 package anjunar.reflection.spi
 
-abstract class MetadataModule:                 // one per module, registered through ServiceLoader
+object Abi:
+  final val Version = 3                        // declared by every module of the current generator (ADR-028, 5.4)
+
+abstract class MetadataModule:                 // one per module, found through the discovery seam (9.3)
   def id: String
   def abiVersion: Int
   def index: Array[String]                     // encoded module index, in chunks (10.9)
-  def load(slot: Int): ClassMetadata[?]        // switch on slot, instantiates the generated class
-  def newProxyInstance(shape: Int, handler: java.lang.reflect.InvocationHandler): AnyRef
-                                               // switch on shape; one constant-array Proxy call per branch
+  def load(slot: Int): ClassMetadata           // switch on slot; each case casts the new instance through AnyRef (9.3)
 
-abstract class ClassMetadata[T]:
+abstract class ModuleList extends ReflectivelyInstantiable:
+  def modules: Array[MetadataModule]           // Scala.js and Scala Native only: one per linked program (9.3)
+
+abstract class ClassMetadata:
   def encoded: Array[String]                   // encoded specification of the class, in chunks (10.9)
   def classes: Array[Class[?]]                 // run-time class tokens the specification refers to by position
 
-  def construct(index: Int, args: Array[Any]): T
-  def get(index: Int, target: T): Any
-  def set(index: Int, target: T, value: Any): Unit
-  def update(index: Int, target: T, value: Any): T                 // copy-based update of immutable objects
-  def invoke(index: Int, target: T, args: Array[Any]): Any
-  def constructWithDefaults(index: Int, args: Array[Any], defaults: Long): T
-  def invokeWithDefaults(index: Int, target: T, args: Array[Any], defaults: Long): Any
-  def instance: T                                                  // objects
+  def construct(index: Int, args: Array[Any]): Any
+  def get(index: Int, target: AnyRef): Any
+  def set(index: Int, target: AnyRef, value: Any): Unit
+  def invoke(index: Int, target: AnyRef, args: Array[Any]): Any
+  def update(index: Int, target: AnyRef, value: Any): Any                       // copy-based update (7.4)
+  def constructWithDefaults(index: Int, args: Array[Any], defaults: Long): Any  // omitted arguments as a bit mask (10.3)
+  def invokeWithDefaults(index: Int, target: AnyRef, args: Array[Any], defaults: Long): Any
+  def newArray(length: Int): Array[?]          // only where the class needs it (7.2)
+  def enumCase(index: Int): Any                // the value of a singleton enum case
+  def instance: Any                            // objects
   def annotationInstance(index: Int): Any
-  def newArray(length: Int): Array[T]
+  def accessorLayout: String = null            // layout of the class's private accessor (10.6)
 
   protected final def noSuchMember(index: Int): Nothing
+
+object ClassMetadata:
+  final val MaxDefaultParameters = 64
 
 abstract class ByNameCall[A, R]:               // hands a Function0 to a by-name parameter (10.3)
   def call(argument: => A): R
   final def apply(thunk: Function0[A]): R
+
+object DefaultArguments:                       // macro: calls the compiler's default getter, which Scala source cannot
+  transparent inline def get(inline prefix: Any, inline getter: String, inline earlier: Any*): Any   // name
 ```
 
-* **Abstract classes, not traits.** `MetadataModule`, `ClassMetadata` and `ReflectionProvider` are abstract classes: a member can be added later with a default without breaking code generated against an older ABI, and `ServiceLoader` accepts abstract classes as service types **[V]** (E-19).
-* **Defaults.** Every dispatch method has a default implementation that throws, so a generated class overrides only what its class supports. `T` is the class applied to the upper bounds of its type parameters (`Repository[Any]`), or `O.type` for an object.
-* **Index conventions.** Each operation has its own index space: constructors, getters, setters, updates, methods, annotation instances. A getter index is the position of the property among the declared properties of the class; a setter or update index is that position or absent. Annotation instances are numbered across the class in the order in which annotations appear in the specification. A member that cannot be dispatched has no index; its specification records the reason, and the runtime raises `NotInvocableException` with that reason.
-* **Proxy data.** The JVM keys of a proxyable trait and the member each key maps to (11.3) are part of the encoded specification. The module's proxy shapes and the proxyable flag of each class are part of the encoded index. Only the creation call sites are code.
-* **Descriptors.** The public descriptors in `reflection-runtime` wrap the decoded specification and the `ClassMetadata` instance; `Property.get(target)` is `metadata.get(index, target)` after validation.
+* **Frozen shape [D] ADR-028.** The shape above changes only additively, by members with defaults that older generated code need not override; a change to the dispatch contract needs a new ABI version, also before 1.0. Every module of the current generator declares ABI 3 (5.4).
+* **Abstract classes, not traits.** `MetadataModule`, `ClassMetadata`, `ModuleList` and `ReflectionProvider` are abstract classes: a member can be added later with a default without breaking code generated against an older ABI, and `ServiceLoader` accepts abstract classes as service types **[V]** (E-19).
+* **Dispatch on `AnyRef`.** No signature names the described class, so the compiler generates no bridges **[V]** (E-29). A generated dispatch method casts its target once to the described type, the class applied to the upper bounds of its type parameters (`Repository[Any]`) or `O.type` for an object, and ascribes its `match` to the result type (4.4). Targets are `AnyRef` because the runtime has checked that a target is a non-null instance of the described class; results are `Any` because a result may be a value class. The change kept every JVM method descriptor: classes generated against the earlier generic form and the current runtime work together in both directions, and `abiVersion` stayed 2 (E-29).
+* **Separate dispatch methods.** One method with an operation code instead of `construct`, `get`, `set` and `invoke` saved 1.3 to 1.9 % of the class file, with typer time within noise; it is not adopted **[V]** (E-29). Separate methods keep `get` and `set` small and separately inlinable, and never cast a value-class target before the operation is known.
+* **Defaults.** Every dispatch method has a default implementation that throws, so a generated class overrides only what its class supports.
+* **Index conventions.** Each operation has its own index space: constructors, getters, setters, updates, methods, enum cases, annotation instances; a `…WithDefaults` case has the index of its constructor or method. A getter index is the position of the property among the declared properties of the class; a setter or update index is that position or absent. Annotation instances are numbered across the class in the order in which annotations appear in the specification; copied annotations (8.7) come after every declared one. In a class with a private accessor, private and protected members get ordinary indices in declaration order, interleaved with the public ones (10.6). A member that cannot be dispatched has index `-1`; its specification records the reason, and the runtime raises `NotInvocableException` with that reason **[V]** (E-24). Dispatch methods with more than 64 cases are split into ranges (10.7).
+* **Proxy data (phase 5).** The JVM keys of a proxyable trait and the member each key maps to (11.3) will be part of the encoded specification, and the module's proxy shapes and the proxyable flag of each class part of the encoded index. Only the creation call sites are code.
+* **Descriptors.** The public descriptors in `reflection-runtime` wrap the decoded specification and the `ClassMetadata` instance. A member holds its dispatch index, its owner's run-time class and its precomputed argument checks in final fields; `Property.get(target)` is `metadata.get(index, target)` after validation (10.3).
 
-A module that registers proxy shapes generates its call sites in this form. The interface array is a constant, which lets the native-image builder register the shape by itself; verified for a switch with 100 shapes **[V]** (E-22):
+**Proxy creation call sites (phase 5).** They do not belong in `MetadataModule`: its signature would name `java.lang.reflect.InvocationHandler`, which Scala.js and Scala Native lack, and every build for those platforms would fail to link as soon as shared code called it **[V]** (E-26). They go into a separate SPI class in a JVM-only part of the SPI, generated for each module that has proxy shapes; its name and how the runtime finds it are fixed in phase 5. A call site has this form; the interface array is a constant, which lets the native-image builder register the shape by itself, verified for a switch with 100 shapes **[V]** (E-22):
 
 ```scala
 override def newProxyInstance(shape: _root_.scala.Int, h: _root_.java.lang.reflect.InvocationHandler): _root_.scala.AnyRef =
@@ -1068,7 +1152,7 @@ override def newProxyInstance(shape: _root_.scala.Int, h: _root_.java.lang.refle
     case _ => noSuchShape(shape)
 ```
 
-State after AP0: ABI 1 with `spec` (the specification built by code), `construct`, `get`, `set`, `invoke`, `instance` and `annotationInstance` is implemented and verified (E-19, E-21). `encoded` and `classes` replace `spec` in ABI 2 (ADR-024). `update`, the `…WithDefaults` entry points and `newArray` are phase 1; the proxy members exist as stand-ins in the AP0-P spike and move into the SPI in phase 5.
+**State.** Everything in the listing is implemented and verified on the JVM and in a native image (E-24, E-29, E-31, E-34), except the ABI rule of ADR-028: the code still declares 2, 3 or 4 by content and accepts 2 to 4. The phase-1 entry points cost little: with `newArray` generated only where needed, the native growth per class stayed within budget (14.4); generated for every class, it broke the budget (12,465 bytes) **[V]** (E-34). The proxy class exists as a stand-in in the AP0-P spike, on ABI 1, and moves into the SPI in phase 5.
 
 ### 10.2 Dispatch design
 
@@ -1076,24 +1160,28 @@ State after AP0: ABI 1 with `spec` (the specification built by code), `construct
 |---|---|---|---|
 | One lambda per constructor, getter, setter and method (the brief's sketch) | One, plus one hidden class per lambda on first use | Yes, by the JDK's lambda bootstrap | Rejected as default |
 | **Indexed switch in one generated class** | One | None | **Chosen [D] ADR-006** |
-| Method handles | None | Lookup is a reflective operation | Forbidden by ADR-007 |
+| Method handles | None | Lookup is a reflective operation | Forbidden by ADR-007. In a native image a cached generic handle also costs 379 to 2,025 ns per call **[V]** (E-25) |
+| Cached core reflection (`Method.invoke`, the dynamic backend of AP0-R) | None; resources and a registration per member | The JDK spins an accessor per member on first call | Rejected by ADR-026: through the public API 2.3 to 3.0 times slower on HotSpot and 1.8 to 2.0 times in a native image, a 13 % larger image, no Scala.js or Scala Native (E-27, E-29) |
 
-The cost of the chosen design is a megamorphic call on `ClassMetadata` in the generic wrappers and boxing through `Array[Any]`. Section 10.8 lists the optimisations to evaluate once numbers exist.
+The cost of the chosen design is a megamorphic call on `ClassMetadata` in the generic wrappers and boxing through `Array[Any]`. Measured at a monomorphic call site, a call through the SPI costs 0.6 to 2.6 ns on HotSpot and a call through the public API at most 7.5 ns more **[V]** (E-29, 14.4); megamorphic call sites are not measured yet. Section 10.8 lists the optimisations to evaluate.
 
 ### 10.3 Argument handling
 
 | Concern | Rule |
 |---|---|
-| Argument count | Checked by the runtime wrapper against the stored parameter count: `ArgumentCountException`. Not generated per member. |
-| Type mismatch | The wrapper validates every argument with `parameter.runtimeClass.isInstance` before the call and throws `ArgumentTypeException` naming parameter, expected type and actual class. A `ClassCastException` that escapes afterwards comes from user code and is left untouched. Primitive classes are compared through their boxes (6.9). |
-| `null` | Accepted for reference types. Rejected for primitive and value-class parameters. Without this check Scala would silently unbox `null` to zero. |
-| Primitive boxing | Arguments and results travel boxed. No numeric widening: an `Int` is not accepted for a `Long` parameter. |
-| Generic parameter types | Only the erased class can be checked. A `List[String]` parameter accepts any `List`. This is a limit of every erased runtime and is documented, not hidden. |
+| Where the checks run | In the descriptor layer of `reflection-runtime`, before the dispatcher, never in generated code. Each member precomputes its checks when the descriptor's members are built: per parameter the class a non-null argument must be an instance of (the box for a primitive, nothing for `Object`) and whether `null` is rejected. A successful call compares and dispatches; it builds no text and allocates nothing. When a check fails, the reference validation runs with the member's signature text, repeats every check in the documented order and throws the documented exception, so a fast check can only send a valid call down the slow path, never an invalid one past it **[V]** (E-29). |
+| Order of checks | Not invocable; the target (`null`, then its class); the argument count; each argument in order (`null` for a primitive, then its class). For `setAny`: read-only, target, value **[V]** (E-29). |
+| Argument count | Checked against the stored parameter count: `ArgumentCountException`. Not generated per member. |
+| Type mismatch | Every argument is checked against `parameter.runtimeClass` before the call; `ArgumentTypeException` names parameter, expected type and actual class. A `ClassCastException` that escapes afterwards comes from user code and is left untouched. Primitive classes are compared through their boxes (6.9). On Scala.js the runtime's validation is the only check before generated code casts (13.7). |
+| `null` | Accepted for reference types. Rejected for primitive and value-class parameters; without this check Scala would silently unbox `null` to zero. So far the runtime rejects it for primitive parameters only (E-27); a `null` for a value-class parameter then fails in the generated unboxing with a `NullPointerException` **[A]**. |
+| Primitive boxing | Arguments and results travel boxed. No numeric widening: an `Int` is not accepted for a `Long` parameter. On Scala.js this holds for `Long` and `Char` only (13.7). |
+| Generic parameter types | Only the erased class can be checked. A `List[String]` parameter accepts any `List`. This is a limit of every erased runtime and is documented, not hidden. On Scala Native the element type of a reference array is not checked either (13.7). |
+| The argument array | A varargs call (`invoke(target, a, b)`) passes an immutable `ArraySeq` over a fresh array; that array reaches the dispatcher without a copy. Any other sequence is copied once, so that what was validated is what is dispatched. **[D]** The array is not copied (decision on Q-25): a caller that passes its own `Array[Any]` with `arr*` must not change it from another thread during the call, or the dispatcher may see a value that validation never saw (E-29). |
 | Repeated parameters | One argument: a `Seq` for Scala varargs, a `Seq` or array for Java varargs. |
-| By-name parameters | The argument is a `scala.Function0`, the JVM representation of a by-name argument; the callee decides whether and how often to evaluate it **[D]**. Passing an argument to a by-name parameter needs a closure in the calling code, which would be an `invokedynamic` in generated code **[V]** (E-21). The dispatch case therefore subclasses the SPI helper `ByNameCall` anonymously: an ordinary class, and the one closure lives in framework code **[V]** (E-22). |
+| By-name parameters | The argument is a `scala.Function0`, the JVM representation of a by-name argument; the callee decides whether and how often to evaluate it **[D]**. Passing an argument to a by-name parameter needs a closure in the calling code, which would be an `invokedynamic` in generated code **[V]** (E-21). The dispatch case therefore subclasses the SPI helper `ByNameCall` anonymously: an ordinary class, and the one closure lives in framework code **[V]** (E-22). Built in phase 1: the class token of a by-name parameter is `scala.Function0`, so validation and dispatch agree; several by-name parameters nest one class each; a by-name parameter with a default gets an anonymous `Function0` that runs the default getter whenever the callee reads it **[V]** (E-34). |
 | Value classes, opaque types | A value class argument is its boxed instance. An opaque-type argument is the underlying value. At the proxy boundary value classes arrive unboxed and are converted (11.2). |
-| Members that cannot be dispatched | Kept in the specification with the reason: inline method, signature outside the renderable subset, a bound that refers to type parameters. `invocability` reports it and a call raises `NotInvocableException`. The build reports each one with its source position (12.5). |
-| Default arguments | Omitted arguments are encoded as a bit mask. The generated `…WithDefaults` entry point calls the compiler's default getters in parameter order, so defaults that depend on earlier parameters work. Limit: 64 parameters per executable. |
+| Members that cannot be dispatched | Kept in the specification with the reason: inline method, constructor of an abstract class, signature outside the renderable subset, a bound that refers to type parameters, a type naming a class that generated code cannot access, a generic member of an ancestor without descriptor, a member of such an ancestor overloaded with one of another owner (7.4). `invocability` reports it and a call raises `NotInvocableException` with the reason **[V]** (E-24, E-34). The build reports each one with its source position (12.5). |
+| Default arguments | Omitted arguments are encoded as a bit mask. The generated `…WithDefaults` entry point calls the compiler's default getters in parameter order, so defaults that depend on earlier parameters and clauses work. The getters are reached through the macro `spi.DefaultArguments.get`, because Scala source cannot name `name$default$n`; it leaves no reference to itself in the bytecode **[V]** (E-34). Limit: 64 parameters per executable (`ClassMetadata.MaxDefaultParameters`); an executable with more gets no `…WithDefaults` case, and an omission raises `NotInvocableException` **[V]** (E-34). Constructor defaults are the companion's `$lessinit$greater$default$N` already in TASTy, and a case class's synthetic `apply` reuses them **[V]** (E-25). Defaults of members flattened from an ancestor without descriptor are not filled (R109, 7.4). |
 | Return values | `Unit` returns `()`. Primitives are boxed. |
 | Exceptions | Propagate unchanged (ADR-014). |
 
@@ -1117,11 +1205,22 @@ Generated accessors are ordinary Scala code, so an illegal access cannot compile
 * Qualified-private members (`private[pkg]`) that are visible from the package of the generated class can be included by opt-in, for owned types only **[E]**.
 * `private` and `protected` members get accessors only through the class author's opt-in `derives PrivateAccess` **[D]** ADR-027.
 
-`derives PrivateAccess` expands an index-based accessor in the companion object, which has companion access; the generated class delegates the private and protected cases to it. Rules, layout check and limits: ADR-027. Verified on the JVM, in a native image, on Scala.js and on Scala Native in the Q-10 spike **[V]** (`docs/ap0r/q10-private-access.md`); the generator side is not built yet.
+`derives PrivateAccess` expands an index-based accessor in the companion object, which has companion access; the generated class delegates the private and protected cases to it. Decision and limits: ADR-027. As built **[V]** (E-31):
+
+* **What the author writes.** `derives PrivateAccess` on the class gives the lazy given `derived$PrivateAccess` in the companion. A generic class, or an author who avoids the lazy given, writes `val access: PrivateAccess[C[Any]] = PrivateAccess.derived` in the companion, for the class applied to the upper bounds of its type parameters. `anjunar.reflection.PrivateAccess[T]` has `layout` and `construct`, `get`, `set`, `invoke` on `AnyRef` targets, like `ClassMetadata`, so its expansion has no bridges. The macro refuses an expansion outside the companion and for a trait, with a message that names the `val` form.
+* **Which members.** `PrivateLayout`, one function in `internal.quoted` that the macro, the generator and the compile-time check all run, selects the members the class itself declares `private` or `protected`, except plain constructor parameters, and gives them three index spaces in the order of `Symbol.declarations`. The compiler's `Local` flag is ignored, because the compiler clears it when it type-checks an access through another reference (E-30). Members the accessor cannot invoke (inline, by-name, repeated, F-bounded) keep their reason.
+* **Generator.** It looks in the companion for a public `val`, `given` or parameterless `def` whose type has the base type `PrivateAccess[C]`, `C` the class applied to the upper bounds of its type parameters, and reads its name from TASTy. A polymorphic given (`derives` on a generic class), an accessor for another type argument or a second accessor is reported as R108, and the private members stay undescribed. With an accessor, the selected members are described like public ones, with their visibility, and get ordinary dispatch indices in declaration order, interleaved with the public members: a new private member shifts the indices of the later public members of that class, which regeneration and the layout check cover.
+* **Generated class.** It holds the accessor in a field, `private val access = PrivateAccess.checked[C](C.derived$PrivateAccess, "<layout>")`, returns `access.layout` as `accessorLayout`, and delegates each private case with the accessor's own index: `case 0 => access.get(0, t)` (golden file `ap0/ext-metadata`). Holding the accessor saves the lazy given's read on every call (E-30); it initialises the companion when the metadata class is first instantiated, on first access to members, not at registry assembly (13.1 rule 6; **[A]** A-22).
+* **Stale pairs.** Zinc does not recompile the generated class when only a private member changes, because private members are not part of a class's API; the generator does, because TASTy changes, and rewrites it. What bypasses the generator (an IDE build, R12; a mixed class path) is caught twice: `PrivateAccess.checked` recomputes the layout when the generated source is compiled and fails if it differs, and the runtime compares `accessorLayout` with the layout in the specification on first decoding and throws a `MetadataAbiException` that names the class, the module and both layouts. Without these checks one of the spike's four edits returned a wrong value silently (E-30).
+* **ABI.** The private-access contract is part of ABI 3, which every module of the current generator declares (ADR-028, 5.4).
+* **Platforms and cost.** Scenario (b) of the AP0-R prototype, an entity hydrated through its private constructor and four private `var`s, gives the prototype's results on the JVM and in a native image without registrations (E-31), and with the spike's accessor also on Scala.js and Scala Native (E-30). On HotSpot a row costs 6.2 ns with the accessor in a field, 5.7 ns as hand-written companion code and 34.1 ns through cached `java.lang.reflect` (E-30). An opted-in class adds about 5 to 6 KB of class files, partly because the members the accessor uses become public under mangled names (E-31).
+* **Not reached.** Private members of a superclass (delegating to the superclass's accessor is possible and not designed), constructor parameters without `val` or `var`, `private[pkg]` members through the accessor. A value-class target is boxed again for a delegated case.
 
 ### 10.7 Size limits
 
-A JVM method is limited to 64 KB, a class to 65,535 constant-pool entries and a string constant to 65,535 bytes. The emitter splits dispatch switches and the module's loader switch into ranges above fixed thresholds, and encoded text into chunks at line boundaries. A synthetic class with 1,000 members and a module with 10,000 classes are part of the test suite. AP0 split only the module index and did not try a class of that size (E-21).
+A JVM method is limited to 64 KB, a class to 65,535 constant-pool entries and a string constant to 65,535 bytes; HotSpot does not compile a method of more than 8,000 bytes of bytecode. The emitter therefore splits a dispatch method with more than 64 cases into ranges of 64 and a module loader with more than 512 slots into ranges of 512, each range a private method with its own `@switch`, and encoded text into chunks at line boundaries within 65,535 bytes **[V]** (E-24). The generator's options `--dispatch-range`, `--load-range` and `--chunk-size` set the thresholds (12.4).
+
+Verified on the JVM (E-24, E-34): a class with 1,000 members (667 properties, 333 methods with defaults, 1,000 annotation instances; every dispatch method above 64 cases in ranges, now also `update` and `invokeWithDefaults`) and a case class with 70 updatable properties pass all 2,740 dispatch checks; the case class's 70 defaults exceed the 64-bit mask, so its constructor has no `…WithDefaults` case and an omission raises `NotInvocableException`. A module with 10,000 classes (index in 11 constants, loader in 20 ranges) builds and bootstraps in 146 ms (E-24) and 173 ms (E-34), single runs. No native image of the 10,000-class module has been built. One module class reaches the limit of 65,535 constant-pool entries at roughly 20,000 described classes (9.2); the emitter must split the loader across several classes before that, which it does not do yet.
 
 ### 10.8 Optimised and strongly typed alternatives
 
@@ -1138,19 +1237,21 @@ To be evaluated against measurements in phase 6, in this order:
 
 | Aspect | Rule |
 |---|---|
-| What is encoded | Per class: identity, names, kind, modifiers, type parameters, the table of types, parents, base types, annotations with their structural values, constructors, properties, methods and parameters, each member's dispatch index or the reason it is not invocable, and for proxyable traits the JVM keys of 11.3. Per module: the index entries of 9.2 and the proxy shapes. |
+| What is encoded | Per class: identity, names, kind, type parameters, the table of types, parents, base types, annotations with their structural values, constructors, properties, methods with their parameter clauses and type parameters, each member's dispatch index or the reason it is not invocable, references to overridden members and copied annotations (8.7), visibility and the private-access layout (10.6), modifiers, defaults, update and array creation, flattened members and enum cases (E-34); later, for proxyable traits, the JVM keys of 11.3. Per module: the index entries of 9.2, later the proxy shapes. |
 | What stays code | Dispatch methods, the array of class tokens, annotation instances, object instances, proxy creation call sites |
 | Model | The specification model in `anjunar.reflection.spi` is pure data: strings, numbers, `Type` values and positions in the class-token array. It holds no `Class` values, so the generator builds it without loading application classes. |
 | Codec | One implementation in `anjunar.reflection.spi`, used by the generator to write and by the runtime to read. Hand-written, without regular expressions and without reflection. |
-| Format | Line-oriented text, one record per line, ASCII only with other characters escaped, the format version in the first line. Types form a table in which an entry refers only to earlier entries. Deterministic: the same model gives the same bytes. |
-| Chunks | The generator splits the text at line boundaries so that every string constant stays within the class-file limit; the runtime concatenates the chunks. |
-| Decoding | Lazily per class, on first access to members (9.3); types are interned while decoding. The module index is decoded once at registry bootstrap. |
-| Evolution | The format version is part of the ABI (5.4). Additions that an older reader can skip do not change it. |
-| Inspection | `reflectionReport` and the generator's command line print the decoded model in a readable, stable form. Golden tests compare that form and the generated dispatch code. |
+| Format | Line-oriented ASCII text, one record per line, fields separated by one space, single-character record tags (4.4). The first line names the format and its version (`anjunar-spec 2`, `anjunar-index 2`). Types form a table in which an entry refers only to earlier entries. A symbol field that starts with `~` is relative to the class's own symbol. String fields escape every character outside `!` to `~`, and `%`, `"`, `\` and a leading `~`, as `%XX` or `%uXXXX`, so that the text goes into a Scala string literal with only `\n` escapes. The module index starts with a symbol table that its entries refer to by number. Deterministic: the same model gives the same bytes **[V]** (E-24). |
+| Integrity | The last line is the end record `z` with eight hex digits of a polynomial hash over everything before it. The reader checks header and end record before it reads anything else, so a truncated, partly lost, duplicated, reordered or altered text never yields a model **[V]** (E-24). |
+| Chunks | The generator splits the text at line boundaries so that every string constant stays within 65,535 bytes; the runtime concatenates the chunks. |
+| Round trip | Before writing, the generator decodes every class specification and the index again with the shared codec and compares the result with its model; a difference stops it with the first differing field. Every build thus proves the round trip for all its classes **[V]** (E-24). |
+| Decoding | Lazily per class, on first access to members (9.3); types are interned while decoding. The module index is decoded once at registry bootstrap. The reader works on a `char[]` and checks every field in one pass: through `String.charAt` the first decoding of an 82 KB index took about 70 ms in a cold JVM **[V]** (E-24). |
+| Evolution | The format version is separate from the ABI version (5.4). An extension record `x` with a sub-tag may stand wherever a member or index record may stand; a reader that does not know the sub-tag skips it. Any other change raises the format version. Format 2 has gained these extension records, all skipped by a reader without them **[V]** (E-31): in a class specification `x c` (annotation copied into the class), `x o` (overridden members), `x d` (annotation copied into a member), `x e` (annotation copied into a parameter), `x a` (private-access layout), `x v` (visibility); in the index `x n` (the module's `@notInherited` classes) and `x c` (annotations copied into a class). Phase 1 added `x f`, `x u`, `x y` (defaults, update, array creation), `x m` (modifiers), `x i` (flattened members), `x n` (enum cases) and `x r` (a property that cannot be read), each written only when it says something **[V]** (E-34). A reader that skips `x a` and `x v` would misread the class; ADR-028 makes the ABI version, not the records, decide what a runtime can read (5.4). |
+| Inspection | The generator's option `--report <file>` and `reflectionReport` print the decoded model in a readable, stable form, with control characters escaped. Golden tests compare that form (`model.txt`) and the generated dispatch code; `.gitattributes` keeps the golden files LF on every platform **[V]** (E-24). |
 
-Why text and not a binary encoding: the cost AP0 measured came from the volume of generated code, not from the size of the data (E-21). Text keeps class files inspectable and golden files diffable. A binary form can replace it behind the same two methods if measurements ask for it.
+Why text and not a binary encoding: the cost AP0 measured came from the volume of generated code, not from the size of the data (E-21). Text keeps class files inspectable and golden files diffable. A binary form can replace it behind the same two methods if measurements ask for it. Scala Native stores string literals as UTF-16, so the text costs two bytes per character there (13.7).
 
-Expected effect, to be verified at the start of phase 1 against the budgets of 14.4: per described class the generated source shrinks from about 280 lines to the dispatch methods; the second pass type-checks one string constant instead of several hundred constructor calls; in a native image the specification becomes data in the image heap, read by one shared decoder, instead of machine code per class.
+Measured effect at 1,112 classes (E-24, 14.4): generated source per class fell from about 280 to 44 lines; the second pass from about seven times plain compilation to about 1.2 times; the specification of a class is about 950 bytes of encoded text, and the native image's metadata fell from 37.2 to 4.2 MiB. The registry dumps of ABI 1 and ABI 2 are identical apart from module ids and version.
 
 ---
 
@@ -1174,6 +1275,10 @@ The proxy class itself comes from the JDK on HotSpot and from the native-image b
 | ORM lazy loading | Not a Reflection proxy case. Entities rarely expose traits; the async-first persistence layer plans explicit references. | n/a |
 
 Reflection contains no scope, transaction, security or persistence semantics (G9). It provides the mechanism; downstream frameworks decide bindings, ordering and lifetimes.
+
+Proxies exist on the JVM and in a native image only; Scala.js and Scala Native have none (13.7). The creation call sites therefore live in a JVM-only SPI class, not in `MetadataModule` (10.1).
+
+**State.** Everything in this section is verified by AP0-P (E-22), with the proxy runtime and fixture in `spikes/ap0-proxy/`, built against ABI 1. They are not part of CI and have not run on Linux. Phase 5 moves them onto the current SPI.
 
 ### 11.2 Invocation pipeline
 
@@ -1227,6 +1332,7 @@ Derivation rules, each enforced by a test against the JVM **[V]** (E-22):
 | Arrays become descriptor prefixes | `Array[Array[Long]]` gives `[[J` |
 | Class names in signatures are resolved to symbols and written as binary names built from the owner chain. A class nested in an object appears in the signature as `Outer$.Inner`; neither splitting the string nor `Symbol.classSymbol` yields the correct `Outer$Inner`. | `nested(Lcom/acme/proxy/Outer$Inner;)` |
 | Several parameter lists are flattened | `curried(i: Int)(s: String)` gives `curried(ILjava/lang/String;)` |
+| An array of a value class is an array of the value class, not of its underlying type. `Symbol.signature` reports the underlying type here, so the key must come from the generator's own erasure **[V]** for the signature (E-25), **[A]** for keys: AP0-P's fixture had no such member (R17) | `m(xs: Array[Meters])` gives `m([Lcom/acme/Meters;)`, not `m([D)` |
 
 With these rules the keys matched the JVM for every tested form: value classes, unions, intersections, primitive, reference, nested and generic arrays, by-name, repeated, opaque, nested-class and bounded type-parameter types, symbolic and encoded names **[V]** (E-22). A JVM test that compares the generated keys with `Class.getMethods()` for every trait of the fixture corpus stays part of the test suite; test code may use reflection. On its first run it caught a wrong derivation. A member whose key cannot be derived makes its trait non-proxyable, with a diagnostic.
 
@@ -1358,17 +1464,20 @@ This wiring was built in a spike and then used unchanged for AP0 **[V]** (E-20, 
 * **Configurations.** `Reflect` and `ReflectTest` are hidden configurations that extend nothing and receive sbt's standard compile settings. They compile generated sources only. One function wires a pass for a base configuration; it is used for `Compile` and for `Test`.
 * **Classpath of a pass.** The class directory of the base configuration, the base configuration's dependency classpath and `reflection-api`. Never the base configuration's exported products: with `exportJars` they are the JAR that contains this pass's output, which would be a cycle.
 * **The class directory entry carries the Zinc analysis of the base configuration.** Zinc never re-checks classes in a plain directory on the classpath. Without the analysis, generated bytecode went stale when a referenced class changed its erased signature, and the program failed with `NoSuchMethodError`. With it, Zinc tracks the dependency as it does between projects **[V]** (E-20). This corrects the first draft of this section.
-* **Cached task.** `reflectionGenerate` is a cached task of sbt 2. Its inputs are the contents of the class directory, the dependency classpath, the generator and inspector JARs and the settings. Each input is computed by a small uncached task, because a cached task that reads the file system itself would return stale results. Its outputs are declared output directories. On a cache hit sbt restores the directories and the generator does not run.
+* **Cached task.** `reflectionGenerate` is a cached task of sbt 2. Its inputs are the contents of the class directory, the content hashes of the dependency classpath (`reflectionDependencyClasspath`), the generator and inspector JARs and the settings. Each input is computed by a small uncached task, because a cached task that reads the file system itself would return stale results. Because the dependency classpath is part of the key, every change of an upstream JAR runs the dependent module's generator again, whatever Zinc decides; this is what keeps copied annotations current across modules **[V]** (E-31, 8.7). Its outputs are declared output directories. On a cache hit sbt restores the directories and the generator does not run.
+* **Cost of declaring the outputs.** On a clean build sbt stores the declared directory of generated sources in its action cache synchronously: 9.7 s for 1,014 files on Windows, against 2.3 s for the generator itself. This, not the generator, is most of the "generator" phase of a clean build and of the clean-build ratio of 14.4; an incremental edit pays about 0.5 s **[V]** (E-24). Storing the sources once as an archive, or not storing them, is phase 3 work, which must keep the cache-restore behaviour described below.
 * **Output discipline of the generator.** It rewrites a file only when its bytes differ, deletes a file before writing it (a file restored from the cache can be a link into the cache), and removes everything in its output directories that it did not generate.
 * **Trigger.** `Reflect / compile` is triggered by `Compile / compile`, so a plain `compile` runs generation and the second pass and reports errors in generated code.
-* **Generator process.** In-process by default, in a class loader built from the generator JAR and the `scala3-tasty-inspector` of the module's `scalaVersion`, which a hidden tool configuration resolves. The loader's parent is the platform loader, so nothing of the metabuild's Scala leaks in. Loaders are cached by the content hashes of their JARs. On Windows the loader works on copies of the JARs, because an open loader locks them. Forking remains the option for a JDK other than sbt's. A warm in-process call took 50 to 350 ms on small modules, a forked call 1.1 to 1.5 s **[V]** (E-20, E-21).
+* **Generator process.** In-process by default, in a class loader built from the generator JAR and the `scala3-tasty-inspector` of the module's `scalaVersion`, which a hidden tool configuration resolves. The loader's parent is the platform loader, so nothing of the metabuild's Scala leaks in. Loaders are cached by the content hashes of their JARs. On Windows the loader works on copies of the JARs, because an open loader locks them; the copying is serialised, because parallel generator tasks that copied the same JARs failed with `AccessDeniedException` **[V]** (E-31). Forking remains the option for a JDK other than sbt's. A warm in-process call took 50 to 350 ms on small modules and 1.36 s on the synthetic module of 1,112 classes, a forked call 1.1 to 1.5 s on small modules **[V]** (E-20, E-21, E-24).
 * **Packaging.** The pass's `packageBin` mappings are appended to those of the base configuration. In sbt 2 `exportJars` defaults to `true` **[V]** (E-12), so downstream projects, `run` and `test` see JARs that contain the generated classes and the service file **[V]** (E-20). With `exportJars := false` the pass's products must also be added to the exported products; this is not wired yet **[A]** A-18.
 * **Proxy shapes.** The generator writes the module's proxy shapes to `META-INF/native-image/<organization>/<module>/reachability-metadata.json` among its resources; the plugin passes `organization` and `moduleName`.
 
-Properties of sbt 2.1.2 the integration has to live with **[V]** (E-20, E-21):
+Properties of sbt 2.1.2 the integration has to live with **[V]** (E-20, E-21, E-24, E-26, E-30):
 
-* The action cache is global by default. Returning to a state that was built before is a cache restore, not an incremental compilation. A stale output would be stored and, with a remote cache, shared; correct invalidation therefore matters more than under sbt 1, where `clean` always repaired it.
-* Side-effecting tasks need keys that opt out of caching.
+* The action cache is global by default. Returning to a state that was built before is a cache restore, not an incremental compilation, and that includes compile failures, which sbt replays for inputs it has seen. A stale output would be stored and, with a remote cache, shared; correct invalidation therefore matters more than under sbt 1, where `clean` always repaired it.
+* Side-effecting tasks need keys that opt out of caching. A cached task is keyed without the values its body captures: a helper that set `Compile / mainClass` from a parameter gave every project the first project's value, silently; `Def.uncached` avoids it. The plugin sets tasks from parameters and needs the same care.
+* A bare setting in `build.sbt` applies to every subproject: a task defined that way ran once per project when invoked from the implicit root.
+* `dependsOn(project)` does not pass on runtime-scoped dependencies of that project.
 * On Windows the sbt server holds exported JARs open, and every command re-packages them: about 2 s per JAR on a no-op build, during which neither generator nor compiler runs. The thin client cannot start its server from Git Bash when sbt is installed under a path with spaces.
 * An exception inside the generator reaches sbt wrapped; the runner must unwrap it and report the generator's message with module and file.
 
@@ -1391,24 +1500,24 @@ Enabling the plugin on a project also adds `reflection-runtime` as a run-time de
 | Question | Resolution |
 |---|---|
 | Cyclic compilation dependencies | None by construction. Generated code depends on application classes. Application code reaches generated code only through `ServiceLoader` at run time. The `TypeToken` macro needs `reflection-api` only. |
-| Incremental compilation | Two cooperating mechanisms. The generator re-extracts the module when an input changes and rewrites only files whose content differs. Zinc compiles `Reflect` incrementally with the base configuration's analysis attached (12.1): unchanged files are not recompiled, and a change in application classes that alters generated bytecode without altering generated text is caught by Zinc's API tracking, verified for a value class that becomes an ordinary class **[V]** (E-20, E-21). In AP0, 23 of 24 scenario steps gave a result identical to a clean build. The exception: when the constructor of an annotation class changes, Zinc does not recompile the classes that use the annotation; their TASTy is stale and the generator stops with an error. A clean build repairs it (R20, Q-17). |
-| Metadata invalidation | Inputs are content hashes of the class directory, the dependency classpath, the generator and the settings. A parent class changed in an upstream module changes that module's JAR hash. sbt 2 caches tasks by input hash, so no private state file is needed **[V]** (E-20). The generator owns its output directories and deletes files whose source class disappeared **[V]** (E-21). |
-| Cost of whole-module extraction | Linear in module size and paid only when an input changed: about 2.9 ms per class with a warm loader, 2.8 to 3.2 s for 1,112 classes **[V]** (E-21). On a module of that size it is the largest part of an incremental edit, and hashing the class directory costs about 150 ms per command. Whether extraction should be limited to the classes Zinc recompiled plus their subclasses stays open **[Q-13]**. |
-| Multi-module projects | Each module generates for its own types. Manifests tell downstream generators what already exists. The registry merges modules at run time (9.6). |
+| Incremental compilation | Two cooperating mechanisms. The generator re-extracts the module when an input changes and rewrites only files whose content differs. Zinc compiles `Reflect` incrementally with the base configuration's analysis attached (12.1): unchanged files are not recompiled, and a change in application classes that alters generated bytecode without altering generated text is caught by Zinc's API tracking, verified for a value class that becomes an ordinary class **[V]** (E-20, E-21). In AP0, 23 of 24 scenario steps gave a result identical to a clean build; with ABI 2 and every later change every scenario does except that one (E-24, E-29, E-31, E-34). The exception: when the constructor of an annotation class changes, Zinc does not recompile the classes that use the annotation; their TASTy is stale. With the error isolation of phase 1 the generator reports the stale class as R111 and skips it, where it used to stop; the incremental build still differs from a clean one. A clean build repairs it (R20, Q-17). Two further rules: generated code must not end a block with an expression whose type mentions a block-local value, because the typer then widens paths to declared types and type aliases land in the generated TASTy, so that an incremental build differs from a clean one (scenario s5a; the ascribed `match` of 4.4) **[V]** (E-29); and a change to a private member reaches the generated class only through the generator, since Zinc does not count private members as API (10.6) **[V]** (E-30, E-31). |
+| Metadata invalidation | Inputs are content hashes of the class directory, the dependency classpath, the generator and the settings. A parent class changed in an upstream module changes that module's JAR hash, and the dependent module's generator runs again **[V]** (E-31). sbt 2 caches tasks by input hash, so no private state file is needed **[V]** (E-20). The generator owns its output directories and deletes files whose source class disappeared **[V]** (E-21). |
+| Cost of whole-module extraction | Linear in module size and paid only when an input changed: about 2.9 ms per class with a warm loader, 2.8 to 3.2 s for 1,112 classes in AP0 **[V]** (E-21); with ABI 2 the generator took 1.6 s of an edit's 2.4 s **[V]** (E-24). On a module of that size it is the largest part of an incremental edit, and hashing the class directory costs about 150 ms per command. Whether extraction should be limited to the classes Zinc recompiled plus their subclasses stays open **[Q-13]**. |
+| Multi-module projects | Each module generates for its own types. Manifests tell downstream generators what already exists; until they exist, generated `$$Reflection` classes on the dependency classpath do (9.1). The registry merges modules at run time (9.6). A change to an annotated ancestor in an upstream module is visible after an incremental build, for described ancestors and for copied annotations **[V]** (E-31). |
 | Dependency JARs | Built with the plugin: they carry classes, service entry and manifest. Built without: adopt on request, skeletons automatically. |
 | Generated source organisation | `src_managed/reflect/<package path>/<top-level class>$$Reflection.scala`, one file per top-level class, matching TASTy granularity, plus one module file. Never edited, never checked in. |
-| Deterministic output | Sorted iteration everywhere (classes by `SymbolId`, members in declaration order); no timestamps and no absolute paths; `\n` and UTF-8 on every operating system. Regeneration after `clean` was byte-identical on Windows, class files included **[V]** (E-21); the comparison across operating systems is pending. |
+| Deterministic output | Sorted iteration everywhere (classes by `SymbolId`, members in declaration order); no timestamps and no absolute paths; `\n` and UTF-8 on every operating system. Regeneration after `clean` was byte-identical on Windows, class files included **[V]** (E-21). The golden test passes on Linux and Windows in CI, so the generated sources and decoded models of the fixture and of `synth/edge` are byte-identical on both **[V]** (E-32); golden files are checked out with LF everywhere (`.gitattributes`), because Git for Windows' default `core.autocrlf=true` otherwise breaks the byte comparison (E-24). Class files and the synthetic module are not yet compared across operating systems. |
 | Duplicate type definitions | 9.6. |
 | Registry initialisation | Lazy, on first use, through `ServiceLoader`, with ABI check. No user code. |
 | Binary compatibility | Three contracts (5.4). Published JARs carry the ABI version; a runtime supports a documented range. |
-| Compiler version compatibility | The generator is compiled once against Scala 3.9 LTS and runs on the inspector and compiler of the project's Scala version. It uses only `scala.quoted` and `scala.tasty.inspector`. Generated source uses only language features that are stable in 3.9. Verified for 3.10.1 with the spike's generator **[V]** (E-20); the real generator uses more of `Quotes`, so CI covers the LTS line and the current Next release. |
+| Compiler version compatibility | The generator is compiled once against Scala 3.9 LTS and runs on the inspector and compiler of the project's Scala version. It uses only `scala.quoted` and `scala.tasty.inspector`. Generated source uses only language features that are stable in 3.9. Verified for 3.10.1 with the spike's generator **[V]** (E-20); the real generator uses more of `Quotes`, so CI is to cover the LTS line and the current Next release (A-6; the Next axis is not in CI yet). One generator, on the JVM, serves every platform: run over the Scala.js and Scala Native compilations of `ap0/domain`, it wrote ABI 2's golden files exactly **[V]** (E-26). |
 | Build reproducibility | The generator version is pinned by the plugin version, inputs are fully declared, outputs are deterministic. This also makes the task safe for sbt 2's remote cache. |
 
 ### 12.4 IDEs and other build tools
 
 * User code never references generated code, so editors show no errors regardless of whether generation has run.
 * Running applications and tests must go through sbt (sbt shell or BSP), so that generation runs. IDE-native builders skip sbt tasks **[A]**; this is documented as a limitation. IntelliJ IDEA imports the root build through BSP. Whether it shows the hidden configurations as build targets, and whether an IDE build runs the generator, is not tested yet **[A]** A-11.
-* The generator has a command line: `--classes`, `--classpath`, `--sources-out`, `--resources-out`, `--module-id`, `--diagnostics`. It exits with 0 or 1 and prints a summary line and one diagnostic per line. An in-process entry point returns the same report without ending the JVM **[V]** (E-21). Integrations for Mill, Maven, Gradle or scala-cli are thin wrappers and are not part of 1.0.
+* The generator has a command line: `--classes`, `--classpath`, `--sources-out`, `--resources-out`, `--module-id`, `--diagnostics`, and since ABI 2 `--report` (10.9), `--chunk-size`, `--dispatch-range` and `--load-range` (10.7). It exits with 0 or 1 and prints a summary line and one diagnostic per line. An in-process entry point returns the same report without ending the JVM **[V]** (E-21, E-24). Integrations for Mill, Maven, Gradle or scala-cli are thin wrappers and are not part of 1.0.
 
 ### 12.5 Diagnostics
 
@@ -1423,21 +1532,32 @@ A diagnostic is one line: `severity code path:line:column: message`, with the pa
 | R103 | info | Java annotation skipped (ADR-022) |
 | R104 | info | Class not described, with the reason |
 | R105 | warning | Property described as read-only because its setter cannot be rendered |
+| R108 | warning | Private accessor unusable: a polymorphic given (`derives` on a generic class), an accessor for another type argument, or a second accessor; the class's private members stay undescribed (10.6) |
+| R109 | warning | Defaults not fillable: a default getter that is not public or has an unexpected signature, a default that depends on a by-name parameter, or a member flattened from an ancestor without descriptor; the executable stays invocable with every argument given |
+| R110 | warning | Case-class property not updatable: its type is outside the renderable subset |
+| R111 | warning | Class not readable: extraction failed or its TASTy cannot be traversed; the class is left out and the rest of the module is described (R4) |
+| R112 | warning | Property described but not readable: its class has a higher-kinded type parameter, or its type is a context function type; `get` raises `NotInvocableException` |
+| R113 | warning | Class not described: its class literal cannot be written (a higher-kinded type parameter whose bound refers to the class's type parameters) |
+| R114 | info | Experimental class not described; experimental members are described and not invocable (R101) or not readable (R112) |
+
+R106 and R107 were the dynamic backend's diagnostics (`docs/ap0r/prototype.md`); they were removed with it and are not reused (E-31). R109 to R114 came with phase 1's completion (E-34); the corpus run of E-34 lists how often each occurs in three large libraries.
 
 ---
 
-## 13. Native Image compatibility strategy
+## 13. Native Image and platform compatibility
 
 ### 13.1 Rules for runtime and generated code
 
 1. No forbidden API (ADR-007).
-2. No `lazy val`, and no alias `given` without parameters, which compiles to a lazy val **[V]** (E-19). Scala 3.8 and later implement lazy vals with `VarHandle` (E-11), while the Scala runtime still ships `Unsafe`-based support for older bytecode (E-7). The framework stays independent of both by using JVM class initialisation and explicit atomics.
+2. No `lazy val`, and no alias `given` without parameters, which compiles to a lazy val **[V]** (E-19). Scala 3.8 and later implement lazy vals with `VarHandle` (E-11), while the Scala runtime still ships `Unsafe`-based support for older bytecode (E-7). The framework stays independent of both by using JVM class initialisation and explicit atomics. The lazy given that `derives PrivateAccess` puts into the author's companion is compiler output in user code, which ADR-027 accepts; the macro's own expansion follows these rules **[V]** (E-31).
 3. No array creation through a run-time `ClassTag` for application types: that path ends in `java.lang.reflect.Array.newInstance`. Generated code uses typed array literals and `new Array[T](n)`. `Array[Any](…)` passes a `ClassTag` as well; generated code uses `new Array[Any](n)` (E-22).
 4. No resources at run time. The module index is embedded in classes.
 5. No class loading by name.
 6. Registry initialisation never touches application singletons or creates instances of application classes; `ObjectDescriptor.instance` and typed annotation instances are created on demand.
 7. Proxies are created only through the generated module call sites (10.1). `InvocationHandler.invokeDefault` is not used: it fails in a native image under every registration tried (E-22).
 8. Generated code contains no `invokedynamic`. That rules out lambdas and also string concatenation and interpolation, which Scala 3.9 compiles to `invokedynamic`; by-name arguments go through `ByNameCall` (10.3). The bytecode scan enforces a count of zero **[V]** (E-21). Framework code in `reflection-api` and `reflection-runtime` may use lambdas and string concatenation **[D]**.
+9. Generated code never returns or passes a generated or application class where another class type is expected without casting it through `AnyRef` first: to check the assignment, the HotSpot verifier loads both classes when it verifies the method. The module loader did exactly that and loaded every metadata class at registry assembly until its cases were cast **[V]** (E-24, 9.3).
+10. Generated code does not rely on a `ClassCastException` or any other run-time check of the JVM: on Scala.js in production casts are not checked, so the runtime's validation must be complete before the dispatcher runs (10.3, 13.7).
 
 ### 13.2 What the image build needs
 
@@ -1468,7 +1588,7 @@ The registry and all descriptors could be initialised while the image is built a
 
 | Check | Method |
 |---|---|
-| Static | A fitness test scans the bytecode of `reflection-api`, `reflection-runtime` and the generated classes of all fixtures for references to forbidden APIs, and checks that the proxy-boundary APIs of ADR-007 occur only in the runtime's proxy package and in generated module classes, that every `Proxy.newProxyInstance` call receives an array literal of class constants, and that generated classes contain no `invokedynamic` **[V]** (E-21, E-22). |
+| Static | A fitness test scans the bytecode of `reflection-api`, `reflection-runtime` and the generated classes of all fixtures for references to forbidden APIs, and checks that the proxy-boundary APIs of ADR-007 occur only in the runtime's proxy package and in generated module classes, that every `Proxy.newProxyInstance` call receives an array literal of class constants, and that generated classes contain no `invokedynamic` **[V]** (E-21, E-22). The anonymous classes that the `PrivateAccess` macro expands are scanned as generated code; the author's companion, with the lazy given of `derives`, is user code and not scanned **[V]** (E-31). `java.util.ServiceLoader` occurs only in the internal `Discovery` **[V]** (E-29). |
 | Native | The conformance suite is built with exact reachability metadata and without any hand-written metadata file, then executed. Any reflective access would throw **[V]** (E-21, E-22). |
 | JVM | The conformance suite runs under `native-image-agent` with a caller filter that keeps only accesses made from `anjunar.reflection.**` and from the application's packages; without the filter the agent also records the Scala standard library's own lazy-val lookups. The recorded metadata may contain only the `ServiceLoader` resources of the framework's two provider types and the registered proxy shapes, which is what AP0 and AP0-P observed **[V]** (E-19, E-22). |
 | No scanning | The static check also forbids class-path, JAR and file-system APIs in the runtime. The runtime performs no I/O at all. |
@@ -1479,6 +1599,42 @@ In September 2025 Oracle announced that GraalVM leaves the Java release train, t
 
 Consequence for this project: Native Image remains a first-class, continuously tested target. The architecture does not depend on it. A closed world without reflection and without run-time class generation is also the best case for HotSpot with an ahead-of-time cache (JEP 483, extended by JEP 514 and JEP 515 in JDK 25). The benchmark suite therefore reports three configurations: JVM, JVM with AOT cache, native image.
 
+### 13.7 Scala.js and Scala Native
+
+Both are goals after 1.0, for the core API without JDK proxies (N6). Until then the design must not preclude them.
+
+**What runs [V]** (E-26). With Scala.js 1.23.0 and Scala Native 0.5.13, ABI 2's generated metadata compiles and links unchanged, for the AP0 fixture and for the synthetic module of 1,112 classes. The AP0 conformance main passes 10 of 10 on Node.js, after `fastLinkJS` and after `fullLinkJS`, and as a Scala Native executable. The registry dumps equal the JVM's except one constant type on Scala.js, which the kind of `Type.Constant` now addresses (6.3), and the class names of arrays on Scala Native. One generator, on the JVM, serves every platform (12.3). The spike ran the generated form of ABI 2 before dispatch on `AnyRef`; the current form and the generator's private-access delegation have not been linked for these platforms (E-29, E-31), while the spike's own accessor ran on both (E-30). Toolchain: Scala.js 1.22.0 or later and Scala Native 0.5.12 or later for Scala 3.9.0, both with plugins for sbt 2; Scala Native needs LLVM, 16 or later recommended.
+
+**What the design does about them:**
+
+| Change (E-26) | State |
+|---|---|
+| Discovery behind one internal seam per platform; a generated `spi.ModuleList` per linked program (9.3) | Seam and `ModuleList` in the SPI **[V]** on the JVM (E-29); the Scala.js and Scala Native variants of `Discovery` exist only in the spike; generating the list is phase 3 |
+| Proxy creation call sites out of `MetadataModule`, into a JVM-only SPI class (10.1) | Phase 5; nothing in the SPI names `java.lang.reflect` (E-29) |
+| `Type.Constant` with a kind (6.3) | Done on the JVM **[V]** (E-29); on Scala.js **[A]** A-20 |
+| Dispatch on `AnyRef` without bridges (10.1) | Done **[V]** (E-29) |
+| The platform semantics below written down | This section |
+
+**Guard.** A compile-only check cannot find JVM-only APIs in the shared code, because Scala.js and Scala Native compile against the JDK's classes and report a missing API only when they link a program that reaches it. What guards is linking a program that reaches the whole API on each platform (`fastLinkJS`, `nativeLink`) **[V]** (E-26, E-29). **[D]** It is built with phase 3's plugin extraction, which rewrites the same project references (decision on Q-29): `reflection-api` and `reflection-runtime` as a `projectMatrix` for the JVM, Scala.js and Scala Native, one program linked per platform, one Linux CI job.
+
+**Platform semantics that cannot be made identical [V]** (E-26, E-29):
+
+| Area | Scala.js | Scala Native | Rule |
+|---|---|---|---|
+| Discovery | No `ServiceLoader` | Link-time `ServiceLoader`: one service file per service for the whole class path, only providers listed in the build configuration | Generated module list (9.3) |
+| Numeric arguments | An `Int` parameter accepts `3.0` and `3.toByte`: one JavaScript number, and `Integer.isInstance(3.0)` is true | As the JVM | "No numeric widening" (10.3) holds on Scala.js for `Long` and `Char` only; conformance checks do not test it there |
+| Class names in messages | A number's class is the smallest box that holds it (`1` is a `java.lang.Byte`); `()` is a `java.lang.Void` | As the JVM; JDK exception messages are shorter | Messages that name the class of a number are platform-dependent; conformance lines do not print them |
+| Number formatting | `1`, `1e+21`, `0.10000000149011612` for `0.1f` | As the JVM | The text of a constant type comes from its kind (6.3); other digits of `Float` and `Double` texts are platform-dependent |
+| Casts in generated code | `fastLinkJS`: `UndefinedBehaviorError`; `fullLinkJS`: not checked, nor array indexes and `null` dereferences | Checked | Rule 10 of 13.1: the runtime's validation is the only check |
+| Array parameters | As the JVM | Every reference array has the class `ObjectArray` (`Array[Int]` is `IntArray`): the element type is not checked, and array class names differ | The element type of an array parameter is as unchecked as a type argument (10.3); array class names are not compared across platforms |
+| Encoded text | One byte per character in the JavaScript output | String literals are UTF-16: two bytes per character | Size budgets per platform |
+| Threads | Single-threaded | Multithreading not tested (A-23) | 9.7 |
+| Proxies | None | None | JVM and native image only (11.1) |
+
+**Size** per described class at 1,112 classes, growth with metadata (E-26): 4.6 KB with `fullLinkJS` (0.25 KB gzip), 2.4 KB with the Closure Compiler; 5.3 KB with Scala Native `release-fast`, of which 2.0 KB is the UTF-16 text; 11.7 KB in a native image (14.4). Registry bootstrap of the synthetic module with Scala Native `release-fast`: 1.2 to 1.3 ms.
+
+Private access through `derives PrivateAccess` works on both platforms without reflection (E-30). Open beyond 1.0: Scala Native under threads, the platform-specific members of described classes (`js.Any`, `@JSExport`, Scala Native pointers), Scala.js's WebAssembly back end, and a `Unit` argument on Scala.js.
+
 ---
 
 ## 14. Testing and benchmarking strategy
@@ -1487,15 +1643,15 @@ Consequence for this project: Native Image remains a first-class, continuously t
 
 | Layer | Content | Tooling | Target |
 |---|---|---|---|
-| L1 Generator tests | Fixture sources → decoded specification (golden files) → generated source (golden files). Generated code for an edge-case corpus is compiled and scanned as well: two generator defects in AP0 showed only there (E-21). | MUnit | JVM |
-| L2 Conformance suite | An executable program with assertions over fixture modules | Plain `main` with a minimal harness | JVM and native image, same classes |
+| L1 Generator tests | Fixture sources → decoded specification (golden files) → generated source (golden files). Generated code for an edge-case corpus is compiled and scanned as well: two generator defects in AP0 showed only there (E-21). Codec tests: the round trip of a model that uses every record, every case of `Type` and `AnnotationValue` and every escape; every truncation and every single changed character of a text, lost, duplicated and reordered chunks and misplaced extension records fail with their message (E-24, E-31). The phase-1 fixture (`ap0/phase1`, oracle `ap0/phase1-metadata`) covers every category of 7.4 and the phase-1 rows of 6.10, with 46 checks whose lines are identical on the JVM and in a native image (E-34). | MUnit | JVM |
+| L2 Conformance suite | An executable program with assertions over fixture modules; a registry dump through the public API only (every descriptor field, every query, a probe per executable member), compared between JVM and native image and against earlier dumps as an equivalence oracle (E-24) | Plain `main` with a minimal harness | JVM and native image, same classes |
 | L3 Build tests | Incremental edits, multi-module builds, adoption, clean-versus-incremental equivalence, determinism | sbt scripted tests with a private, empty action cache | JVM |
 | L4 Negative tests | Unsupported constructs produce the expected diagnostics; illegal run-time use produces the expected exceptions | L1 and L2 | both |
-| L5 Concurrency | Concurrent first access to registry and descriptors | L2 with stress loops | both |
-| L6 Fitness | Forbidden-API scan, no-metadata native build, agent trace, byte-identical regeneration | custom | both |
+| L5 Concurrency | Concurrent first access to registry and descriptors: 32 threads at a barrier (9.7) | L2 | both |
+| L6 Fitness | Forbidden-API scan, no-metadata native build, agent trace, byte-identical regeneration, error isolation, the allocation test of the descriptor layer (14.4), the ABI compatibility run, the corpus run over large libraries (E-34) | custom | both |
 | L7 Benchmarks | Section 14.4 | JMH, scripts | both |
 
-The conformance suite deliberately uses no test framework. Test frameworks discover and instantiate suites reflectively; inside a native image that would require reflection metadata and would undermine the proof of 13.5. Each check prints a result line and the process exit code reports failure.
+The conformance suite deliberately uses no test framework. Test frameworks discover and instantiate suites reflectively; inside a native image that would require reflection metadata and would undermine the proof of 13.5. Each check prints a result line and the process exit code reports failure. Result lines do not print number formatting or the class names of boxed numbers or arrays, which differ between platforms (13.7). Tests make no reflective lookup with constant arguments: the image builder folds such lookups and registers them by itself, so a native test could pass that the metadata alone would fail **[V]** (E-25).
 
 **Rule:** a run-time feature counts as supported only when its conformance tests pass on the JVM and in a native image in CI.
 
@@ -1520,6 +1676,8 @@ The conformance suite deliberately uses no test framework. Test frameworks disco
 
 CI axes: operating system (Linux, Windows), Scala (3.9 LTS, current Next), target (JVM, native on the GraalVM LTS line, native on the newest innovation release).
 
+**State of CI.** `.github/workflows/ci.yml` runs one job on `ubuntu-latest` and one on `windows-latest`, with GraalVM for JDK 25 and sbt 2.1.2. Its steps on `master`: compile and unit tests, golden test, the class with 1,000 members, forbidden-API scans, agent trace, conformance on the JVM and in a native image with the lines compared, registry dumps, calls over every member of the synthetic module, the no-module check, the extension corpus with private access, effective annotations with their cross-module scenarios, and the private-access scenarios with stale pairs. The AP0 steps passed on both systems (E-32). After E-31's merge the scenario steps failed: on Linux because the scala-cli setup switched `JAVA_HOME` to a JDK 17, on Windows because the sbt thin client never got its server started (E-33). Pull request #1 fixed both, resetting `JAVA_HOME` after that setup and running the scenario scripts with one `sbt --server -batch` process per call; with it every step passes on both systems (E-35). The phase-1 completion adds steps for the phase-1 checks, concurrent first access, the allocation test, error isolation, the incremental scenarios of 14.3, the ABI compatibility script, and a second Linux job for the 10,000-class module and the corpus run; it has a CI fix of its own for the same two failures. None of these steps has run on GitHub yet (E-34). Not in CI: AP0-P, the measurements, the Scala Next axis and the newest GraalVM innovation release.
+
 ### 14.3 Incremental-compilation scenarios (L3)
 
 Each scenario edits sources, runs `compile`, and compares the resulting metadata with that of a clean build:
@@ -1533,10 +1691,12 @@ Each scenario edits sources, runs `compile`, and compares the resulting metadata
 7. Add and delete a class.
 8. Change nothing: no generator run, no recompilation.
 9. Change the constructor of an annotation class that other classes use (R20).
+10. Change annotations on an ancestor in another module: a described ancestor (an argument, a second class annotation) and an ancestor without descriptor (arguments, a second annotation, a removed class annotation) (8.7, R23).
+11. Change a private member of a class that derives `PrivateAccess`: rename one, insert one; then a stale pair at run time and one at compile time (10.6).
 
 Under sbt 2, returning to a state that was built before is a cache restore and exercises neither Zinc nor the generator. Scenario tests therefore run with a private, empty action cache, reach new states, and record which steps were restores. Scenario 4 needs a fixture in which a class of one module extends a class of another.
 
-AP0 ran scenarios 1 to 8 on its fixture: 23 of 24 steps equalled a clean build; the failing step is scenario 9 in its first form **[V]** (E-21).
+AP0 ran scenarios 1 to 8 on its fixture: 23 of 24 steps equalled a clean build; the failing step is scenario 9 in its first form **[V]** (E-21). Since then every change has been checked against the same scenarios; only scenario 9 still fails, now reported as R111 instead of stopping the generator (E-24, E-29, E-31, E-34). Scenario 5 caught a generated form whose TASTy differed between incremental and clean builds (s5a, 12.3; E-29). Scenarios 10 and 11 pass: five steps and four steps, every incremental result equal to a clean build, both stale pairs rejected with the layout message **[V]** (E-31), also in CI on Linux and Windows (E-35). The phase-1 completion puts scenarios 1 to 9 into CI as well, where a failure other than the known s4b fails the step; that has not run on GitHub yet (E-34). Scenario 4 across modules has still not run.
 
 ### 14.4 Benchmarks
 
@@ -1554,27 +1714,63 @@ AP0 ran scenarios 1 to 8 on its fixture: 23 of 24 steps equalled a clean build; 
 | Native executable size | With and without metadata; scope `All` versus `Annotated` | Same program without the plugin |
 | Memory | Retained heap of the registry; resident set size of the native executable | n/a |
 
-**Baselines and initial budgets.** AP0 measured a synthetic module of 1,112 described classes with about nine members each, on one machine that other builds shared (E-21). The budgets below are set for the end of the first step of phase 1 **[D]**. They are targets that this step confirms or corrects, not results.
+**Build and size budgets [D].** Set for the end of the first step of phase 1, on the synthetic module of 1,112 described classes with about nine members each; the class-file budget re-based on 4.5 KB (decision on Q-21) and the clean-build budget defined on the generator's own time plus the second pass (decision on Q-22). Measured with the same script for every state: a freshly started sbt server with a private, empty action cache, every measured state never built before, medians of five runs on one Windows machine (ranges in the reports). Native growth is "with minus without metadata, per class", as in AP0; 1 KB is read as 1,000 bytes, as the reports do.
 
-| Measure | AP0, specifications as code | Budget with ADR-024 |
-|---|---|---|
-| Generated source per class | about 280 lines | at most 60 lines |
-| Generated class file per class | about 10 KB | at most 3 KB |
-| Clean build: generator plus second pass, relative to plain compilation | about 7 times (2.6 to 18 across seven runs) | at most 2 times |
-| Edit of one class: generator plus second pass | 3.4 to 4.6 s, of which the generator takes 2.4 to 3.2 s | at most 4 s; Q-13 decides whether partial extraction must lower it |
-| Native executable growth per described class | 41 KB, including application code that the dispatchers make reachable | at most 12 KB by the same method; the share of application code is measured separately |
-| JVM registry bootstrap added by the index of 1,112 classes | about 130 ms | at most 30 ms |
-| Native registry bootstrap at 1,112 classes | 1.6 ms | no regression |
+| Measure | Budget | AP0, specifications as code (E-21) | ABI 2 (E-24) | End of phase 1 (E-34) | Verdict |
+|---|---|---|---|---|---|
+| Generated source per class | at most 60 lines | about 280 lines | 44.1 lines | 49.7 lines | met |
+| Generated class file per class, module class included | at most 4.5 KB | about 10 KB | 5,036 bytes | 4,481 bytes | met, margin 19 bytes |
+| Clean build: generator's own time plus second pass, relative to plain compilation | at most 2 times | not measured separately | 1.37 | 1.53 (1.37 to 1.61), computed from E-34's evidence | met |
+| … the same with the generator's sbt task instead of its own time (reported, not budgeted) | — | about 7 times (2.6 to 18) | 2.13 | 2.23 (2.02 to 2.26) | — |
+| Edit of one class: generator plus second pass | at most 4 s | 3.4 to 4.6 s | 2.46 s | 2.46 s | met |
+| Native executable growth per described class | at most 12 KB | 41 KB | 11,769 bytes | 11,839 bytes; 11,879 when every phase-1 entry point is reachable | met, margin 121 to 161 bytes **[Q-34]** |
+| JVM registry bootstrap added by the index | at most 30 ms | about 130 ms | 17.7 ms | 3.4 ms | met |
+| Native registry bootstrap at 1,112 classes | no regression (1.6 ms) | 1.6 ms | 1.70 ms | 1.70 ms | met |
 
-Already measured and unproblematic: time to first descriptor in a native image, 1.7 ms at 1,112 classes; a no-op build runs neither generator nor compiler; the proxy costs of 11.8. If a budget is missed, 4.5 says what follows.
+Readings:
 
-Invocation benchmarks have not been run yet. Two expectations are checked rather than assumed. Warm invocation through `Method.invoke`, `Property.get` and `Constructor.newInstance` is compared with the corresponding `java.lang.reflect` call, and any slowdown is reported with its cause (boxing, validation, megamorphic dispatch). Time to first descriptor must not grow with the number of described classes beyond index decoding; this holds in the native image, and on the JVM the index itself is the cost that the budget above limits.
+* **Class file.** What remains after ADR-024 is the constant pool of the dispatch code (2.1 KB: names and descriptors of every member it calls, class literals, cast targets, boxing helpers), the specification (0.95 KB), and line numbers, local variables and stack maps (about 0.5 KB), which cannot be switched off because Scala 3.9 has no `-g` option **[V]** (E-24, E-29). Dispatch on `AnyRef` removed the bridges (−558 bytes, E-29); the entry points of phase 1 added 3 bytes (E-34). The margin to the re-based budget is small.
+* **Clean build.** The second pass costs about 1.3 times plain compilation (20.0 against 14.6 s in E-34); it is mostly typer, about 9 ms per generated class, spent on the dispatch code rather than the encoded strings **[V]** (E-24). The sbt task of the generator adds about 9.7 s on a clean build for storing the generated sources in sbt's action cache (12.1); removing that cost is a phase-3 goal, not part of the budget. Reports give the generator's own time and its task time separately.
+* **Native growth.** About 7.8 KB of the 11.7 KB per class is application code that the dispatchers make reachable (5.8 KB without the measuring program's own code), measured with a third executable that calls every dispatched member without metadata; the metadata itself is about 4.2 MiB for 1,112 classes, of which 1.3 MiB is encoded text in the image heap and 2.3 KB per class is machine code of the dispatchers **[V]** (E-24). The entry points of phase 1 broke the budget once, at 12,465 bytes in the worst case, while `newArray` was generated for every class; generating it only where needed (7.2) restored it **[V]** (E-34). Phase 1's runtime code that becomes reachable once metadata exists added about 100 bytes per class (E-34). Classes that override annotated members or derive `PrivateAccess` cost more (5 to 6 KB of class files for an opted-in class; native cost not measured) (E-31).
+* **Other platforms.** Per-platform figures in 13.7.
+
+Already measured and unproblematic: a no-op build runs neither generator nor compiler; time to first descriptor with members, 1.91 ms in a native image (first invocation 2.06 ms) and about 137 ms on a cold JVM, with a registry bootstrap of 92.7 to 100.1 ms with metadata **[V]** (E-24, E-29, E-34); a module with 10,000 classes bootstraps in 146 to 173 ms on the JVM (10.7); the proxy costs of 11.8. If a budget is missed, 4.5 says what follows.
+
+**Invocation [V]** (E-29): static backend, monomorphic call sites, ns per operation, medians. HotSpot through JMH (one fork, 5 × 1 s warm-up and measurement); the native image through timed loops whose own overhead, about 4.6 ns, is included in every native row.
+
+| Workload | Direct, Graal JIT | SPI, Graal JIT | Public API, Graal JIT | Public API, C2 | Public API, native image |
+|---|---|---|---|---|---|
+| construct `Target(Int, String)` | 2.56 | 2.50 | 4.73 | 5.29 | 9.01 |
+| get `name` | 0.33 | 0.59 | 1.10 | 1.12 | 5.90 |
+| set `name` (`setAny`) | 0.91 | 1.06 | 1.97 | 1.86 | 3.54 |
+| invoke `zero()` | 0.43 | 0.58 | 1.23 | 1.96 | 6.59 |
+| invoke `one(Int)` | 0.37 | 1.05 | 2.64 | 4.70 | 7.34 |
+| invoke `four(Int, Int, Int, Int)` | 0.37 | 1.96 | 5.55 | 10.08 | 11.92 |
+| hydrate `Order` from a row of four boxed values | 3.58 | 3.79 | 6.82 | 8.71 | 10.98 |
+
+* The public API costs 0.5 to 7.5 ns above the SPI on HotSpot and at most 5.2 ns in the native image, and the descriptor layer allocates nothing: what a call allocates is the caller's varargs array and the result. Before the layer was rebuilt it cost 9 to 390 ns and 40 to 1,056 bytes per call.
+* The two expectations of draft 0.5 hold. Warm invocation through the public API is faster than cached core reflection: `Method.invoke` from a cached `Method` costs 6 to 11 ns on HotSpot and 13 to 15 ns in a native image (E-25), and the dynamic backend of AP0-R, which adds validation, was 2.3 to 3.0 times slower than the static one through the public API on HotSpot and 1.8 to 2.0 times in the native image (E-29). Time to first descriptor grows with the number of classes only through index decoding.
+* Not measured yet: megamorphic call sites (many described classes through one descriptor call site), the error path, and the AOT-cache configuration of 13.6.
+* Memory: with every descriptor of the synthetic module materialised and one member of each class executed, the registry retains 29.4 MB of heap and metaspace on HotSpot, 26.5 KiB per class, most of it the generated classes in metaspace; the native executable's peak working set is 14.3 MiB **[V]** (E-27).
+
+**Invocation budgets [D]** (decision on Q-14, as E-29 proposed them; static backend, warm, single-threaded, a monomorphic call site):
+
+| Measure | Budget | Measured, worst workload (E-29) | How it is checked |
+|---|---|---|---|
+| Public API above the SPI, HotSpot (Graal JIT and C2) and native image | at most 10 ns per call | 7.5 ns (C2, invoke with 4 arguments); 5.2 ns in the native image | each phase report |
+| Public API against the direct call, HotSpot | at most direct + 15 ns | +9.6 ns | each phase report |
+| Allocation by the descriptor layer | none: per call at most the caller's varargs array (and its wrapper where the JIT keeps it), the result, and boxing | 0 bytes for get, setAny and invoke with 0, 1 and 4 arguments; `newInstance` exactly what `new` allocates, Graal JIT and C2 **[V]** (E-34) | allocation test in every CI run |
+| Through the SPI, HotSpot | at most 5 ns for get, set and invoke with up to 4 arguments; at most direct + 2 ns for construct | 0.6 to 2.6 ns; construct +0.4 ns | each phase report |
+| Error path | not budgeted: message text is built only when an exception is thrown | — | — |
+| Megamorphic call sites | set when measured | not measured | — |
+
+Time budgets are checked in each phase report until a quiet runner exists; there is no nightly job for now.
 
 ---
 
 ## 15. Architectural decision records
 
-Each record states status, context, decision, consequences and the condition for revisiting. "Accepted" means accepted for implementation. Where AP0 or AP0-P verified a decision, the record says so; all verification ran on Windows.
+Each record states status, context, decision, consequences and the condition for revisiting. "Accepted" means accepted for implementation. Where AP0 or AP0-P verified a decision, the record says so; status notes of draft 0.9 record what phase 1 has implemented since. Verification ran on Windows, and in CI also on Linux (E-32).
 
 **ADR-001 — Build-time generation by post-compilation TASTy analysis.** *Accepted; confirmed end to end by AP0 (E-21).*
 Context: the framework needs whole-module discovery, full Scala types, compiler-checked output and stable APIs. Decision: analyse compiled output, generate Scala source, compile it in a second pass. A compiler plugin and macro-only derivation are rejected as backbone. Consequences: a build integration and a second compilation pass are required; types must be rendered as source. AP0 found the second pass too expensive when specifications are code; ADR-024 answers that. Revisit if the clean-build budget of 14.4 is still missed by more than a factor of two with ADR-024 and a narrowed scope.
@@ -1588,20 +1784,20 @@ Decision: everything that executes is emitted as Scala source: dispatchers, clas
 **ADR-004 — Application code never references generated code.** *Accepted.*
 Decision: generated classes are reached only through `ServiceLoader` and the registry. They live in the package of the described class under names that cannot be written in ordinary source. Naming and placement are unspecified implementation detail. Consequences: no cyclic compilation, no IDE errors, freedom to change the layout.
 
-**ADR-005 — Registry bootstrap through `java.util.ServiceLoader`.** *Accepted; verified with generated Scala modules in a native image (E-19, E-21).*
+**ADR-005 — Registry bootstrap through `java.util.ServiceLoader`.** *Accepted; verified with generated Scala modules in a native image (E-19, E-21). Status (draft 0.9): holds for the JVM and the native image, where the internal `Discovery` is the only `ServiceLoader` caller (E-29); on Scala.js and Scala Native a generated `spi.ModuleList` takes its place behind the same seam (9.3, E-26).*
 Context: generated modules in several JARs must be found without scanning and without a compile-time reference. Decision: one `MetadataModule` provider per module; the runtime itself is bound as a `ReflectionProvider`. The runtime also names an anchor provider for `MetadataModule`, so that a native image knows the service even when no module exists (13.2). Consequences: merged JARs must concatenate service files; `ServiceLoader` is the single allowed dynamic mechanism besides JDK proxies. Revisit if a native-image release requires explicit metadata: then the plugin emits it.
 
-**ADR-006 — Indexed dispatch.** *Accepted; confirmed by AP0 (E-21).*
+**ADR-006 — Indexed dispatch.** *Accepted; confirmed by AP0 (E-21). Status (draft 0.9): dispatch on `AnyRef` targets without bridges; one dispatch method with an operation code measured and not adopted (10.1, E-29); monomorphic invocation measured (14.4), megamorphic not yet; by-name arguments through `ByNameCall`, still without a lambda in generated code (E-34); the SPI shape is frozen (ADR-028).*
 Decision: one generated class per described type with `construct`, `get`, `set`, `invoke` switching on a member index. No `invokedynamic` in generated code, enforced by a bytecode scan. Consequences: one class per type, no run-time class spinning by the JDK, boxing through `Array[Any]`, megamorphic wrapper call sites. Revisit with benchmark results (10.8).
 
-**ADR-007 — Run-time guarantees and the use of `java.lang.reflect`.** *Accepted; revised by ADR-023 and after AP0-P.*
+**ADR-007 — Run-time guarantees and the use of `java.lang.reflect`.** *Accepted; revised by ADR-023 and after AP0-P. Status (draft 0.9): the proxy creation call sites, and with them the type `InvocationHandler`, move from `MetadataModule` into a JVM-only SPI class (10.1). On Scala.js and Scala Native the discovery seam would look up two fixed classes through `Reflect.lookupInstantiatableClass` (9.3), a mechanism this record does not list yet; it is added when those platforms are taken up (N6).*
 Scope: `reflection-api`, `reflection-runtime` and all generated code. Guarantees: zero class-path scanning; zero reflective invocation of application methods; zero custom bytecode generation at build or run time; JDK interface proxies as the only proxies; native-image metadata generated automatically; identical public API on JVM and native image.
 Forbidden everywhere: `Method.invoke`, `Constructor.newInstance`, `Field.get`/`set`, `InvocationHandler.invokeDefault`; `Class.forName`; `ClassLoader.loadClass`; the introspecting methods of `Class` (`getMethods`, `getDeclared…`, `getFields`, `getConstructors`, `getAnnotations`, `newInstance`); `java.lang.reflect.Array`; calls on `java.lang.invoke.MethodHandles.Lookup` and calls of `MethodHandles.lookup`, `privateLookupIn` and `publicLookup`; `sun.misc.Unsafe`; Java serialization; class-generation libraries; class-path, JAR and file-system scanning. A `Lookup` in the bootstrap signature of a lambda or of a string concatenation is not a lookup; framework code may use both, generated code contains no `invokedynamic` at all (13.1).
 Allowed only at the proxy boundary, that is in the runtime's proxy package and in generated module classes: `Proxy.newProxyInstance` with constant interface arrays, `Proxy.isProxyClass`, `Proxy.getInvocationHandler`, implementing `InvocationHandler`, and the read-only accessors `getName`, `getParameterTypes`, `getParameterCount` and `getDeclaringClass` on the `Method` objects a proxy passes in. The type `InvocationHandler` also appears in the SPI signature `MetadataModule.newProxyInstance`.
 Allowed everywhere: class literals; `Object.getClass`; `Class.getName`, `isInstance`, `cast`, `isAssignableFrom`; `java.util.ServiceLoader` for the two provider interfaces.
 On HotSpot the JDK generates proxy classes at run time; that is the platform mechanism and permitted. A native image prepares them at build time. Build-time code (generator, plugin) is not restricted. Enforced by the checks of 13.5 and the coding rules of 13.1.
 
-**ADR-008 — Accessibility follows the language.** *Accepted; revised by ADR-027 (private access through companion-expanded derivation).*
+**ADR-008 — Accessibility follows the language.** *Accepted; revised by ADR-027 (private access through companion-expanded derivation), which is implemented (E-31).*
 Decision: accessors are generated only for members that generated code may legally call: public members, and qualified-private members by opt-in. `private` and `protected` members can appear as metadata without accessors. No mechanism bypasses access control. Consequences: frameworks that want private state need an opt-in by the class author (Q-10).
 
 **ADR-009 — Symbolic, normalised, interned type model with a sound, incomplete algebra.** *Accepted.*
@@ -1613,13 +1809,13 @@ Decision: reuse the documented SemanticDB format for symbol identities instead o
 **ADR-011 — Annotations as structural data plus optional typed instances.** *Accepted.*
 Decision: section 8.1. Consequences: every annotation is queryable structurally; a typed instance exists for every occurrence whose arguments are in the supported subset (8.6). Since ADR-022 only Scala annotations are modelled.
 
-**ADR-012 — Descriptors store declared members; inheritance is resolved at run time.** *Accepted.*
+**ADR-012 — Descriptors store declared members; inheritance is resolved at run time.** *Accepted. Status (draft 0.9): implemented (E-34); the limits of flattened members are in 7.4 and Q-31.*
 Decision: a generated class describes the members its class declares. Inherited members are resolved through stored base types with type substitution and cached. Members of ancestors without a full descriptor are flattened into the first described subclass. Consequences: compact metadata; inherited methods dispatch through the declaring class's dispatcher, virtual dispatch selects overrides.
 
 **ADR-013 — Proxies are generated at build time; interceptor chains are assembled at run time.** *Superseded by ADR-023.*
 Former decision: generated interception subclasses and trait proxies. Replaced by JDK interface proxies; interceptor chains are still assembled at run time.
 
-**ADR-014 — Exceptions propagate unchanged; arguments are validated before the call.** *Accepted.*
+**ADR-014 — Exceptions propagate unchanged; arguments are validated before the call.** *Accepted. Status (draft 0.9): every exception phase 1 can raise is tested with its message (7.5, E-29, E-34).*
 Decision: no wrapper exception around invoked code. Arity and run-time classes of arguments are checked by the runtime wrapper before dispatch. Consequences: natural stack traces; a `ClassCastException` after validation is always user code.
 
 **ADR-015 — Baseline versions.** *Accepted.*
@@ -1631,10 +1827,10 @@ Context: the Scala compiler does not read Java annotation default values or para
 **ADR-017 — Metadata as generated code; module index as embedded strings.** *Superseded by ADR-024.*
 Former decision: class metadata is constructed by generated code from the canonical data classes. AP0 implemented it and measured its cost: about 280 lines of source and 10 KB of bytecode per class, a second pass of about seven times plain compilation, 41 KB of native executable per class (E-21). Its own revisit condition is met. The embedded-string index it also decided is kept in ADR-024.
 
-**ADR-018 — Discovery scope is a policy with default `All`.** *Accepted; default subject to Q-2.*
+**ADR-018 — Discovery scope is a policy with default `All`.** *Accepted; default subject to Q-2. Status (draft 0.9): the encoded layout costs 11.7 KB of native executable per described class, of which about 7.8 KB is application code the dispatchers make reachable (14.4, E-24).*
 Decision: all public owned types are described by default; narrowing by globs, `@unreflected` and a root-driven `Annotated` scope. Consequences: zero configuration by default; larger native executables until scope is narrowed. Every described class and member becomes reachable in a native image; AP0 measured this together with the code-based layout (E-21). The default is re-examined with the numbers of the encoded layout.
 
-**ADR-019 — Macros are limited to call-site types.** *Accepted.*
+**ADR-019 — Macros are limited to call-site types.** *Accepted. Status (draft 0.9): ADR-027 adds a second macro to the main path, `PrivateAccess.derived`, which expands in the class author's companion, and its compile-time layout check `PrivateAccess.checked` in generated code (10.6).*
 Decision: the only macro in the main path derives `TypeToken[T]`. It shares the `TypeRepr → Type` conversion with the generator. Further macros (typed handles) are optional and experimental.
 
 **ADR-020 — API and runtime are separate artifacts bound by a provider.** *Accepted.*
@@ -1656,7 +1852,7 @@ Context: annotations are read at build time from TASTy, where Scala annotations 
 Decision: only Scala annotations are part of the model. Framework annotations are Scala classes extending `StaticAnnotation` with `val` parameters; for annotation classes marked `@reflect` the generator enforces this and the argument subset of 8.6. Java annotations on described elements are not extracted and are listed in `reflectionReport`. Annotation inheritance does not use `java.lang.annotation.Inherited`; ADR-025 defines it. Repetition needs no container annotation.
 Consequences: bytecode analysis disappears from the architecture, the hybrid is TASTy analysis plus one macro; ADR-016 is superseded; A-9, A-10, R5, Q-4 and Q-9 are closed; phase 2 shrinks. Limitation: Java source cannot apply Scala annotations, because `javac` accepts only annotation interfaces. Classes written in Java can still be described as types and invoked, but cannot be declared beans, entities or resources by annotation; a framework that wants them needs an explicit registration of its own (G11).
 
-**ADR-023 — JDK interface proxies as the only proxy mechanism.** *Accepted (platform decision, 2026-12-01); supersedes ADR-013 and ADR-021. Confirmed by AP0-P with the additions below (E-22); the Linux run is pending.*
+**ADR-023 — JDK interface proxies as the only proxy mechanism.** *Accepted (platform decision, 2026-12-01); supersedes ADR-013 and ADR-021. Confirmed by AP0-P with the additions below (E-22); the Linux run is pending. Status (draft 0.9): AP0-P is not part of CI and still runs on ABI 1; the creation call sites go into a JVM-only SPI class instead of `MetadataModule` (10.1, E-26).*
 Context: Anjunar CDI keeps the transparent contextual references of Jakarta CDI. Generating proxy classes (subclasses, delegation classes, bytecode) would mean a proxy compiler of our own, with all of Scala's restrictions on subclassing. The Java platform provides interface proxies, and the native-image builder prepares them at build time for registered interface lists.
 Decision: Reflection uses only `java.lang.reflect.Proxy`. Beans that need contextual resolution or interception expose a Scala trait or Java interface; other classes are injected directly. The generator emits the tables from `java.lang.reflect.Method` to dispatcher index (11.3), constant-array creation call sites and native-image registrations for every proxy shape (11.4, 13.2). The runtime provides a domain-neutral handler that maps the method, resolves the target through a `TargetSource`, runs the interceptor chain and calls the generated dispatcher (11.2). Excluded: generated subclass proxies, generated delegation classes, custom bytecode generation, Byte Buddy, CGLIB, Javassist, GraalVM's experimental run-time class loading.
 Verification (E-18, Scala 3.9.0, JDK 25, Oracle GraalVM 25.3.4.1, `--exact-reachability-metadata`): overloads, inherited methods, generic erasure, concrete trait methods, `val` accessors, two interfaces in one shape, `equals`/`hashCode`/`toString`, unchecked exceptions and `Future` results behave identically on JVM and native image; constant-array call sites need no metadata; dynamic interface arrays work with a generated registration and fail without one. AP0-P then ran eleven checks against the real SPI and runtime (E-22): method mapping for 40 methods of three proxy classes, contextual targets, every `proceed` variant including another thread, asynchronous results, object methods, exceptions, target-less proxies, the closed world, both registrations each on its own, a bytecode scan and an agent trace. All pass on the JVM and in native images with identical output.
@@ -1670,31 +1866,37 @@ Consequences, positive: no proxy generator and no signature rendering for proxie
 Consequences, negative, all confirmed as stated: a trait per contextual or intercepted bean; self-invocation and methods declared only in the class are not intercepted; checked exceptions not declared with `@throws` arrive wrapped in `UndeclaredThrowableException`; concrete trait methods of target-less proxies are not executed; the JDK proxy allocates an argument array and boxes primitives on every call unless the JIT removes it.
 Revisit if the trait requirement proves unacceptable for the platform's users, or if a later JDK offers a better standard mechanism.
 
-**ADR-024 — Specifications as encoded text; code only for what executes.** *Accepted (2026-12-01); supersedes ADR-017. To be verified against the budgets of 14.4 at the start of phase 1.*
+**ADR-024 — Specifications as encoded text; code only for what executes.** *Accepted (2026-12-01); supersedes ADR-017. To be verified against the budgets of 14.4 at the start of phase 1. Status (draft 0.9): implemented as ABI 2 and measured (E-24): it describes exactly what ABI 1 described; five of the seven budgets of 14.4 were met at first; with the class-file budget re-based on 4.5 KB and the clean-build budget defined on the generator's own time (decisions on Q-21 and Q-22), all seven are met at the end of phase 1 (E-34). Format 2 has since gained extension records (10.9, E-31, E-34).*
 Context: AP0 generated each class specification as code, as ADR-017 decided. For a synthetic module of 1,112 classes that meant 313,000 lines of generated source against 14,000 lines of application source, a second compilation pass of about seven times plain compilation, and 45.6 MiB more native executable (E-21). Almost all of it was the construction of specification objects, not the dispatchers.
 Decision: a generated class contains the dispatch methods, the array of class tokens, annotation and object instances as code, and the specification as versioned, line-oriented text in string constants. The module index and the proxy key tables are encoded the same way. One codec in `anjunar.reflection.spi` writes the text in the generator and reads it in the runtime; the model it reads and writes is the shared specification model (10.9). This is ABI 2.
 Consequences: the generated-code ABI shrinks to the dispatch contracts and the format version; generator and runtime cannot disagree about the format, because they share its implementation; specifications are no longer type-checked by the compiler, so the codec carries round-trip tests and golden files compare the decoded form; the readable generated specification of AP0 is replaced by a report that prints the decoded model. The golden oracle of AP0 is regenerated for ABI 2.
 Alternatives rejected: a binary encoding (no benefit for the measured problem, loses inspectability; possible later behind the same methods); resource files (need resource registration in native images and I/O at run time, 13.1); keeping code and only shortening its layout (the compiler would still type-check every constructor call).
 Revisit if decoding shows up in start-up measurements, or if the budgets of 14.4 are missed (4.5).
 
-**ADR-025 — Effective annotations across the hierarchy, with provenance.** *Accepted (2026-12-01); revises the inheritance rule of ADR-022 and 8.5.*
+**ADR-025 — Effective annotations across the hierarchy, with provenance.** *Accepted (2026-12-01); revises the inheritance rule of ADR-022 and 8.5. Status (draft 0.9): implemented and verified on the JVM and in a native image (E-31); Q-20 closed. Not built yet: annotation sites and meta-annotations (8.4), setter override chains (Q-27).*
 Context: draft 0.6 inherited only class annotations whose class carried `@inherited`, along the superclass chain, and left traits and overridden methods to each framework through `Method.overridden`. Downstream frameworks (interceptor bindings, validation, REST resources) need annotations from traits and from overridden methods and parameters; every framework would otherwise implement its own rule, differently. The compiler provides the facts: the linearisation, and the override chain across traits, generic substitution and several parameter lists (E-23).
 Decision: every annotated element has `declaredAnnotations` and the effective `annotations`. The effective view collects class annotations along the linearisation and member and parameter annotations along the override chain, parameters matched by position; the nearest declaration comes first; nothing is merged; every occurrence records its source. Annotation classes marked `@notInherited` stay declared-only. The rule is part of the shared model and independent of execution backend and platform. Section 8.7.
 Consequences: `@inherited` is replaced by `@notInherited`, inverting the default; `annotations` changes its meaning from declared to effective; the encoded specification gains references to overridden members; `annotatedWith` follows the effective view and `declaredAnnotatedWith` is added; annotations of ancestors without a descriptor are copied at build time and can go stale (R23).
 Alternatives rejected: Java's `@Inherited` semantics (classes only, superclasses only); merging argument values across levels (no rule that suits every framework); aggregation entirely at build time (copies everything into every subclass and goes stale across modules).
 
-**ADR-026 — One execution backend: generated dispatchers.** *Accepted (2026-12-01), decided by the project owner after AP0-R.*
+**ADR-026 — One execution backend: generated dispatchers.** *Accepted (2026-12-01), decided by the project owner after AP0-R (E-28). Status (draft 0.9): implemented; the dynamic backend is removed and every static result is unchanged (E-31).*
 Context: two proposals of 2026-12-01 questioned execution through generated dispatchers: executing through Java reflection instead, or keeping both behind the SPI as development and production backends. A pre-study (`docs/ap0r/prestudy.md`), a reflective implementation of the SPI with verified parity (`docs/ap0r/prototype.md`), the SPI finalisation with a fixed descriptor layer (`docs/phase1/spi-finalisation.md`) and the Q-10 spike (`docs/ap0r/q10-private-access.md`) compared them on functional scope, Persistence, the JVM development build, and run-time cost and memory (`docs/ap0r/decision-rule.md`).
 Decision: the generated dispatchers of ABI 2 are the only execution backend. No reflective backend is offered. G3 and ADR-007 stay as written.
 Evidence: through the public API the static backend is 2.3 to 3.0 times as fast on HotSpot and 1.8 to 2.0 times in a native image; its native executable is 13 % smaller; it needs no reflection registration in a native image; it runs on Scala.js and Scala Native; private state is reachable without reflection (ADR-027). The reflective backend shortened the edit cycle by about 10 to 20 % and the backend's share of a clean build from 2.2 to 0.5 times plain compilation.
 Consequences: the dynamic backend is removed from the build: the module `reflection-backend-dynamic`, the setting `reflectionBackend`, the generator's dynamic mode with its class-file verifier and resources, the scoped exception in the forbidden-API scan, and the differential CI steps. Its reports and evidence remain. The renderer's "at first" limits (opaque types in signatures, F-bounded and higher-kinded type parameters, refinements, top-level definitions; 10.5, 16.6) are closed in the static backend in phases 1 and 4. The cost of the second pass remains the subject of 14.4, phase 3 and Q-13.
 Revisit if the second pass becomes the dominant cost of development builds after phase 3 and Q-13, or a downstream framework needs a capability that generated code cannot provide.
 
-**ADR-027 — Private access through companion-expanded derivation.** *Accepted (2026-12-01); revises ADR-008 and 10.6; closes Q-10.*
+**ADR-027 — Private access through companion-expanded derivation.** *Accepted (2026-12-01); revises ADR-008 and 10.6; closes Q-10. Status (draft 0.9): implemented and verified on the JVM and in a native image (E-31; spike E-30), with diagnostic R108 and scenario 11 of 14.3; its contract is part of ABI 3, which every module declares under ADR-028.*
 Context: generated code reaches only what its package can see (ADR-008), but Persistence hydrates entities through private constructors and private fields. In the Q-10 spike, a macro expanding in the companion object reached private and protected members through the language's own companion access, without reflection, with identical results on the JVM, in a native image without registrations, on Scala.js and on Scala Native; scenario (b) cost 6.2 to 8.3 ns per row on HotSpot (`docs/ap0r/q10-private-access.md`).
 Decision: a class author opts in per class with `derives PrivateAccess`; a generic class declares the accessor as a `val` in its companion instead. The macro expands an index-based accessor in the companion. The generator finds it in TASTy by its type, gives the class's private and protected members ordinary dispatch indices, and the generated class delegates those cases to the accessor, which it holds in a field. Macro and generator compute the member indices with one shared function. The specification records the accessor's layout per class; the runtime compares it once per class, and the generated class repeats the comparison at compile time, so that a stale pair fails with a message instead of returning a wrong value. Reached: private and protected constructors, private `val`s (read only), private `var`s (read and written), private and protected methods and parameterless `def`s, private `lazy val`s. Not reached: constructor parameters without `val` or `var`, and private members of a superclass, which use the superclass's own accessor. Final fields are never written.
 Scope of 13.1 and ADR-007: `derives` compiles the given to a `lazy val` whose initialiser uses the compiler's lazy-val support. That is compiler output in the author's companion, not framework or generated code, and it is accepted; the macro's own output follows 13.1. The `val` form is documented for authors who prefer it.
 Consequences: private and protected members become invocable only through this opt-in, which the specification records per member as its visibility. The bytecode makes the private members the accessor uses public under mangled names, as for any companion access in Scala; Java code could call them. Zinc does not recompile the generated class when only a private member changes; the layout check covers that (scenario to be added to 14.3). Rejected: a macro annotation (experimental in Scala 3.9.0; its member is missing from TASTy, so the second pass cannot name it) and the reflective route (ADR-026).
+
+**ADR-028 — One ABI version per generator release; the SPI shape is frozen.** *Accepted (2026-12-02), decided by the project owner on Q-23 and Q-28.*
+Context: phase 1 made the version a module declares depend on what its generated code contains: 2, 3 with a private accessor, 4 with a by-name case; the runtime accepted 2 to 4 (E-31, E-34). The reports recommended keeping that rule; the SPI finalisation recommended freezing the SPI shape (E-29). Nothing is published yet.
+Decision: the generated-code ABI has one version per generator release, not per module content. Every module that the current generator writes declares ABI 3, and the runtime accepts exactly 3 until 1.0. The SPI shape of 10.1 is frozen: from now on it changes only additively, by members with defaults that older generated code need not override; a change to the dispatch contract needs a new ABI version, also before 1.0.
+Consequences: a runtime and the modules of one generator release match or are rejected at start-up with the ABI message (5.4); the content-dependent versions 2 and 4 of E-31 and E-34 and the runtime range 2 to 4 are to be replaced in the code, which until then follows E-34; an ABI 2 module of an earlier build will be rejected. Format extensions stay `x` records within format 2 (10.9).
+Revisit at 1.0, when published JARs make a range of accepted versions necessary (R9).
 
 ---
 
@@ -1704,33 +1906,35 @@ Consequences: private and protected members become invocable only through this o
 
 | # | Risk | Likelihood | Impact | Mitigation | Checked in |
 |---|---|---|---|---|---|
-| R1 | Build time: the second compilation pass and whole-module extraction make builds of large modules slow | Materialised in the AP0 layout: about seven times plain compilation on a clean build (E-21) | High | ADR-024 with the budgets of 14.4; incremental builds are already cheap; partial extraction (Q-13); scope narrowing | Phase 1 first step, phase 3 |
-| R2 | Real-world signatures fall outside the renderable subset, leaving many members non-invocable | Medium | Medium | Validation before emission, per-member fallback with a recorded reason, report; corpus runs over large libraries; widen the subset by evidence | Phase 1 |
-| R3 | sbt 2 behaviour: the action cache makes a stale output persistent and, with a remote cache, shared; Windows JAR locking costs seconds per command; `exportJars := false`, publishing and BSP are untested | Medium | Medium | Scenario tests that compare incremental with clean builds; the remaining wiring in phase 3; upstream reports | Phase 3 |
-| R4 | TASTy Inspector limits: one failing class stops the whole module; memory and speed on very large modules | Medium | Medium | Error isolation per class; tasty-query seam | Phase 1 |
+| R1 | Build time: the second compilation pass and whole-module extraction make builds of large modules slow | Reduced by ABI 2: within the budget as decided on Q-22, a clean build costs 1.5 times plain compilation (2.2 with sbt's storing of the generated sources), an edit of one class 2.5 s at 1,112 classes (14.4; E-24, E-34) | Medium | Phase 3: store generated sources without the synchronous cache write (12.1), a phase-3 goal; partial extraction (Q-13); fewer typed expressions per dispatch case; scope narrowing; budget question Q-22 | Phase 3 |
+| R2 | Real-world signatures fall outside the renderable subset, leaving many members non-invocable | Medium. Corpus run over scala-library, scala3-compiler and scalatest-core: 4,710 classes described, generated code compiles; per library 140 to 432 members outside the subset, 57 to 101 inline methods, 5 to 135 generic members of undescribed ancestors (E-34) | Medium | Validation before emission, per-member fallback with a recorded reason, report; the corpus run in CI (E-34); widen the subset by evidence | Phase 4 |
+| R3 | sbt 2 behaviour: the action cache makes a stale output persistent and, with a remote cache, shared, and replays cached compile failures; a cached task ignores values its body captures; bare settings apply to every subproject; Windows JAR locking costs seconds per command; `exportJars := false`, publishing and BSP are untested (12.1) | Medium | Medium | Scenario tests that compare incremental with clean builds; `Def.uncached` where a task is set from parameters; the remaining wiring in phase 3; upstream reports | Phase 3 |
+| R4 | TASTy Inspector limits: one failing class stops the whole module; memory and speed on very large modules | Low for the first: a class whose extraction fails is reported (R111) and left out, and if the inspector fails for the module, the unreadable files are found by bisection **[V]** (E-34). Medium for memory and speed | Medium | Error isolation per class (built); tasty-query seam | Phase 6 |
 | R6 | Strategic direction of GraalVM Native Image | Medium | Medium | Architecture independent of it; HotSpot with AOT cache tested as second closed-world target (13.6) | Ongoing |
-| R7 | Executable size with scope `All`: every described class and member becomes reachable | Materialised together with R1: 41 KB per described class in the AP0 layout (E-21) | Medium to high | ADR-024; measuring the share of application code that becomes reachable; `Annotated` scope; decision on the default (Q-2) | Phase 1, phase 6 |
-| R8 | Zinc misses a change across the two configurations and generated bytecode goes stale | Low with the amended wiring; the first wiring failed exactly this way (E-20) | High | Class directory with attached analysis (12.1); scenario 6 of 14.3 stays in the scripted tests; fallback: embed erased signatures in generated text | Phase 3 |
-| R9 | ABI evolution breaks published JARs that contain old generated code | Medium | Medium | `abiVersion` ranges, additive SPI, format version in the encoded text, ABI tests against archived generated JARs | Phase 6 |
+| R7 | Executable size with scope `All`: every described class and member becomes reachable | Within budget at the end of phase 1, with a margin of 121 to 161 bytes per class: 11.8 KB of native executable per described class, about 7.8 KB of it application code the dispatchers make reachable (14.4; E-24, E-34). The budget broke once, at 12,465 bytes, while `newArray` was generated for every class (E-34); the next addition to the runtime or the dispatch code may break it | Medium to high | Measure each change against the budget; `newArray` only where needed (7.2); re-base the native budget or measure on larger classes **[Q-34]**; measure a variant with inherited annotations and `PrivateAccess` (Q-2); `Annotated` scope; decision on the default (Q-2) | Phase 2, phase 6 |
+| R8 | Zinc misses a change across the two configurations and generated bytecode goes stale, or a generated form makes an incremental build differ from a clean one | Low with the amended wiring; the first wiring failed exactly this way (E-20), and a generated form with a block-local value did the second (s5a, E-29) | High | Class directory with attached analysis (12.1); generated forms that do not widen paths (4.4); scenarios 5 and 6 of 14.3 in the scripted tests, which do not run in CI yet; fallback: embed erased signatures in generated text | Phase 3 |
+| R9 | ABI evolution breaks published JARs that contain old generated code | Low before 1.0: nothing is published, and ADR-028 makes runtime and modules of one generator release match exactly. Medium from 1.0 on | Medium | ADR-028: one version per release, frozen SPI shape, additive changes only; format version and extension records in the encoded text; the ABI compatibility script against archived generated JARs (E-34); a range of accepted versions at 1.0 | Phase 6 |
 | R10 | Language evolution: new type forms, capture checking, new TASTy versions | Medium | Low to medium | `Unsupported` node, CI on Scala Next, stable APIs only | Ongoing |
-| R12 | IDE workflows bypass generation | Medium | Low | Documentation; a failed lookup on an empty registry says that no metadata module was found and names the plugin | Phase 3 |
-| R13 | A generator defect surfaces as a compile error in generated code. It happened twice in AP0, in edge cases only (E-21). | Medium | Medium | Edge-case corpus in the generator tests; validation before emitting; wrapping such errors with the diagnostic code, the affected class and the exclusion hint | Phase 1 |
+| R12 | IDE workflows bypass generation | Medium | Low | Documentation; a failed lookup on an empty registry says that no metadata module was found and names the plugin; a stale private accessor fails with the layout message (10.6) | Phase 3 |
+| R13 | A generator defect surfaces as a compile error in generated code. It happened twice in AP0, in edge cases only (E-21); the first corpus run over three large libraries left 520 compile errors, all fixed, and the final run found three more defects, also fixed (E-34). | Medium | Medium | Edge-case corpus in the generator tests; the corpus run in CI; validation before emitting; the codec's round trip before writing (10.9); wrapping such errors with the diagnostic code, the affected class and the exclusion hint | Ongoing |
 | R14 | The trait requirement for contextual and intercepted beans is felt as a burden, compared with Jakarta CDI where classes suffice | High | Medium | Precise diagnostics naming the bean and the requesting annotation; documentation; revisit ADR-023 with user feedback | Phase 5 and downstream |
 | R15 | Interface proxies differ semantically from Jakarta interceptors: no interception of self-invocation or of class-only methods | Certain **[V]** (E-22) | Medium | Documented; diagnostic for interceptor annotations on methods outside proxied traits | Phase 5 |
 | R16 | Undeclared checked exceptions arrive as `UndeclaredThrowableException` | Certain **[V]** (E-22) | Low to medium | `@throws` on trait methods; generator warning when an implementation declares more than its trait | Phase 5 |
-| R17 | The key derivation is wrong for a signature form outside the tested corpus | Low | Medium | The JVM test that compares keys with `getMethods()` runs for every fixture trait; an unmapped method fails with its JVM key | Phase 5 |
+| R17 | The key derivation is wrong for a signature form outside the tested corpus | Low; one such form is known: `Symbol.signature` reports `Array[V]` of a value class as an array of the underlying type (E-25, 11.3) | Medium | The JVM test that compares keys with `getMethods()` runs for every fixture trait, with an `Array[ValueClass]` parameter added; an unmapped method fails with its JVM key | Phase 5 |
 | R18 | A GraalVM release changes how proxies are registered or recognised | Low | Medium | Two independent registrations (constant call sites and JSON); CI on the LTS line and the newest release | Ongoing |
 | R19 | Per-call cost of proxies and first-use cost per shape on HotSpot | Low; measured (11.8) | Low | Optimisation candidates in phase 6 | Phase 6 |
-| R20 | Stale TASTy after a change to an annotation class: Zinc does not recompile the classes that use the annotation. The generator then fails; variants in which it would read stale arguments silently are plausible and untested. | Certain for the tested case (E-21) | Medium | The failure is loud and a clean build repairs it; mitigation to choose in phase 3 (Q-17); report upstream | Phase 3 |
-| R21 | Nothing has run on Linux yet | n/a | Medium | First CI job of phase 1 | Phase 1 |
-| R22 | Encoded specifications are not checked by the compiler; a codec defect would yield wrong metadata | Low | High | One shared codec for writing and reading; round-trip tests; golden files of the decoded form; the conformance suite | Phase 1 |
-| R23 | Annotations copied from an ancestor without a descriptor (8.7) go stale when the ancestor changes in another module and the dependent module is not regenerated, the cross-module form of R20 | Medium | Medium | Copies only for ancestors without a descriptor; described ancestors are read at run time; scenario test across modules (14.3); answer Q-20 | Phase 2 |
+| R20 | Stale TASTy after a change to an annotation class: Zinc does not recompile the classes that use the annotation. The generator then reports the stale class (R111) and leaves it out; variants in which it would read stale arguments silently are plausible and untested. | Certain for the tested case; unchanged through phase 1 (E-21, E-31, E-34) | Medium | The failure is loud and a clean build repairs it; mitigation to choose in phase 3 (Q-17); report upstream | Phase 3 |
+| R21 | What was verified on Windows does not hold on Linux | Low for what CI covers: the AP0 checks, private access, effective annotations and scenarios 10 and 11 pass on Linux (E-32, E-33, E-35). Not yet run on Linux: the phase-1 checks and the other steps that E-34 adds to CI, the incremental scenarios 1 to 9, AP0-P, the measurements, the spikes | Medium | Run CI with the steps of E-34, reconciling its CI fix with that of E-35; repeat the measurements in CI or on a quiet Linux machine | Phase 2, phase 3 |
+| R22 | Encoded specifications are not checked by the compiler; a codec defect would yield wrong metadata | Low: every build decodes every text again and compares it with the model; an end record with a checksum rejects damaged text; the codec suite covers every record and every single-character change (10.9; E-24) | High | One shared codec for writing and reading; round trip before writing; golden files of the decoded form; the conformance suite and registry dumps | Phase 1 |
+| R23 | Annotations copied from an ancestor without a descriptor (8.7) go stale, the cross-module form of R20 | Low within an sbt build with the plugin: the dependent module's generator runs again on every upstream change (E-31). Residual: the run-time class path holds another version of the ancestor than the one the module was generated against (dependency eviction), or a build skips the generator (R12); the run time cannot detect it | Medium | A hash of each ancestor's copied annotations in the build manifest, compared by downstream generators (decided on Q-24) | Phase 3 |
+| R24 | Semantics on Scala.js and Scala Native differ where the platform cannot express a check: numeric arguments, unchecked casts in `fullLinkJS`, array element types, class names in messages (13.7) | Certain **[V]** (E-26) | Low to medium | Written down in 13.7; validation complete before every dispatch (13.1 rule 10); conformance lines that avoid platform-dependent text | After 1.0 (N6) |
+| R25 | A JVM-only API enters the shared core unnoticed and closes the door to Scala.js and Scala Native (N6): compile-only checks cannot find it | Medium | Medium | Discovery seam (9.3); proxy call sites in a JVM-only SPI class (10.1); a link check per platform, built with phase 3's plugin extraction (decided on Q-29) | Phase 3 |
 
 Retired: R5 (front-end gaps for Java annotations; ADR-022) and R11 (generated proxy classes; ADR-023).
 
 ### 16.2 Verified capabilities
 
-All on Windows 11 with Scala 3.9.0, JDK 25.0.4.1 and Oracle GraalVM 25.3.4.1.
+All on Windows 11 with Scala 3.9.0, JDK 25.0.4.1 and Oracle GraalVM 25.3.4.1, except where the evidence is the CI run E-32, which also ran on Linux.
 
 | Statement | Evidence |
 |---|---|
@@ -1762,6 +1966,28 @@ All on Windows 11 with Scala 3.9.0, JDK 25.0.4.1 and Oracle GraalVM 25.3.4.1.
 | `proceed` can be called from another thread (former A-15) | E-22 |
 | Undeclared checked exceptions are wrapped in `UndeclaredThrowableException`; `@throws` prevents it | E-18, E-22 |
 | `InvocationHandler.invokeDefault` fails in a native image under every registration tried | E-22 |
+| Encoded specifications (ABI 2) describe exactly what generated code described in ABI 1: registry dumps identical on the JVM and in a native image | E-24 |
+| The codec rejects truncated, partly lost, duplicated, reordered and altered text before decoding; the generator proves the round trip for every class on every build | E-24 |
+| A class with 1,000 members and a module with 10,000 classes build and run on the JVM with range-split dispatch | E-24 |
+| The AP0 checks pass on Linux and Windows in CI; generated sources and decoded models of the fixture are byte-identical on both (former A-16, in part) | E-32 |
+| On Linux, private access and effective annotations pass on the JVM and in a native image, and an annotation change in another module is visible after an incremental build | E-33 |
+| The incremental scenarios of private access and of annotations across modules pass in CI on Linux and Windows, with one sbt process per call | E-35 |
+| Defaults (also depending on earlier clauses), copy-based update, array creation, by-name parameters and enum cases dispatch without a lambda or reflection, on the JVM and in a native image | E-34 |
+| Inherited members resolve at run time with substituted types, and members of undescribed ancestors are flattened by the generator | E-34 |
+| Registry queries are deterministic; 32 threads at first access see one registry and one descriptor per class | E-34 |
+| A class the inspector cannot read is reported and left out; the rest of the module is described | E-34 |
+| The generator describes scala-library, scala3-compiler and scalatest-core as adopted types, and the generated code compiles | E-34 |
+| The descriptor layer allocates nothing of its own per call, under the Graal JIT and C2 | E-34 |
+| Dispatch on `AnyRef` without bridges is binary compatible with generated code of the generic form, in both directions | E-29 |
+| A call through the public API costs at most 7.5 ns above the dispatcher on HotSpot and 5.2 ns in a native image, and the descriptor layer allocates nothing | E-29 |
+| Through the public API generated dispatchers are 2.3 to 3.0 times as fast as cached Java reflection on HotSpot and 1.8 to 2.0 times in a native image | E-27, E-29 |
+| Method handles are not an execution path in a native image: 379 to 2,025 ns per call for a cached generic handle | E-25 |
+| ABI 2's generated code compiles, links and runs unchanged on Scala.js and Scala Native; the AP0 conformance main passes there with a discovery seam | E-26 |
+| One generator, on the JVM, writes identical metadata for the JVM, Scala.js and Scala Native compilations of a module | E-26 |
+| Private and protected members are reached without reflection through a macro expanded in the companion, on the JVM, in a native image, on Scala.js and on Scala Native (former Q-10) | E-30, E-31 |
+| A stale pair of generated class and private accessor fails with the layout message at compile time and at run time | E-30, E-31 |
+| Effective annotations across classes, traits, override chains and parameters give identical results on the JVM and in a native image | E-23, E-31 |
+| A change to annotations on an ancestor in another module is visible after an incremental build (former Q-20) | E-31 |
 
 ### 16.3 Assumptions
 
@@ -1772,31 +1998,50 @@ All on Windows 11 with Scala 3.9.0, JDK 25.0.4.1 and Oracle GraalVM 25.3.4.1.
 | A-8 | Scala's target meta-annotations can be recovered from TASTy | Phase 2 |
 | A-11 | IDE-native builders skip generation, while sbt shell and BSP run it; how IDEs present the hidden configurations | Phase 3 |
 | A-12 | The registry can be initialised at image build time | Phase 6 |
-| A-16 | Everything verified on Windows holds on Linux | Phase 1, first CI job |
-| A-17 | The encoded layout of ADR-024 reaches the budgets of 14.4 | Phase 1, first step |
+| A-16 | Everything verified on Windows holds on Linux. Verified in CI for the AP0 checks (E-32), the registry dumps, the calls over the synthetic module, the conformance of private access and effective annotations (E-33), and scenarios 10 and 11 of 14.3 (E-35); open for the steps E-34 adds (phase-1 checks, concurrency, allocation, isolation, scenarios 1 to 9, ABI compatibility, corpus run), AP0-P and the measurements | The first CI run with the steps of E-34 |
 | A-18 | `exportJars := false`, publishing and a remote cache work with the wiring of 12.1 | Phase 3 |
 | A-19 | Java interfaces as members of proxy shapes behave like Scala traits | Phase 5 |
+| A-20 | `Type.Constant` with a kind (6.3) makes constant types correct on Scala.js; verified on the JVM only (E-29) | When Scala.js is taken up (N6) |
+| A-22 | The companion of a class that derives `PrivateAccess` is initialised only on first access to the class's members, never at registry assembly (10.6, 13.1 rule 6); stated by E-31, not separately logged | Phase 1 |
+| A-23 | Object initialisation and the registry behave under Scala Native's multithreading as on the JVM (9.7) | After 1.0 (N6) |
 
-Resolved and moved to 16.2: A-1 to A-5, A-13 to A-15. Retired by ADR-022: A-9, A-10.
+Resolved and moved to 16.2: A-1 to A-5, A-13 to A-15. A-17 (the encoded layout reaches the budgets of 14.4) is resolved by measurement: five budgets met, two missed (E-24, E-31), and all seven met after the decisions on Q-21 and Q-22 (14.4, E-34). A-21 (ABI 2 code written before E-31 runs on the later runtime) is verified for the runtime of E-34 by its ABI compatibility run, and made moot by ADR-028, under which the runtime accepts exactly ABI 3. Retired by ADR-022: A-9, A-10.
 
 ### 16.4 Open questions
 
 | Id | Question | Needed by |
 |---|---|---|
 | Q-1 | Group id and root package. AP0 used the placeholders `com.anjunar` and `anjunar.reflection`; the rename to Scala EE Reflection left them and the artifact names unchanged. | Before the first published artifact |
-| Q-2 | Default discovery scope, given its effect on native executable size | Phase 6, with the numbers of the encoded layout |
+| Q-2 | Default discovery scope, given its effect on native executable size. At the end of phase 1 a described class costs 11.8 KB, about 7.8 KB of it application code that the dispatchers make reachable (14.4). E-31 recommends measuring first a variant of the synthetic module in which a share of the classes override annotated members and derive `PrivateAccess`, since the margin to the budget is small (Q-34) | Phase 6 |
 | Q-3 | Support for sbt 1.x. It would need a second implementation of the generator task, because sbt 1 has no task cache of this kind (E-20). | Phase 3 |
 | Q-6 | Whether downstream frameworks need a build-time extension point in the generator | Phase 3 |
 | Q-7 | Skeletons for classes that occur only in member signatures | Phase 4 |
 | Q-8 | An index of extension methods by receiver type | Phase 4 |
-| Q-13 | Partial extraction limited to recompiled classes | Phase 3 |
-| Q-14 | Numeric budgets. Build and size budgets are set (14.4); invocation budgets follow the first invocation benchmarks. | Phase 1 |
+| Q-13 | Partial extraction limited to recompiled classes. With ABI 2 the generator takes 1.6 s of the 2.4 s of an edit at 1,112 classes (E-24) | Phase 3 |
 | Q-17 | Mitigation for R20: automatic recompilation of the affected sources, degradation per annotation in the generator, or only a diagnostic; plus an upstream report | Phase 3 |
 | Q-18 | Whether the TASTy files of generated classes should be kept out of the JAR | Phase 3 |
-| Q-19 | Version control and continuous integration: the project is under neither, and there is no Linux runner | Before phase 1 |
-| Q-20 | Does Zinc regenerate a dependent module when only an annotation on an ancestor in another module changes? If not: record a hash of the copied annotations and compare it at registry bootstrap, or forbid copies across modules | Phase 2 |
+| Q-30 | `InaccessibleMemberException` (7.5) cannot be raised since ADR-027: no member is described without its accessor (E-34, D9). E-34 proposes removing it from 7.5, or keeping it for the Java members of phase 2 with a note | Phase 2 |
+| Q-31 | Members of ancestors without descriptor are flattened into every first described subclass (7.4, ADR-012). Generic ones are described but not invocable, their defaults are not filled, and one overloaded with a method of another owner is not invocable; flattening the collection members of the standard library tripled the encoded specifications of scalatest-core, 0.47 to 1.51 MB (E-34). E-34 proposes, each to be measured on the corpus first: letting the default-getter macro select inherited getters and rendering generic signatures as seen from the subclass; dispatching flattened members through an ascription to the declaring ancestor, or keeping the conservative overload rule and stating it; describing large library ancestors once, as skeleton types whose members are resolved like those of described bases, instead of copying them | Phase 4 |
+| Q-32 | `newArray` across modules: a class that occurs as an array element only in another module's signatures gets no array creation without `@arrays` (7.2). E-34 names a build setting, read by the generator of the module that declares the class, as the alternative to the directive and finds it not trivial | Phase 3 |
+| Q-33 | Which phases build what phase 1 left out (E-34, D13, D14): `fields` and `Field`, `sealedChildren`, `TraitDescriptor`, `Property.constructorParameter`, `typed[W]` (7.2, 7.3); `metaAnnotatedWith`, `typeInfo` and conformance-based `subtypesOf` (9.4), for which E-34 sketches a meta-annotation closure at assembly, a `TypeInfo` for opaque types and aliases, and the subtype test of 6.8 | Before phase 2 |
+| Q-34 | The native size budget: 11,839 bytes per class against 12,000, 11,879 in the worst case, a margin of 121 to 161 bytes; the growth of phase 1 came from runtime code that metadata makes reachable, not from generated code (14.4, E-34). E-34 recommends re-basing it together with the class-file budget before phase 2 adds Java members, or measuring growth on a module whose classes are larger than the synthetic ones, where the fixed runtime share weighs less | Before phase 2 |
 
-Closed: Q-4 and Q-9 by ADR-022; Q-5, Q-11, Q-12 and Q-15 by ADR-023; Q-16 by AP0-P (11.5); Q-10 by ADR-027.
+Closed: Q-4 and Q-9 by ADR-022; Q-5, Q-11, Q-12 and Q-15 by ADR-023; Q-16 by AP0-P (11.5); Q-10 by ADR-027; Q-19 (version control and CI) by the repository on GitHub and its CI workflow on Linux and Windows (E-32); Q-20 (does a dependent module follow an annotation change on an ancestor in another module) by E-31: yes, because the generator's cache key covers the dependency classpath (8.7, 12.1), with the residual case moved to Q-24.
+
+Decided by the project owner on 2026-12-02, on the proposals of the reports (`docs/architecture-0.9-decisions.md`):
+
+| Id | Question | Decision | Where |
+|---|---|---|---|
+| Q-14 | Invocation budgets | Adopted as E-29 proposed them. The allocation budget is gated in every CI run by the allocation test of E-34; the time budgets are checked in each phase report until a quiet runner exists; no nightly job for now | 14.4 |
+| Q-21 | Class-file budget | Re-based on 4.5 KB per generated class | 14.4 |
+| Q-22 | How the clean-build budget is judged | On the generator's own time plus the second pass; storing the generated sources in sbt's action cache becomes a phase-3 goal, not part of the budget; reports give task time and own time separately | 12.1, 14.4 |
+| Q-23 | Content-dependent ABI version | Against the report's recommendation: one ABI version per generator release; every module of the current generator declares ABI 3; the runtime accepts exactly 3 until 1.0 | ADR-028, 5.4, 10.1 |
+| Q-24 | Stale copies of annotations across versions (R23) | Build-manifest hashes of copied annotations, compared by downstream generators, in phase 3 | 8.7, 18 |
+| Q-25 | The caller's argument array | Not copied; the rule is documented | 7.3, 10.3 |
+| Q-26 | `Member.isAccessible` | Dropped | 7.3 |
+| Q-27 | Setter override chains | Not followed for now; setters dropped from the property row of 8.7, to be revisited when a framework needs them | 8.7 |
+| Q-28 | Freezing the SPI shape | Frozen now; only additive changes from here on; a change to the dispatch contract needs a new ABI version, also before 1.0 | ADR-028, 10.1 |
+| Q-29 | Link check for Scala.js and Scala Native | Built with phase 3's plugin extraction | 13.7, 18 |
 
 ### 16.5 Experimental features
 
@@ -1806,7 +2051,7 @@ Registry initialisation at image build time; one registry per class loader on th
 
 * Scala 2 and Scala 3.3 LTS.
 * Local classes, anonymous classes, inner classes of class instances; the wrapper objects of top-level definitions.
-* Accessors for `private` and `protected` members without the class author's opt-in (ADR-027); constructor parameters without `val` or `var`; private members of a superclass through a subclass's accessor.
+* Accessors for `private` and `protected` members without the class author's opt-in (ADR-027); constructor parameters without `val` or `var`; private members of a superclass through a subclass's accessor; `private[pkg]` members through the accessor; `derives PrivateAccess` on a generic class (the `val` form serves it, 10.6).
 * Semantics of match types, refinements and recursive types (they are represented as `Unsupported`).
 * Run-time given resolution, static overload resolution, implicit conversions, numeric widening of arguments.
 * Invocation of inline methods; initially also of methods with F-bounded or higher-kinded type parameters and of members with opaque types in their signature.
@@ -1815,13 +2060,16 @@ Registry initialisation at image build time; one registry per class loader on th
 * By design (ADR-023, N5): generated subclass or delegation proxies, custom bytecode generation, bytecode libraries, GraalVM's run-time class loading; transparent lazy-loading proxies for entities.
 * By design (ADR-022): Java annotations as metadata; framework annotations on classes written in Java.
 * Dynamic class loading; proxies other than JDK interface proxies.
-* Default-argument handling for executables with more than 64 parameters.
+* Default-argument handling for executables with more than 64 parameters: the executable is invocable with every argument given, an omission raises `NotInvocableException` (E-34).
+* Classes whose class literal cannot be written (R113) and experimental classes (R114); invocation of experimental members.
+* For now: generic members and defaults of members flattened from ancestors without descriptor, and flattened members overloaded with a method of another owner (7.4, Q-31); setter override chains in the effective view (8.7).
+* After 1.0, on Scala.js and Scala Native: JDK proxies, and the identical behaviour of 13.7's platform semantics (numeric arguments and unchecked casts on Scala.js, array element types on Scala Native).
 
 ---
 
 ## 17. AP0 — proof-of-concept specification
 
-**Status: completed on 2026-12-01, on Windows. The outcome is in 17.10.** Sections 17.1 to 17.9 are the specification as it was executed.
+**Status: completed on 2026-12-01, on Windows; the AP0 checks passed on Linux later, in CI (E-32). The outcome is in 17.10.** Sections 17.1 to 17.9 are the specification as it was executed.
 
 ### 17.1 Purpose
 
@@ -1956,7 +2204,7 @@ Exit criteria of 17.6:
 
 | # | Criterion | Result |
 |---|---|---|
-| 1 | All ten checks on JVM and native image, on Windows and Linux | Met on Windows. Linux was not run: no machine was available. |
+| 1 | All ten checks on JVM and native image, on Windows and Linux | Met on Windows. Linux was not run: no machine was available. Met on Linux later, in CI (E-32). |
 | 2 | Native image without metadata files, with exact reachability metadata | Met |
 | 3 | Byte-identical regeneration; a no-op `compile` runs nothing | Met |
 | 4 | Editing `User` updates the metadata and equals a clean build | Met |
@@ -1966,15 +2214,15 @@ Exit criteria of 17.6:
 
 **Decision: go for phase 1**, on three conditions:
 
-1. The Linux run is the first CI job of phase 1 (A-16, R21).
-2. The encoded specifications of ADR-024 are implemented first and measured against the budgets of 14.4 (A-17).
-3. The stale-TASTy problem for annotation classes is tracked as R20 and gets its mitigation in phase 3 (Q-17).
+1. The Linux run is the first CI job of phase 1 (A-16, R21). *Met (E-32).*
+2. The encoded specifications of ADR-024 are implemented first and measured against the budgets of 14.4 (A-17). *Done (E-24); two budgets missed at first, all met as re-based on Q-21 and Q-22 (E-34).*
+3. The stale-TASTy problem for annotation classes is tracked as R20 and gets its mitigation in phase 3 (Q-17). *Tracked; unchanged.*
 
 **What the proofs of concept changed in this document:** ADR-024 supersedes ADR-017; the wiring of 12.1 was corrected (class directory with attached analysis); by-name arguments are `Function0` (10.3); the module id includes the organisation (9.2); the runtime names an anchor provider (13.2); `baseTypes`, `AnnotationData` and `Bound` were defined (6.3, 7.2, 8.1); the conversion handles repeated parameters and constructor type parameters (6.6); proxies gained representation rules, the member model, key derivation rules and shape rules (11); ADR-007 was reworded; the coding rules 2, 3 and 8 of 13.1 were added or extended.
 
 **Where the execution fell short of 17.1 to 17.9:** Linux was not run. Scala 3.10.1 was exercised with the spike's generator only. Scenario 4 of 14.3 across modules was not run, for lack of a fixture. AP0 described top-level classes only. Invocation benchmarks were not part of AP0. All measurements ran on a machine shared by parallel builds, so compile times are ranges.
 
-**Code state.** `reflection-api`, `reflection-runtime`, `reflection-compiler` and the build wiring in `project/` implement ABI 1. The proxy runtime and its fixture are in `spikes/ap0-proxy/`. Nothing is under version control (Q-19).
+**Code state at the end of AP0.** `reflection-api`, `reflection-runtime`, `reflection-compiler` and the build wiring in `project/` implemented ABI 1. The proxy runtime and its fixture were in `spikes/ap0-proxy/`. Nothing was under version control (Q-19, since closed). The state since: 18.1.
 
 **Rename.** After AP0 the project was renamed from Anjunar Reflection to Scala EE Reflection: the build name, the header of generated files (`GENERATED by scala-ee-reflection`), the output of the conformance program and this document. Packages (`anjunar.reflection`), the organisation (`com.anjunar`) and the artifact names (`reflection-api`, …) are unchanged. The reports in `docs/ap0/`, their evidence and the spikes are records of that day and keep the old name. Golden test, conformance run and scan pass with the new name.
 
@@ -1985,22 +2233,47 @@ Exit criteria of 17.6:
 | Phase | Goal | Main deliverables | Depends on | Size |
 |---|---|---|---|---|
 | AP0, AP0-P | Prove the architecture | Done; outcome in 17.10 | n/a | done |
-| 1 | Core model, members, invocation | **First step:** version control and CI on Linux and Windows running the AP0 checks (Q-19); ABI 2 with encoded specifications and index (ADR-024), measured against the budgets of 14.4. **Then:** classes, traits, objects, case classes, enums and enum cases, nested classes; generics and inheritance; constructors, properties, methods with the semantics of 7.4; the remaining SPI entry points (`update`, defaults, `newArray`, `ByNameCall`); argument validation and error model; registry with all queries; error isolation per class in the generator; diagnostics framework; invocation benchmarks | AP0 | L |
-| 2 | Annotations and Java interoperability | Annotation model of section 8 (Scala annotations); Java classes as described types | 1 | S to M |
-| 3 | Build integration | Published sbt plugin from the wiring of 12.1; `exportJars := false`, publishing, remote cache; IDE and BSP behaviour; mitigation for R20; incremental and multi-module correctness; adoption of dependency classes; manifests; scopes with `@reflect`; determinism across operating systems; report task | 1 | L |
-| 4 | Type system depth | Conformance algebra, substitution, `TypeToken` for all type forms; unions, intersections, opaque, singleton, wildcard and higher-kinded types | 1 | M |
-| 5 | Proxies and interception (JDK proxies) | The runtime and SPI members of AP0-P moved into `reflection-runtime` and `reflection-api`; in the generator: shape requests through `@proxied` and `reflectionProxyShapes`, key tables in the encoded specification, creation call sites, `reachability-metadata.json`; diagnostics of 11.4 and 11.5 | 1; packaging through 3 | M |
+| 1 | Core model, members, invocation | **Done on Windows** (18.1): everything of phase 1, from ABI 2 and the SPI shape (ADR-024, ADR-028) to the member categories of 7.4, the error model, the registry, error isolation and the corpus run; brought forward from phase 2 and ADR-027, effective annotations and private access. **Remaining:** the first CI run with the steps of E-34, with its CI fix reconciled with that of E-35; the Scala Next release; the ABI rule of ADR-028 in the code; the `null` check for value-class parameters (10.3); megamorphic call sites | AP0 | L |
+| 2 | Annotations and Java interoperability | Annotation model of section 8 (Scala annotations), of which the effective view is done (E-31); remaining: annotation sites, structural data and meta-annotations, `metaAnnotatedWith`, annotations of type parameters, target meta-annotations (A-8); Java classes as described types, with Java bean accessors, record components and fields (7.4) | 1 | S to M |
+| 3 | Build integration | Published sbt plugin from the wiring of 12.1; storing generated sources without the synchronous cache write (12.1, decided on Q-22); `exportJars := false`, publishing, remote cache; IDE and BSP behaviour; mitigation for R20; incremental and multi-module correctness; adoption of dependency classes; manifests, replacing the `$$Reflection` lookup of 9.1, with hashes of copied annotations (decided on Q-24); generation of `spi.ModuleList` for linked programs (9.3); the link check for Scala.js and Scala Native (13.7, decided on Q-29); scopes with `@reflect`; determinism across operating systems; report task | 1 | L |
+| 4 | Type system depth | Conformance algebra, substitution, `TypeToken` for all type forms; unions, intersections, opaque, singleton, wildcard and higher-kinded types, including `Type.Lambda` and `Type.Annotated` from the conversion (6.3) | 1 | M |
+| 5 | Proxies and interception (JDK proxies) | The runtime of AP0-P moved from ABI 1 into `reflection-runtime`, its SPI class into the JVM-only part of `reflection-api` (10.1); in the generator: shape requests through `@proxied` and `reflectionProxyShapes`, key tables in the encoded specification, creation call sites, `reachability-metadata.json`; diagnostics of 11.4 and 11.5 | 1; packaging through 3 | M |
 | 6 | Performance, native optimisation, 1.0 | Benchmarks; optimisations of 10.8; build-time initialisation; default scope; API and ABI freeze; documentation | 2 to 5 | M to L |
 
-Phases 2, 3 and 4 are independent of each other and can run in parallel after phase 1. Phase 5 depends only on phase 1 and can run in parallel with them; its runtime half already exists as the AP0-P spike. A downstream prototype that needs no proxies, for example JSON binding, can start against snapshots after phase 3. Dependency injection needs phases 1, 2, 3 and 5, because contextual references are proxies (ADR-023).
+Phases 2, 3 and 4 are independent of each other and can run in parallel after phase 1. Phase 5 depends only on phase 1 and can run in parallel with them; its runtime half already exists as the AP0-P spike, on ABI 1. A downstream prototype that needs no proxies, for example JSON binding, can start against snapshots after phase 3. Dependency injection needs phases 1, 2, 3 and 5, because contextual references are proxies (ADR-023).
 
-The first step of phase 1 decides more than any later step: it shows whether ADR-024 brings build time and executable size within budget. It should be finished and judged before the rest of phase 1 builds on ABI 2.
+Before phase 2: the open questions needed then (Q-33, Q-34), and the first CI run with the steps of E-34.
+
+### 18.1 State of phase 1 on 2026-12-02
+
+The reports are the record; this section summarises them.
+
+| Work | Report | Evidence | Result |
+|---|---|---|---|
+| First step: ABI 2, measurement, CI workflow | `docs/phase1/abi2.md` | E-24 | ABI 2 equivalent to ABI 1; five of seven budgets met; size limits verified on the JVM |
+| CI on GitHub | workflow `.github/workflows/ci.yml` | E-32 | AP0 checks pass on Linux and Windows |
+| AP0-R pre-study: execution through Java reflection | `docs/ap0r/prestudy.md` | E-25 | Feasible under eleven rules, with a class-file check; method handles not viable in a native image |
+| Platforms spike | `docs/platforms/spike.md` | E-26 | ABI 2 runs on Scala.js and Scala Native; five SPI changes recommended |
+| AP0-R prototype: a reflective implementation of the SPI | `docs/ap0r/prototype.md` | E-27 | Parity with generated dispatchers; edit cycle 16 to 21 % shorter; descriptor layer found to dominate API calls |
+| SPI finalisation and descriptor layer | `docs/phase1/spi-finalisation.md` | E-29 | Four of the five SPI changes made, one method per operation kept; API 0.5 to 7.5 ns above the SPI; static 2.3 to 3.0 times as fast as reflective |
+| Decision on one or two backends | `docs/ap0r/decision-rule.md` | E-28 | The owner's decision: generated dispatchers only (ADR-026) |
+| Q-10 spike: private access | `docs/ap0r/q10-private-access.md` | E-30 | Companion-expanded accessor on four platforms; the basis of ADR-027 |
+| ADR-026, ADR-025 and ADR-027 implemented | `docs/phase1/annotations-and-private-access.md` | E-31 | Dynamic backend removed; effective annotations; private access; Q-20 answered |
+| CI fix for the scenario steps | pull request #1 | E-35 | Scenario steps green on Linux and Windows |
+| Completion of phase 1 | `docs/phase1/completion.md` | E-34 | Every functional criterion of 19 met on Windows, on the JVM and in a native image; the corpus run over three large libraries; all budgets met as decided on Q-21 and Q-22, the native one by 121 to 161 bytes; CI changed, not run |
+| The owner's decisions on Q-14 and Q-21 to Q-29 | `docs/architecture-0.9-decisions.md` | — | ADR-028; the budgets of 14.4; 7.3, 8.7, 10.3, 13.7 |
+
+**What these changed in this document:** draft 0.9's entry in Appendix C.
+
+**Remaining of phase 1:** the rows of the roadmap table above under "Remaining" and the acceptance criteria of 19 not marked as met. The owner decided Q-14 and Q-21 to Q-29 on 2026-12-02 (16.4); `docs/architecture-0.9-decisions.md` records the decisions and lists the questions the phase-1 completion raised (Q-30 to Q-34).
 
 ---
 
 ## 19. Acceptance criteria per phase
 
-Every phase additionally requires: the conformance suite green on JVM and native image, on Linux and Windows, for Scala 3.9 LTS and the current Next release; no new forbidden-API finding; every unsupported construct introduced by the phase covered by a negative test.
+Every phase additionally requires: the conformance suite green on JVM and native image, on Linux and Windows, for Scala 3.9 LTS and the current Next release; no new forbidden-API finding; every unsupported construct introduced by the phase covered by a negative test. The Scala Next axis is not in CI yet (14.2).
+
+Criteria met so far are marked *Met* with their evidence; *Open* marks those not yet shown.
 
 **AP0 and AP0-P.** Completed; outcome in 17.10.
 
@@ -2008,31 +2281,33 @@ Every phase additionally requires: the conformance suite green on JVM and native
 
 First step:
 
-* The project is under version control, and CI runs the AP0 checks (golden test, forbidden-API scan, agent trace, comparison of JVM and native output) on Linux and Windows.
-* ABI 2: the generator emits encoded specifications and the encoded index; the codec round-trips every fixture and the edge-case corpus; the conformance suite passes unchanged.
-* The budgets of 14.4 are met on the synthetic module, or each deviation is recorded together with the decision taken under 4.5.
+* The project is under version control, and CI runs the AP0 checks (golden test, forbidden-API scan, agent trace, comparison of JVM and native output) on Linux and Windows. *Met (E-32).*
+* ABI 2: the generator emits encoded specifications and the encoded index; the codec round-trips every fixture and the edge-case corpus; the conformance suite passes unchanged. *Met (E-24).*
+* The budgets of 14.4 are met on the synthetic module, or each deviation is recorded together with the decision taken under 4.5. *Met: the deviations were recorded and the owner re-based two budgets (Q-21, Q-22); all are met (14.4, E-34).*
 
 Then:
 
-* Golden tests cover every category of 7.4 and the phase-1 rows of 6.10, including nested classes and enum cases.
-* Constructors, properties and methods behave as specified in 10.3 to 10.5, including overloads, default arguments, multiple parameter lists, explicit `using` arguments, repeated and by-name parameters, value classes, objects, companions and inherited members with types as seen from the subclass.
-* A class with 1,000 members and a module with 10,000 classes build and run (10.7).
-* One class the inspector cannot read does not stop the module: the generator reports it and continues (R4).
-* Every error of 7.5 is raised by at least one test, with the documented message content.
-* Registry queries of 9.4 return deterministic results; concurrent first access from 32 threads yields one registry and identical descriptors.
-* A module with a wrong `abiVersion` is rejected at start-up with a message naming the module and the supported range.
-* Corpus run: the generator processes the Scala 3 standard library and two large third-party libraries as adopted types without crashing, and the generated code compiles. Members outside the subset are reported, not emitted.
-* The invocation benchmarks of 14.4 are run and their budgets set (Q-14).
+* Golden tests cover every category of 7.4 and the phase-1 rows of 6.10, including nested classes and enum cases. *Met for every category phase 1 implements (E-34); Java interoperability and the rows of phases 2 and 4 are later.*
+* Constructors, properties and methods behave as specified in 10.3 to 10.5, including overloads, default arguments, multiple parameter lists, explicit `using` arguments, repeated and by-name parameters, value classes, objects, companions and inherited members with types as seen from the subclass. *Met on the JVM and in a native image, with the limits of flattened members (7.4, Q-31) (E-34). Open: `null` for value-class parameters is not rejected by the runtime yet (10.3).*
+* A class with 1,000 members and a module with 10,000 classes build and run (10.7). *Met (E-24, E-34); no native image of the 10,000-class module.*
+* One class the inspector cannot read does not stop the module: the generator reports it and continues (R4). *Met (E-34).*
+* Every error of 7.5 is raised by at least one test, with the documented message content. *Met for every exception phase 1 can raise (E-34); `InaccessibleMemberException` cannot be raised (Q-30), the proxy exceptions belong to phase 5.*
+* Registry queries of 9.4 return deterministic results; concurrent first access from 32 threads yields one registry and identical descriptors. *Met for the queries that exist (E-34); `metaAnnotatedWith` and `typeInfo` are not built (Q-33).*
+* A module with a wrong `abiVersion` is rejected at start-up with a message naming the module and the supported range. *Met (E-24, E-34), also across builds.*
+* Corpus run: the generator processes the Scala 3 standard library and two large third-party libraries as adopted types without crashing, and the generated code compiles. Members outside the subset are reported, not emitted. *Met: scala-library, scala3-compiler and scalatest-core (E-34).*
+* The invocation benchmarks of 14.4 are run and their budgets set (Q-14). *Met: benchmarks run for monomorphic call sites (E-29), budgets adopted and the allocation budget tested (14.4, E-34); megamorphic call sites open.*
+* The SPI changes that keep Scala.js and Scala Native possible (13.7) are made before the SPI is frozen. *Met on the JVM for the discovery seam, `ModuleList`, the kind of `Type.Constant` and dispatch on `AnyRef` (E-29); the SPI is frozen (ADR-028); the proxy class is phase 5.*
+* Requirements of every phase: the conformance suite green on the JVM and in a native image *(met on Windows, E-34)*; on Linux and Windows *(open: CI with the steps of E-34 has not run)*; for Scala 3.9 LTS and the current Next release *(open: only 3.9.0 was built)*; no new forbidden-API finding *(met, E-34)*; every unsupported construct of the phase covered by a negative test *(met, E-34)*.
 
 **Phase 2 — Annotations and Java interoperability**
 
 * Scala annotations: all sites of 8.1; all argument forms of 8.6; defaults; nested, repeated and meta-annotations; typed instances.
-* Effective annotations as 8.7 defines them: the conformance tests listed there pass, with the same results for every execution backend, on the JVM and in a native image; `declaredAnnotations` and `annotations` differ exactly by the inherited occurrences; `@notInherited` is honoured; a change to an annotated ancestor in another module is visible after an incremental build (R23, Q-20).
+* Effective annotations as 8.7 defines them: the conformance tests listed there pass on the JVM and in a native image; `declaredAnnotations` and `annotations` differ exactly by the inherited occurrences; `@notInherited` is honoured; a change to an annotated ancestor in another module is visible after an incremental build (R23, Q-20). *Met (E-31), brought forward into phase 1; setter chains are not followed (decided on Q-27).*
 * An annotation class marked `@reflect` that does not extend `StaticAnnotation`, has a non-`val` parameter, or is used with an argument outside the subset of 8.6, fails the build with a diagnostic.
 * Java annotations on described elements are absent from the model and listed in `reflectionReport`.
 * An annotation argument outside the subset yields `Unevaluated`, a build warning with position, and `AnnotationInstanceUnavailable` at run time.
 * Java classes, interfaces, enums and records are described and invocable: constructors, methods, static members, bean properties, generic signatures.
-* `annotatedWith`, `declaredAnnotatedWith` and `metaAnnotatedWith` return the expected classes; `annotatedWith` includes classes that inherit the annotation from a base class or trait.
+* `annotatedWith`, `declaredAnnotatedWith` and `metaAnnotatedWith` return the expected classes; `annotatedWith` includes classes that inherit the annotation from a base class or trait. *Met for `annotatedWith` and `declaredAnnotatedWith` (E-31); `metaAnnotatedWith` open.*
 
 **Phase 3 — Build integration**
 
@@ -2044,7 +2319,8 @@ Then:
 * `reflectionScope := Annotated` with `@reflect` on a framework annotation describes exactly the expected set, including the reachable signature types.
 * `reflectionReport` lists described classes, skipped members with reasons and metadata size.
 * With no metadata module on the class path the registry is empty on both platforms, and a failed lookup says that no module was found and names the plugin.
-* Build overhead is measured against the budget; Q-3, Q-13 and Q-18 are decided and recorded.
+* Build overhead is measured against the budget, with the generated sources stored without the synchronous cache write (decided on Q-22); Q-3, Q-13 and Q-18 are decided and recorded; the manifest carries hashes of copied annotations (decided on Q-24).
+* The link check for Scala.js and Scala Native runs in CI (13.7, decided on Q-29).
 
 **Phase 4 — Type system depth**
 
@@ -2077,7 +2353,7 @@ Then:
 
 ## Appendix A — Evidence
 
-E-1 to E-18 are experiments and readings of 2026-12-01; the experiments ran on Windows 11 in a scratch directory. E-19 to E-22 are the proof-of-concept reports of the same day; their code is in this repository.
+E-1 to E-18 are experiments and readings of 2026-12-01; the experiments ran on Windows 11 in a scratch directory. E-19 to E-22 are the proof-of-concept reports of the same day; their code is in this repository. E-23 is an experiment of the same day. E-24 to E-31 are the reports of phase 1 and of AP0-R, also of 2026-12-01, with their evidence next to them in `docs/`; E-32 and E-33 are CI runs on GitHub's runners. E-34 is the report of 2026-12-02 that completes phase 1, E-35 the CI run of the fix that followed E-33.
 
 | Id | Kind | Finding |
 |---|---|---|
@@ -2104,10 +2380,34 @@ E-1 to E-18 are experiments and readings of 2026-12-01; the experiments ran on W
 | E-21 | poc | AP0 generator, integration and measurements (`docs/ap0/report.md`, evidence in `docs/ap0/evidence/`): a generator of about 1,330 lines; output byte-identical to the hand-written oracle; ten checks pass on JVM and native image with generated metadata; 23 of 24 incremental scenario steps equal a clean build, the failing one being a change to the constructor of an annotation class, which Zinc does not propagate to the classes that use the annotation. Synthetic module of 1,112 classes: 312,953 generated lines against 14,390 source lines; generator 2.9 to 9.8 s; second pass 23 to 104 s against 4.6 to 25 s of plain compilation, median ratio about 7; native executable 58.7 MiB against 13.2 MiB without metadata; registry bootstrap 1.6 ms in the native image and 210 ms on a cold JVM. Further findings: repeated parameters arrive as an annotated `Seq`; a by-name argument needs a closure at the call site; annotation trees carry default-getter calls and folded constants; a native image without any `MetadataModule` provider failed at start-up until the runtime named an anchor provider. Golden test, JVM conformance run and scan were re-run from the main session. |
 | E-22 | poc | AP0-P (`docs/ap0/proxy-poc.md`, `spikes/ap0-proxy/`): a proxy runtime of 527 lines on the published SPI; a fixture of six traits covering the mapping cases of 17.9; eleven checks pass on the JVM and in two native images, one that registers shapes only through constant-array call sites in a switch and one only through JSON; a control image with neither fails with `MissingReflectionRegistrationError`. Key tables derived through `Quotes` equal `Class.getMethods()` for all traits. Value classes arrive unboxed at the proxy, by-name parameters as `Function0`, generic arrays possibly primitive. `invokeDefault` failed in five registration variants, in the end with an `IllegalAccessException` about module access. Measurements as in 11.8. Both conformance programs were re-run on the JVM from the main session. |
 | E-23 | exp | Annotation inheritance through `Quotes` at compile time (Scala 3.9.0, scala-cli, scratch directory). Fixture: traits `Root`, `Left` and `Right` in a diamond, an abstract class, a generic trait `Repo[T]` with a `using` list and a generic method, a trait `HasName`; class `C extends Base, Left, Right, Repo[String]` and a case class. `baseClasses` of `C` is `C, Repo, Right, Left, Root, Base, Object, Matchable, Any`, `Root` once. `allOverriddenSymbols` of `C.m` is `Right.m, Left.m, Root.m`, each with its own annotations and parameter annotations, the parameter named `z`, `r`, `l` and `x`; `Right.over(Int)` overrides only `Root.over(Int)`, not the `String` overload; `C.save(s: String)(using DummyImplicit)` overrides `Repo.save(t: T)(using …)`; `C.id[Y]` overrides `Repo.id[X]`; `val prop` overrides `def prop`; a case-class accessor overrides a trait `def`, while the annotation on its constructor parameter stays on the parameter (E-2). The compiler-internal `SourceFile` annotation appears among class annotations. |
+| E-24 | poc | Phase 1, first step (`docs/phase1/abi2.md`, evidence in `docs/phase1/evidence/`): ABI 2 implemented. Specification model and codec in `anjunar.reflection.spi`, encoded module index, a runtime that accepts ABI 2 only and decodes each class on first access, a generator that builds the shared model and decodes every text again before writing it. The registry dumps of the fixture (162 lines) and of the synthetic module (61,361 records) equal those of ABI 1 apart from module ids and version, on the JVM and in a native image. Synthetic module of 1,112 classes, medians of five runs: 44.1 generated lines and 5,036 bytes of class file per class; clean build (generator task plus second pass) 2.13 times plain compilation, 1.37 with the generator's own time, the difference being sbt storing 1,014 generated files in its action cache (9.7 s); edit of one class 2.46 s; native growth 11,769 bytes per class, of which about 7.8 KB is application code the dispatchers make reachable; registry bootstrap +17.7 ms on the JVM, 1.70 ms in the native image. A class with 1,000 members and a module with 10,000 classes run on the JVM. Findings: the HotSpot verifier loaded every metadata class at registry assembly until the loader cases cast through `AnyRef`; the first decoding through `String.charAt` took 70 ms in a cold JVM; golden files need LF in Windows checkouts; Scala 3.9 has no `-g` option; a module class holds about three constant-pool entries per described class; the second pass is 62 % typer. CI workflow written, not yet run. |
+| E-25 | poc | AP0-R pre-study (`docs/ap0r/prestudy.md`, `spikes/java-reflection/`): execution through cached `java.lang.reflect` members, with references derived from TASTy and checked against the class files. Of 1,061 fixture members 923 end verified executable and 138 not executable with a reason; the first run had derived 37 wrong references, all in common categories (trait constructors, private `val`s, enum cases, `Unit`-typed `val`s, `Array[ValueClass]`, Java-style enums, `@targetName` on a `var`). 128 checks give identical lines on HotSpot and in a native image under one registration per member. Per call, warm: `Method.invoke` from a cached `Method` 6 to 11 ns on HotSpot and 13 to 15 ns in a native image; a generic method handle 379 to 2,025 ns in a native image (oracle/graal#14445). Findings that concern generated dispatchers: `Symbol.signature` gives `[D` for `Array[V]` of a value class `V` where the back end emits `[Lfx/values/Meters;`; `Symbol.annotations` lists annotations in reverse source order; out-of-order named arguments of a nested annotation arrive as a block of local `val`s; parameterless members carry no result in `Symbol.signature`; a union erases to the first common Java interface of its members (`ArrayList \| LinkedList` to `Serializable`); `@targetName` on a `var` yields an empty setter in Scala 3.9.0. |
+| E-26 | poc | Platforms spike (`docs/platforms/spike.md`, `spikes/scala-js-native/`): ABI 2's generated metadata compiles and links unchanged for Scala.js 1.23.0 and Scala Native 0.5.13 (LLVM 23.1.6). The only JVM-only API in `reflection-api` and `reflection-runtime` that stops linking is `ServiceLoader`, at two call sites. With a discovery seam per platform and a generated module list, the AP0 conformance main passes 10 of 10 on Node.js (`fastLinkJS` and `fullLinkJS`) and as a Scala Native executable. The synthetic registry dump differs from the JVM's in one line on Scala.js (a constant type printed `10f`) and in three array class names on Scala Native. Growth per described class: 4.6 KB with `fullLinkJS` (0.25 KB gzip), 2.4 KB with the Closure Compiler, 5.3 KB with Scala Native `release-fast`. Findings: Scala Native's link-time `ServiceLoader` reads one service file per service for the whole class path; on Scala.js an `Int` parameter accepts `3.0`, and casts are not checked in `fullLinkJS`; Scala Native does not check the element type of reference arrays and stores string literals as UTF-16; a `newProxyInstance` on `MetadataModule` would fail to link as soon as shared code called it; sbt 2 caches a task under a key that ignores values its body captures; bare settings apply to every subproject. The generator, run over the Scala.js and Scala Native compilations of `ap0/domain`, writes ABI 2's golden files exactly. |
+| E-27 | poc | AP0-R prototype (`docs/ap0r/prototype.md`, evidence in `docs/ap0r/prototype-evidence/`): a second implementation of `ClassMetadata` and `MetadataModule` that executes through cached Java reflection, selected at build time. Without opt-in, the conformance main, the registry dumps and 16,136 differential calls give identical results to the static backend on the JVM and in native images; with opt-in it also executes opaque types, F-bounded and higher-kinded type parameters, refinements, top-level definitions and private members. Synthetic module: edit cycle 16 to 21 % shorter; the backend's share of a clean build 0.5 instead of 2.2 times plain compilation; native executable 29.99 MiB against 26.08 MiB; through the SPI 1 to 6 ns per operation for the static and 6.5 to 15.4 ns for the dynamic backend, through the public API the same for both, because the descriptor layer then cost 12 to 750 ns and 40 to 1,056 bytes per call. Retained heap and metaspace of the registry with every descriptor materialised: 29.4 MB (static). Findings: by-name parameters carry the class token of their value, not `Function0`; the runtime's validation accepts `null` for value-class parameters. |
+| E-28 | rec | AP0-R decision rule (`docs/ap0r/decision-rule.md`): the rule for one or two execution backends, fixed before the measurements; the owner's amendment that makes its thresholds orientation values; and the owner's decision of 2026-12-01 for the static backend only, with the comparison on functional scope, Persistence, the JVM development build, and run-time cost and memory. |
+| E-29 | poc | SPI finalisation (`docs/phase1/spi-finalisation.md`, evidence in `docs/phase1/spi-evidence/`): the internal `Discovery` is the only `ServiceLoader` caller of api and runtime; `spi.ModuleList` and `spi.ReflectivelyInstantiable` added; `Type.Constant` carries its kind; `ClassMetadata` lost its type parameter (dispatch on `AnyRef`, no bridges), binary compatible with ABI 2 code in both directions; class file 4,903 to 4,345 bytes per class (4,478 with the module class), native growth 11,964 bytes per class. A cast in every case pushed native growth to 12,125 bytes; a shared local without an ascribed `match` broke incremental scenario s5a. One dispatch method with an operation code saved 1.3 to 1.9 % of the class file with typer time within noise; not adopted. The descriptor layer with precomputed checks costs 0.5 to 7.5 ns above the SPI on HotSpot and at most 5.2 ns in the native image, allocates nothing of its own and keeps every message. Through the public API the static backend is 2.3 to 3.0 times as fast as the dynamic one on HotSpot and 1.8 to 2.0 times in the native image; hydrating a four-column row costs 6.8 ns. Proposed invocation budgets (section 8 of the report). |
+| E-30 | poc | Q-10 spike (`docs/ap0r/q10-private-access.md`, `spikes/private-access/`): a macro expanded in the companion object (`derives PrivateAccess`) reaches private and protected constructors, private `val`s and `var`s, methods and `lazy val`s through the language's companion access; the compiler checks its output; plain constructor parameters and private members of superclasses are refused. Persistence scenario (b) gives identical results on HotSpot, in a native image without registrations, on Scala.js and on Scala Native; per row on HotSpot 8.3 ns delegating, 6.2 ns with the accessor in a field, 34.1 ns through cached `java.lang.reflect`. A macro annotation is experimental in Scala 3.9.0 and its member is absent from TASTy. Zinc does not recompile the generated class when a private member changes; without a layout check one of four edits returned a wrong value silently. |
+| E-31 | poc | Phase 1, one execution backend, effective annotations and private access (`docs/phase1/annotations-and-private-access.md`, evidence in `docs/phase1/annotations-evidence/`): the dynamic backend removed with every static result unchanged; effective annotations as extension records of format 2, twelve conformance checks with identical lines on the JVM and in a native image, five cross-module incremental scenarios equal to clean builds (Q-20); private access through `PrivateAccess` with layout checks at run time and at compile time, scenario (b) on the JVM and in a native image without registrations, ABI 3 for modules with an accessor. The synthetic module's generated code is unchanged byte for byte: 49.7 lines and 4,478 bytes of class file per class, clean-build ratio 2.21 (1.59 with the generator's own time), edit 2.39 s, native growth 11,717 bytes per class, JVM bootstrap +7.2 ms, native 1.64 ms. Nine deviations from draft 0.8 with proposed corrections. |
+| E-32 | ci | GitHub Actions run 46687997852 of `.github/workflows/ci.yml` on commit `9c8d640` (2026-12-01), one job on `ubuntu-latest` and one on `windows-latest`: compile and unit tests, golden test, forbidden-API scans, agent trace, conformance on the JVM and in a native image with the result lines compared, registry dumps, and the dynamic-backend steps of that commit; every step passed on both. The run before it failed on Windows in the toolchain step, which `9c8d640` fixed. AP0-P, the incremental scenarios and the measurements are not part of that workflow. |
+| E-33 | ci | GitHub Actions run 46784417140 of the same workflow on commit `421bbd9`, the merge of E-31's work (2026-12-02). Job `ubuntu-latest`: compile and unit tests, golden test, the class with 1,000 members, forbidden-API scans, agent trace, conformance on the JVM and in a native image compared, registry dumps, the calls over every member of the synthetic module, the no-module check, the extension corpus with private access and the effective-annotation checks, both on the JVM and in a native image, and the five cross-module annotation scenarios passed. The last check step, the private-access scenarios, stopped at its first sbt call; the step's environment shows `JAVA_HOME` set to a JDK 17 that the preceding scala-cli setup step had installed, which is the likely cause (not verified). The annotation scenarios name no generator run on Linux, where E-31 names them on Windows, while every edit was visible and every incremental result equalled a clean build. Job `windows-latest` passed every step up to the annotation scenarios; that step ran from 01:26 until the job's 90-minute limit cancelled it at 02:35, so neither scenario step completed on Windows in CI. |
+| E-34 | poc | Phase 1 completion (`docs/phase1/completion.md`, evidence in `docs/phase1/completion-evidence/`, branch `claude/phase1-completion-070ade` at `bb553fc`): the SPI entry points `update`, `constructWithDefaults`, `invokeWithDefaults`, `newArray` and `enumCase`; by-name parameters through `ByNameCall`; modifiers, parameter lists, companion links, inherited members, classes nested in objects and enum cases; `resolveMethod`; the error model; deterministic queries and concurrent first access from 32 threads; the 1,000-member class and the 10,000-class module; error isolation; a corpus run over scala-library 3.9.0, scala3-compiler 3.9.0 and scalatest-core 3.2.20 (4,710 classes, generated code compiles); an allocation test of the descriptor layer. 46 phase-1 checks with identical lines on the JVM and in a native image; every check of the repository green on Windows; incremental scenarios 23 of 24 (s4b). Synthetic module: 49.7 lines and 4,481 bytes of class file per class, clean build 2.23 times plain compilation with the generator's sbt task and 1.53 (1.37 to 1.61) with its own time, edit 2.46 s, native growth 11,839 bytes per class (worst case 11,879), JVM bootstrap +3.4 ms, native 1.70 ms. Modules declare ABI 2, 3 or 4 by content; the runtime accepts 2 to 4. CI changed, not run. Eighteen deviations with proposed corrections. |
+| E-35 | ci | GitHub Actions run 46812879857 of pull request #1 (branch `claude/ci-scenario-steps`, head `36e4242`, merged into `master` as `6a49d3c`): the workflow resets `JAVA_HOME` and `PATH` to GraalVM after the scala-cli setup, and runs both scenario scripts with one `sbt --server -batch` process per call through `scripts/SbtClient.ps1`, because on GitHub's Windows runner the thin client never got its server started (run 46802675209). Both jobs green; the annotation scenarios a1 to b3 with the restore check and the private-access scenarios p1, p2, s1 and s2 report `PASS` on `ubuntu-latest` and `windows-latest`. |
 
 ## Appendix B — Sources
 
 * Proof-of-concept reports in this repository: `docs/ap0/runtime-half.md`, `docs/ap0/sbt-wiring.md`, `docs/ap0/report.md` with `docs/ap0/evidence/`, `docs/ap0/proxy-poc.md`
+* Phase 1 and AP0-R reports in this repository, each with its evidence directory: `docs/phase1/abi2.md`, `docs/ap0r/prestudy.md`, `docs/platforms/spike.md`, `docs/ap0r/prototype.md`, `docs/ap0r/decision-rule.md`, `docs/phase1/spi-finalisation.md`, `docs/ap0r/q10-private-access.md`, `docs/phase1/annotations-and-private-access.md`, `docs/phase1/completion.md`
+* Corpus libraries of E-34, from the local Coursier cache: `org.scala-lang:scala-library:3.9.0`, `org.scala-lang:scala3-compiler_3:3.9.0`, `org.scalatest:scalatest-core_3:3.2.20`
+* Pull request #1, the CI fix of E-35: <https://github.com/anjunar/scala-ee-reflection/pull/1>
+* CI runs of this repository: <https://github.com/anjunar/scala-ee-reflection/actions>; the runs of E-32, E-33 and E-35: <https://github.com/anjunar/scala-ee-reflection/actions/runs/46687997852>, <https://github.com/anjunar/scala-ee-reflection/actions/runs/46784417140>, <https://github.com/anjunar/scala-ee-reflection/actions/runs/46812879857>
+* GitHub Actions used by the workflow (READMEs and `action.yml`): <https://github.com/actions/checkout>, <https://github.com/graalvm/setup-graalvm>, <https://github.com/sbt/setup-sbt>, <https://github.com/actions/upload-artifact>
+* GraalVM issues met by the AP0-R pre-study (cited there, not reproduced except where it says so): oracle/graal#14824 on bridges and method registrations <https://github.com/oracle/graal/issues/14824>; oracle/graal#14445 on method handles in a native image <https://github.com/oracle/graal/issues/14445>; quarkusio/quarkus#58196 on members that a type entry makes visible but not invocable <https://github.com/quarkusio/quarkus/issues/58196>; oracle/graalvm-reachability-metadata#10117 on conditions combined with bulk flags <https://github.com/oracle/graalvm-reachability-metadata/issues/10117>
+* JEP 416 (core reflection with method handles), JEP 358 (helpful `NullPointerException` messages), JEP 500 (final fields): <https://openjdk.org/jeps/416>, <https://openjdk.org/jeps/358>, <https://openjdk.org/jeps/500>
+* Scala 3 reference, type class derivation (the `derives` clause of ADR-027): <https://docs.scala-lang.org/scala3/reference/contextual/derivation.html>
+* Scala.js: <https://www.scala-js.org/>; its standard-library and sbt-plugin artifacts on Maven Central (`org.scala-js:scalajs-scalalib_2.13`, `org.scala-js:sbt-scalajs_sbt2_3`)
+* Scala Native: <https://scala-native.org/>; setup requirements in `docs/user/setup.md` of <https://github.com/scala-native/scala-native>; the `ServiceLoader` handling of its `tools_3` 0.5.13 sources, quoted in the spike's evidence
+* LLVM releases (installed through `winget install --id LLVM.LLVM --exact`): <https://github.com/llvm/llvm-project/releases>
+* JMH 1.37 through sbt-jmh 0.4.8: <https://github.com/openjdk/jmh>, <https://github.com/sbt/sbt-jmh>
 * Scala releases: <https://www.scala-lang.org/download/all.html>
 * Scala 3.9 LTS announcement: <https://scala-lang.org/news/3.9/>
 * JDK compatibility of Scala: <https://docs.scala-lang.org/overviews/jdk-compatibility/overview.html>
@@ -2137,3 +2437,5 @@ E-1 to E-18 are experiments and readings of 2026-12-01; the experiments ran on W
 | 0.6 | 2026-12-01 | Project renamed from Anjunar Reflection to Scala EE Reflection (`scala-ee-reflection`): title, product name, header of generated files, layout. Packages, organisation and artifact names unchanged (Q-1). No change of content. |
 | 0.7 | 2026-12-01 | ADR-025: effective annotations across classes, traits, override chains and parameters, with provenance; new section 8.7. `declaredAnnotations` added and `annotations` made effective (7.2); `Annotation.source` and `isInherited` (8.1); `@inherited` replaced by `@notInherited` (5.3, 8.5, ADR-022 revised); `declaredAnnotatedWith` added (9.4); R23, Q-20, E-23; phase-2 criteria revised. Results of ABI 2 and AP0-R not yet folded in. |
 | 0.8 | 2026-12-01 | ADR-026: generated dispatchers stay the only execution backend; the reflective backend of AP0-R is not offered (decision of the project owner after the comparison in `docs/ap0r/decision-rule.md`). ADR-027: private and protected members through `derives PrivateAccess`, revising ADR-008 and 10.6; Q-10 closed; 16.6 adjusted. N6: Scala.js and Scala Native are goals after 1.0. Measurements of phase 1 and AP0-R not yet folded into sections 4 to 14. |
+| 0.9 | 2026-12-02 | The reports of phase 1 and AP0-R (E-24 to E-31) and two CI runs (E-32, E-33) folded in; history kept to ADR status notes, 17.10, 18.1 and this log. **1:** status, two rows of the bets table, items 8 to 10, risks and next step. **2.3, 3.1, 3.2:** measured invocation speed and size; Scala.js, Scala Native and JMH rows; execution through Java reflection evaluated. **4.4:** the generated form with dispatch on `AnyRef` and the compact encoding, from the golden file. **4.5:** fallback for platforms without `ServiceLoader`. **5:** `PrivateAccess`, `internal.Discovery`, `ModuleList` in modules and packages; ABI 2 and 3 and the content-dependent version (5.4). **6:** `Type.Constant` with a kind; state of the conversion; erasures (6.9). **7:** `visibility` and `isAccessible`; private members only with the opt-in; error model; publication of views. **8:** the deviations D1, D2 and D6 of E-31: copies into every inheriting class, sites not recorded yet, setter chains not followed, the `$$Reflection` lookup; conformance and staleness as built; Q-20 answered. **9.2, 9.3, 9.7:** artifacts, discovery seam per platform, ABI range, loader cast, the module-class limit. **10.1:** the SPI as built: no type parameter, `AnyRef` targets, `accessorLayout`, `ModuleList`, the proxy call sites in a JVM-only class. **10.2, 10.3:** reflective dispatch rows; where and in which order arguments are checked, the argument array, `null` for value classes, by-name state, platform notes. **10.6:** private access as built. **10.7:** range splitting and limits as measured. **10.9:** format, integrity, round trip, decoding, extension records. **11:** state of AP0-P; the `Array[ValueClass]` key rule. **12:** cache key over the dependency classpath; cost of declaring outputs; serialised loader copies; sbt 2 properties; incremental rules (s5a, private members); determinism across operating systems; options; R108. **13:** renamed "Native Image and platform compatibility"; rules 9 and 10; scans; new 13.7 on Scala.js and Scala Native. **14:** codec and registry-dump tests; state of CI; scenarios 10 and 11; budgets measured with verdicts; invocation and memory numbers. **15:** status notes on ADR-005 to ADR-008, ADR-018, ADR-019 and ADR-023 to ADR-027; no accepted ADR's content changed. **16:** R1, R3, R7 to R9, R12, R13, R17 and R20 to R23 revised, R24 and R25 added; 16.2 extended; A-16 narrowed, A-17 resolved, A-20 to A-23 added; Q-2, Q-13 and Q-14 revised, Q-19 and Q-20 closed, Q-21 to Q-29 added; 16.6 extended. **17:** AP0's conditions marked. **18:** done and remaining per phase; new 18.1. **19:** criteria marked met or open. **Appendices:** E-24 to E-33, the evidence kinds `rec` and `ci`, the reports' sources. |
+| 0.9, revision 2 | 2026-12-02 | The owner's decisions on Q-14 and Q-21 to Q-29 applied, and the completion of phase 1 (E-34) and the CI fix of pull request #1 (E-35) folded in. **Header, 1:** status at the end of phase 1, bets, risks, next step. **5.1, 5.4, 9.3, 10.1:** ADR-028, one ABI version per generator release (ABI 3; the runtime accepts exactly 3 until 1.0) and the frozen SPI shape; the code still declares versions by content. **7.1 to 7.5:** `ofInstance` for enum cases; `companionClass`, `EnumCase` and the `newArray` rule with `@arrays`; what is not built; `isAccessible` dropped; `updatedAny`; the argument-array rule; types of inherited members; inherited, flattened and protected members, nested objects, enum cases, defaults and update as built; `InaccessibleMemberException` cannot be raised; the error model tested. **8.7:** setter chains not followed; manifest hashes in phase 3. **9.1, 9.4, 9.7:** `@arrays`; deterministic queries, the queries not built, concurrent first access as tested. **10.1, 10.3:** the phase-1 entry points, `ByNameCall`, `DefaultArguments`, `MaxDefaultParameters`; by-name and defaults as built; more reasons for members not dispatched. **10.7, 10.9:** size limits with `update` and `…WithDefaults`; extension records of phase 1. **12.3, 12.5:** R111 for stale TASTy; R109 to R114. **13.7:** the link check decided for phase 3. **14:** golden and fitness layers; state of CI; scenarios; budgets re-based and measured at the end of phase 1; the invocation budgets adopted. **15:** ADR-028 new; status notes on ADR-006, ADR-012, ADR-014, ADR-024, ADR-027. **16:** R1, R2, R4, R7, R9, R13, R20, R21, R23 and R25 revised; 16.2 extended; A-16 revised, A-17 and A-21 resolved; Q-14 and Q-21 to Q-29 closed with the decisions, Q-30 to Q-34 added; 16.6 extended. **17.10, 18, 18.1, 19:** AP0's condition 2; phase 1 done on Windows and what remains; phase-3 items decided; the phase-1 criteria marked met or open. **Appendices:** E-34, E-35 and their sources. |
