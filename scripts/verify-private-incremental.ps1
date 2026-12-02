@@ -131,8 +131,8 @@ try {
   $argLines[1] = '"' + $staleDir + [IO.Path]::PathSeparator + $argLines[1].Substring(1)
   $staleArgs = Join-Path $Evidence 'stale-run.args'
   $argLines | Set-Content -Encoding utf8 $staleArgs
-  $java = (Get-Command java -ErrorAction SilentlyContinue).Source
-  if (-not $java) { $java = Join-Path $env:JAVA_HOME 'bin/java' }
+  # JAVA_HOME first: the JDK the build runs on (on CI, scala-cli-setup puts a JDK 17 of its own on the PATH).
+  $java = if ($env:JAVA_HOME) { Join-Path $env:JAVA_HOME 'bin/java' } else { (Get-Command java -ErrorAction SilentlyContinue).Source }
   $run = @(& $java "@$staleArgs" 2>&1 | ForEach-Object { "$_" })
   $run | Set-Content -Encoding utf8 (Join-Path $Evidence 'pa-s1-stale-run.txt')
   $orderLines = @($run | Where-Object { $_.Contains('OrderRecord') -and $_ -match '^\[(ran|refused|FAIL)\]' })

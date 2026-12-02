@@ -114,8 +114,13 @@ jobs:
       - name: scala-cli (compiles a stale generated source in the next step)
         uses: VirtusLab/scala-cli-setup@v1
 
+      # scala-cli-setup points JAVA_HOME at a JDK 17 of its own (run 46784417140): a fresh sbt server on it cannot compile
+      # project/ClassFileReferences.java (java.lang.classfile, JDK 24 and later). The build and the stale-pair run need
+      # the GraalVM of the setup step.
       - name: Private access - incremental scenarios and stale pairs
         shell: pwsh
+        env:
+          JAVA_HOME: ${{ env.GRAALVM_HOME }}
         run: scripts/verify-private-incremental.ps1 -Evidence target/evidence/private-incremental
 
       - name: Upload the check reports
