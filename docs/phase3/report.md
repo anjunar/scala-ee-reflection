@@ -440,23 +440,44 @@ anyway. Not built: the owner decides.
 * **A failed triggered pass does not fail `compile`** (11, item 3).
 * **`nativeLink` failed once** with "Boxed Exception" right after `reload` and passed on the next call (8).
 * **The gRPC remote cache and the IDEs themselves** are untested (6.3, 6.4).
-* **The merge with phase 2** (branch `claude/phase2-2d6400`, not on `master` when this report was written, so not merged
-  here): both branches add `annotation/reflect.scala` (the same class) and change `Extractor`, `Generator`, `Model`,
-  `Registry`, the golden oracles and `build.sbt` (phase 2's projects use `enablePlugins(ReflectionPlugin)`, which the
-  alias keeps working). From phase 2's hand-over: its `annotation()` writes R102 and records the annotation classes it
-  meets directly, so it must honour phase 3's `silent` flag while the copied-annotation hash is computed and record
-  nothing then; its `copiesOf` gained a `site` parameter next to phase 3's `copiedFrom` tracking; the manifest's list of
-  described classes should include phase 2's Java classes and their statics companions (`p.C$`); after the merge
-  `ap0GoldenUpdate` must be rerun (both branches change the oracles). Notes: `phase3.md` and `phase2.md` in the shared
-  notes folder, and section 13 of `docs/phase2/report.md` on that branch.
+* **The alias `ReflectionPlugin`** (`project/ReflectionPluginAlias.scala`) is still used by phase 2's fixture block; it can
+  go once that block says `ScalaEeReflectionPlugin`.
 * **Private access and the current generated form on Scala.js and Scala Native**: the link check links the AP0 domain
   fixture; the private-access delegation (ADR-027) and the phase-1 fixture were not linked for those platforms (13.7).
 
-## 13. Commits
+## 13. The merge with phase 2, and the owner's decisions P6 and P7
+
+Phase 2 reached `master` (`7a682cf`) while this phase was being measured; as the session that finished second, this
+branch merged `master` (`fa1c635`, a merge commit) **[V]**:
+
+* **Conflicts** in `Extractor`, `Generator`, `Model` and `annotation/reflect.scala` (both sides added the same class;
+  phase 2's text kept). The `Extractor` takes phase 2's Java classes and phase 3's selection and adoption root;
+  `describeAll` applies the selection of 9.1 to Scala and Java classes (globs admit Java classes; in the `Annotated`
+  scope they come in only when a root's signatures reach them, since they carry no Scala annotations, ADR-022);
+  `copiesOf` keeps phase 2's `site` and phase 3's `copiedFrom`; while the copied-annotation hash is computed,
+  phase 2's `annotation()` reports nothing and the per-class state it records (`currentUses`, `currentVarargs`,
+  `blockers`) and the diagnostics are put back afterwards.
+* **`hasDescriptor`** no longer excludes Java classes: a Java class that a dependency's manifest lists has a descriptor.
+  The manifest of phase 2's Java fixture lists its Java classes and statics companions (`p2j.Bean$`) **[V]**.
+* **P6** (Java-only modules, phase 2's D11): a module with Java classes and no TASTy of its own gets one small TASTy file
+  of `scala-ee-reflection-api` (`annotation/notInherited.tasty`, copied from the class path) as a carrier for the
+  inspector; the extractor describes only TASTy files under the class directory or the adoption directory, so the
+  carrier is never described; without the api on the class path R116 is reported as before. `phase2NegativeCheck` now
+  expects the Java-only copy of phase 2's Java fixture described: 12 classes, no R116 **[V]**. Its copy had kept the
+  class files of the fixture's one Scala class with their TASTy deleted, which the inspector, now running, rejects; the
+  copy drops them, as a Java-only module has none (`d150d58`).
+* **P7** (phase 2's D15): the phase-2 fixtures are in the root's `ap0GoldenTest`, `ap0GoldenUpdate` and
+  `forbiddenApiCheck`; `phase2GoldenTest`, `phase2GoldenUpdate` and `phase2ForbiddenApiCheck` are gone, and CI calls the
+  remaining phase-2 tasks. The phase-2 oracles gained their manifests; no other oracle changed in the merge, the
+  manifests of phase 3 included **[V]**.
+* `build.sbt` imports `GeneratorRunner` from the plugin's package for phase 2's negative check.
+* **Checks after the merge**: ⟨AFTERMERGE⟩
+
+## 14. Commits
 
 ⟨COMMITS⟩
 
-## 14. How to reproduce
+## 15. How to reproduce
 
 From PowerShell in the project root (the thin client works only there on this machine); on a shell started before LLVM
 was installed, set `$env:LLVM_BIN = "C:/Program Files/LLVM/bin"` for Scala Native.

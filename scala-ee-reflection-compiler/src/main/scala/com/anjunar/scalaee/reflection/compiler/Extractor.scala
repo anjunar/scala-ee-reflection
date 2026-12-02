@@ -1762,11 +1762,13 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
   // ---- @reflect annotation classes (8.2; phase 2 milestone 3) ----
 
   /** R115: an annotation class marked `@reflect` must extend `StaticAnnotation` and declare every parameter of its
-    * primary constructor as a public `val`.
+    * primary constructor as a public `val`. Since the merge with phase 3 the rule applies to annotation classes only
+    * (classes that extend `scala.annotation.Annotation`): on any other class `@reflect` is a discovery root of
+    * `reflectionScope := Annotated` (9.1), not a mistake.
     */
   private def checkReflect(cd: ClassDef, tasty: String): Unit =
     val cls = cd.symbol
-    if isReflect(cls) then
+    if isReflect(cls) && isAnnotationClass(cls) then
       if !cls.typeRef.baseClasses.exists(_.fullName == "scala.annotation.StaticAnnotation") then
         report(Diagnostic.ReflectAnnotationClass, "error", cls, tasty,
           "annotation class " + cls.fullName + " is marked @reflect but does not extend scala.annotation.StaticAnnotation (8.2)")
