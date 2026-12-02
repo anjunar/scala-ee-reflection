@@ -1,0 +1,224 @@
+# Decoded model of module com_anjunar_ap0_phase1 (ABI 2, format 2): 9 classes
+index (689 bytes encoded)
+  slot 0 p1/Defaults# Class p1.Defaults p1.Defaults
+    annotations []
+    baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
+  slot 1 p1/Defaults. Object p1.Defaults p1.Defaults$
+    annotations []
+    baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
+  slot 2 p1/Lazy# Class p1.Lazy p1.Lazy
+    annotations []
+    baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
+  slot 3 p1/Pair# Class p1.Pair p1.Pair
+    annotations []
+    baseClasses [java/io/Serializable#, scala/Product#, scala/Equals#, java/lang/Object#, scala/Matchable#, scala/Any#]
+  slot 4 p1/Point# Class p1.Point p1.Point
+    annotations []
+    baseClasses [java/io/Serializable#, scala/Product#, scala/Equals#, java/lang/Object#, scala/Matchable#, scala/Any#]
+  slot 5 p1/Sealed# Class p1.Sealed p1.Sealed
+    annotations []
+    baseClasses [java/io/Serializable#, scala/Product#, scala/Equals#, java/lang/Object#, scala/Matchable#, scala/Any#]
+  slot 6 p1/Sealed. Object p1.Sealed p1.Sealed$
+    annotations []
+    baseClasses [scala/deriving/Mirror.Product#, scala/deriving/Mirror#, java/lang/Object#, scala/Matchable#, scala/Any#]
+  slot 7 p1/Tagged# Class p1.Tagged p1.Tagged
+    annotations []
+    baseClasses [java/io/Serializable#, scala/Product#, scala/Equals#, java/lang/Object#, scala/Matchable#, scala/Any#]
+  slot 8 p1/Window# Class p1.Window p1.Window
+    annotations []
+    baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
+class p1/Defaults# (702 bytes encoded)
+  fullName p1.Defaults; binaryName p1.Defaults; kind Class; runtimeClass #0
+  classes #0 _root_.p1.Defaults, #1 _root_.scala.Int, #2 _root_.java.lang.String, #3 _root_.scala.collection.immutable.List[?]
+  parent java/lang/Object#
+  base p1/Defaults#
+  base java/lang/Object#
+  base scala/Matchable#
+  base scala/Any#
+  newArray
+  constructor `<init>`(). index 0 primary withDefaults 0
+    clause plain
+      parameter base: scala/Int# class #1 default
+      parameter label: java/lang/String# class #2 default
+  property base. base Val: scala/Int# class #1 get 0 set -
+  property label. label Val: java/lang/String# class #2 get 1 set -
+  method greet(). greet index 0 returns java/lang/String# withDefaults 0
+    clause plain
+      parameter prefix: java/lang/String# class #2 default
+      parameter times: scala/Int# class #1 default
+  method scaled(). scaled index 1 returns scala/Int# withDefaults 1
+    clause plain
+      parameter a: scala/Int# class #1
+    clause plain
+      parameter b: scala/Int# class #1 default
+      parameter c: scala/Int# class #1 default
+  method pick(). pick index 2 returns p1/Defaults#pick().{0} withDefaults 2
+    typeParameter A Invariant >: scala/Nothing# <: scala/Any#
+    clause plain
+      parameter items: scala/collection/immutable/List#[p1/Defaults#pick().{0}] class #3
+      parameter index: scala/Int# class #1 default
+  method contextual(). contextual index 3 returns scala/Int# withDefaults 3
+    clause plain
+      parameter a: scala/Int# class #1
+    clause using
+      parameter scale: scala/Int# class #1 default
+  method counted(). counted index 4 returns scala/Int# withDefaults 4
+    clause plain
+      parameter n: scala/Int# class #1 default
+  method plain(). plain index 5 returns scala/Int#
+    clause plain
+      parameter x: scala/Int# class #1
+class p1/Defaults. (274 bytes encoded)
+  fullName p1.Defaults; binaryName p1.Defaults$; kind Object; runtimeClass #0
+  classes #0 _root_.p1.Defaults.type, #1 _root_.scala.Int, #2 _root_.java.lang.String
+  parent java/lang/Object#
+  base p1/Defaults.type
+  base java/lang/Object#
+  base scala/Matchable#
+  base scala/Any#
+  method next(). next index 0 returns scala/Int#
+    clause plain
+  method make(). make index 1 returns p1/Defaults# withDefaults 1
+    clause plain
+      parameter base: scala/Int# class #1 default
+      parameter label: java/lang/String# class #2 default
+class p1/Lazy# (1080 bytes encoded)
+  fullName p1.Lazy; binaryName p1.Lazy; kind Class; runtimeClass #0
+  classes #0 _root_.p1.Lazy, #1 _root_.scala.Int, #2 _root_.scala.Boolean, #3 _root_.java.lang.String
+  parent java/lang/Object#
+  base p1/Lazy#
+  base java/lang/Object#
+  base scala/Matchable#
+  base scala/Any#
+  newArray
+  constructor `<init>`(). index - primary (not invocable: by-name parameter init: the call would need a closure, and generated code contains no lambdas (ADR-006))
+    clause plain
+      parameter init: =>scala/Int# class #1
+  property value(). value Def: scala/Int# class #1 get 0 set -
+  method twice(). twice index - returns scala/Int# (not invocable: by-name parameter x: the call would need a closure, and generated code contains no lambdas (ADR-006))
+    clause plain
+      parameter x: =>scala/Int# class #1
+  method unless(). unless index - returns java/lang/String# (not invocable: by-name parameter body: the call would need a closure, and generated code contains no lambdas (ADR-006))
+    clause plain
+      parameter cond: scala/Boolean# class #2
+    clause plain
+      parameter body: =>java/lang/String# class #3
+  method both(). both index - returns java/lang/String# (not invocable: by-name parameter a: the call would need a closure, and generated code contains no lambdas (ADR-006))
+    clause plain
+      parameter a: =>scala/Int# class #1
+      parameter b: =>java/lang/String# class #3
+  method never(). never index - returns scala/Int# (not invocable: by-name parameter x: the call would need a closure, and generated code contains no lambdas (ADR-006))
+    clause plain
+      parameter x: =>scala/Int# class #1
+class p1/Pair# (353 bytes encoded)
+  fullName p1.Pair; binaryName p1.Pair; kind Class; runtimeClass #0
+  classes #0 _root_.p1.Pair[?], #1 _root_.java.lang.Object
+  typeParameter A Invariant >: scala/Nothing# <: scala/Any#
+  parent java/lang/Object#
+  parent scala/Product#
+  parent java/io/Serializable#
+  base p1/Pair#[p1/Pair#{0}]
+  base java/io/Serializable#
+  base scala/Product#
+  base scala/Equals#
+  base java/lang/Object#
+  base scala/Matchable#
+  base scala/Any#
+  newArray
+  constructor `<init>`(). index 0 primary
+    clause plain
+      parameter left: p1/Pair#{0} class #1
+      parameter right: p1/Pair#{0} class #1
+  property left. left Val: p1/Pair#{0} class #1 get 0 set - update 0
+  property right. right Val: p1/Pair#{0} class #1 get 1 set - update 1
+class p1/Point# (383 bytes encoded)
+  fullName p1.Point; binaryName p1.Point; kind Class; runtimeClass #0
+  classes #0 _root_.p1.Point, #1 _root_.scala.Int, #2 _root_.java.lang.String
+  parent java/lang/Object#
+  parent scala/Product#
+  parent java/io/Serializable#
+  base p1/Point#
+  base java/io/Serializable#
+  base scala/Product#
+  base scala/Equals#
+  base java/lang/Object#
+  base scala/Matchable#
+  base scala/Any#
+  newArray
+  constructor `<init>`(). index 0 primary withDefaults 0
+    clause plain
+      parameter x: scala/Int# class #1
+      parameter y: scala/Int# class #1
+      parameter label: java/lang/String# class #2 default
+  property x. x Val: scala/Int# class #1 get 0 set - update 0
+  property y. y Val: scala/Int# class #1 get 1 set - update 1
+  property label. label Val: java/lang/String# class #2 get 2 set - update 2
+class p1/Sealed# (247 bytes encoded)
+  fullName p1.Sealed; binaryName p1.Sealed; kind Class; runtimeClass #0
+  classes #0 _root_.p1.Sealed, #1 _root_.scala.Int
+  parent java/lang/Object#
+  parent scala/Product#
+  parent java/io/Serializable#
+  base p1/Sealed#
+  base java/io/Serializable#
+  base scala/Product#
+  base scala/Equals#
+  base java/lang/Object#
+  base scala/Matchable#
+  base scala/Any#
+  newArray
+  property code. code Val: scala/Int# class #1 get 0 set -
+class p1/Sealed. (260 bytes encoded)
+  fullName p1.Sealed; binaryName p1.Sealed$; kind Object; runtimeClass #0
+  classes #0 _root_.p1.Sealed.type, #1 _root_.scala.Int
+  parent java/lang/Object#
+  parent scala/deriving/Mirror.Product#
+  base p1/Sealed.type
+  base scala/deriving/Mirror.Product#
+  base scala/deriving/Mirror#
+  base java/lang/Object#
+  base scala/Matchable#
+  base scala/Any#
+  method of(). of index 0 returns p1/Sealed#
+    clause plain
+      parameter code: scala/Int# class #1
+class p1/Tagged# (339 bytes encoded)
+  fullName p1.Tagged; binaryName p1.Tagged; kind Class; runtimeClass #0
+  classes #0 _root_.p1.Tagged, #1 _root_.java.lang.String, #2 _root_.scala.Int
+  parent java/lang/Object#
+  parent scala/Product#
+  parent java/io/Serializable#
+  base p1/Tagged#
+  base java/io/Serializable#
+  base scala/Product#
+  base scala/Equals#
+  base java/lang/Object#
+  base scala/Matchable#
+  base scala/Any#
+  newArray
+  constructor `<init>`(). index 0 primary
+    clause plain
+      parameter name: java/lang/String# class #1
+    clause plain
+      parameter tag: scala/Int# class #2
+  property name. name Val: java/lang/String# class #1 get 0 set -
+  property tag. tag Val: scala/Int# class #2 get 1 set -
+class p1/Window# (332 bytes encoded)
+  fullName p1.Window; binaryName p1.Window; kind Class; runtimeClass #0
+  classes #0 _root_.p1.Window, #1 _root_.scala.Int
+  parent java/lang/Object#
+  base p1/Window#
+  base java/lang/Object#
+  base scala/Matchable#
+  base scala/Any#
+  newArray
+  constructor `<init>`(). index 0 primary
+    clause plain
+      parameter width: scala/Int# class #1
+      parameter height: scala/Int# class #1
+  constructor `<init>`(+1). index 1 withDefaults 1
+    clause plain
+      parameter side: scala/Int# class #1 default
+  property width. width Val: scala/Int# class #1 get 0 set -
+  property height. height Val: scala/Int# class #1 get 1 set -
+  property area(). area Def: scala/Int# class #1 get 2 set -

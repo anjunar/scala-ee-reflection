@@ -117,6 +117,13 @@ try {
       Copy-Result 'ap0-ann-checks/ap0/annotations/annotation-checks-native.txt' 'annotation-checks-native.txt'
     }
 
+    # ---- 5b. Phase 1 (docs/phase1/completion.md), where the checkout has the suite --------------------------------
+    if (Test-Path (Join-Path $Root 'ap0/phase1-checks')) {
+      Invoke-Sbt 'phase1' 'ap0Phase1Checks/phase1Checks' | Out-Null
+      Copy-Result 'ap0-phase1-checks/ap0/phase1/phase1-checks-jvm.txt' 'phase1-checks-jvm.txt'
+      Copy-Result 'ap0-phase1-checks/ap0/phase1/phase1-checks-native.txt' 'phase1-checks-native.txt'
+    }
+
     # ---- 6. Further suites: "<project>/<task>=<target dir>/<relative result dir>/<label>" -------------------------
     foreach ($e in $Extra) {
       $task, $where = $e -split '=', 2

@@ -147,6 +147,15 @@ private[runtime] class ClassDescriptorImpl[T](val registry: Registry, val slot: 
 
   final def isInstance(value: Any): Boolean = value != null && runtimeClass.isInstance(value)
 
+  final def newArray(length: Int): Array[T] =
+    val s = state
+    if !s.spec.newArray then
+      throw new NotInvocableException(
+        s"$fullName.newArray is not available: " +
+          (if kind == ClassKind.Object then "objects have no array creation" else "its module was generated without array creation")
+      )
+    s.metadata.newArray(length).asInstanceOf[Array[T]]
+
   override def toString: String = s"ClassDescriptor($fullName)"
 
 private[runtime] final class ObjectDescriptorImpl[T](registry: Registry, slot: Slot)
@@ -287,6 +296,9 @@ private[runtime] final class ParameterImpl(
       AnnotationSupport:
   def name: String                       = spec.name
   def tpe: Type                          = spec.tpe
+  def hasDefault: Boolean                = spec.hasDefault
+  def isByName: Boolean                  = spec.tpe.isInstanceOf[Type.ByName]
+  def isRepeated: Boolean                = spec.tpe.isInstanceOf[Type.Repeated]
   val declaredImpls: Vector[AnnotationImpl] = AnnotationImpl.declared(spec.annotations, metadata, executable)
   def declaredAnnotations: Seq[Annotation] = declaredImpls
   private val copies                     = AnnotationImpl.copied(spec.copiedAnnotations, metadata)
@@ -390,8 +402,72 @@ private[runtime] final class ArgumentChecks(parameters: Vector[ParameterImpl]):
       i += 1
     -1
 
+  /** As [[firstFailure]], skipping the positions whose bit is set in `omitted` (they take their defaults). */
+  def firstFailure(args: Array[Any], omitted: Long): Int =
+    var i = 0
+    while i < count do
+      if (omitted & (1L << i)) == 0L then
+        val v = args(i)
+        if v == null then
+          if primitive(i) then return i
+        else
+          val c = classes(i)
+          if (c ne null) && !c.isInstance(v) then return i
+      i += 1
+    -1
+
+/** Positional and named arguments ([[anjunar.reflection.Arguments]], 7.3) resolved against a parameter list: one value
+  * per parameter in a fresh array, and the bit mask of the parameters that take their defaults (10.3).
+  */
+private[runtime] object ArgumentResolution:
+
+  /** Fills `values` (one element per parameter) and returns the mask of omitted parameters. `where` names the
+    * executable in messages. Throws for too many positional values, unknown names, a parameter given twice, a missing
+    * value for a parameter without default, and omissions beyond the 64 parameters a mask can hold.
+    */
+  def resolve(where: () => String, params: Vector[ParameterImpl], args: Arguments, values: Array[Any]): Long =
+    val n = params.length
+    if args.positional.length > n then
+      throw new ArgumentCountException(s"${where()}: expected at most $n argument(s), got ${args.positional.length}")
+    // `supplied`: a value was given. A position given positionally (also as `Omitted`) or by name cannot be named again.
+    val supplied = new Array[Boolean](n)
+    var i     = 0
+    while i < args.positional.length do
+      val v = args.positional(i)
+      if v.asInstanceOf[AnyRef] ne Arguments.Omitted then
+        values(i) = v
+        supplied(i) = true
+      i += 1
+    val named = new Array[Boolean](n)
+    args.named.foreach { (name, v) =>
+      val p = params.indexWhere(_.name == name)
+      if p < 0 then
+        throw new MemberNotFoundException(s"${where()}: no parameter named '$name' (parameters: ${params.map(_.name).mkString(", ")})")
+      if p < args.positional.length || named(p) then
+        throw new ArgumentCountException(s"${where()}: parameter '$name' is given twice")
+      named(p) = true
+      if v.asInstanceOf[AnyRef] ne Arguments.Omitted then
+        values(p) = v
+        supplied(p) = true
+    }
+    var mask = 0L
+    i = 0
+    while i < n do
+      if !supplied(i) then
+        val p = params(i)
+        if !p.hasDefault then
+          throw new ArgumentCountException(s"${where()}: no argument for parameter '${p.name}', which has no default")
+        if i >= anjunar.reflection.spi.ClassMetadata.MaxDefaultParameters then
+          throw new NotInvocableException(
+            s"${where()}: parameter '${p.name}' at position $i cannot take its default: defaults are filled for the first " +
+              s"${anjunar.reflection.spi.ClassMetadata.MaxDefaultParameters} parameters only (10.3)"
+          )
+        mask |= 1L << i
+      i += 1
+    mask
+
 /** Arguments as the dispatch methods take them (docs/phase1/spi-finalisation.md, milestone 5). */
-private[runtime] object Arguments:
+private[runtime] object ArgumentArrays:
 
   /** Shared by every call without arguments: generated code only reads the array. */
   val Empty: Array[Any] = new Array[Any](0)
@@ -467,6 +543,22 @@ private[runtime] final class PropertyImpl[T](owner: ClassDescriptorImpl[T], spec
     Validation.target(owner, where, target)
     Validation.value(where, "value", runtimeClass, value)
 
+  private val updater: Int  = spec.updater
+  def isUpdatable: Boolean  = updater >= 0
+
+  def updated(target: T, value: Any): T = updatedAny(target, value)
+
+  def updatedAny(target: T, value: Any): T =
+    if (updater < 0) || (target == null) || !ownerClass.isInstance(target) || !check.accepts(value) then rejectUpdate(target, value)
+    metadata.update(updater, target.asInstanceOf[AnyRef], value).asInstanceOf[T]
+
+  /** The checks of `updatedAny`, in the order of `setAny`'s; returns only if all of them pass. */
+  private def rejectUpdate(target: Any, value: Any): Unit =
+    if updater < 0 then
+      throw new NotInvocableException(s"$where is not updatable: it is not a parameter of a public copy method of a case class (7.4)")
+    Validation.target(owner, where, target)
+    Validation.value(where, "value", runtimeClass, value)
+
   override def toString: String = s"$where: ${tpe.show}"
 
 private[runtime] final class ConstructorImpl[T](owner: ClassDescriptorImpl[T], spec: ConstructorSpec, metadata: ClassMetadata, classes: Array[Class[?]])
@@ -488,7 +580,7 @@ private[runtime] final class ConstructorImpl[T](owner: ClassDescriptorImpl[T], s
   private val checks     = new ArgumentChecks(params)
 
   def newInstance(args: Any*): T =
-    val values = Arguments.array(args)
+    val values = ArgumentArrays.array(args)
     if (index < 0) || (values.length != checks.count) || (checks.firstFailure(values) >= 0) then reject(values)
     metadata.construct(index, values).asInstanceOf[T]
 
@@ -497,6 +589,20 @@ private[runtime] final class ConstructorImpl[T](owner: ClassDescriptorImpl[T], s
     val where = signature(owner, "<init>", params)
     if index < 0 then throw new NotInvocableException(where + " is not invocable: " + spec.notInvocable.getOrElse("no reason recorded"))
     Validation.arguments(where, params, values)
+
+  private val defaultsIndex: Int = spec.defaultsIndex
+
+  def newInstanceWith(args: Arguments): T =
+    if index < 0 then reject(ArgumentArrays.Empty)
+    val values  = new Array[Any](checks.count)
+    val omitted = ArgumentResolution.resolve(() => signature(owner, "<init>", params), params, args, values)
+    if omitted == 0L then
+      if checks.firstFailure(values) >= 0 then reject(values)
+      metadata.construct(index, values).asInstanceOf[T]
+    else
+      if defaultsIndex < 0 then Validation.noDefaults(signature(owner, "<init>", params), spec.visibility)
+      if checks.firstFailure(values, omitted) >= 0 then Validation.arguments(signature(owner, "<init>", params), params, values, omitted)
+      metadata.constructWithDefaults(defaultsIndex, values, omitted).asInstanceOf[T]
 
   override def toString: String = signature(owner, "<init>", params)
 
@@ -529,7 +635,7 @@ private[runtime] final class MethodImpl[T](owner: ClassDescriptorImpl[T], spec: 
   private val checks     = new ArgumentChecks(params)
 
   def invoke(target: T, args: Any*): Any =
-    val values = Arguments.array(args)
+    val values = ArgumentArrays.array(args)
     if (index < 0) || (target == null) || !ownerClass.isInstance(target) || (values.length != checks.count) || (checks.firstFailure(values) >= 0) then
       reject(target, values)
     metadata.invoke(index, target.asInstanceOf[AnyRef], values)
@@ -540,6 +646,23 @@ private[runtime] final class MethodImpl[T](owner: ClassDescriptorImpl[T], spec: 
     if index < 0 then throw new NotInvocableException(where + " is not invocable: " + spec.notInvocable.getOrElse("no reason recorded"))
     Validation.target(owner, where, target)
     Validation.arguments(where, params, values)
+
+  private val defaultsIndex: Int = spec.defaultsIndex
+
+  def invokeWith(target: T, args: Arguments): Any =
+    if (index < 0) || (target == null) || !ownerClass.isInstance(target) then
+      val where = signature(owner, spec.name, params)
+      if index < 0 then throw new NotInvocableException(where + " is not invocable: " + spec.notInvocable.getOrElse("no reason recorded"))
+      Validation.target(owner, where, target)
+    val values  = new Array[Any](checks.count)
+    val omitted = ArgumentResolution.resolve(() => signature(owner, spec.name, params), params, args, values)
+    if omitted == 0L then
+      if checks.firstFailure(values) >= 0 then reject(target, values)
+      metadata.invoke(index, target.asInstanceOf[AnyRef], values)
+    else
+      if defaultsIndex < 0 then Validation.noDefaults(signature(owner, spec.name, params), spec.visibility)
+      if checks.firstFailure(values, omitted) >= 0 then Validation.arguments(signature(owner, spec.name, params), params, values, omitted)
+      metadata.invokeWithDefaults(defaultsIndex, target.asInstanceOf[AnyRef], values, omitted)
 
   override def toString: String = signature(owner, spec.name, params)
 
@@ -563,6 +686,22 @@ private[runtime] object Validation:
       val p = parameters(i)
       value(where, s"parameter '${p.name}'", p.runtimeClass, args(i))
       i += 1
+
+  /** As above, for the parameters whose bit is not set in `omitted`. */
+  def arguments(where: String, parameters: Vector[ParameterImpl], args: Array[Any], omitted: Long): Unit =
+    var i = 0
+    while i < parameters.length do
+      if (omitted & (1L << i)) == 0L then
+        val p = parameters(i)
+        value(where, s"parameter '${p.name}'", p.runtimeClass, args(i))
+      i += 1
+
+  /** An argument was omitted, but the generated metadata has no `…WithDefaults` case for the executable. */
+  def noDefaults(where: String, visibility: Visibility): Nothing =
+    val why =
+      if visibility != Visibility.Public then "defaults of a private or protected member are not filled (the class author's accessor has no entry point for them, ADR-027)"
+      else "the generated metadata has no entry point for its defaults (a module generated before defaults were supported, or a default getter the generator could not call; see the build's R109 diagnostic)"
+    throw new NotInvocableException(s"$where: omitted arguments cannot take their defaults: $why")
 
   /** `null` is accepted for reference types only; no numeric widening (an `Int` is not a `Long`). */
   def value(where: String, what: String, cls: Class[?], v: Any): Unit =

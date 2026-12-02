@@ -123,7 +123,7 @@ class DescriptorCallSuite extends munit.FunSuite:
     // a call without arguments that is not an array sequence gets the shared empty array
     assertEquals(none.invoke(calc, Nil*), 7: Any)
     assertEquals(metadata.received.length, 0)
-    assert(metadata.received eq Arguments.Empty)
+    assert(metadata.received eq ArgumentArrays.Empty)
   }
 
   test("properties: get, set, setAny") {

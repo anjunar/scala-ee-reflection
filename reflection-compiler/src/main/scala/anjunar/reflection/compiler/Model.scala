@@ -19,6 +19,9 @@ import anjunar.reflection.spi.{ClassSpec, IndexEntry}
   * @param accessor    source text of the class author's private accessor in the companion (ADR-027), for example
   *                    `_root_.ext.OrderRecord.`derived$PrivateAccess``; defined exactly when `spec.accessorLayout` is
   * @param privateIndex the accessor's index of every private or protected member, by `SymbolId` (`PrivateLayout`)
+  * @param defaultGetters for every public constructor and method that declares defaults, by `SymbolId`: the source names
+  *                     of its default getters by flattened parameter position, or why they cannot be called (10.3)
+  * @param companion    source path of the companion object, which holds the constructors' default getters
   */
 final case class Described(
     entry: IndexEntry,
@@ -28,7 +31,9 @@ final case class Described(
     fileStem: String,
     positions: Map[String, String],
     accessor: Option[String] = None,
-    privateIndex: Map[String, Int] = Map.empty
+    privateIndex: Map[String, Int] = Map.empty,
+    defaultGetters: Map[String, Either[String, Map[Int, String]]] = Map.empty,
+    companion: Option[String] = None
 ):
   def id: String         = spec.id
   def isObject: Boolean  = spec.kind == ClassKind.Object
@@ -68,3 +73,12 @@ object Diagnostic:
     * and R107 were the dynamic backend's, removed by ADR-026; their meaning in docs/ap0r stays.)
     */
   val PrivateAccessUnusable = "R108"
+
+  /** An executable declares defaults, but generated code cannot fill them (10.3): more than 64 parameters, a default
+    * getter that is not public or has an unexpected signature, or a default that depends on a by-name parameter. The
+    * executable stays invocable with every argument given.
+    */
+  val DefaultsNotFillable = "R109"
+
+  /** A case-class property is a parameter of `copy`, but its type is outside the renderable subset: not updatable. */
+  val NotUpdatable = "R110"

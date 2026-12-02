@@ -41,7 +41,7 @@ object Report:
         cs.foreach { c =>
           line(indent, "clause " + c.kind.toString.toLowerCase)
           c.parameters.foreach { p =>
-            line(indent + 2, "parameter " + p.name + ": " + tpe(p.tpe) + " class " + cls(p.runtimeClass))
+            line(indent + 2, "parameter " + p.name + ": " + tpe(p.tpe) + " class " + cls(p.runtimeClass) + (if p.hasDefault then " default" else ""))
             annotations(indent + 4, p.annotations)
             annotations(indent + 4, p.copiedAnnotations)
           }
@@ -60,20 +60,21 @@ object Report:
       annotations(2, spec.annotations)
       annotations(2, spec.copiedAnnotations)
       spec.accessorLayout.foreach(l => line(2, "privateAccess " + l))
+      if spec.newArray then line(2, "newArray")
       spec.constructors.foreach { k =>
-        line(2, "constructor " + rel(k.id) + " index " + idx(k.index) + (if k.primary then " primary" else "") + vis(k.visibility) + why(k.notInvocable))
+        line(2, "constructor " + rel(k.id) + " index " + idx(k.index) + (if k.primary then " primary" else "") + defaults(k.parameters, k.defaultsIndex) + vis(k.visibility) + why(k.notInvocable))
         annotations(4, k.annotations)
         clauses(4, k.clauses)
       }
       spec.properties.foreach { p =>
         line(2, "property " + rel(p.id) + " " + p.name + " " + p.kind + ": " + tpe(p.tpe) + " class " + cls(p.runtimeClass) +
-          " get " + idx(p.getter) + " set " + idx(p.setter) + vis(p.visibility))
+          " get " + idx(p.getter) + " set " + idx(p.setter) + (if p.updater >= 0 then " update " + p.updater else "") + vis(p.visibility))
         annotations(4, p.annotations)
         overrides(4, p.overrides)
         annotations(4, p.copiedAnnotations)
       }
       spec.methods.foreach { m =>
-        line(2, "method " + rel(m.id) + " " + m.name + " index " + idx(m.index) + " returns " + tpe(m.returnType) + vis(m.visibility) + why(m.notInvocable))
+        line(2, "method " + rel(m.id) + " " + m.name + " index " + idx(m.index) + " returns " + tpe(m.returnType) + defaults(m.parameters, m.defaultsIndex) + vis(m.visibility) + why(m.notInvocable))
         m.typeParameters.foreach(typeParameter(4, _))
         annotations(4, m.annotations)
         overrides(4, m.overrides)
@@ -84,6 +85,9 @@ object Report:
     sb.toString
 
   private def idx(i: Int): String = if i < 0 then "-" else i.toString
+
+  /** The `…WithDefaults` index of an executable that has defaults (10.3); nothing for one without. */
+  private def defaults(ps: Seq[ParameterSpec], index: Int): String = if ps.exists(_.hasDefault) then " withDefaults " + idx(index) else ""
 
   private def vis(v: anjunar.reflection.Visibility): String = if v == anjunar.reflection.Visibility.Public then "" else " " + v.toString.toLowerCase
 

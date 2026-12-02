@@ -1,0 +1,53 @@
+package p1
+
+/** Phase-1 fixture (docs/phase1/completion.md): the entry points of 10.1 that ABI 2 lacked (immutable update, default
+  * arguments, array creation) and by-name parameters (10.3). The checks are in `ap0/phase1-checks`; the generated code
+  * and the decoded model are pinned by the golden oracle `ap0/phase1-metadata`.
+  */
+
+/** Immutable objects (7.4): every constructor property is updatable through `copy`. */
+final case class Point(x: Int, y: Int, label: String = "origin")
+
+/** A generic case class: `copy` is called at the upper bound of its type parameter. */
+final case class Pair[A](left: A, right: A)
+
+/** `copy` has two parameter clauses: no property is updatable. */
+final case class Tagged(name: String)(val tag: Int)
+
+/** A case class with a private constructor: `copy` is private, nothing is updatable. */
+final case class Sealed private (code: Int)
+
+object Sealed:
+  def of(code: Int): Sealed = Sealed(code)
+
+/** Defaults (7.4, 10.3): constructor and method defaults, a default that depends on an earlier clause, a generic method,
+  * a default of a `using` clause, and a method without defaults.
+  */
+class Defaults(val base: Int = 10, val label: String = "d"):
+  def greet(prefix: String = "Hello", times: Int = 1): String = (prefix + " " + label) * times
+  def scaled(a: Int)(b: Int = a * 2, c: Int = base): Int = a + b + c
+  def pick[A](items: List[A], index: Int = 0): A = items(index)
+  def contextual(a: Int)(using scale: Int = 3): Int = a * scale
+  def counted(n: Int = Defaults.next()): Int = n
+  def plain(x: Int): Int = x
+
+object Defaults:
+  private var counter = 0
+  /** Counts how often a default getter ran: each omitted argument must be computed exactly once. */
+  def next(): Int =
+    counter += 1
+    counter
+  def make(base: Int = 1, label: String = "made"): Defaults = new Defaults(base, label)
+
+/** Secondary constructor with defaults: the default getters are numbered per constructor. */
+class Window(val width: Int, val height: Int):
+  def this(side: Int = 5) = this(side, side)
+  def area: Int = width * height
+
+/** By-name parameters (10.3): the argument is a `scala.Function0`, evaluated by the callee as often as it reads it. */
+class Lazy(init: => Int):
+  def value: Int = init
+  def twice(x: => Int): Int = x + x
+  def unless(cond: Boolean)(body: => String): String = if cond then "skipped" else body
+  def both(a: => Int, b: => String): String = b * a
+  def never(x: => Int): Int = 0

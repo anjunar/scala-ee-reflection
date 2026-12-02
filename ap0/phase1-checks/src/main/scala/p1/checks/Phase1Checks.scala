@@ -1,0 +1,210 @@
+package p1.checks
+
+import anjunar.reflection.*
+import p1.*
+
+/** Conformance checks of phase 1 (docs/phase1/completion.md). No test framework (14.1): one result line per check on
+  * standard output, identical on the JVM and in a native image; the exit code is 1 if a check fails. Exception messages
+  * are printed as they are: they name only fixture classes and JVM class names of non-numeric values.
+  */
+object Phase1Checks:
+
+  private var passed = 0
+  private var failed = 0
+
+  def main(args: Array[String]): Unit =
+    println("Phase 1: update, defaults, arrays, by-name parameters")
+    updates()
+    defaults()
+    arrays()
+    println(s"Summary: $passed passed, $failed failed")
+    if failed > 0 then System.exit(1)
+
+  // ---------------------------------------------------------------------------------------------------------------
+  // Milestone 1: immutable update (7.4, 10.1)
+
+  private def updates(): Unit =
+    val point = Reflection.of[Point]
+    check(1, "update: every property of a case class is updatable; the copy has the new value, the target is unchanged") {
+      val p  = Point(1, 2)
+      val x  = prop(point, "x")
+      val q  = x.updatedAny(p, 7).asInstanceOf[Point]
+      val r  = prop(point, "label").updatedAny(q, "moved").asInstanceOf[Point]
+      expect(p == Point(1, 2), "target changed: " + p)
+      expect(q == Point(7, 2), "wrong copy: " + q)
+      expect(r == Point(7, 2, "moved"), "wrong copy: " + r)
+      point.properties.map(p => p.name + "=" + p.isUpdatable).mkString(",") + " " + q + " " + r
+    }
+    check(2, "update: a generic case class, copy at the upper bound") {
+      val pair = Reflection.of[Pair[?]]
+      val q    = prop(pair, "right").updatedAny(Pair("a", "b"), 3).asInstanceOf[Pair[Any]]
+      expect(q == Pair[Any]("a", 3), "wrong copy: " + q)
+      q.toString
+    }
+    check(3, "update: not updatable where copy has two clauses, is private, or the class is no case class") {
+      val tagged = prop(Reflection.of[Tagged], "name")
+      val seald  = prop(Reflection.of[Sealed], "code")
+      val plain  = prop(Reflection.of[Defaults], "base")
+      expect(!tagged.isUpdatable && !seald.isUpdatable && !plain.isUpdatable, "updatable")
+      fails[NotInvocableException](tagged.updatedAny(Tagged("t")(1), "u"))
+    }
+    check(4, "update: the value is validated like setAny (type, null for a primitive), the target too") {
+      val x = prop(point, "x")
+      Seq(
+        fails[ArgumentTypeException](x.updatedAny(Point(1, 2), "seven")),
+        fails[ArgumentTypeException](x.updatedAny(Point(1, 2), null)),
+        fails[ArgumentTypeException](x.updatedAny(null, 1))
+      ).mkString(" | ")
+    }
+
+  // ---------------------------------------------------------------------------------------------------------------
+  // Milestone 1: default arguments (7.4, 10.3)
+
+  private def defaults(): Unit =
+    val d = Reflection.of[Defaults]
+    check(5, "defaults: parameters report hasDefault") {
+      val greet = d.methodsNamed("greet").head
+      val flags = (d.primaryConstructor.get.parameters ++ greet.parameters ++ d.methodsNamed("plain").head.parameters)
+        .map(p => p.name + "=" + p.hasDefault)
+      expect(flags == Seq("base=true", "label=true", "prefix=true", "times=true", "x=false"), flags.mkString(","))
+      flags.mkString(",")
+    }
+    check(6, "defaults: a constructor with every argument omitted, one named, one positional") {
+      val k = d.primaryConstructor.get
+      val a = k.newInstanceWith(Arguments())
+      val b = k.newInstanceWith(Arguments.named("label" -> "x"))
+      val c = k.newInstanceWith(Arguments(4))
+      expect(a.base == 10 && a.label == "d" && b.base == 10 && b.label == "x" && c.base == 4 && c.label == "d", "wrong values")
+      s"${a.base}/${a.label} ${b.base}/${b.label} ${c.base}/${c.label}"
+    }
+    check(7, "defaults: methods, Omitted, a default that depends on an earlier clause, a using clause, a generic method") {
+      val target = new Defaults(100, "t")
+      def m(name: String) = d.methodsNamed(name).head
+      val results = Seq(
+        m("greet").invokeWith(target, Arguments()),
+        m("greet").invokeWith(target, Arguments.named("times" -> 2)),
+        m("greet").invokeWith(target, Arguments(Arguments.Omitted, 3)),
+        m("scaled").invokeWith(target, Arguments(3)),                       // 3 + 6 + 100
+        m("scaled").invokeWith(target, Arguments(3).and("c", 1)),            // 3 + 6 + 1
+        m("scaled").invokeWith(target, Arguments(3, 10)),                    // 3 + 10 + 100
+        m("contextual").invokeWith(target, Arguments(5)),                    // 5 * 3
+        m("pick").invokeWith(target, Arguments(List("a", "b"))),
+        m("pick").invokeWith(target, Arguments(List("a", "b"), 1)),
+        m("plain").invokeWith(target, Arguments.named("x" -> 9))
+      )
+      expect(results == Seq("Hello t", "Hello tHello t", "Hello tHello tHello t", 109, 10, 113, 15, "a", "b", 9), results.mkString(","))
+      results.mkString(",")
+    }
+    check(8, "defaults: each omitted argument is computed exactly once, in parameter order") {
+      val counted = d.methodsNamed("counted").head
+      val first   = counted.invokeWith(new Defaults(), Arguments()).asInstanceOf[Int]
+      val second  = counted.invokeWith(new Defaults(), Arguments()).asInstanceOf[Int]
+      expect(second == first + 1, s"$first then $second")
+      "consecutive"
+    }
+    check(9, "defaults: an object's method and a secondary constructor") {
+      val obj  = Reflection.registry.findObject("p1.Defaults").get.asInstanceOf[ObjectDescriptor[Any]]
+      val made = obj.methodsNamed("make").head.invokeWith(obj.instance, Arguments.named("label" -> "m")).asInstanceOf[Defaults]
+      val w    = Reflection.of[Window]
+      val sq   = w.constructors.find(!_.isPrimary).get.newInstanceWith(Arguments())
+      expect(made.base == 1 && made.label == "m" && sq.area == 25, s"${made.base} ${made.label} ${sq.area}")
+      s"${made.base}/${made.label} ${sq.width}x${sq.height}"
+    }
+    check(10, "defaults: errors: missing value, unknown name, given twice, too many, wrong type of a given value") {
+      val target = new Defaults()
+      val greet  = d.methodsNamed("greet").head
+      val plain  = d.methodsNamed("plain").head
+      Seq(
+        fails[ArgumentCountException](plain.invokeWith(target, Arguments())),
+        fails[ArgumentCountException](plain.invokeWith(target, Arguments(Arguments.Omitted))),
+        fails[MemberNotFoundException](greet.invokeWith(target, Arguments.named("tims" -> 2))),
+        fails[ArgumentCountException](greet.invokeWith(target, Arguments("a").and("prefix", "b"))),
+        fails[ArgumentCountException](greet.invokeWith(target, Arguments("a", 1, 2))),
+        fails[ArgumentTypeException](greet.invokeWith(target, Arguments.named("times" -> "two")))
+      ).mkString(" | ")
+    }
+
+  // ---------------------------------------------------------------------------------------------------------------
+  // Milestone 1: array creation (7.2, 10.1)
+
+  private def arrays(): Unit =
+    check(11, "newArray: a typed array of the described class, also for a generic class and a trait-free class") {
+      val points = Reflection.of[Point].newArray(3)
+      val pairs  = Reflection.of[Pair[?]].newArray(2)
+      points(0) = Point(1, 1)
+      expect(points.getClass.getComponentType eq classOf[Point], points.getClass.getName)
+      expect(pairs.getClass.getComponentType eq classOf[Pair[?]], pairs.getClass.getName)
+      s"${points.getClass.getSimpleName} ${points.length} ${pairs.getClass.getSimpleName} ${pairs.length}"
+    }
+    check(12, "newArray: an object has none") {
+      fails[NotInvocableException](Reflection.registry.findObject("p1.Defaults").get.newArray(1))
+    }
+
+  // ---------------------------------------------------------------------------------------------------------------
+  // Milestone 2: by-name parameters (10.3)
+
+  private def byName(): Unit =
+    val lazyD = Reflection.of[Lazy]
+    check(13, "by-name: parameters report isByName and the run-time class Function0") {
+      val ps = lazyD.primaryConstructor.get.parameters ++ lazyD.methodsNamed("twice").head.parameters ++ lazyD.methodsNamed("unless").head.parameters
+      ps.map(p => p.name + ":" + p.isByName + ":" + p.runtimeClass.getName).mkString(",")
+    }
+    check(14, "by-name: the callee evaluates the Function0 as often as it reads the parameter") {
+      var calls  = 0
+      val thunk  = new Function0[Int] { def apply(): Int = { calls += 1; 21 } }
+      val target = lazyD.primaryConstructor.get.newInstance(thunk)
+      val v1     = lazyD.property("value").get.get(target)
+      val v2     = lazyD.property("value").get.get(target)
+      val twice  = lazyD.methodsNamed("twice").head.invoke(target, thunk)
+      val never  = lazyD.methodsNamed("never").head.invoke(target, thunk)
+      expect(v1 == 21 && v2 == 21 && twice == 42 && never == 0 && calls == 4, s"$v1 $v2 $twice $never calls=$calls")
+      s"value=$v1 twice=$twice never=$never calls=$calls"
+    }
+    check(15, "by-name: in a second clause, and two by-name parameters") {
+      var evaluated = false
+      val body      = new Function0[String] { def apply(): String = { evaluated = true; "ran" } }
+      val target    = new Lazy(0)
+      val skipped   = lazyD.methodsNamed("unless").head.invoke(target, true, body)
+      val skippedEval = evaluated
+      val ran       = lazyD.methodsNamed("unless").head.invoke(target, false, body)
+      val both      = lazyD.methodsNamed("both").head.invoke(target, new Function0[Int] { def apply(): Int = 3 }, new Function0[String] { def apply(): String = "ab" })
+      expect(skipped == "skipped" && !skippedEval && ran == "ran" && evaluated && both == "ababab", s"$skipped $skippedEval $ran $both")
+      s"$skipped $ran $both"
+    }
+    check(16, "by-name: an argument that is not a Function0 is rejected before the call") {
+      fails[ArgumentTypeException](lazyD.methodsNamed("twice").head.invoke(new Lazy(0), 5))
+    }
+
+  // ---------------------------------------------------------------------------------------------------------------
+
+  private def prop(c: ClassDescriptor[?], name: String): Property[Any, Any] =
+    c.property(name).getOrElse(throw new AssertionError("no property " + name)).asInstanceOf[Property[Any, Any]]
+
+  /** Runs `body`, which must throw `E`; returns the exception's simple class name and message. */
+  private def fails[E <: Throwable](body: => Any)(using ct: scala.reflect.ClassTag[E]): String =
+    val outcome =
+      try
+        val r = body
+        Left("returned " + r)
+      catch case e: Throwable => Right(e)
+    outcome match
+      case Right(e) if ct.runtimeClass.isInstance(e) => e.getClass.getSimpleName + ": " + e.getMessage
+      case Right(e)                                  => throw new AssertionError("expected " + ct.runtimeClass.getSimpleName + ", got " + e)
+      case Left(r)                                   => throw new AssertionError("expected " + ct.runtimeClass.getSimpleName + ", " + r)
+
+  private def check(number: Int, title: String)(body: => String): Unit =
+    val label = (if number < 10 then "0" else "") + number + " " + title
+    val line =
+      try
+        val detail = body
+        passed += 1
+        s"[PASS] $label: $detail"
+      catch
+        case e: Throwable =>
+          failed += 1
+          System.err.println(s"# check $number: $e")
+          s"[FAIL] $label: ${e.getClass.getName}: ${e.getMessage}"
+    println(line)
+
+  private def expect(condition: Boolean, message: => String): Unit =
+    if !condition then throw new AssertionError(message)

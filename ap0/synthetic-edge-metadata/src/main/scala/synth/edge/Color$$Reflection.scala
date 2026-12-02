@@ -5,7 +5,9 @@ package synth.edge
 final class `Color$$Reflection` extends _root_.anjunar.reflection.spi.ClassMetadata:
 
   override def encoded: _root_.scala.Array[_root_.java.lang.String] =
-    _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc synth/edge/Color# synth.edge.Color synth.edge.Color Enum 0\nC java/lang/Object#\nC scala/reflect/Enum#\nC ~\nC java/io/Serializable#\nC scala/Product#\nC scala/Equals#\nC scala/Matchable#\nC scala/Any#\np 0 1\nb 2 1 3 4 5 0 6 7\nk ~`<init>`(). - 1 abstract%20class\nl p\nz 5F5DCC60\n")
+    _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc synth/edge/Color# synth.edge.Color synth.edge.Color Enum 0\nC java/lang/Object#\nC scala/reflect/Enum#\nC ~\nC java/io/Serializable#\nC scala/Product#\nC scala/Equals#\nC scala/Matchable#\nC scala/Any#\np 0 1\nb 2 1 3 4 5 0 6 7\nx y\nk ~`<init>`(). - 1 abstract%20class\nl p\nz D2010539\n")
 
   override def classes: _root_.scala.Array[_root_.java.lang.Class[?]] =
     _root_.scala.Array[_root_.java.lang.Class[?]](_root_.scala.Predef.classOf[_root_.synth.edge.Color])
+
+  override def newArray(length: _root_.scala.Int): _root_.scala.Array[?] = new _root_.scala.Array[_root_.synth.edge.Color](length)

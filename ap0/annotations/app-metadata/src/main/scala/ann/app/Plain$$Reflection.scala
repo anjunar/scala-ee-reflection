@@ -5,7 +5,7 @@ package ann.app
 final class `Plain$$Reflection` extends _root_.anjunar.reflection.spi.ClassMetadata:
 
   override def encoded: _root_.scala.Array[_root_.java.lang.String] =
-    _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc ann/app/Plain# ann.app.Plain ann.app.Plain Class 0\nC java/lang/Object#\nC ann/base/Right#\nC ~\nC ann/base/Root#\nC scala/Matchable#\nC scala/Any#\np 0 1\nb 2 1 3 0 4 5\nk ~`<init>`(). 0 1\nl p\nz 2624AC2F\n")
+    _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc ann/app/Plain# ann.app.Plain ann.app.Plain Class 0\nC java/lang/Object#\nC ann/base/Right#\nC ~\nC ann/base/Root#\nC scala/Matchable#\nC scala/Any#\np 0 1\nb 2 1 3 0 4 5\nx y\nk ~`<init>`(). 0 1\nl p\nz 65E49DB6\n")
 
   override def classes: _root_.scala.Array[_root_.java.lang.Class[?]] =
     _root_.scala.Array[_root_.java.lang.Class[?]](_root_.scala.Predef.classOf[_root_.ann.app.Plain])
@@ -14,3 +14,5 @@ final class `Plain$$Reflection` extends _root_.anjunar.reflection.spi.ClassMetad
     (index: @_root_.scala.annotation.switch) match
       case 0 => new _root_.ann.app.Plain()
       case _ => noSuchMember(index)
+
+  override def newArray(length: _root_.scala.Int): _root_.scala.Array[?] = new _root_.scala.Array[_root_.ann.app.Plain](length)

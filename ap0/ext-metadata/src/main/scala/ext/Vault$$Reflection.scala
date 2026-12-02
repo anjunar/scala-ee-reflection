@@ -5,7 +5,7 @@ package ext
 final class `Vault$$Reflection` extends _root_.anjunar.reflection.spi.ClassMetadata:
 
   override def encoded: _root_.scala.Array[_root_.java.lang.String] =
-    _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc ext/Vault# ext.Vault ext.Vault Class 0\nC java/lang/Object#\nC ~\nC scala/Matchable#\nC scala/Any#\nC java/lang/String#\nC scala/Long#\nC scala/Int#\np 0\nb 1 0 2 3\nx a c0%20private%20<init>(scala.Predef.String,%20scala.Predef.String):%20ext.Vault;%20c1%20private%20<init>():%20ext.Vault;%20p0%20private%20secret:%20scala.Predef.String%20rw;%20p1%20private%20created:%20scala.Long%20r;%20p2%20protected%20hint:%20scala.Predef.String%20r;%20m0%20private%20reveal(scala.Int):%20scala.Predef.String\nk ~`<init>`(). 0 1\nl p\nq secret 4 1\nq owner 4 1\nx v private\nk ~`<init>`(+1). 1 0\nl p\nx v private\nv ~secret. secret Var 4 1 0 0\nx v private\nv ~owner. owner Val 4 1 1 -\nv ~created. created Val 5 2 2 -\nx v private\nv ~hint(). hint Def 4 1 3 -\nx v protected\nv ~summary(). summary Def 4 1 4 -\nm ~reveal(). reveal 0 4\nl p\nq times 6 3\nx v private\nz 11F52837\n")
+    _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc ext/Vault# ext.Vault ext.Vault Class 0\nC java/lang/Object#\nC ~\nC scala/Matchable#\nC scala/Any#\nC java/lang/String#\nC scala/Long#\nC scala/Int#\np 0\nb 1 0 2 3\nx a c0%20private%20<init>(scala.Predef.String,%20scala.Predef.String):%20ext.Vault;%20c1%20private%20<init>():%20ext.Vault;%20p0%20private%20secret:%20scala.Predef.String%20rw;%20p1%20private%20created:%20scala.Long%20r;%20p2%20protected%20hint:%20scala.Predef.String%20r;%20m0%20private%20reveal(scala.Int):%20scala.Predef.String\nx y\nk ~`<init>`(). 0 1\nl p\nq secret 4 1\nq owner 4 1\nx v private\nk ~`<init>`(+1). 1 0\nl p\nx v private\nv ~secret. secret Var 4 1 0 0\nx v private\nv ~owner. owner Val 4 1 1 -\nv ~created. created Val 5 2 2 -\nx v private\nv ~hint(). hint Def 4 1 3 -\nx v protected\nv ~summary(). summary Def 4 1 4 -\nm ~reveal(). reveal 0 4\nl p\nq times 6 3\nx v private\nz 07835DBE\n")
 
   override def classes: _root_.scala.Array[_root_.java.lang.Class[?]] =
     _root_.scala.Array[_root_.java.lang.Class[?]](_root_.scala.Predef.classOf[_root_.ext.Vault], _root_.scala.Predef.classOf[_root_.java.lang.String], _root_.scala.Predef.classOf[_root_.scala.Long], _root_.scala.Predef.classOf[_root_.scala.Int])
@@ -45,6 +45,8 @@ final class `Vault$$Reflection` extends _root_.anjunar.reflection.spi.ClassMetad
       case 0 => access.invoke(0, t, args)
       case _ => noSuchMember(index)
     ): _root_.scala.Any
+
+  override def newArray(length: _root_.scala.Int): _root_.scala.Array[?] = new _root_.scala.Array[_root_.ext.Vault](length)
 
 
 final class `Vault$$$Reflection` extends _root_.anjunar.reflection.spi.ClassMetadata:

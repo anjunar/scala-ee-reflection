@@ -5,7 +5,7 @@ package ext
 final class `Accounts$$Reflection` extends _root_.anjunar.reflection.spi.ClassMetadata:
 
   override def encoded: _root_.scala.Array[_root_.java.lang.String] =
-    _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc ext/Accounts# ext.Accounts ext.Accounts Class 0\nC java/lang/Object#\nC ~\nC scala/Matchable#\nC scala/Any#\nC java/lang/String#\nO ext/Ids.UserId#\nC scala/Long#\np 0\nb 1 0 2 3\nk ~`<init>`(). 0 1\nl p\nm ~describe(). describe - 4 parameter%20id:%20UserId%20is%20outside%20the%20renderable%20subset\nl p\nq id 5 1\nm ~next(). next - 5 parameter%20id:%20UserId%20is%20outside%20the%20renderable%20subset\nl p\nq id 5 1\nm ~plain(). plain 2 4\nl p\nq id 6 2\nz 135F2200\n")
+    _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc ext/Accounts# ext.Accounts ext.Accounts Class 0\nC java/lang/Object#\nC ~\nC scala/Matchable#\nC scala/Any#\nC java/lang/String#\nO ext/Ids.UserId#\nC scala/Long#\np 0\nb 1 0 2 3\nx y\nk ~`<init>`(). 0 1\nl p\nm ~describe(). describe - 4 parameter%20id:%20UserId%20is%20outside%20the%20renderable%20subset\nl p\nq id 5 1\nm ~next(). next - 5 parameter%20id:%20UserId%20is%20outside%20the%20renderable%20subset\nl p\nq id 5 1\nm ~plain(). plain 2 4\nl p\nq id 6 2\nz 8D4FEDD9\n")
 
   override def classes: _root_.scala.Array[_root_.java.lang.Class[?]] =
     _root_.scala.Array[_root_.java.lang.Class[?]](_root_.scala.Predef.classOf[_root_.ext.Accounts], _root_.scala.Predef.classOf[_root_.java.lang.Object], _root_.scala.Predef.classOf[_root_.scala.Long])
@@ -21,3 +21,5 @@ final class `Accounts$$Reflection` extends _root_.anjunar.reflection.spi.ClassMe
       case 2 => t.plain(args(0).asInstanceOf[_root_.scala.Long])
       case _ => noSuchMember(index)
     ): _root_.scala.Any
+
+  override def newArray(length: _root_.scala.Int): _root_.scala.Array[?] = new _root_.scala.Array[_root_.ext.Accounts](length)

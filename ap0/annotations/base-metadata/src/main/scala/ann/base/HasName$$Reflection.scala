@@ -5,7 +5,7 @@ package ann.base
 final class `HasName$$Reflection` extends _root_.anjunar.reflection.spi.ClassMetadata:
 
   override def encoded: _root_.scala.Array[_root_.java.lang.String] =
-    _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc ann/base/HasName# ann.base.HasName ann.base.HasName Trait 0\nC java/lang/Object#\nC ~\nC scala/Matchable#\nC scala/Any#\nC java/lang/String#\np 0\nb 1 0 2 3\na ann/base/Marker# 0 value s HasName\nv ~name(). name Def 4 1 0 -\na ann/base/Marker# 1 value s HasName.name\nz F6C7978E\n")
+    _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc ann/base/HasName# ann.base.HasName ann.base.HasName Trait 0\nC java/lang/Object#\nC ~\nC scala/Matchable#\nC scala/Any#\nC java/lang/String#\np 0\nb 1 0 2 3\na ann/base/Marker# 0 value s HasName\nx y\nv ~name(). name Def 4 1 0 -\na ann/base/Marker# 1 value s HasName.name\nz 9FDE01A7\n")
 
   override def classes: _root_.scala.Array[_root_.java.lang.Class[?]] =
     _root_.scala.Array[_root_.java.lang.Class[?]](_root_.scala.Predef.classOf[_root_.ann.base.HasName], _root_.scala.Predef.classOf[_root_.java.lang.String])
@@ -22,3 +22,5 @@ final class `HasName$$Reflection` extends _root_.anjunar.reflection.spi.ClassMet
       case 0 => new _root_.ann.base.Marker(value = "HasName")
       case 1 => new _root_.ann.base.Marker(value = "HasName.name")
       case _ => noSuchMember(index)
+
+  override def newArray(length: _root_.scala.Int): _root_.scala.Array[?] = new _root_.scala.Array[_root_.ann.base.HasName](length)

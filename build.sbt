@@ -345,6 +345,41 @@ lazy val ap0AnnChecks = project
     }
   )
 
+// Phase 1 (docs/phase1/completion.md): the entry points of 10.1 added after ABI 2 (update, defaults, newArray), by-name
+// parameters, the member categories of 7.4 and the error model of 7.5. The fixture (plugin) and its checks main (no
+// plugin), run on the JVM and in a native image.
+lazy val ap0Phase1 = project
+  .in(file("ap0/phase1"))
+  .enablePlugins(ReflectionPlugin)
+  .dependsOn(reflectionApi)
+  .settings(
+    name := "ap0-phase1",
+    reflected
+  )
+
+lazy val ap0Phase1Checks = project
+  .in(file("ap0/phase1-checks"))
+  .dependsOn(ap0Phase1, reflectionApi, reflectionRuntime % "runtime->compile")
+  .settings(
+    name := "ap0-phase1-checks",
+    run / fork := true,
+    publish / skip := true,
+    Ap0.phase1Checks := {
+      val converter = fileConverter.value
+      val cp        = (Runtime / fullClasspath).value.map(entry => converter.toPath(entry.data).toFile)
+      Ap0.jvmAndNative(cp, "p1.checks.Phase1Checks", "phase1-checks", target.value / "ap0" / "phase1", streams.value.log)
+      ()
+    },
+    Ap0.phase1ChecksJvm := {
+      val converter = fileConverter.value
+      val cp        = (Runtime / fullClasspath).value.map(entry => converter.toPath(entry.data).toFile)
+      val out       = target.value / "ap0" / "phase1"
+      val r         = Ap0.runJvm(cp, out, streams.value.log, "p1.checks.Phase1Checks", "phase1-checks-jvm-only")
+      IO.write(out / "phase1-checks-jvm-only.txt", (r.stdout ++ r.stderr.map("# " + _)).mkString("", "\n", "\n"))
+      if (r.exitCode != 0) sys.error("phase-1 checks failed on the JVM; see " + (out / "phase1-checks-jvm-only.txt"))
+    }
+  )
+
 // JMH on HotSpot for the call costs of the generated dispatchers (sbt-jmh 0.4.8; first written for the AP0-R prototype):
 // `ap0Jmh/Jmh/run -prof gc`, with `-jvmArgsAppend -XX:-UseJVMCICompiler` for C2. Not aggregated by root.
 lazy val ap0Jmh = project
@@ -418,6 +453,7 @@ lazy val root = project
       val _   = (ap0AnnBase / Reflect / compile).value
       val _   = (ap0AnnApp / Reflect / compile).value
       val _   = (ap0Ext / Reflect / compile).value
+      val _   = (ap0Phase1 / Reflect / compile).value
       ForbiddenApiScan.run(
         Seq(
           ForbiddenApiScan.Target("reflection-api", (reflectionApi / Compile / classDirectory).value, generated = false),
@@ -427,6 +463,7 @@ lazy val root = project
           ForbiddenApiScan.Target("ap0-ann-base (generated)", (ap0AnnBase / Reflect / classDirectory).value, generated = true),
           ForbiddenApiScan.Target("ap0-ann-app (generated)", (ap0AnnApp / Reflect / classDirectory).value, generated = true),
           ForbiddenApiScan.Target("ap0-ext (generated)", (ap0Ext / Reflect / classDirectory).value, generated = true),
+          ForbiddenApiScan.Target("ap0-phase1 (generated)", (ap0Phase1 / Reflect / classDirectory).value, generated = true),
           // ADR-027: the macro output of `PrivateAccess.derived` (anonymous classes in the companions) follows 13.1; the
           // companion itself, where `derives` compiles to a lazy given, is the author's code and not scanned.
           ForbiddenApiScan.Target("ap0-ext (PrivateAccess expansions)", (ap0Ext / Compile / classDirectory).value, generated = true, include = """.*\$\$anon\$\d+""")
@@ -444,6 +481,7 @@ lazy val root = project
       val _ = (ap0AnnBase / Reflect / compile).value
       val _ = (ap0AnnApp / Reflect / compile).value
       val _ = (ap0Ext / Reflect / compile).value
+      val _ = (ap0Phase1 / Reflect / compile).value
       Ap0Golden.run(goldenModules.value, goldenGenerator.value, target.value / "ap0" / "golden", streams.value.log)
     },
     Ap0Golden.goldenUpdate := {
@@ -453,6 +491,7 @@ lazy val root = project
       val _ = (ap0AnnBase / Reflect / compile).value
       val _ = (ap0AnnApp / Reflect / compile).value
       val _ = (ap0Ext / Reflect / compile).value
+      val _ = (ap0Phase1 / Reflect / compile).value
       Ap0Golden.update(goldenModules.value, goldenGenerator.value, target.value / "ap0" / "golden", streams.value.log)
     }
   )
@@ -522,6 +561,16 @@ lazy val goldenModules = Def.task {
       (ap0Ext / Reflect / reflectionModuleId).value,
       (ap0Ext / Reflect / reflectionSourceOutput).value,
       (ap0Ext / Reflect / reflectionResourceOutput).value,
+      None
+    ),
+    module(
+      "ap0-phase1",
+      "ap0/phase1-metadata",
+      (ap0Phase1 / Compile / classDirectory).value,
+      (ap0Phase1 / Reflect / reflectionDependencyClasspath).value,
+      (ap0Phase1 / Reflect / reflectionModuleId).value,
+      (ap0Phase1 / Reflect / reflectionSourceOutput).value,
+      (ap0Phase1 / Reflect / reflectionResourceOutput).value,
       None
     )
   )

@@ -5,7 +5,7 @@ package ann.base
 final class `Right$$Reflection` extends _root_.anjunar.reflection.spi.ClassMetadata:
 
   override def encoded: _root_.scala.Array[_root_.java.lang.String] =
-    _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc ann/base/Right# ann.base.Right ann.base.Right Trait 0\nC java/lang/Object#\nC ann/base/Root#\nC ~\nC scala/Matchable#\nC scala/Any#\nC java/lang/String#\nC scala/Int#\np 0 1\nb 2 1 0 3 4\na ann/base/Marker# 0 value s Right\nm ~m(). m 0 5\na ann/base/Marker# 1 value s Right.m\nl p\nq r 6 1\na ann/base/Named# 2 value s Right.m.r\nx o ann/base/Root#m().\nm ~over(). over 1 5\na ann/base/Marker# 3 value s Right.over(Int)\nl p\nq i 6 1\nx o ann/base/Root#over().\nz C91BE2CA\n")
+    _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc ann/base/Right# ann.base.Right ann.base.Right Trait 0\nC java/lang/Object#\nC ann/base/Root#\nC ~\nC scala/Matchable#\nC scala/Any#\nC java/lang/String#\nC scala/Int#\np 0 1\nb 2 1 0 3 4\na ann/base/Marker# 0 value s Right\nx y\nm ~m(). m 0 5\na ann/base/Marker# 1 value s Right.m\nl p\nq r 6 1\na ann/base/Named# 2 value s Right.m.r\nx o ann/base/Root#m().\nm ~over(). over 1 5\na ann/base/Marker# 3 value s Right.over(Int)\nl p\nq i 6 1\nx o ann/base/Root#over().\nz BD4163D1\n")
 
   override def classes: _root_.scala.Array[_root_.java.lang.Class[?]] =
     _root_.scala.Array[_root_.java.lang.Class[?]](_root_.scala.Predef.classOf[_root_.ann.base.Right], _root_.scala.Predef.classOf[_root_.scala.Int])
@@ -25,3 +25,5 @@ final class `Right$$Reflection` extends _root_.anjunar.reflection.spi.ClassMetad
       case 2 => new _root_.ann.base.Named(value = "Right.m.r")
       case 3 => new _root_.ann.base.Marker(value = "Right.over(Int)")
       case _ => noSuchMember(index)
+
+  override def newArray(length: _root_.scala.Int): _root_.scala.Array[?] = new _root_.scala.Array[_root_.ann.base.Right](length)

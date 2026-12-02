@@ -40,6 +40,8 @@ object Ap0 {
   @transient val annotationChecks     = taskKey[Unit]("8.7: effective annotations on the JVM and in a native image, result lines compared")
   @transient val annotationViews      = taskKey[Unit]("8.7, Q-20: the effective views the incremental scenario compares, JVM only")
   @transient val extChecksJvm         = taskKey[Unit]("ADR-027: the corpus checks on the JVM only (incremental scenario of private access)")
+  @transient val phase1Checks         = taskKey[Unit]("Phase 1: update, defaults, arrays, by-name parameters, member categories and errors on the JVM and in a native image")
+  @transient val phase1ChecksJvm      = taskKey[Unit]("Phase 1 checks on the JVM only")
 
   /** Runs `mainClass` on the JVM and as a native executable built from the same classpath and writes both outputs to
     * `<out>/<label>-jvm.txt` and `<out>/<label>-native.txt`; fails if the result lines differ (diagnostics on standard

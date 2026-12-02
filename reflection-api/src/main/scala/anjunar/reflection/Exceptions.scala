@@ -11,6 +11,16 @@ final class UnknownTypeException(message: String) extends ReflectionException(me
 /** `set` on a property that has no setter. */
 final class ReadOnlyPropertyException(message: String) extends ReflectionException(message)
 
+/** A member or parameter that is asked for by name does not exist: no overload of a method accepts the arguments of a
+  * dynamic selection (10.4), or a named argument names no parameter (7.3).
+  */
+final class MemberNotFoundException(message: String) extends ReflectionException(message)
+
+/** Dynamic overload selection (10.4) found more than one candidate and none whose parameter classes are all subclasses
+  * of the others'; the message lists the candidates.
+  */
+final class AmbiguousOverloadException(message: String) extends ReflectionException(message)
+
 /** Wrong number of arguments for a constructor or method. */
 final class ArgumentCountException(message: String) extends ReflectionException(message)
 
@@ -27,8 +37,9 @@ final class MetadataAbiException(message: String) extends ReflectionException(me
 final class RegistryConflictException(message: String) extends ReflectionException(message)
 
 /** The constructor or method is described, but the build could not generate a dispatch case for it: its signature is
-  * outside the renderable subset, it is an inline method, it takes a by-name parameter, or it belongs to an abstract
-  * class. The generator reports the reason as a build diagnostic and records it in the specification (ABI 2); the
-  * message names the member and that reason.
+  * outside the renderable subset, it is an inline method, or it belongs to an abstract class. The generator reports the
+  * reason as a build diagnostic and records it in the specification (ABI 2); the message names the member and that
+  * reason. Also raised for an operation the metadata does not provide: `updated` on a property that is not updatable,
+  * defaults that cannot be filled, `newArray` of an object.
   */
 final class NotInvocableException(message: String) extends ReflectionException(message)

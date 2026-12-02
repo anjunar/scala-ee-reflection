@@ -5,7 +5,7 @@ package ext
 final class `Order$$Reflection` extends _root_.anjunar.reflection.spi.ClassMetadata:
 
   override def encoded: _root_.scala.Array[_root_.java.lang.String] =
-    _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc ext/Order# ext.Order ext.Order Class 0\nC java/lang/Object#\nC ~\nC scala/Matchable#\nC scala/Any#\nC scala/Long#\nC java/lang/String#\nC scala/Double#\nC scala/Boolean#\np 0\nb 1 0 2 3\nk ~`<init>`(). 0 1\nl p\nq id 4 1\nq customer 5 2\nq amount 6 3\nq paid 7 4\nv ~id. id Val 4 1 0 -\nv ~customer. customer Val 5 2 1 -\nv ~amount. amount Val 6 3 2 -\nv ~paid. paid Val 7 4 3 -\nv ~toString(). toString Def 5 2 4 -\nz B8A90D4D\n")
+    _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc ext/Order# ext.Order ext.Order Class 0\nC java/lang/Object#\nC ~\nC scala/Matchable#\nC scala/Any#\nC scala/Long#\nC java/lang/String#\nC scala/Double#\nC scala/Boolean#\np 0\nb 1 0 2 3\nx y\nk ~`<init>`(). 0 1\nl p\nq id 4 1\nq customer 5 2\nq amount 6 3\nq paid 7 4\nv ~id. id Val 4 1 0 -\nv ~customer. customer Val 5 2 1 -\nv ~amount. amount Val 6 3 2 -\nv ~paid. paid Val 7 4 3 -\nv ~toString(). toString Def 5 2 4 -\nz 1257E1D4\n")
 
   override def classes: _root_.scala.Array[_root_.java.lang.Class[?]] =
     _root_.scala.Array[_root_.java.lang.Class[?]](_root_.scala.Predef.classOf[_root_.ext.Order], _root_.scala.Predef.classOf[_root_.scala.Long], _root_.scala.Predef.classOf[_root_.java.lang.String], _root_.scala.Predef.classOf[_root_.scala.Double], _root_.scala.Predef.classOf[_root_.scala.Boolean])
@@ -25,3 +25,5 @@ final class `Order$$Reflection` extends _root_.anjunar.reflection.spi.ClassMetad
       case 4 => t.toString
       case _ => noSuchMember(index)
     ): _root_.scala.Any
+
+  override def newArray(length: _root_.scala.Int): _root_.scala.Array[?] = new _root_.scala.Array[_root_.ext.Order](length)

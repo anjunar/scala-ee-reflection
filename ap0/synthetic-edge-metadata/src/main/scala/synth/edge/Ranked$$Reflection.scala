@@ -5,7 +5,7 @@ package synth.edge
 final class `Ranked$$Reflection` extends _root_.anjunar.reflection.spi.ClassMetadata:
 
   override def encoded: _root_.scala.Array[_root_.java.lang.String] =
-    _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc synth/edge/Ranked# synth.edge.Ranked synth.edge.Ranked Class 0\nC scala/Nothing#\nC java/lang/Comparable#\nP ~ 0\nA 1 2\nC java/lang/Object#\nC ~\nA 5 2\nC scala/Matchable#\nC scala/Any#\nC scala/Boolean#\ng T = 0 3\np 4\nb 6 4 7 8\nk ~`<init>`(). - 1 type%20parameter%20T%20has%20a%20bound%20outside%20the%20renderable%20subset\nl p\nq item 2 1\nv ~item. item Val 2 1 0 -\nm ~better(). better - 9 parameter%20other:%20Ranked#0%20is%20outside%20the%20renderable%20subset\nl p\nq other 2 1\nz 664936FE\n")
+    _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc synth/edge/Ranked# synth.edge.Ranked synth.edge.Ranked Class 0\nC scala/Nothing#\nC java/lang/Comparable#\nP ~ 0\nA 1 2\nC java/lang/Object#\nC ~\nA 5 2\nC scala/Matchable#\nC scala/Any#\nC scala/Boolean#\ng T = 0 3\np 4\nb 6 4 7 8\nx y\nk ~`<init>`(). - 1 type%20parameter%20T%20has%20a%20bound%20outside%20the%20renderable%20subset\nl p\nq item 2 1\nv ~item. item Val 2 1 0 -\nm ~better(). better - 9 parameter%20other:%20Ranked#0%20is%20outside%20the%20renderable%20subset\nl p\nq other 2 1\nz B01DD297\n")
 
   override def classes: _root_.scala.Array[_root_.java.lang.Class[?]] =
     _root_.scala.Array[_root_.java.lang.Class[?]](_root_.scala.Predef.classOf[_root_.synth.edge.Ranked[?]], _root_.scala.Predef.classOf[_root_.java.lang.Comparable[?]])
@@ -16,3 +16,5 @@ final class `Ranked$$Reflection` extends _root_.anjunar.reflection.spi.ClassMeta
       case 0 => t.item
       case _ => noSuchMember(index)
     ): _root_.scala.Any
+
+  override def newArray(length: _root_.scala.Int): _root_.scala.Array[?] = new _root_.scala.Array[_root_.synth.edge.Ranked[?]](length)

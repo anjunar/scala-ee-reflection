@@ -5,7 +5,7 @@ package ann.base
 final class `Base$$Reflection` extends _root_.anjunar.reflection.spi.ClassMetadata:
 
   override def encoded: _root_.scala.Array[_root_.java.lang.String] =
-    _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc ann/base/Base# ann.base.Base ann.base.Base Class 0\nC java/lang/Object#\nC ~\nC scala/Matchable#\nC scala/Any#\nC java/lang/String#\nC scala/Int#\np 0\nb 1 0 2 3\na ann/base/Marker# 0 value s Base\na ann/base/Local# 1 value s Base\nk ~`<init>`(). - 1 abstract%20class\nl p\nv ~prop(). prop Def 4 1 0 -\na ann/base/Marker# 2 value s Base.prop\nm ~local(). local 0 4\na ann/base/Local# 3 value s Base.local\na ann/base/Marker# 4 value s Base.local\nl p\nm ~curried(). curried 1 5\na ann/base/Marker# 5 value s Base.curried\nl p\nq a 5 2\na ann/base/Named# 6 value s Base.curried.a\nl p\nq b 5 2\na ann/base/Named# 7 value s Base.curried.b\nz 97E460DC\n")
+    _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc ann/base/Base# ann.base.Base ann.base.Base Class 0\nC java/lang/Object#\nC ~\nC scala/Matchable#\nC scala/Any#\nC java/lang/String#\nC scala/Int#\np 0\nb 1 0 2 3\na ann/base/Marker# 0 value s Base\na ann/base/Local# 1 value s Base\nx y\nk ~`<init>`(). - 1 abstract%20class\nl p\nv ~prop(). prop Def 4 1 0 -\na ann/base/Marker# 2 value s Base.prop\nm ~local(). local 0 4\na ann/base/Local# 3 value s Base.local\na ann/base/Marker# 4 value s Base.local\nl p\nm ~curried(). curried 1 5\na ann/base/Marker# 5 value s Base.curried\nl p\nq a 5 2\na ann/base/Named# 6 value s Base.curried.a\nl p\nq b 5 2\na ann/base/Named# 7 value s Base.curried.b\nz F2613275\n")
 
   override def classes: _root_.scala.Array[_root_.java.lang.Class[?]] =
     _root_.scala.Array[_root_.java.lang.Class[?]](_root_.scala.Predef.classOf[_root_.ann.base.Base], _root_.scala.Predef.classOf[_root_.java.lang.String], _root_.scala.Predef.classOf[_root_.scala.Int])
@@ -36,3 +36,5 @@ final class `Base$$Reflection` extends _root_.anjunar.reflection.spi.ClassMetada
       case 6 => new _root_.ann.base.Named(value = "Base.curried.a")
       case 7 => new _root_.ann.base.Named(value = "Base.curried.b")
       case _ => noSuchMember(index)
+
+  override def newArray(length: _root_.scala.Int): _root_.scala.Array[?] = new _root_.scala.Array[_root_.ann.base.Base](length)

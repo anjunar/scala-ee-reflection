@@ -79,6 +79,16 @@ package anjunar.reflection.spi
   *  - methods: `MethodSpec.index` = position in `ClassSpec.methods`; used by [[invoke]].
   *  - a constructor or method for which no dispatch case can be generated has index `-1` and no `case`; the runtime
   *    raises `NotInvocableException` for it (architecture document 4.2 item 6, 7.5).
+  *  - updates: `PropertySpec.updater` = the property's position if it is updatable through `copy`, `-1` otherwise; used
+  *    by [[update]] (docs/phase1/completion.md, milestone 1).
+  *  - defaults: `ConstructorSpec.defaultsIndex` and `MethodSpec.defaultsIndex` = the member's own index if the class has
+  *    a `…WithDefaults` case for it, `-1` otherwise; used by [[constructWithDefaults]] and [[invokeWithDefaults]].
+  *  - [[newArray]] has no index; `ClassSpec.newArray` says whether it is implemented.
+  *
+  * The entry points of milestone 1 (`update`, `…WithDefaults`, `newArray`) are additions within ABI 2: a runtime that
+  * does not know them skips their `x` records and never calls them, so a module that implements them runs on it with
+  * the operations it had before. A `…WithDefaults` case fills omitted arguments through
+  * [[DefaultArguments.get]], a macro that expands to the compiler's default getter.
   *  - annotation instances: `AnnotationSpec.instance`, numbered as documented there; used by [[annotationInstance]].
   *
   * ==Arguments==
@@ -114,6 +124,30 @@ abstract class ClassMetadata:
   /** Calls method `index` on `target`, an instance of the described class. */
   def invoke(index: Int, target: AnyRef, args: Array[Any]): Any = noSuchMember(index)
 
+  /** Immutable update (7.4, 10.1): a copy of `target` with property `index` (the update index, the property's position)
+    * replaced by `value`, through the case class's `copy`. Generated only for the properties of a case class that are
+    * parameters of its public `copy` (`PropertySpec.updater`).
+    */
+  def update(index: Int, target: AnyRef, value: Any): Any = noSuchMember(index)
+
+  /** Calls constructor `index` with the parameters whose bit is set in `defaults` filled by the compiler's default
+    * getters (10.3): bit `i` stands for the parameter at position `i` of the flattened parameter list. `args` has one
+    * element per parameter; the elements of omitted parameters are ignored on entry and overwritten, in parameter order,
+    * with the default values, so that a default getter that depends on parameters of earlier clauses sees their final
+    * values. The runtime passes an array of its own. Generated only for constructors that declare a default and have at
+    * most [[MaxDefaultParameters]] parameters (`ExecutableDefaults`).
+    */
+  def constructWithDefaults(index: Int, args: Array[Any], defaults: Long): Any = noSuchMember(index)
+
+  /** As [[constructWithDefaults]], for method `index` on `target`. */
+  def invokeWithDefaults(index: Int, target: AnyRef, args: Array[Any], defaults: Long): Any = noSuchMember(index)
+
+  /** A new `Array[C]` of `length` elements, `C` the described class applied to the upper bounds of its type
+    * parameters: statically typed array creation (7.2), without `java.lang.reflect.Array` (13.1 rule 3). Generated only
+    * where `ClassSpec.newArray` says so.
+    */
+  def newArray(length: Int): Array[?] = throw new UnsupportedOperationException(s"${getClass.getName} does not create arrays")
+
   /** The singleton, for objects only. Accessing it initialises the object. */
   def instance: Any = throw new UnsupportedOperationException(s"${getClass.getName} does not describe an object")
 
@@ -131,3 +165,9 @@ abstract class ClassMetadata:
   /** Default case of every dispatch method. Reaching it means the runtime and the generated code disagree. */
   protected final def noSuchMember(index: Int): Nothing =
     throw new IndexOutOfBoundsException(s"${getClass.getName} has no member with index $index")
+
+object ClassMetadata:
+  /** The bit mask of omitted arguments is a `Long` (10.3): executables with more parameters get no `…WithDefaults`
+    * case, and the runtime refuses to fill their defaults.
+    */
+  final val MaxDefaultParameters = 64

@@ -60,6 +60,12 @@ trait ClassDescriptor[T] extends AnnotatedElement:
 
   def isInstance(value: Any): Boolean
 
+  /** A new `Array[T]` of `length` elements (`null` or the zero value), created by generated code without
+    * `java.lang.reflect.Array` (7.2, 13.1 rule 3).
+    * @throws NotInvocableException for an object, or a class whose module was generated without array creation
+    */
+  def newArray(length: Int): Array[T]
+
 /** Description of a Scala object. */
 trait ObjectDescriptor[T] extends ClassDescriptor[T]:
 
@@ -114,6 +120,20 @@ trait Property[T, V] extends Member:
     */
   def setAny(target: T, value: Any): Unit
 
+  /** Whether [[updated]] works: the property is a parameter of the case class's public `copy` (7.4). */
+  def isUpdatable: Boolean
+
+  /** Immutable update (7.4): `target.copy(<name> = value)`. The target is not changed.
+    * @throws NotInvocableException if the property is not updatable
+    */
+  def updated(target: T, value: V): T
+
+  /** Dynamic variant of [[updated]]: validates the value's run-time class first.
+    * @throws NotInvocableException if the property is not updatable
+    * @throws ArgumentTypeException if the value does not fit [[runtimeClass]]
+    */
+  def updatedAny(target: T, value: Any): T
+
 trait Executable extends Member:
   /** Parameters, flattened over parameter lists. */
   def parameters: Seq[Parameter]
@@ -127,6 +147,9 @@ trait Constructor[T] extends Executable:
     */
   def newInstance(args: Any*): T
 
+  /** As [[newInstance]], with positional and named arguments; omitted parameters take their defaults (7.3, 10.3). */
+  def newInstanceWith(args: Arguments): T
+
 trait Method[T] extends Executable:
 
   def returnType: Type
@@ -136,6 +159,9 @@ trait Method[T] extends Executable:
     */
   def invoke(target: T, args: Any*): Any
 
+  /** As [[invoke]], with positional and named arguments; omitted parameters take their defaults (7.3, 10.3). */
+  def invokeWith(target: T, args: Arguments): Any
+
 trait Parameter extends AnnotatedElement:
   def name: String
 
@@ -144,5 +170,52 @@ trait Parameter extends AnnotatedElement:
 
   def tpe: Type
 
-  /** Erased class; a primitive class such as `int` for primitive parameters. */
+  /** Erased class; a primitive class such as `int` for primitive parameters, `scala.Function0` for a by-name
+    * parameter (6.9, 10.3).
+    */
   def runtimeClass: Class[?]
+
+  /** The parameter declares a default value; [[Arguments]] may omit it (7.4, 10.3). */
+  def hasDefault: Boolean
+
+  /** A by-name parameter (`x: => A`): the argument is a `scala.Function0[A]`, evaluated by the callee whenever it reads
+    * the parameter (10.3).
+    */
+  def isByName: Boolean
+
+  /** A repeated parameter (`xs: A*`): the argument is one `Seq[A]` (10.3). */
+  def isRepeated: Boolean
+
+/** Arguments of [[Constructor.newInstanceWith]] and [[Method.invokeWith]] (7.3, 10.3): positional values for the first
+  * parameters of the flattened parameter list, then values by parameter name. A parameter that receives no value, or
+  * [[Arguments.Omitted]] as its positional value, takes its default, computed by the compiler's default getter in
+  * parameter order, so that a default may depend on parameters of earlier clauses.
+  *
+  * Errors: more positional values than parameters, a parameter given twice, or a parameter without default that receives
+  * no value raise [[ArgumentCountException]]; a name that no parameter has raises [[MemberNotFoundException]]; a value
+  * of the wrong class raises [[ArgumentTypeException]] as for positional calls. At most 64 parameters per executable can
+  * be filled from defaults (10.3); beyond that, and for members whose metadata has no entry point for defaults, an
+  * omission raises [[NotInvocableException]].
+  */
+final class Arguments private (val positional: Vector[Any], val named: Vector[(String, Any)]):
+
+  /** These arguments and one more named value. */
+  def and(name: String, value: Any): Arguments = new Arguments(positional, named :+ (name -> value))
+
+  override def toString: String =
+    (positional.map(String.valueOf) ++ named.map((n, v) => n + " = " + String.valueOf(v))).mkString("Arguments(", ", ", ")")
+
+object Arguments:
+
+  /** An omitted positional value: the parameter at that position takes its default. */
+  object Omitted:
+    override def toString: String = "<omitted>"
+
+  /** Positional values. */
+  def apply(values: Any*): Arguments = new Arguments(values.toVector, Vector.empty)
+
+  /** Values by parameter name. */
+  def named(values: (String, Any)*): Arguments = new Arguments(Vector.empty, values.toVector)
+
+  /** Positional values, then values by name. */
+  def of(positional: Seq[Any], named: Seq[(String, Any)]): Arguments = new Arguments(positional.toVector, named.toVector)

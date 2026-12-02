@@ -162,6 +162,20 @@ object Generator:
       parameters.find(p => Renderer.erasure(p.tpe, eenv).isEmpty).map(p => "parameter " + p.name + ": " + p.tpe.show + " has no run-time class")
     def isPrivate(v: anjunar.reflection.Visibility): Boolean = v != anjunar.reflection.Visibility.Public
 
+    // 10.3: an invocable public executable with defaults gets a `…WithDefaults` case at its own index where the
+    // extractor found every default getter callable; otherwise it stays invocable with every argument given (R109).
+    def defaultsIndex(id: String, index: Int, visibility: anjunar.reflection.Visibility, parameters: Seq[anjunar.reflection.spi.ParameterSpec], what: String): Int =
+      if index < 0 || isPrivate(visibility) || !parameters.exists(_.hasDefault) then -1
+      else
+        c.defaultGetters.get(id) match
+          case Some(Right(_)) => index
+          case Some(Left(why)) =>
+            report(Diagnostic.DefaultsNotFillable, "warning", c.position(id), what + " " + id + ": omitted arguments cannot take their defaults: " + why)
+            -1
+          case None =>
+            report(Diagnostic.DefaultsNotFillable, "warning", c.position(id), what + " " + id + ": omitted arguments cannot take their defaults: no default getters found")
+            -1
+
     val constructors = spec.constructors.map { k =>
       val reason =
         if isPrivate(k.visibility) then k.notInvocable.orElse(privateProblem(k.parameters, env))
@@ -172,7 +186,8 @@ object Generator:
       reason.foreach { r =>
         if r != "abstract class" then report(Diagnostic.NotInvocable, "warning", c.position(k.id), "constructor " + k.id + " is not invocable: " + r)
       }
-      if reason.isDefined then k.copy(index = -1, notInvocable = reason) else k
+      if reason.isDefined then k.copy(index = -1, notInvocable = reason)
+      else k.copy(defaultsIndex = defaultsIndex(k.id, k.index, k.visibility, k.parameters, "constructor"))
     }
     val methods = spec.methods.map { m =>
       val reason =
@@ -182,13 +197,19 @@ object Generator:
         val severity = if r == "inline method" then "info" else "warning"
         report(Diagnostic.NotInvocable, severity, c.position(m.id), "method " + m.id + " is not invocable: " + r)
       }
-      if reason.isDefined then m.copy(index = -1, notInvocable = reason) else m
+      if reason.isDefined then m.copy(index = -1, notInvocable = reason)
+      else m.copy(defaultsIndex = defaultsIndex(m.id, m.index, m.visibility, m.parameters, "method"))
     }
     val properties = spec.properties.map { p =>
-      if p.setter >= 0 && !isPrivate(p.visibility) && Renderer.source(p.tpe, env).isEmpty then
-        report(Diagnostic.NotWritable, "warning", c.position(p.id), "property " + p.id + " is described as read-only: its type " + p.tpe.show + " is outside the renderable subset")
-        p.copy(setter = -1)
-      else p
+      val writable =
+        if p.setter >= 0 && !isPrivate(p.visibility) && Renderer.source(p.tpe, env).isEmpty then
+          report(Diagnostic.NotWritable, "warning", c.position(p.id), "property " + p.id + " is described as read-only: its type " + p.tpe.show + " is outside the renderable subset")
+          p.copy(setter = -1)
+        else p
+      if writable.updater >= 0 && (Renderer.source(p.tpe, env).isEmpty || unboundedClassParams.nonEmpty) then
+        report(Diagnostic.NotUpdatable, "warning", c.position(p.id), "property " + p.id + " is not updatable: its type " + p.tpe.show + " or a bound of the class is outside the renderable subset")
+        writable.copy(updater = -1)
+      else writable
     }
     c.copy(spec = numberInstances(spec.copy(constructors = constructors, methods = methods, properties = properties)))
 

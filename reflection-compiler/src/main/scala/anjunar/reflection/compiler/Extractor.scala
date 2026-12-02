@@ -214,12 +214,22 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
 
     val positions = Map.newBuilder[String, String]
 
+    // 10.3: the compiler's default getters of the public executables that declare defaults. Those of constructors live
+    // in the companion object, those of methods in the class.
+    val companion = s.companionModule
+    val defaults  = Map.newBuilder[String, Either[String, Map[Int, String]]]
+    def recordDefaults(d: DefDef): Unit =
+      if isPublic(d.symbol) && termParamss(d.symbol).flatten.exists(_.flags.is(Flags.HasDefault)) then
+        val owner = if d.symbol.isClassConstructor then (if companion.isNoSymbol then Symbol.noSymbol else companion.moduleClass) else s
+        defaults += id(d.symbol) -> defaultGetters(d, owner)
+
     val constructors =
       if kind == ClassKind.Class || kind == ClassKind.Enum then
         val primary     = cd.constructor
         val secondaries = cd.body.collect { case d: DefDef if d.symbol.isClassConstructor && d.symbol != primary.symbol => d }
         (primary :: secondaries).filter(d => isPublic(d.symbol) || reached(d.symbol)).zipWithIndex.map { (d, i) =>
           positions += id(d.symbol) -> position(d.symbol, tasty)
+          recordDefaults(d)
           val reason = if f.is(Flags.Abstract) then Some("abstract class") else privateReason(d.symbol)
           ConstructorSpec(
             id = id(d.symbol),
@@ -269,6 +279,18 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
     val constructorParams: Map[String, Symbol] =
       if kind == ClassKind.Class || kind == ClassKind.Enum then cd.constructor.termParamss.flatMap(_.params).map(p => p.name -> p.symbol).toMap
       else Map.empty
+    // 7.4: immutable update through `copy`. A concrete case class whose public `copy` has one parameter clause in which
+    // every parameter has a default (the compiler's form: each defaults to the current value) can update each of its
+    // constructor properties that is a parameter of `copy` with `t.copy(name = value)`.
+    val copyParameters: Set[String] =
+      if kind == ClassKind.Class && f.is(Flags.Case) && !f.is(Flags.Abstract) then
+        s.declaredMethod("copy").filter(isPublic) match
+          case List(copy) =>
+            termParamss(copy) match
+              case List(ps) if ps.forall(_.flags.is(Flags.HasDefault)) => ps.map(_.name).toSet
+              case _                                                   => Set.empty
+          case _ => Set.empty
+      else Set.empty
     val propertySpecs = properties.toList.zipWithIndex.map { (p, i) =>
       val pid = id(p.symbol)
       positions += pid -> position(p.symbol, tasty)
@@ -289,7 +311,8 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
         annotations = annotationsOf(sites, tasty),
         overrides = overrides,
         copiedAnnotations = copies,
-        visibility = visibilityOf(p.symbol)
+        visibility = visibilityOf(p.symbol),
+        updater = if isPublic(p.symbol) && p.symbol.flags.is(Flags.ParamAccessor) && copyParameters(p.name) then i else -1
       )
     }
     val methodDefs = cd.body.collect {
@@ -298,6 +321,7 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
     val methodSpecs = methodDefs.zipWithIndex.map { (d, i) =>
       val mid = id(d.symbol)
       positions += mid -> position(d.symbol, tasty)
+      recordDefaults(d)
       val reason = if d.symbol.flags.is(Flags.Inline) then Some("inline method") else privateReason(d.symbol)
       val typeParams = d.paramss.collect { case c: TypeParamClause =>
         c.params.map { td =>
@@ -335,10 +359,46 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
       properties = propertySpecs,
       methods = methodSpecs,
       copiedAnnotations = classCopies,
-      accessorLayout = accessor.map(_._2)
+      accessorLayout = accessor.map(_._2),
+      newArray = kind != ClassKind.Object
     )
     val entry = IndexEntry(classId, fullName, binaryName, kind, annotations.map(_.annotationType), baseIds, classCopies.map(_.annotationType))
-    Described(entry, spec, tokens.result, tasty, stem, positions.result(), accessor.map(_._1), privateIndex.result())
+    val companionPath = if companion.isNoSymbol then None else Renderer.path(id(companion))
+    Described(entry, spec, tokens.result, tasty, stem, positions.result(), accessor.map(_._1), privateIndex.result(), defaults.result(), companionPath)
+
+  /** The default getters of an executable (10.3): for every parameter with a default, by its flattened position, the
+    * source name of the getter that computes it. The compiler numbers them from 1 over all clauses and gives the getter
+    * of a parameter in clause `k` the type parameters of the executable (of the class, for a constructor) and the clauses
+    * `0` to `k - 1` of the executable, so that a default may depend on earlier clauses. `Left` with the reason where a
+    * getter cannot be called from generated code.
+    */
+  private def defaultGetters(d: DefDef, owner: Symbol): Either[String, Map[Int, String]] =
+    val clausesOfD = termParamss(d.symbol)
+    val flat       = clausesOfD.zipWithIndex.flatMap((c, ci) => c.map(p => (p, ci)))
+    val typeParams = if d.symbol.isClassConstructor then d.symbol.owner.declaredTypes.count(_.isTypeParam) else d.symbol.paramSymss.flatten.count(_.isTypeParam)
+    if owner.isNoSymbol then Left("no companion object holds the constructor's default getters")
+    else if flat.size > anjunar.reflection.spi.ClassMetadata.MaxDefaultParameters then
+      Left("more than " + anjunar.reflection.spi.ClassMetadata.MaxDefaultParameters + " parameters (10.3)")
+    else
+      val stem = if d.symbol.isClassConstructor then "$lessinit$greater" else d.name
+      val found = flat.zipWithIndex.collect { case ((p, ci), i) if p.flags.is(Flags.HasDefault) =>
+        val name   = stem + "$default$" + (i + 1)
+        val getter = owner.declaredMethod(name).headOption.orElse(owner.declaredMethod("<init>$default$" + (i + 1)).headOption.filter(_ => d.symbol.isClassConstructor))
+        val shape  = clausesOfD.take(ci).map(_.size)
+        getter match
+          case None => Left("no default getter " + name + " for parameter " + p.name)
+          case Some(g) if !isPublic(g) => Left("the default getter of parameter " + p.name + " is not public")
+          case Some(g) if termParamss(g).map(_.size) != shape || g.paramSymss.flatten.count(_.isTypeParam) != typeParams =>
+            Left("the default getter of parameter " + p.name + " has an unexpected signature")
+          case Some(g) if d.termParamss.take(ci).flatMap(_.params).exists(q => q.tpt.tpe match { case ByNameType(_) => true; case _ => false }) =>
+            Left("the default of parameter " + p.name + " depends on a by-name parameter")
+          case Some(g) if d.termParamss.take(ci).flatMap(_.params).exists(q => toType(q.tpt.tpe).isInstanceOf[Type.Repeated]) =>
+            Left("the default of parameter " + p.name + " depends on a repeated parameter")
+          case Some(g) => Right(i -> g.name)
+      }
+      found.collectFirst { case Left(why) => why } match
+        case Some(why) => Left(why)
+        case None      => Right(found.collect { case Right(e) => e }.toMap)
 
   /** The class author's `PrivateAccess` in the companion of `cls` (ADR-027), found by its type: a public `val`, `given`
     * or parameterless `def` of the companion whose type has the base type `PrivateAccess[C]`, `C` the class applied to
@@ -427,7 +487,8 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
             tpe,
             tokens(Renderer.erasure(tpe, env).getOrElse(Renderer.ObjectClass)),
             annotationsOf(List(p.symbol), tasty),
-            copies.flatMap(_.get((ci, pi))).getOrElse(Nil)
+            copies.flatMap(_.get((ci, pi))).getOrElse(Nil),
+            hasDefault = p.symbol.flags.is(Flags.HasDefault)
           )
         }
       )

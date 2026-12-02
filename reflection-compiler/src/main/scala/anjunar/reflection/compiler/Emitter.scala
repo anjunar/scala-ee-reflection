@@ -157,6 +157,39 @@ object Emitter:
     }
     dispatch(sb, "invoke", Seq(IndexParam, TargetParam, ArgsParam), Some(tpe), AnyType, invokeCases, layout)
 
+    // 10.1, 7.4: immutable update through the case class's `copy`.
+    val updateCases = spec.properties.collect {
+      case p if p.updater >= 0 => (p.updater, "t.copy(" + Renderer.name(p.name) + " = value.asInstanceOf[" + Renderer.source(p.tpe, env).get + "])")
+    }
+    dispatch(sb, "update", Seq(IndexParam, TargetParam, ("value", AnyType)), Some(tpe), AnyType, updateCases, layout)
+
+    // 10.1, 10.3: omitted arguments are filled by the compiler's default getters in parameter order, written into the
+    // runtime's own argument array, so that a getter of a later clause receives the final values of the earlier ones;
+    // then the ordinary call. One case per line, as a block. Default getters have derived names that Scala 3 source
+    // cannot denote, so each is reached through the `DefaultArguments.get` macro, which expands to the getter call.
+    def fills(id: String, prefix: String, clauses: Seq[ParameterClause], fenv: Env): String =
+      val getters  = c.defaultGetters.get(id).flatMap(_.toOption).getOrElse(throw new GeneratorException("no default getters for " + id))
+      val clauseOf = clauses.zipWithIndex.flatMap((cl, ci) => cl.parameters.map(_ => ci)).toVector
+      val types    = clauses.flatMap(_.parameters).map(p => Renderer.source(p.tpe, fenv).get).toVector
+      getters.toSeq.sortBy(_._1).map { (i, name) =>
+        val earlier = clauses.take(clauseOf(i)).map(_.parameters.size).sum
+        val args    = (0 until earlier).map(j => ", args(" + j + ").asInstanceOf[" + types(j) + "]").mkString
+        "if ((defaults & " + bit(i) + ") != 0L) args(" + i + ") = " + Spi + "DefaultArguments.get(" + prefix + ", " + quote(name) + args + "); "
+      }.mkString
+    val constructDefaultCases = spec.constructors.collect {
+      case k if k.defaultsIndex >= 0 =>
+        val companion = c.companion.getOrElse(throw new GeneratorException("no companion path for the default getters of " + k.id))
+        (k.defaultsIndex, "{ " + fills(k.id, companion, k.clauses, env) + call(newPrefix, k.clauses, env) + " }")
+    }
+    dispatch(sb, "constructWithDefaults", Seq(IndexParam, ArgsParam, DefaultsParam), None, AnyType, constructDefaultCases, layout)
+    val invokeDefaultCases = spec.methods.collect {
+      case m if m.defaultsIndex >= 0 =>
+        val menv  = methodEnv(spec, m)
+        val targs = if m.typeParameters.isEmpty then "" else m.typeParameters.map(tp => Renderer.source(tp.upperBound, Env.empty).get).mkString("[", ", ", "]")
+        (m.defaultsIndex, "{ " + fills(m.id, "t", m.clauses, menv) + call("t." + Renderer.name(m.name) + targs, m.clauses, menv) + " }")
+    }
+    dispatch(sb, "invokeWithDefaults", Seq(IndexParam, TargetParam, ArgsParam, DefaultsParam), Some(tpe), AnyType, invokeDefaultCases, layout)
+
     val instanceCases = annotationsInOrder(spec).collect {
       case a if a.instance >= 0 =>
         val args = a.names.zip(a.values).map((n, v) => Renderer.name(n) + " = " + Renderer.literal(v).get)
@@ -167,6 +200,14 @@ object Emitter:
     if c.isObject then
       sb ++= "\n"
       sb ++= "  override def instance: " ++= AnyType ++= " = " ++= path ++= "\n"
+
+    // 7.2, 10.1: a typed array of the described class (its class literal's type), compiled to `anewarray`.
+    if spec.newArray then
+      sb ++= "\n"
+      sb ++= "  override def newArray(length: _root_.scala.Int): _root_.scala.Array[?] = new _root_.scala.Array[" ++= c.classTokens(spec.runtimeClass) ++= "](length)\n"
+
+  /** The bit of flattened parameter position `i` in the mask of omitted arguments, as a hexadecimal `Long` literal. */
+  private def bit(i: Int): String = "0x" + java.lang.Long.toHexString(1L << i).toUpperCase(java.util.Locale.ROOT) + "L"
 
   /** A call with one argument expression per parameter, in clause order, on one line. */
   private def call(prefix: String, clauses: Seq[ParameterClause], env: Env): String =
@@ -190,6 +231,7 @@ object Emitter:
   private val IndexParam  = ("index", "_root_.scala.Int")
   private val ArgsParam   = ("args", "_root_.scala.Array[_root_.scala.Any]")
   private val TargetParam = ("target", "_root_.scala.AnyRef")
+  private val DefaultsParam = ("defaults", "_root_.scala.Long")
 
   /** One dispatch method (docs/phase1/spi-finalisation.md, milestone 3). The SPI's signatures do not mention the
     * described class, so there are no bridges: a method with a target (`described` defined) casts it once, as

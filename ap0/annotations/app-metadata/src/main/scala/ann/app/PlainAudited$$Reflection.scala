@@ -5,7 +5,7 @@ package ann.app
 final class `PlainAudited$$Reflection` extends _root_.anjunar.reflection.spi.ClassMetadata:
 
   override def encoded: _root_.scala.Array[_root_.java.lang.String] =
-    _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc ann/app/PlainAudited# ann.app.PlainAudited ann.app.PlainAudited Class 0\nC java/lang/Object#\nC ann/lib/Audited#\nC ~\nC scala/Matchable#\nC scala/Any#\nC java/lang/String#\np 0 1\nb 2 1 0 3 4\nx c ann/lib/Audited# ann/base/Marker# 0 value s Audited\nk ~`<init>`(). 0 1\nl p\nm ~audit(). audit 0 5\nl p\nq who 5 1\nx o ann/lib/Audited#audit().\nx d ann/lib/Audited#audit(). ann/base/Marker# 1 value s Audited.audit\nx e ann/lib/Audited#audit(). 0 0 ann/base/Named# 2 value s Audited.audit.who\nz DFFE542F\n")
+    _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc ann/app/PlainAudited# ann.app.PlainAudited ann.app.PlainAudited Class 0\nC java/lang/Object#\nC ann/lib/Audited#\nC ~\nC scala/Matchable#\nC scala/Any#\nC java/lang/String#\np 0 1\nb 2 1 0 3 4\nx c ann/lib/Audited# ann/base/Marker# 0 value s Audited\nx y\nk ~`<init>`(). 0 1\nl p\nm ~audit(). audit 0 5\nl p\nq who 5 1\nx o ann/lib/Audited#audit().\nx d ann/lib/Audited#audit(). ann/base/Marker# 1 value s Audited.audit\nx e ann/lib/Audited#audit(). 0 0 ann/base/Named# 2 value s Audited.audit.who\nz 431165B6\n")
 
   override def classes: _root_.scala.Array[_root_.java.lang.Class[?]] =
     _root_.scala.Array[_root_.java.lang.Class[?]](_root_.scala.Predef.classOf[_root_.ann.app.PlainAudited], _root_.scala.Predef.classOf[_root_.java.lang.String])
@@ -28,3 +28,5 @@ final class `PlainAudited$$Reflection` extends _root_.anjunar.reflection.spi.Cla
       case 1 => new _root_.ann.base.Marker(value = "Audited.audit")
       case 2 => new _root_.ann.base.Named(value = "Audited.audit.who")
       case _ => noSuchMember(index)
+
+  override def newArray(length: _root_.scala.Int): _root_.scala.Array[?] = new _root_.scala.Array[_root_.ann.app.PlainAudited](length)
