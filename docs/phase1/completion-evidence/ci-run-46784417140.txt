@@ -1,0 +1,63 @@
+# gh run view 46784417140 (read on 2026-12-02): the run, its jobs and every step
+run: completed failure head 421bbd9f7a2da92fe092d352b76bdd907212179b created 2026-12-02T01:05:47Z updated 2026-12-02T02:36:07Z
+job: checks (ubuntu-latest) failure 2026-12-02T01:05:49Z -> 2026-12-02T01:26:20Z
+  step 1 success Set up job 2026-12-02T01:05:50Z -> 2026-12-02T01:05:53Z
+  step 2 success Check out 2026-12-02T01:05:53Z -> 2026-12-02T01:05:55Z
+  step 3 success GraalVM for JDK 25 with native-image 2026-12-02T01:05:55Z -> 2026-12-02T01:06:02Z
+  step 4 success sbt launcher 2026-12-02T01:06:02Z -> 2026-12-02T01:06:03Z
+  step 5 success Native toolchain (Linux) 2026-12-02T01:06:03Z -> 2026-12-02T01:06:12Z
+  step 6 success Toolchain versions 2026-12-02T01:06:12Z -> 2026-12-02T01:06:13Z
+  step 7 success Compile everything and run the unit tests (codec, registry assembly) 2026-12-02T01:06:13Z -> 2026-12-02T01:07:47Z
+  step 8 success Golden test (generated sources and decoded model, fixture and synth/edge) 2026-12-02T01:07:47Z -> 2026-12-02T01:08:38Z
+  step 9 success Size limits - a class with 1,000 members (range-split dispatch methods), JVM 2026-12-02T01:08:38Z -> 2026-12-02T01:08:59Z
+  step 10 success Forbidden-API scans (framework and generated classes, no invokedynamic in generated code) 2026-12-02T01:08:59Z -> 2026-12-02T01:09:08Z
+  step 11 success Agent trace (JVM run under native-image-agent records only the two ServiceLoader resources) 2026-12-02T01:09:08Z -> 2026-12-02T01:09:16Z
+  step 12 success Conformance on the JVM and in a native image, result lines compared 2026-12-02T01:09:16Z -> 2026-12-02T01:11:11Z
+  step 13 success Registry dumps of the fixture and of the synthetic module (JVM and native image) 2026-12-02T01:11:11Z -> 2026-12-02T01:15:52Z
+  step 14 success Calls over every member of the synthetic module (JVM and native image) 2026-12-02T01:15:52Z -> 2026-12-02T01:18:46Z
+  step 15 success No-module check (JVM and native image) 2026-12-02T01:18:46Z -> 2026-12-02T01:20:42Z
+  step 16 success Extension corpus and private access (JVM and native image) 2026-12-02T01:20:42Z -> 2026-12-02T01:22:36Z
+  step 17 success Effective annotations - conformance on the JVM and in a native image, result lines compared 2026-12-02T01:22:36Z -> 2026-12-02T01:24:37Z
+  step 18 success Effective annotations - incremental scenarios across modules 2026-12-02T01:24:37Z -> 2026-12-02T01:25:36Z
+  step 19 success scala-cli (compiles a stale generated source in the next step) 2026-12-02T01:25:36Z -> 2026-12-02T01:25:51Z
+  step 20 failure Private access - incremental scenarios and stale pairs 2026-12-02T01:25:51Z -> 2026-12-02T01:26:16Z
+  step 21 success Upload the check reports 2026-12-02T01:26:16Z -> 2026-12-02T01:26:18Z
+  step 40 success Post sbt launcher 2026-12-02T01:26:18Z -> 2026-12-02T01:26:19Z
+  step 41 skipped Post GraalVM for JDK 25 with native-image 2026-12-02T01:26:19Z -> 2026-12-02T01:26:19Z
+  step 42 success Post Check out 2026-12-02T01:26:19Z -> 2026-12-02T01:26:19Z
+  step 43 success Complete job 2026-12-02T01:26:19Z -> 2026-12-02T01:26:19Z
+job: checks (windows-latest) cancelled 2026-12-02T01:05:50Z -> 2026-12-02T02:36:06Z
+  step 1 success Set up job 2026-12-02T01:05:50Z -> 2026-12-02T01:05:54Z
+  step 2 success Check out 2026-12-02T01:05:54Z -> 2026-12-02T01:06:00Z
+  step 3 success GraalVM for JDK 25 with native-image 2026-12-02T01:06:00Z -> 2026-12-02T01:06:15Z
+  step 4 success sbt launcher 2026-12-02T01:06:15Z -> 2026-12-02T01:06:17Z
+  step 5 skipped Native toolchain (Linux) 2026-12-02T01:06:17Z -> 2026-12-02T01:06:17Z
+  step 6 success Toolchain versions 2026-12-02T01:06:17Z -> 2026-12-02T01:06:18Z
+  step 7 success Compile everything and run the unit tests (codec, registry assembly) 2026-12-02T01:06:18Z -> 2026-12-02T01:08:19Z
+  step 8 success Golden test (generated sources and decoded model, fixture and synth/edge) 2026-12-02T01:08:19Z -> 2026-12-02T01:09:23Z
+  step 9 success Size limits - a class with 1,000 members (range-split dispatch methods), JVM 2026-12-02T01:09:23Z -> 2026-12-02T01:09:50Z
+  step 10 success Forbidden-API scans (framework and generated classes, no invokedynamic in generated code) 2026-12-02T01:09:50Z -> 2026-12-02T01:10:02Z
+  step 11 success Agent trace (JVM run under native-image-agent records only the two ServiceLoader resources) 2026-12-02T01:10:02Z -> 2026-12-02T01:10:13Z
+  step 12 success Conformance on the JVM and in a native image, result lines compared 2026-12-02T01:10:13Z -> 2026-12-02T01:12:18Z
+  step 13 success Registry dumps of the fixture and of the synthetic module (JVM and native image) 2026-12-02T01:12:18Z -> 2026-12-02T01:17:28Z
+  step 14 success Calls over every member of the synthetic module (JVM and native image) 2026-12-02T01:17:28Z -> 2026-12-02T01:20:32Z
+  step 15 success No-module check (JVM and native image) 2026-12-02T01:20:32Z -> 2026-12-02T01:22:36Z
+  step 16 success Extension corpus and private access (JVM and native image) 2026-12-02T01:22:36Z -> 2026-12-02T01:24:40Z
+  step 17 success Effective annotations - conformance on the JVM and in a native image, result lines compared 2026-12-02T01:24:40Z -> 2026-12-02T01:26:50Z
+  step 18 cancelled Effective annotations - incremental scenarios across modules 2026-12-02T01:26:50Z -> 2026-12-02T02:35:57Z
+  step 19 skipped scala-cli (compiles a stale generated source in the next step) 2026-12-02T02:35:57Z -> 2026-12-02T02:35:57Z
+  step 20 skipped Private access - incremental scenarios and stale pairs 2026-12-02T02:35:57Z -> 2026-12-02T02:35:57Z
+  step 21 success Upload the check reports 2026-12-02T02:35:57Z -> 2026-12-02T02:36:02Z
+  step 40 success Post sbt launcher 2026-12-02T02:36:02Z -> 2026-12-02T02:36:02Z
+  step 41 skipped Post GraalVM for JDK 25 with native-image 2026-12-02T02:36:02Z -> 2026-12-02T02:36:02Z
+  step 42 success Post Check out 2026-12-02T02:36:02Z -> 2026-12-02T02:36:05Z
+  step 43 success Complete job 2026-12-02T02:36:05Z -> 2026-12-02T02:36:05Z
+
+# gh run view 46784417140 --log-failed, ubuntu job: the scala-cli step installs Temurin 17 and the failing step runs with it as JAVA_HOME (ANSI codes removed)
+2026-12-02T01:25:36.5894913Z   jvm: temurin:17
+2026-12-02T01:25:46.1871831Z openjdk version "17.0.21.1" 2026-11-17
+2026-12-02T01:25:46.1872310Z OpenJDK Runtime Environment Temurin-17.0.21.1+2 (build 17.0.21.1+2)
+2026-12-02T01:25:46.1872851Z OpenJDK 64-Bit Server VM Temurin-17.0.21.1+2 (build 17.0.21.1+2, mixed mode, sharing)
+2026-12-02T01:25:51.2295697Z   JAVA_HOME: /home/runner/.cache/coursier/arc/https/github.com/adoptium/temurin17-binaries/releases/download/jdk-17.0.21.1%252B2/OpenJDK17U-jdk_x64_linux_hotspot_17.0.21.1
+2026-12-02T01:26:16.3262049Z ##[error]Process completed with exit code 1.
+2026-12-02T01:26:16.3369198Z   JAVA_HOME: /home/runner/.cache/coursier/arc/https/github.com/adoptium/temurin17-binaries/releases/download/jdk-17.0.21.1%252B2/OpenJDK17U-jdk_x64_linux_hotspot_17.0.21.1

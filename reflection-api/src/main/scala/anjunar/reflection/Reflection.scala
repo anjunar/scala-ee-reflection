@@ -17,8 +17,15 @@ object Reflection:
   def find[T](using token: TypeToken[T]): Option[ClassDescriptor[T]] =
     token.tpe.classSymbol.flatMap(registry.bySymbol).map(_.asInstanceOf[ClassDescriptor[T]])
 
-  /** The descriptor of `value.getClass`. */
-  def ofInstance(value: AnyRef): Option[ClassDescriptor[?]] = registry.forClass(value.getClass)
+  /** The descriptor of `value.getClass`; for a singleton case of an enum, which is an instance of a compiler-generated
+    * subclass of the enum, the enum's (milestone 3d).
+    */
+  def ofInstance(value: AnyRef): Option[ClassDescriptor[?]] =
+    val cls = value.getClass
+    registry.forClass(cls).orElse {
+      val parent = cls.getSuperclass
+      if parent == null then None else registry.forClass(parent).filter(_.kind == ClassKind.Enum)
+    }
 
   def typeOf[T](using token: TypeToken[T]): Type = token.tpe
 

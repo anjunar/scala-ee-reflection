@@ -54,21 +54,21 @@ class RegistryAssemblySuite extends munit.FunSuite:
       case 0 => new PointMetadata(specText)
       case _ => noSuchSlot(slot)
 
-  test("a module generated for another ABI is rejected with its id and the supported range, before its index is read") {
-    for version <- Seq(1, 4) do
+  test("a module generated for another ABI is rejected with its id and the supported range, before its index is read (Q-23: exactly 3)") {
+    for version <- Seq(1, 2, 4) do
       val module = new TestModule("com_acme_old", version)
       val e      = intercept[MetadataAbiException](RegistryAssembly.assemble(Vector(module)))
       assert(e.getMessage.contains("'com_acme_old'"), e.getMessage)
       assert(e.getMessage.contains("ABI " + version), e.getMessage)
-      assert(e.getMessage.contains("supports ABI 2 to 3"), e.getMessage)
+      assert(e.getMessage.contains("supports ABI 3 to 3"), e.getMessage)
       assertEquals(module.indexCalls, 0)
   }
 
-  test("ABI 2: the index is decoded at assembly, the specification on first member access") {
-    val module   = new TestModule("com_acme_test", 2)
+  test("ABI 3: the index is decoded at assembly, the specification on first member access") {
+    val module   = new TestModule("com_acme_test", 3)
     val registry = RegistryAssembly.assemble(Vector(module))
     assertEquals(module.indexCalls, 1)
-    assertEquals(registry.modules, Seq(ModuleInfo("com_acme_test", 2, Seq(SymbolId(pointId)))))
+    assertEquals(registry.modules, Seq(ModuleInfo("com_acme_test", 3, Seq(SymbolId(pointId)))))
     val d = registry.bySymbol(SymbolId(pointId)).get.asInstanceOf[ClassDescriptor[Point]]
     assertEquals(d.fullName, "test.Point")
     assertEquals(d.runtimeClass, classOf[Point])
@@ -82,7 +82,7 @@ class RegistryAssemblySuite extends munit.FunSuite:
   }
 
   test("a malformed specification fails on first member access with the module and slot, not at assembly") {
-    val module   = new TestModule("com_acme_broken", 2, SpecCodec.encodeClass(pointSpec).replace("label", "lab%el"))
+    val module   = new TestModule("com_acme_broken", 3, SpecCodec.encodeClass(pointSpec).replace("label", "lab%el"))
     val registry = RegistryAssembly.assemble(Vector(module))
     val d        = registry.bySymbol(SymbolId(pointId)).get
     assertEquals(d.fullName, "test.Point")
@@ -92,12 +92,60 @@ class RegistryAssemblySuite extends munit.FunSuite:
 
   test("an index entry and a specification that name different classes are rejected") {
     val other    = SpecCodec.encodeClass(pointSpec.copy(id = "test/Other#"))
-    val registry = RegistryAssembly.assemble(Vector(new TestModule("com_acme_mixed", 2, other)))
+    val registry = RegistryAssembly.assemble(Vector(new TestModule("com_acme_mixed", 3, other)))
     val e        = intercept[MetadataAbiException](registry.bySymbol(SymbolId(pointId)).get.properties)
     assert(e.getMessage.contains("index names test/Point#, metadata class describes test/Other#"), e.getMessage)
   }
 
   test("two modules with the same id, and two modules describing the same class, are conflicts") {
-    intercept[RegistryConflictException](RegistryAssembly.assemble(Vector(new TestModule("a", 2), new TestModule("a", 2))))
-    intercept[RegistryConflictException](RegistryAssembly.assemble(Vector(new TestModule("a", 2), new TestModule("b", 2))))
+    intercept[RegistryConflictException](RegistryAssembly.assemble(Vector(new TestModule("a", 3), new TestModule("a", 3))))
+    intercept[RegistryConflictException](RegistryAssembly.assemble(Vector(new TestModule("a", 3), new TestModule("b", 3))))
+  }
+
+  test("UnknownTypeException names the plugin; on an empty registry it says that no module was found (9.4, R12)") {
+    val empty = intercept[UnknownTypeException](RegistryAssembly.assemble(Vector.empty).resolve[java.util.UUID])
+    assert(empty.getMessage.contains("no metadata module was found") && empty.getMessage.contains("ReflectionPlugin"), empty.getMessage)
+    val some = intercept[UnknownTypeException](RegistryAssembly.assemble(Vector(new TestModule("com_acme_one", 3))).resolve[java.util.UUID])
+    assert(some.getMessage.contains("modules: com_acme_one") && some.getMessage.contains("ReflectionPlugin"), some.getMessage)
+  }
+
+  /** A module that contributes index entries only: the queries of 9.4 below read the index, no specification. */
+  final class IndexOnly(val id: String, entries: Seq[IndexEntry]) extends MetadataModule:
+    def abiVersion: Int                 = 3
+    def index: Array[String]            = Array[String](SpecCodec.encodeIndex(entries))
+    def load(slot: Int): ClassMetadata  = noSuchSlot(slot)
+
+  test("9.4: every sequence result is ordered by SymbolId and independent of the order in which modules are found") {
+    def entry(id: String, kind: ClassKind, annotations: Seq[String], bases: Seq[String]) =
+      val full = id.stripSuffix("#").stripSuffix(".").replace('/', '.')
+      IndexEntry(id, full, full + (if kind == ClassKind.Object then "$" else ""), kind, annotations, bases)
+    val ann   = "z/Ann#"
+    val base  = "z/Base#"
+    val other = "z/Other#"
+    val a = new IndexOnly("m_a", Seq(entry("q/Zeta#", ClassKind.Class, Seq(ann), Seq(base, "java/lang/Object#")), entry("p/Alpha#", ClassKind.Trait, Nil, Seq(base))))
+    val b = new IndexOnly("m_b", Seq(entry("p/Mid#", ClassKind.Class, Seq(ann, ann), Seq(base)), entry("p/Mid.", ClassKind.Object, Seq(ann), Nil)))
+    val c = new IndexOnly("m_c", Seq(entry("p/Beta#", ClassKind.Class, Seq(other), Seq("p/Alpha#", base)), entry("q/Aaa#", ClassKind.Class, Seq(ann), Nil)))
+    def answers(modules: Vector[MetadataModule]): Vector[String] =
+      val r = RegistryAssembly.assemble(modules)
+      def ids(ds: Seq[ClassDescriptor[?]]) = ds.map(_.id.value).mkString(",")
+      Vector(
+        "classes " + ids(r.classes),
+        "annotatedWith " + ids(r.annotatedWith(using new TypeToken[Any](Type.Class(SymbolId(ann))))),
+        "declaredAnnotatedWith " + ids(r.declaredAnnotatedWith(using new TypeToken[Any](Type.Class(SymbolId(ann))))),
+        "subtypesOf " + ids(r.subtypesOf(using new TypeToken[Any](Type.Class(SymbolId(base))))),
+        "packageOf p " + ids(r.packageOf("p")),
+        "find p.Mid " + r.find("p.Mid").map(_.id.value),
+        "findObject p.Mid " + r.findObject("p.Mid").map(_.id.value),
+        "modules " + r.modules.map(m => m.id + m.classes.map(_.value).mkString("[", ",", "]")).mkString(",")
+      )
+    val reference = answers(Vector(a, b, c))
+    Vector(a, b, c).permutations.foreach(order => assertEquals(answers(order), reference))
+    // Ordered by SymbolId, as String order.
+    val all = RegistryAssembly.assemble(Vector(c, a, b))
+    Seq(all.classes, all.annotatedWith(using new TypeToken[Any](Type.Class(SymbolId(ann)))), all.subtypesOf(using new TypeToken[Any](Type.Class(SymbolId(base)))), all.packageOf("p"))
+      .foreach(ds => assertEquals(ds.map(_.id.value), ds.map(_.id.value).sorted))
+    assertEquals(reference(0), "classes p/Alpha#,p/Beta#,p/Mid#,p/Mid.,q/Aaa#,q/Zeta#")
+    assertEquals(reference(1), "annotatedWith p/Mid#,p/Mid.,q/Aaa#,q/Zeta#")
+    assertEquals(reference(5), "find p.Mid Some(p/Mid#)")
+    assertEquals(reference(6), "findObject p.Mid Some(p/Mid.)")
   }

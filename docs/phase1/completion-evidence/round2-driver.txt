@@ -1,0 +1,17 @@
+# driver of the round-2 verification (detached worktree of 7d958ce; the ABI stage repeated on 1a8036d, see round2-abi-compat-summary.txt)
+=== static 2026-12-02T07:52:11
+exit 0
+=== static done in 7.2 min
+=== annotations-batch 2026-12-02T07:59:21
+exit 0
+=== annotations-batch done in 2.3 min
+=== private-batch 2026-12-02T08:01:40
+exit 0
+=== private-batch done in 1 min
+=== incremental-batch 2026-12-02T08:02:42
+exit 0
+=== incremental-batch done in 8 min
+=== abi-batch 2026-12-02T08:10:41
+exit 1
+=== abi-batch done in 2.4 min
+=== all done 2026-12-02T08:13:03

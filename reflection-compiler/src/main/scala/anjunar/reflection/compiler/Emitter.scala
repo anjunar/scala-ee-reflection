@@ -135,7 +135,7 @@ object Emitter:
     }
     dispatch(sb, "construct", Seq(IndexParam, ArgsParam), None, AnyType, constructCases, layout)
 
-    val getCases = spec.properties.map { p =>
+    val getCases = spec.properties.filter(_.notReadable.isEmpty).map { p =>
       if delegated(p.visibility) then (p.getter, "access.get(" + accessorIndex(p.id) + ", t)")
       else (p.getter, "t." + Renderer.name(p.name))
     }
@@ -157,6 +157,47 @@ object Emitter:
     }
     dispatch(sb, "invoke", Seq(IndexParam, TargetParam, ArgsParam), Some(tpe), AnyType, invokeCases, layout)
 
+    // 10.1, 7.4: immutable update through the case class's `copy`.
+    val updateCases = spec.properties.collect {
+      case p if p.updater >= 0 => (p.updater, "t.copy(" + Renderer.name(p.name) + " = value.asInstanceOf[" + Renderer.source(p.tpe, env).get + "])")
+    }
+    dispatch(sb, "update", Seq(IndexParam, TargetParam, ("value", AnyType)), Some(tpe), AnyType, updateCases, layout)
+
+    // 10.1, 10.3: omitted arguments are filled by the compiler's default getters in parameter order, written into the
+    // runtime's own argument array, so that a getter of a later clause receives the final values of the earlier ones;
+    // then the ordinary call. One case per line, as a block. Default getters have derived names that Scala 3 source
+    // cannot denote, so each is reached through the `DefaultArguments.get` macro, which expands to the getter call.
+    def fills(id: String, prefix: String, clauses: Seq[ParameterClause], fenv: Env): String =
+      val getters  = c.defaultGetters.get(id).flatMap(_.toOption).getOrElse(throw new GeneratorException("no default getters for " + id))
+      val clauseOf = clauses.zipWithIndex.flatMap((cl, ci) => cl.parameters.map(_ => ci)).toVector
+      val types    = clauses.flatMap(_.parameters).map(p => Renderer.source(p.tpe, fenv).get).toVector
+      val params   = clauses.flatMap(_.parameters).toVector
+      getters.toSeq.sortBy(_._1).map { (i, name) =>
+        val earlier = clauses.take(clauseOf(i)).map(_.parameters.size).sum
+        val args    = (0 until earlier).map(j => ", args(" + j + ").asInstanceOf[" + types(j) + "]").mkString
+        val get     = Spi + "DefaultArguments.get(" + prefix + ", " + quote(name) + args + ")"
+        // A by-name parameter takes a function: one that runs the default getter whenever the callee reads it, as the
+        // compiler's own call would (an anonymous class, not a lambda).
+        val value =
+          if params(i).tpe.isInstanceOf[Type.ByName] then
+            "new _root_.scala.Function0[" + types(i) + "] { def apply(): " + types(i) + " = " + get + " }"
+          else get
+        "if ((defaults & " + bit(i) + ") != 0L) args(" + i + ") = " + value + "; "
+      }.mkString
+    val constructDefaultCases = spec.constructors.collect {
+      case k if k.defaultsIndex >= 0 =>
+        val companion = c.companion.getOrElse(throw new GeneratorException("no companion path for the default getters of " + k.id))
+        (k.defaultsIndex, "{ " + fills(k.id, companion, k.clauses, env) + call(newPrefix, k.clauses, env) + " }")
+    }
+    dispatch(sb, "constructWithDefaults", Seq(IndexParam, ArgsParam, DefaultsParam), None, AnyType, constructDefaultCases, layout)
+    val invokeDefaultCases = spec.methods.collect {
+      case m if m.defaultsIndex >= 0 =>
+        val menv  = methodEnv(spec, m)
+        val targs = if m.typeParameters.isEmpty then "" else m.typeParameters.map(tp => Renderer.source(tp.upperBound, Env.empty).get).mkString("[", ", ", "]")
+        (m.defaultsIndex, "{ " + fills(m.id, "t", m.clauses, menv) + call("t." + Renderer.name(m.name) + targs, m.clauses, menv) + " }")
+    }
+    dispatch(sb, "invokeWithDefaults", Seq(IndexParam, TargetParam, ArgsParam, DefaultsParam), Some(tpe), AnyType, invokeDefaultCases, layout)
+
     val instanceCases = annotationsInOrder(spec).collect {
       case a if a.instance >= 0 =>
         val args = a.names.zip(a.values).map((n, v) => Renderer.name(n) + " = " + Renderer.literal(v).get)
@@ -164,32 +205,67 @@ object Emitter:
     }
     dispatch(sb, "annotationInstance", Seq(IndexParam), None, AnyType, instanceCases, layout)
 
+    // 7.4, milestone 3d: the singleton cases of an enum, read from its companion (compiler-generated, not described).
+    val enumCases = spec.enumCases.collect {
+      case e if e.index >= 0 =>
+        val companion = c.companion.getOrElse(throw new GeneratorException("no companion path for the cases of " + spec.id))
+        (e.index, companion + "." + Renderer.name(e.name))
+    }
+    dispatch(sb, "enumCase", Seq(IndexParam), None, AnyType, enumCases, layout)
+
     if c.isObject then
       sb ++= "\n"
       sb ++= "  override def instance: " ++= AnyType ++= " = " ++= path ++= "\n"
 
-  /** A call with one argument expression per parameter, in clause order, on one line. */
+    // 7.2, 10.1: a typed array of the described class (its class literal's type), compiled to `anewarray`.
+    if spec.newArray then
+      sb ++= "\n"
+      sb ++= "  override def newArray(length: _root_.scala.Int): _root_.scala.Array[?] = new _root_.scala.Array[" ++= c.classTokens(spec.runtimeClass) ++= "](length)\n"
+
+  /** The bit of flattened parameter position `i` in the mask of omitted arguments, as a hexadecimal `Long` literal. */
+  private def bit(i: Int): String = "0x" + java.lang.Long.toHexString(1L << i).toUpperCase(java.util.Locale.ROOT) + "L"
+
+  /** A call with one argument expression per parameter, in clause order, on one line.
+    *
+    * By-name parameters (10.3, docs/phase1/completion.md, milestone 2): the argument is a `Function0`; the call is
+    * wrapped, once per by-name parameter from the first to the last, in an anonymous subclass of the SPI's `ByNameCall`
+    * whose `call` method takes the by-name parameter `byName<k>` and makes the inner call with it. Generated code thus
+    * passes by-name arguments only by forwarding by-name parameters, which needs no closure.
+    */
   private def call(prefix: String, clauses: Seq[ParameterClause], env: Env): String =
-    val sb = new StringBuilder(prefix)
-    var i  = 0
+    val sb      = new StringBuilder(prefix)
+    val byNames = Vector.newBuilder[(Int, String)] // (argument position, source of the value type)
+    var k       = 0
+    var i       = 0
     clauses.foreach { cl =>
-      sb ++= (if cl.kind == ClauseKind.Using then "(using " else "(")
+      // Implicit clauses too: Scala 3.9 requires `using` to pass explicit arguments to context-bound parameters (milestone 8).
+      sb ++= (if cl.kind != ClauseKind.Plain then "(using " else "(")
       var first = true
       cl.parameters.foreach { p =>
         if !first then sb ++= ", "
-        sb ++= "args(" ++= i.toString ++= ").asInstanceOf[" ++= Renderer.source(p.tpe, env).get ++= "]"
-        if p.tpe.isInstanceOf[Type.Repeated] then sb ++= "*"
+        p.tpe match
+          case Type.ByName(_) =>
+            byNames += ((i, Renderer.source(p.tpe, env).get))
+            sb ++= "byName" ++= k.toString
+            k += 1
+          case _ =>
+            sb ++= "args(" ++= i.toString ++= ").asInstanceOf[" ++= Renderer.source(p.tpe, env).get ++= "]"
+            if p.tpe.isInstanceOf[Type.Repeated] then sb ++= "*"
         first = false
         i += 1
       }
       sb ++= ")"
     }
-    sb.toString
+    byNames.result().zipWithIndex.foldRight(sb.toString) { case (((position, valueType), k), inner) =>
+      "(new " + Spi + "ByNameCall[" + valueType + ", " + AnyType + "] { def call(byName" + k + ": => " + valueType + "): " + AnyType + " = " +
+        inner + " }).apply(args(" + position + ").asInstanceOf[_root_.scala.Function0[" + valueType + "]])"
+    }
 
   private val AnyType     = "_root_.scala.Any"
   private val IndexParam  = ("index", "_root_.scala.Int")
   private val ArgsParam   = ("args", "_root_.scala.Array[_root_.scala.Any]")
   private val TargetParam = ("target", "_root_.scala.AnyRef")
+  private val DefaultsParam = ("defaults", "_root_.scala.Long")
 
   /** One dispatch method (docs/phase1/spi-finalisation.md, milestone 3). The SPI's signatures do not mention the
     * described class, so there are no bridges: a method with a target (`described` defined) casts it once, as
@@ -246,9 +322,8 @@ object Emitter:
 
   def modulePackage(moduleId: String): String = "anjunar.reflection.generated." + moduleId
 
-  /** ABI 3 only where a class delegates to a private accessor (ADR-027); everything else is ABI 2 code ([[spi.Abi]]). */
-  def abiVersion(classes: Seq[Described]): Int =
-    if classes.exists(_.accessor.isDefined) then anjunar.reflection.spi.Abi.Version else anjunar.reflection.spi.Abi.WithoutPrivateAccess
+  /** The ABI every module of this generator release declares, whatever its classes use (Q-23, [[spi.Abi]]). */
+  def abiVersion(classes: Seq[Described]): Int = anjunar.reflection.spi.Abi.Version
 
   /** The module class (9.2): the encoded index (slot = position in it) and `load` instantiating metadata classes. */
   def moduleFile(moduleId: String, classes: List[Described], index: Vector[String], layout: Layout, abi: Int): String =

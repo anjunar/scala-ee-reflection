@@ -19,6 +19,9 @@ import anjunar.reflection.spi.{ClassSpec, IndexEntry}
   * @param accessor    source text of the class author's private accessor in the companion (ADR-027), for example
   *                    `_root_.ext.OrderRecord.`derived$PrivateAccess``; defined exactly when `spec.accessorLayout` is
   * @param privateIndex the accessor's index of every private or protected member, by `SymbolId` (`PrivateLayout`)
+  * @param defaultGetters for every public constructor and method that declares defaults, by `SymbolId`: the source names
+  *                     of its default getters by flattened parameter position, or why they cannot be called (10.3)
+  * @param companion    source path of the companion object, which holds the constructors' default getters
   */
 final case class Described(
     entry: IndexEntry,
@@ -28,7 +31,9 @@ final case class Described(
     fileStem: String,
     positions: Map[String, String],
     accessor: Option[String] = None,
-    privateIndex: Map[String, Int] = Map.empty
+    privateIndex: Map[String, Int] = Map.empty,
+    defaultGetters: Map[String, Either[String, Map[Int, String]]] = Map.empty,
+    companion: Option[String] = None
 ):
   def id: String         = spec.id
   def isObject: Boolean  = spec.kind == ClassKind.Object
@@ -57,7 +62,9 @@ object Diagnostic:
   /** A Java annotation was skipped (ADR-022). */
   val JavaAnnotation = "R103"
 
-  /** A nested class was found; only top-level classes are described so far. */
+  /** An inner class of class instances (nested in a class or trait) was found; it is not described (7.4). Classes nested
+    * in objects are described (milestone 3c).
+    */
   val NestedClass = "R104"
 
   /** A property type cannot be rendered for its setter; the property is described as read-only. */
@@ -68,3 +75,34 @@ object Diagnostic:
     * and R107 were the dynamic backend's, removed by ADR-026; their meaning in docs/ap0r stays.)
     */
   val PrivateAccessUnusable = "R108"
+
+  /** An executable declares defaults, but generated code cannot fill them (10.3): more than 64 parameters, a default
+    * getter that is not public or has an unexpected signature, or a default that depends on a by-name parameter. The
+    * executable stays invocable with every argument given.
+    */
+  val DefaultsNotFillable = "R109"
+
+  /** A case-class property is a parameter of `copy`, but its type is outside the renderable subset: not updatable. */
+  val NotUpdatable = "R110"
+
+  /** A class or a `.tasty` file the generator cannot read (R4): the inspector reports errors for the file, or the
+    * extraction of the class fails. It is not described; the rest of the module is (docs/phase1/completion.md,
+    * milestone 7).
+    */
+  val Unreadable = "R111"
+
+  /** A property is described but the generated class has no getter for it (its class has a higher-kinded type parameter,
+    * or its type is a context function type; milestone 8): `get` raises `NotInvocableException`.
+    */
+  val NotReadable = "R112"
+
+  /** A class whose class literal cannot be written (a higher-kinded type parameter with a bound that refers to the
+    * class's type parameters, milestone 8): not described.
+    */
+  val NoClassLiteral = "R113"
+
+  /** An experimental class (`@experimental` on it or an owner), which generated code cannot reference: not described
+    * (milestone 8). Experimental members, and members whose signature mentions an experimental definition, are described
+    * and not invocable (R101) or not readable (R112).
+    */
+  val Experimental = "R114"

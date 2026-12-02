@@ -1,0 +1,16 @@
+# verify-abi-compat.ps1, 2026-12-02T05:13:43; new: fa91f86 (C:\Users\Patrick\AppData\Local\Temp\claude\dc244931454ecf90\15e7a91d-dce7-4c01-8cb1-05b2887eb7fa\scratchpad\vfinal); old: 591cabe
+# old checkout C:\Users\Patrick\AppData\Local\Temp\scala-ee-abi-old-20261202051343 at 591cabe Merge the Q-10 spike: private access through companion-expanded derivation
+# old synthetic module: C:\Users\Patrick\AppData\Local\Temp\scala-ee-abi-old-20261202051343\target\out\jvm\scala-3.9.0\ap0-synthetic\ap0-synthetic_3-0.1.0-SNAPSHOT.jar
+# new synthetic module: C:\Users\Patrick\AppData\Local\Temp\claude\dc244931454ecf90\15e7a91d-dce7-4c01-8cb1-05b2887eb7fa\scratchpad\vfinal\target\out\jvm\scala-3.9.0\ap0-synthetic\ap0-synthetic_3-0.1.0-SNAPSHOT.jar
+PASS A0 the new runtime accepts the old synthetic module as ABI 2: accepted: modules ModuleInfo(com_anjunar_ap0_synthetic,2,Vector(synth/Main., synth/base/Base#, synth/base/Repo#, synth/b
+PASS A calls: 21248 lines over the new module, 21248 over the old one; 2 lines differ, 0 of them outside the expected (lazily, module ABI)
+PASS A dump: 71372 lines over the new module, 71372 over the old one; 6 lines differ, 0 of them outside the expected (lazily, module ABI)
+# old runtime class path: reflection-api_3-0.1.0-SNAPSHOT.jar, reflection-runtime_3-0.1.0-SNAPSHOT.jar, scala3-library_3-3.9.0.jar, scala-library.jar
+PASS B ext on the old runtime: rejected: anjunar.reflection.MetadataAbiException: Metadata module 'com_anjunar_ap0_ext' (anjunar.reflection.generated.com_anjunar_ap0_ext.Module) was generated for ABI 3; this runtime supports ABI 2 to 2. Rebuild the module with a generator that matches this runtime.
+PASS B phase1 on the old runtime: rejected: anjunar.reflection.MetadataAbiException: Metadata module 'com_anjunar_ap0_phase1' (anjunar.reflection.generated.com_anjunar_ap0_phase1.Module) was generated for ABI 4; this runtime supports ABI 2 to 2. Rebuild the module with a generator that matches this runtime.
+PASS B domain on the old runtime: accepted: modules ModuleInfo(com_anjunar_ap0_domain,2,Vector(com/acme/domain/Entity#, com/acme/domain/Repository#, com/acme/domain/User#, com/acme/domain/UserRepository#),static)
+      com/acme/domain/Entity# constructors 1, properties 1, methods 0
+      com/acme/domain/Repository# constructors 0, properties 0, methods 1
+      com/acme/domain/User# constructors 1, properties 3, methods 2
+      com/acme/domain/UserRepository# constructors 1, properties 0, methods 0
+# done 2026-12-02T05:15:50; failures: 0

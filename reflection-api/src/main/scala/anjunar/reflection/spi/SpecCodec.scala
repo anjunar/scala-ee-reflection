@@ -110,6 +110,36 @@ import anjunar.reflection.*
   * A reader without them would take private members for public ones and could not compare the layout, so a module with
   * such a class declares ABI 3 ([[Abi]]); the format version stays 2.
   *
+  * =Extension records of format 2: update, defaults, arrays (10.1, docs/phase1/completion.md, milestone 1)=
+  *
+  * {{{
+  * x y                                                             the metadata class implements `newArray` (before the
+  *                                                                 first member record, after any `x c`)
+  * x n str:name idx:index sym?:caseClass                           a case of the enum, in declaration order (before the
+  *                                                                 first member record): a singleton case with its
+  *                                                                 `enumCase` index (its position among the singleton
+  *                                                                 cases) and no class, or a case with parameters with
+  *                                                                 `-` and its class (milestone 3d)
+  * x f idx:index nat*                                              the parameters of the preceding constructor or method
+  *                                                                 that have a default, by flattened position
+  *                                                                 (ascending), and the index of its `…WithDefaults`
+  *                                                                 case: the member's own index, or `-` for none
+  * x u nat:index                                                   the preceding property is updatable through `copy`;
+  *                                                                 its update index (its own position)
+  * x i sym:ancestor                                                the preceding property or method is a member of this
+  *                                                                 ancestor without descriptor, flattened into the class
+  *                                                                 (7.4, ADR-012; milestone 3b)
+  * x m word*                                                      modifiers of the class (abstract final sealed case open
+  *                                                                 value; before the first member) or of the preceding
+  *                                                                 method (abstract final override inline extension infix)
+  * x r str:reason                                                  the generated class has no getter case for the
+  *                                                                 preceding property (milestone 8): why
+  * }}}
+  *
+  * Each follows the other records of its member. A reader without them sees no defaults, no update and no array
+  * creation, and calls none of the new entry points: generated code with them runs on such a reader's runtime with
+  * exactly the operations it had before, so neither the format version nor `abiVersion` changes.
+  *
   * =Module index=
   *
   * {{{
@@ -164,17 +194,39 @@ object SpecCodec:
     spec.annotations.foreach(a => annotation(w, a, types))
     spec.accessorLayout.foreach { l => w.tag('x'); w.word("a"); w.str(l); w.end() }
     spec.copiedAnnotations.foreach(a => copied(w, 'c', a, types))
+    if spec.newArray then
+      w.tag('x'); w.word("y"); w.end()
+    words(w, Seq(spec.modifiers.isAbstract -> "abstract", spec.modifiers.isFinal -> "final", spec.modifiers.isSealed -> "sealed",
+      spec.modifiers.isCase -> "case", spec.modifiers.isOpen -> "open", spec.modifiers.isValueClass -> "value"))
+    // x n: the cases of an enum, in declaration order; singleton cases numbered for `enumCase` (milestone 3d).
+    var singleton = 0
+    spec.enumCases.foreach { c =>
+      if (c.index >= 0) == c.caseClass.isDefined then throw new IllegalArgumentException(spec.id + ": enum case " + c.name + " needs exactly one of a value index and a case class")
+      if c.index >= 0 && c.index != singleton then throw new IllegalArgumentException(spec.id + ": enum case " + c.name + ": the value index is the position among the singleton cases")
+      if c.index >= 0 then singleton += 1
+      w.tag('x'); w.word("n"); w.str(c.name); w.idx(c.index); c.caseClass.foreach(w.sym); w.end()
+    }
     spec.constructors.foreach { k =>
       w.tag('k'); w.sym(k.id); w.idx(k.index); w.word(if k.primary then "1" else "0"); reason(w, k.id, k.index, k.notInvocable); w.end()
       k.annotations.foreach(a => annotation(w, a, types))
       k.clauses.foreach(c => clause(w, c, types))
       visibility(w, k.visibility)
+      defaults(w, k.id, k.index, k.defaultsIndex, k.parameters)
     }
     spec.properties.foreach { p =>
       w.tag('v'); w.sym(p.id); w.str(p.name); w.word(p.kind.toString); w.nat(types(p.tpe)); w.nat(p.runtimeClass); w.nat(p.getter); w.idx(p.setter); w.end()
       p.annotations.foreach(a => annotation(w, a, types))
       inheritance(w, p.overrides, p.copiedAnnotations, Nil, types)
       visibility(w, p.visibility)
+      if p.updater >= 0 then
+        if p.updater != p.getter then throw new IllegalArgumentException(p.id + ": the update index is the property's position")
+        w.tag('x'); w.word("u"); w.nat(p.updater); w.end()
+      p.notReadable.foreach { r =>
+        if r.isEmpty then throw new IllegalArgumentException(p.id + ": an unreadable property needs a reason")
+        if p.setter >= 0 || p.updater >= 0 then throw new IllegalArgumentException(p.id + ": an unreadable property is neither writable nor updatable")
+        w.tag('x'); w.word("r"); w.str(r); w.end()
+      }
+      p.inheritedFrom.foreach { a => w.tag('x'); w.word("i"); w.sym(a); w.end() }
     }
     spec.methods.foreach { m =>
       w.tag('m'); w.sym(m.id); w.str(m.name); w.idx(m.index); w.nat(types(m.returnType)); reason(w, m.id, m.index, m.notInvocable); w.end()
@@ -183,8 +235,31 @@ object SpecCodec:
       m.clauses.foreach(c => clause(w, c, types))
       inheritance(w, m.overrides, m.copiedAnnotations, m.clauses, types)
       visibility(w, m.visibility)
+      defaults(w, m.id, m.index, m.defaultsIndex, m.parameters)
+      words(w, Seq(m.modifiers.isAbstract -> "abstract", m.modifiers.isFinal -> "final", m.modifiers.isOverride -> "override",
+        m.modifiers.isInline -> "inline", m.modifiers.isExtension -> "extension", m.modifiers.isInfix -> "infix"))
+      m.inheritedFrom.foreach { a => w.tag('x'); w.word("i"); w.sym(a); w.end() }
     }
     w.result
+
+  /** `x m word*`: the modifiers that are set, of the class (before the first member) or of the preceding method; nothing
+    * when none is set (milestone 3a).
+    */
+  private def words(w: Writer, flags: Seq[(Boolean, String)]): Unit =
+    val set = flags.collect { case (true, word) => word }
+    if set.nonEmpty then
+      w.tag('x'); w.word("m"); set.foreach(w.word); w.end()
+
+  /** `x f`: the parameters of the preceding constructor or method that have a default, by flattened position, and the
+    * index of its `…WithDefaults` case (10.1, 10.3): its own index, or `-` where the generated class has none.
+    */
+  private def defaults(w: Writer, id: String, index: Int, defaultsIndex: Int, parameters: Seq[ParameterSpec]): Unit =
+    if defaultsIndex >= 0 && defaultsIndex != index then
+      throw new IllegalArgumentException(id + ": the index of a …WithDefaults case is the member's own index")
+    val positions = parameters.indices.filter(i => parameters(i).hasDefault)
+    if positions.nonEmpty then
+      w.tag('x'); w.word("f"); w.idx(defaultsIndex); positions.foreach(w.nat); w.end()
+    else if defaultsIndex >= 0 then throw new IllegalArgumentException(id + ": a …WithDefaults case without a parameter that has a default")
 
   /** The extension records of a member (8.7): its override chain, the annotations copied into it and into its
     * parameters.
@@ -554,6 +629,12 @@ object SpecCodec:
     var last         = ' ' // the member record whose block was read last: ' ' none, 'k', 'v', 'm'
     var overridesSet = false
     var visibilitySet = false
+    var defaultsSet   = false
+    var updaterSet    = false
+    var newArray      = false
+    var classModifiersSet = false
+    var classModifiers    = Modifiers.Empty
+    val enumCases         = scala.collection.mutable.ArrayBuffer.empty[EnumCaseSpec]
     var accessorLayout: Option[String] = None
     while !r.atEnd do
       r.peek match
@@ -573,12 +654,14 @@ object SpecCodec:
           while r.peek == 'a' do annotations += annotation(r, table)
           constructors += ConstructorSpec(kid, index, primary, clauses(r, table, classCount), annotations.result(), reason)
           visibilitySet = false
+          defaultsSet = false
         case 'v' =>
           if section > 1 then r.fail("property after methods")
           section = 1
           last = 'v'
           overridesSet = false
           visibilitySet = false
+          updaterSet = false
           r.record()
           val pid    = r.sym()
           val name   = r.str()
@@ -596,6 +679,7 @@ object SpecCodec:
           last = 'm'
           overridesSet = false
           visibilitySet = false
+          defaultsSet = false
           r.record()
           val mid    = r.sym()
           val name   = r.str()
@@ -667,11 +751,111 @@ object SpecCodec:
               if accessorLayout.isDefined then r.fail("a second accessor layout")
               accessorLayout = Some(r.str())
               r.end()
+            case "n" =>
+              if last != ' ' then r.fail("an enum case after a member")
+              val name  = r.str()
+              val index = r.idx()
+              val cls   = if r.more then Some(r.sym()) else None
+              if index >= 0 && cls.isDefined then r.fail("an enum case with both a value index and a case class")
+              if index < 0 && cls.isEmpty then r.fail("an enum case with neither a value index nor a case class")
+              if index >= 0 && index != enumCases.count(_.index >= 0) then r.fail("enum case index " + index + " out of order")
+              enumCases += EnumCaseSpec(name, index, cls)
+              r.end()
+            case "y" =>
+              if last != ' ' then r.fail("the array flag after a member")
+              if newArray then r.fail("a second array flag")
+              newArray = true
+              r.end()
+            case "f" =>
+              if last != 'k' && last != 'm' then r.fail("defaults without a preceding constructor or method")
+              if defaultsSet then r.fail("a second defaults record for one member")
+              defaultsSet = true
+              val defaultsIndex = r.idx()
+              val positions     = mutable.ArrayBuffer.empty[Int]
+              while r.more do
+                val p = r.nat()
+                if positions.nonEmpty && p <= positions.last then r.fail("default positions must ascend")
+                positions += p
+              if positions.isEmpty then r.fail("defaults record without a position")
+              if last == 'k' then
+                val k = constructors.last
+                if defaultsIndex >= 0 && defaultsIndex != k.index then r.fail("defaults index " + defaultsIndex + " is not the constructor's index " + k.index)
+                constructors(constructors.length - 1) = k.copy(clauses = withDefaults(r, k.clauses, positions), defaultsIndex = defaultsIndex)
+              else
+                val m = methods.last
+                if defaultsIndex >= 0 && defaultsIndex != m.index then r.fail("defaults index " + defaultsIndex + " is not the method's index " + m.index)
+                methods(methods.length - 1) = m.copy(clauses = withDefaults(r, m.clauses, positions), defaultsIndex = defaultsIndex)
+              r.end()
+            case "m" =>
+              val set = mutable.LinkedHashSet.empty[String]
+              while r.more do
+                val word = r.word()
+                if !set.add(word) then r.fail("modifier '" + word + "' twice")
+              if set.isEmpty then r.fail("a modifiers record without a modifier")
+              last match
+                case ' ' =>
+                  if classModifiersSet then r.fail("a second modifiers record for the class")
+                  classModifiersSet = true
+                  set.foreach(w => if !Set("abstract", "final", "sealed", "case", "open", "value")(w) then r.fail("unknown class modifier '" + w + "'"))
+                  classModifiers = Modifiers(set("abstract"), set("final"), set("sealed"), set("case"), set("open"), set("value"))
+                case 'm' =>
+                  val m = methods.last
+                  if m.modifiers != MethodModifiers.Empty then r.fail("a second modifiers record for one method")
+                  set.foreach(w => if !Set("abstract", "final", "override", "inline", "extension", "infix")(w) then r.fail("unknown method modifier '" + w + "'"))
+                  methods(methods.length - 1) = m.copy(modifiers = MethodModifiers(set("abstract"), set("final"), set("override"), set("inline"), set("extension"), set("infix")))
+                case _ => r.fail("modifiers after a constructor or property")
+              r.end()
+            case "i" =>
+              val ancestor = r.sym()
+              last match
+                case 'v' =>
+                  val p = properties.last
+                  if p.inheritedFrom.isDefined then r.fail("a second ancestor for one property")
+                  properties(properties.length - 1) = p.copy(inheritedFrom = Some(ancestor))
+                case 'm' =>
+                  val m = methods.last
+                  if m.inheritedFrom.isDefined then r.fail("a second ancestor for one method")
+                  methods(methods.length - 1) = m.copy(inheritedFrom = Some(ancestor))
+                case _ => r.fail("an ancestor without a preceding property or method")
+              r.end()
+            case "r" =>
+              if last != 'v' then r.fail("a reason for an unreadable property without a preceding property")
+              val p = properties.last
+              if p.notReadable.isDefined then r.fail("a second reason for one unreadable property")
+              val reason = r.str()
+              if reason.isEmpty then r.fail("empty reason for an unreadable property")
+              properties(properties.length - 1) = p.copy(notReadable = Some(reason))
+              r.end()
+            case "u" =>
+              if last != 'v' then r.fail("an update index without a preceding property")
+              if updaterSet then r.fail("a second update index for one property")
+              updaterSet = true
+              val u = r.nat()
+              val p = properties.last
+              if u != p.getter then r.fail("update index " + u + " is not the property's position " + p.getter)
+              properties(properties.length - 1) = p.copy(updater = u)
+              r.end()
             case _ => r.skip() // an extension this reader does not know
         case 0   => r.fail("unexpected end of text")
         case t   => r.fail("unexpected record '" + t + "' (expected a constructor 'k', property 'v' or method 'm')")
     ClassSpec(id, fullName, binaryName, kind, runtimeClass, classTypeParameters.result(), parents.result(), bases.result(),
-      classAnnotations.result(), constructors.toVector, properties.toVector, methods.toVector, classCopies.result(), accessorLayout)
+      classAnnotations.result(), constructors.toVector, properties.toVector, methods.toVector, classCopies.result(), accessorLayout, newArray, classModifiers, enumCases.toVector)
+
+  /** `clauses` with `hasDefault` set on the parameters at the given flattened positions (ascending). */
+  private def withDefaults(r: Reader, clauses: Seq[ParameterClause], positions: collection.Seq[Int]): Vector[ParameterClause] =
+    var flat = 0
+    var next = 0
+    val out = clauses.iterator.map { cl =>
+      val ps = cl.parameters.iterator.map { p =>
+        val marked = next < positions.length && positions(next) == flat
+        if marked then next += 1
+        flat += 1
+        if marked then p.copy(hasDefault = true) else p
+      }.toVector
+      cl.copy(parameters = ps)
+    }.toVector
+    if next < positions.length then r.fail("default position " + positions(next) + " beyond the " + flat + " parameters")
+    out
 
   /** The fields of a copied annotation after its sub-tag: `sym:source` and the annotation. */
   private def copiedAnnotation(r: Reader, table: TypeReader): AnnotationSpec =

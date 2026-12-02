@@ -1,0 +1,20 @@
+# The worst-case variant of synth.Main for the native measurement (docs/phase1/completion.md, section 3): every
+# entry point of milestone 1 reachable. Apply to a snapshot with: git apply worst-case-synth-main.patch.txt
+diff --git a/ap0/synthetic/src/main/scala/synth/Main.scala b/ap0/synthetic/src/main/scala/synth/Main.scala
+index 3d47272..119cda4 100644
+--- a/ap0/synthetic/src/main/scala/synth/Main.scala
++++ b/ap0/synthetic/src/main/scala/synth/Main.scala
+@@ -29,6 +29,13 @@ object Main:
+         c.property("score").get.setAny(instance, 1.5)
+         val score    = c.property("score").get.get(instance)
+         val tag      = c.annotations.head.values
++        // Measurement variant (docs/phase1/completion.md): every entry point of milestone 1 reachable.
++        val array    = try c.newArray(2).length catch case _: NotInvocableException => -1
++        val point    = registry.find("synth.edge.Point").get.asInstanceOf[ClassDescriptor[Any]]
++        val moved    = point.property("x").get.updatedAny(point.primaryConstructor.get.newInstance(1, 2), 3)
++        val made     = registry.find("synth.base.Tag").get.asInstanceOf[ClassDescriptor[Any]].primaryConstructor.get.newInstanceWith(Arguments())
++        val greeted  = c.methodsNamed("greet").head.invokeWith(instance, Arguments("y"))
++        System.err.println("# variant: " + array + " " + moved + " " + made + " " + greeted)
+         println("C0500: " + members + " members; greet(String, Int) -> " + greeting + "; score -> " + score + "; @Tag " + tag)
+       case None => println("C0500: not described (no metadata on the classpath)")
+     System.err.println("# registry bootstrap: " + (booted - start) / 1000 + " us")

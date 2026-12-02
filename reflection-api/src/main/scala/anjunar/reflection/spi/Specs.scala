@@ -1,6 +1,6 @@
 package anjunar.reflection.spi
 
-import anjunar.reflection.{AnnotationValue, ClassKind, PropertyKind, Type, Variance, Visibility}
+import anjunar.reflection.{AnnotationValue, ClassKind, MethodModifiers, Modifiers, PropertyKind, Type, Variance, Visibility}
 
 /** The specification model of one described class (architecture document 4.2 item 3, 10.9, ADR-024).
   *
@@ -39,6 +39,11 @@ import anjunar.reflection.{AnnotationValue, ClassKind, PropertyKind, Type, Varia
   *                       build time with `source` naming the base class, in linearisation order and source order
   *                       within one base class; annotations whose class carries `@notInherited` are not copied.
   *                       Encoded as `x c` records (an addition within format 2).
+  * @param newArray       whether the metadata class implements [[ClassMetadata.newArray]] (7.2): for a class, trait or enum
+  *                       that is the element type of an array in a described signature of its module, or carries
+  *                       `@anjunar.reflection.annotation.arrays`; never for objects. Encoded as `x y` (format 2).
+  * @param enumCases      the cases of an enum, in declaration order (their ordinals; 7.4, milestone 3d). Encoded as `x n`
+  *                       records (format 2).
   */
 final case class ClassSpec(
     id: String,
@@ -54,8 +59,20 @@ final case class ClassSpec(
     properties: Seq[PropertySpec],
     methods: Seq[MethodSpec],
     copiedAnnotations: Seq[AnnotationSpec] = Nil,
-    accessorLayout: Option[String] = None
+    accessorLayout: Option[String] = None,
+    newArray: Boolean = false,
+    modifiers: Modifiers = Modifiers.Empty,
+    enumCases: Seq[EnumCaseSpec] = Nil
 )
+
+/** One case of an enum (7.4, 10.1; milestone 3d).
+  *
+  * @param name      the case's name
+  * @param index     dispatch index for [[ClassMetadata.enumCase]] for a singleton case (`case Red`), `-1` for a case with
+  *                  parameters, which is a class
+  * @param caseClass `SymbolId` of the class of a case with parameters (`p/Color.Rgb#`), `None` for a singleton case
+  */
+final case class EnumCaseSpec(name: String, index: Int, caseClass: Option[String])
 
 /** A type parameter of a class or of a method. Method type parameters are always `Invariant`.
   *
@@ -74,7 +91,10 @@ final case class TypeParameterSpec(name: String, variance: Variance, lowerBound:
   * @param notInvocable why no dispatch case exists; defined exactly when `index` is `-1` (10.3)
   * @param visibility   `Public`, or `Private`/`Protected` for a member reached through the class author's private
   *                     accessor (ADR-027); encoded as an `x v` record after the member's block (format 2)
-  * @param notInvocable why no dispatch case exists; defined exactly when `index` is `-1` (10.3)
+  * @param defaultsIndex dispatch index for [[ClassMetadata.constructWithDefaults]]: `index` itself if the generated class
+  *                     has a case that fills omitted arguments from the default getters, `-1` otherwise (no parameter
+  *                     has a default, more than [[ClassMetadata.MaxDefaultParameters]] parameters, a private member, or
+  *                     not invocable). Encoded with the parameters' defaults as an `x f` record (format 2).
   */
 final case class ConstructorSpec(
     id: String,
@@ -83,7 +103,8 @@ final case class ConstructorSpec(
     clauses: Seq[ParameterClause],
     annotations: Seq[AnnotationSpec],
     notInvocable: Option[String] = None,
-    visibility: Visibility = Visibility.Public
+    visibility: Visibility = Visibility.Public,
+    defaultsIndex: Int = -1
 ):
   /** Parameters of all clauses, flattened: the order in which dispatch arguments are passed. */
   def parameters: Seq[ParameterSpec] = ParameterClause.flatten(clauses)
@@ -105,6 +126,9 @@ final case class ConstructorSpec(
   *                       Encoded as an `x o` record.
   * @param copiedAnnotations annotations of overridden members whose owner has no descriptor, copied at build time, each
   *                       with `source` naming the overridden member, in the order of `overrides`. Encoded as `x d`.
+  * @param defaultsIndex  dispatch index for [[ClassMetadata.invokeWithDefaults]], as for constructors (`x f`)
+  * @param inheritedFrom  the `SymbolId` of the ancestor without descriptor that declares the method, which the generator
+  *                       flattened into this, its first described subclass (7.4, ADR-012; milestone 3b); encoded `x i`
   */
 final case class MethodSpec(
     id: String,
@@ -117,7 +141,10 @@ final case class MethodSpec(
     notInvocable: Option[String] = None,
     overrides: Seq[String] = Nil,
     copiedAnnotations: Seq[AnnotationSpec] = Nil,
-    visibility: Visibility = Visibility.Public
+    visibility: Visibility = Visibility.Public,
+    defaultsIndex: Int = -1,
+    modifiers: MethodModifiers = MethodModifiers.Empty,
+    inheritedFrom: Option[String] = None
 ):
   /** Parameters of all clauses, flattened: the order in which dispatch arguments are passed. */
   def parameters: Seq[ParameterSpec] = ParameterClause.flatten(clauses)
@@ -148,13 +175,15 @@ enum ClauseKind:
   * @param copiedAnnotations annotations of the parameter at the same position (clause, index within the clause) of
   *                     overridden methods whose owner has no descriptor, each with `source` naming that method (8.7),
   *                     in the order of the method's `overrides`. Encoded as `x e` records after the method's block.
+  * @param hasDefault   the parameter declares a default value (7.4, 10.3); encoded in the executable's `x f` record
   */
 final case class ParameterSpec(
     name: String,
     tpe: Type,
     runtimeClass: Int,
     annotations: Seq[AnnotationSpec],
-    copiedAnnotations: Seq[AnnotationSpec] = Nil
+    copiedAnnotations: Seq[AnnotationSpec] = Nil,
+    hasDefault: Boolean = false
 )
 
 /** A public property.
@@ -168,6 +197,11 @@ final case class ParameterSpec(
   *                     and on the primary-constructor parameter of the same name (8.4), merged in source order
   * @param overrides    `SymbolId`s of the members the getter overrides, as for [[MethodSpec.overrides]] (`x o`)
   * @param copiedAnnotations annotations of overridden members whose owner has no descriptor, as for methods (`x d`)
+  * @param updater      dispatch index for [[ClassMetadata.update]]: the same position if the property is a parameter of
+  *                     the case class's public `copy` (immutable update, 7.4), `-1` otherwise. Encoded as `x u` (format 2).
+  * @param notReadable  why the generated class has no getter case for the property (its type, or the class's type
+  *                     parameters, are outside the renderable subset; docs/phase1/completion.md, milestone 8); the runtime
+  *                     raises `NotInvocableException` with it. Encoded as `x r` (format 2).
   */
 final case class PropertySpec(
     id: String,
@@ -180,7 +214,10 @@ final case class PropertySpec(
     annotations: Seq[AnnotationSpec],
     overrides: Seq[String] = Nil,
     copiedAnnotations: Seq[AnnotationSpec] = Nil,
-    visibility: Visibility = Visibility.Public
+    visibility: Visibility = Visibility.Public,
+    updater: Int = -1,
+    notReadable: Option[String] = None,
+    inheritedFrom: Option[String] = None
 )
 
 /** One annotation occurrence.

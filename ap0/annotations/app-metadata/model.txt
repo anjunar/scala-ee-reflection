@@ -1,4 +1,4 @@
-# Decoded model of module com_anjunar_ap0_ann_app (ABI 2, format 2): 5 classes
+# Decoded model of module com_anjunar_ap0_ann_app (ABI 3, format 2): 5 classes
 index (700 bytes encoded)
   notInherited [ann/base/Local#]
   slot 0 ann/app/C# Class ann.app.C ann.app.C
@@ -19,7 +19,7 @@ index (700 bytes encoded)
     annotations []
     baseClasses [ann/lib/Audited#, java/lang/Object#, scala/Matchable#, scala/Any#]
     copiedAnnotations [ann/base/Marker#]
-class ann/app/C# (1405 bytes encoded)
+class ann/app/C# (1496 bytes encoded)
   fullName ann.app.C; binaryName ann.app.C; kind Class; runtimeClass #0
   classes #0 _root_.ann.app.C, #1 _root_.java.lang.String, #2 _root_.scala.Int, #3 _root_.scala.DummyImplicit, #4 _root_.java.lang.Object
   parent ann/base/Base#
@@ -44,34 +44,41 @@ class ann/app/C# (1405 bytes encoded)
   property prop. prop Val: java/lang/String# class #1 get 0 set -
     overrides [ann/base/Base#prop().]
   method m(). m index 0 returns java/lang/String#
+    modifiers override
     annotation ann/base/Marker# instance 1 (value = Str(C.m))
     overrides [ann/base/Right#m()., ann/base/Left#m()., ann/base/Root#m().]
     clause plain
       parameter z: scala/Int# class #2
   method over(). over index 1 returns java/lang/String#
+    modifiers override
     overrides [ann/base/Right#over()., ann/base/Root#over().]
     clause plain
       parameter i: scala/Int# class #2
   method over(+1). over index 2 returns java/lang/String#
+    modifiers override
     overrides [ann/base/Root#over(+1).]
     clause plain
       parameter s: java/lang/String# class #1
   method local(). local index 3 returns java/lang/String#
+    modifiers override
     overrides [ann/base/Base#local().]
     clause plain
   method curried(). curried index 4 returns scala/Int#
+    modifiers override
     overrides [ann/base/Base#curried().]
     clause plain
       parameter a: scala/Int# class #2
     clause plain
       parameter b: scala/Int# class #2
   method save(). save index 5 returns java/lang/String#
+    modifiers override
     overrides [ann/base/Repo#save().]
     clause plain
       parameter s: java/lang/String# class #1
     clause using
       parameter d: scala/DummyImplicit# class #3
   method id(). id index 6 returns ann/app/C#id().{0}
+    modifiers override
     typeParameter Y Invariant >: scala/Nothing# <: scala/Any#
     overrides [ann/base/Repo#id().]
     clause plain
@@ -87,7 +94,7 @@ class ann/app/C# (1405 bytes encoded)
     annotation ann/base/Marker# instance 3 (value = Str(C.rep2))
     annotation ann/base/Named# instance 4 (value = Str(C.rep3))
     clause plain
-class ann/app/D# (622 bytes encoded)
+class ann/app/D# (635 bytes encoded)
   fullName ann.app.D; binaryName ann.app.D; kind Class; runtimeClass #0
   classes #0 _root_.ann.app.D, #1 _root_.scala.Int
   parent ann/app/C#
@@ -108,12 +115,13 @@ class ann/app/D# (622 bytes encoded)
   constructor `<init>`(). index 0 primary
     clause plain
   method m(). m index 0 returns java/lang/String#
+    modifiers override
     annotation ann/base/Marker# instance 2 (value = Str(D.m))
     overrides [ann/app/C#m()., ann/base/Right#m()., ann/base/Left#m()., ann/base/Root#m().]
     clause plain
       parameter q: scala/Int# class #1
         annotation ann/base/Named# instance 3 (value = Str(D.m.q))
-class ann/app/Person# (470 bytes encoded)
+class ann/app/Person# (485 bytes encoded)
   fullName ann.app.Person; binaryName ann.app.Person; kind Class; runtimeClass #0
   classes #0 _root_.ann.app.Person, #1 _root_.java.lang.String
   parent java/lang/Object#
@@ -129,11 +137,12 @@ class ann/app/Person# (470 bytes encoded)
   base scala/Matchable#
   base scala/Any#
   annotation ann/base/Marker# instance 0 (value = Str(Person))
+  modifiers case
   constructor `<init>`(). index 0 primary
     clause plain
       parameter name: java/lang/String# class #1
         annotation ann/base/Marker# instance 1 (value = Str(Person.name))
-  property name. name Val: java/lang/String# class #1 get 0 set -
+  property name. name Val: java/lang/String# class #1 get 0 set - update 0
     annotation ann/base/Marker# instance 2 (value = Str(Person.name))
     overrides [ann/base/HasName#name().]
 class ann/app/Plain# (213 bytes encoded)

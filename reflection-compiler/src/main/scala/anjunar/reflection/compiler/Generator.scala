@@ -64,19 +64,55 @@ object Generator:
           .sortBy(p => classDir.relativize(p).toString.replace('\\', '/'))
       else Nil
 
-    val extractor = new Extractor(classDir, opts.classpath)
-    if tastyFiles.nonEmpty then
-      val ok = TastyInspector.inspectAllTastyFiles(tastyFiles.map(_.toString), Nil, classDir.toString :: opts.classpath)(extractor)
-      if !ok then
-        throw new GeneratorException(
-          "the TASTy inspector reported errors (printed above). The class directory holds TASTy that does not type-check " +
-            "against the current classpath. Known cause: after a change to an annotation class, incremental compilation " +
-            "does not recompile the classes that use the annotation (docs/ap0/report.md, finding F1); a clean build of " +
-            "the module repairs it."
-        )
+    // One inspector run over every file. Error isolation (R4, docs/phase1/completion.md, milestone 7): if the inspector
+    // reports errors or throws, the files it cannot read are found by bisection, each probe a run of its own, reported
+    // as R111 and left out, and the other files are inspected together once more. Classes whose extraction fails are
+    // isolated inside the run (Extractor.describeAll).
+    def inspect(files: List[Path]): (Boolean, Extractor, Option[String]) =
+      val ex = new Extractor(classDir, opts.classpath)
+      try (TastyInspector.inspectAllTastyFiles(files.map(_.toString), Nil, classDir.toString :: opts.classpath)(ex), ex, None)
+      catch
+        case e: VirtualMachineError => throw e
+        case e: Throwable           => (false, ex, Some(e.getClass.getName + ": " + String.valueOf(e.getMessage).linesIterator.take(2).mkString(" ")))
+    val (firstOk, firstExtractor, firstError) = if tastyFiles.isEmpty then (true, new Extractor(classDir, opts.classpath), None) else inspect(tastyFiles)
+    val unreadable = mutable.ArrayBuffer.empty[Diagnostic]
+    val extractor =
+      if firstOk then firstExtractor
+      else
+        def failing(files: List[Path]): List[Path] =
+          if files.isEmpty || inspect(files)._1 then Nil
+          else if files.size == 1 then files
+          else
+            val (l, r) = files.splitAt(files.size / 2)
+            failing(l) ++ failing(r)
+        val (l, r) = tastyFiles.splitAt(tastyFiles.size / 2)
+        val bad    = if tastyFiles.size == 1 then tastyFiles else failing(l) ++ failing(r)
+        val good   = tastyFiles.filterNot(bad.contains)
+        val (ok, ex, error) = if good.isEmpty then (bad.nonEmpty, new Extractor(classDir, opts.classpath), None) else inspect(good)
+        if bad.isEmpty || !ok then
+          throw new GeneratorException(
+            "the TASTy inspector reported errors (printed above)" + (firstError.orElse(error).fold("")(" and threw " + _)) +
+              ", and no single file could be isolated. The class directory holds TASTy that does not type-check against " +
+              "the current classpath. Known cause: after a change to an annotation class, incremental compilation does not " +
+              "recompile the classes that use the annotation (docs/ap0/report.md, finding F1); a clean build of the module repairs it."
+          )
+        bad.foreach { f =>
+          unreadable += Diagnostic(
+            Diagnostic.Unreadable, "warning", classDir.relativize(f).toString.replace('\\', '/'),
+            "the classes of this TASTy file are not described: the TASTy inspector cannot read it (its errors are printed above). " +
+              "If an annotation class it uses changed, a clean build of the module repairs it (docs/ap0/report.md, finding F1)."
+          )
+        }
+        ex
 
-    val diagnostics = mutable.ArrayBuffer.from(extractor.diagnostics)
-    val classes     = extractor.classes.toList.map(validate(_, diagnostics)).sortBy(_.id)
+    val diagnostics = mutable.ArrayBuffer.from(extractor.diagnostics ++ unreadable)
+    val validated   = extractor.classes.toList.map(validate(_, diagnostics)).sortBy(_.id)
+    // 7.2, 10.1: array creation for the classes that are array element types in the module's described signatures,
+    // besides those that opt in with @arrays (the extractor's part). Objects never.
+    val elements = arrayElements(validated)
+    val classes = validated.map { c =>
+      if !c.spec.newArray && !c.isObject && elements(c.id) then c.copy(spec = c.spec.copy(newArray = true)) else c
+    }
     duplicates(classes)
 
     // Encode, and prove the round trip before anything is written.
@@ -127,6 +163,35 @@ object Generator:
     }
     Result(classes.size, written, unchanged, deleted, sortedDiagnostics, (System.nanoTime() - start) / 1000000L, bytes)
 
+  /** The `SymbolId`s that occur as the element type of an array (`scala/Array#`) in a property, parameter or result type
+    * of a described member of the module, at any depth (`Array[Array[C]]`, `List[Array[C]]`).
+    */
+  private def arrayElements(classes: Seq[Described]): Set[String] =
+    val found = mutable.HashSet.empty[String]
+    def visit(t: Type): Unit = t match
+      case Type.Applied(Type.Class(s), Seq(e)) if s.value == "scala/Array#" =>
+        e match
+          case Type.Class(c)                  => found += c.value
+          case Type.Applied(Type.Class(c), _) => found += c.value
+          case _                              => ()
+        visit(e)
+      case Type.Applied(c, args)  => visit(c); args.foreach(visit)
+      case Type.Wildcard(lo, hi)  => visit(lo); visit(hi)
+      case Type.Union(ms)         => ms.foreach(visit)
+      case Type.Intersection(ms)  => ms.foreach(visit)
+      case Type.ByName(u)         => visit(u)
+      case Type.Repeated(e)       => visit(e)
+      case Type.Annotated(u, _)   => visit(u)
+      case Type.Opaque(_, args)   => args.foreach(visit)
+      case Type.Lambda(_, body)   => visit(body)
+      case _                      => ()
+    classes.foreach { c =>
+      c.spec.properties.foreach(p => visit(p.tpe))
+      c.spec.constructors.foreach(k => k.parameters.foreach(p => visit(p.tpe)))
+      c.spec.methods.foreach { m => visit(m.returnType); m.parameters.foreach(p => visit(p.tpe)) }
+    }
+    found.toSet
+
   /** The first field in which two models differ, for the round-trip error. */
   private def difference(expected: ClassSpec, actual: ClassSpec): String =
     val names = expected.productElementNames.toVector
@@ -141,18 +206,26 @@ object Generator:
     val spec = c.spec
     val env  = Emitter.classEnv(spec)
     val unboundedClassParams = spec.typeParameters.filter(tp => Renderer.source(tp.upperBound, Env.empty).isEmpty)
+    // A higher-kinded class type parameter (`CC[x] <: IterableOps[x, CC, CC[x]]`) has no argument the dispatch casts
+    // could use: `C[?]` for it does not type-check (recursion limit). Such a class gets no dispatch case that takes a
+    // target; its members stay described and report why (milestone 8, found by the corpus run).
+    def higherKinded(t: Type): Boolean = t match
+      case _: Type.Lambda         => true
+      case Type.Unsupported(d)    => d.startsWith("type lambda")
+      case _                      => false
+    val targetless: Option[String] =
+      spec.typeParameters.find(tp => higherKinded(tp.upperBound) || higherKinded(tp.lowerBound))
+        .map(tp => "class type parameter " + tp.name + " is higher-kinded with a bound outside the renderable subset")
     def report(code: String, severity: String, position: String, message: String): Unit =
       diagnostics += Diagnostic(code, severity, position, message)
     def signatureProblem(parameters: Seq[anjunar.reflection.spi.ParameterSpec], typeParameterBounds: Seq[Type], eenv: Env): Option[String] =
       val badBound = typeParameterBounds.find(b => Renderer.source(b, Env.empty).isEmpty)
       val badParam = parameters.find(p => Renderer.source(p.tpe, eenv).isEmpty || Renderer.erasure(p.tpe, eenv).isEmpty)
-      // Every call that passes an argument to a by-name parameter compiles to a closure (invokedynamic), and generated
-      // code contains no lambdas (ADR-006, 13.1). 10.3 wants such calls supported: a conflict for the architecture.
-      val byName = parameters.find(_.tpe.isInstanceOf[Type.ByName])
+      // By-name parameters (10.3): the argument is a Function0, handed on through the SPI's ByNameCall, so generated
+      // code needs no closure of its own (docs/phase1/completion.md, milestone 2).
       badBound
         .map(b => "type parameter bound " + b.show + " is outside the renderable subset")
         .orElse(badParam.map(p => "parameter " + p.name + ": " + p.tpe.show + " is outside the renderable subset"))
-        .orElse(byName.map(p => "by-name parameter " + p.name + ": the call would need a closure, and generated code contains no lambdas (ADR-006)"))
 
     // A private or protected member is dispatched by the class author's accessor (ADR-027), which casts the arguments
     // itself: the generated case passes the argument array on, so only the run-time classes of the parameters, which
@@ -161,6 +234,20 @@ object Generator:
     def privateProblem(parameters: Seq[anjunar.reflection.spi.ParameterSpec], eenv: Env): Option[String] =
       parameters.find(p => Renderer.erasure(p.tpe, eenv).isEmpty).map(p => "parameter " + p.name + ": " + p.tpe.show + " has no run-time class")
     def isPrivate(v: anjunar.reflection.Visibility): Boolean = v != anjunar.reflection.Visibility.Public
+
+    // 10.3: an invocable public executable with defaults gets a `…WithDefaults` case at its own index where the
+    // extractor found every default getter callable; otherwise it stays invocable with every argument given (R109).
+    def defaultsIndex(id: String, index: Int, visibility: anjunar.reflection.Visibility, parameters: Seq[anjunar.reflection.spi.ParameterSpec], what: String): Int =
+      if index < 0 || isPrivate(visibility) || !parameters.exists(_.hasDefault) then -1
+      else
+        c.defaultGetters.get(id) match
+          case Some(Right(_)) => index
+          case Some(Left(why)) =>
+            report(Diagnostic.DefaultsNotFillable, "warning", c.position(id), what + " " + id + ": omitted arguments cannot take their defaults: " + why)
+            -1
+          case None =>
+            report(Diagnostic.DefaultsNotFillable, "warning", c.position(id), what + " " + id + ": omitted arguments cannot take their defaults: no default getters found")
+            -1
 
     val constructors = spec.constructors.map { k =>
       val reason =
@@ -172,23 +259,56 @@ object Generator:
       reason.foreach { r =>
         if r != "abstract class" then report(Diagnostic.NotInvocable, "warning", c.position(k.id), "constructor " + k.id + " is not invocable: " + r)
       }
-      if reason.isDefined then k.copy(index = -1, notInvocable = reason) else k
+      if reason.isDefined then k.copy(index = -1, notInvocable = reason)
+      else k.copy(defaultsIndex = defaultsIndex(k.id, k.index, k.visibility, k.parameters, "constructor"))
     }
     val methods = spec.methods.map { m =>
       val reason =
         if isPrivate(m.visibility) then m.notInvocable.orElse(privateProblem(m.parameters, Emitter.methodEnv(spec, m)))
-        else m.notInvocable.orElse(signatureProblem(m.parameters, m.typeParameters.map(_.upperBound), Emitter.methodEnv(spec, m)))
+        else
+          m.notInvocable
+            .orElse(targetless)
+            .orElse(signatureProblem(m.parameters, m.typeParameters.map(_.upperBound), Emitter.methodEnv(spec, m)))
+            .orElse(
+              // Instantiated at its upper bound, a type parameter with a lower bound (`B >: A <: AnyRef`) may violate
+              // it (milestone 8, `List.mapConserve`).
+              m.typeParameters
+                .find(tp => tp.lowerBound != Type.Class(Type.NothingSymbol) && tp.upperBound != Type.Class(Type.AnySymbol))
+                .map(tp => "type parameter " + tp.name + " has a lower bound and an upper bound")
+            )
+            .orElse(
+              // A context function result would be applied to a given at the call in generated code (milestone 8).
+              if Renderer.isContextFunction(m.returnType) then Some("result type " + m.returnType.show + " is a context function type") else None
+            )
       reason.foreach { r =>
         val severity = if r == "inline method" then "info" else "warning"
         report(Diagnostic.NotInvocable, severity, c.position(m.id), "method " + m.id + " is not invocable: " + r)
       }
-      if reason.isDefined then m.copy(index = -1, notInvocable = reason) else m
+      if reason.isDefined then m.copy(index = -1, notInvocable = reason)
+      else m.copy(defaultsIndex = defaultsIndex(m.id, m.index, m.visibility, m.parameters, "method"))
     }
-    val properties = spec.properties.map { p =>
-      if p.setter >= 0 && !isPrivate(p.visibility) && Renderer.source(p.tpe, env).isEmpty then
-        report(Diagnostic.NotWritable, "warning", c.position(p.id), "property " + p.id + " is described as read-only: its type " + p.tpe.show + " is outside the renderable subset")
-        p.copy(setter = -1)
-      else p
+    val properties = spec.properties.map { p0 =>
+      // A property the generated class cannot read: its class has no target-taking dispatch, or its type is a context
+      // function (milestone 8). Neither writable nor updatable then.
+      val unreadable =
+        if isPrivate(p0.visibility) then None
+        else targetless.orElse(if Renderer.isContextFunction(p0.tpe) then Some("its type " + p0.tpe.show + " is a context function type") else None)
+      val p = unreadable match
+        case Some(r) =>
+          report(Diagnostic.NotReadable, "warning", c.position(p0.id), "property " + p0.id + " is not readable: " + r)
+          p0.copy(setter = -1, updater = -1, notReadable = Some(r))
+        case None =>
+          p0.notReadable.foreach(r => report(Diagnostic.NotReadable, if r == "inline method" then "info" else "warning", c.position(p0.id), "property " + p0.id + " is not readable: " + r))
+          p0
+      val writable =
+        if p.setter >= 0 && !isPrivate(p.visibility) && Renderer.source(p.tpe, env).isEmpty then
+          report(Diagnostic.NotWritable, "warning", c.position(p.id), "property " + p.id + " is described as read-only: its type " + p.tpe.show + " is outside the renderable subset")
+          p.copy(setter = -1)
+        else p
+      if writable.updater >= 0 && (Renderer.source(p.tpe, env).isEmpty || unboundedClassParams.nonEmpty) then
+        report(Diagnostic.NotUpdatable, "warning", c.position(p.id), "property " + p.id + " is not updatable: its type " + p.tpe.show + " or a bound of the class is outside the renderable subset")
+        writable.copy(updater = -1)
+      else writable
     }
     c.copy(spec = numberInstances(spec.copy(constructors = constructors, methods = methods, properties = properties)))
 

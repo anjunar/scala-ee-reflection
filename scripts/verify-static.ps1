@@ -117,6 +117,25 @@ try {
       Copy-Result 'ap0-ann-checks/ap0/annotations/annotation-checks-native.txt' 'annotation-checks-native.txt'
     }
 
+    # ---- 5b. Phase 1 (docs/phase1/completion.md), where the checkout has the suite --------------------------------
+    if (Test-Path (Join-Path $Root 'ap0/phase1-checks')) {
+      Invoke-Sbt 'phase1' 'ap0Phase1Checks/phase1Checks' | Out-Null
+      Copy-Result 'ap0-phase1-checks/ap0/phase1/phase1-checks-jvm.txt' 'phase1-checks-jvm.txt'
+      Copy-Result 'ap0-phase1-checks/ap0/phase1/phase1-checks-native.txt' 'phase1-checks-native.txt'
+      # Milestones 5, 7 and 9: concurrent first access (JVM and native image), error isolation, allocation per call.
+      if (Test-Path (Join-Path $Root 'ap0/registry-dump/src/main/scala/ap0/dump/Concurrency.scala')) {
+        Invoke-Sbt 'concurrency' 'ap0Phase1Checks/concurrencyCheck; ap0SyntheticDiff/concurrencyCheck' | Out-Null
+        Copy-Result 'ap0-phase1-checks/ap0/phase1/concurrency-jvm.txt' 'concurrency-phase1-jvm.txt'
+        Copy-Result 'ap0-phase1-checks/ap0/phase1/concurrency-native.txt' 'concurrency-phase1-native.txt'
+        Copy-Result 'ap0-synthetic-diff/ap0/concurrency/concurrency-jvm.txt' 'concurrency-synthetic-jvm.txt'
+        Copy-Result 'ap0-synthetic-diff/ap0/concurrency/concurrency-native.txt' 'concurrency-synthetic-native.txt'
+        Invoke-Sbt 'allocation' 'ap0Phase1Checks/allocationCheck' | Out-Null
+        Copy-Result 'ap0-phase1-checks/ap0/phase1/allocation.txt' 'allocation.txt'
+        Invoke-Sbt 'isolation' 'ap0IsolationCheck' | Out-Null
+        Copy-Result 'scala-ee-reflection/ap0/isolation/isolation.txt' 'isolation.txt'
+      }
+    }
+
     # ---- 6. Further suites: "<project>/<task>=<target dir>/<relative result dir>/<label>" -------------------------
     foreach ($e in $Extra) {
       $task, $where = $e -split '=', 2

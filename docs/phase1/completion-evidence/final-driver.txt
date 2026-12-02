@@ -1,0 +1,20 @@
+# driver of the final verification (detached worktree of fa91f86)
+=== static 2026-12-02T04:58:47
+exit 0
+=== static done in 6.8 min
+=== incremental 2026-12-02T05:05:33
+exit 0
+=== incremental done in 4.4 min
+=== annotations-oneshot 2026-12-02T05:09:57
+exit 0
+=== annotations-oneshot done in 3.1 min
+=== private 2026-12-02T05:13:01
+exit 0
+=== private done in 0.7 min
+=== abi 2026-12-02T05:13:43
+exit 0
+=== abi done in 2.1 min
+=== large-module 2026-12-02T05:15:50
+exit 0
+=== large-module done in 9.5 min
+=== all done 2026-12-02T05:25:18

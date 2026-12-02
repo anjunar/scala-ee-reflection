@@ -37,15 +37,28 @@ class TypeConversion[Q <: Quotes](val quotes: Q):
   protected def abstractType(tpe: TypeRepr, symbol: Symbol): RType =
     typeParamRef(symbol).getOrElse(RType.Unsupported(s"abstract type ${tpe.show}"))
 
+  /** Called for a reference to a parameter of a method or poly type that is not a symbol: the generator maps the type
+    * parameters of a member seen through `memberType` (milestone 3b) to the member's own; unsupported otherwise.
+    */
+  protected def paramRef(binder: TypeRepr, index: Int, tpe: TypeRepr): RType =
+    RType.Unsupported(s"type form not handled: ${tpe.show}")
+
   final def toType(tpe: TypeRepr): RType = tpe match
-    case AnnotatedType(underlying, annotation) =>
-      // In typed trees a repeated parameter `xs: T*` has the type `Seq[T] @internal.Repeated` (`Array[T]` for Java).
-      if annotation.tpe.typeSymbol.fullName == "scala.annotation.internal.Repeated" then
-        underlying match
-          case AppliedType(_, List(element)) => RType.Repeated(toType(element))
-          case _                             => RType.Unsupported(s"repeated parameter ${tpe.show}")
-      else if isInternal(annotation) then toType(underlying)
-      else RType.Unsupported(s"annotated type ${tpe.show}")
+    case at: AnnotatedType =>
+      val underlying = at.underlying
+      // Capture-checking annotations (`retains`, `retainsCap`, `retainsByName`; the capture sets `T^{x}` of the Scala 3.9
+      // standard library) are type trees, not terms: the `annotation` accessor throws for them. Like every
+      // compiler-internal annotation they are dropped (6.6 rule 6; docs/phase1/completion.md, milestone 8).
+      val annotation = try Some(at.annotation) catch case _: MatchError => None
+      annotation match
+        case None => toType(underlying)
+        // In typed trees a repeated parameter `xs: T*` has the type `Seq[T] @internal.Repeated` (`Array[T]` for Java).
+        case Some(a) if a.tpe.typeSymbol.fullName == "scala.annotation.internal.Repeated" =>
+          underlying match
+            case AppliedType(_, List(element)) => RType.Repeated(toType(element))
+            case _                             => RType.Unsupported(s"repeated parameter ${tpe.show}")
+        case Some(a) if isInternal(a) => toType(underlying)
+        case Some(_)                  => RType.Unsupported(s"annotated type ${tpe.show}")
     case _: OrType          => RType.union(orMembers(tpe).map(toType))
     case _: AndType         => RType.intersection(andMembers(tpe).map(toType))
     case ConstantType(c)    => constant(c)
@@ -65,6 +78,7 @@ class TypeConversion[Q <: Quotes](val quotes: Q):
     case _: Refinement    => RType.Unsupported(s"refinement ${tpe.show}")
     case _: MatchType     => RType.Unsupported(s"match type ${tpe.show}")
     case _: RecursiveType => RType.Unsupported(s"recursive type ${tpe.show}")
+    case pr: ParamRef     => paramRef(pr.binder, pr.paramNum, tpe)
     case _                => RType.Unsupported(s"type form not handled: ${tpe.show}")
 
   /** A type argument: wildcards are allowed here and nowhere else. */
@@ -78,8 +92,14 @@ class TypeConversion[Q <: Quotes](val quotes: Q):
       if sym.flags.is(Flags.Module) then RType.Singleton(symbolId(sym)) else RType.Class(symbolId(sym))
     else if sym.flags.is(Flags.Opaque) then RType.Opaque(symbolId(sym), Seq.empty)
     else if sym.isAliasType then
-      val d = tr.dealias
-      if d == tr then RType.Unsupported(s"alias ${tr.show} does not dealias") else toType(d)
+      tr.qualifier match
+        // An alias that is a member of the self type, not of the class (`trait TreeInfo[T] { self: Instance[T] => ...
+        // Tree ... }`): dealiased, it loses the path the member's signature depends on (milestone 8).
+        case tt: ThisType if !tt.typeSymbol.flags.is(Flags.Module) && !tt.typeSymbol.typeRef.baseClasses.contains(sym.owner) =>
+          RType.Unsupported(s"type member of a self type: ${tr.show}")
+        case _ =>
+          val d = tr.dealias
+          if d == tr then RType.Unsupported(s"alias ${tr.show} does not dealias") else toType(d)
     else abstractType(tr, sym)
 
   private def applied(tpe: TypeRepr, tycon: TypeRepr, args: List[TypeRepr]): RType =
@@ -125,7 +145,8 @@ class TypeConversion[Q <: Quotes](val quotes: Q):
 
   private def isInternal(annotation: Term): Boolean =
     val name = annotation.tpe.typeSymbol.fullName
-    name.startsWith("scala.annotation.internal.") || name == "scala.annotation.unchecked.uncheckedVariance"
+    name.startsWith("scala.annotation.internal.") || name == "scala.annotation.unchecked.uncheckedVariance" ||
+      name.startsWith("scala.annotation.retains") || name.startsWith("scala.caps.")
 
   /** `Param(owner, index)` for a type parameter of a class or method, `None` for any other symbol. */
   final def typeParamRef(symbol: Symbol): Option[RType] =

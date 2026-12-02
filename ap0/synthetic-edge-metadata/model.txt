@@ -38,7 +38,7 @@ class synth/edge/Box# (296 bytes encoded)
   method replace(). replace index 0 returns synth/edge/Box#[synth/edge/Box#{0}]
     clause plain
       parameter other: synth/edge/Box#{0} class #1
-class synth/edge/Color# (286 bytes encoded)
+class synth/edge/Color# (328 bytes encoded)
   fullName synth.edge.Color; binaryName synth.edge.Color; kind Enum; runtimeClass #0
   classes #0 _root_.synth.edge.Color
   parent java/lang/Object#
@@ -51,11 +51,14 @@ class synth/edge/Color# (286 bytes encoded)
   base java/lang/Object#
   base scala/Matchable#
   base scala/Any#
+  case 0 Red value 0
+  case 1 Green value 1
+  modifiers abstract sealed
   constructor `<init>`(). index - primary (not invocable: abstract class)
     clause plain
-class synth/edge/Edge# (1628 bytes encoded)
+class synth/edge/Edge# (1508 bytes encoded)
   fullName synth.edge.Edge; binaryName synth.edge.Edge; kind Class; runtimeClass #0
-  classes #0 _root_.synth.edge.Edge, #1 _root_.scala.collection.immutable.List[?], #2 _root_.scala.Int, #3 _root_.java.lang.Object, #4 _root_.java.lang.Comparable[?], #5 _root_.scala.collection.immutable.Seq[?], #6 _root_.scala.Array[_root_.scala.Int], #7 _root_.scala.Array[_root_.java.lang.String]
+  classes #0 _root_.synth.edge.Edge, #1 _root_.scala.collection.immutable.List[?], #2 _root_.scala.Int, #3 _root_.java.lang.Object, #4 _root_.java.lang.Comparable[?], #5 _root_.scala.collection.immutable.Seq[?], #6 _root_.scala.Function0[?], #7 _root_.scala.Array[_root_.scala.Int], #8 _root_.scala.Array[_root_.java.lang.String]
   parent java/lang/Object#
   base synth/edge/Edge#
   base java/lang/Object#
@@ -68,6 +71,7 @@ class synth/edge/Edge# (1628 bytes encoded)
   property shapes. shapes Val: scala/collection/immutable/List#[synth/edge/Shape#] class #1 get 0 set -
   property x(). x Def: scala/Int# class #2 get 1 set 1
   method twice(). twice index - returns scala/Int# (not invocable: inline method)
+    modifiers inline
     clause plain
       parameter x: scala/Int# class #2
   method refined(). refined index - returns scala/Int# (not invocable: parameter x: <unsupported: refinement synth.edge.Shape {\n  def extra: scala.Int\n}> is outside the renderable subset)
@@ -91,13 +95,13 @@ class synth/edge/Edge# (1628 bytes encoded)
   method varargs(). varargs index 5 returns scala/Int#
     clause plain
       parameter xs: java/lang/String#* class #5
-  method lazily(). lazily index - returns scala/Int# (not invocable: by-name parameter x: the call would need a closure, and generated code contains no lambdas (ADR-006))
+  method lazily(). lazily index 6 returns scala/Int#
     clause plain
-      parameter x: =>scala/Int# class #2
+      parameter x: =>scala/Int# class #6
   method arrays(). arrays index 7 returns scala/Int#
     clause plain
-      parameter xs: scala/Array#[scala/Int#] class #6
-      parameter ys: scala/Array#[java/lang/String#] class #7
+      parameter xs: scala/Array#[scala/Int#] class #7
+      parameter ys: scala/Array#[java/lang/String#] class #8
   method union(). union index 8 returns java/lang/String#
     clause plain
       parameter x: (java/lang/String#|scala/Int#) class #3
@@ -110,7 +114,7 @@ class synth/edge/Edge# (1628 bytes encoded)
     clause plain
   method javaAnnotated(). javaAnnotated index 11 returns scala/Unit#
     clause plain
-class synth/edge/Limits. (243 bytes encoded)
+class synth/edge/Limits. (253 bytes encoded)
   fullName synth.edge.Limits; binaryName synth.edge.Limits$; kind Object; runtimeClass #0
   classes #0 _root_.synth.edge.Limits.type, #1 _root_.scala.Int
   parent java/lang/Object#
@@ -118,9 +122,10 @@ class synth/edge/Limits. (243 bytes encoded)
   base java/lang/Object#
   base scala/Matchable#
   base scala/Any#
+  modifiers final
   property Max. Max Val: const:10 class #1 get 0 set -
   property computed(). computed Def: scala/Int# class #1 get 1 set -
-class synth/edge/Point# (317 bytes encoded)
+class synth/edge/Point# (338 bytes encoded)
   fullName synth.edge.Point; binaryName synth.edge.Point; kind Class; runtimeClass #0
   classes #0 _root_.synth.edge.Point, #1 _root_.scala.Int
   parent java/lang/Object#
@@ -133,12 +138,13 @@ class synth/edge/Point# (317 bytes encoded)
   base java/lang/Object#
   base scala/Matchable#
   base scala/Any#
+  modifiers case
   constructor `<init>`(). index 0 primary
     clause plain
       parameter x: scala/Int# class #1
       parameter y: scala/Int# class #1
-  property x. x Val: scala/Int# class #1 get 0 set -
-  property y. y Val: scala/Int# class #1 get 1 set -
+  property x. x Val: scala/Int# class #1 get 0 set - update 0
+  property y. y Val: scala/Int# class #1 get 1 set - update 1
 class synth/edge/Ranked# (497 bytes encoded)
   fullName synth.edge.Ranked; binaryName synth.edge.Ranked; kind Class; runtimeClass #0
   classes #0 _root_.synth.edge.Ranked[?], #1 _root_.java.lang.Comparable[?]
@@ -155,7 +161,7 @@ class synth/edge/Ranked# (497 bytes encoded)
   method better(). better index - returns scala/Boolean# (not invocable: parameter other: Ranked#0 is outside the renderable subset)
     clause plain
       parameter other: synth/edge/Ranked#{0} class #1
-class synth/edge/Shape# (202 bytes encoded)
+class synth/edge/Shape# (215 bytes encoded)
   fullName synth.edge.Shape; binaryName synth.edge.Shape; kind Trait; runtimeClass #0
   classes #0 _root_.synth.edge.Shape, #1 _root_.scala.Double
   parent java/lang/Object#
@@ -163,8 +169,9 @@ class synth/edge/Shape# (202 bytes encoded)
   base java/lang/Object#
   base scala/Matchable#
   base scala/Any#
+  modifiers abstract
   property area(). area Def: scala/Double# class #1 get 0 set -
-class synth/edge/Template# (296 bytes encoded)
+class synth/edge/Template# (309 bytes encoded)
   fullName synth.edge.Template; binaryName synth.edge.Template; kind Class; runtimeClass #0
   classes #0 _root_.synth.edge.Template, #1 _root_.java.lang.String
   parent java/lang/Object#
@@ -172,6 +179,7 @@ class synth/edge/Template# (296 bytes encoded)
   base java/lang/Object#
   base scala/Matchable#
   base scala/Any#
+  modifiers abstract
   constructor `<init>`(). index - primary (not invocable: abstract class)
     clause plain
       parameter name: java/lang/String# class #1

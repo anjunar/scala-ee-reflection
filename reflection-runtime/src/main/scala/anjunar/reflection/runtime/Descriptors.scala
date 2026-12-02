@@ -92,6 +92,21 @@ private[runtime] class ClassDescriptorImpl[T](val registry: Registry, val slot: 
   final def binaryName: String     = slot.entry.binaryName
   final def packageName: String    = id.packageName
   final def kind: ClassKind        = slot.entry.kind
+  final def modifiers: Modifiers   = state.spec.modifiers
+
+  /** The described object `p/C.` of a class `p/C#` (7.4 "Companion objects"); none for an object. */
+  def companion: Option[ObjectDescriptor[?]] =
+    if kind == ClassKind.Object then None
+    else registry.bySymbol(SymbolId(id.value.stripSuffix("#") + ".")).collect { case o: ObjectDescriptor[?] => o }
+  /** 7.2, 7.4 (milestone 3c): the owner in the `SymbolId` is an object (`p/O.N#` has `p/O.`) for a nested declaration,
+    * a package (`p/`) for a top-level one.
+    */
+  final def enclosing: Option[ClassDescriptor[?]] =
+    val owner = SymbolIds.owner(id.value)
+    if owner.isEmpty || owner.endsWith("/") then None else registry.bySymbol(SymbolId(owner))
+
+  final def nested: Seq[ClassDescriptor[?]] = registry.nestedIn(id)
+
   final def runtimeClass: Class[T] = state.runtimeClass.asInstanceOf[Class[T]]
 
   final def declaredAnnotations: Seq[Annotation] = state.annotations
@@ -135,17 +150,58 @@ private[runtime] class ClassDescriptorImpl[T](val registry: Registry, val slot: 
 
   final def isSubclassOf(other: ClassDescriptor[?]): Boolean = state.baseTypes.exists(_.classSymbol.contains(other.id))
 
+  final def baseType(base: ClassDescriptor[?]): Option[Type] = state.baseTypes.find(_.classSymbol.contains(base.id))
+
   final def constructors: Seq[Constructor[T]]         = state.constructors
   final def primaryConstructor: Option[Constructor[T]] = state.constructors.find(_.isPrimary)
-  final def properties: Seq[Property[T, ?]]            = state.properties
-  final def property(name: String): Option[Property[T, ?]] = state.propertyByName.get(name)
-  final def methods: Seq[Method[T]]                    = state.methods
-  final def methodsNamed(name: String): Seq[Method[T]] = state.methods.filter(_.name == name)
+  final def properties: Seq[Property[T, ?]]            = members.properties
+  final def property(name: String): Option[Property[T, ?]] = members.propertyByName.get(name)
+  final def methods: Seq[Method[T]]                    = members.methods
+  final def methodsNamed(name: String): Seq[Method[T]] = members.methods.filter(_.name == name)
 
   final def method(name: String, parameterTypes: Type*): Option[Method[T]] =
-    state.methods.find(m => m.name == name && m.parameters.map(_.tpe) == parameterTypes)
+    members.methods.find(m => m.name == name && m.parameters.map(_.tpe) == parameterTypes)
+
+  final def resolveMethod(name: String, arguments: Seq[Any]): Method[T] =
+    Overloads.resolve(this, name, members.methods.filter(_.name == name), arguments)
+
+  /** 7.2 `declared`: the members the class's own specification records (its own and those flattened into it). */
+  final val declared: DeclaredMembers[T] = new DeclaredMembers[T]:
+    def constructors: Seq[Constructor[T]]             = state.constructors
+    def properties: Seq[Property[T, ?]]               = state.properties
+    def property(name: String): Option[Property[T, ?]] = state.propertyByName.get(name)
+    def methods: Seq[Method[T]]                       = state.methods
+    def methodsNamed(name: String): Seq[Method[T]]    = state.methods.filter(_.name == name)
+    override def toString: String                     = s"DeclaredMembers($fullName)"
+
+  /** Declared and inherited members (7.4, ADR-012), assembled on first use under the descriptor's lock, so that every
+    * caller sees the same member objects (7.7). The lock order follows the linearisation (a class assembles from its
+    * bases' declared members, never the other way), so two descriptors cannot wait for each other.
+    */
+  @volatile private var all: InheritedMembers.All[T] = null
+
+  private def members: InheritedMembers.All[T] =
+    val a = all
+    if a ne null then a
+    else
+      this.synchronized {
+        if all eq null then all = InheritedMembers.assemble(this)
+        all
+      }
 
   final def isInstance(value: Any): Boolean = value != null && runtimeClass.isInstance(value)
+
+  final def newArray(length: Int): Array[T] =
+    val s = state
+    if !s.spec.newArray then
+      throw new NotInvocableException(
+        s"$fullName.newArray is not available: " +
+          (if kind == ClassKind.Object then "objects have no array creation"
+           else
+             "array creation is generated only for classes that are the element type of an array in a described signature of " +
+               "their own module, and for classes annotated with @anjunar.reflection.annotation.arrays (7.2)")
+      )
+    s.metadata.newArray(length).asInstanceOf[Array[T]]
 
   override def toString: String = s"ClassDescriptor($fullName)"
 
@@ -153,6 +209,34 @@ private[runtime] final class ObjectDescriptorImpl[T](registry: Registry, slot: S
     extends ClassDescriptorImpl[T](registry, slot),
       ObjectDescriptor[T]:
   def instance: T = state.metadata.instance.asInstanceOf[T]
+  def companionClass: Option[ClassDescriptor[?]] = registry.bySymbol(SymbolId(id.value.stripSuffix(".") + "#"))
+
+/** An enum (milestone 3d): its cases from the specification (`x n`), built on first use under the descriptor's lock. */
+private[runtime] final class EnumDescriptorImpl[T](registry: Registry, slot: Slot)
+    extends ClassDescriptorImpl[T](registry, slot),
+      EnumDescriptor[T]:
+
+  @volatile private var built: Vector[EnumCase[T]] = null
+
+  def cases: Seq[EnumCase[T]] =
+    val c = built
+    if c ne null then c
+    else
+      this.synchronized {
+        if built eq null then
+          val s = state
+          built = s.spec.enumCases.iterator.zipWithIndex.map((c, i) => new EnumCaseImpl[T](this, c, i, s.metadata)).toVector
+        built
+      }
+
+  def valueOf(name: String): Option[T] = cases.find(_.name == name).flatMap(_.value)
+
+private[runtime] final class EnumCaseImpl[T](owner: EnumDescriptorImpl[T], spec: EnumCaseSpec, val ordinal: Int, metadata: ClassMetadata)
+    extends EnumCase[T]:
+  def name: String                          = spec.name
+  def value: Option[T]                      = if spec.index < 0 then None else Some(metadata.enumCase(spec.index).asInstanceOf[T])
+  def caseClass: Option[ClassDescriptor[?]] = spec.caseClass.flatMap(c => owner.registry.bySymbol(SymbolId(c)))
+  override def toString: String             = s"${owner.fullName}.$name (ordinal $ordinal)"
 
 private[runtime] final class TypeParameterImpl(owner: SymbolId, val index: Int, spec: TypeParameterSpec) extends TypeParameter:
   def name: String       = spec.name
@@ -221,6 +305,8 @@ private[runtime] trait InheritingMember extends Member:
   def declaredAnnotationImpls: Vector[AnnotationImpl]
   /** Parameter `index` of clause `clause`, for methods; `None` for properties or where there is none. */
   def parameterAt(clause: Int, index: Int): Option[ParameterImpl]
+  /** The `SymbolId`s of the members it overrides, as recorded (8.7). */
+  def overrideRefs: Seq[String]
 
 /** The effective views of members and parameters (8.7): declared, then those of every overridden member in the order
   * of the override chain, read from the overridden member's descriptor where its owner has one, otherwise taken from the
@@ -287,6 +373,9 @@ private[runtime] final class ParameterImpl(
       AnnotationSupport:
   def name: String                       = spec.name
   def tpe: Type                          = spec.tpe
+  def hasDefault: Boolean                = spec.hasDefault
+  def isByName: Boolean                  = spec.tpe.isInstanceOf[Type.ByName]
+  def isRepeated: Boolean                = spec.tpe.isInstanceOf[Type.Repeated]
   val declaredImpls: Vector[AnnotationImpl] = AnnotationImpl.declared(spec.annotations, metadata, executable)
   def declaredAnnotations: Seq[Annotation] = declaredImpls
   private val copies                     = AnnotationImpl.copied(spec.copiedAnnotations, metadata)
@@ -303,6 +392,19 @@ private[runtime] final class ParameterImpl(
 /** The parameters of a constructor or method, flattened over its clauses, with their run-time classes resolved and
   * their position (clause, index within the clause) recorded for the override chain (8.7).
   */
+/** The parameter lists of an executable (7.3), the flattened parameters grouped by clause. */
+private def parameterListsOf(clauses: Seq[ParameterClause], params: Vector[ParameterImpl]): Seq[ParameterList] =
+  clauses.indices.map { c =>
+    val kind = clauses(c).kind match
+      case ClauseKind.Plain    => ParameterListKind.Regular
+      case ClauseKind.Using    => ParameterListKind.Using
+      case ClauseKind.Implicit => ParameterListKind.Implicit
+    ParameterList(kind, params.filter(_.clause == c))
+  }.toVector
+
+private def invocabilityOf(index: Int, reason: Option[String]): Invocability =
+  if index >= 0 then Invocability.Invocable else Invocability.NotInvocable(reason.getOrElse("no reason recorded"))
+
 private def parametersOf(
     clauses: Seq[ParameterClause],
     metadata: ClassMetadata,
@@ -390,8 +492,102 @@ private[runtime] final class ArgumentChecks(parameters: Vector[ParameterImpl]):
       i += 1
     -1
 
+  /** As [[firstFailure]], skipping the positions whose bit is set in `omitted` (they take their defaults). */
+  def firstFailure(args: Array[Any], omitted: Long): Int =
+    var i = 0
+    while i < count do
+      if (omitted & (1L << i)) == 0L then
+        val v = args(i)
+        if v == null then
+          if primitive(i) then return i
+        else
+          val c = classes(i)
+          if (c ne null) && !c.isInstance(v) then return i
+      i += 1
+    -1
+
+/** Dynamic overload selection (10.4). */
+private[runtime] object Overloads:
+
+  def resolve[T](owner: ClassDescriptor[T], name: String, overloads: Seq[Method[T]], arguments: Seq[Any]): Method[T] =
+    val args = arguments.toVector
+    def accepts(m: Method[T]): Boolean =
+      m.parameters.length == args.length && m.parameters.indices.forall(i => ValueCheck(m.parameters(i).runtimeClass).accepts(args(i)))
+    val candidates = overloads.filter(accepts)
+    if candidates.isEmpty then
+      throw new MemberNotFoundException(
+        if overloads.isEmpty then s"${owner.fullName} has no method named '$name'"
+        else s"${owner.fullName}.$name: no overload accepts ${describe(args)}; overloads: ${overloads.mkString("; ")}"
+      )
+    else if candidates.size == 1 then candidates.head
+    else
+      // Most specific: every parameter class is a subclass of the other candidate's at the same position (boxes for
+      // primitives); exactly one such candidate is selected.
+      def classes(m: Method[T]): Seq[Class[?]] = m.parameters.map(p => Primitives.boxed(p.runtimeClass))
+      def atLeastAsSpecific(a: Method[T], b: Method[T]): Boolean =
+        classes(a).zip(classes(b)).forall((ca, cb) => cb.isAssignableFrom(ca))
+      val most = candidates.filter(c => candidates.forall(o => (o eq c) || atLeastAsSpecific(c, o)))
+      if most.size == 1 then most.head
+      else
+        throw new AmbiguousOverloadException(
+          s"${owner.fullName}.${candidates.head.name}: ${candidates.size} overloads accept ${describe(args)} and none is most specific; candidates: ${candidates.mkString("; ")}"
+        )
+
+  private def describe(args: Vector[Any]): String =
+    args.map(a => if a == null then "null" else a.asInstanceOf[AnyRef].getClass.getName).mkString("(", ", ", ")")
+
+/** Positional and named arguments ([[anjunar.reflection.Arguments]], 7.3) resolved against a parameter list: one value
+  * per parameter in a fresh array, and the bit mask of the parameters that take their defaults (10.3).
+  */
+private[runtime] object ArgumentResolution:
+
+  /** Fills `values` (one element per parameter) and returns the mask of omitted parameters. `where` names the
+    * executable in messages. Throws for too many positional values, unknown names, a parameter given twice, a missing
+    * value for a parameter without default, and omissions beyond the 64 parameters a mask can hold.
+    */
+  def resolve(where: () => String, params: Vector[ParameterImpl], args: Arguments, values: Array[Any]): Long =
+    val n = params.length
+    if args.positional.length > n then
+      throw new ArgumentCountException(s"${where()}: expected at most $n argument(s), got ${args.positional.length}")
+    // `supplied`: a value was given. A position given positionally (also as `Omitted`) or by name cannot be named again.
+    val supplied = new Array[Boolean](n)
+    var i     = 0
+    while i < args.positional.length do
+      val v = args.positional(i)
+      if v.asInstanceOf[AnyRef] ne Arguments.Omitted then
+        values(i) = v
+        supplied(i) = true
+      i += 1
+    val named = new Array[Boolean](n)
+    args.named.foreach { (name, v) =>
+      val p = params.indexWhere(_.name == name)
+      if p < 0 then
+        throw new MemberNotFoundException(s"${where()}: no parameter named '$name' (parameters: ${params.map(_.name).mkString(", ")})")
+      if p < args.positional.length || named(p) then
+        throw new ArgumentCountException(s"${where()}: parameter '$name' is given twice")
+      named(p) = true
+      if v.asInstanceOf[AnyRef] ne Arguments.Omitted then
+        values(p) = v
+        supplied(p) = true
+    }
+    var mask = 0L
+    i = 0
+    while i < n do
+      if !supplied(i) then
+        val p = params(i)
+        if !p.hasDefault then
+          throw new ArgumentCountException(s"${where()}: no argument for parameter '${p.name}', which has no default")
+        if i >= anjunar.reflection.spi.ClassMetadata.MaxDefaultParameters then
+          throw new NotInvocableException(
+            s"${where()}: parameter '${p.name}' at position $i cannot take its default: defaults are filled for the first " +
+              s"${anjunar.reflection.spi.ClassMetadata.MaxDefaultParameters} parameters only (10.3)"
+          )
+        mask |= 1L << i
+      i += 1
+    mask
+
 /** Arguments as the dispatch methods take them (docs/phase1/spi-finalisation.md, milestone 5). */
-private[runtime] object Arguments:
+private[runtime] object ArgumentArrays:
 
   /** Shared by every call without arguments: generated code only reads the array. */
   val Empty: Array[Any] = new Array[Any](0)
@@ -428,6 +624,9 @@ private[runtime] final class PropertyImpl[T](owner: ClassDescriptorImpl[T], spec
   val id: SymbolId                       = SymbolId(spec.id)
   def name: String                       = spec.name
   def declaringClass: ClassDescriptor[?] = owner
+  /** A member flattened from an ancestor without descriptor is inherited; the class's own are not (7.4). */
+  def isInherited: Boolean               = spec.inheritedFrom.isDefined
+  def overrideRefs: Seq[String]          = spec.overrides
   def visibility: Visibility             = spec.visibility
   def tpe: Type                          = spec.tpe
   val runtimeClass: Class[?]             = classes(spec.runtimeClass)
@@ -451,9 +650,17 @@ private[runtime] final class PropertyImpl[T](owner: ClassDescriptorImpl[T], spec
   private val check         = ValueCheck(runtimeClass)
   private def where: String = s"property ${owner.fullName}.${spec.name}"
 
+  def isReadable: Boolean = readable
+  private val readable: Boolean = spec.notReadable.isEmpty
+
   def get(target: T): Any =
-    if (target == null) || !ownerClass.isInstance(target) then Validation.target(owner, where, target)
+    if !readable || (target == null) || !ownerClass.isInstance(target) then rejectGet(target)
     metadata.get(getter, target.asInstanceOf[AnyRef])
+
+  /** A property without getter case (milestone 8): its reason; otherwise the target checks. */
+  private def rejectGet(target: Any): Unit =
+    spec.notReadable.foreach(r => throw new NotInvocableException(s"$where is not readable through generated code: $r"))
+    Validation.target(owner, where, target)
 
   def set(target: T, value: Any): Unit = setAny(target, value)
 
@@ -467,6 +674,22 @@ private[runtime] final class PropertyImpl[T](owner: ClassDescriptorImpl[T], spec
     Validation.target(owner, where, target)
     Validation.value(where, "value", runtimeClass, value)
 
+  private val updater: Int  = spec.updater
+  def isUpdatable: Boolean  = updater >= 0
+
+  def updated(target: T, value: Any): T = updatedAny(target, value)
+
+  def updatedAny(target: T, value: Any): T =
+    if (updater < 0) || (target == null) || !ownerClass.isInstance(target) || !check.accepts(value) then rejectUpdate(target, value)
+    metadata.update(updater, target.asInstanceOf[AnyRef], value).asInstanceOf[T]
+
+  /** The checks of `updatedAny`, in the order of `setAny`'s; returns only if all of them pass. */
+  private def rejectUpdate(target: Any, value: Any): Unit =
+    if updater < 0 then
+      throw new NotInvocableException(s"$where is not updatable: it is not a parameter of a public copy method of a case class (7.4)")
+    Validation.target(owner, where, target)
+    Validation.value(where, "value", runtimeClass, value)
+
   override def toString: String = s"$where: ${tpe.show}"
 
 private[runtime] final class ConstructorImpl[T](owner: ClassDescriptorImpl[T], spec: ConstructorSpec, metadata: ClassMetadata, classes: Array[Class[?]])
@@ -476,10 +699,14 @@ private[runtime] final class ConstructorImpl[T](owner: ClassDescriptorImpl[T], s
   val id: SymbolId                       = SymbolId(spec.id)
   def name: String                       = "<init>"
   def declaringClass: ClassDescriptor[?] = owner
+  def isInherited: Boolean               = false
   def visibility: Visibility             = spec.visibility
   def isPrimary: Boolean                 = spec.primary
   private val params                     = parametersOf(spec.clauses, metadata, classes, id, owner.registry, Nil)
   def parameters: Seq[Parameter]         = params
+  def parameterLists: Seq[ParameterList] = parameterListsOf(spec.clauses, params)
+  def typeParameters: Seq[TypeParameter] = Vector.empty
+  def invocability: Invocability         = invocabilityOf(spec.index, spec.notInvocable)
   val declaredAnnotations: Seq[Annotation] = AnnotationImpl.declared(spec.annotations, metadata, id)
   /** Constructors have no override relation: the effective view is the declared one (8.7). */
   def annotations: Seq[Annotation]         = declaredAnnotations
@@ -488,7 +715,7 @@ private[runtime] final class ConstructorImpl[T](owner: ClassDescriptorImpl[T], s
   private val checks     = new ArgumentChecks(params)
 
   def newInstance(args: Any*): T =
-    val values = Arguments.array(args)
+    val values = ArgumentArrays.array(args)
     if (index < 0) || (values.length != checks.count) || (checks.firstFailure(values) >= 0) then reject(values)
     metadata.construct(index, values).asInstanceOf[T]
 
@@ -497,6 +724,20 @@ private[runtime] final class ConstructorImpl[T](owner: ClassDescriptorImpl[T], s
     val where = signature(owner, "<init>", params)
     if index < 0 then throw new NotInvocableException(where + " is not invocable: " + spec.notInvocable.getOrElse("no reason recorded"))
     Validation.arguments(where, params, values)
+
+  private val defaultsIndex: Int = spec.defaultsIndex
+
+  def newInstanceWith(args: Arguments): T =
+    if index < 0 then reject(ArgumentArrays.Empty)
+    val values  = new Array[Any](checks.count)
+    val omitted = ArgumentResolution.resolve(() => signature(owner, "<init>", params), params, args, values)
+    if omitted == 0L then
+      if checks.firstFailure(values) >= 0 then reject(values)
+      metadata.construct(index, values).asInstanceOf[T]
+    else
+      if defaultsIndex < 0 then Validation.noDefaults(signature(owner, "<init>", params), spec.visibility)
+      if checks.firstFailure(values, omitted) >= 0 then Validation.arguments(signature(owner, "<init>", params), params, values, omitted)
+      metadata.constructWithDefaults(defaultsIndex, values, omitted).asInstanceOf[T]
 
   override def toString: String = signature(owner, "<init>", params)
 
@@ -508,10 +749,18 @@ private[runtime] final class MethodImpl[T](owner: ClassDescriptorImpl[T], spec: 
   val id: SymbolId                       = SymbolId(spec.id)
   def name: String                       = spec.name
   def declaringClass: ClassDescriptor[?] = owner
+  /** A member flattened from an ancestor without descriptor is inherited; the class's own are not (7.4). */
+  def isInherited: Boolean               = spec.inheritedFrom.isDefined
+  def overrideRefs: Seq[String]          = spec.overrides
   def visibility: Visibility             = spec.visibility
   def returnType: Type                   = spec.returnType
   private val params                     = parametersOf(spec.clauses, metadata, classes, id, owner.registry, spec.overrides)
   def parameters: Seq[Parameter]         = params
+  def parameterLists: Seq[ParameterList] = parameterListsOf(spec.clauses, params)
+  val typeParameters: Seq[TypeParameter] = Vector.tabulate(spec.typeParameters.length)(i => new TypeParameterImpl(id, i, spec.typeParameters(i)))
+  def invocability: Invocability         = invocabilityOf(spec.index, spec.notInvocable)
+  def modifiers: MethodModifiers         = spec.modifiers
+  def overridden: Seq[Method[?]]         = spec.overrides.flatMap(ref => Inheritance.member(owner.registry, ref).toList).collect { case m: Method[?] => m }
   val declaredAnnotationImpls: Vector[AnnotationImpl] = AnnotationImpl.declared(spec.annotations, metadata, id)
   def declaredAnnotations: Seq[Annotation]           = declaredAnnotationImpls
   private val copies                                 = AnnotationImpl.copied(spec.copiedAnnotations, metadata)
@@ -529,7 +778,7 @@ private[runtime] final class MethodImpl[T](owner: ClassDescriptorImpl[T], spec: 
   private val checks     = new ArgumentChecks(params)
 
   def invoke(target: T, args: Any*): Any =
-    val values = Arguments.array(args)
+    val values = ArgumentArrays.array(args)
     if (index < 0) || (target == null) || !ownerClass.isInstance(target) || (values.length != checks.count) || (checks.firstFailure(values) >= 0) then
       reject(target, values)
     metadata.invoke(index, target.asInstanceOf[AnyRef], values)
@@ -541,7 +790,160 @@ private[runtime] final class MethodImpl[T](owner: ClassDescriptorImpl[T], spec: 
     Validation.target(owner, where, target)
     Validation.arguments(where, params, values)
 
+  private val defaultsIndex: Int = spec.defaultsIndex
+
+  def invokeWith(target: T, args: Arguments): Any =
+    if (index < 0) || (target == null) || !ownerClass.isInstance(target) then
+      val where = signature(owner, spec.name, params)
+      if index < 0 then throw new NotInvocableException(where + " is not invocable: " + spec.notInvocable.getOrElse("no reason recorded"))
+      Validation.target(owner, where, target)
+    val values  = new Array[Any](checks.count)
+    val omitted = ArgumentResolution.resolve(() => signature(owner, spec.name, params), params, args, values)
+    if omitted == 0L then
+      if checks.firstFailure(values) >= 0 then reject(target, values)
+      metadata.invoke(index, target.asInstanceOf[AnyRef], values)
+    else
+      if defaultsIndex < 0 then Validation.noDefaults(signature(owner, spec.name, params), spec.visibility)
+      if checks.firstFailure(values, omitted) >= 0 then Validation.arguments(signature(owner, spec.name, params), params, values, omitted)
+      metadata.invokeWithDefaults(defaultsIndex, target.asInstanceOf[AnyRef], values, omitted)
+
   override def toString: String = signature(owner, spec.name, params)
+
+/** Inherited members (7.4, ADR-012; milestone 3b). A class's specification records its declared members and those it
+  * flattened from ancestors without descriptor; the members of described base classes are taken from their descriptors,
+  * in linearisation order, with types as seen from the class (the base type's arguments substituted for the base
+  * class's type parameters). A base member is left out when a member already collected overrides it (by the recorded
+  * override references), has its id (a member flattened into two described bases), or has its name (properties) or its
+  * name and parameter types as seen from the class (methods). Private members of a base class are not inherited.
+  */
+private[runtime] object InheritedMembers:
+
+  final class All[T](val properties: Vector[Property[T, ?]], val methods: Vector[Method[T]]):
+    val propertyByName: Map[String, Property[T, ?]] = properties.reverseIterator.map(p => p.name -> p).toMap
+
+  def assemble[T](c: ClassDescriptorImpl[T]): All[T] =
+    val s = c.state
+    val described = s.baseTypes.iterator.drop(1).flatMap { bt =>
+      bt.classSymbol.flatMap(c.registry.bySymbol) match
+        case Some(d: ClassDescriptorImpl[?]) => Iterator.single((bt, d))
+        case _                               => Iterator.empty
+    }.toVector
+    if described.isEmpty then new All(s.properties, s.methods)
+    else
+      val hidden     = scala.collection.mutable.HashSet.empty[String]
+      val names      = scala.collection.mutable.HashSet.empty[String]
+      val signatures = scala.collection.mutable.HashSet.empty[(String, Seq[Type])]
+      def note(m: Member): Unit =
+        hidden += m.id.value
+        m match
+          case i: InheritingMember => hidden ++= i.overrideRefs
+          case _                   => ()
+      s.properties.foreach { p => note(p); names += p.name }
+      s.methods.foreach { m => note(m); signatures += (m.name -> m.parameters.map(_.tpe)) }
+      val props = Vector.newBuilder[Property[T, ?]]
+      val meths = Vector.newBuilder[Method[T]]
+      props ++= s.properties
+      meths ++= s.methods
+      described.foreach { (bt, d) =>
+        val args                = bt.typeArguments
+        def seen(t: Type): Type = if args.isEmpty then t else t.substitute(d.id, args)
+        d.state.properties.foreach { p0 =>
+          val p = p0.asInstanceOf[PropertyImpl[Any]]
+          if p.visibility != Visibility.Private && !hidden(p.id.value) && !names(p.name) then
+            note(p)
+            names += p.name
+            props += new InheritedProperty[T](c, p, seen(p.tpe))
+        }
+        d.state.methods.foreach { m0 =>
+          val m      = m0.asInstanceOf[MethodImpl[Any]]
+          val params = if args.isEmpty then m.parameters.toVector else m.parameters.iterator.map(p => new InheritedParameter(p, seen(p.tpe))).toVector
+          val key    = m.name -> params.map(_.tpe)
+          if m.visibility != Visibility.Private && !hidden(m.id.value) && !signatures(key) then
+            note(m)
+            signatures += key
+            meths += new InheritedMethod[T](c, m, params, seen(m.returnType))
+        }
+      }
+      new All(props.result(), meths.result())
+
+  /** The target check of an inherited member: an instance of the class asked, with its message. */
+  def target(owner: ClassDescriptorImpl[?], where: => String, target: Any): Unit =
+    if (target == null) || !owner.runtimeClass.isInstance(target) then Validation.target(owner, where, target)
+
+/** A property of a described base class as seen from a subclass: its type with the base type's arguments; access, checks
+  * and annotations are the base property's.
+  */
+private[runtime] final class InheritedProperty[T](owner: ClassDescriptorImpl[T], base: PropertyImpl[Any], val tpe: Type)
+    extends Property[T, Any],
+      AnnotationSupport:
+  def id: SymbolId                         = base.id
+  def name: String                         = base.name
+  def declaringClass: ClassDescriptor[?]   = base.declaringClass
+  def isInherited: Boolean                 = true
+  def visibility: Visibility               = base.visibility
+  def runtimeClass: Class[?]               = base.runtimeClass
+  def kind: PropertyKind                   = base.kind
+  def isWritable: Boolean                  = base.isWritable
+  def isReadable: Boolean                  = base.isReadable
+  def isUpdatable: Boolean                 = base.isUpdatable
+  def declaredAnnotations: Seq[Annotation] = base.declaredAnnotations
+  def annotations: Seq[Annotation]         = base.annotations
+  private def where: String                = s"property ${owner.fullName}.$name"
+
+  def get(target: T): Any =
+    InheritedMembers.target(owner, where, target)
+    base.get(target)
+  def set(target: T, value: Any): Unit = setAny(target, value)
+  def setAny(target: T, value: Any): Unit =
+    InheritedMembers.target(owner, where, target)
+    base.setAny(target, value)
+  def updated(target: T, value: Any): T = updatedAny(target, value)
+  def updatedAny(target: T, value: Any): T =
+    InheritedMembers.target(owner, where, target)
+    base.updatedAny(target, value).asInstanceOf[T]
+
+  override def toString: String = s"$where: ${tpe.show} (inherited from ${base.declaringClass.fullName})"
+
+/** A parameter of an inherited method, with its type as seen from the subclass. */
+private[runtime] final class InheritedParameter(base: Parameter, val tpe: Type) extends Parameter, AnnotationSupport:
+  def name: String                         = base.name
+  def index: Int                           = base.index
+  def runtimeClass: Class[?]               = base.runtimeClass
+  def hasDefault: Boolean                  = base.hasDefault
+  def isByName: Boolean                    = base.isByName
+  def isRepeated: Boolean                  = base.isRepeated
+  def declaredAnnotations: Seq[Annotation] = base.declaredAnnotations
+  def annotations: Seq[Annotation]         = base.annotations
+  override def toString: String            = s"$name: ${tpe.show}"
+
+/** A method of a described base class as seen from a subclass, as [[InheritedProperty]]. */
+private[runtime] final class InheritedMethod[T](owner: ClassDescriptorImpl[T], base: MethodImpl[Any], params: Vector[Parameter], val returnType: Type)
+    extends Method[T],
+      AnnotationSupport:
+  def id: SymbolId                         = base.id
+  def name: String                         = base.name
+  def declaringClass: ClassDescriptor[?]   = base.declaringClass
+  def isInherited: Boolean                 = true
+  def visibility: Visibility               = base.visibility
+  def parameters: Seq[Parameter]           = params
+  def parameterLists: Seq[ParameterList]   = base.parameterLists.map(l => ParameterList(l.kind, l.parameters.map(p => params(p.index))))
+  def typeParameters: Seq[TypeParameter]   = base.typeParameters
+  def invocability: Invocability           = base.invocability
+  def modifiers: MethodModifiers           = base.modifiers
+  def overridden: Seq[Method[?]]           = base.overridden
+  def declaredAnnotations: Seq[Annotation] = base.declaredAnnotations
+  def annotations: Seq[Annotation]         = base.annotations
+  private def where: String                = s"${owner.fullName}.$name"
+
+  def invoke(target: T, args: Any*): Any =
+    InheritedMembers.target(owner, where, target)
+    base.invoke(target, args*)
+  def invokeWith(target: T, args: Arguments): Any =
+    InheritedMembers.target(owner, where, target)
+    base.invokeWith(target, args)
+
+  override def toString: String =
+    s"$where${params.map(_.toString).mkString("(", ", ", ")")} (inherited from ${base.declaringClass.fullName})"
 
 /** Argument validation before dispatch (10.3, ADR-014). The members decide with their precomputed checks and call these
   * methods only when a check fails: they repeat the checks of draft 0.7 in its order and throw its exceptions with its
@@ -563,6 +965,22 @@ private[runtime] object Validation:
       val p = parameters(i)
       value(where, s"parameter '${p.name}'", p.runtimeClass, args(i))
       i += 1
+
+  /** As above, for the parameters whose bit is not set in `omitted`. */
+  def arguments(where: String, parameters: Vector[ParameterImpl], args: Array[Any], omitted: Long): Unit =
+    var i = 0
+    while i < parameters.length do
+      if (omitted & (1L << i)) == 0L then
+        val p = parameters(i)
+        value(where, s"parameter '${p.name}'", p.runtimeClass, args(i))
+      i += 1
+
+  /** An argument was omitted, but the generated metadata has no `…WithDefaults` case for the executable. */
+  def noDefaults(where: String, visibility: Visibility): Nothing =
+    val why =
+      if visibility != Visibility.Public then "defaults of a private or protected member are not filled (the class author's accessor has no entry point for them, ADR-027)"
+      else "the generated metadata has no entry point for its defaults (a module generated before defaults were supported, or a default getter the generator could not call; see the build's R109 diagnostic)"
+    throw new NotInvocableException(s"$where: omitted arguments cannot take their defaults: $why")
 
   /** `null` is accepted for reference types only; no numeric widening (an `Int` is not a `Long`). */
   def value(where: String, what: String, cls: Class[?], v: Any): Unit =

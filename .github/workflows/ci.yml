@@ -1,4 +1,4 @@
-# Continuous integration of the AP0 checks on ABI 2 (docs/phase1/abi2.md, section 9; architecture document 14.2, 19).
+# Continuous integration of the AP0 and phase-1 checks (docs/phase1/abi2.md, section 9; docs/phase1/completion.md; 14.2, 19).
 # Linux and Windows, GraalVM for JDK 25 with native-image, sbt 2.1.2 (project/build.properties). Each check is one
 # one-shot sbt invocation (`sbt --server -batch`, no thin client), so that a failing step names the failing check.
 # Action versions and inputs as documented on 2026-12-01: actions/checkout v7, graalvm/setup-graalvm v1, sbt/setup-sbt
@@ -21,8 +21,9 @@ jobs:
       matrix:
         os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
-    # About 30 minutes before the scenario steps, which have 40 minutes each.
-    timeout-minutes: 120
+    # About 30 minutes before the scenario steps, which have 40 minutes each, and about 10 more for the phase-1 checks
+    # (three native images). The incremental scenarios and the ABI run are a job of their own (scenarios).
+    timeout-minutes: 130
     env:
       # The synthetic module (1,005 sources) and the in-process generator run inside sbt.
       SBT_OPTS: -Xmx4g -Xss4M
@@ -103,6 +104,21 @@ jobs:
       - name: Effective annotations - conformance on the JVM and in a native image, result lines compared
         run: sbt --server -batch ap0AnnChecks/annotationChecks
 
+      # Phase 1 (docs/phase1/completion.md): update, defaults, arrays, by-name parameters, overload selection, the error
+      # model, inherited members, nested classes, enum cases; concurrent first access; allocation per call (the CI gate of
+      # the invocation budgets, Q-14); error isolation (R4).
+      - name: Phase 1 - descriptors, members and the error model (JVM and native image)
+        run: sbt --server -batch ap0Phase1Checks/phase1Checks
+
+      - name: Phase 1 - concurrent first access from 32 threads, phase-1 and synthetic modules (JVM and native image)
+        run: sbt --server -batch ap0Phase1Checks/concurrencyCheck ap0SyntheticDiff/concurrencyCheck
+
+      - name: Phase 1 - the descriptor layer allocates nothing per call (Graal JIT and C2)
+        run: sbt --server -batch ap0Phase1Checks/allocationCheck
+
+      - name: Phase 1 - error isolation per class in the generator (R4)
+        run: sbt --server -batch ap0IsolationCheck
+
       # R23/Q-20: an annotation on an ancestor in another module changes; the dependent module's effective views must
       # follow after an incremental build and equal a clean build. PowerShell 7 on both runners. -Batch: every sbt call
       # is one sbt process, as in every other step, not the thin client (scripts/SbtClient.ps1): on the Windows runner
@@ -158,6 +174,114 @@ jobs:
             target/out/jvm/scala-3.9.0/ap0-ext-app/ap0/ext/*.txt
             target/out/jvm/scala-3.9.0/ap0-large-class/ap0/large/*.txt
             target/out/jvm/scala-3.9.0/ap0-ann-checks/ap0/annotations/*.txt
+            target/out/jvm/scala-3.9.0/ap0-phase1-checks/ap0/phase1/*.txt
+            target/out/jvm/scala-3.9.0/ap0-synthetic-diff/ap0/concurrency/*.txt
             target/evidence/
+          if-no-files-found: warn
+          retention-days: 14
+
+  # The incremental scenarios of 14.3 and the ABI compatibility run (docs/phase1/completion.md, milestones 5 and 10):
+  # JVM only, long, and independent of the checks job, so they run beside it. -Batch as in the scenario steps of the
+  # checks job: every sbt call is one sbt process (scripts/SbtClient.ps1), with a time limit per call.
+  scenarios:
+    name: incremental and ABI scenarios (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 120
+    env:
+      SBT_OPTS: -Xmx4g -Xss4M
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+        with:
+          # The ABI compatibility step builds commit 591cabe from a worktree.
+          fetch-depth: 0
+
+      - name: GraalVM for JDK 25
+        uses: graalvm/setup-graalvm@v1
+        with:
+          java-version: '25'
+          distribution: 'graalvm'
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          cache: 'sbt'
+
+      - name: sbt launcher
+        uses: sbt/setup-sbt@v1
+        with:
+          sbt-runner-version: 2.1.2
+          disk-cache: false
+
+      # 14.3: the incremental scenarios of the fixture; s4b, the stale-TASTy case of R20, is the one known failure.
+      - name: Incremental scenarios (14.3)
+        id: incremental
+        timeout-minutes: 60
+        shell: pwsh
+        run: scripts/verify-incremental.ps1 -FreshCache -Batch -Evidence target/evidence/incremental
+
+      # Q-23: one ABI version per generator release. The ABI 2 module of 591cabe's generator is rejected by this runtime,
+      # and 591cabe's runtime rejects this build's modules, each with the message that names the module and the range.
+      - name: ABI compatibility with 591cabe
+        if: ${{ !cancelled() && (success() || contains(fromJSON('["failure", "cancelled"]'), steps.incremental.outcome)) }}
+        timeout-minutes: 40
+        shell: pwsh
+        run: scripts/verify-abi-compat.ps1 -Batch -Evidence target/evidence/abi-compat
+
+      - name: Upload the scenario reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: scenario-reports-${{ matrix.os }}
+          path: target/evidence/
+          if-no-files-found: warn
+          retention-days: 14
+
+  # Size limits and the corpus run (docs/phase1/completion.md, milestones 6 and 8): long JVM builds, no native image;
+  # Linux only.
+  size-and-corpus:
+    name: size limits and corpus (ubuntu-latest)
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      SBT_OPTS: -Xmx6g -Xss4M
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+
+      - name: GraalVM for JDK 25
+        uses: graalvm/setup-graalvm@v1
+        with:
+          java-version: '25'
+          distribution: 'graalvm'
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          cache: 'sbt'
+
+      - name: sbt launcher
+        uses: sbt/setup-sbt@v1
+        with:
+          sbt-runner-version: 2.1.2
+          disk-cache: false
+
+      - name: Size limits - a module with 10,000 classes (index chunks, loader ranges), JVM
+        run: sbt --server -batch ap0LargeModule/largeCheck
+
+      - name: Corpus run - the generator over the Scala 3 standard library, scala3-compiler and scalatest-core
+        run: sbt --server -batch ap0Corpus/corpusRun
+
+      - name: Upload the reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: size-and-corpus-reports
+          path: |
+            target/out/jvm/scala-3.9.0/ap0-large-module/ap0/large/*.txt
+            target/out/jvm/scala-3.9.0/ap0-corpus/ap0/corpus/corpus.txt
+            target/out/jvm/scala-3.9.0/ap0-corpus/ap0/corpus/*/diagnostics.txt
+            target/out/jvm/scala-3.9.0/ap0-corpus/ap0/corpus/*/compile-output.txt
           if-no-files-found: warn
           retention-days: 14

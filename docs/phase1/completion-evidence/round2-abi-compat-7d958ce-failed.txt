@@ -1,0 +1,12 @@
+# verify-abi-compat.ps1 on 7d958ce: failed because the rewrite had lost a backslash of the argument-file escaping (fixed in 1a8036d)
+# verify-abi-compat.ps1, 2026-12-02T08:10:41; new: 7d958ce (C:\Users\Patrick\AppData\Local\Temp\claude\dc244931454ecf90\15e7a91d-dce7-4c01-8cb1-05b2887eb7fa\scratchpad\vround2); old: 591cabe; sbt with -Batch
+# old checkout C:\Users\Patrick\AppData\Local\Temp\scala-ee-abi-old-20261202081041 at 591cabe Merge the Q-10 spike: private access through companion-expanded derivation
+# old synthetic module: C:\\Users\\Patrick\\AppData\\Local\\Temp\\scala-ee-abi-old-20261202081041\\target\\out\\jvm\\scala-3.9.0\\ap0-synthetic\\ap0-synthetic_3-0.1.0-SNAPSHOT.jar
+# new synthetic module: C:\\Users\\Patrick\\AppData\\Local\\Temp\\claude\\dc244931454ecf90\\15e7a91d-dce7-4c01-8cb1-05b2887eb7fa\\scratchpad\\vround2\\target\\out\\jvm\\scala-3.9.0\\ap0-synthetic\\ap0-synthetic_3-0.1.0-SNAPSHOT.jar
+FAIL A1 this runtime accepts this build's synthetic module (ABI 3): Fehler: Hauptklasse C:UsersPatrickAppDataLocalTempclaudedc244931454ecf9015e7a91d-dce7-4c01-8cb1-05b2887eb7fascratchpadvround2scriptsAbiProbe.java konnte nicht gefunden oder geladen werden
+FAIL A2 this runtime rejects the old generator's synthetic module (ABI 2): Fehler: Hauptklasse C:UsersPatrickAppDataLocalTempclaudedc244931454ecf9015e7a91d-dce7-4c01-8cb1-05b2887eb7fascratchpadvround2scriptsAbiProbe.java konnte nicht gefunden oder geladen werden
+# old runtime class path: reflection-api_3-0.1.0-SNAPSHOT.jar, reflection-runtime_3-0.1.0-SNAPSHOT.jar, scala3-library_3-3.9.0.jar, scala-library.jar
+FAIL B ext on the old runtime: Fehler: Hauptklasse C:UsersPatrickAppDataLocalTempclaudedc244931454ecf9015e7a91d-dce7-4c01-8cb1-05b2887eb7fascratchpadvround2scriptsAbiProbe.java konnte nicht gefunden oder geladen werden
+FAIL B phase1 on the old runtime: Fehler: Hauptklasse C:UsersPatrickAppDataLocalTempclaudedc244931454ecf9015e7a91d-dce7-4c01-8cb1-05b2887eb7fascratchpadvround2scriptsAbiProbe.java konnte nicht gefunden oder geladen werden
+FAIL B domain on the old runtime: Fehler: Hauptklasse C:UsersPatrickAppDataLocalTempclaudedc244931454ecf9015e7a91d-dce7-4c01-8cb1-05b2887eb7fascratchpadvround2scriptsAbiProbe.java konnte nicht gefunden oder geladen werden
+# done 2026-12-02T08:13:03; failures: 5

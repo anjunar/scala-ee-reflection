@@ -1,0 +1,27 @@
+big: 10001 described classes in modules com_anjunar_ap0_large_module (10001)
+big: C00000 greet -> pn7, id -> 7, forClass true
+big: C05000 greet -> pn7, id -> 7, forClass true
+big: C09999 greet -> pn7, id -> 7, forClass true
+# registry bootstrap: 172887 us
+# three descriptors with members, invoked: 43942 us
+exit code 0, process wall time 413 ms
+
+# sbt output of the step (ap0LargeModule/largeCheck; ap0LargeClass/largeCheck), filtered
+[info] [ap0LargeModule] compiling 10001 Scala sources to C:\Users\Patrick\AppData\Local\Temp\claude\dc244931454ecf90\15e7a91d-dce7-4c01-8cb1-05b2887eb7fa\scratchpad\vfinal\target\out\jvm\scala-3.9.0\ap0-large-module\classes ...
+[info] [ap0LargeModule] done compiling
+[info] reflectionGenerate[com_anjunar_ap0_large_module]: classes=10001 written=10003 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=3909271 generator-ms=17886 in 17980 ms (class loader, new, layout ${OUT}/jvm/scala-3.9.0/ap0-large-module/src_managed/reflect;${OUT}/jvm/scala-3.9.0/ap0-large-m
+[info] reflectionGenerate[com_anjunar_ap0_large_module]: declared the output directories in 87579 ms (sources 87538 ms)
+[info] reflectionGenerate[com_anjunar_ap0_large_module]: listed 10003 output files in 424 ms; body 105987 ms
+[info] [ap0LargeModule] compiling 10002 Scala sources to C:\Users\Patrick\AppData\Local\Temp\claude\dc244931454ecf90\15e7a91d-dce7-4c01-8cb1-05b2887eb7fa\scratchpad\vfinal\target\out\jvm\scala-3.9.0\ap0-large-module\reflect-classes ...
+[info] [ap0LargeModule] done compiling
+[info] [large-module] big: 10001 described classes in modules com_anjunar_ap0_large_module (10001)
+[info] [large-module] big: C00000 greet -> pn7, id -> 7, forClass true
+[info] [large-module] big: C05000 greet -> pn7, id -> 7, forClass true
+[info] [large-module] big: C09999 greet -> pn7, id -> 7, forClass true
+[info] [large-module] exit code 0, process wall time 413 ms
+[success] elapsed time: 554 s (0:09:14.0), cache 34%, 8 disk cache hits, 15 onsite tasks
+[info] reflectionGenerate[com_anjunar_ap0_large_class]: classes=4 written=0 unchanged=6 deleted=0 warnings=1 infos=0 encoded-bytes=87460 generator-ms=601 in 601 ms (class loader, cached, layout ${OUT}/jvm/scala-3.9.0/ap0-large-class/src_managed/reflect;${OUT}/jvm/scala-3.9.0/ap0-large-class/resource
+[info] reflectionGenerate[com_anjunar_ap0_large_class]: declared the output directories in 54 ms (sources 22 ms)
+[info] reflectionGenerate[com_anjunar_ap0_large_class]: listed 6 output files in 1 ms; body 658 ms
+[success] elapsed time: 5 s, cache 70%, 17 disk cache hits, 7 onsite tasks, 1 error
+client wall time: 568 s

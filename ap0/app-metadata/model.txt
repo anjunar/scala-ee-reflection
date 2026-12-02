@@ -1,4 +1,4 @@
-# Decoded model of module com_anjunar_ap0_app (ABI 2, format 2): 2 classes
+# Decoded model of module com_anjunar_ap0_app (ABI 3, format 2): 2 classes
 index (298 bytes encoded)
   slot 0 com/acme/app/AuditEntry# Class com.acme.app.AuditEntry com.acme.app.AuditEntry
     annotations [com/acme/domain/Entity#]
@@ -6,7 +6,7 @@ index (298 bytes encoded)
   slot 1 com/acme/app/Conformance. Object com.acme.app.Conformance com.acme.app.Conformance$
     annotations []
     baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
-class com/acme/app/AuditEntry# (408 bytes encoded)
+class com/acme/app/AuditEntry# (418 bytes encoded)
   fullName com.acme.app.AuditEntry; binaryName com.acme.app.AuditEntry; kind Class; runtimeClass #0
   classes #0 _root_.com.acme.app.AuditEntry, #1 _root_.com.acme.domain.User, #2 _root_.java.lang.String
   parent java/lang/Object#
@@ -15,6 +15,7 @@ class com/acme/app/AuditEntry# (408 bytes encoded)
   base scala/Matchable#
   base scala/Any#
   annotation com/acme/domain/Entity# instance 0 (table = Str(audit_log))
+  modifiers final
   constructor `<init>`(). index 0 primary
     clause plain
       parameter user: com/acme/domain/User# class #1
@@ -22,7 +23,7 @@ class com/acme/app/AuditEntry# (408 bytes encoded)
   property user. user Val: com/acme/domain/User# class #1 get 0 set -
   property action. action Val: java/lang/String# class #2 get 1 set -
   property describe(). describe Def: java/lang/String# class #2 get 2 set -
-class com/acme/app/Conformance. (274 bytes encoded)
+class com/acme/app/Conformance. (284 bytes encoded)
   fullName com.acme.app.Conformance; binaryName com.acme.app.Conformance$; kind Object; runtimeClass #0
   classes #0 _root_.com.acme.app.Conformance.type, #1 _root_.scala.Array[_root_.java.lang.String]
   parent java/lang/Object#
@@ -30,6 +31,7 @@ class com/acme/app/Conformance. (274 bytes encoded)
   base java/lang/Object#
   base scala/Matchable#
   base scala/Any#
+  modifiers final
   method main(). main index 0 returns scala/Unit#
     clause plain
       parameter args: scala/Array#[java/lang/String#] class #1

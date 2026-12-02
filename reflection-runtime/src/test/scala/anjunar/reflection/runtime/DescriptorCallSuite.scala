@@ -81,7 +81,7 @@ class DescriptorCallSuite extends munit.FunSuite:
 
   private val module = new MetadataModule:
     def id: String           = "com_acme_calc"
-    def abiVersion: Int      = 2
+    def abiVersion: Int      = 3
     def index: Array[String] = Array[String](SpecCodec.encodeIndex(Vector(IndexEntry(Id, "test.Calc", classOf[Calc].getName, ClassKind.Class, Seq.empty, Seq("java/lang/Object#")))))
     def load(slot: Int): ClassMetadata = metadata
 
@@ -123,7 +123,7 @@ class DescriptorCallSuite extends munit.FunSuite:
     // a call without arguments that is not an array sequence gets the shared empty array
     assertEquals(none.invoke(calc, Nil*), 7: Any)
     assertEquals(metadata.received.length, 0)
-    assert(metadata.received eq Arguments.Empty)
+    assert(metadata.received eq ArgumentArrays.Empty)
   }
 
   test("properties: get, set, setAny") {

@@ -240,6 +240,13 @@ lazy val ap0SyntheticDiff = project
       val r         = Ap0.runJvm(cp, out, streams.value.log, "synth.diff.Memory", "memory", Nil, Seq("-XX:+UseSerialGC", "-Xmx1g"))
       IO.write(out / "memory.txt", (r.stdout ++ r.stderr.map("# " + _)).mkString("", "\n", "\n"))
       if (r.exitCode != 0) sys.error("memory run failed")
+    },
+    // 9.7, L5: concurrent first access from 32 threads over the 1,112 classes of the synthetic module.
+    Ap0.concurrencyCheck := {
+      val converter = fileConverter.value
+      val cp        = (Runtime / fullClasspath).value.map(entry => converter.toPath(entry.data).toFile)
+      Ap0.jvmAndNative(cp, "ap0.dump.Concurrency", "concurrency", target.value / "ap0" / "concurrency", streams.value.log)
+      ()
     }
   )
 
@@ -345,6 +352,87 @@ lazy val ap0AnnChecks = project
     }
   )
 
+// Phase 1 (docs/phase1/completion.md): the entry points of 10.1 added after ABI 2 (update, defaults, newArray), by-name
+// parameters, the member categories of 7.4 and the error model of 7.5. The fixture (plugin) and its checks main (no
+// plugin), run on the JVM and in a native image.
+lazy val ap0Phase1 = project
+  .in(file("ap0/phase1"))
+  .enablePlugins(ReflectionPlugin)
+  .dependsOn(reflectionApi)
+  .settings(
+    name := "ap0-phase1",
+    reflected
+  )
+
+lazy val ap0Phase1Checks = project
+  .in(file("ap0/phase1-checks"))
+  .dependsOn(ap0Phase1, reflectionApi, reflectionRuntime % "runtime->compile", ap0RegistryDump)
+  .settings(
+    name := "ap0-phase1-checks",
+    run / fork := true,
+    publish / skip := true,
+    Ap0.phase1Checks := {
+      val converter = fileConverter.value
+      val cp        = (Runtime / fullClasspath).value.map(entry => converter.toPath(entry.data).toFile)
+      Ap0.jvmAndNative(cp, "p1.checks.Phase1Checks", "phase1-checks", target.value / "ap0" / "phase1", streams.value.log)
+      ()
+    },
+    Ap0.phase1ChecksJvm := {
+      val converter = fileConverter.value
+      val cp        = (Runtime / fullClasspath).value.map(entry => converter.toPath(entry.data).toFile)
+      val out       = target.value / "ap0" / "phase1"
+      val r         = Ap0.runJvm(cp, out, streams.value.log, "p1.checks.Phase1Checks", "phase1-checks-jvm-only")
+      IO.write(out / "phase1-checks-jvm-only.txt", (r.stdout ++ r.stderr.map("# " + _)).mkString("", "\n", "\n"))
+      if (r.exitCode != 0) sys.error("phase-1 checks failed on the JVM; see " + (out / "phase1-checks-jvm-only.txt"))
+    },
+    Ap0.concurrencyCheck := {
+      val converter = fileConverter.value
+      val cp        = (Runtime / fullClasspath).value.map(entry => converter.toPath(entry.data).toFile)
+      Ap0.jvmAndNative(cp, "ap0.dump.Concurrency", "concurrency", target.value / "ap0" / "phase1", streams.value.log)
+      ()
+    },
+    // Milestone 9: allocation per call through the descriptor layer, deterministic (bytes, not time), JVM only.
+    Ap0.allocationCheck := {
+      val converter = fileConverter.value
+      val cp        = (Runtime / fullClasspath).value.map(entry => converter.toPath(entry.data).toFile)
+      val out       = target.value / "ap0" / "phase1"
+      // GraalVM's default JIT (Graal) and C2: docs/phase1/spi-finalisation.md 7.1 saw C2 keep a varargs wrapper that
+      // Graal removed, so both must pass.
+      val graal     = Ap0.runJvm(cp, out, streams.value.log, "p1.checks.Allocation", "allocation-graal")
+      val c2        = Ap0.runJvm(cp, out, streams.value.log, "p1.checks.Allocation", "allocation-c2", Nil, Seq("-XX:+UnlockExperimentalVMOptions", "-XX:-UseJVMCICompiler"))
+      IO.write(out / "allocation.txt", Seq(("JIT: Graal (default)", graal), ("JIT: C2 (-XX:-UseJVMCICompiler)", c2)).flatMap((l, r) => (l +: r.stdout) ++ r.stderr.map("# " + _) :+ "").mkString("", "\n", "\n"))
+      if (graal.exitCode != 0 || c2.exitCode != 0) sys.error("allocation check failed; see " + (out / "allocation.txt"))
+    }
+  )
+
+// Corpus run (docs/phase1/completion.md, milestone 8; architecture document 19, R2, R13): the generator over every TASTy
+// file of the Scala 3 standard library, the Scala 3 compiler and scalatest-core, as adopted types; the generated code
+// is compiled against them. Not aggregated by root; run with `ap0Corpus/corpusRun`.
+lazy val ap0Corpus = project
+  .in(file("ap0/corpus"))
+  .dependsOn(reflectionApi)
+  .settings(
+    name := "ap0-corpus",
+    publish / skip := true,
+    libraryDependencies ++= Seq(
+      "org.scala-lang" %% "scala3-compiler" % scalaVersion.value,
+      "org.scalatest" %% "scalatest-core" % "3.2.20"
+    ),
+    Ap0Corpus.corpusRun := {
+      val c  = fileConverter.value
+      val cp = (Compile / dependencyClasspath).value.map(e => c.toPath(e.data).toFile)
+      def jar(prefix: String): File = cp.find(_.getName.startsWith(prefix)).getOrElse(sys.error("no " + prefix + " on the corpus class path"))
+      val libraries = Seq(
+        Ap0Corpus.Library("scala-library", jar("scala-library")),
+        Ap0Corpus.Library("scala3-compiler", jar("scala3-compiler_3")),
+        Ap0Corpus.Library("scalatest-core", jar("scalatest-core_3"))
+      )
+      val api      = c.toPath((reflectionApi / Compile / packageBin).value).toFile
+      val compiler = (ap0Domain / reflectionToolClasspath).value.map(r => c.toPath(r).toFile)
+      Ap0Corpus.run(libraries, cp, api, goldenGenerator.value.map(_.toFile), compiler, target.value / "ap0" / "corpus", streams.value.log)
+    }
+  )
+
 // JMH on HotSpot for the call costs of the generated dispatchers (sbt-jmh 0.4.8; first written for the AP0-R prototype):
 // `ap0Jmh/Jmh/run -prof gc`, with `-jvmArgsAppend -XX:-UseJVMCICompiler` for C2. Not aggregated by root.
 lazy val ap0Jmh = project
@@ -418,6 +506,7 @@ lazy val root = project
       val _   = (ap0AnnBase / Reflect / compile).value
       val _   = (ap0AnnApp / Reflect / compile).value
       val _   = (ap0Ext / Reflect / compile).value
+      val _   = (ap0Phase1 / Reflect / compile).value
       ForbiddenApiScan.run(
         Seq(
           ForbiddenApiScan.Target("reflection-api", (reflectionApi / Compile / classDirectory).value, generated = false),
@@ -427,6 +516,7 @@ lazy val root = project
           ForbiddenApiScan.Target("ap0-ann-base (generated)", (ap0AnnBase / Reflect / classDirectory).value, generated = true),
           ForbiddenApiScan.Target("ap0-ann-app (generated)", (ap0AnnApp / Reflect / classDirectory).value, generated = true),
           ForbiddenApiScan.Target("ap0-ext (generated)", (ap0Ext / Reflect / classDirectory).value, generated = true),
+          ForbiddenApiScan.Target("ap0-phase1 (generated)", (ap0Phase1 / Reflect / classDirectory).value, generated = true),
           // ADR-027: the macro output of `PrivateAccess.derived` (anonymous classes in the companions) follows 13.1; the
           // companion itself, where `derives` compiles to a lazy given, is the author's code and not scanned.
           ForbiddenApiScan.Target("ap0-ext (PrivateAccess expansions)", (ap0Ext / Compile / classDirectory).value, generated = true, include = """.*\$\$anon\$\d+""")
@@ -444,7 +534,15 @@ lazy val root = project
       val _ = (ap0AnnBase / Reflect / compile).value
       val _ = (ap0AnnApp / Reflect / compile).value
       val _ = (ap0Ext / Reflect / compile).value
+      val _ = (ap0Phase1 / Reflect / compile).value
       Ap0Golden.run(goldenModules.value, goldenGenerator.value, target.value / "ap0" / "golden", streams.value.log)
+    },
+    // R4 (docs/phase1/completion.md, milestone 7): one unreadable TASTy file and one missing class in a copy of the
+    // phase-1 module's class directory; the generator reports them and describes the rest.
+    Ap0Golden.isolationCheck := {
+      val _ = (ap0Phase1 / Reflect / compile).value
+      val m = goldenModules.value.find(_.label == "ap0-phase1").get
+      Ap0Golden.isolation(m, goldenGenerator.value, "p1/Overloads.tasty", "p1/Texts", target.value / "ap0" / "isolation", streams.value.log)
     },
     Ap0Golden.goldenUpdate := {
       val _ = (ap0Domain / Reflect / compile).value
@@ -453,6 +551,7 @@ lazy val root = project
       val _ = (ap0AnnBase / Reflect / compile).value
       val _ = (ap0AnnApp / Reflect / compile).value
       val _ = (ap0Ext / Reflect / compile).value
+      val _ = (ap0Phase1 / Reflect / compile).value
       Ap0Golden.update(goldenModules.value, goldenGenerator.value, target.value / "ap0" / "golden", streams.value.log)
     }
   )
@@ -523,6 +622,16 @@ lazy val goldenModules = Def.task {
       (ap0Ext / Reflect / reflectionSourceOutput).value,
       (ap0Ext / Reflect / reflectionResourceOutput).value,
       None
+    ),
+    module(
+      "ap0-phase1",
+      "ap0/phase1-metadata",
+      (ap0Phase1 / Compile / classDirectory).value,
+      (ap0Phase1 / Reflect / reflectionDependencyClasspath).value,
+      (ap0Phase1 / Reflect / reflectionModuleId).value,
+      (ap0Phase1 / Reflect / reflectionSourceOutput).value,
+      (ap0Phase1 / Reflect / reflectionResourceOutput).value,
+      None
     )
   )
 }
@@ -534,3 +643,4 @@ lazy val goldenGenerator = Def.task {
 
 addCommandAlias("ap0GoldenTest", "root/goldenTest")
 addCommandAlias("ap0GoldenUpdate", "root/goldenUpdate")
+addCommandAlias("ap0IsolationCheck", "root/isolationCheck")

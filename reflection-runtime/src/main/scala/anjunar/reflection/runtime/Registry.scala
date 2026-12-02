@@ -24,6 +24,7 @@ private[runtime] final class Registry(moduleList: Vector[MetadataModule], slots:
   private val byAnnotation = mutable.HashMap.empty[String, mutable.ArrayBuffer[Int]]
   private val byBaseClass  = mutable.HashMap.empty[String, mutable.ArrayBuffer[Int]]
   private val byPackage    = mutable.HashMap.empty[String, mutable.ArrayBuffer[Int]]
+  private val byOwner      = mutable.HashMap.empty[String, mutable.ArrayBuffer[Int]]
 
   locally {
     var slot = 0
@@ -35,8 +36,13 @@ private[runtime] final class Registry(moduleList: Vector[MetadataModule], slots:
       e.annotations.distinct.foreach(a => byAnnotation.getOrElseUpdate(a, mutable.ArrayBuffer.empty) += slot)
       e.baseClasses.foreach(b => byBaseClass.getOrElseUpdate(b, mutable.ArrayBuffer.empty) += slot)
       byPackage.getOrElseUpdate(SymbolId(e.id).packageName, mutable.ArrayBuffer.empty) += slot
+      val owner = SymbolIds.owner(e.id)
+      if owner.nonEmpty && !owner.endsWith("/") then byOwner.getOrElseUpdate(owner, mutable.ArrayBuffer.empty) += slot
       slot += 1
   }
+
+  /** The described declarations nested in the object `owner` (7.2 `nested`, milestone 3c), in slot order. */
+  def nestedIn(owner: SymbolId): Seq[ClassDescriptor[?]] = descriptorsOf(byOwner.get(owner.value))
 
   private val moduleInfos: Vector[ModuleInfo] =
     moduleList.map(m => ModuleInfo(m.id, m.abiVersion, slots.filter(_.module eq m).map(s => SymbolId(s.entry.id))))
@@ -50,7 +56,9 @@ private[runtime] final class Registry(moduleList: Vector[MetadataModule], slots:
     else
       val s = slots(slot)
       val created: ClassDescriptorImpl[?] =
-        if s.entry.kind == ClassKind.Object then new ObjectDescriptorImpl[Any](this, s) else new ClassDescriptorImpl[Any](this, s)
+        if s.entry.kind == ClassKind.Object then new ObjectDescriptorImpl[Any](this, s)
+        else if s.entry.kind == ClassKind.Enum then new EnumDescriptorImpl[Any](this, s)
+        else new ClassDescriptorImpl[Any](this, s)
       if descriptors.compareAndSet(slot, null, created) then created else descriptors.get(slot)
 
   private def descriptorsOf(slotList: Option[mutable.ArrayBuffer[Int]]): Seq[ClassDescriptor[?]] =
@@ -76,9 +84,18 @@ private[runtime] final class Registry(moduleList: Vector[MetadataModule], slots:
     bySymbolId.get(symbol.value) match
       case Some(slot) => descriptor(slot).asInstanceOf[ClassDescriptor[T]]
       case None =>
+        // 9.4 and R12: name what to check. The scope settings of 9.1 (reflectionInclude, reflectionExclude,
+        // reflectionAdopt) arrive with the published plugin in phase 3; today the plugin describes every public class
+        // of the module it is enabled on.
         throw new UnknownTypeException(
-          s"${token.tpe.show} (${symbol.value}) is not registered; modules: ${moduleInfos.map(_.id).mkString(", ")}. " +
-            "The module that declares it must be built with reflection metadata."
+          if moduleInfos.isEmpty then
+            s"${token.tpe.show} (${symbol.value}) is not registered: no metadata module was found on the class path. " +
+              "Build the module that declares it with the reflection plugin (ReflectionPlugin) and put its classes on the run-time class path."
+          else
+            s"${token.tpe.show} (${symbol.value}) is not registered; modules: ${moduleInfos.map(_.id).mkString(", ")}. " +
+              "The module that declares it must be built with the reflection plugin (ReflectionPlugin); only public classes, traits, " +
+              "objects and enums, top-level or nested in objects, are described, not inner classes of class instances, local or " +
+              "anonymous classes, nor the wrappers of top-level definitions (7.4)."
         )
 
   def forClass[T](cls: Class[T]): Option[ClassDescriptor[T]] =

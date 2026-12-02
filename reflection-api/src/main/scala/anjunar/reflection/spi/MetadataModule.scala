@@ -9,19 +9,19 @@ import anjunar.reflection.ClassRegistry
   * ADR-024: specifications and the module index are text in string constants, read by [[SpecCodec]]; generated code
   * contains only what executes. The format of that text is part of the ABI; its version is [[SpecCodec.FormatVersion]].
   *
-  * ABI 3 (docs/phase1/annotations-and-private-access.md, milestone 3; ADR-027) adds private access: a metadata class
-  * may delegate the dispatch of private and protected members to the class author's `PrivateAccess`, and reports the
-  * accessor's layout through [[ClassMetadata.accessorLayout]], which the runtime must compare with the layout in the
-  * specification before it dispatches anything. A runtime of ABI 2 knows neither and would dispatch without the
-  * comparison, so a module that contains such a class declares ABI 3 and such a runtime rejects it at start-up. A module
-  * without one still declares ABI 2, which it is: its generated code is unchanged. The encoded format stays version 2.
+  * ABI 3 is the ABI of this generator release, the phase-1 SPI: private access through the class author's
+  * `PrivateAccess` (ADR-027, [[ClassMetadata.accessorLayout]]), [[ByNameCall]] for by-name parameters, `update`,
+  * `…WithDefaults`, `newArray`, `enumCase` and their `x` records of format 2.
+  *
+  * One version per generator release, not per module content (Q-23, decided 2026-12-02): every module this generator
+  * emits declares ABI 3, whatever its classes use, and the runtime accepts exactly 3 until 1.0; a module of another
+  * version is rejected at start-up with a message that names it and the supported range. Nothing has been published,
+  * so the ABI 2 modules of earlier builds are given up. (Phase 1 had briefly let a module declare the lowest version its
+  * code needed, 2 to 4; docs/phase1/completion.md, section 13.)
   */
 object Abi:
-  /** The ABI described by this package. Generated code writes the literal value, not a reference to this constant. */
+  /** The ABI of this release. Generated code writes the literal value, not a reference to this constant. */
   final val Version = 3
-
-  /** What a module declares that contains no class with a private accessor: its code is ABI 2 code. */
-  final val WithoutPrivateAccess = 2
 
 /** The metadata of one build module, found at run time through `java.util.ServiceLoader` (9.2, 9.3, ADR-005).
   *
@@ -45,7 +45,7 @@ object Abi:
   * {{{
   * final class Module extends _root_.anjunar.reflection.spi.MetadataModule:
   *   override def id: _root_.java.lang.String = "com_anjunar_ap0_domain"
-  *   override def abiVersion: _root_.scala.Int = 2
+  *   override def abiVersion: _root_.scala.Int = 3
   *   override def index: _root_.scala.Array[_root_.java.lang.String] =
   *     _root_.scala.Array[_root_.java.lang.String]("anjunar-index 2\n...")
   *   override def load(slot: _root_.scala.Int): _root_.anjunar.reflection.spi.ClassMetadata =
