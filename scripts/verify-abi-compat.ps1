@@ -40,7 +40,7 @@ function Result([bool]$Ok, [string]$Text) { if (-not $Ok) { $script:Failures++ }
 function Invoke-Sbt([string]$Dir, [string]$Log, [string]$Commands) {
   Push-Location $Dir
   try {
-    $out = @(& sbt --client $Commands 2>&1 | ForEach-Object { "$_" } |
+    $out = @(& "$PSScriptRoot/sbt-call.ps1" $Commands 2>&1 | ForEach-Object { "$_" } |
       Where-Object { $_ -notmatch '^WARNING' -and $_ -notmatch 'jsonRpcNotify' -and $_.Trim() -ne '' -and $_ -notmatch '\[0J$' })
     $out | Set-Content -Encoding utf8 (Join-Path $Evidence "abi-$Log.txt")
     $text = $out -join "`n"
@@ -78,7 +78,7 @@ try {
   # ---- Builds ------------------------------------------------------------------------------------------------------
   $env:SBT_LOCAL_CACHE = Join-Path ([IO.Path]::GetTempPath()) ('scala-ee-abi-old-cache-' + (Get-Date -Format 'yyyyMMddHHmmss'))
   Invoke-Sbt $Old 'old-build' 'ap0SyntheticDiff/memoryRun'
-  Push-Location $Old; & sbt --client shutdown 2>&1 | Out-Null; Pop-Location
+  Push-Location $Old; & "$PSScriptRoot/sbt-call.ps1" shutdown 2>&1 | Out-Null; Pop-Location
   $env:SBT_LOCAL_CACHE = Join-Path ([IO.Path]::GetTempPath()) ('scala-ee-abi-new-cache-' + (Get-Date -Format 'yyyyMMddHHmmss'))
   Invoke-Sbt $Root 'new-build' 'ap0SyntheticDiff/memoryRun; ap0Ext/package; ap0Phase1/package; ap0Domain/package'
 
@@ -129,7 +129,7 @@ try {
   }
 }
 finally {
-  Push-Location $Root; & sbt --client shutdown 2>&1 | Out-Null; Pop-Location
+  Push-Location $Root; & "$PSScriptRoot/sbt-call.ps1" shutdown 2>&1 | Out-Null; Pop-Location
   $env:SBT_LOCAL_CACHE = $savedCache
   if ($created) { git -C $Root worktree remove --force $Old 2>&1 | Out-Null }
 }

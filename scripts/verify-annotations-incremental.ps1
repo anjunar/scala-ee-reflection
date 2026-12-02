@@ -34,7 +34,7 @@ function Restore-Sources { foreach ($k in $Original.Keys) { Set-Source $k $Origi
 
 function Invoke-Sbt([string]$Log, [string]$Commands) {
   $sw = [Diagnostics.Stopwatch]::StartNew()
-  $out = @(& sbt --client $Commands 2>&1 | ForEach-Object { "$_" } |
+  $out = @(& "$PSScriptRoot/sbt-call.ps1" $Commands 2>&1 | ForEach-Object { "$_" } |
     Where-Object { $_ -notmatch '^WARNING' -and $_ -notmatch 'jsonRpcNotify' -and $_.Trim() -ne '' -and $_ -notmatch '\[0J$' })
   $sw.Stop()
   ($out + "client wall time: $([math]::Round($sw.Elapsed.TotalSeconds, 2)) s") | Set-Content -Encoding utf8 (Join-Path $Evidence "ann-$Log.txt")
@@ -97,7 +97,7 @@ function Invoke-Scenario([string]$Id, [string]$Title, [scriptblock]$Edit, [strin
     $Id, $(if ($pass) { 'PASS' } else { 'FAIL' }), $Title, $(if ($gen) { $gen } else { 'none' }), $(if ($compiled) { $compiled } else { 'none' }), $seen.Count, $Expect.Count, $sameViews, $(if ($delta.Count -eq 0) { 'identical' } else { "$($delta.Count) differ" }))
 }
 
-& sbt --client shutdown 2>&1 | Out-Null
+& "$PSScriptRoot/sbt-call.ps1" shutdown 2>&1 | Out-Null
 $env:SBT_LOCAL_CACHE = Join-Path ([IO.Path]::GetTempPath()) ('scala-ee-ann-incremental-' + (Get-Date -Format 'yyyyMMddHHmmss'))
 Add-Line "# verify-annotations-incremental.ps1, $(Get-Date -Format s), git $(git -C $Root rev-parse --short HEAD); sbt server with a private, empty action cache: $env:SBT_LOCAL_CACHE"
 try {
@@ -133,5 +133,5 @@ finally {
   Save-Snapshot '99-restored'
   $back = Compare-Snapshot '00-baseline' '99-restored'
   Add-Line "restored: generated and compiled files equal the baseline: $($back.Count -eq 0); views equal the baseline: $((Get-Content (Join-Path $Evidence 'ann-00-views-baseline.txt') -Raw) -eq (Get-Content (Join-Path $Evidence 'ann-99-views-restored.txt') -Raw))"
-  & sbt --client shutdown 2>&1 | Out-Null
+  & "$PSScriptRoot/sbt-call.ps1" shutdown 2>&1 | Out-Null
 }

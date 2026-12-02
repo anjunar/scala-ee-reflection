@@ -11,7 +11,7 @@
 # cache (SBT_LOCAL_CACHE); states that return to an earlier one (s1c, s2r, ...) are then still served from that cache.
 #
 # Usage (PowerShell, project root):  scripts/verify-incremental.ps1 [-FreshCache] [-Only s1a,s2,...]
-param([string[]]$Only = @(), [switch]$FreshCache, [string]$Evidence = '')
+param([string[]]$Only = @(), [switch]$FreshCache, [string]$Evidence = '', [string[]]$Known = @('s4b'))
 
 $ErrorActionPreference = 'Stop'
 $Root = Split-Path -Parent $PSScriptRoot
@@ -120,7 +120,7 @@ function Invoke-Scenario([string]$Id, [string]$Title, [scriptblock]$Edit, [strin
 }
 
 if ($FreshCache) {
-  & sbt --client shutdown 2>&1 | Out-Null
+  & "$PSScriptRoot/sbt-call.ps1" shutdown 2>&1 | Out-Null
   $cache = Join-Path ([IO.Path]::GetTempPath()) ("anjunar-ap0-action-cache-" + (Get-Date -Format "yyyyMMddHHmmss"))
   $env:SBT_LOCAL_CACHE = $cache
   Write-Host "sbt server restarted with an empty action cache: $cache"
@@ -218,3 +218,10 @@ finally {
   Invoke-Sbt 'inc-99-restored' 'compile' | Out-Null
   Save-Snapshot 'final'
 }
+
+# Exit code (docs/phase1/completion.md, milestone 10, for CI): 1 if a scenario fails that is not a known failure. s4b is
+# the known stale-TASTy case of R20 (finding F1): incremental and clean builds differ until phase 3 decides Q-17.
+$failedIds = @(Get-Content $Summary | Where-Object { $_ -match '^(\S+)\s+FAIL' } | ForEach-Object { ($_ -split '\s+')[0] })
+$unexpected = @($failedIds | Where-Object { $Known -notcontains $_ })
+Write-Host "failed scenarios: $(if ($failedIds.Count -eq 0) { 'none' } else { $failedIds -join ', ' }); unexpected: $(if ($unexpected.Count -eq 0) { 'none' } else { $unexpected -join ', ' })"
+if ($unexpected.Count -gt 0) { exit 1 }

@@ -11,7 +11,7 @@ param(
 $root = Split-Path -Parent $PSScriptRoot
 Set-Location $root
 $sw = [Diagnostics.Stopwatch]::StartNew()
-$out = @(& sbt --client $Commands 2>&1 | ForEach-Object { "$_" } |
+$out = @(& "$PSScriptRoot/sbt-call.ps1" $Commands 2>&1 | ForEach-Object { "$_" } |
   Where-Object { $_ -notmatch '^WARNING' -and $_ -notmatch 'jsonRpcNotify' -and $_.Trim() -ne '' -and $_ -notmatch '\[0J$' })
 $sw.Stop()
 $out += "client wall time: $([math]::Round($sw.Elapsed.TotalSeconds, 2)) s"

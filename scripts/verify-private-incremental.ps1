@@ -41,7 +41,7 @@ function Set-Fixture([string]$Text) { [IO.File]::WriteAllText($Fixture, $Text, $
 
 function Invoke-Sbt([string]$Log, [string]$Commands) {
   $sw = [Diagnostics.Stopwatch]::StartNew()
-  $out = @(& sbt --client $Commands 2>&1 | ForEach-Object { "$_" } |
+  $out = @(& "$PSScriptRoot/sbt-call.ps1" $Commands 2>&1 | ForEach-Object { "$_" } |
     Where-Object { $_ -notmatch '^WARNING' -and $_ -notmatch 'jsonRpcNotify' -and $_.Trim() -ne '' -and $_ -notmatch '\[0J$' })
   $sw.Stop()
   ($out + "client wall time: $([math]::Round($sw.Elapsed.TotalSeconds, 2)) s") | Set-Content -Encoding utf8 (Join-Path $Evidence "pa-$Log.txt")
@@ -104,7 +104,7 @@ function Invoke-Scenario([string]$Id, [string]$Title, [string]$Source, [string]$
     $(if ($ExpectGenerated) { " | regenerated metadata describes '$ExpectGenerated': $genOk" } else { '' }), $(if ($delta.Count -eq 0) { 'identical' } else { "$($delta.Count) files differ" }))
 }
 
-& sbt --client shutdown 2>&1 | Out-Null
+& "$PSScriptRoot/sbt-call.ps1" shutdown 2>&1 | Out-Null
 $env:SBT_LOCAL_CACHE = Join-Path ([IO.Path]::GetTempPath()) ('scala-ee-private-incremental-' + (Get-Date -Format 'yyyyMMddHHmmss'))
 Add-Line "# verify-private-incremental.ps1, $(Get-Date -Format s), git $(git -C $Root rev-parse --short HEAD); sbt server with a private, empty action cache: $env:SBT_LOCAL_CACHE"
 try {
@@ -156,5 +156,5 @@ finally {
   Set-Fixture $Original
   Invoke-Sbt '99-restored' 'ap0ExtApp/extChecksJvm' | Out-Null
   Add-Line "restored: $(Get-Line @(Get-Content $Checks) $B)"
-  & sbt --client shutdown 2>&1 | Out-Null
+  & "$PSScriptRoot/sbt-call.ps1" shutdown 2>&1 | Out-Null
 }
