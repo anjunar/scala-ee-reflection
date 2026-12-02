@@ -145,10 +145,11 @@ try {
   }
 
   # ---- C: the service files -------------------------------------------------------------------------------------------
-  $oldServices = Get-Services $oldSynthetic
+  # @(...): PowerShell unrolls a one-element array that a function returns into the element itself.
+  $oldServices = @(Get-Services $oldSynthetic)
   Result ($oldServices.Count -eq 1 -and $oldServices[0] -eq $OldService) "C old synthetic JAR registers its module under: $($oldServices -join ', ')"
   foreach ($jar in @($newSynthetic) + @('ext', 'phase1', 'domain' | ForEach-Object { Join-Path $newOut "ap0-$_/ap0-$($_)_3-0.1.0-SNAPSHOT.jar" })) {
-    $services = Get-Services $jar
+    $services = @(Get-Services $jar)
     Result ($services.Count -eq 1 -and $services[0] -eq $NewService) "C $(Split-Path -Leaf $jar) registers its module under: $($services -join ', ')"
   }
 }
