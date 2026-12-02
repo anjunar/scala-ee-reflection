@@ -14,7 +14,7 @@ class EntryPointCodecSuite extends munit.FunSuite:
 
   private def p(name: String, tpe: Type, cls: Int, default: Boolean = false) = ParameterSpec(name, tpe, cls, Nil, Nil, default)
 
-  private val spec: ClassSpec = ClassSpec(
+  private val spec: ClassSpec = SpecCodec.derivedStorage(ClassSpec(
     id = Id,
     fullName = "com.acme.Point",
     binaryName = "com.acme.Point",
@@ -47,7 +47,7 @@ class EntryPointCodecSuite extends munit.FunSuite:
       MethodSpec(Id + "plain().", "plain", 1, Nil, Seq(ParameterClause(ClauseKind.Plain, Seq(p("a", IntT, 1)))), IntT, Nil)
     ),
     newArray = true
-  )
+  ))
 
   private def decode(text: String): ClassSpec = SpecCodec.decodeClass(Array(text), new TypeFactory, 3, "test")
 
@@ -73,12 +73,12 @@ class EntryPointCodecSuite extends munit.FunSuite:
   }
 
   test("a model without the additions encodes as before: no x records") {
-    val plain = spec.copy(
+    val plain = SpecCodec.derivedStorage(spec.copy(
       newArray = false,
       constructors = Seq(spec.constructors.head.copy(clauses = Seq(ParameterClause(ClauseKind.Plain, Seq(p("x", IntT, 1)))), defaultsIndex = -1)),
       properties = spec.properties.map(_.copy(updater = -1)),
       methods = spec.methods.drop(1)
-    )
+    ))
     assert(!SpecCodec.encodeClass(plain).linesIterator.exists(_.startsWith("x ")))
   }
 

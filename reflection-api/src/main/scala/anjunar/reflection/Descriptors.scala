@@ -4,7 +4,7 @@ package anjunar.reflection
   *
   * Members are those declared by the class itself, with those of ancestors without descriptor flattened into it, then
   * those inherited from described base classes, resolved at run time through the stored base types and cached (7.4,
-  * ADR-012). Not yet part of the API (docs/phase1/completion.md): fields, sealed children, proxies.
+  * ADR-012). Not yet part of the API: proxy shapes (phase 5).
   */
 trait ClassDescriptor[T] extends AnnotatedElement:
 
@@ -40,6 +40,13 @@ trait ClassDescriptor[T] extends AnnotatedElement:
     * trait are inner classes of its instances and are not described (7.4), so for them this is empty.
     */
   def nested: Seq[ClassDescriptor[?]]
+
+  /** The described direct children of a sealed class or trait (7.2; phase 1b), in the compiler's order: the classes,
+    * traits and objects that name it as a parent. Singleton enum cases are values, not classes, and are reached through
+    * [[EnumDescriptor.cases]]; children that are not described (private, local, inner classes) are left out. Empty for
+    * a class that is not sealed.
+    */
+  def sealedChildren: Seq[ClassDescriptor[?]]
 
   def runtimeClass: Class[T]
 
@@ -83,6 +90,14 @@ trait ClassDescriptor[T] extends AnnotatedElement:
 
   def methodsNamed(name: String): Seq[Method[T]]
 
+  /** The declared storage of the class (7.3 `Field`; phase 1b): its own `val`, `var` and `lazy val` members with storage
+    * (constructor `val` and `var` included; abstract and `inline` ones excluded) and those flattened into it from
+    * ancestors without descriptor, then the non-private fields of described base classes in linearisation order, each
+    * field once, with types as seen from this class. An overriding `val` does not hide the field of the `val` it
+    * overrides: both are storage. Java fields are phase 2.
+    */
+  def fields: Seq[Field[T, ?]]
+
   /** The same queries restricted to members declared by this class: its own and those flattened into it from
     * ancestors without descriptor (7.2 `declared`).
     */
@@ -108,6 +123,9 @@ trait ClassDescriptor[T] extends AnnotatedElement:
     * @throws NotInvocableException for an object, or a class whose module was generated without array creation
     */
   def newArray(length: Int): Array[T]
+
+/** Description of a trait (7.2; phase 1b): the descriptor of every class of kind `Trait`. */
+trait TraitDescriptor[T] extends ClassDescriptor[T]
 
 /** Description of a Scala object. */
 trait ObjectDescriptor[T] extends ClassDescriptor[T]:
@@ -248,6 +266,40 @@ trait Property[T, V] extends Member:
     */
   def updatedAny(target: T, value: Any): T
 
+  /** The parameter of the primary constructor this property is the `val` or `var` of (7.3, 8.4; phase 1b): `x` of
+    * `case class Point(x: Int)`. `None` for any other property, and where the primary constructor is not described (a
+    * private constructor without `derives PrivateAccess`, a trait's parameters). For an inherited property the parameter
+    * of its declaring class's constructor.
+    */
+  def constructorParameter: Option[Parameter]
+
+  /** This property with its value type `W`, after a run-time check that `W` is its [[tpe]] (7.3, 7.6; phase 1b):
+    * `descriptor.property("name").flatMap(_.typed[String])`. The check is equality of the canonical types, with `tpe` as
+    * seen from the descriptor the property was taken from; there is no conformance test before phase 4, so `typed[Any]`
+    * of a `String` property is `None`. The result is the same member, not a copy.
+    */
+  def typed[W](using TypeToken[W]): Option[Property[T, W]]
+
+/** The declared storage of a Scala `val`, `var` or `lazy val` (7.3; phase 1b). A field has no operations of its own: its
+  * value is read and written through the property of the same name, through the class's own accessors. Its annotations
+  * are those written on the field itself (8.4): an annotation written on a constructor `val` stays on the constructor
+  * parameter unless a target meta-annotation says otherwise (phase 2). Fields have no override relation, so
+  * `annotations` equals `declaredAnnotations` (8.7).
+  */
+trait Field[T, V] extends Member:
+
+  /** Type as seen from the descriptor the field was taken from. */
+  def tpe: Type
+
+  /** A `var`. */
+  def isMutable: Boolean
+
+  /** A `lazy val`. */
+  def isLazy: Boolean
+
+  /** A JVM static field: a member of an object annotated `@scala.annotation.static`. */
+  def isStatic: Boolean
+
 trait Executable extends Member:
   /** Parameters, flattened over parameter lists. */
   def parameters: Seq[Parameter]
@@ -356,3 +408,5 @@ trait DeclaredMembers[T]:
   def property(name: String): Option[Property[T, ?]]
   def methods: Seq[Method[T]]
   def methodsNamed(name: String): Seq[Method[T]]
+  /** The fields of the class itself and those flattened into it (phase 1b). */
+  def fields: Seq[Field[T, ?]]

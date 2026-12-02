@@ -28,6 +28,7 @@ class com/acme/domain/Entity# (351 bytes encoded)
     clause plain
       parameter table: java/lang/String# class #1 default
   property table. table Val: java/lang/String# class #1 get 0 set -
+    field constructorParameter 0
 class com/acme/domain/Repository# (321 bytes encoded)
   fullName com.acme.domain.Repository; binaryName com.acme.domain.Repository; kind Trait; runtimeClass #0
   classes #0 _root_.com.acme.domain.Repository[?], #1 _root_.java.util.UUID
@@ -56,8 +57,11 @@ class com/acme/domain/User# (579 bytes encoded)
       parameter name: java/lang/String# class #2
       parameter tags: scala/collection/immutable/Map#[java/lang/String#,scala/Option#[scala/collection/immutable/List#[java/lang/String#]]] class #3
   property id. id Val: java/util/UUID# class #1 get 0 set -
+    field constructorParameter 0
   property name. name Var: java/lang/String# class #2 get 1 set 1
+    field constructorParameter 1
   property tags. tags Val: scala/collection/immutable/Map#[java/lang/String#,scala/Option#[scala/collection/immutable/List#[java/lang/String#]]] class #3 get 2 set -
+    field constructorParameter 2
   method greet(). greet index 0 returns java/lang/String#
     clause plain
       parameter prefix: java/lang/String# class #2

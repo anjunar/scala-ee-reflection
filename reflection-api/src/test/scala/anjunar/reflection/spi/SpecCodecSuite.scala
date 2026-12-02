@@ -85,7 +85,7 @@ class SpecCodecSuite extends munit.FunSuite:
   private def param(name: String, tpe: Type, cls: Int, as: AnnotationSpec*): ParameterSpec = ParameterSpec(name, tpe, cls, as)
 
   /** A specification that uses every record, every type and every value, relative and absolute symbols. */
-  private val rich: ClassSpec = ClassSpec(
+  private val rich: ClassSpec = SpecCodec.derivedStorage(ClassSpec(
     id = Id,
     fullName = "com.acme.Spécial`x y`",
     binaryName = "com.acme.Spécial$x$y",
@@ -138,7 +138,7 @@ class SpecCodecSuite extends munit.FunSuite:
       MethodSpec(Id + "tparamOnly().", "tparamOnly", 5, Seq(TypeParameterSpec("T", Variance.Invariant, NothingT, Str)), Seq.empty, Str, Seq.empty),
       MethodSpec(Id + "`odd name ~%`().", "odd name ~%", 6, Seq.empty, Seq.empty, Str, Seq.empty)
     )
-  )
+  ))
 
   private val objectSpec: ClassSpec = ClassSpec(
     "com/acme/Obj.", "com.acme.Obj", "com.acme.Obj$", ClassKind.Object, 0, Seq.empty, Seq(c("java/lang/Object#")),

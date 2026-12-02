@@ -20,7 +20,7 @@ object Concurrency:
   final val Threads = 32
 
   /** What one thread saw. */
-  final class Seen(val registry: ClassRegistry, val descriptors: Vector[ClassDescriptor[?]], val members: Vector[(AnyRef, AnyRef, AnyRef)], val annotations: Vector[String])
+  final class Seen(val registry: ClassRegistry, val descriptors: Vector[ClassDescriptor[?]], val members: Vector[(AnyRef, AnyRef, AnyRef)], val annotations: Vector[String], val fields: Vector[AnyRef])
 
   def main(args: Array[String]): Unit =
     val barrier = new CyclicBarrier(Threads)
@@ -47,7 +47,9 @@ object Concurrency:
             d.id.value + " " + d.annotations.map(_.toString).mkString(",") + " | " +
               (d.properties ++ d.methods).map(m => m.name + m.annotations.map(_.toString).mkString("[", ",", "]")).mkString(" ")
           }
-          seen.set(n, new Seen(registry, byId, members, annotations))
+          // Phase 1b: fields are assembled on their own first use, also under the descriptor's lock.
+          val fields = byId.map(d => d.fields.asInstanceOf[AnyRef])
+          seen.set(n, new Seen(registry, byId, members, annotations, fields))
         catch case e: Throwable => errors.set(n, e)
         finally done.countDown()
       )
@@ -72,6 +74,7 @@ object Concurrency:
       line(all.forall(s => s.members.indices.forall(i => (s.members(i)._1 eq first.members(i)._1) && (s.members(i)._2 eq first.members(i)._2) && (s.members(i)._3 eq first.members(i)._3))),
         "identical member lists (constructors, properties, methods) per class: the specification was published once")
       line(all.forall(_.annotations == first.annotations), "equal effective annotation views of classes and members")
+      line(all.forall(s => s.fields.indices.forall(i => s.fields(i) eq first.fields(i))), "identical field lists per class (phase 1b)")
       val ids = first.descriptors.map(_.id.value)
       println(s"classes: ${ids.size}, from ${ids.headOption.getOrElse("-")} to ${ids.lastOption.getOrElse("-")}")
     else line(false, s"only ${all.size} of $Threads threads reported")

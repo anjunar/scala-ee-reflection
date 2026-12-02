@@ -29,7 +29,8 @@ class PrivateAccessLayoutSuite extends munit.FunSuite:
     annotations = Nil,
     constructors = Nil,
     properties = Seq(
-      PropertySpec(accountId + "owner.", "owner", PropertyKind.Var, Str, 1, 0, 0, Nil, visibility = Visibility.Private),
+      // A private var with storage (phase 1b: its field follows the rule, so the text has no `x l`).
+      PropertySpec(accountId + "owner.", "owner", PropertyKind.Var, Str, 1, 0, 0, Nil, visibility = Visibility.Private, field = Some(FieldSpec())),
       PropertySpec(accountId + "show().", "show", PropertyKind.Def, Str, 1, 1, -1, Nil)
     ),
     methods = Nil,

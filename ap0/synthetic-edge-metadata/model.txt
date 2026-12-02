@@ -35,6 +35,7 @@ class synth/edge/Box# (296 bytes encoded)
     clause plain
       parameter value: synth/edge/Box#{0} class #1
   property value. value Val: synth/edge/Box#{0} class #1 get 0 set -
+    field constructorParameter 0
   method replace(). replace index 0 returns synth/edge/Box#[synth/edge/Box#{0}]
     clause plain
       parameter other: synth/edge/Box#{0} class #1
@@ -69,6 +70,7 @@ class synth/edge/Edge# (1508 bytes encoded)
     clause plain
       parameter shapes: scala/collection/immutable/List#[synth/edge/Shape#] class #1
   property shapes. shapes Val: scala/collection/immutable/List#[synth/edge/Shape#] class #1 get 0 set -
+    field constructorParameter 0
   property x(). x Def: scala/Int# class #2 get 1 set 1
   method twice(). twice index - returns scala/Int# (not invocable: inline method)
     modifiers inline
@@ -124,6 +126,7 @@ class synth/edge/Limits. (253 bytes encoded)
   base scala/Any#
   modifiers final
   property Max. Max Val: const:10 class #1 get 0 set -
+    field
   property computed(). computed Def: scala/Int# class #1 get 1 set -
 class synth/edge/Point# (338 bytes encoded)
   fullName synth.edge.Point; binaryName synth.edge.Point; kind Class; runtimeClass #0
@@ -144,7 +147,9 @@ class synth/edge/Point# (338 bytes encoded)
       parameter x: scala/Int# class #1
       parameter y: scala/Int# class #1
   property x. x Val: scala/Int# class #1 get 0 set - update 0
+    field constructorParameter 0
   property y. y Val: scala/Int# class #1 get 1 set - update 1
+    field constructorParameter 1
 class synth/edge/Ranked# (497 bytes encoded)
   fullName synth.edge.Ranked; binaryName synth.edge.Ranked; kind Class; runtimeClass #0
   classes #0 _root_.synth.edge.Ranked[?], #1 _root_.java.lang.Comparable[?]
@@ -158,6 +163,7 @@ class synth/edge/Ranked# (497 bytes encoded)
     clause plain
       parameter item: synth/edge/Ranked#{0} class #1
   property item. item Val: synth/edge/Ranked#{0} class #1 get 0 set -
+    field constructorParameter 0
   method better(). better index - returns scala/Boolean# (not invocable: parameter other: Ranked#0 is outside the renderable subset)
     clause plain
       parameter other: synth/edge/Ranked#{0} class #1
@@ -184,4 +190,5 @@ class synth/edge/Template# (309 bytes encoded)
     clause plain
       parameter name: java/lang/String# class #1
   property name. name Val: java/lang/String# class #1 get 0 set -
+    field constructorParameter 0
   property render(). render Def: java/lang/String# class #1 get 1 set -

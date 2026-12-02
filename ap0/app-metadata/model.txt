@@ -21,7 +21,9 @@ class com/acme/app/AuditEntry# (418 bytes encoded)
       parameter user: com/acme/domain/User# class #1
       parameter action: java/lang/String# class #2
   property user. user Val: com/acme/domain/User# class #1 get 0 set -
+    field constructorParameter 0
   property action. action Val: java/lang/String# class #2 get 1 set -
+    field constructorParameter 1
   property describe(). describe Def: java/lang/String# class #2 get 2 set -
 class com/acme/app/Conformance. (284 bytes encoded)
   fullName com.acme.app.Conformance; binaryName com.acme.app.Conformance$; kind Object; runtimeClass #0

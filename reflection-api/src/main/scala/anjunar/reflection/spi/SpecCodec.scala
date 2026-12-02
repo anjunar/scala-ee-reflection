@@ -140,6 +140,33 @@ import anjunar.reflection.*
   * creation, and calls none of the new entry points: generated code with them runs on such a reader's runtime with
   * exactly the operations it had before, so neither the format version nor `abiVersion` changes.
   *
+  * =Extension records of format 2: fields, constructor parameters, sealed children (7.2, 7.3; phase 1b)=
+  *
+  * {{{
+  * x h sym*                                                        the described direct children of the sealed class
+  *                                                                 (before the first member record)
+  * x l -                                                           the preceding property of kind val, var or lazy val
+  *                                                                 has no storage (abstract or inline): no field
+  * x l nat:static nat*                                             the preceding property's field: static (1) or not
+  *                                                                 (0), and the positions of its own annotations among
+  *                                                                 the property's
+  * x p idx:parameter                                               the preceding property is the val or var of this
+  *                                                                 parameter of the primary constructor (flattened
+  *                                                                 position), or of none (`-`)
+  * }}}
+  *
+  * `x l` and `x p` are written only where the model differs from a rule this codec derives from the rest of the
+  * specification, so that the text of a class whose members follow the rule is the text of before:
+  *
+  *  - a property of kind `Val`, `Var` or `LazyVal` has a field, not static; one of kind `Def` has none;
+  *  - a property with a field that is not flattened from an ancestor (`x i`) is the val or var of the parameter of the
+  *    primary constructor that has its name, if there is one (Scala allows no other member of that name);
+  *  - the field of a constructor val or var carries none of the property's annotations (an annotation written on the
+  *    parameter stays on the parameter, 8.4), the field of any other property all of them.
+  *
+  * A reader without these records sees no fields, no constructor parameters and no sealed children; nothing it does
+  * changes, so neither the format version nor `abiVersion` changes.
+  *
   * =Module index=
   *
   * {{{
@@ -206,6 +233,10 @@ object SpecCodec:
       if c.index >= 0 then singleton += 1
       w.tag('x'); w.word("n"); w.str(c.name); w.idx(c.index); c.caseClass.foreach(w.sym); w.end()
     }
+    // x h: the described children of a sealed class (phase 1b).
+    if spec.sealedChildren.nonEmpty then
+      w.tag('x'); w.word("h"); spec.sealedChildren.foreach(w.sym); w.end()
+    val primary = primaryParameters(spec.constructors)
     spec.constructors.foreach { k =>
       w.tag('k'); w.sym(k.id); w.idx(k.index); w.word(if k.primary then "1" else "0"); reason(w, k.id, k.index, k.notInvocable); w.end()
       k.annotations.foreach(a => annotation(w, a, types))
@@ -227,6 +258,7 @@ object SpecCodec:
         w.tag('x'); w.word("r"); w.str(r); w.end()
       }
       p.inheritedFrom.foreach { a => w.tag('x'); w.word("i"); w.sym(a); w.end() }
+      storage(w, p, primary)
     }
     spec.methods.foreach { m =>
       w.tag('m'); w.sym(m.id); w.str(m.name); w.idx(m.index); w.nat(types(m.returnType)); reason(w, m.id, m.index, m.notInvocable); w.end()
@@ -241,6 +273,55 @@ object SpecCodec:
       m.inheritedFrom.foreach { a => w.tag('x'); w.word("i"); w.sym(a); w.end() }
     }
     w.result
+
+  /** `x l` and `x p` of a property, each only where the model differs from the derived rule (phase 1b). */
+  private def storage(w: Writer, p: PropertySpec, primary: Seq[ParameterSpec]): Unit =
+    val stored = storageKind(p.kind)
+    p.field match
+      case None =>
+        if stored then
+          w.tag('x'); w.word("l"); w.word("-"); w.end()
+      case Some(f) =>
+        if !stored then throw new IllegalArgumentException(p.id + ": a field needs a property of kind Val, Var or LazyVal, not " + p.kind)
+        var last = -1
+        f.annotations.foreach { a =>
+          if a <= last || a >= p.annotations.size then throw new IllegalArgumentException(p.id + ": field annotation positions must ascend within the property's " + p.annotations.size)
+          last = a
+        }
+        if f.isStatic || f.annotations != derivedFieldAnnotations(p, p.constructorParameter) then
+          w.tag('x'); w.word("l"); w.nat(if f.isStatic then 1 else 0); f.annotations.foreach(w.nat); w.end()
+    if p.constructorParameter < -1 || p.constructorParameter >= primary.size then
+      throw new IllegalArgumentException(p.id + ": constructor parameter " + p.constructorParameter + " outside the " + primary.size + " parameters of the primary constructor")
+    if p.constructorParameter != derivedConstructorParameter(p, p.field.isDefined, primary) then
+      w.tag('x'); w.word("p"); w.idx(p.constructorParameter); w.end()
+
+  /** The kinds of property that have storage unless an `x l -` says otherwise (phase 1b). */
+  private def storageKind(k: PropertyKind): Boolean = k == PropertyKind.Val || k == PropertyKind.Var || k == PropertyKind.LazyVal
+
+  /** The flattened parameters of the primary constructor, empty if it is not described. */
+  private def primaryParameters(constructors: collection.Seq[ConstructorSpec]): Seq[ParameterSpec] =
+    constructors.find(_.primary).fold(Nil)(_.parameters)
+
+  /** The constructor parameter of a property without `x p`: for a declared property with a field, the parameter of the
+    * primary constructor with its name.
+    */
+  private def derivedConstructorParameter(p: PropertySpec, hasField: Boolean, primary: Seq[ParameterSpec]): Int =
+    if !hasField || p.inheritedFrom.isDefined then -1 else primary.indexWhere(_.name == p.name)
+
+  /** The positions of a field's own annotations without `x l`: none for a constructor val or var, all otherwise. */
+  private def derivedFieldAnnotations(p: PropertySpec, constructorParameter: Int): Seq[Int] =
+    if constructorParameter >= 0 then Vector.empty else Vector.range(0, p.annotations.size)
+
+  /** `spec` with the field and constructor parameter of every property replaced by what the rule derives: the model whose
+    * text has no `x l` and no `x p` record. For tests that build models by hand.
+    */
+  private[spi] def derivedStorage(spec: ClassSpec): ClassSpec =
+    val primary = primaryParameters(spec.constructors)
+    spec.copy(properties = spec.properties.map { p =>
+      val stored = storageKind(p.kind)
+      val ctor   = derivedConstructorParameter(p, stored, primary)
+      p.copy(field = if stored then Some(FieldSpec(false, derivedFieldAnnotations(p, ctor))) else None, constructorParameter = ctor)
+    })
 
   /** `x m word*`: the modifiers that are set, of the class (before the first member) or of the preceding method; nothing
     * when none is set (milestone 3a).
@@ -635,6 +716,11 @@ object SpecCodec:
     var classModifiersSet = false
     var classModifiers    = Modifiers.Empty
     val enumCases         = scala.collection.mutable.ArrayBuffer.empty[EnumCaseSpec]
+    var sealedChildren: Vector[String] = Vector.empty
+    // Phase 1b: the properties whose field (`x l`) or constructor parameter (`x p`) the text states; the others follow
+    // the derived rule, applied once every record is read.
+    val fieldStated       = mutable.BitSet.empty
+    val parameterStated   = mutable.BitSet.empty
     var accessorLayout: Option[String] = None
     while !r.atEnd do
       r.peek match
@@ -835,11 +921,61 @@ object SpecCodec:
               if u != p.getter then r.fail("update index " + u + " is not the property's position " + p.getter)
               properties(properties.length - 1) = p.copy(updater = u)
               r.end()
+            case "h" =>
+              if last != ' ' then r.fail("sealed children after a member")
+              if sealedChildren.nonEmpty then r.fail("a second list of sealed children")
+              val children = Vector.newBuilder[String]
+              while r.more do children += r.sym()
+              sealedChildren = children.result()
+              if sealedChildren.isEmpty then r.fail("empty list of sealed children")
+              r.end()
+            case "l" =>
+              if last != 'v' then r.fail("a field without a preceding property")
+              val i = properties.length - 1
+              if fieldStated(i) then r.fail("a second field record for one property")
+              fieldStated += i
+              val p = properties(i)
+              if !storageKind(p.kind) then r.fail("a field record for a property of kind " + p.kind)
+              val static = r.idx()
+              if static == -1 then properties(i) = p.copy(field = None)
+              else
+                if static > 1 then r.fail("the static flag of a field must be 0 or 1, not " + static)
+                val positions = Vector.newBuilder[Int]
+                var previous  = -1
+                while r.more do
+                  val a = r.nat()
+                  if a <= previous then r.fail("field annotation positions must ascend")
+                  if a >= p.annotations.size then r.fail("field annotation position " + a + " beyond the property's " + p.annotations.size + " annotations")
+                  positions += a
+                  previous = a
+                properties(i) = p.copy(field = Some(FieldSpec(static == 1, positions.result())))
+              r.end()
+            case "p" =>
+              if last != 'v' then r.fail("a constructor parameter without a preceding property")
+              val i = properties.length - 1
+              if parameterStated(i) then r.fail("a second constructor parameter for one property")
+              parameterStated += i
+              val n       = r.idx()
+              val primary = primaryParameters(constructors)
+              if n >= primary.size then r.fail("constructor parameter " + n + " beyond the " + primary.size + " parameters of the primary constructor")
+              properties(i) = properties(i).copy(constructorParameter = n)
+              r.end()
             case _ => r.skip() // an extension this reader does not know
         case 0   => r.fail("unexpected end of text")
         case t   => r.fail("unexpected record '" + t + "' (expected a constructor 'k', property 'v' or method 'm')")
+    // Phase 1b: fields and constructor parameters the text does not state follow the derived rule (see the format above).
+    val primary = primaryParameters(constructors)
+    var i = 0
+    while i < properties.length do
+      val p        = properties(i)
+      val hasField = if fieldStated(i) then p.field.isDefined else storageKind(p.kind)
+      val ctor     = if parameterStated(i) then p.constructorParameter else derivedConstructorParameter(p, hasField, primary)
+      val field    = if fieldStated(i) || !hasField then p.field else Some(FieldSpec(false, derivedFieldAnnotations(p, ctor)))
+      if (field ne p.field) || ctor != p.constructorParameter then properties(i) = p.copy(field = field, constructorParameter = ctor)
+      i += 1
     ClassSpec(id, fullName, binaryName, kind, runtimeClass, classTypeParameters.result(), parents.result(), bases.result(),
-      classAnnotations.result(), constructors.toVector, properties.toVector, methods.toVector, classCopies.result(), accessorLayout, newArray, classModifiers, enumCases.toVector)
+      classAnnotations.result(), constructors.toVector, properties.toVector, methods.toVector, classCopies.result(), accessorLayout, newArray, classModifiers,
+      enumCases.toVector, sealedChildren)
 
   /** `clauses` with `hasDefault` set on the parameters at the given flattened positions (ascending). */
   private def withDefaults(r: Reader, clauses: Seq[ParameterClause], positions: collection.Seq[Int]): Vector[ParameterClause] =

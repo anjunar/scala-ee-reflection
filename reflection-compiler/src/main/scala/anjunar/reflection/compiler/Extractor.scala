@@ -10,7 +10,7 @@ import scala.tasty.inspector.*
 import scala.util.Using
 
 import anjunar.reflection.{AnnotationValue, ClassKind, IntegralWidth, MethodModifiers, Modifiers, PropertyKind, Type, Variance, Visibility}
-import anjunar.reflection.spi.{AnnotationSpec, ClassSpec, ClauseKind, ConstructorSpec, IndexEntry, MethodSpec, ParameterClause, ParameterSpec, PropertySpec, TypeParameterSpec}
+import anjunar.reflection.spi.{AnnotationSpec, ClassSpec, ClauseKind, ConstructorSpec, FieldSpec, IndexEntry, MethodSpec, ParameterClause, ParameterSpec, PropertySpec, TypeParameterSpec}
 import anjunar.reflection.internal.quoted.{PrivateLayout, TypeConversion}
 
 /** Stages 1 and 2 of the pipeline (architecture document 4.1, 4.2, 9.1): discovers the public classes,
@@ -504,6 +504,9 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
               case _                                                   => Set.empty
           case _ => Set.empty
       else Set.empty
+    // 7.3 `Property.constructorParameter` (phase 1b): a constructor val or var is the parameter of the primary
+    // constructor with its name, where that constructor is described.
+    val primaryParameters: List[String] = constructors.find(_.primary).fold(Nil)(_.parameters.map(_.name).toList)
     val propertySpecs = properties.toList.zipWithIndex.map { (p, i) =>
       val pid = id(p.symbol)
       positions += pid -> position(p.symbol, tasty)
@@ -530,7 +533,9 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
         notReadable =
           if p.symbol.flags.is(Flags.Inline) then Some("inline method")
           else if p.experimental then Some("it is or uses an experimental, compile-time-only or inaccessible definition")
-          else None
+          else None,
+        field = fieldOf(p.symbol, p.kind, sites),
+        constructorParameter = if p.symbol.flags.is(Flags.ParamAccessor) then primaryParameters.indexOf(p.name) else -1
       )
     }
     val methodDefs = cd.body.collect {
@@ -628,7 +633,9 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
         isValueClass = kind == ClassKind.Class && bases.exists(_.fullName == "scala.AnyVal")
       ),
       // 7.4, milestone 3d: the cases of an enum.
-      enumCases = if kind == ClassKind.Enum then enumCasesOf(s) else Nil
+      enumCases = if kind == ClassKind.Enum then enumCasesOf(s) else Nil,
+      // 7.2, phase 1b: the described children of a sealed class (all in this compilation unit, so in this run).
+      sealedChildren = if f.is(Flags.Sealed) then sealedChildrenOf(s) else Nil
     )
     val entry = IndexEntry(classId, fullName, binaryName, kind, annotations.map(_.annotationType), baseIds, classCopies.map(_.annotationType))
     val companionPath = if companion.isNoSymbol then None else Renderer.path(id(companion))
@@ -711,6 +718,29 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
         val path = Renderer.path(id(module)).getOrElse(throw new GeneratorException("no source path for " + module.fullName))
         (path + "." + Renderer.name(m.name), PrivateLayout.render(using q)(cls))
       }
+
+  /** The storage behind a property (7.3; phase 1b): a `val`, `var` or `lazy val` that is neither abstract nor `inline`.
+    * Its annotations are the occurrences of the property's annotations (on `sites`, 8.4) written on the symbol itself.
+    */
+  private def fieldOf(s: Symbol, kind: PropertyKind, sites: List[Symbol]): Option[FieldSpec] =
+    val stored = kind == PropertyKind.Val || kind == PropertyKind.Var || kind == PropertyKind.LazyVal
+    if !stored || s.flags.is(Flags.Deferred) || s.flags.is(Flags.Inline) then None
+    else
+      val own = sourceOrderedWithSite(sites).zipWithIndex.collect { case ((_, 0), i) => i }.toVector
+      Some(FieldSpec(s.annotations.exists(_.tpe.typeSymbol.fullName == StaticAnnotationClass), own))
+
+  private val StaticAnnotationClass = "scala.annotation.static"
+
+  /** The described direct children of sealed `cls` (7.2; phase 1b), in the order of `Symbol.children`: a class or trait
+    * itself, an object through its module class; a singleton enum case is a value and is left out, as is every child
+    * this run does not describe. The compiler lists `cls` itself among its children when it has a local child (a marker
+    * that a match on it cannot be exhaustive, seen in this work); that entry is left out too.
+    */
+  private def sealedChildrenOf(cls: Symbol): List[String] =
+    cls.children.flatMap { c =>
+      val cs = if c.isClassDef then c else if c.flags.is(Flags.Module) then c.moduleClass else Symbol.noSymbol
+      if cs.isNoSymbol || cs == cls then None else Some(id(cs)).filter(describedHere)
+    }
 
   private val PrivateAccessClass = "anjunar.reflection.PrivateAccess"
 
@@ -798,10 +828,12 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
                 val tpe     = toType(memberType)
                 val i       = firstProperty + props.size
                 val mutable = m.flags.is(Flags.Mutable)
+                val pkind   = if mutable then PropertyKind.Var else if m.flags.is(Flags.Lazy) then PropertyKind.LazyVal else if m.isValDef then PropertyKind.Val else PropertyKind.Def
                 props += PropertySpec(
                   id = mid,
                   name = m.name,
-                  kind = if mutable then PropertyKind.Var else if m.flags.is(Flags.Lazy) then PropertyKind.LazyVal else if m.isValDef then PropertyKind.Val else PropertyKind.Def,
+                  kind = pkind,
+                  field = fieldOf(m, pkind, List(m)),
                   tpe = tpe,
                   runtimeClass = tokens(if restricted then Renderer.ObjectClass else Renderer.erasure(tokenType(memberType), env).getOrElse(Renderer.ObjectClass)),
                   getter = i,
@@ -992,7 +1024,12 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
     * (docs/ap0r/prestudy.md 8); the reverse is the fallback where a tree has no position. Compiler-internal and Java
     * annotations are left out; an occurrence that two sites share is kept once.
     */
-  private def sourceOrdered(sites: List[Symbol]): List[Term] =
+  private def sourceOrdered(sites: List[Symbol]): List[Term] = sourceOrderedWithSite(sites).map(_._1)
+
+  /** As [[sourceOrdered]], each occurrence with the index of the site it was taken from; an occurrence that two sites
+    * share counts for the first of them.
+    */
+  private def sourceOrderedWithSite(sites: List[Symbol]): List[(Term, Int)] =
     val all = sites.zipWithIndex.flatMap { (s, si) =>
       val as = s.annotations
       as.zipWithIndex.map((t, i) => (t, si, as.size - 1 - i))
@@ -1007,7 +1044,7 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
       if keyed.forall(_._2 >= 0) then keyed.sortBy(k => (k._2, k._3, k._4))
       else keyed.sortBy(k => (k._3, k._4))
     val seen = mutable.HashSet.empty[(Int, String)]
-    sorted.collect { case (t, st, _, _) if st < 0 || seen.add((st, t.tpe.typeSymbol.fullName)) => t }
+    sorted.collect { case (t, st, si, _) if st < 0 || seen.add((st, t.tpe.typeSymbol.fullName)) => (t, si) }
 
   /** The declared annotations of an element (`sites` as for [[sourceOrdered]]); Java annotations are reported. */
   private def annotationsOf(sites: List[Symbol], tasty: String): List[AnnotationSpec] =
