@@ -965,7 +965,14 @@ lazy val ap0Phase2Negative = project
       val _         = (ap0Phase2Java / Compile / compile).value
       val javaOnly  = out / "java-only" / "classes"
       IO.copyDirectory((ap0Phase2Java / Compile / classDirectory).value, javaOnly)
-      (javaOnly ** "*.tasty").get().foreach(IO.delete)
+      // A Java-only module has no Scala classes: the copy drops the Scala classes' TASTy and class files (with P6 the
+      // inspector runs, and it rejects a Scala class file whose TASTy is missing).
+      (javaOnly ** "*.tasty").get().foreach { t =>
+        val stem = t.getName.stripSuffix(".tasty")
+        (t.getParentFile * (stem + ".class")).get().foreach(IO.delete)
+        (t.getParentFile * (stem + "$*.class")).get().foreach(IO.delete)
+        IO.delete(t)
+      }
       val javaArgs = Seq(
         "--classes", javaOnly.toString,
         "--classpath", deps.map(_.toString).mkString(java.io.File.pathSeparator),
