@@ -1,0 +1,26 @@
+# ev-v10 (370611b) differential calls: the one line that differed between JVM and native image
+30c30
+<   invoke synth/edge/Edge#lazily(). -> throws java.lang.NullPointerException: Cannot invoke "scala.Function0.apply$mcI$sp()" because "x" is null
+---
+>   invoke synth/edge/Edge#lazily(). -> throws java.lang.NullPointerException: null
+
+# ev-v10 driver
+=== static 2026-12-02T03:49:02
+exit 1
+=== static done in 11.6 min
+=== incremental 2026-12-02T04:00:37
+exit 0
+=== incremental done in 5.4 min
+=== annotations-oneshot 2026-12-02T04:06:03
+exit 0
+=== annotations-oneshot done in 4.6 min
+=== private 2026-12-02T04:10:36
+exit 0
+=== private done in 0.9 min
+=== abi 2026-12-02T04:11:32
+exception: Der Methodenaufruf ist fehlgeschlagen, da [System.Char] keine Methode mit dem Namen „StartsWith“ enthält.
+=== abi done in 4.1 min
+=== large-module 2026-12-02T04:15:36
+exit 0
+=== large-module done in 15.9 min
+=== all done 2026-12-02T04:31:29

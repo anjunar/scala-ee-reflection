@@ -1,0 +1,63 @@
+# Corpus run at the end of milestone 8 (generator of e6cd0a5), from the sbt log; ANSI codes removed
+Corpus run of the generator (docs/phase1/completion.md, milestone 8): every TASTy file of each JAR as adopted types
+
+scala-library: scala-library.jar, 941 TASTy files
+  generator: exit 0 in 12585 ms: classes=943 written=720 unchanged=0 deleted=0 warnings=584 infos=856 encoded-bytes=1360249 generator-ms=12344
+  diagnostics: 1440
+       325  R101 method not invocable: class type parameter is higher-kinded
+        61  R101 method not invocable: inline method
+        35  R101 method not invocable: type parameter bound outside the renderable subset
+        18  R101 method not invocable: parameter type outside the renderable subset
+        11  R101 method not invocable: parameter type outside the renderable subset (type)
+         3  R101 constructor not invocable: class type parameter with a bound outside the renderable subset
+         3  R101 method not invocable: parameter type outside the renderable subset (refinement)
+         3  R101 method not invocable: type parameters after a term parameter clause (extension or interleaved method)
+         2  R101 method not invocable: compiler intrinsic that needs arguments known at compile time
+         1  R101 method not invocable: it is or uses an experimental or compile-time-only definition
+         1  R101 method not invocable: method type parameter with both a lower and an upper bound
+         1  R101 method not invocable: parameter type outside the renderable subset (abstract)
+         1  R101 method not invocable: parameter type outside the renderable subset (application)
+        79  R102 annotation argument outside the subset (no typed instance)
+        88  R103 Java annotation @<name> on <name> is not modelled (ADR-022)
+       666  R104 nested class not described
+        59  R112 property not readable: class type parameter is higher-kinded
+        29  R112 property not readable: it is or uses an experimental or compile-time-only definition
+         4  R112 property not readable: inline method
+        13  R113 class not described: no class literal (higher-kinded type parameter bounded by the class's type parameters)
+        37  R114 class not described: experimental definition
+  compile: exit 0 in 24424 ms; 719 generated sources, 1050 class files, 0 errors
+
+scala3-compiler: scala3-compiler_3-3.9.0.jar, 1148 TASTy files
+  generator: exit 0 in 16844 ms: classes=1421 written=1092 unchanged=0 deleted=0 warnings=354 infos=2263 encoded-bytes=1788882 generator-ms=16599
+  diagnostics: 2617
+       122  R101 method not invocable: parameter type outside the renderable subset
+        91  R101 method not invocable: parameter type outside the renderable subset (type)
+        75  R101 method not invocable: inline method
+        39  R101 method not invocable: parameter type outside the renderable subset (refinement)
+        26  R101 method not invocable: result type is a context function type
+        13  R101 method not invocable: method type parameter with both a lower and an upper bound
+        13  R101 method not invocable: parameter type outside the renderable subset (abstract)
+         9  R101 constructor not invocable: parameter type outside the renderable subset
+         7  R101 method not invocable: type parameters after a term parameter clause (extension or interleaved method)
+         1  R101 constructor not invocable: parameter type outside the renderable subset (annotated)
+         1  R101 constructor not invocable: the class has a self type that it does not conform to: only a subclass can be instantiated
+        30  R102 annotation argument outside the subset (no typed instance)
+      1315  R104 nested class not described
+         1  R105 property read-only: type outside the renderable subset
+       873  R112 property not readable: inline method
+         1  R112 property not readable: type is a context function type
+  compile: exit 0 in 32846 ms; 1091 generated sources, 1548 class files, 0 errors
+
+scalatest-core: scalatest-core_3-3.2.20.jar, 500 TASTy files
+  generator: exit 0 in 25752 ms: classes=379 written=289 unchanged=0 deleted=0 warnings=99 infos=108 encoded-bytes=465360 generator-ms=25539
+  diagnostics: 207
+        57  R101 method not invocable: inline method
+        37  R101 method not invocable: type parameter bound outside the renderable subset
+        32  R101 method not invocable: parameter type outside the renderable subset
+         4  R101 method not invocable: parameter type outside the renderable subset (abstract)
+        22  R102 annotation argument outside the subset (no typed instance)
+        51  R104 nested class not described
+         4  R111 not described: could not be read
+  compile: exit 0 in 14103 ms; 288 generated sources, 411 class files, 0 errors
+
+result: PASS

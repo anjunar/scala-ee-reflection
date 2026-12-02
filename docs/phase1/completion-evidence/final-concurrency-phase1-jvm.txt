@@ -1,0 +1,9 @@
+Concurrent first access: 32 threads
+[PASS] every thread finished without an exception
+[PASS] one registry instance
+[PASS] identical descriptor instances for all 51 classes, whichever query found them
+[PASS] identical member lists (constructors, properties, methods) per class: the specification was published once
+[PASS] equal effective annotation views of classes and members
+classes: 51, from p1/Aliases. to p1/hidden/Tokens.
+Summary: all checks passed
+# exit code 0

@@ -1,0 +1,25 @@
+# measure-phase1.ps1 -Tag m1b, root C:\Users\Patrick\AppData\Local\Temp\claude\dc244931454ecf90\15e7a91d-dce7-4c01-8cb1-05b2887eb7fa\scratchpad\m1b, 2026-12-02T02:43:14, 28 logical CPUs, 5 runs per number
+# git: c09303d Milestone 1: SPI entry points update, constructWithDefaults, invokeWithDefaults, newArray (10.1)
+sbt server restarted; private action cache C:\Users\Patrick\AppData\Local\Temp\scala-ee-measure-m1b-20261202024314; SBT_OPTS -Dsbt.task.timings=true -Dsbt.task.timings.threshold=50
+machine load (start): CPU 6 %, 25 JVM/tool processes (see load-start.txt)
+warm-up build: client wall 156894 ms (not counted)
+machine load (before-native): CPU 6 %, 26 JVM/tool processes (see load-before-native.txt)
+NATIVE # synthetic: measurements of 17.5 (main class synth.Main, 5 cold processes per configuration)
+NATIVE JVM, with metadata:        registry bootstrap median 99772 us (min 97790, max 117223; all 97790,99603,117223,104509,99772); first descriptor median 129279 us (min 125589, max 147160; all 127531,129279,147160,132044,125589); first invocation median 136916 us (min 132242, max 155577; all 135880,136916,155577,138899,132242); process wall median 248 ms (min 238, max 315; all 315,239,273,248,238); exit codes 0
+NATIVE JVM, without metadata:     registry bootstrap median 91742 us (min 90361, max 93469; all 93469,93231,91742,90893,90361); first descriptor median 93719 us (min 92263, max 95608; all 95608,95202,93719,93446,92263); first invocation n/a; process wall median 188 ms (min 186, max 207; all 194,188,207,186,186); exit codes 0
+NATIVE JVM stdout (with):         synthetic module: 1112 described classes in modules com_anjunar_ap0_synthetic | C0500: 12 members; greet(String, Int) -> xfive hundredfive hundred; score -> 1.5; @Tag Map(name -> Str(c0500), weight -> Integral(500,Int))
+NATIVE JVM stdout (without):      synthetic module: 0 described classes in modules  | C0500: not described (no metadata on the classpath)
+NATIVE native build, with metadata:    55.478 s, executable 28418048 bytes (27,10 MiB)
+NATIVE native build, without metadata: 38.472 s, executable 14557184 bytes (13,88 MiB)
+NATIVE native build, without metadata, application reachable: 53.984 s, executable 23199744 bytes (22,13 MiB)
+NATIVE metadata adds: 13860864 bytes (13,22 MiB)
+NATIVE of which application code made reachable: 8642560 bytes (8,24 MiB); metadata alone: 5218304 bytes (4,98 MiB)
+NATIVE native, with metadata:     registry bootstrap median 1818 us (min 1665, max 12283; all 12283,1665,1707,1839,1818); first descriptor median 1950 us (min 1794, max 13985; all 13985,1794,1851,1976,1950); first invocation median 2126 us (min 1974, max 14651; all 14651,1974,2020,2126,2144); process wall median 32 ms (min 30, max 164; all 164,32,30,32,30); exit codes 0
+NATIVE native, without metadata:  registry bootstrap median 913 us (min 882, max 7925; all 7925,979,913,888,882); first descriptor median 915 us (min 885, max 7928; all 7928,982,915,890,885); first invocation n/a; process wall median 29 ms (min 28, max 84; all 84,29,28,29,29); exit codes 0
+NATIVE native, reachable:         registry bootstrap median 857 us (min 840, max 999; all 999,875,857,854,840); first descriptor median 861 us (min 844, max 1006; all 1006,879,861,858,844); first invocation n/a; process wall median 30 ms (min 29, max 54; all 54,32,29,29,30); exit codes 0
+NATIVE native stdout (with):      synthetic module: 1112 described classes in modules com_anjunar_ap0_synthetic | C0500: 12 members; greet(String, Int) -> xfive hundredfive hundred; score -> 1.5; @Tag Map(name -> Str(c0500), weight -> Integral(500,Int))
+NATIVE builder synthetic-with-metadata: 4,2s (7,7% of total time) in 974 GCs | Peak RSS: 2,70GiB | CPU load: 8,71
+NATIVE builder synthetic-without-metadata: 2,6s (7,0% of total time) in 550 GCs | Peak RSS: 2,02GiB | CPU load: 8,79
+NATIVE builder synthetic-reachable-without-metadata: 4,4s (8,3% of total time) in 619 GCs | Peak RSS: 3,26GiB | CPU load: 7,91
+machine load (end): CPU 6 %, 27 JVM/tool processes (see load-end.txt)
+# done 2026-12-02T02:49:03

@@ -1,0 +1,106 @@
+# First corpus run of milestone 8 (generator of e7abb67), from the sbt log; ANSI codes removed
+Corpus run of the generator (docs/phase1/completion.md, milestone 8): every TASTy file of each JAR as adopted types
+
+scala-library: scala-library.jar, 941 TASTy files
+  generator: exit 0 in 14050 ms: classes=817 written=686 unchanged=0 deleted=0 warnings=277 infos=807 encoded-bytes=916236 generator-ms=13802
+  diagnostics: 1084
+        53  R101 method not invocable: inline method
+        33  R101 method not invocable: type parameter bound outside the renderable subset
+        15  R101 method not invocable: parameter type outside the renderable subset
+         2  R101 constructor not invocable: class type parameter with a bound outside the renderable subset
+         2  R101 method not invocable: parameter type outside the renderable subset (abstract)
+         1  R101 method not invocable: parameter type outside the renderable subset (application)
+         1  R101 method not invocable: parameter type outside the renderable subset (refinement)
+        47  R102 annotation argument outside the subset (no typed instance)
+        88  R103 Java annotation @<name> on <name> is not modelled (ADR-022)
+       666  R104 nested class not described
+       176  R111 not described: could not be read
+  compile: exit 1 in 20767 ms; 685 generated sources, 0 class files, 32 errors
+    [31m-- [E008] Not Found Error: C:\Users\Patrick\IdeaProjects\scala-ee-reflection\.claude\worktrees\phase1-completion-070ade\target\out\jvm\scala-3.9.0\ap0-corpus\ap0\corpus\scala-library\src\scala\Enumeration$$Reflection.scala:11:193 
+    [31m-- [E008] Not Found Error: C:\Users\Patrick\IdeaProjects\scala-ee-reflection\.claude\worktrees\phase1-completion-070ade\target\out\jvm\scala-3.9.0\ap0-corpus\ap0\corpus\scala-library\src\scala\Enumeration$$Reflection.scala:11:257 
+    [31m-- [E008] Not Found Error: C:\Users\Patrick\IdeaProjects\scala-ee-reflection\.claude\worktrees\phase1-completion-070ade\target\out\jvm\scala-3.9.0\ap0-corpus\ap0\corpus\scala-library\src\scala\Enumeration$$Reflection.scala:11:331 
+    [31m-- [E008] Not Found Error: C:\Users\Patrick\IdeaProjects\scala-ee-reflection\.claude\worktrees\phase1-completion-070ade\target\out\jvm\scala-3.9.0\ap0-corpus\ap0\corpus\scala-library\src\scala\StringContext$$Reflection.scala:11:233 
+    [31m-- Error: C:\Users\Patrick\IdeaProjects\scala-ee-reflection\.claude\worktrees\phase1-completion-070ade\target\out\jvm\scala-3.9.0\ap0-corpus\ap0\corpus\scala-library\src\scala\collection\EvidenceIterableFactoryDefaults$$Reflection.scala:14:8 
+    [31m-- Error: C:\Users\Patrick\IdeaProjects\scala-ee-reflection\.claude\worktrees\phase1-completion-070ade\target\out\jvm\scala-3.9.0\ap0-corpus\ap0\corpus\scala-library\src\scala\collection\IterableFactoryDefaults$$Reflection.scala:14:8 
+    [31m-- Error: C:\Users\Patrick\IdeaProjects\scala-ee-reflection\.claude\worktrees\phase1-completion-070ade\target\out\jvm\scala-3.9.0\ap0-corpus\ap0\corpus\scala-library\src\scala\collection\immutable\SortedMapOps$$Reflection.scala:14:8 
+    [31m-- Error: C:\Users\Patrick\IdeaProjects\scala-ee-reflection\.claude\worktrees\phase1-completion-070ade\target\out\jvm\scala-3.9.0\ap0-corpus\ap0\corpus\scala-library\src\scala\collection\immutable\SortedMapOps$$Reflection.scala:22:8 
+    [31m-- Error: C:\Users\Patrick\IdeaProjects\scala-ee-reflection\.claude\worktrees\phase1-completion-070ade\target\out\jvm\scala-3.9.0\ap0-corpus\ap0\corpus\scala-library\src\scala\collection\mutable\SortedMapOps$$Reflection.scala:14:8 
+    [31m-- Error: C:\Users\Patrick\IdeaProjects\scala-ee-reflection\.claude\worktrees\phase1-completion-070ade\target\out\jvm\scala-3.9.0\ap0-corpus\ap0\corpus\scala-library\src\scala\collection\mutable\SortedMapOps$$Reflection.scala:21:8 
+    [31m-- [E170] Type Error: C:\Users\Patrick\IdeaProjects\scala-ee-reflection\.claude\worktrees\phase1-completion-070ade\target\out\jvm\scala-3.9.0\ap0-corpus\ap0\corpus\scala-library\src\scala\concurrent\duration\package$$Reflection.scala:11:325 
+    [31m-- [E170] Type Error: C:\Users\Patrick\IdeaProjects\scala-ee-reflection\.claude\worktrees\phase1-completion-070ade\target\out\jvm\scala-3.9.0\ap0-corpus\ap0\corpus\scala-library\src\scala\concurrent\duration\package$$Reflection.scala:11:402 
+    [31m-- [E170] Type Error: C:\Users\Patrick\IdeaProjects\scala-ee-reflection\.claude\worktrees\phase1-completion-070ade\target\out\jvm\scala-3.9.0\ap0-corpus\ap0\corpus\scala-library\src\scala\concurrent\duration\package$$Reflection.scala:11:480 
+    [31m-- [E170] Type Error: C:\Users\Patrick\IdeaProjects\scala-ee-reflection\.claude\worktrees\phase1-completion-070ade\target\out\jvm\scala-3.9.0\ap0-corpus\ap0\corpus\scala-library\src\scala\concurrent\duration\package$$Reflection.scala:11:565 
+    [31m-- [E170] Type Error: C:\Users\Patrick\IdeaProjects\scala-ee-reflection\.claude\worktrees\phase1-completion-070ade\target\out\jvm\scala-3.9.0\ap0-corpus\ap0\corpus\scala-library\src\scala\concurrent\duration\package$$Reflection.scala:11:650 
+    [31m-- [E170] Type Error: C:\Users\Patrick\IdeaProjects\scala-ee-reflection\.claude\worktrees\phase1-completion-070ade\target\out\jvm\scala-3.9.0\ap0-corpus\ap0\corpus\scala-library\src\scala\concurrent\duration\package$$Reflection.scala:11:730 
+    [31m-- [E170] Type Error: C:\Users\Patrick\IdeaProjects\scala-ee-reflection\.claude\worktrees\phase1-completion-070ade\target\out\jvm\scala-3.9.0\ap0-corpus\ap0\corpus\scala-library\src\scala\concurrent\duration\package$$Reflection.scala:11:814 
+    [31m-- [E008] Not Found Error: C:\Users\Patrick\IdeaProjects\scala-ee-reflection\.claude\worktrees\phase1-completion-070ade\target\out\jvm\scala-3.9.0\ap0-corpus\ap0\corpus\scala-library\src\scala\io\Source$$Reflection.scala:11:306 
+    [31m-- [E008] Not Found Error: C:\Users\Patrick\IdeaProjects\scala-ee-reflection\.claude\worktrees\phase1-completion-070ade\target\out\jvm\scala-3.9.0\ap0-corpus\ap0\corpus\scala-library\src\scala\io\Source$$Reflection.scala:11:380 
+    [31m-- [E008] Not Found Error: C:\Users\Patrick\IdeaProjects\scala-ee-reflection\.claude\worktrees\phase1-completion-070ade\target\out\jvm\scala-3.9.0\ap0-corpus\ap0\corpus\scala-library\src\scala\io\Source$$Reflection.scala:11:456 
+
+scala3-compiler: scala3-compiler_3-3.9.0.jar, 1148 TASTy files
+  generator: exit 0 in 18631 ms: classes=1421 written=1092 unchanged=0 deleted=0 warnings=159 infos=1390 encoded-bytes=1748021 generator-ms=18393
+  diagnostics: 1549
+        75  R101 method not invocable: inline method
+        71  R101 method not invocable: parameter type outside the renderable subset
+        39  R101 method not invocable: parameter type outside the renderable subset (refinement)
+        13  R101 method not invocable: parameter type outside the renderable subset (abstract)
+         3  R101 constructor not invocable: parameter type outside the renderable subset
+         2  R101 method not invocable: type parameter bound outside the renderable subset
+         1  R101 constructor not invocable: parameter type outside the renderable subset (annotated)
+        30  R102 annotation argument outside the subset (no typed instance)
+      1315  R104 nested class not described
+  compile: exit 1 in 35369 ms; 1091 generated sources, 0 class files, 456 errors
+    [31m-- [E008] Not Found Error: C:\Users\Patrick\IdeaProjects\scala-ee-reflection\.claude\worktrees\phase1-completion-070ade\target\out\jvm\scala-3.9.0\ap0-corpus\ap0\corpus\scala3-compiler\src\dotty\tools\backend\jvm\BCodeIdiomatic$$Reflection.scala:11:546 
+    [31m-- [E008] Not Found Error: C:\Users\Patrick\IdeaProjects\scala-ee-reflection\.claude\worktrees\phase1-completion-070ade\target\out\jvm\scala-3.9.0\ap0-corpus\ap0\corpus\scala3-compiler\src\dotty\tools\backend\jvm\BCodeSkelBuilder$$Reflection.scala:11:187 
+    [31m-- [E008] Not Found Error: C:\Users\Patrick\IdeaProjects\scala-ee-reflection\.claude\worktrees\phase1-completion-070ade\target\out\jvm\scala-3.9.0\ap0-corpus\ap0\corpus\scala3-compiler\src\dotty\tools\backend\jvm\opt\ClosureOptimizer$$Reflection.scala:11:776 
+    [31m-- [E008] Not Found Error: C:\Users\Patrick\IdeaProjects\scala-ee-reflection\.claude\worktrees\phase1-completion-070ade\target\out\jvm\scala-3.9.0\ap0-corpus\ap0\corpus\scala3-compiler\src\dotty\tools\backend\sjs\JSDefinitions$$Reflection.scala:11:570 
+    [31m-- [E008] Not Found Error: C:\Users\Patrick\IdeaProjects\scala-ee-reflection\.claude\worktrees\phase1-completion-070ade\target\out\jvm\scala-3.9.0\ap0-corpus\ap0\corpus\scala3-compiler\src\dotty\tools\backend\sjs\JSDefinitions$$Reflection.scala:11:667 
+    [31m-- [E008] Not Found Error: C:\Users\Patrick\IdeaProjects\scala-ee-reflection\.claude\worktrees\phase1-completion-070ade\target\out\jvm\scala-3.9.0\ap0-corpus\ap0\corpus\scala3-compiler\src\dotty\tools\backend\sjs\JSExportsGen$$Reflection.scala:11:795 
+    [31m-- [E008] Not Found Error: C:\Users\Patrick\IdeaProjects\scala-ee-reflection\.claude\worktrees\phase1-completion-070ade\target\out\jvm\scala-3.9.0\ap0-corpus\ap0\corpus\scala3-compiler\src\dotty\tools\backend\sjs\JSExportsGen$$Reflection.scala:11:925 
+    [31m-- [E008] Not Found Error: C:\Users\Patrick\IdeaProjects\scala-ee-reflection\.claude\worktrees\phase1-completion-070ade\target\out\jvm\scala-3.9.0\ap0-corpus\ap0\corpus\scala3-compiler\src\dotty\tools\backend\sjs\JSExportsGen$$Reflection.scala:25:221 
+    [31m-- [E008] Not Found Error: C:\Users\Patrick\IdeaProjects\scala-ee-reflection\.claude\worktrees\phase1-completion-070ade\target\out\jvm\scala-3.9.0\ap0-corpus\ap0\corpus\scala3-compiler\src\dotty\tools\backend\sjs\JSExportsGen$$Reflection.scala:26:95 
+    [31m-- [E008] Not Found Error: C:\Users\Patrick\IdeaProjects\scala-ee-reflection\.claude\worktrees\phase1-completion-070ade\target\out\jvm\scala-3.9.0\ap0-corpus\ap0\corpus\scala3-compiler\src\dotty\tools\backend\sjs\JSExportsGen$$Reflection.scala:26:211 
+    [31m-- [E008] Not Found Error: C:\Users\Patrick\IdeaProjects\scala-ee-reflection\.claude\worktrees\phase1-completion-070ade\target\out\jvm\scala-3.9.0\ap0-corpus\ap0\corpus\scala3-compiler\src\dotty\tools\dotc\Resident$$Reflection.scala:11:174 
+    [31m-- [E008] Not Found Error: C:\Users\Patrick\IdeaProjects\scala-ee-reflection\.claude\worktrees\phase1-completion-070ade\target\out\jvm\scala-3.9.0\ap0-corpus\ap0\corpus\scala3-compiler\src\dotty\tools\dotc\Run$$Reflection.scala:11:401 
+    [31m-- [E008] Not Found Error: C:\Users\Patrick\IdeaProjects\scala-ee-reflection\.claude\worktrees\phase1-completion-070ade\target\out\jvm\scala-3.9.0\ap0-corpus\ap0\corpus\scala3-compiler\src\dotty\tools\dotc\ast\TreeInfo$$Reflection.scala:11:244 
+    [31m-- [E007] Type Mismatch Error: C:\Users\Patrick\IdeaProjects\scala-ee-reflection\.claude\worktrees\phase1-completion-070ade\target\out\jvm\scala-3.9.0\ap0-corpus\ap0\corpus\scala3-compiler\src\dotty\tools\dotc\ast\TreeInfo$$Reflection.scala:25:61 
+    [31m-- [E007] Type Mismatch Error: C:\Users\Patrick\IdeaProjects\scala-ee-reflection\.claude\worktrees\phase1-completion-070ade\target\out\jvm\scala-3.9.0\ap0-corpus\ap0\corpus\scala3-compiler\src\dotty\tools\dotc\ast\TreeInfo$$Reflection.scala:26:49 
+    [31m-- [E007] Type Mismatch Error: C:\Users\Patrick\IdeaProjects\scala-ee-reflection\.claude\worktrees\phase1-completion-070ade\target\out\jvm\scala-3.9.0\ap0-corpus\ap0\corpus\scala3-compiler\src\dotty\tools\dotc\ast\TreeInfo$$Reflection.scala:27:47 
+    [31m-- [E007] Type Mismatch Error: C:\Users\Patrick\IdeaProjects\scala-ee-reflection\.claude\worktrees\phase1-completion-070ade\target\out\jvm\scala-3.9.0\ap0-corpus\ap0\corpus\scala3-compiler\src\dotty\tools\dotc\ast\TreeInfo$$Reflection.scala:28:49 
+    [31m-- [E007] Type Mismatch Error: C:\Users\Patrick\IdeaProjects\scala-ee-reflection\.claude\worktrees\phase1-completion-070ade\target\out\jvm\scala-3.9.0\ap0-corpus\ap0\corpus\scala3-compiler\src\dotty\tools\dotc\ast\TreeInfo$$Reflection.scala:29:49 
+    [31m-- [E007] Type Mismatch Error: C:\Users\Patrick\IdeaProjects\scala-ee-reflection\.claude\worktrees\phase1-completion-070ade\target\out\jvm\scala-3.9.0\ap0-corpus\ap0\corpus\scala3-compiler\src\dotty\tools\dotc\ast\TreeInfo$$Reflection.scala:30:51 
+    [31m-- [E007] Type Mismatch Error: C:\Users\Patrick\IdeaProjects\scala-ee-reflection\.claude\worktrees\phase1-completion-070ade\target\out\jvm\scala-3.9.0\ap0-corpus\ap0\corpus\scala3-compiler\src\dotty\tools\dotc\ast\TreeInfo$$Reflection.scala:31:53 
+
+scalatest-core: scalatest-core_3-3.2.20.jar, 500 TASTy files
+  generator: exit 0 in 26187 ms: classes=379 written=289 unchanged=0 deleted=0 warnings=82 infos=108 encoded-bytes=463996 generator-ms=25960
+  diagnostics: 190
+        57  R101 method not invocable: inline method
+        37  R101 method not invocable: type parameter bound outside the renderable subset
+        15  R101 method not invocable: parameter type outside the renderable subset
+         4  R101 method not invocable: parameter type outside the renderable subset (abstract)
+        22  R102 annotation argument outside the subset (no typed instance)
+        51  R104 nested class not described
+         4  R111 not described: could not be read
+  compile: exit 1 in 13194 ms; 288 generated sources, 0 class files, 32 errors
+    [31m-- [E008] Not Found Error: C:\Users\Patrick\IdeaProjects\scala-ee-reflection\.claude\worktrees\phase1-completion-070ade\target\out\jvm\scala-3.9.0\ap0-corpus\ap0\corpus\scalatest-core\src\org\scalatest\AsyncTestSuite$$Reflection.scala:11:367 
+    [31m-- [E008] Not Found Error: C:\Users\Patrick\IdeaProjects\scala-ee-reflection\.claude\worktrees\phase1-completion-070ade\target\out\jvm\scala-3.9.0\ap0-corpus\ap0\corpus\scalatest-core\src\org\scalatest\AsyncTestSuite$$Reflection.scala:25:72 
+    [31m-- [E008] Not Found Error: C:\Users\Patrick\IdeaProjects\scala-ee-reflection\.claude\worktrees\phase1-completion-070ade\target\out\jvm\scala-3.9.0\ap0-corpus\ap0\corpus\scalatest-core\src\org\scalatest\CancelAfterFailure$$Reflection.scala:11:223 
+    [31m-- [E008] Not Found Error: C:\Users\Patrick\IdeaProjects\scala-ee-reflection\.claude\worktrees\phase1-completion-070ade\target\out\jvm\scala-3.9.0\ap0-corpus\ap0\corpus\scalatest-core\src\org\scalatest\CancelAfterFailure$$Reflection.scala:23:72 
+    [31m-- [E008] Not Found Error: C:\Users\Patrick\IdeaProjects\scala-ee-reflection\.claude\worktrees\phase1-completion-070ade\target\out\jvm\scala-3.9.0\ap0-corpus\ap0\corpus\scalatest-core\src\org\scalatest\FixtureAsyncTestSuite$$Reflection.scala:11:172 
+    [31m-- [E008] Not Found Error: C:\Users\Patrick\IdeaProjects\scala-ee-reflection\.claude\worktrees\phase1-completion-070ade\target\out\jvm\scala-3.9.0\ap0-corpus\ap0\corpus\scalatest-core\src\org\scalatest\FixtureAsyncTestSuite$$Reflection.scala:16:72 
+    [31m-- [E008] Not Found Error: C:\Users\Patrick\IdeaProjects\scala-ee-reflection\.claude\worktrees\phase1-completion-070ade\target\out\jvm\scala-3.9.0\ap0-corpus\ap0\corpus\scalatest-core\src\org\scalatest\FixtureTestSuite$$Reflection.scala:11:167 
+    [31m-- [E008] Not Found Error: C:\Users\Patrick\IdeaProjects\scala-ee-reflection\.claude\worktrees\phase1-completion-070ade\target\out\jvm\scala-3.9.0\ap0-corpus\ap0\corpus\scalatest-core\src\org\scalatest\SeveredStackTraces$$Reflection.scala:11:169 
+    [31m-- [E008] Not Found Error: C:\Users\Patrick\IdeaProjects\scala-ee-reflection\.claude\worktrees\phase1-completion-070ade\target\out\jvm\scala-3.9.0\ap0-corpus\ap0\corpus\scalatest-core\src\org\scalatest\SeveredStackTraces$$Reflection.scala:16:72 
+    [31m-- [E008] Not Found Error: C:\Users\Patrick\IdeaProjects\scala-ee-reflection\.claude\worktrees\phase1-completion-070ade\target\out\jvm\scala-3.9.0\ap0-corpus\ap0\corpus\scalatest-core\src\org\scalatest\concurrent\AsyncCancelAfterFailure$$Reflection.scala:11:185 
+    [31m-- [E008] Not Found Error: C:\Users\Patrick\IdeaProjects\scala-ee-reflection\.claude\worktrees\phase1-completion-070ade\target\out\jvm\scala-3.9.0\ap0-corpus\ap0\corpus\scalatest-core\src\org\scalatest\concurrent\AsyncCancelAfterFailure$$Reflection.scala:16:72 
+    [31m-- [E008] Not Found Error: C:\Users\Patrick\IdeaProjects\scala-ee-reflection\.claude\worktrees\phase1-completion-070ade\target\out\jvm\scala-3.9.0\ap0-corpus\ap0\corpus\scalatest-core\src\org\scalatest\concurrent\AsyncTimeLimitedTests$$Reflection.scala:11:244 
+    [31m-- [E008] Not Found Error: C:\Users\Patrick\IdeaProjects\scala-ee-reflection\.claude\worktrees\phase1-completion-070ade\target\out\jvm\scala-3.9.0\ap0-corpus\ap0\corpus\scalatest-core\src\org\scalatest\concurrent\AsyncTimeLimitedTests$$Reflection.scala:23:72 
+    [31m-- [E008] Not Found Error: C:\Users\Patrick\IdeaProjects\scala-ee-reflection\.claude\worktrees\phase1-completion-070ade\target\out\jvm\scala-3.9.0\ap0-corpus\ap0\corpus\scalatest-core\src\org\scalatest\concurrent\ConductorFixture$$Reflection.scala:11:178 
+    [31m-- Error: C:\Users\Patrick\IdeaProjects\scala-ee-reflection\.claude\worktrees\phase1-completion-070ade\target\out\jvm\scala-3.9.0\ap0-corpus\ap0\corpus\scalatest-core\src\org\scalatest\concurrent\ConductorFixture$$Reflection.scala:16:18 
+    [31m-- [E008] Not Found Error: C:\Users\Patrick\IdeaProjects\scala-ee-reflection\.claude\worktrees\phase1-completion-070ade\target\out\jvm\scala-3.9.0\ap0-corpus\ap0\corpus\scalatest-core\src\org\scalatest\concurrent\ConductorFixture$$Reflection.scala:16:72 
+    [31m-- [E008] Not Found Error: C:\Users\Patrick\IdeaProjects\scala-ee-reflection\.claude\worktrees\phase1-completion-070ade\target\out\jvm\scala-3.9.0\ap0-corpus\ap0\corpus\scalatest-core\src\org\scalatest\concurrent\ConductorMethods$$Reflection.scala:11:178 
+    [31m-- [E008] Not Found Error: C:\Users\Patrick\IdeaProjects\scala-ee-reflection\.claude\worktrees\phase1-completion-070ade\target\out\jvm\scala-3.9.0\ap0-corpus\ap0\corpus\scalatest-core\src\org\scalatest\concurrent\ConductorMethods$$Reflection.scala:16:72 
+    [31m-- [E007] Type Mismatch Error: C:\Users\Patrick\IdeaProjects\scala-ee-reflection\.claude\worktrees\phase1-completion-070ade\target\out\jvm\scala-3.9.0\ap0-corpus\ap0\corpus\scalatest-core\src\org\scalatest\concurrent\Futures$$Reflection.scala:25:151 
+    [31m-- [E008] Not Found Error: C:\Users\Patrick\IdeaProjects\scala-ee-reflection\.claude\worktrees\phase1-completion-070ade\target\out\jvm\scala-3.9.0\ap0-corpus\ap0\corpus\scalatest-core\src\org\scalatest\concurrent\TimeLimitedTests$$Reflection.scala:11:310 
+
+result: FAIL

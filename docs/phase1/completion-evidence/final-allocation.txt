@@ -1,0 +1,22 @@
+JIT: Graal (default)
+Allocation per call through the descriptor layer (bytes; warm-up 200000, measured 100000 calls)
+[PASS] Property.get (Int): 0 bytes per call (expected 0)
+[PASS] Property.get (String): 0 bytes per call (expected 0)
+[PASS] Property.setAny: 0 bytes per call (expected 0)
+[PASS] Method.invoke, 0 arguments: 0 bytes per call (expected 0)
+[PASS] Method.invoke, 1 argument: 0 bytes per call (expected 0)
+[PASS] Method.invoke, 4 arguments: 0 bytes per call (expected 0)
+[PASS] Constructor.newInstance (the instance itself, as a direct new): 24 bytes per call (expected 24)
+Summary: 7 passed, 0 failed
+
+JIT: C2 (-XX:-UseJVMCICompiler)
+Allocation per call through the descriptor layer (bytes; warm-up 200000, measured 100000 calls)
+[PASS] Property.get (Int): 0 bytes per call (expected 0)
+[PASS] Property.get (String): 0 bytes per call (expected 0)
+[PASS] Property.setAny: 0 bytes per call (expected 0)
+[PASS] Method.invoke, 0 arguments: 0 bytes per call (expected 0)
+[PASS] Method.invoke, 1 argument: 0 bytes per call (expected 0)
+[PASS] Method.invoke, 4 arguments: 0 bytes per call (expected 0)
+[PASS] Constructor.newInstance (the instance itself, as a direct new): 24 bytes per call (expected 24)
+Summary: 7 passed, 0 failed
+

@@ -1,0 +1,17 @@
+1112 class files, 4940038 bytes, 4442 bytes per file
+  bytecode (Code without its attributes)               608084 bytes    12,3%       547 per file
+  class attribute Scala                                  6672 bytes     0,1%         6 per file
+  class attribute Scala3InlineInfo                      11120 bytes     0,2%        10 per file
+  class attribute Signature                              8896 bytes     0,2%         8 per file
+  class attribute SourceFile                             8896 bytes     0,2%         8 per file
+  class attribute TASTY                                 24464 bytes     0,5%        22 per file
+  constant pool (without the largest string)          2340556 bytes    47,4%      2105 per file
+  constant pool: largest string constant (the spec)    1057222 bytes    21,4%       951 per file
+  header, interfaces                                    26688 bytes     0,5%        24 per file
+  method attribute LineNumberTable                     208364 bytes     4,2%       187 per file
+  method attribute LocalVariableTable                  327078 bytes     6,6%       294 per file
+  method attribute MethodParameters                     92383 bytes     1,9%        83 per file
+  method attribute Signature                             8896 bytes     0,2%         8 per file
+  method attribute StackMapTable                       134151 bytes     2,7%       121 per file
+  method headers                                        95710 bytes     1,9%        86 per file
+  total                                               4940038 bytes   100,0%      4442 per file

@@ -1,0 +1,225 @@
+# verify-static.ps1, 2026-12-02T04:58:47, root C:\Users\Patrick\AppData\Local\Temp\claude\dc244931454ecf90\15e7a91d-dce7-4c01-8cb1-05b2887eb7fa\scratchpad\vfinal
+# git fa91f86 Milestone 3b, correction: an override in an intermediate ancestor hides the flattened member
+# sbt server started with a private, empty action cache: C:\Users\Patrick\AppData\Local\Temp\scala-ee-verify-20261202045848
+STEP unit           ok     in 25 s: reflectionApi/test; reflectionRuntime/test
+UNIT test summaries: 4/0 failed, 4/0 failed, 4/0 failed, 4/0 failed
+STEP golden         ok     in 89 s: ap0GoldenTest
+STEP scan           ok     in 12 s: forbiddenApiCheck; ap0Synthetic/forbiddenApiCheck
+STEP large          ok     in 5 s: ap0LargeClass/largeCheck
+STEP agent          ok     in 6 s: ap0Native/agentTrace
+STEP conformance    ok     in 28 s: all ap0Native/nativeCompare ap0Native/registryDump
+STEP synthetic      ok     in 35 s: ap0Synthetic/registryDumpNative
+STEP calls          ok     in 34 s: ap0SyntheticDiff/differentialCalls
+STEP no-module      ok     in 24 s: ap0Synthetic/noModuleCheck
+STEP ext            ok     in 22 s: ap0ExtApp/extChecks
+STEP annotations    ok     in 27 s: ap0AnnChecks/annotationChecks
+STEP phase1         ok     in 24 s: ap0Phase1Checks/phase1Checks
+STEP concurrency    ok     in 53 s: ap0Phase1Checks/concurrencyCheck; ap0SyntheticDiff/concurrencyCheck
+STEP allocation     ok     in 5 s: ap0Phase1Checks/allocationCheck
+STEP isolation      ok     in 10 s: ap0IsolationCheck
+EXECUTABLE ap0-ann-checks/ap0/annotations/annotation-checks.exe                       15540224 bytes
+EXECUTABLE ap0-ext-app/ap0/ext/ext-checks.exe                                         15511552 bytes
+EXECUTABLE ap0-native/ap0/ap0-conformance.exe                                         16244736 bytes
+EXECUTABLE ap0-phase1-checks/ap0/phase1/concurrency.exe                               16252928 bytes
+EXECUTABLE ap0-phase1-checks/ap0/phase1/phase1-checks.exe                             15966208 bytes
+EXECUTABLE ap0-synthetic-diff/ap0/calls/calls.exe                                     27983872 bytes
+EXECUTABLE ap0-synthetic-diff/ap0/concurrency/concurrency.exe                         18923520 bytes
+EXECUTABLE ap0-synthetic/ap0/dump-native/synthetic-dump.exe                           27742208 bytes
+EXECUTABLE ap0-synthetic/ap0/no-module/no-module.exe                                  14573568 bytes
+RESULT agent-reachability-metadata.json.txt              10 lines  sha256 6C64D5E6EBEC0EDD
+RESULT allocation.txt                                    22 lines  sha256 6EFD796C80785318
+RESULT annotation-checks-jvm.txt                         15 lines  sha256 043C0025015A9DAC
+RESULT annotation-checks-native.txt                      15 lines  sha256 977C142D535B0C67
+RESULT concurrency-phase1-jvm.txt                         9 lines  sha256 FAE6FAE7FC498A30
+RESULT concurrency-phase1-native.txt                      9 lines  sha256 0BD55D573ED51601
+RESULT concurrency-synthetic-jvm.txt                      9 lines  sha256 6B5CE99752277075
+RESULT concurrency-synthetic-native.txt                   9 lines  sha256 C3CE1F2D2CD6A21E
+RESULT conformance-compare.txt                            2 lines  sha256 54EE7A57E71229C8
+RESULT conformance-jvm.txt                               12 lines  sha256 727DD8BC6833D001
+RESULT conformance-native.txt                            12 lines  sha256 727DD8BC6833D001
+RESULT ext-checks-jvm.txt                                19 lines  sha256 C8789A3402F6F89E
+RESULT ext-checks-native.txt                             19 lines  sha256 435D3786F3ACFFAD
+RESULT fixture-registry-dump-jvm.txt                    166 lines  sha256 67135FDBEFFF97DE
+RESULT fixture-registry-dump-native.txt                 166 lines  sha256 67135FDBEFFF97DE
+RESULT forbidden-api-scan-synthetic.txt                   3 lines  sha256 8C52FEBE8444D9CB
+RESULT forbidden-api-scan.txt                            26 lines  sha256 11674A67E29FFBE3
+RESULT golden-test.txt                                   58 lines  sha256 3FD6D58A58051BC5
+RESULT isolation.txt                                      8 lines  sha256 EB116D78C7C696AC
+RESULT large-class.txt                                    3 lines  sha256 2E7BDEED3551CA39
+RESULT no-module.txt                                      5 lines  sha256 CB67F649180F9D1A
+RESULT phase1-checks-jvm.txt                             49 lines  sha256 FEB2E207D74F0432
+RESULT phase1-checks-native.txt                          49 lines  sha256 A7232DB50591E7FE
+RESULT synthetic-calls-jvm.txt                        21248 lines  sha256 DEB55BEAC10093A0
+RESULT synthetic-calls-native.txt                     21248 lines  sha256 DEB55BEAC10093A0
+RESULT synthetic-registry-dump-jvm.txt                71372 lines  sha256 0B30EE2979A5A6BC
+RESULT synthetic-registry-dump-native.txt             71372 lines  sha256 0B30EE2979A5A6BC
+COMPARE agent-reachability-metadata.json.txt         identical
+COMPARE allocation.txt                               identical
+COMPARE annotation-checks-jvm.txt                    2 lines differ (<= C:\Users\Patrick\AppData\Local\Temp\claude\dc244931454ecf90\15e7a91d-dce7-4c01-8cb1-05b2887eb7fa\scratchpad\ev-v10\static, => this run)
+  => [PASS] 12 provenance: declared = effective minus the inherited occurrences, every source named: 14 classes, 106 annotated elements: declared ones are not inherited and name their element; the rest are inherited with another source
+  <= [PASS] 12 provenance: declared = effective minus the inherited occurrences, every source named: 14 classes, 77 annotated elements: declared ones are not inherited and name their element; the rest are inherited with another source
+COMPARE annotation-checks-native.txt                 2 lines differ (<= C:\Users\Patrick\AppData\Local\Temp\claude\dc244931454ecf90\15e7a91d-dce7-4c01-8cb1-05b2887eb7fa\scratchpad\ev-v10\static, => this run)
+  => [PASS] 12 provenance: declared = effective minus the inherited occurrences, every source named: 14 classes, 106 annotated elements: declared ones are not inherited and name their element; the rest are inherited with another source
+  <= [PASS] 12 provenance: declared = effective minus the inherited occurrences, every source named: 14 classes, 77 annotated elements: declared ones are not inherited and name their element; the rest are inherited with another source
+COMPARE concurrency-phase1-jvm.txt                   4 lines differ (<= C:\Users\Patrick\AppData\Local\Temp\claude\dc244931454ecf90\15e7a91d-dce7-4c01-8cb1-05b2887eb7fa\scratchpad\ev-v10\static, => this run)
+  => [PASS] identical descriptor instances for all 51 classes, whichever query found them
+  <= [PASS] identical descriptor instances for all 17 classes, whichever query found them
+  => classes: 51, from p1/Aliases. to p1/hidden/Tokens.
+  <= classes: 17, from p1/Annotated# to p1/Window#
+COMPARE concurrency-phase1-native.txt                4 lines differ (<= C:\Users\Patrick\AppData\Local\Temp\claude\dc244931454ecf90\15e7a91d-dce7-4c01-8cb1-05b2887eb7fa\scratchpad\ev-v10\static, => this run)
+  => [PASS] identical descriptor instances for all 51 classes, whichever query found them
+  <= [PASS] identical descriptor instances for all 17 classes, whichever query found them
+  => classes: 51, from p1/Aliases. to p1/hidden/Tokens.
+  <= classes: 17, from p1/Annotated# to p1/Window#
+COMPARE concurrency-synthetic-jvm.txt                identical
+COMPARE concurrency-synthetic-native.txt             identical
+COMPARE conformance-compare.txt                      2 lines differ (<= C:\Users\Patrick\AppData\Local\Temp\claude\dc244931454ecf90\15e7a91d-dce7-4c01-8cb1-05b2887eb7fa\scratchpad\ev-v10\static, => this run)
+  => JVM exit code 0, wall 481 ms; native exit code 0, wall 67 ms
+  <= JVM exit code 0, wall 458 ms; native exit code 0, wall 74 ms
+COMPARE conformance-jvm.txt                          2 lines differ (<= C:\Users\Patrick\AppData\Local\Temp\claude\dc244931454ecf90\15e7a91d-dce7-4c01-8cb1-05b2887eb7fa\scratchpad\ev-v10\static, => this run)
+  => [PASS] 09 identical behaviour on JVM and native image: registry digest 30e65e80 over 6 classes; the JVM and native result lines are compared by ap0Native/nativeCompare
+  <= [PASS] 09 identical behaviour on JVM and native image: registry digest cff413fd over 6 classes; the JVM and native result lines are compared by ap0Native/nativeCompare
+COMPARE conformance-native.txt                       2 lines differ (<= C:\Users\Patrick\AppData\Local\Temp\claude\dc244931454ecf90\15e7a91d-dce7-4c01-8cb1-05b2887eb7fa\scratchpad\ev-v10\static, => this run)
+  => [PASS] 09 identical behaviour on JVM and native image: registry digest 30e65e80 over 6 classes; the JVM and native result lines are compared by ap0Native/nativeCompare
+  <= [PASS] 09 identical behaviour on JVM and native image: registry digest cff413fd over 6 classes; the JVM and native result lines are compared by ap0Native/nativeCompare
+COMPARE ext-checks-jvm.txt                           identical
+COMPARE ext-checks-native.txt                        identical
+COMPARE fixture-registry-dump-jvm.txt                39 lines differ (<= C:\Users\Patrick\AppData\Local\Temp\claude\dc244931454ecf90\15e7a91d-dce7-4c01-8cb1-05b2887eb7fa\scratchpad\ev-v10\static, => this run)
+  =>   method com/acme/domain/Repository#findById(). name=findById returnType=Applied(Class(scala/Option#),ArraySeq(Class(com/acme/domain/User#))) declaringClass=com/acme/domain/Repository# toString=com.acme.domain.UserRepository.findById(id: UUID) (inherited from com.acme.domain.Repository) lookup=Some(com/acme/domain/Repository#findById().) overloads=1
+  <= query annotatedWith com/acme/domain/Entity# = [com/acme/app/AuditEntry#,com/acme/domain/User#]
+  =>     probe throws ArgumentTypeException: com.acme.domain.UserRepository.findById: target is null
+  <= query declaredAnnotatedWith com/acme/domain/Entity# = [com/acme/app/AuditEntry#,com/acme/domain/User#]
+  =>     parameter 0 id tpe=Class(java/util/UUID#) runtimeClass=java.util.UUID toString=id: UUID
+  <= query subtypesOf com/acme/app/AuditEntry# = []
+  => query annotatedWith com/acme/domain/Entity# = [com/acme/app/AuditEntry#,com/acme/domain/User#]
+  <= query subtypesOf com/acme/app/Conformance. = []
+  => query declaredAnnotatedWith com/acme/domain/Entity# = [com/acme/app/AuditEntry#,com/acme/domain/User#]
+  <= query subtypesOf com/acme/domain/Entity# = []
+  => query subtypesOf com/acme/app/AuditEntry# = []
+  <= query subtypesOf com/acme/domain/Repository# = [com/acme/domain/UserRepository#]
+COMPARE fixture-registry-dump-native.txt             39 lines differ (<= C:\Users\Patrick\AppData\Local\Temp\claude\dc244931454ecf90\15e7a91d-dce7-4c01-8cb1-05b2887eb7fa\scratchpad\ev-v10\static, => this run)
+  =>   method com/acme/domain/Repository#findById(). name=findById returnType=Applied(Class(scala/Option#),ArraySeq(Class(com/acme/domain/User#))) declaringClass=com/acme/domain/Repository# toString=com.acme.domain.UserRepository.findById(id: UUID) (inherited from com.acme.domain.Repository) lookup=Some(com/acme/domain/Repository#findById().) overloads=1
+  <= query annotatedWith com/acme/domain/Entity# = [com/acme/app/AuditEntry#,com/acme/domain/User#]
+  =>     probe throws ArgumentTypeException: com.acme.domain.UserRepository.findById: target is null
+  <= query declaredAnnotatedWith com/acme/domain/Entity# = [com/acme/app/AuditEntry#,com/acme/domain/User#]
+  =>     parameter 0 id tpe=Class(java/util/UUID#) runtimeClass=java.util.UUID toString=id: UUID
+  <= query subtypesOf com/acme/app/AuditEntry# = []
+  => query annotatedWith com/acme/domain/Entity# = [com/acme/app/AuditEntry#,com/acme/domain/User#]
+  <= query subtypesOf com/acme/app/Conformance. = []
+  => query declaredAnnotatedWith com/acme/domain/Entity# = [com/acme/app/AuditEntry#,com/acme/domain/User#]
+  <= query subtypesOf com/acme/domain/Entity# = []
+  => query subtypesOf com/acme/app/AuditEntry# = []
+  <= query subtypesOf com/acme/domain/Repository# = [com/acme/domain/UserRepository#]
+COMPARE forbidden-api-scan-synthetic.txt             2 lines differ (<= C:\Users\Patrick\AppData\Local\Temp\claude\dc244931454ecf90\15e7a91d-dce7-4c01-8cb1-05b2887eb7fa\scratchpad\ev-v10\static, => this run)
+  => ap0-synthetic (generated) 1114 class files, 111287 references checked,   0 invokedynamic constants (classes with lambdas: 0, with indy string concatenation: 0); generated code: must be 0
+  <= ap0-synthetic (generated) 1114 class files, 111275 references checked,   0 invokedynamic constants (classes with lambdas: 0, with indy string concatenation: 0); generated code: must be 0
+COMPARE forbidden-api-scan.txt                       8 lines differ (<= C:\Users\Patrick\AppData\Local\Temp\claude\dc244931454ecf90\15e7a91d-dce7-4c01-8cb1-05b2887eb7fa\scratchpad\ev-v10\static, => this run)
+  => reflection-api          193 class files,  21604 references checked, 360 invokedynamic constants (classes with lambdas: 16, with indy string concatenation: 29)
+  <= reflection-api          173 class files,  19684 references checked, 336 invokedynamic constants (classes with lambdas: 15, with indy string concatenation: 27)
+  => reflection-runtime       49 class files,   7966 references checked, 182 invokedynamic constants (classes with lambdas: 21, with indy string concatenation: 18)
+  <= reflection-runtime       38 class files,   5634 references checked, 134 invokedynamic constants (classes with lambdas: 13, with indy string concatenation: 12)
+  => ap0-ext (generated)      12 class files,    515 references checked,   0 invokedynamic constants (classes with lambdas: 0, with indy string concatenation: 0); generated code: must be 0
+  <= ap0-ext (generated)      11 class files,    488 references checked,   0 invokedynamic constants (classes with lambdas: 0, with indy string concatenation: 0); generated code: must be 0
+  => ap0-phase1 (generated)   61 class files,   2213 references checked,   0 invokedynamic constants (classes with lambdas: 0, with indy string concatenation: 0); generated code: must be 0
+  <= ap0-phase1 (generated)   27 class files,    994 references checked,   0 invokedynamic constants (classes with lambdas: 0, with indy string concatenation: 0); generated code: must be 0
+COMPARE golden-test.txt                              42 lines differ (<= C:\Users\Patrick\AppData\Local\Temp\claude\dc244931454ecf90\15e7a91d-dce7-4c01-8cb1-05b2887eb7fa\scratchpad\ev-v10\static, => this run)
+  => ap0-domain: command-line run 1: classes=4 written=6 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=2083 generator-ms=886 (forked JVM, 1085 ms)
+  <= ap0-domain: command-line run 1: classes=4 written=6 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=2060 generator-ms=941 (forked JVM, 1169 ms)
+  => ap0-domain: command-line run 2: classes=4 written=6 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=2083 generator-ms=899 (forked JVM, 1086 ms)
+  <= ap0-domain: command-line run 2: classes=4 written=6 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=2060 generator-ms=980 (forked JVM, 1184 ms)
+  => ap0-app: command-line run 1: classes=2 written=4 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=1000 generator-ms=1059 (forked JVM, 1241 ms)
+  <= ap0-app: command-line run 1: classes=2 written=4 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=980 generator-ms=1098 (forked JVM, 1295 ms)
+  => ap0-app: command-line run 2: classes=2 written=4 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=1000 generator-ms=1065 (forked JVM, 1247 ms)
+  <= ap0-app: command-line run 2: classes=2 written=4 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=980 generator-ms=1084 (forked JVM, 1270 ms)
+  => ap0-synthetic (synth/edge): command-line run 1: classes=1112 written=1014 unchanged=0 deleted=0 warnings=5 infos=3 encoded-bytes=1133004 generator-ms=3940 (forked JVM, 4125 ms)
+  <= ap0-synthetic (synth/edge): command-line run 1: classes=1112 written=1014 unchanged=0 deleted=0 warnings=5 infos=3 encoded-bytes=1131860 generator-ms=5281 (forked JVM, 5495 ms)
+  => ap0-synthetic (synth/edge): diagnostics: info R101 ap0/synthetic/src/main/scala/synth/edge/Edge.scala:17:14: method synth/edge/Edge#twice(). is not invocable: inline method; warning R101 ap0/synthetic/src/main/scala/synth/edge/Edge.scala:18:7: method synth/edge/Edge#refined(). is not invocable: parameter x: <unsupported: refinement synth.edge.Shape { def extra: scala.Int }> is outside the renderable subset; warning R101 ap0/synthetic/src/main/scala/synth/edge/Edge.scala:19:7: method synth/edge/Edge#bounded(). is not invocable: type parameter bound Comparable[bounded()#0] is outside the renderable subset; warning R102 ap0/synthetic/src/main/scala/synth/edge/Edge.scala:27:57: @synth.base.Tag on synth.edge.Edge.annotatedWithComputation: no typed instance, argument outside the supported subset: synth.edge.Limits.computed; info R103 ap0/synthetic/src/main/scala/synth/edge/Edge.scala:28:29: Java annotation @java.lang.Deprecated on synth.edge.Edge.javaAnnotated is not modelled (ADR-022); info R104 ap0/synthetic/src/main/scala/synth/edge/Edge.scala:31:9: class synth.edge.Edge.Inner is not described: an inner class of instances of synth.edge.Edge (7.4); warning R101 ap0/synthetic/src/main/scala/synth/edge/Edge.scala:39:13: constructor synth/edge/Ranked#`<init>`(). is not invocable: type parameter T has a bound outside the renderable subset; warning R101 ap0/synthetic/src/main/scala/synth/edge/Edge.scala:40:7: method synth/edge/Ranked#better(). is not invocable: parameter other: Ranked#0 is outside the renderable subset
+  <= ap0-synthetic (synth/edge): diagnostics: info R101 ap0/synthetic/src/main/scala/synth/edge/Edge.scala:17:14: method synth/edge/Edge#twice(). is not invocable: inline method; warning R101 ap0/synthetic/src/main/scala/synth/edge/Edge.scala:18:7: method synth/edge/Edge#refined(). is not invocable: parameter x: <unsupported: refinement synth.edge.Shape { def extra: scala.Int }> is outside the renderable subset; warning R101 ap0/synthetic/src/main/scala/synth/edge/Edge.scala:19:7: method synth/edge/Edge#bounded(). is not invocable: type parameter bound Comparable[bounded()#0] is outside the renderable subset; warning R102 ap0/synthetic/src/main/scala/synth/edge/Edge.scala:27:57: @synth.base.Tag on synth.edge.Edge.annotatedWithComputation: no typed instance, argument outside the supported subset: synth.edge.Limits.computed; info R103 ap0/synthetic/src/main/scala/synth/edge/Edge.scala:28:29: Java annotation @java.lang.Deprecated on synth.edge.Edge.javaAnnotated is not modelled (ADR-022); info R104 ap0/synthetic/src/main/scala/synth/edge/Edge.scala:31:9: nested class synth.edge.Edge.Inner is not described (AP0 describes top-level classes only); warning R101 ap0/synthetic/src/main/scala/synth/edge/Edge.scala:39:13: constructor synth/edge/Ranked#`<init>`(). is not invocable: type parameter T has a bound outside the renderable subset; warning R101 ap0/synthetic/src/main/scala/synth/edge/Edge.scala:40:7: method synth/edge/Ranked#better(). is not invocable: parameter other: Ranked#0 is outside the renderable subset
+COMPARE isolation.txt                                6 lines differ (<= C:\Users\Patrick\AppData\Local\Temp\claude\dc244931454ecf90\15e7a91d-dce7-4c01-8cb1-05b2887eb7fa\scratchpad\ev-v10\static, => this run)
+  => ap0-phase1: command-line run 1: classes=48 written=39 unchanged=0 deleted=0 warnings=6 infos=1 encoded-bytes=19603 generator-ms=1845 (forked JVM, 2047 ms)
+  <= ap0-phase1: command-line run 1: classes=14 written=14 unchanged=0 deleted=0 warnings=3 infos=0 encoded-bytes=6009 generator-ms=1419 (forked JVM, 1631 ms)
+  => ap0-phase1: diagnostics: warning R112 ap0/phase1/src/main/scala/p1/Categories.scala:78:7: property p1/Exposes#leaked(). is not readable: it is or uses an experimental, compile-time-only or inaccessible definition; warning R101 ap0/phase1/src/main/scala/p1/Categories.scala:82:7: method p1/Probing#exists(). is not invocable: overloaded with p1/Probe#exists()., which has as many parameters: the call could be ambiguous; warning R112 ap0/phase1/src/main/scala/p1/Members.scala:101:7: property p1/Corners#scaled(). is not readable: its type ContextFunction1[Int, Int] is a context function type; warning R101 ap0/phase1/src/main/scala/p1/Members.scala:130:7: method p1/Stamped#tagged(). is not invocable: generic member of an ancestor without descriptor: described, not invoked in phase 1; info R104 ap0/phase1/src/main/scala/p1/Members.scala:155:11: class p1.Catalog.Holder.Inner is not described: an inner class of instances of p1.Catalog.Holder (7.4); warning R111 ap0/phase1/src/main/scala/p1/Members.scala:81:7: class p1.Annotated is not described: the generator could not read it: java.lang.AssertionError: NoDenotation.owner; warning R111 p1/Overloads.tasty: the classes of this TASTy file are not described: the TASTy inspector cannot read it (its errors are printed above). If an annotation class it uses changed, a clean build of the module repairs it (docs/ap0/report.md, finding F1).
+  <= ap0-phase1: diagnostics: warning R112 ap0/phase1/src/main/scala/p1/Members.scala:100:7: property p1/Corners#scaled(). is not readable: its type ContextFunction1[Int, Int] is a context function type; warning R111 ap0/phase1/src/main/scala/p1/Members.scala:81:7: class p1.Annotated is not described: the generator could not read it: java.lang.AssertionError: NoDenotation.owner; warning R111 p1/Overloads.tasty: the classes of this TASTy file are not described: the TASTy inspector cannot read it (its errors are printed above). If an annotation class it uses changed, a clean build of the module repairs it (docs/ap0/report.md, finding F1).
+  =>   metadata classes as in the oracle: 37 of 38; differing: src/main/scala/p1/Annotated$$Reflection.scala
+  <=   metadata classes as in the oracle: 12 of 13; differing: src/main/scala/p1/Annotated$$Reflection.scala
+COMPARE large-class.txt                              identical
+COMPARE no-module.txt                                identical
+COMPARE phase1-checks-jvm.txt                        24 lines differ (<= C:\Users\Patrick\AppData\Local\Temp\claude\dc244931454ecf90\15e7a91d-dce7-4c01-8cb1-05b2887eb7fa\scratchpad\ev-v10\static, => this run)
+  => [PASS] 21 UnknownTypeException: a type no module describes; the message names the modules and the plugin: UnknownTypeException: UUID (java/util/UUID#) is not registered; modules: com_anjunar_ap0_phase1. The module that declares it must be built with the reflection plugin (ReflectionPlugin); only public classes, traits, objects and enums, top-level or nested in objects, are described, not inner classes of class instances, local or anonymous classes, nor the wrappers of top-level definitions (7.4).
+  <= [PASS] 21 UnknownTypeException: a type no module describes; the message names the modules and the plugin: UnknownTypeException: UUID (java/util/UUID#) is not registered; modules: com_anjunar_ap0_phase1. The module that declares it must be built with the reflection plugin (ReflectionPlugin); only public classes, traits, objects and enums are described, not local or anonymous classes, nor the wrappers of top-level definitions (7.4).
+  => [PASS] 27 class modifiers: sealed trait, open class, value class, final case class, abstract class: Animal[abstract sealed] Dog[open] Meter[final value] Point[final case] Shape[abstract]
+  <= Summary: 26 passed, 0 failed
+  => [PASS] 28 method modifiers: override, final, infix, extension, inline, abstract: Dog.describe[override] Dog.bark[final] Animal.meets[infix] Dog$.wag[extension] Overloads.twice[inline] Shape.scale[abstract]
+  => [PASS] 29 parameter lists keep the structure; the call takes the flattened arguments; an extension method's receiver is the first parameter: Regular(times)Using(loud) -> WOOFWOOF; wag(rex) -> rex wags
+  => [PASS] 30 companion links: class to object and back; a class without described companion has none: Some(p1/Dog.) Some(p1/Dog#) None
+  => [PASS] 31 invocability and override chain: abstract class constructor, invocable method, overridden member of a described ancestor: NotInvocable(abstract class) Invocable overridden=Vector(p1.Animal.describe(prefix: String)) typeParameters(pick)=Vector(A<:Any)
+  => [PASS] 32 inherited members of a described base class, with types as seen from the subclass; overridden ones left out: show:String doubled:Int stamp:String<IntBox revision:Int<IntBox value:Int<Box | stamped(String):String<IntBox tagged(tagged()#0):String<IntBox put(Int):Box[Int]<Box | put(4) -> Box(4), value -> 3
+  => [PASS] 33 members of an ancestor without descriptor are flattened into the first described subclass: declared view, writable var: declared=show,doubled,stamp,revision,stamped,tagged revision=7 stamped -> rev v1; put on a Box: ArgumentTypeException: p1.IntBox.put: target must be a p1.IntBox, got p1.Box
+  => [PASS] 34 a library trait flattened: Ordered's comparisons on Version, its compare overridden: compare <<Version ><Version <=<Version >=<Version compareTo<Version; 1 < 2 -> true; compareTo(3, 2) -> 1
+  => [PASS] 35 a described ancestor's member reached through the subclass: declaringClass, invocation, resolveMethod: p1.Dog.meets(other: Animal) (inherited from p1.Animal) -> rex meets fido; resolveMethod finds it: true; cached: true
+COMPARE phase1-checks-native.txt                     24 lines differ (<= C:\Users\Patrick\AppData\Local\Temp\claude\dc244931454ecf90\15e7a91d-dce7-4c01-8cb1-05b2887eb7fa\scratchpad\ev-v10\static, => this run)
+  => [PASS] 21 UnknownTypeException: a type no module describes; the message names the modules and the plugin: UnknownTypeException: UUID (java/util/UUID#) is not registered; modules: com_anjunar_ap0_phase1. The module that declares it must be built with the reflection plugin (ReflectionPlugin); only public classes, traits, objects and enums, top-level or nested in objects, are described, not inner classes of class instances, local or anonymous classes, nor the wrappers of top-level definitions (7.4).
+  <= [PASS] 21 UnknownTypeException: a type no module describes; the message names the modules and the plugin: UnknownTypeException: UUID (java/util/UUID#) is not registered; modules: com_anjunar_ap0_phase1. The module that declares it must be built with the reflection plugin (ReflectionPlugin); only public classes, traits, objects and enums are described, not local or anonymous classes, nor the wrappers of top-level definitions (7.4).
+  => [PASS] 27 class modifiers: sealed trait, open class, value class, final case class, abstract class: Animal[abstract sealed] Dog[open] Meter[final value] Point[final case] Shape[abstract]
+  <= Summary: 26 passed, 0 failed
+  => [PASS] 28 method modifiers: override, final, infix, extension, inline, abstract: Dog.describe[override] Dog.bark[final] Animal.meets[infix] Dog$.wag[extension] Overloads.twice[inline] Shape.scale[abstract]
+  => [PASS] 29 parameter lists keep the structure; the call takes the flattened arguments; an extension method's receiver is the first parameter: Regular(times)Using(loud) -> WOOFWOOF; wag(rex) -> rex wags
+  => [PASS] 30 companion links: class to object and back; a class without described companion has none: Some(p1/Dog.) Some(p1/Dog#) None
+  => [PASS] 31 invocability and override chain: abstract class constructor, invocable method, overridden member of a described ancestor: NotInvocable(abstract class) Invocable overridden=Vector(p1.Animal.describe(prefix: String)) typeParameters(pick)=Vector(A<:Any)
+  => [PASS] 32 inherited members of a described base class, with types as seen from the subclass; overridden ones left out: show:String doubled:Int stamp:String<IntBox revision:Int<IntBox value:Int<Box | stamped(String):String<IntBox tagged(tagged()#0):String<IntBox put(Int):Box[Int]<Box | put(4) -> Box(4), value -> 3
+  => [PASS] 33 members of an ancestor without descriptor are flattened into the first described subclass: declared view, writable var: declared=show,doubled,stamp,revision,stamped,tagged revision=7 stamped -> rev v1; put on a Box: ArgumentTypeException: p1.IntBox.put: target must be a p1.IntBox, got p1.Box
+  => [PASS] 34 a library trait flattened: Ordered's comparisons on Version, its compare overridden: compare <<Version ><Version <=<Version >=<Version compareTo<Version; 1 < 2 -> true; compareTo(3, 2) -> 1
+  => [PASS] 35 a described ancestor's member reached through the subclass: declaringClass, invocation, resolveMethod: p1.Dog.meets(other: Animal) (inherited from p1.Animal) -> rex meets fido; resolveMethod finds it: true; cached: true
+COMPARE synthetic-calls-jvm.txt                      38378 lines differ (<= C:\Users\Patrick\AppData\Local\Temp\claude\dc244931454ecf90\15e7a91d-dce7-4c01-8cb1-05b2887eb7fa\scratchpad\ev-v10\static, => this run)
+  =>   invoke synth/edge/Edge#lazily(). -> ok 3 : java.lang.Integer
+  <=   invoke synth/edge/Edge#lazily(). -> throws java.lang.NullPointerException: Cannot invoke "scala.Function0.apply$mcI$sp()" because "x" is null
+  =>   get synth/base/Repo#all(). -> ok List() : scala.collection.immutable.Nil$
+  <=   invoke synth/p0/C0000#greet(). -> ok s s : java.lang.String
+  =>   get synth/base/Base#key. -> ok 5 : java.lang.Long
+  <=   invoke synth/p0/C0000#greet(+1). -> ok sss : java.lang.String
+  =>   invoke synth/p0/C0000#greet(). -> ok s s : java.lang.String
+  <=   invoke synth/p0/C0000#greet(+2). -> ok ssss : java.lang.String
+  =>   invoke synth/p0/C0000#greet(+1). -> ok sss : java.lang.String
+  <=   invoke synth/p0/C0000#merge(). -> ok 5.5 : java.lang.Double
+  =>   invoke synth/p0/C0000#greet(+2). -> ok ssss : java.lang.String
+  <=   invoke synth/p0/C0000#pick(). -> ok None : scala.None$
+COMPARE synthetic-calls-native.txt                   38378 lines differ (<= C:\Users\Patrick\AppData\Local\Temp\claude\dc244931454ecf90\15e7a91d-dce7-4c01-8cb1-05b2887eb7fa\scratchpad\ev-v10\static, => this run)
+  =>   invoke synth/edge/Edge#lazily(). -> ok 3 : java.lang.Integer
+  <=   invoke synth/edge/Edge#lazily(). -> throws java.lang.NullPointerException: null
+  =>   get synth/base/Repo#all(). -> ok List() : scala.collection.immutable.Nil$
+  <=   invoke synth/p0/C0000#greet(). -> ok s s : java.lang.String
+  =>   get synth/base/Base#key. -> ok 5 : java.lang.Long
+  <=   invoke synth/p0/C0000#greet(+1). -> ok sss : java.lang.String
+  =>   invoke synth/p0/C0000#greet(). -> ok s s : java.lang.String
+  <=   invoke synth/p0/C0000#greet(+2). -> ok ssss : java.lang.String
+  =>   invoke synth/p0/C0000#greet(+1). -> ok sss : java.lang.String
+  <=   invoke synth/p0/C0000#merge(). -> ok 5.5 : java.lang.Double
+  =>   invoke synth/p0/C0000#greet(+2). -> ok ssss : java.lang.String
+  <=   invoke synth/p0/C0000#pick(). -> ok None : scala.None$
+COMPARE synthetic-registry-dump-jvm.txt              131218 lines differ (<= C:\Users\Patrick\AppData\Local\Temp\claude\dc244931454ecf90\15e7a91d-dce7-4c01-8cb1-05b2887eb7fa\scratchpad\ev-v10\static, => this run)
+  =>   property synth/base/Repo#all(). name=all kind=Def tpe=Applied(Class(scala/collection/immutable/List#),ArraySeq(Class(synth/p0/C0000#))) runtimeClass=scala.collection.immutable.List writable=false declaringClass=synth/base/Repo# toString=property synth.p0.C0000.all: List[C0000] (inherited from synth.base.Repo) lookup=true
+  <=   method synth/p0/C0000#greet(). name=greet returnType=Class(java/lang/String#) declaringClass=synth/p0/C0000# toString=synth.p0.C0000.greet(prefix: String) lookup=Some(synth/p0/C0000#greet().) overloads=3
+  =>     probe set throws ArgumentTypeException: property synth.p0.C0000.all: target is null
+  <=     probe throws ArgumentTypeException: synth.p0.C0000.greet(prefix: String): target is null
+  =>   property synth/base/Base#key. name=key kind=Val tpe=Class(scala/Long#) runtimeClass=java.lang.Object writable=false declaringClass=synth/base/Base# toString=property synth.p0.C0000.key: Long (inherited from synth.base.Base) lookup=true
+  <=     parameter 0 prefix tpe=Class(java/lang/String#) runtimeClass=java.lang.String toString=prefix: String
+  =>     probe set throws ArgumentTypeException: property synth.p0.C0000.key: target is null
+  <=   method synth/p0/C0000#greet(+1). name=greet returnType=Class(java/lang/String#) declaringClass=synth/p0/C0000# toString=synth.p0.C0000.greet(times: Int) lookup=Some(synth/p0/C0000#greet(+1).) overloads=3
+  =>   method synth/p0/C0000#greet(). name=greet returnType=Class(java/lang/String#) declaringClass=synth/p0/C0000# toString=synth.p0.C0000.greet(prefix: String) lookup=Some(synth/p0/C0000#greet().) overloads=3
+  <=     probe throws ArgumentTypeException: synth.p0.C0000.greet(times: Int): target is null
+  =>     probe throws ArgumentTypeException: synth.p0.C0000.greet(prefix: String): target is null
+  <=     parameter 0 times tpe=Class(scala/Int#) runtimeClass=int toString=times: Int
+COMPARE synthetic-registry-dump-native.txt           131218 lines differ (<= C:\Users\Patrick\AppData\Local\Temp\claude\dc244931454ecf90\15e7a91d-dce7-4c01-8cb1-05b2887eb7fa\scratchpad\ev-v10\static, => this run)
+  =>   property synth/base/Repo#all(). name=all kind=Def tpe=Applied(Class(scala/collection/immutable/List#),ArraySeq(Class(synth/p0/C0000#))) runtimeClass=scala.collection.immutable.List writable=false declaringClass=synth/base/Repo# toString=property synth.p0.C0000.all: List[C0000] (inherited from synth.base.Repo) lookup=true
+  <=   method synth/p0/C0000#greet(). name=greet returnType=Class(java/lang/String#) declaringClass=synth/p0/C0000# toString=synth.p0.C0000.greet(prefix: String) lookup=Some(synth/p0/C0000#greet().) overloads=3
+  =>     probe set throws ArgumentTypeException: property synth.p0.C0000.all: target is null
+  <=     probe throws ArgumentTypeException: synth.p0.C0000.greet(prefix: String): target is null
+  =>   property synth/base/Base#key. name=key kind=Val tpe=Class(scala/Long#) runtimeClass=java.lang.Object writable=false declaringClass=synth/base/Base# toString=property synth.p0.C0000.key: Long (inherited from synth.base.Base) lookup=true
+  <=     parameter 0 prefix tpe=Class(java/lang/String#) runtimeClass=java.lang.String toString=prefix: String
+  =>     probe set throws ArgumentTypeException: property synth.p0.C0000.key: target is null
+  <=   method synth/p0/C0000#greet(+1). name=greet returnType=Class(java/lang/String#) declaringClass=synth/p0/C0000# toString=synth.p0.C0000.greet(times: Int) lookup=Some(synth/p0/C0000#greet(+1).) overloads=3
+  =>   method synth/p0/C0000#greet(). name=greet returnType=Class(java/lang/String#) declaringClass=synth/p0/C0000# toString=synth.p0.C0000.greet(prefix: String) lookup=Some(synth/p0/C0000#greet().) overloads=3
+  <=     probe throws ArgumentTypeException: synth.p0.C0000.greet(times: Int): target is null
+  =>     probe throws ArgumentTypeException: synth.p0.C0000.greet(prefix: String): target is null
+  <=     parameter 0 times tpe=Class(scala/Int#) runtimeClass=int toString=times: Int
+# done 2026-12-02T05:05:33; failed steps: none
