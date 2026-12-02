@@ -18,7 +18,7 @@ class StorageCodecSuite extends munit.FunSuite:
   /** `class Item(@Column("id") val id: Int, var name: String, plain: Int)` with body members: every property follows the
     * rule.
     */
-  private val ruled: ClassSpec = ClassSpec(
+  private val ruled: ClassSpec = SpecCodec.derivedSites(ClassSpec(
     id = Id,
     fullName = "com.acme.Item",
     binaryName = "com.acme.Item",
@@ -38,7 +38,7 @@ class StorageCodecSuite extends munit.FunSuite:
       PropertySpec("lib/Base#level.", "level", PropertyKind.Val, IntT, 1, 5, -1, Nil, inheritedFrom = Some("lib/Base#"), field = Some(FieldSpec()))
     ),
     methods = Nil
-  )
+  ))
 
   private def decode(text: String): ClassSpec = SpecCodec.decodeClass(Array(text), new TypeFactory, 3, "test")
 

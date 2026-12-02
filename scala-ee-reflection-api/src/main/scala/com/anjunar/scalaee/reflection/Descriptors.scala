@@ -193,8 +193,11 @@ enum Invocability:
   /** The reason the build recorded; calls raise `NotInvocableException` with it. */
   case NotInvocable(reason: String)
 
-/** Type parameter of a described class. Higher-kinded parameters are not part of AP0. */
-trait TypeParameter:
+/** Type parameter of a described class or method. Higher-kinded parameters are not part of AP0. Its annotations are
+  * those written on it (site `TypeParameter`); type parameters have no override relation, so `annotations` equals
+  * `declaredAnnotations` (8.7; phase 2).
+  */
+trait TypeParameter extends AnnotatedElement:
   def name: String
   def index: Int
   def variance: Variance

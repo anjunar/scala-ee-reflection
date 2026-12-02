@@ -721,3 +721,143 @@ lazy val goldenGenerator = Def.task {
 addCommandAlias("ap0GoldenTest", "root/goldenTest")
 addCommandAlias("ap0GoldenUpdate", "root/goldenUpdate")
 addCommandAlias("ap0IsolationCheck", "root/isolationCheck")
+
+// =====================================================================================================================
+// Phase 2 (docs/phase2/report.md): the annotation model of section 8 and Java classes as described types (7.4).
+// A separate block, so that the build integration of phase 3 can restructure the rest of the build around it.
+//
+//   ap0Phase2Lib        annotation classes of a library without the plugin (meta-annotations stored once per module)
+//   ap0Phase2           the annotation fixture (plugin): sites, targets, argument forms, defaults, stereotypes
+//   ap0Phase2Java       Java classes, interfaces, enums and records as described types (plugin)
+//   ap0Phase2Negative   @reflect violations (no plugin); the generator must fail on its class directory
+//   ap0Phase2Checks     the checks main, on the JVM and in a native image, and the phase-2 golden test and scans
+//
+// Tasks: ap0Phase2Checks/phase2Checks, ap0Phase2Checks/phase2ChecksJvm, ap0Phase2Checks/phase2GoldenTest,
+// ap0Phase2Checks/phase2GoldenUpdate, ap0Phase2Checks/phase2ForbiddenApiCheck, ap0Phase2Negative/phase2NegativeCheck.
+// =====================================================================================================================
+
+@transient lazy val phase2Checks            = taskKey[Unit]("Phase 2: annotation model and Java classes on the JVM and in a native image, result lines compared")
+@transient lazy val phase2ChecksJvm         = taskKey[Unit]("Phase 2 checks on the JVM only")
+@transient lazy val phase2GoldenTest        = taskKey[Unit]("Phase 2: generated sources and decoded model of the phase-2 fixtures equal their committed oracles")
+@transient lazy val phase2GoldenUpdate      = taskKey[Unit]("Phase 2: rewrites the oracles of the phase-2 fixtures (review the diff)")
+@transient lazy val phase2ForbiddenApiCheck = taskKey[Unit]("Phase 2: ADR-007 scan of the generated classes of the phase-2 fixtures")
+@transient lazy val phase2NegativeCheck     = taskKey[Unit]("Phase 2: the generator fails on @reflect violations with R115 and R102 errors and their positions")
+
+lazy val ap0Phase2Lib = project
+  .in(file("ap0/phase2/lib"))
+  .settings(
+    name := "ap0-phase2-lib",
+    publish / skip := true
+  )
+
+lazy val ap0Phase2 = project
+  .in(file("ap0/phase2/annotations"))
+  .enablePlugins(ReflectionPlugin)
+  .dependsOn(scalaEeReflectionApi, ap0Phase2Lib)
+  .settings(
+    name := "ap0-phase2",
+    reflected
+  )
+
+lazy val ap0Phase2Negative = project
+  .in(file("ap0/phase2/negative"))
+  .dependsOn(scalaEeReflectionApi)
+  .settings(
+    name := "ap0-phase2-negative",
+    publish / skip := true,
+    phase2NegativeCheck := {
+      val c        = fileConverter.value
+      val log      = streams.value.log
+      val classDir = (Compile / classDirectory).value.toPath
+      val _        = (Compile / compile).value
+      val deps     = (Compile / dependencyClasspath).value.map(e => c.toPath(e.data))
+      val out      = target.value / "ap0" / "phase2-negative"
+      IO.delete(out)
+      val args = Seq(
+        "--classes", classDir.toString,
+        "--classpath", deps.map(_.toString).mkString(java.io.File.pathSeparator),
+        "--sources-out", (out / "scala").toString,
+        "--resources-out", (out / "resources").toString,
+        "--module-id", "com_anjunar_ap0_phase2_negative",
+        "--diagnostics", (out / "diagnostics.txt").toString
+      )
+      val output      = GeneratorRunner.runForked(goldenGenerator.value, args)
+      val diagnostics = if ((out / "diagnostics.txt").exists) IO.readLines(out / "diagnostics.txt") else Nil
+      val expected = Seq(
+        ("error R115", "NotStatic is marked @reflect but does not extend scala.annotation.StaticAnnotation"),
+        ("error R115", "parameter x of annotation class p2neg.PlainParam"),
+        ("error R115", "parameter z of annotation class p2neg.PlainParam"),
+        ("error R102", "@p2neg.Strict on p2neg.Uses.bad"),
+        ("warning R102", "@p2neg.Lenient on p2neg.Uses.lenient")
+      )
+      val found    = expected.map { case (prefix, fragment) => (prefix, fragment, diagnostics.find(d => d.startsWith(prefix) && d.contains(fragment))) }
+      val failed   = output.startsWith("error")
+      val noOutput = !(out / "scala").exists
+      val ok       = failed && noOutput && found.forall(_._3.isDefined) && !diagnostics.exists(d => d.startsWith("error") && d.contains("Uses.good"))
+      val report = Seq(
+        "Phase 2 negative check (8.2, 8.6): the generator on the class directory of ap0/phase2/negative",
+        "generator result: " + output.linesIterator.take(1).mkString,
+        "generated sources: " + (if (noOutput) "none" else "some (unexpected)")
+      ) ++ found.map { case (p, f, d) => (if (d.isDefined) "found    " else "MISSING  ") + p + " ... " + f + d.fold("")(" -> " + _) } ++
+        Seq("all diagnostics:") ++ diagnostics.map("  " + _) ++ Seq("result: " + (if (ok) "PASS" else "FAIL"))
+      IO.write(out / "phase2-negative.txt", report.mkString("", "\n", "\n"))
+      report.foreach(l => log.info("[phase2-negative] " + l))
+      if (!ok) sys.error("phase-2 negative check failed; see " + (out / "phase2-negative.txt"))
+    }
+  )
+
+/** The phase-2 fixtures of the golden test (the root's golden test keeps its own list). */
+lazy val phase2GoldenModules = Def.task {
+  val c    = fileConverter.value
+  val base = (ThisBuild / baseDirectory).value.toPath
+  Seq(
+    Ap0Golden.Module(
+      "ap0-phase2",
+      (ap0Phase2 / Reflect / reflectionModuleId).value,
+      (ap0Phase2 / Compile / classDirectory).value.toPath,
+      (ap0Phase2 / Reflect / reflectionDependencyClasspath).value.map(c.toPath(_)),
+      base.resolve("ap0/phase2/annotations-metadata"),
+      (ap0Phase2 / Reflect / reflectionSourceOutput).value.toPath,
+      (ap0Phase2 / Reflect / reflectionResourceOutput).value.toPath
+    )
+  )
+}
+
+lazy val ap0Phase2Checks = project
+  .in(file("ap0/phase2/checks"))
+  .dependsOn(ap0Phase2, scalaEeReflectionApi, scalaEeReflectionRuntime % "runtime->compile", ap0RegistryDump)
+  .settings(
+    name := "ap0-phase2-checks",
+    run / fork := true,
+    publish / skip := true,
+    phase2Checks := {
+      val converter = fileConverter.value
+      val cp        = (Runtime / fullClasspath).value.map(entry => converter.toPath(entry.data).toFile)
+      Ap0.jvmAndNative(cp, "p2.checks.Phase2Checks", "phase2-checks", target.value / "ap0" / "phase2", streams.value.log)
+      ()
+    },
+    phase2ChecksJvm := {
+      val converter = fileConverter.value
+      val cp        = (Runtime / fullClasspath).value.map(entry => converter.toPath(entry.data).toFile)
+      val out       = target.value / "ap0" / "phase2"
+      val r         = Ap0.runJvm(cp, out, streams.value.log, "p2.checks.Phase2Checks", "phase2-checks-jvm-only")
+      IO.write(out / "phase2-checks-jvm-only.txt", (r.stdout ++ r.stderr.map("# " + _)).mkString("", "\n", "\n"))
+      if (r.exitCode != 0) sys.error("phase-2 checks failed on the JVM; see " + (out / "phase2-checks-jvm-only.txt"))
+    },
+    phase2GoldenTest := {
+      val _ = (ap0Phase2 / Reflect / compile).value
+      Ap0Golden.run(phase2GoldenModules.value, goldenGenerator.value, target.value / "ap0" / "phase2-golden", streams.value.log)
+    },
+    phase2GoldenUpdate := {
+      val _ = (ap0Phase2 / Reflect / compile).value
+      Ap0Golden.update(phase2GoldenModules.value, goldenGenerator.value, target.value / "ap0" / "phase2-golden", streams.value.log)
+    },
+    phase2ForbiddenApiCheck := {
+      val _ = (ap0Phase2 / Reflect / compile).value
+      ForbiddenApiScan.run(
+        Seq(ForbiddenApiScan.Target("ap0-phase2 (generated)", (ap0Phase2 / Reflect / classDirectory).value, generated = true)),
+        target.value / "ap0" / "phase2-forbidden-api-scan.txt",
+        streams.value.log
+      )
+    }
+  )

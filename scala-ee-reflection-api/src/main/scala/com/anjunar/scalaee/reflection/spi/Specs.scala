@@ -1,6 +1,6 @@
 package com.anjunar.scalaee.reflection.spi
 
-import com.anjunar.scalaee.reflection.{AnnotationValue, ClassKind, MethodModifiers, Modifiers, PropertyKind, Type, Variance, Visibility}
+import com.anjunar.scalaee.reflection.{AnnotationSite, AnnotationValue, ClassKind, MethodModifiers, Modifiers, PropertyKind, Type, Variance, Visibility}
 
 /** The specification model of one described class (architecture document 4.2 item 3, 10.9, ADR-024).
   *
@@ -47,6 +47,14 @@ import com.anjunar.scalaee.reflection.{AnnotationValue, ClassKind, MethodModifie
   * @param sealedChildren `SymbolId`s of the direct children of a sealed class or trait that the module describes, in the
   *                       compiler's order (`Symbol.children`): classes, traits and objects; singleton enum cases are values,
   *                       not classes, and are not listed (7.2; phase 1b). Encoded as an `x h` record (format 2).
+  * @param carriedMetaAnnotations the meta-annotations (8.5; phase 2) of annotation classes without descriptor that the
+  *                       module uses, which the generator stores once per module, in the specification of the first
+  *                       class (by slot) that needs them: each with `source` naming the annotation class whose class
+  *                       annotation it is, in source order per annotation class. The module index names the carrier
+  *                       ([[MetaAnnotationEntry]]). Encoded as `x k` records (format 2).
+  * @param javaStatics    the synthetic companion of a Java class (7.4; phase 2): kind `Object`, its members are the
+  *                       static members of the Java class; it has no instance, and its members ignore their target.
+  *                       Encoded as an `x j` record (format 2).
   */
 final case class ClassSpec(
     id: String,
@@ -66,7 +74,9 @@ final case class ClassSpec(
     newArray: Boolean = false,
     modifiers: Modifiers = Modifiers.Empty,
     enumCases: Seq[EnumCaseSpec] = Nil,
-    sealedChildren: Seq[String] = Nil
+    sealedChildren: Seq[String] = Nil,
+    carriedMetaAnnotations: Seq[AnnotationSpec] = Nil,
+    javaStatics: Boolean = false
 )
 
 /** The declared storage behind a property of kind `Val`, `Var` or `LazyVal` (7.3 `Field`; phase 1b). Mutability and
@@ -91,10 +101,12 @@ final case class EnumCaseSpec(name: String, index: Int, caseClass: Option[String
 
 /** A type parameter of a class or of a method. Method type parameters are always `Invariant`.
   *
-  * @param lowerBound `scala/Nothing#` if not declared
-  * @param upperBound `scala/Any#` if not declared
+  * @param lowerBound  `scala/Nothing#` if not declared
+  * @param upperBound  `scala/Any#` if not declared
+  * @param annotations annotations written on the type parameter, in source order, of site `TypeParameter` (8.1; phase
+  *                    2). Encoded as `x g` records: of the class before its first member, of a method after its block.
   */
-final case class TypeParameterSpec(name: String, variance: Variance, lowerBound: Type, upperBound: Type)
+final case class TypeParameterSpec(name: String, variance: Variance, lowerBound: Type, upperBound: Type, annotations: Seq[AnnotationSpec] = Nil)
 
 /** A public constructor.
   *
@@ -191,6 +203,10 @@ enum ClauseKind:
   *                     overridden methods whose owner has no descriptor, each with `source` naming that method (8.7),
   *                     in the order of the method's `overrides`. Encoded as `x e` records after the method's block.
   * @param hasDefault   the parameter declares a default value (7.4, 10.3); encoded in the executable's `x f` record
+  * @param defaultValue the default as a structural value, read from the default getter's body where it is in the
+  *                     supported subset of 8.6; recorded only for the primary constructor of an annotation class, so
+  *                     that `Annotation.values` can name the defaults of omitted arguments (8.1, 8.3; phase 2).
+  *                     Encoded as an `x w` record after the constructor's block.
   */
 final case class ParameterSpec(
     name: String,
@@ -198,7 +214,8 @@ final case class ParameterSpec(
     runtimeClass: Int,
     annotations: Seq[AnnotationSpec],
     copiedAnnotations: Seq[AnnotationSpec] = Nil,
-    hasDefault: Boolean = false
+    hasDefault: Boolean = false,
+    defaultValue: Option[AnnotationValue] = None
 )
 
 /** A public property.
@@ -254,11 +271,28 @@ final case class PropertySpec(
   *                       annotations, then those of its parameters; for each property its annotations; for each method
   *                       its annotations, then those of its parameters; then the copied annotations (8.7): those of the
   *                       class; for each property its copies; for each method its copies, then those of its parameters.
+  *                       Phase 2 appends, after the copies: the annotations of the class's type parameters; for each
+  *                       method those of its type parameters; then the carried meta-annotations of the class.
   * @param source         empty for an annotation written on the element itself; for a copied annotation the `SymbolId`
   *                       of the element that declares it: a base class, or an overridden member (for a parameter, the
-  *                       overridden method)
+  *                       overridden method); for a carried meta-annotation the annotation class it is written on
+  * @param site           where the occurrence sits (8.1, 8.4; phase 2). The decoder derives it from the record's place
+  *                       (class, constructor, constructor parameter, method, parameter, type parameter; a copy: the
+  *                       kind of element it was copied into), and for a property's own annotations from the rule
+  *                       [[SpecCodec]] states; an `x s` record states the sites of a property whose annotations differ
+  *                       from it. The generator sets every site, the round trip proves the rule.
+  * @param targets        `SymbolId`s of Scala's target meta-annotations written on the annotation type at the use site
+  *                       (`@(Column @field @getter)`), in source order (8.4, A-8; phase 2). Encoded as `x t` and `x q`.
   */
-final case class AnnotationSpec(annotationType: String, names: Seq[String], values: Seq[AnnotationValue], instance: Int, source: String = "")
+final case class AnnotationSpec(
+    annotationType: String,
+    names: Seq[String],
+    values: Seq[AnnotationValue],
+    instance: Int,
+    source: String = "",
+    site: AnnotationSite = AnnotationSite.Class,
+    targets: Seq[String] = Nil
+)
 
 /** What the registry needs to know about a class without loading its metadata class: one entry of the module index
   * (9.2, 9.3).
@@ -288,4 +322,16 @@ final case class IndexEntry(
   * whose class carries `com.anjunar.scalaee.reflection.annotation.notInherited` (8.7): their occurrences stay declared-only. The
   * registry merges the sets of all modules. Encoded as an `x n` record before the first entry.
   */
-final case class ModuleIndex(entries: Vector[IndexEntry], notInherited: Seq[String])
+final case class ModuleIndex(entries: Vector[IndexEntry], notInherited: Seq[String], metaAnnotations: Seq[MetaAnnotationEntry] = Nil)
+
+/** The meta-annotations of an annotation class that has no descriptor (8.5; phase 2), stored once per module that uses
+  * it: the annotation classes written on it, for `metaAnnotatedWith` (9.4), and the slot of this module's class whose
+  * specification carries their structural data and typed instances ([[ClassSpec.carriedMetaAnnotations]]). An
+  * annotation class with a descriptor needs none: its class annotations are its meta-annotations. Encoded as an
+  * `x m` record before the first entry of the index.
+  *
+  * @param annotationType `SymbolId` of the annotation class
+  * @param carrier        slot, in this module, of the class that carries the structural data
+  * @param metaTypes      `SymbolId`s of the annotation classes of its meta-annotations, one per occurrence, in source order
+  */
+final case class MetaAnnotationEntry(annotationType: String, carrier: Int, metaTypes: Seq[String])

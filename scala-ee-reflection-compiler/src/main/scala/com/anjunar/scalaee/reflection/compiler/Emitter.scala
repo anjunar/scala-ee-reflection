@@ -104,6 +104,10 @@ object Emitter:
     out ++= spec.copiedAnnotations
     spec.properties.foreach(p => out ++= p.copiedAnnotations)
     spec.methods.foreach { m => out ++= m.copiedAnnotations; m.parameters.foreach(p => out ++= p.copiedAnnotations) }
+    // Phase 2, after everything of before: type parameters of the class, of each method, carried meta-annotations.
+    spec.typeParameters.foreach(tp => out ++= tp.annotations)
+    spec.methods.foreach(_.typeParameters.foreach(tp => out ++= tp.annotations))
+    out ++= spec.carriedMetaAnnotations
     out.result()
 
   private def metadataClass(c: Described, chunks: Vector[String], layout: Layout, sb: StringBuilder): Unit =
@@ -211,8 +215,7 @@ object Emitter:
 
     val instanceCases = annotationsInOrder(spec).collect {
       case a if a.instance >= 0 =>
-        val args = a.names.zip(a.values).map((n, v) => Renderer.name(n) + " = " + Renderer.literal(v).get)
-        (a.instance, "new " + Renderer.path(a.annotationType).get + "(" + args.mkString(", ") + ")")
+        (a.instance, Renderer.instance(a.annotationType, a.names, a.values, c.annotationVarargs).getOrElse(throw new GeneratorException("no typed instance for @" + a.annotationType + " in " + spec.id)))
     }
     dispatch(sb, "annotationInstance", Seq(IndexParam), None, AnyType, instanceCases, layout)
 

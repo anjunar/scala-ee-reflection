@@ -167,6 +167,38 @@ import com.anjunar.scalaee.reflection.*
   * A reader without these records sees no fields, no constructor parameters and no sealed children; nothing it does
   * changes, so neither the format version nor `abiVersion` changes.
   *
+  * =Extension records of format 2: the annotation model and Java classes (8.1 to 8.6, 7.4; phase 2)=
+  *
+  * {{{
+  * x s word*                                                       the sites of the preceding property's annotations,
+  *                                                                 one AnnotationSite name per annotation
+  * x t nat:position sym*                                           the declared target meta-annotations of annotation
+  *                                                                 `position` of the class (before the first member) or
+  *                                                                 of the preceding constructor, property or method
+  * x q nat:clause nat:index nat:position sym*                      the same for an annotation of parameter `index` of
+  *                                                                 clause `clause` of the preceding constructor or method
+  * x g nat:typeParameter sym:type idx:instance (str:name value)*   an annotation of a type parameter of the class (before
+  *                                                                 the first member) or of the preceding method
+  * x w nat:position value                                          the default of parameter `position` (flattened) of
+  *                                                                 the preceding constructor as a value (annotation
+  *                                                                 classes only)
+  * x k sym:source sym:type idx:instance (str:name value)*          a meta-annotation of annotation class `source`, which
+  *                                                                 has no descriptor, carried by this class for its
+  *                                                                 module (before the first member)
+  * x j                                                             the class is the companion holding the static members
+  *                                                                 of a Java class (kind Object; before the first member)
+  * }}}
+  *
+  * Sites are not written where the decoder derives them: annotations of the class, of constructors, of constructor
+  * parameters, of methods, of method parameters and of type parameters have the site of their place (`Class`,
+  * `Constructor`, `ConstructorParameter`, `Method`, `Parameter`, `TypeParameter`), carried meta-annotations `Class`,
+  * copies the kind of element they were copied into (`Class`; `Getter` for a property; `Method`; `Parameter`). A
+  * property's annotation at position `i` is `Field` if the property's field carries position `i`, else
+  * `ConstructorParameter` if the property is a constructor parameter's `val` or `var`, else `Getter`; `x s` states the
+  * sites of a property where one differs. A reader without these records sees sites, targets, type-parameter
+  * annotations, defaults and meta-annotations of annotation classes without descriptor as absent, and a Java statics
+  * companion as an object; nothing it dispatches changes, so neither the format version nor `abiVersion` changes.
+  *
   * =Module index=
   *
   * {{{
@@ -178,6 +210,10 @@ import com.anjunar.scalaee.reflection.*
   *                                                             base class symbols to the end of the record
   * x c nat*                                                    annotation symbols copied into the preceding entry's
   *                                                             class from base classes without descriptor (extension)
+  * x m nat:type nat:carrier nat*                               an annotation class without descriptor, the slot whose
+  *                                                             specification carries its meta-annotations (`x k`) and
+  *                                                             their annotation classes (extension of phase 2; before
+  *                                                             the first entry)
   * }}}
   *
   * =Chunks=
@@ -236,6 +272,14 @@ object SpecCodec:
     // x h: the described children of a sealed class (phase 1b).
     if spec.sealedChildren.nonEmpty then
       w.tag('x'); w.word("h"); spec.sealedChildren.foreach(w.sym); w.end()
+    // Phase 2: targets of the class annotations, annotations of the class's type parameters, the meta-annotations the
+    // class carries for its module, the Java statics flag.
+    targets(w, spec.annotations, -1, -1)
+    typeParameterAnnotations(w, spec.typeParameters, types)
+    spec.carriedMetaAnnotations.foreach(a => copied(w, 'k', a, types))
+    if spec.javaStatics then
+      if spec.kind != ClassKind.Object then throw new IllegalArgumentException(spec.id + ": only a companion of kind Object holds the statics of a Java class")
+      w.tag('x'); w.word("j"); w.end()
     val primary = primaryNames(spec.constructors)
     spec.constructors.foreach { k =>
       w.tag('k'); w.sym(k.id); w.idx(k.index); w.word(if k.primary then "1" else "0"); reason(w, k.id, k.index, k.notInvocable); w.end()
@@ -243,6 +287,17 @@ object SpecCodec:
       k.clauses.foreach(c => clause(w, c, types))
       visibility(w, k.visibility)
       defaults(w, k.id, k.index, k.defaultsIndex, k.parameters)
+      targets(w, k.annotations, -1, -1)
+      parameterTargets(w, k.clauses)
+      // x w: the known defaults of an annotation class's constructor parameters (phase 2).
+      var i = 0
+      val ps = k.parameters
+      while i < ps.size do
+        ps(i).defaultValue.foreach { v =>
+          if !ps(i).hasDefault then throw new IllegalArgumentException(k.id + ": parameter " + ps(i).name + " has a default value but no default")
+          w.tag('x'); w.word("w"); w.nat(i); value(w, v, types); w.end()
+        }
+        i += 1
     }
     spec.properties.foreach { p =>
       w.tag('v'); w.sym(p.id); w.str(p.name); w.word(p.kind.toString); w.nat(types(p.tpe)); w.nat(p.runtimeClass); w.nat(p.getter); w.idx(p.setter); w.end()
@@ -259,6 +314,16 @@ object SpecCodec:
       }
       p.inheritedFrom.foreach { a => w.tag('x'); w.word("i"); w.sym(a); w.end() }
       storage(w, p, primary)
+      // x s: the sites of the property's annotations, where they differ from the derived rule (phase 2).
+      if p.annotations.nonEmpty then
+        var differs = false
+        var i       = 0
+        while i < p.annotations.size do
+          if p.annotations(i).site != derivedPropertySite(p, i) then differs = true
+          i += 1
+        if differs then
+          w.tag('x'); w.word("s"); p.annotations.foreach(a => w.word(a.site.toString)); w.end()
+      targets(w, p.annotations, -1, -1)
     }
     spec.methods.foreach { m =>
       w.tag('m'); w.sym(m.id); w.str(m.name); w.idx(m.index); w.nat(types(m.returnType)); reason(w, m.id, m.index, m.notInvocable); w.end()
@@ -271,8 +336,55 @@ object SpecCodec:
       words(w, Seq(m.modifiers.isAbstract -> "abstract", m.modifiers.isFinal -> "final", m.modifiers.isOverride -> "override",
         m.modifiers.isInline -> "inline", m.modifiers.isExtension -> "extension", m.modifiers.isInfix -> "infix"))
       m.inheritedFrom.foreach { a => w.tag('x'); w.word("i"); w.sym(a); w.end() }
+      targets(w, m.annotations, -1, -1)
+      parameterTargets(w, m.clauses)
+      typeParameterAnnotations(w, m.typeParameters, types)
     }
     w.result
+
+  /** The site a property's annotation at `position` has unless an `x s` record says otherwise (phase 2): `Field` if
+    * the property's field carries it, else `ConstructorParameter` if the property is the `val` or `var` of a primary
+    * constructor parameter (an annotation written there stays there, 8.4), else `Getter`.
+    */
+  private def derivedPropertySite(p: PropertySpec, position: Int): AnnotationSite =
+    if p.field.exists(_.annotations.contains(position)) then AnnotationSite.Field
+    else if p.constructorParameter >= 0 then AnnotationSite.ConstructorParameter
+    else AnnotationSite.Getter
+
+  /** `x t` (of the preceding element, or the class before its first member) or, with a clause, `x q` (of a parameter
+    * of the preceding constructor or method): the declared targets of each annotation that has some (phase 2).
+    */
+  private def targets(w: Writer, as: Seq[AnnotationSpec], clause: Int, index: Int): Unit =
+    var i = 0
+    while i < as.size do
+      val ts = as(i).targets
+      if ts.nonEmpty then
+        if clause < 0 then
+          w.tag('x'); w.word("t")
+        else
+          w.tag('x'); w.word("q"); w.nat(clause); w.nat(index)
+        w.nat(i); ts.foreach(w.sym); w.end()
+      i += 1
+
+  private def parameterTargets(w: Writer, clauses: Seq[ParameterClause]): Unit =
+    var c = 0
+    while c < clauses.size do
+      val ps = clauses(c).parameters
+      var i  = 0
+      while i < ps.size do
+        targets(w, ps(i).annotations, c, i)
+        i += 1
+      c += 1
+
+  /** `x g`: the annotations of type parameters, of the class (before its first member) or of the preceding method. */
+  private def typeParameterAnnotations(w: Writer, tps: Seq[TypeParameterSpec], types: TypeTable): Unit =
+    var i = 0
+    while i < tps.size do
+      tps(i).annotations.foreach { a =>
+        if a.source.nonEmpty then throw new IllegalArgumentException("a type parameter annotation has no source: " + a.annotationType)
+        w.tag('x'); w.word("g"); w.nat(i); annotationFields(w, a, types); w.end()
+      }
+      i += 1
 
   /** `x l` and `x p` of a property, each only where the model differs from the derived rule (phase 1b). */
   private def storage(w: Writer, p: PropertySpec, primary: Array[String]): Unit =
@@ -360,11 +472,38 @@ object SpecCodec:
     */
   private[spi] def derivedStorage(spec: ClassSpec): ClassSpec =
     val primary = primaryNames(spec.constructors)
-    spec.copy(properties = spec.properties.map { p =>
+    derivedSites(spec.copy(properties = spec.properties.map { p =>
       val stored = storageKind(p.kind)
       val ctor   = derivedConstructorParameter(p, stored, primary)
       p.copy(field = if stored then Some(FieldSpec(false, derivedFieldAnnotations(p, ctor))) else None, constructorParameter = ctor)
-    })
+    }))
+
+  /** `spec` with every annotation's site set as the decoder derives it where no `x s` record states one (phase 2); for
+    * tests, which build models by hand.
+    */
+  private[spi] def derivedSites(spec: ClassSpec): ClassSpec =
+    def at(as: Seq[AnnotationSpec], site: AnnotationSite): Seq[AnnotationSpec] = as.map(_.copy(site = site))
+    def clauses(cs: Seq[ParameterClause], site: AnnotationSite): Seq[ParameterClause] =
+      cs.map(c => c.copy(parameters = c.parameters.map(p => p.copy(annotations = at(p.annotations, site), copiedAnnotations = at(p.copiedAnnotations, site)))))
+    def typeParameters(tps: Seq[TypeParameterSpec]): Seq[TypeParameterSpec] = tps.map(tp => tp.copy(annotations = at(tp.annotations, AnnotationSite.TypeParameter)))
+    spec.copy(
+      typeParameters = typeParameters(spec.typeParameters),
+      annotations = at(spec.annotations, AnnotationSite.Class),
+      copiedAnnotations = at(spec.copiedAnnotations, AnnotationSite.Class),
+      carriedMetaAnnotations = at(spec.carriedMetaAnnotations, AnnotationSite.Class),
+      constructors = spec.constructors.map(k => k.copy(annotations = at(k.annotations, AnnotationSite.Constructor), clauses = clauses(k.clauses, AnnotationSite.ConstructorParameter))),
+      properties = spec.properties.map(p =>
+        p.copy(annotations = p.annotations.indices.map(i => p.annotations(i).copy(site = derivedPropertySite(p, i))), copiedAnnotations = at(p.copiedAnnotations, AnnotationSite.Getter))
+      ),
+      methods = spec.methods.map(m =>
+        m.copy(
+          typeParameters = typeParameters(m.typeParameters),
+          annotations = at(m.annotations, AnnotationSite.Method),
+          copiedAnnotations = at(m.copiedAnnotations, AnnotationSite.Method),
+          clauses = clauses(m.clauses, AnnotationSite.Parameter)
+        )
+      )
+    )
 
   /** `x m word*`: the modifiers that are set, of the class (before the first member) or of the preceding method; nothing
     * when none is set (milestone 3a).
@@ -418,18 +557,25 @@ object SpecCodec:
   /** The encoded module index of `entries`, in slot order; `notInherited` lists the annotation classes marked
     * `@notInherited` that the module's specifications use (8.7).
     */
-  def encodeIndex(entries: Seq[IndexEntry], notInherited: Seq[String] = Nil): String =
+  def encodeIndex(entries: Seq[IndexEntry], notInherited: Seq[String] = Nil, metaAnnotations: Seq[MetaAnnotationEntry] = Nil): String =
     val symbols = mutable.LinkedHashMap.empty[String, Int]
     def symbol(s: String): Unit = if !symbols.contains(s) then symbols(s) = symbols.size
     entries.foreach { e =>
       symbol(e.id); e.annotations.foreach(symbol); e.baseClasses.foreach(symbol); e.copiedAnnotations.foreach(symbol)
     }
     notInherited.foreach(symbol)
+    metaAnnotations.foreach { m => symbol(m.annotationType); m.metaTypes.foreach(symbol) }
     val w = new Writer("")
     w.header(IndexHeader)
     symbols.keys.foreach { s => w.tag('s'); w.str(s); w.end() }
     if notInherited.nonEmpty then
       w.tag('x'); w.word("n"); notInherited.foreach(a => w.nat(symbols(a))); w.end()
+    // x m: the meta-annotation classes of an annotation class without descriptor and the slot that carries their data
+    // (phase 2).
+    metaAnnotations.foreach { m =>
+      if m.carrier < 0 || m.carrier >= entries.size then throw new IllegalArgumentException("meta-annotations of " + m.annotationType + ": no slot " + m.carrier)
+      w.tag('x'); w.word("m"); w.nat(symbols(m.annotationType)); w.nat(m.carrier); m.metaTypes.foreach(t => w.nat(symbols(t))); w.end()
+    }
     entries.foreach { e =>
       w.tag('e'); w.word(e.kind.toString); w.nat(symbols(e.id)); w.str(e.fullName); w.str(e.binaryName); w.nat(e.annotations.size)
       e.annotations.foreach(a => w.nat(symbols(a)))
@@ -622,6 +768,11 @@ object SpecCodec:
         annotations(m.copiedAnnotations)
         m.clauses.foreach(_.parameters.foreach(p => annotations(p.copiedAnnotations)))
       }
+      // Phase 2, after everything of before, so that a class without these has the table of before.
+      spec.typeParameters.foreach(tp => annotations(tp.annotations))
+      spec.methods.foreach(_.typeParameters.foreach(tp => annotations(tp.annotations)))
+      annotations(spec.carriedMetaAnnotations)
+      spec.constructors.foreach(_.clauses.foreach(_.parameters.foreach(_.defaultValue.foreach(value))))
 
   /** Builds the text. `base` is the class id that a leading `~` abbreviates in ''sym'' fields (empty: none). */
   private final class Writer(base: String):
@@ -732,8 +883,9 @@ object SpecCodec:
     val table = new TypeReader(r, types)
     while isTypeTag(r.peek) do table.read()
 
-    val classTypeParameters = Vector.newBuilder[TypeParameterSpec]
-    while r.peek == 'g' do classTypeParameters += typeParameter(r, table)
+    val classTypeParametersBuilder = Vector.newBuilder[TypeParameterSpec]
+    while r.peek == 'g' do classTypeParametersBuilder += typeParameter(r, table)
+    var classTypeParameters = classTypeParametersBuilder.result()
     r.expect('p')
     val parents = Vector.newBuilder[Type]
     while r.more do parents += table.ref()
@@ -742,8 +894,12 @@ object SpecCodec:
     val bases = Vector.newBuilder[Type]
     while r.more do bases += table.ref()
     r.end()
-    val classAnnotations = Vector.newBuilder[AnnotationSpec]
-    while r.peek == 'a' do classAnnotations += annotation(r, table)
+    val classAnnotationsBuilder = Vector.newBuilder[AnnotationSpec]
+    while r.peek == 'a' do classAnnotationsBuilder += annotation(r, table)
+    var classAnnotations = classAnnotationsBuilder.result()
+    // Phase 2: the meta-annotations the class carries for its module (`x k`), the Java statics flag (`x j`).
+    val carried      = Vector.newBuilder[AnnotationSpec]
+    var javaStatics  = false
 
     val constructors = mutable.ArrayBuffer.empty[ConstructorSpec]
     val properties   = mutable.ArrayBuffer.empty[PropertySpec]
@@ -784,8 +940,8 @@ object SpecCodec:
           val reason = notInvocable(r, index)
           r.end()
           val annotations = Vector.newBuilder[AnnotationSpec]
-          while r.peek == 'a' do annotations += annotation(r, table)
-          constructors += ConstructorSpec(kid, index, primary, clauses(r, table, classCount), annotations.result(), reason)
+          while r.peek == 'a' do annotations += annotation(r, table).copy(site = AnnotationSite.Constructor)
+          constructors += ConstructorSpec(kid, index, primary, clauses(r, table, classCount, AnnotationSite.ConstructorParameter), annotations.result(), reason)
           visibilitySet = false
           defaultsSet = false
         case 'v' =>
@@ -823,14 +979,103 @@ object SpecCodec:
           val typeParameters = Vector.newBuilder[TypeParameterSpec]
           while r.peek == 'g' do typeParameters += typeParameter(r, table)
           val annotations = Vector.newBuilder[AnnotationSpec]
-          while r.peek == 'a' do annotations += annotation(r, table)
-          methods += MethodSpec(mid, name, index, typeParameters.result(), clauses(r, table, classCount), result, annotations.result(), reason)
+          while r.peek == 'a' do annotations += annotation(r, table).copy(site = AnnotationSite.Method)
+          methods += MethodSpec(mid, name, index, typeParameters.result(), clauses(r, table, classCount, AnnotationSite.Parameter), result, annotations.result(), reason)
         case 'x' =>
           r.record()
           r.word() match
             case "c" =>
               if last != ' ' then r.fail("an annotation copied into the class after a member")
               classCopies += copiedAnnotation(r, table)
+              r.end()
+            // ---- Phase 2 (8.1, 8.4, 8.5, 7.4) ----
+            case "s" =>
+              if last != 'v' then r.fail("annotation sites without a preceding property")
+              val i = properties.length - 1
+              if (state(i) & 4) != 0 then r.fail("a second list of annotation sites for one property")
+              mark(i, 4)
+              val p     = properties(i)
+              val sites = Vector.newBuilder[AnnotationSpec]
+              var n     = 0
+              while r.more do
+                if n >= p.annotations.size then r.fail("more annotation sites than the property's " + p.annotations.size + " annotations")
+                sites += p.annotations(n).copy(site = annotationSite(r, r.word()))
+                n += 1
+              if n != p.annotations.size then r.fail(n.toString + " annotation sites for the property's " + p.annotations.size + " annotations")
+              properties(i) = p.copy(annotations = sites.result())
+              r.end()
+            case "t" =>
+              val position = r.nat()
+              val ts       = targetList(r)
+              last match
+                case ' ' => classAnnotations = withTargets(r, classAnnotations, position, ts)
+                case 'k' =>
+                  val k = constructors.last
+                  constructors(constructors.length - 1) = k.copy(annotations = withTargets(r, k.annotations, position, ts))
+                case 'v' =>
+                  val p = properties.last
+                  properties(properties.length - 1) = p.copy(annotations = withTargets(r, p.annotations, position, ts))
+                case _ =>
+                  val m = methods.last
+                  methods(methods.length - 1) = m.copy(annotations = withTargets(r, m.annotations, position, ts))
+              r.end()
+            case "q" =>
+              if last != 'k' && last != 'm' then r.fail("parameter annotation targets without a preceding constructor or method")
+              val c        = r.nat()
+              val i        = r.nat()
+              val position = r.nat()
+              val ts       = targetList(r)
+              val cs       = if last == 'k' then constructors.last.clauses else methods.last.clauses
+              if c >= cs.size || i >= cs(c).parameters.size then r.fail("no parameter " + i + " in clause " + c)
+              val p       = cs(c).parameters(i)
+              val updated = cs.updated(c, cs(c).copy(parameters = cs(c).parameters.updated(i, p.copy(annotations = withTargets(r, p.annotations, position, ts)))))
+              if last == 'k' then constructors(constructors.length - 1) = constructors.last.copy(clauses = updated)
+              else methods(methods.length - 1) = methods.last.copy(clauses = updated)
+              r.end()
+            case "g" =>
+              if last != ' ' && last != 'm' then r.fail("a type parameter annotation without the class or a preceding method")
+              val i = r.nat()
+              val a = annotationFields(r, table).copy(site = AnnotationSite.TypeParameter)
+              if last == ' ' then
+                if i >= classTypeParameters.size then r.fail("no type parameter " + i + " of the class")
+                classTypeParameters = classTypeParameters.updated(i, classTypeParameters(i).copy(annotations = classTypeParameters(i).annotations :+ a))
+              else
+                val m = methods.last
+                if i >= m.typeParameters.size then r.fail("no type parameter " + i + " of " + m.id)
+                val tp = m.typeParameters(i)
+                methods(methods.length - 1) = m.copy(typeParameters = m.typeParameters.updated(i, tp.copy(annotations = tp.annotations :+ a)))
+              r.end()
+            case "w" =>
+              if last != 'k' then r.fail("a default value without a preceding constructor")
+              val position = r.nat()
+              val v        = annotationValue(r, table)
+              val k        = constructors.last
+              var flat     = 0
+              var found    = false
+              val updated = k.clauses.map { cl =>
+                cl.copy(parameters = cl.parameters.map { p =>
+                  val here = flat == position
+                  flat += 1
+                  if here then
+                    found = true
+                    if !p.hasDefault then r.fail("a default value for parameter " + p.name + ", which has no default")
+                    if p.defaultValue.isDefined then r.fail("a second default value for parameter " + p.name)
+                    p.copy(defaultValue = Some(v))
+                  else p
+                })
+              }
+              if !found then r.fail("default value for parameter " + position + " beyond the " + flat + " parameters")
+              constructors(constructors.length - 1) = k.copy(clauses = updated)
+              r.end()
+            case "k" =>
+              if last != ' ' then r.fail("a carried meta-annotation after a member")
+              carried += copiedAnnotation(r, table)
+              r.end()
+            case "j" =>
+              if last != ' ' then r.fail("the Java statics flag after a member")
+              if javaStatics then r.fail("a second Java statics flag")
+              if kind != ClassKind.Object then r.fail("the Java statics flag on a class of kind " + kind)
+              javaStatics = true
               r.end()
             case "o" =>
               if last != 'v' && last != 'm' then r.fail("overridden members without a preceding property or method")
@@ -845,7 +1090,7 @@ object SpecCodec:
               r.end()
             case "d" =>
               if last != 'v' && last != 'm' then r.fail("a copied member annotation without a preceding property or method")
-              val a = copiedAnnotation(r, table)
+              val a = copiedAnnotation(r, table).copy(site = if last == 'v' then AnnotationSite.Getter else AnnotationSite.Method)
               if last == 'v' then
                 val p = properties.last
                 properties(properties.length - 1) = p.copy(copiedAnnotations = p.copiedAnnotations :+ a)
@@ -858,7 +1103,7 @@ object SpecCodec:
               val source = r.sym()
               val c      = r.nat()
               val i      = r.nat()
-              val a      = annotationFields(r, table).copy(source = source)
+              val a      = annotationFields(r, table).copy(source = source, site = AnnotationSite.Parameter)
               val m      = methods.last
               if c >= m.clauses.size || i >= m.clauses(c).parameters.size then r.fail("no parameter " + i + " in clause " + c + " of " + m.id)
               val cl = m.clauses(c)
@@ -1019,10 +1264,47 @@ object SpecCodec:
       val ctor     = if (state(i) & 2) != 0 then p.constructorParameter else derivedConstructorParameter(p, hasField, primary)
       val field    = if (state(i) & 1) != 0 || !hasField then p.field else Some(FieldSpec(false, derivedFieldAnnotations(p, ctor)))
       if (field ne p.field) || ctor != p.constructorParameter then properties(i) = p.copy(field = field, constructorParameter = ctor)
+      // Phase 2: the sites of the property's annotations that no `x s` states, by the rule of `derivedPropertySite`.
+      if (state(i) & 4) == 0 && p.annotations.nonEmpty then
+        val q = properties(i)
+        var n = 0
+        val sited = Vector.newBuilder[AnnotationSpec]
+        while n < q.annotations.size do
+          sited += q.annotations(n).copy(site = derivedPropertySite(q, n))
+          n += 1
+        properties(i) = q.copy(annotations = sited.result())
       i += 1
-    ClassSpec(id, fullName, binaryName, kind, runtimeClass, classTypeParameters.result(), parents.result(), bases.result(),
-      classAnnotations.result(), constructors.toVector, properties.toVector, methods.toVector, classCopies.result(), accessorLayout, newArray, classModifiers,
-      enumCases.toVector, sealedChildren)
+    ClassSpec(id, fullName, binaryName, kind, runtimeClass, classTypeParameters, parents.result(), bases.result(),
+      classAnnotations, constructors.toVector, properties.toVector, methods.toVector, classCopies.result(), accessorLayout, newArray, classModifiers,
+      enumCases.toVector, sealedChildren, carried.result(), javaStatics)
+
+  /** The site named by a word of an `x s` record (phase 2). */
+  private def annotationSite(r: Reader, w: String): AnnotationSite = w match
+    case "Class"                => AnnotationSite.Class
+    case "Constructor"          => AnnotationSite.Constructor
+    case "ConstructorParameter" => AnnotationSite.ConstructorParameter
+    case "Field"                => AnnotationSite.Field
+    case "Getter"               => AnnotationSite.Getter
+    case "Setter"               => AnnotationSite.Setter
+    case "Method"               => AnnotationSite.Method
+    case "Parameter"            => AnnotationSite.Parameter
+    case "Type"                 => AnnotationSite.Type
+    case "TypeParameter"        => AnnotationSite.TypeParameter
+    case _                      => r.fail("unknown annotation site '" + w + "'")
+
+  /** The `sym*` of an `x t` or `x q` record; at least one. */
+  private def targetList(r: Reader): Vector[String] =
+    val b = Vector.newBuilder[String]
+    while r.more do b += r.sym()
+    val ts = b.result()
+    if ts.isEmpty then r.fail("annotation targets without a target")
+    ts
+
+  /** `as` with the targets of the annotation at `position` set; it must have none yet. */
+  private def withTargets(r: Reader, as: Seq[AnnotationSpec], position: Int, ts: Vector[String]): Vector[AnnotationSpec] =
+    if position >= as.size then r.fail("annotation targets for annotation " + position + " of " + as.size)
+    if as(position).targets.nonEmpty then r.fail("a second list of targets for annotation " + position)
+    as.toVector.updated(position, as(position).copy(targets = ts))
 
   /** `clauses` with `hasDefault` set on the parameters at the given flattened positions (ascending). */
   private def withDefaults(r: Reader, clauses: Seq[ParameterClause], positions: collection.Seq[Int]): Vector[ParameterClause] =
@@ -1065,6 +1347,7 @@ object SpecCodec:
       b.result()
     val entries      = mutable.ArrayBuffer.empty[IndexEntry]
     var notInherited = Vector.empty[String]
+    val metas        = Vector.newBuilder[MetaAnnotationEntry]
     var seenEntry    = false
     var copiesSet    = false
     while !r.atEnd do
@@ -1112,9 +1395,17 @@ object SpecCodec:
               copiesSet = true
               entries(entries.length - 1) = entries.last.copy(copiedAnnotations = symbolList())
               r.end()
+            case "m" =>
+              if seenEntry then r.fail("meta-annotations after the first entry")
+              val tpe     = symbol()
+              val carrier = r.nat()
+              metas += MetaAnnotationEntry(tpe, carrier, symbolList())
+              r.end()
             case _ => r.skip() // an extension this reader does not know
         case t   => r.fail("unexpected record '" + t + "' (expected a symbol 's' or an entry 'e')")
-    ModuleIndex(entries.toVector, notInherited)
+    val metaList = metas.result()
+    metaList.foreach(m => if m.carrier >= entries.size then r.fail("meta-annotations of " + m.annotationType + " carried by slot " + m.carrier + " of " + entries.size))
+    ModuleIndex(entries.toVector, notInherited, metaList)
 
   private def join(chunks: Array[String]): String =
     if chunks == null then throw new MetadataAbiException("encoded text is missing (null)")
@@ -1141,7 +1432,7 @@ object SpecCodec:
     r.end()
     TypeParameterSpec(name, v, lower, upper)
 
-  private def clauses(r: Reader, table: TypeReader, classCount: Int): Vector[ParameterClause] =
+  private def clauses(r: Reader, table: TypeReader, classCount: Int, site: AnnotationSite): Vector[ParameterClause] =
     val out = Vector.newBuilder[ParameterClause]
     while r.peek == 'l' do
       r.record()
@@ -1159,7 +1450,7 @@ object SpecCodec:
         val cls  = r.cls(classCount)
         r.end()
         val annotations = Vector.newBuilder[AnnotationSpec]
-        while r.peek == 'a' do annotations += annotation(r, table)
+        while r.peek == 'a' do annotations += annotation(r, table).copy(site = site)
         parameters += ParameterSpec(name, tpe, cls, annotations.result())
       out += ParameterClause(kind, parameters.result())
     if r.peek == 'q' || r.peek == 'a' then r.fail("parameter or annotation outside a clause")

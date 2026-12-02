@@ -114,6 +114,7 @@ object Generator:
       if !c.spec.newArray && !c.isObject && elements(c.id) then c.copy(spec = c.spec.copy(newArray = true)) else c
     }
     duplicates(classes)
+    failOnErrors(diagnostics.toList, opts)
 
     // Encode, and prove the round trip before anything is written.
     val encoded = mutable.HashMap.empty[String, Vector[String]]
@@ -126,8 +127,13 @@ object Generator:
       bytes += text.length
     }
     val notInherited = extractor.notInherited.toList
-    val indexText = SpecCodec.encodeIndex(classes.map(_.entry), notInherited)
-    if SpecCodec.decodeModuleIndex(Array(indexText), opts.moduleId) != com.anjunar.scalaee.reflection.spi.ModuleIndex(classes.map(_.entry).toVector, notInherited) then
+    // 8.5, phase 2: annotation classes without descriptor, with the slot of the class that carries their meta-annotations.
+    val metaEntries = extractor.metaAnnotations.toList.flatMap { (tpe, carrier, metas) =>
+      val slot = classes.indexWhere(_.id == carrier)
+      if slot < 0 then None else Some(com.anjunar.scalaee.reflection.spi.MetaAnnotationEntry(tpe, slot, metas))
+    }.sortBy(_.annotationType)
+    val indexText = SpecCodec.encodeIndex(classes.map(_.entry), notInherited, metaEntries)
+    if SpecCodec.decodeModuleIndex(Array(indexText), opts.moduleId) != com.anjunar.scalaee.reflection.spi.ModuleIndex(classes.map(_.entry).toVector, notInherited, metaEntries) then
       throw new GeneratorException("round trip of the encoded module index changed it")
     val indexChunks = SpecCodec.chunks(indexText, opts.layout.chunkSize)
     bytes += indexText.length
@@ -159,7 +165,7 @@ object Generator:
       val decoded = classes.map { c =>
         (SpecCodec.decodeClass(encoded(c.id).toArray, new TypeFactory, c.classTokens.size, c.id), c.classTokens, encoded(c.id).map(_.length).sum)
       }
-      replace(f, Report.render(opts.moduleId, Emitter.abiVersion(classes), decodedIndex, decoded, indexText.length).getBytes(UTF_8))
+      replace(f, Report.render(opts.moduleId, Emitter.abiVersion(classes), decodedIndex, decoded, indexText.length, extractor.javaAnnotations.toList).getBytes(UTF_8))
     }
     Result(classes.size, written, unchanged, deleted, sortedDiagnostics, (System.nanoTime() - start) / 1000000L, bytes)
 
@@ -347,7 +353,26 @@ object Generator:
         clauses = m.clauses.map(cl => cl.copy(parameters = cl.parameters.map(p => p.copy(copiedAnnotations = number(p.copiedAnnotations)))))
       )
     }
-    spec.copy(annotations = classAnnotations, constructors = constructors, properties = propertyCopies, methods = methodCopies, copiedAnnotations = classCopies)
+    // Phase 2, after everything of before, so that a class without these keeps its numbering: the annotations of the
+    // class's type parameters, of each method's type parameters, then the carried meta-annotations (8.1, 8.5).
+    val classTypeParameters = spec.typeParameters.map(tp => tp.copy(annotations = number(tp.annotations)))
+    val methodTypeParameters = methodCopies.map(m => m.copy(typeParameters = m.typeParameters.map(tp => tp.copy(annotations = number(tp.annotations)))))
+    val carried = number(spec.carriedMetaAnnotations)
+    spec.copy(annotations = classAnnotations, constructors = constructors, properties = propertyCopies, methods = methodTypeParameters, copiedAnnotations = classCopies,
+      typeParameters = classTypeParameters, carriedMetaAnnotations = carried)
+
+  /** Phase 2 (8.2, 8.6): an error diagnostic (an argument outside the subset for an annotation class marked `@reflect`,
+    * R102; a malformed `@reflect` annotation class, R115) fails the generator, and with it the build, after the
+    * diagnostics are written; nothing else is written.
+    */
+  private def failOnErrors(diagnostics: List[Diagnostic], opts: Options): Unit =
+    val errors = diagnostics.distinct.filter(_.severity == "error").sortBy(d => (d.position, d.code, d.message))
+    if errors.nonEmpty then
+      opts.diagnostics.foreach { f =>
+        val all = diagnostics.distinct.sortBy(d => (d.position, d.code, d.message))
+        replace(f, all.map(_.render + "\n").mkString.getBytes(UTF_8))
+      }
+      throw new GeneratorException(errors.size.toString + " error(s) in annotation classes marked @reflect or their use:\n" + errors.map(_.render).mkString("\n"))
 
   private def duplicates(classes: List[Described]): Unit =
     val names = classes.groupBy(c => c.packageName + "." + c.simpleBinaryName).filter(_._2.size > 1)

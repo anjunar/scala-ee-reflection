@@ -9,7 +9,7 @@ import scala.quoted.*
 import scala.tasty.inspector.*
 import scala.util.Using
 
-import com.anjunar.scalaee.reflection.{AnnotationValue, ClassKind, IntegralWidth, MethodModifiers, Modifiers, PropertyKind, Type, Variance, Visibility}
+import com.anjunar.scalaee.reflection.{AnnotationSite, AnnotationValue, ClassKind, IntegralWidth, MethodModifiers, Modifiers, PropertyKind, Type, Variance, Visibility}
 import com.anjunar.scalaee.reflection.spi.{AnnotationSpec, ClassSpec, ClauseKind, ConstructorSpec, FieldSpec, IndexEntry, MethodSpec, ParameterClause, ParameterSpec, PropertySpec, TypeParameterSpec}
 import com.anjunar.scalaee.reflection.internal.quoted.{PrivateLayout, TypeConversion}
 
@@ -37,6 +37,16 @@ final class Extractor(classDirectory: Path, classpath: List[String] = Nil) exten
 
   /** `SymbolId`s of the annotation classes marked `@notInherited` that the declared annotations of this module use. */
   val notInherited: mutable.TreeSet[String] = mutable.TreeSet.empty
+
+  /** Java annotations on described elements (ADR-022; phase 2 milestone 4): not modelled, listed in the report. */
+  val javaAnnotations: ArrayBuffer[JavaAnnotationUse] = ArrayBuffer.empty
+
+  /** Annotation classes without descriptor that the module's annotations use, transitively through their
+    * meta-annotations (8.5; phase 2 milestone 2): the class that carries the structural data (its `SymbolId`; the
+    * generator turns it into a slot) and the annotation classes of the meta-annotations. Their data is in the carrier's
+    * `ClassSpec.carriedMetaAnnotations`.
+    */
+  val metaAnnotations: ArrayBuffer[(String, String, List[String])] = ArrayBuffer.empty
 
   def inspect(using Quotes)(tastys: List[Tasty[quotes.type]]): Unit =
     val run   = new ExtractionRun[quotes.type](quotes, classDirectory, new MetadataLookup(classpath), this)
@@ -132,13 +142,69 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
             // Experimental definitions can be referenced only from experimental code (milestone 8, scala.CanThrow).
             // scala.Unit: "the Unit companion object is not allowed in source" (Scala 3).
             report(Diagnostic.Experimental, "info", f.cd.symbol, f.tasty, "class " + f.cd.symbol.fullName + " is not described: generated code cannot reference it (experimental, compile-time only, or the Unit companion)")
-          case None => out.classes += describe(f.cd, f.tasty, f.stem)
+          case None =>
+            val d = describe(f.cd, f.tasty, f.stem)
+            out.classes += d
+            // 8.5: what the class's annotations use, committed only for a class described completely.
+            currentUses.foreach(cls => usedAnnotations.getOrElseUpdate(cls, mutable.TreeSet.empty) += d.id)
       catch
         case e: VirtualMachineError => throw e
         case e: Throwable =>
           val name = try f.cd.symbol.fullName catch case _: Throwable => f.tasty
           val where = try position(f.cd.symbol, f.tasty) catch case _: Throwable => f.tasty
           out.diagnostics += Diagnostic(Diagnostic.Unreadable, "warning", where, "class " + name + " is not described: the generator could not read it: " + describeError(e))
+    }
+    metaAnnotationClosure()
+
+  /** 8.5 (phase 2 milestone 2): the meta-annotations of every annotation class the module's annotations use,
+    * transitively through the annotation classes of those meta-annotations; each annotation class is visited once, so
+    * cycles end. An annotation class with a descriptor needs nothing stored here: its class annotations are its
+    * meta-annotations. For one without, the structural data goes into the specification of the first class, by
+    * `SymbolId` (the slot order), that uses it directly or through the closure, and the module index names that carrier
+    * and the meta-annotation classes. Java annotation classes are not modelled (ADR-022).
+    */
+  private def metaAnnotationClosure(): Unit =
+    val carrier = mutable.LinkedHashMap.empty[Symbol, String]
+    usedAnnotations.foreach((cls, users) => carrier(cls) = users.head)
+    val metasOf = mutable.HashMap.empty[Symbol, List[Term]]
+    def metas(cls: Symbol): List[Term] = metasOf.getOrElseUpdate(cls, if cls.flags.is(Flags.JavaDefined) then Nil else sourceOrdered(List(cls)))
+    // Carriers propagate the smallest id along meta edges, to a fixpoint (the graph is small; cycles are fine).
+    var changed = true
+    while changed do
+      changed = false
+      carrier.toList.foreach { (cls, c) =>
+        metas(cls).foreach { m =>
+          val mc = m.tpe.typeSymbol
+          carrier.get(mc) match
+            case Some(existing) if existing <= c => ()
+            case _ =>
+              carrier(mc) = c
+              changed = true
+        }
+      }
+    val byId = out.classes.iterator.map(d => d.id -> d).toMap
+    val carried = mutable.HashMap.empty[String, ArrayBuffer[AnnotationSpec]]
+    carrier.toList.sortBy((cls, _) => id(cls)).foreach { (cls, c) =>
+      val ms = metas(cls)
+      if ms.nonEmpty && !cls.flags.is(Flags.JavaDefined) && !hasDescriptor(cls) && byId.contains(c) then
+        val tasty = byId(c).tasty
+        currentVarargs.clear()
+        val specs = ms.map { term =>
+          val mc = term.tpe.typeSymbol
+          annotation(term, mc, cls, tasty).copy(source = id(cls), site = AnnotationSite.Class)
+        }
+        out.metaAnnotations += ((id(cls), c, ms.map(t => id(t.tpe.typeSymbol))))
+        if specs.nonEmpty then
+          carried.getOrElseUpdate(c, ArrayBuffer.empty) ++= specs
+          // the varargs of the carried meta-annotations' classes, for the carrier's typed instances
+          if currentVarargs.nonEmpty then
+            val i = out.classes.indexWhere(_.id == c)
+            out.classes(i) = out.classes(i).copy(annotationVarargs = out.classes(i).annotationVarargs ++ currentVarargs)
+    }
+    carried.foreach { (c, specs) =>
+      val i = out.classes.indexWhere(_.id == c)
+      val d = out.classes(i)
+      out.classes(i) = d.copy(spec = d.spec.copy(carriedMetaAnnotations = specs.toList))
     }
 
   /** The exception in one line; with the system property `com.anjunar.scalaee.reflection.debug` set, its stack trace on stderr. */
@@ -368,6 +434,10 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
     generatedPackage = binaryName.lastIndexOf('.') match
       case -1 => ""
       case i  => binaryName.substring(0, i)
+    currentUses.clear()
+    currentVarargs.clear()
+    // 8.2, phase 2 milestone 3: an annotation class marked @reflect is checked where it is compiled.
+    checkReflect(cd, tasty)
 
     val typeParameters =
       if kind == ClassKind.Object then Nil
@@ -378,7 +448,8 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
             if tp.flags.is(Flags.Covariant) then Variance.Covariant
             else if tp.flags.is(Flags.Contravariant) then Variance.Contravariant
             else Variance.Invariant
-          TypeParameterSpec(tp.name, variance, lo, hi)
+          // Phase 2: annotations of the type parameter (site TypeParameter).
+          TypeParameterSpec(tp.name, variance, lo, hi, annotationsOf(List(tp), tasty, AnnotationSite.TypeParameter))
         }
 
     val parents = cd.parents.map {
@@ -392,9 +463,9 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
     val baseTypes = bases.map(b => toType(self.baseType(b)))
     val baseIds   = bases.drop(1).map(id)
 
-    val annotations = annotationsOf(List(s), tasty)
+    val annotations = annotationsOf(List(s), tasty, AnnotationSite.Class)
     // 8.7: the annotations of base classes without a descriptor, copied in linearisation order.
-    val classCopies = bases.drop(1).filterNot(hasDescriptor).flatMap(b => copiesOf(b, s, tasty))
+    val classCopies = bases.drop(1).filterNot(hasDescriptor).flatMap(b => copiesOf(b, s, tasty, AnnotationSite.Class))
 
     // ADR-027: the class author's private accessor in the companion, and what it reaches (PrivateLayout, the function
     // the macro used).
@@ -443,12 +514,14 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
             else if selfTyped then Some("the class has a self type that it does not conform to: only a subclass can be instantiated")
             else if usesExperimental(d) then Some("it is or uses an experimental, compile-time-only or inaccessible definition")
             else privateReason(d.symbol)
+          val cs = clauses(d, tasty, classEnv, tokens, None, AnnotationSite.ConstructorParameter)
           ConstructorSpec(
             id = id(d.symbol),
             index = if reason.isDefined then -1 else i,
             primary = d.symbol == primary.symbol,
-            clauses = clauses(d, tasty, classEnv, tokens, None),
-            annotations = annotationsOf(List(d.symbol), tasty),
+            // Phase 2: the defaults of an annotation class's primary constructor as values (8.1, 8.3).
+            clauses = if d.symbol == primary.symbol && isAnnotationClass(s) then withDefaultValues(s, cs) else cs,
+            annotations = annotationsOf(List(d.symbol), tasty, AnnotationSite.Constructor),
             notInvocable = reason,
             visibility = visibilityOf(d.symbol)
           )
@@ -515,7 +588,14 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
           (if p.symbol.flags.is(Flags.ParamAccessor) then constructorParams.get(p.name).toList else Nil) :::
           varSetters.get(p.name).toList :::
           pairedSetters.find(_.name == p.name + "_=").map(_.symbol).toList
-      val (overrides, copies, _) = inheritance(p.symbol, None, tasty)
+      val (overrides, copies, _) = inheritance(p.symbol, None, tasty, AnnotationSite.Getter)
+      // 8.4, phase 2: the site of each occurrence, from the symbol it sits on and its declared targets.
+      val propertyAnnotations = annotationsOf(sites, tasty, (si, targets) =>
+        val on = sites(si)
+        if on == p.symbol then accessorSite(p.symbol, p.kind, targets)
+        else if on.flags.is(Flags.Param) then AnnotationSite.ConstructorParameter
+        else AnnotationSite.Setter
+      )
       PropertySpec(
         id = pid,
         name = p.name,
@@ -525,7 +605,7 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
         getter = i,
         // 7.4: an inline parameterless def is described, not readable (milestone 8: a deferred one cannot even be called).
         setter = if !p.symbol.flags.is(Flags.Inline) && !p.experimental && (p.writable || (isPublic(p.symbol) && writableDefs(p.name))) then i else -1,
-        annotations = annotationsOf(sites, tasty),
+        annotations = propertyAnnotations,
         overrides = overrides,
         copiedAnnotations = copies,
         visibility = visibilityOf(p.symbol),
@@ -534,7 +614,7 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
           if p.symbol.flags.is(Flags.Inline) then Some("inline method")
           else if p.experimental then Some("it is or uses an experimental, compile-time-only or inaccessible definition")
           else None,
-        field = fieldOf(p.symbol, p.kind, sites),
+        field = fieldOf(p.symbol, p.kind, propertyAnnotations),
         constructorParameter = if p.symbol.flags.is(Flags.ParamAccessor) then primaryParameters.indexOf(p.name) else -1
       )
     }
@@ -561,18 +641,18 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
       val typeParams = d.paramss.collect { case c: TypeParamClause =>
         c.params.map { td =>
           val (lo, hi) = bounds(td.symbol)
-          TypeParameterSpec(td.name, Variance.Invariant, lo, hi)
+          TypeParameterSpec(td.name, Variance.Invariant, lo, hi, annotationsOf(List(td.symbol), tasty, AnnotationSite.TypeParameter))
         }
       }.flatten
-      val (overrides, copies, parameterCopies) = inheritance(d.symbol, Some(d), tasty)
+      val (overrides, copies, parameterCopies) = inheritance(d.symbol, Some(d), tasty, AnnotationSite.Method)
       MethodSpec(
         id = mid,
         name = d.name,
         index = if reason.isDefined then -1 else i,
         typeParameters = typeParams,
-        clauses = clauses(d, tasty, classEnv.withOwner(mid, typeParams.map(_.upperBound)), tokens, Some(parameterCopies)),
+        clauses = clauses(d, tasty, classEnv.withOwner(mid, typeParams.map(_.upperBound)), tokens, Some(parameterCopies), AnnotationSite.Parameter),
         returnType = toType(d.returnTpt.tpe),
-        annotations = annotationsOf(List(d.symbol), tasty),
+        annotations = annotationsOf(List(d.symbol), tasty, AnnotationSite.Method),
         notInvocable = reason,
         overrides = overrides,
         copiedAnnotations = copies,
@@ -639,7 +719,8 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
     )
     val entry = IndexEntry(classId, fullName, binaryName, kind, annotations.map(_.annotationType), baseIds, classCopies.map(_.annotationType))
     val companionPath = if companion.isNoSymbol then None else Renderer.path(id(companion))
-    Described(entry, spec, tokens.result, tasty, stem, positions.result(), accessor.map(_._1), privateIndex.result(), defaults.result(), companionPath)
+    Described(entry, spec, tokens.result, tasty, stem, positions.result(), accessor.map(_._1), privateIndex.result(), defaults.result(), companionPath,
+      annotationVarargs = currentVarargs.toMap)
 
   /** The default getters of an executable (10.3): for every parameter with a default, by its flattened position, the
     * source name of the getter that computes it. The compiler numbers them from 1 over all clauses and gives the getter
@@ -722,12 +803,30 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
   /** The storage behind a property (7.3; phase 1b): a `val`, `var` or `lazy val` that is neither abstract nor `inline`.
     * Its annotations are the occurrences of the property's annotations (on `sites`, 8.4) written on the symbol itself.
     */
-  private def fieldOf(s: Symbol, kind: PropertyKind, sites: List[Symbol]): Option[FieldSpec] =
-    val stored = kind == PropertyKind.Val || kind == PropertyKind.Var || kind == PropertyKind.LazyVal
-    if !stored || s.flags.is(Flags.Deferred) || s.flags.is(Flags.Inline) then None
+  private def fieldOf(s: Symbol, kind: PropertyKind, annotations: List[AnnotationSpec]): Option[FieldSpec] =
+    if !hasStorage(s, kind) then None
     else
-      val own = sourceOrderedWithSite(sites).zipWithIndex.collect { case ((_, 0), i) => i }.toVector
+      // Phase 2: the occurrences whose site is the field (8.4): those on the val's own symbol, unless a target sends
+      // them to the getter or setter (`@(Column @getter)`).
+      val own = annotations.zipWithIndex.collect { case (a, i) if a.site == AnnotationSite.Field => i }.toVector
       Some(FieldSpec(s.annotations.exists(_.tpe.typeSymbol.fullName == StaticAnnotationClass), own))
+
+  private def hasStorage(s: Symbol, kind: PropertyKind): Boolean =
+    (kind == PropertyKind.Val || kind == PropertyKind.Var || kind == PropertyKind.LazyVal) && !s.flags.is(Flags.Deferred) && !s.flags.is(Flags.Inline)
+
+  /** The site of an occurrence written on a property's own symbol (8.4; phase 2): its declared target if it has one
+    * (`@field`, `@getter`, `@setter`, `@param`; `@beanGetter` and `@beanSetter` count as the getter), otherwise the
+    * field for a `val`, `var` or `lazy val` with storage and the getter for anything else.
+    */
+  private def accessorSite(s: Symbol, kind: PropertyKind, targets: List[String]): AnnotationSite =
+    def has(t: String) = targets.contains("scala/annotation/meta/" + t + "#")
+    if has("field") then AnnotationSite.Field
+    else if has("getter") then AnnotationSite.Getter
+    else if has("setter") then AnnotationSite.Setter
+    else if has("param") then AnnotationSite.ConstructorParameter
+    else if targets.nonEmpty then AnnotationSite.Getter
+    else if hasStorage(s, kind) then AnnotationSite.Field
+    else AnnotationSite.Getter
 
   private val StaticAnnotationClass = "scala.annotation.static"
 
@@ -818,27 +917,28 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
           if !hidden && seen.add(m.name + "/" + mid) then
             try
               positions += mid -> position(m, tasty)
-              val (refs, copies, _) = inheritance(m, None, tasty)
+              val isProperty = m.isValDef || (m.isDefDef && m.paramSymss.isEmpty)
+              val (refs, copies, _) = inheritance(m, None, tasty, if isProperty then AnnotationSite.Getter else AnnotationSite.Method)
               val memberType = self.memberType(m) match
                 case ByNameType(u) => u
                 case other         => other
               val restricted = isExperimental(m) || mentionsExperimental(memberType)
-              val isProperty = m.isValDef || (m.isDefDef && m.paramSymss.isEmpty)
               if isProperty then
                 val tpe     = toType(memberType)
                 val i       = firstProperty + props.size
                 val mutable = m.flags.is(Flags.Mutable)
                 val pkind   = if mutable then PropertyKind.Var else if m.flags.is(Flags.Lazy) then PropertyKind.LazyVal else if m.isValDef then PropertyKind.Val else PropertyKind.Def
+                val own     = annotationsOf(List(m), tasty, (_, targets) => accessorSite(m, pkind, targets))
                 props += PropertySpec(
                   id = mid,
                   name = m.name,
                   kind = pkind,
-                  field = fieldOf(m, pkind, List(m)),
+                  field = fieldOf(m, pkind, own),
                   tpe = tpe,
                   runtimeClass = tokens(if restricted then Renderer.ObjectClass else Renderer.erasure(tokenType(memberType), env).getOrElse(Renderer.ObjectClass)),
                   getter = i,
                   setter = if mutable && !restricted then i else -1,
-                  annotations = annotationsOf(List(m), tasty),
+                  annotations = own,
                   overrides = refs,
                   copiedAnnotations = copies,
                   notReadable =
@@ -878,7 +978,7 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
                             n,
                             ptpe,
                             tokens(if mentionsExperimental(pt0) then Renderer.ObjectClass else Renderer.erasure(tokenType(pt0), env).getOrElse(Renderer.ObjectClass)),
-                            sym.fold(List.empty[AnnotationSpec])(s => annotationsOf(List(s), tasty)),
+                            sym.fold(List.empty[AnnotationSpec])(s => annotationsOf(List(s), tasty, AnnotationSite.Parameter)),
                             Nil,
                             hasDefault = sym.exists(_.flags.is(Flags.HasDefault))
                           )
@@ -901,7 +1001,7 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
                   typeParameters = typeParams.toList,
                   clauses = clauses.toList,
                   returnType = toType(t),
-                  annotations = annotationsOf(List(m), tasty),
+                  annotations = annotationsOf(List(m), tasty, AnnotationSite.Method),
                   notInvocable = reason,
                   overrides = refs,
                   copiedAnnotations = copies,
@@ -945,7 +1045,7 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
     * `env` (the class's type parameters and, for a method, its own). `copies` holds the annotations copied into
     * parameters by position (clause, index within the clause), for methods (8.7).
     */
-  private def clauses(d: DefDef, tasty: String, env: Renderer.Env, tokens: ClassTokens, copies: Option[Map[(Int, Int), List[AnnotationSpec]]]): List[ParameterClause] =
+  private def clauses(d: DefDef, tasty: String, env: Renderer.Env, tokens: ClassTokens, copies: Option[Map[(Int, Int), List[AnnotationSpec]]], site: AnnotationSite): List[ParameterClause] =
     d.paramss.collect { case c: TermParamClause => c }.zipWithIndex.map { (c, ci) =>
       val kind = if c.isGiven then ClauseKind.Using else if c.isImplicit then ClauseKind.Implicit else ClauseKind.Plain
       ParameterClause(
@@ -956,7 +1056,7 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
             p.name,
             tpe,
             tokens(if mentionsExperimental(p.tpt.tpe) then Renderer.ObjectClass else Renderer.erasure(tokenType(p.tpt.tpe), env).getOrElse(Renderer.ObjectClass)),
-            annotationsOf(List(p.symbol), tasty),
+            annotationsOf(List(p.symbol), tasty, site),
             copies.flatMap(_.get((ci, pi))).getOrElse(Nil),
             hasDefault = p.symbol.flags.is(Flags.HasDefault)
           )
@@ -975,7 +1075,7 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
     * descriptor and describes them), plus those whose annotations were copied; the copied annotations of the member;
     * and those of its parameters by position.
     */
-  private def inheritance(member: Symbol, method: Option[DefDef], tasty: String): (List[String], List[AnnotationSpec], Map[(Int, Int), List[AnnotationSpec]]) =
+  private def inheritance(member: Symbol, method: Option[DefDef], tasty: String, site: AnnotationSite): (List[String], List[AnnotationSpec], Map[(Int, Int), List[AnnotationSpec]]) =
     val refs        = ArrayBuffer.empty[String]
     val copies      = ArrayBuffer.empty[AnnotationSpec]
     val paramCopies = mutable.LinkedHashMap.empty[(Int, Int), List[AnnotationSpec]]
@@ -983,13 +1083,13 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
     member.allOverriddenSymbols.foreach { o =>
       if hasDescriptor(o.owner) && describable(o) then refs += id(o)
       else
-        val own = copiesOf(o, member, tasty)
+        val own = copiesOf(o, member, tasty, site)
         val ps =
           for
             (clause, ci) <- termParamss(o).zipWithIndex
             (p, pi)      <- clause.zipWithIndex
             if ci < shape.size && pi < shape(ci)
-            a            <- copiesOf(p, member, tasty, Some(id(o)))
+            a            <- copiesOf(p, member, tasty, AnnotationSite.Parameter, Some(id(o)))
           yield ((ci, pi), a)
         if own.nonEmpty || ps.nonEmpty then
           refs += id(o)
@@ -1001,10 +1101,12 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
   /** The inheritable annotations declared on `ancestor` (a class, a member or a parameter), copied with their source:
     * `ancestor` itself, or `sourceOverride` (for a parameter, its method).
     */
-  private def copiesOf(ancestor: Symbol, into: Symbol, tasty: String, sourceOverride: Option[String] = None): List[AnnotationSpec] =
+  private def copiesOf(ancestor: Symbol, into: Symbol, tasty: String, site: AnnotationSite, sourceOverride: Option[String] = None): List[AnnotationSpec] =
     val source = sourceOverride.getOrElse(id(ancestor))
     sourceOrdered(List(ancestor)).collect {
-      case term if !isNotInherited(term.tpe.typeSymbol) => annotation(term, term.tpe.typeSymbol, into, tasty).copy(source = source)
+      // A copy has the site of the kind of element it is copied into and no targets (the format records targets of
+      // declared occurrences only; docs/phase2/report.md).
+      case term if !isNotInherited(term.tpe.typeSymbol) => annotation(term, term.tpe.typeSymbol, into, tasty).copy(source = source, site = site)
     }
 
   // ---------------------------------------------------------------------------------------------------------------
@@ -1046,69 +1148,247 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
     val seen = mutable.HashSet.empty[(Int, String)]
     sorted.collect { case (t, st, si, _) if st < 0 || seen.add((st, t.tpe.typeSymbol.fullName)) => (t, si) }
 
-  /** The declared annotations of an element (`sites` as for [[sourceOrdered]]); Java annotations are reported. */
-  private def annotationsOf(sites: List[Symbol], tasty: String): List[AnnotationSpec] =
+  /** The declared annotations of an element (`sites` as for [[sourceOrdered]]) of one site; Java annotations are
+    * reported (R103) and listed for the report (ADR-022, phase 2 milestone 4).
+    */
+  private def annotationsOf(sites: List[Symbol], tasty: String, site: AnnotationSite): List[AnnotationSpec] =
+    annotationsOf(sites, tasty, (_, _) => site)
+
+  /** As above; `siteOf` gives the site of an occurrence from the index of the symbol it was taken from (in `sites`) and
+    * its declared targets (8.4; phase 2).
+    */
+  private def annotationsOf(sites: List[Symbol], tasty: String, siteOf: (Int, List[String]) => AnnotationSite): List[AnnotationSpec] =
     val owner = sites.head
-    sites.foreach { s =>
-      s.annotations.foreach { term =>
-        val cls = term.tpe.typeSymbol
-        if !isInternalAnnotation(cls) && cls.flags.is(Flags.JavaDefined) then
-          report(Diagnostic.JavaAnnotation, "info", s, tasty, "Java annotation @" + cls.fullName + " on " + s.fullName + " is not modelled (ADR-022)")
-      }
-    }
-    sourceOrdered(sites).map { term =>
+    sites.foreach(s => reportJavaAnnotations(s, tasty))
+    sourceOrderedWithSite(sites).map { (term, si) =>
       val cls = term.tpe.typeSymbol
       if isNotInherited(cls) then out.notInherited += id(cls)
-      annotation(term, cls, owner, tasty)
+      val targets = targetsOf(term)
+      annotation(term, cls, owner, tasty).copy(site = siteOf(si, targets), targets = targets)
     }
 
-  private def annotation(term: Term, cls: Symbol, owner: Symbol, tasty: String): AnnotationSpec =
-    val (typeArgs, args) = callParts(term)
-    val paramNames       = cls.primaryConstructor.paramSymss.flatten.filterNot(_.isTypeParam).map(_.name)
-    // The typer fills omitted arguments with calls of the default getters (`Entity.$lessinit$greater$default$2`).
-    // They were not written at the use site, so they are not part of the occurrence (8.1); the typed instance gets the
-    // default from the compiler again.
-    def isDefault(arg: Term): Boolean = arg match
-      case NamedArg(_, v) => isDefault(v)
-      case _              => arg.symbol.exists && arg.symbol.name.contains("$default$")
-    val named = args.zipWithIndex.filterNot((a, _) => isDefault(a)).map {
-      case (NamedArg(n, v), _) => (n, value(v))
-      case (v, i)              => (paramNames.lift(i).getOrElse("arg" + i), value(v))
+  /** R103 and the report's list of Java annotations (ADR-022; phase 2 milestone 4): every Java annotation on `s`. The
+    * compiler's class-file reader adds Scala annotations for some Java attributes (`scala.deprecated` next to
+    * `java.lang.Deprecated`, `scala.transient` for the flag of a Java varargs method; seen in this work); on a
+    * Java-defined element those are not listed, and no annotation of it is modelled.
+    */
+  private def reportJavaAnnotations(s: Symbol, tasty: String): Unit =
+    s.annotations.foreach { term =>
+      val cls = term.tpe.typeSymbol
+      if !isInternalAnnotation(cls) && cls.flags.is(Flags.JavaDefined) then
+        report(Diagnostic.JavaAnnotation, "info", s, tasty, "Java annotation @" + cls.fullName + " on " + s.fullName + " is not modelled (ADR-022)")
+        out.javaAnnotations += JavaAnnotationUse(elementId(s), id(cls), position(s, tasty))
     }
-    val values = named.map(_._2)
-    val unevaluated = values.collect { case AnnotationValue.Unevaluated(src) => src }
+
+  /** The `SymbolId` of an annotated element for the report; a parameter as `<executable>(<name>)`. */
+  private def elementId(s: Symbol): String =
+    if s.flags.is(Flags.Param) && s.isTerm then id(s.owner) + "(" + s.name + ")" else id(s)
+
+  // ---- Arguments (8.5, 8.6; phase 2 milestone 2) ----
+
+  /** Annotation classes used by the class being described, collected while it is extracted (for the meta-annotation
+    * closure of 8.5); committed to [[usedAnnotations]] only when the class is described completely.
+    */
+  private val currentUses = mutable.LinkedHashSet.empty[Symbol]
+
+  /** Annotation class to the described classes whose annotations use it, in order of extraction. */
+  private val usedAnnotations = mutable.LinkedHashMap.empty[Symbol, mutable.TreeSet[String]]
+
+  /** Names of the repeated parameters of the annotation classes the class being described uses (top level or nested),
+    * by `SymbolId`, for the emitter's typed instances (`name = Seq(...)*`).
+    */
+  private val currentVarargs = mutable.TreeMap.empty[String, Set[String]]
+
+  /** Why the typed instance of the annotation being extracted cannot be generated, beyond unevaluated arguments: a
+    * referenced object or enum, or a nested annotation class, that generated code cannot name or instantiate.
+    */
+  private val blockers = mutable.ArrayBuffer.empty[String]
+
+  private val ReflectClass = "com.anjunar.scalaee.reflection.annotation.reflect"
+
+  /** The annotation class carries `@reflect` (8.2, ADR-022). */
+  private def isReflect(cls: Symbol): Boolean = cls.annotations.exists(_.tpe.typeSymbol.fullName == ReflectClass)
+
+  private def isAnnotationClass(cls: Symbol): Boolean =
+    cls.isClassDef && cls.typeRef.baseClasses.exists(_.fullName == "scala.annotation.Annotation")
+
+  private def constructorParameters(cls: Symbol): List[Symbol] =
+    cls.primaryConstructor.paramSymss.flatten.filterNot(_.isTypeParam)
+
+  private def noteVarargs(cls: Symbol): Unit =
+    val repeated = constructorParameters(cls).filter(p => p.tree match
+      case v: ValDef => toType(v.tpt.tpe).isInstanceOf[Type.Repeated]
+      case _         => false
+    ).map(_.name).toSet
+    if repeated.nonEmpty then currentVarargs(id(cls)) = repeated
+
+  /** A typed instance of `cls` can be written in generated code: a public, concrete, non-generic class with a public
+    * constructor that generated code may reference.
+    */
+  private def instantiableClass(cls: Symbol): Boolean =
+    cls.declaredTypes.forall(!_.isTypeParam) && isPublic(cls) && !cls.flags.is(Flags.Abstract) && !cls.flags.is(Flags.Trait) &&
+      isPublic(cls.primaryConstructor) && !isExperimental(cls) && staticallyNested(cls)
+
+  private def annotation(term: Term, cls: Symbol, owner: Symbol, tasty: String): AnnotationSpec =
+    currentUses += cls
+    noteVarargs(cls)
+    blockers.clear()
+    val (typeArgs, args, bindings) = callParts(term)
+    val named       = explicitArguments(cls, args, bindings)
+    val values      = named.map(_._2)
+    val unevaluated = values.flatMap(unevaluatedIn)
     val instantiable =
-      typeArgs.isEmpty && cls.declaredTypes.forall(!_.isTypeParam) && isPublic(cls) && !cls.flags.is(Flags.Abstract) &&
-        isPublic(cls.primaryConstructor) && unevaluated.isEmpty && values.forall(Renderer.literal(_).isDefined) && !isExperimental(cls)
+      typeArgs.isEmpty && instantiableClass(cls) && unevaluated.isEmpty && blockers.isEmpty &&
+        Renderer.instance(id(cls), named.map(_._1), values, currentVarargs).isDefined
     if !instantiable then
+      // 8.6, R102: an argument outside the subset is a warning, an error for an annotation class marked @reflect (8.2).
+      val severity = if unevaluated.nonEmpty && isReflect(cls) then "error" else "warning"
       val why =
         if unevaluated.nonEmpty then "argument outside the supported subset: " + unevaluated.mkString(", ")
+        else if blockers.nonEmpty then blockers.mkString("; ")
         else "annotation class cannot be instantiated from generated code"
-      report(Diagnostic.AnnotationNotEvaluable, "warning", owner, tasty, "@" + cls.fullName + " on " + owner.fullName + ": no typed instance, " + why)
+      val where = termPosition(term).getOrElse(position(owner, tasty))
+      out.diagnostics += Diagnostic(Diagnostic.AnnotationNotEvaluable, severity, where,
+        "@" + cls.fullName + " on " + owner.fullName + ": no typed instance, " + why + (if severity == "error" then " (the annotation class is marked @reflect, 8.6)" else ""))
     // The instance index is provisional (0: an instance can be generated); validation numbers the instances (10.1).
     AnnotationSpec(id(cls), named.map(_._1), values, if instantiable then 0 else -1)
 
-  private def callParts(t: Term): (List[TypeTree], List[Term]) = t match
-    case Apply(fn, args) =>
-      val (ts, as) = callParts(fn)
-      (ts, as ++ args)
-    case TypeApply(fn, targs) =>
-      val (ts, as) = callParts(fn)
-      (ts ++ targs, as)
-    case _ => (Nil, Nil)
+  /** The arguments written at the use site, by parameter name in constructor order (8.1). The typer fills omitted
+    * arguments with calls of the default getters (`Entity.$lessinit$greater$default$2`), also inside the block that
+    * binds out-of-order named arguments of a nested annotation (docs/ap0r/prestudy.md 8, item 4); they were not
+    * written, so they are not part of the occurrence, and the typed instance gets the default from the compiler again.
+    */
+  private def explicitArguments(cls: Symbol, args: List[Term], bindings: Map[Symbol, Term]): List[(String, AnnotationValue)] =
+    val paramNames = constructorParameters(cls).map(_.name)
+    args.zipWithIndex.flatMap { (a, i) =>
+      a match
+        case NamedArg(n, v) => if isDefault(v, bindings) then None else Some(n -> value(v, bindings))
+        case v              => if isDefault(v, bindings) then None else Some(paramNames.lift(i).getOrElse("arg" + i) -> value(v, bindings))
+    }
 
-  private def value(t: Term): AnnotationValue = t match
-    case Literal(c)         => constant(c, t)
-    case Typed(e, _)        => value(e)
-    case NamedArg(_, e)     => value(e)
-    case Inlined(_, Nil, e) => value(e)
+  private def isDefault(arg: Term, bindings: Map[Symbol, Term]): Boolean = arg match
+    case NamedArg(_, v)                               => isDefault(v, bindings)
+    case Typed(e, _)                                  => isDefault(e, bindings)
+    case i: Ident if bindings.contains(i.symbol)      => isDefault(bindings(i.symbol), bindings)
+    case _                                            => arg.symbol.exists && arg.symbol.name.contains("$default$")
+
+  private def unevaluatedIn(v: AnnotationValue): List[String] = v match
+    case AnnotationValue.Unevaluated(src) => List(src)
+    case AnnotationValue.Arr(es)          => es.toList.flatMap(unevaluatedIn)
+    case AnnotationValue.Nested(d)        => d.values.toList.flatMap(unevaluatedIn)
+    case _                                => Nil
+
+  /** `Symbol -> right-hand side` of the `val`s of a block (the out-of-order named arguments of a nested annotation). */
+  private def valBindings(stats: List[Statement]): Map[Symbol, Term] =
+    stats.collect { case v: ValDef if v.rhs.isDefined => v.symbol -> v.rhs.get }.toMap
+
+  /** Type arguments, value arguments in order, and the bindings of an enclosing block, of an annotation construction. */
+  private def callParts(t: Term): (List[TypeTree], List[Term], Map[Symbol, Term]) = t match
+    case Block(stats, expr) =>
+      val (ts, as, b) = callParts(expr)
+      (ts, as, valBindings(stats) ++ b)
+    case Inlined(_, Nil, e) => callParts(e)
+    case Apply(fn, args) =>
+      val (ts, as, b) = callParts(fn)
+      (ts, as ++ args, b)
+    case TypeApply(fn, targs) =>
+      val (ts, as, b) = callParts(fn)
+      (ts ++ targs, as, b)
+    case _ => (Nil, Nil, Map.empty)
+
+  /** The `new C` of an annotation construction: the type tree `C`, with any target meta-annotations (`C @field`). */
+  private def newTypeTree(t: Term): Option[TypeTree] = t match
+    case Block(_, e)        => newTypeTree(e)
+    case Inlined(_, Nil, e) => newTypeTree(e)
+    case Typed(e, _)        => newTypeTree(e)
+    case Apply(fn, _)       => newTypeTree(fn)
+    case TypeApply(fn, _)   => newTypeTree(fn)
+    case Select(q, _)       => newTypeTree(q)
+    case New(tpt)           => Some(tpt)
+    case _                  => None
+
+  /** Scala's target meta-annotations on the annotation type of an occurrence, in source order (8.4, A-8): the tree is
+    * `new (C @field @getter)(...)`, its type `AnnotatedType(AnnotatedType(C, field), getter)` (seen in this work).
+    */
+  private def targetsOf(term: Term): List[String] =
+    def collect(t: TypeRepr): List[String] = t match
+      case at: AnnotatedType =>
+        val a = try Some(at.annotation) catch case _: MatchError => None
+        collect(at.underlying) ++ a.map(_.tpe.typeSymbol).filter(s => s.maybeOwner.fullName == "scala.annotation.meta").map(id).toList
+      case _ => Nil
+    newTypeTree(term).fold(Nil)(tpt => collect(tpt.tpe))
+
+  /** `Array(1, 2)`, `Array[T](a, b)` (with its `ClassTag`), `Array.empty[T]`: the element expressions. */
+  private object ArrayLiteral:
+    private def isArray(s: Term): Boolean = s.symbol.exists && s.symbol.owner.fullName == "scala.Array$"
+    private def expand(args: List[Term]): List[Term] = args.flatMap {
+      case Typed(Repeated(es, _), _) => es
+      case Repeated(es, _)           => es
+      case a                         => List(a)
+    }
+    def unapply(t: Term): Option[List[Term]] = t match
+      case Apply(Apply(TypeApply(sel @ Select(_, "apply"), _), args), _) if isArray(sel) => Some(expand(args))
+      case Apply(sel @ Select(_, "apply"), args) if isArray(sel)                         => Some(expand(args))
+      case Apply(TypeApply(sel @ Select(_, "empty"), _), _) if isArray(sel)              => Some(Nil)
+      case TypeApply(sel @ Select(_, "empty"), _) if isArray(sel)                        => Some(Nil)
+      case _                                                                            => None
+
+  /** An argument expression as a structural value (8.6): literals and constants, `classOf`, enum cases (Scala and
+    * Java) and stable objects, arrays and varargs of these, nested annotations; anything else is `Unevaluated`.
+    */
+  private def value(t: Term, bindings: Map[Symbol, Term]): AnnotationValue = t match
+    case Literal(c)                                => constant(c, t)
+    case Typed(Repeated(es, _), _)                 => AnnotationValue.Arr(es.map(value(_, bindings)))
+    case Repeated(es, _)                           => AnnotationValue.Arr(es.map(value(_, bindings)))
+    case Typed(e, _)                               => value(e, bindings)
+    case NamedArg(_, e)                            => value(e, bindings)
+    case Inlined(_, Nil, e)                        => value(e, bindings)
+    case Block(stats, e)                           => value(e, valBindings(stats) ++ bindings)
+    case i: Ident if bindings.contains(i.symbol)   => value(bindings(i.symbol), bindings)
     case TypeApply(fn, List(tpt)) if fn.symbol.name == "classOf" && fn.symbol.owner.fullName == "scala.Predef$" =>
       AnnotationValue.ClassRef(toType(tpt.tpe))
+    case ArrayLiteral(es)                          => AnnotationValue.Arr(es.map(value(_, bindings)))
+    case _ if newTypeTree(t).exists(tpt => isAnnotationClass(tpt.tpe.typeSymbol)) => nested(t, bindings)
     case _ =>
-      // A reference to a constant (`final val Max = 10`) has a constant type even where the tree was not folded.
-      t.tpe.widenTermRefByName match
-        case ConstantType(c) => constant(c, t)
-        case _               => AnnotationValue.Unevaluated(t.show)
+      enumOrObject(t).getOrElse {
+        // A reference to a constant (`final val Max = 10`) has a constant type even where the tree was not folded.
+        t.tpe.widenTermRefByName match
+          case ConstantType(c) => constant(c, t)
+          case _               => AnnotationValue.Unevaluated(t.show)
+      }
+
+  /** A nested annotation construction (`new Entity(level = Level.High)`, `Entity(...)`): its class and the arguments
+    * written for it, as `AnnotationValue.Nested`.
+    */
+  private def nested(t: Term, bindings: Map[Symbol, Term]): AnnotationValue =
+    val cls = newTypeTree(t).get.tpe.typeSymbol
+    noteVarargs(cls)
+    if !instantiableClass(cls) then blockers += "nested @" + cls.fullName + " cannot be instantiated from generated code"
+    val (targs, args, b) = callParts(t)
+    if targs.nonEmpty then blockers += "nested @" + cls.fullName + " has type arguments"
+    val named = explicitArguments(cls, args, b ++ bindings)
+    AnnotationValue.Nested(com.anjunar.scalaee.reflection.AnnotationData(com.anjunar.scalaee.reflection.SymbolId(id(cls)), named.map(_._1), named.map(_._2)))
+
+  /** A reference to an enum case or a stable object (8.6): `EnumCase(enum class, case)` for a case of a Scala 3 enum or
+    * a constant of a Java enum; `EnumCase(object, its name)` for an object, whose `SymbolId` ends in `.`
+    * (docs/phase2/report.md). An object or enum that generated code cannot name blocks the typed instance.
+    */
+  private def enumOrObject(t: Term): Option[AnnotationValue] = t match
+    case _: Ident | _: Select =>
+      val s = t.symbol
+      if s.isNoSymbol || !s.isTerm then None
+      else if s.flags.is(Flags.Module) then
+        val cls = s.moduleClass
+        if !(isPublic(cls) && staticallyNested(cls)) then blockers += "object " + s.fullName + " cannot be referenced from generated code"
+        Some(AnnotationValue.EnumCase(com.anjunar.scalaee.reflection.SymbolId(id(s)), s.name))
+      else if s.flags.is(Flags.Enum) && !s.isDefDef && !s.isClassDef then
+        val companion = s.owner
+        val enumClass = if companion.flags.is(Flags.Module) && !companion.companionClass.isNoSymbol then companion.companionClass else t.tpe.widen.typeSymbol
+        if !(isPublic(enumClass) && (enumClass.flags.is(Flags.JavaDefined) || staticallyNested(enumClass))) then
+          blockers += "enum " + enumClass.fullName + " cannot be referenced from generated code"
+        Some(AnnotationValue.EnumCase(com.anjunar.scalaee.reflection.SymbolId(id(enumClass)), s.name))
+      else None
+    case _ => None
 
   private def constant(c: Constant, t: Term): AnnotationValue = c match
     case ClassOfConstant(tpe) => AnnotationValue.ClassRef(toType(tpe))
@@ -1124,6 +1404,61 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
         case v: Double  => AnnotationValue.Floating(v, false)
         case v: String  => AnnotationValue.Str(v)
         case _          => AnnotationValue.Unevaluated(t.show)
+
+  /** `path:line:column` of an annotation tree, where it has a position in a source file. */
+  private def termPosition(t: Term): Option[String] =
+    try
+      val p = t.pos
+      if p.sourceFile.path.isEmpty then None else Some(p.sourceFile.path.replace('\\', '/') + ":" + (p.startLine + 1) + ":" + (p.startColumn + 1))
+    catch case _: Throwable => None
+
+  // ---- Defaults of annotation classes (8.1, 8.3; phase 2 milestone 2) ----
+
+  /** The primary constructor's clauses of annotation class `cls` with each default as a value, where the default getter's
+    * body is available (a class of this run) and in the supported subset (8.6).
+    */
+  private def withDefaultValues(cls: Symbol, clauses: List[ParameterClause]): List[ParameterClause] =
+    val module = cls.companionModule
+    if module.isNoSymbol then clauses
+    else
+      var flat = 0
+      clauses.map { c =>
+        c.copy(parameters = c.parameters.map { p =>
+          flat += 1
+          if !p.hasDefault then p
+          else
+            val getter = module.moduleClass.declaredMethod("$lessinit$greater$default$" + flat).headOption
+            val body = getter.flatMap(g => try g.tree match
+              case d: DefDef => d.rhs
+              case _         => None
+            catch case _: Throwable => None)
+            val saved = blockers.toList
+            val v     = body.map(value(_, Map.empty))
+            blockers.clear(); blockers ++= saved
+            v match
+              case Some(x) if unevaluatedIn(x).isEmpty => p.copy(defaultValue = Some(x))
+              case _                                   => p
+        })
+      }
+
+  // ---- @reflect annotation classes (8.2; phase 2 milestone 3) ----
+
+  /** R115: an annotation class marked `@reflect` must extend `StaticAnnotation` and declare every parameter of its
+    * primary constructor as a public `val`.
+    */
+  private def checkReflect(cd: ClassDef, tasty: String): Unit =
+    val cls = cd.symbol
+    if isReflect(cls) then
+      if !cls.typeRef.baseClasses.exists(_.fullName == "scala.annotation.StaticAnnotation") then
+        report(Diagnostic.ReflectAnnotationClass, "error", cls, tasty,
+          "annotation class " + cls.fullName + " is marked @reflect but does not extend scala.annotation.StaticAnnotation (8.2)")
+      cd.constructor.termParamss.flatMap(_.params).foreach { p =>
+        val accessor = cls.fieldMember(p.name)
+        val isVal    = !accessor.isNoSymbol && accessor.flags.is(Flags.ParamAccessor) && isPublic(accessor) && !accessor.flags.is(Flags.Mutable)
+        if !isVal then
+          report(Diagnostic.ReflectAnnotationClass, "error", p.symbol, tasty,
+            "parameter " + p.name + " of annotation class " + cls.fullName + ", which is marked @reflect, is not a public val (8.2)")
+      }
 
   // ---------------------------------------------------------------------------------------------------------------
   // Diagnostics

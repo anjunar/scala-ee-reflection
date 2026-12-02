@@ -66,7 +66,7 @@ private[runtime] class ClassDescriptorImpl[T](val registry: Registry, val slot: 
 
   private def build(metadata: ClassMetadata, spec: ClassSpec, classes: Array[Class[?]]): Loaded[T] =
     val types   = registry.types
-    val tparams = Vector.tabulate(spec.typeParameters.length)(i => new TypeParameterImpl(id, i, spec.typeParameters(i)))
+    val tparams = Vector.tabulate(spec.typeParameters.length)(i => new TypeParameterImpl(id, i, spec.typeParameters(i), metadata, registry))
     val self =
       if kind == ClassKind.Object then types.singleton(id.value)
       else if tparams.isEmpty then types.cls(id.value)
@@ -79,8 +79,8 @@ private[runtime] class ClassDescriptorImpl[T](val registry: Registry, val slot: 
       self,
       spec.parents.toVector,
       spec.baseTypes.toVector,
-      AnnotationImpl.declared(spec.annotations, metadata, id),
-      AnnotationImpl.copied(spec.copiedAnnotations, metadata),
+      AnnotationImpl.declared(spec.annotations, metadata, id, registry),
+      AnnotationImpl.copied(spec.copiedAnnotations, metadata, registry),
       spec.constructors.iterator.map(c => new ConstructorImpl[T](this, c, metadata, classes)).toVector,
       spec.properties.iterator.map(p => new PropertyImpl[T](this, p, metadata, classes, classes(spec.runtimeClass))).toVector,
       spec.methods.iterator.map(m => new MethodImpl[T](this, m, metadata, classes, classes(spec.runtimeClass))).toVector
@@ -300,22 +300,30 @@ private[runtime] final class EnumCaseImpl[T](owner: EnumDescriptorImpl[T], spec:
   def caseClass: Option[ClassDescriptor[?]] = spec.caseClass.flatMap(c => owner.registry.bySymbol(SymbolId(c)))
   override def toString: String             = s"${owner.fullName}.$name (ordinal $ordinal)"
 
-private[runtime] final class TypeParameterImpl(owner: SymbolId, val index: Int, spec: TypeParameterSpec) extends TypeParameter:
+private[runtime] final class TypeParameterImpl(owner: SymbolId, val index: Int, spec: TypeParameterSpec, metadata: ClassMetadata, registry: Registry)
+    extends TypeParameter,
+      AnnotationSupport:
   def name: String       = spec.name
   def variance: Variance = spec.variance
   def lowerBound: Type   = spec.lowerBound
   def upperBound: Type   = spec.upperBound
   val ref: Type.Param    = Type.Param(owner, index)
+  /** Phase 2: written on the type parameter (site `TypeParameter`); the source is the class or method that declares it. */
+  val declaredAnnotations: Seq[Annotation] = AnnotationImpl.declared(spec.annotations, metadata, owner, registry)
+  /** Type parameters have no override relation: the effective view is the declared one (8.7). */
+  def annotations: Seq[Annotation] = declaredAnnotations
+  override def toString: String = name
 
 /** One annotation occurrence (8.1). `metadata` is the metadata class of the class whose specification records it: for
   * an occurrence inherited from a described ancestor that is the ancestor's, which also creates its typed instance.
   */
-private[runtime] final class AnnotationImpl(val spec: AnnotationSpec, metadata: ClassMetadata, val source: SymbolId, val isInherited: Boolean)
+private[runtime] final class AnnotationImpl(val spec: AnnotationSpec, metadata: ClassMetadata, val source: SymbolId, val isInherited: Boolean, registry: Registry)
     extends Annotation:
 
   val annotationType: SymbolId = SymbolId(spec.annotationType)
 
-  val values: Map[String, AnnotationValue] =
+  /** The explicit arguments (8.1). */
+  private val explicit: Map[String, AnnotationValue] =
     var m = Map.empty[String, AnnotationValue]
     var i = 0
     while i < spec.names.length do
@@ -323,24 +331,47 @@ private[runtime] final class AnnotationImpl(val spec: AnnotationSpec, metadata: 
       i += 1
     m
 
-  def isExplicit(name: String): Boolean = values.contains(name)
+  def data: AnnotationData = AnnotationData(annotationType, spec.names, spec.values)
 
-  def instance: Option[Any] = if spec.instance < 0 then None else Some(metadata.annotationInstance(spec.instance))
+  def site: AnnotationSite = spec.site
+
+  def targets: Seq[SymbolId] = if spec.targets.isEmpty then Vector.empty else spec.targets.map(SymbolId(_))
+
+  /** Explicit arguments and the known defaults of the others (8.1; phase 2), assembled on first use: the defaults come
+    * from the annotation class's descriptor, which is decoded then and not before.
+    */
+  @volatile private var withDefaults: Map[String, AnnotationValue] = null
+
+  def values: Map[String, AnnotationValue] =
+    val v = withDefaults
+    if v ne null then v
+    else
+      val defaults = registry.annotationDefaults(spec.annotationType)
+      var m        = explicit
+      defaults.foreach((n, d) => if !m.contains(n) then m = m.updated(n, d))
+      withDefaults = m
+      m
+
+  def isExplicit(name: String): Boolean = explicit.contains(name)
+
+  def metaAnnotations: Seq[Annotation] = registry.metaAnnotationsOf(spec.annotationType)
+
+  def instance: Option[Any] = if spec.instance < 0 || (metadata eq null) then None else Some(metadata.annotationInstance(spec.instance))
 
   /** The same occurrence as seen from a subclass or an overriding member. */
-  def inherited: AnnotationImpl = if isInherited then this else new AnnotationImpl(spec, metadata, source, true)
+  def inherited: AnnotationImpl = if isInherited then this else new AnnotationImpl(spec, metadata, source, true, registry)
 
-  override def toString: String = s"@${annotationType.simpleName}(${values.map((k, v) => s"$k = $v").mkString(", ")})"
+  override def toString: String = s"@${annotationType.simpleName}(${explicit.map((k, v) => s"$k = $v").mkString(", ")})"
 
 private[runtime] object AnnotationImpl:
 
   /** Annotations written on the element `owner` (for a parameter, its executable). */
-  def declared(specs: Seq[AnnotationSpec], metadata: ClassMetadata, owner: SymbolId): Vector[AnnotationImpl] =
-    if specs.isEmpty then Vector.empty else specs.iterator.map(a => new AnnotationImpl(a, metadata, owner, false)).toVector
+  def declared(specs: Seq[AnnotationSpec], metadata: ClassMetadata, owner: SymbolId, registry: Registry): Vector[AnnotationImpl] =
+    if specs.isEmpty then Vector.empty else specs.iterator.map(a => new AnnotationImpl(a, metadata, owner, false, registry)).toVector
 
   /** Annotations the generator copied from ancestors without descriptor; each carries its source. */
-  def copied(specs: Seq[AnnotationSpec], metadata: ClassMetadata): Vector[AnnotationImpl] =
-    if specs.isEmpty then Vector.empty else specs.iterator.map(a => new AnnotationImpl(a, metadata, SymbolId(a.source), true)).toVector
+  def copied(specs: Seq[AnnotationSpec], metadata: ClassMetadata, registry: Registry): Vector[AnnotationImpl] =
+    if specs.isEmpty then Vector.empty else specs.iterator.map(a => new AnnotationImpl(a, metadata, SymbolId(a.source), true, registry)).toVector
 
 private[runtime] trait AnnotationSupport extends AnnotatedElement:
 
@@ -438,9 +469,9 @@ private[runtime] final class ParameterImpl(
   def hasDefault: Boolean                = spec.hasDefault
   def isByName: Boolean                  = spec.tpe.isInstanceOf[Type.ByName]
   def isRepeated: Boolean                = spec.tpe.isInstanceOf[Type.Repeated]
-  val declaredImpls: Vector[AnnotationImpl] = AnnotationImpl.declared(spec.annotations, metadata, executable)
+  val declaredImpls: Vector[AnnotationImpl] = AnnotationImpl.declared(spec.annotations, metadata, executable, registry)
   def declaredAnnotations: Seq[Annotation] = declaredImpls
-  private val copies                     = AnnotationImpl.copied(spec.copiedAnnotations, metadata)
+  private val copies                     = AnnotationImpl.copied(spec.copiedAnnotations, metadata, registry)
   @volatile private var effective: Vector[Annotation] = null
   def annotations: Seq[Annotation] =
     val e = effective
@@ -694,9 +725,9 @@ private[runtime] final class PropertyImpl[T](owner: ClassDescriptorImpl[T], spec
   val runtimeClass: Class[?]             = classes(spec.runtimeClass)
   def kind: PropertyKind                 = spec.kind
   def isWritable: Boolean                = spec.setter >= 0
-  val declaredAnnotationImpls: Vector[AnnotationImpl] = AnnotationImpl.declared(spec.annotations, metadata, id)
+  val declaredAnnotationImpls: Vector[AnnotationImpl] = AnnotationImpl.declared(spec.annotations, metadata, id, owner.registry)
   def declaredAnnotations: Seq[Annotation]           = declaredAnnotationImpls
-  private val copies                                 = AnnotationImpl.copied(spec.copiedAnnotations, metadata)
+  private val copies                                 = AnnotationImpl.copied(spec.copiedAnnotations, metadata, owner.registry)
   @volatile private var effective: Vector[Annotation] = null
   def annotations: Seq[Annotation] =
     val e = effective
@@ -785,7 +816,7 @@ private[runtime] final class ConstructorImpl[T](owner: ClassDescriptorImpl[T], s
   def parameterLists: Seq[ParameterList] = parameterListsOf(spec.clauses, params)
   def typeParameters: Seq[TypeParameter] = Vector.empty
   def invocability: Invocability         = invocabilityOf(spec.index, spec.notInvocable)
-  val declaredAnnotations: Seq[Annotation] = AnnotationImpl.declared(spec.annotations, metadata, id)
+  val declaredAnnotations: Seq[Annotation] = AnnotationImpl.declared(spec.annotations, metadata, id, owner.registry)
   /** Constructors have no override relation: the effective view is the declared one (8.7). */
   def annotations: Seq[Annotation]         = declaredAnnotations
 
@@ -835,13 +866,13 @@ private[runtime] final class MethodImpl[T](owner: ClassDescriptorImpl[T], spec: 
   private val params                     = parametersOf(spec.clauses, metadata, classes, id, owner.registry, spec.overrides)
   def parameters: Seq[Parameter]         = params
   def parameterLists: Seq[ParameterList] = parameterListsOf(spec.clauses, params)
-  val typeParameters: Seq[TypeParameter] = Vector.tabulate(spec.typeParameters.length)(i => new TypeParameterImpl(id, i, spec.typeParameters(i)))
+  val typeParameters: Seq[TypeParameter] = Vector.tabulate(spec.typeParameters.length)(i => new TypeParameterImpl(id, i, spec.typeParameters(i), metadata, owner.registry))
   def invocability: Invocability         = invocabilityOf(spec.index, spec.notInvocable)
   def modifiers: MethodModifiers         = spec.modifiers
   def overridden: Seq[Method[?]]         = spec.overrides.flatMap(ref => Inheritance.member(owner.registry, ref).toList).collect { case m: Method[?] => m }
-  val declaredAnnotationImpls: Vector[AnnotationImpl] = AnnotationImpl.declared(spec.annotations, metadata, id)
+  val declaredAnnotationImpls: Vector[AnnotationImpl] = AnnotationImpl.declared(spec.annotations, metadata, id, owner.registry)
   def declaredAnnotations: Seq[Annotation]           = declaredAnnotationImpls
-  private val copies                                 = AnnotationImpl.copied(spec.copiedAnnotations, metadata)
+  private val copies                                 = AnnotationImpl.copied(spec.copiedAnnotations, metadata, owner.registry)
   @volatile private var effective: Vector[Annotation] = null
   def annotations: Seq[Annotation] =
     val e = effective

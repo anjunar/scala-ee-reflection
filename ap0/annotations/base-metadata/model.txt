@@ -36,25 +36,25 @@ class ann/base/Base# (652 bytes encoded)
   base java/lang/Object#
   base scala/Matchable#
   base scala/Any#
-  annotation ann/base/Marker# instance 0 (value = Str(Base))
-  annotation ann/base/Local# instance 1 (value = Str(Base))
+  annotation ann/base/Marker# instance 0 (value = Str(Base)) site Class
+  annotation ann/base/Local# instance 1 (value = Str(Base)) site Class
   modifiers abstract
   constructor `<init>`(). index - primary (not invocable: abstract class)
     clause plain
   property prop(). prop Def: java/lang/String# class #1 get 0 set -
-    annotation ann/base/Marker# instance 2 (value = Str(Base.prop))
+    annotation ann/base/Marker# instance 2 (value = Str(Base.prop)) site Getter
   method local(). local index 0 returns java/lang/String#
-    annotation ann/base/Local# instance 3 (value = Str(Base.local))
-    annotation ann/base/Marker# instance 4 (value = Str(Base.local))
+    annotation ann/base/Local# instance 3 (value = Str(Base.local)) site Method
+    annotation ann/base/Marker# instance 4 (value = Str(Base.local)) site Method
     clause plain
   method curried(). curried index 1 returns scala/Int#
-    annotation ann/base/Marker# instance 5 (value = Str(Base.curried))
+    annotation ann/base/Marker# instance 5 (value = Str(Base.curried)) site Method
     clause plain
       parameter a: scala/Int# class #2
-        annotation ann/base/Named# instance 6 (value = Str(Base.curried.a))
+        annotation ann/base/Named# instance 6 (value = Str(Base.curried.a)) site Parameter
     clause plain
       parameter b: scala/Int# class #2
-        annotation ann/base/Named# instance 7 (value = Str(Base.curried.b))
+        annotation ann/base/Named# instance 7 (value = Str(Base.curried.b)) site Parameter
 class ann/base/HasName# (298 bytes encoded)
   fullName ann.base.HasName; binaryName ann.base.HasName; kind Trait; runtimeClass #0
   classes #0 _root_.ann.base.HasName, #1 _root_.java.lang.String
@@ -63,10 +63,10 @@ class ann/base/HasName# (298 bytes encoded)
   base java/lang/Object#
   base scala/Matchable#
   base scala/Any#
-  annotation ann/base/Marker# instance 0 (value = Str(HasName))
+  annotation ann/base/Marker# instance 0 (value = Str(HasName)) site Class
   modifiers abstract
   property name(). name Def: java/lang/String# class #1 get 0 set -
-    annotation ann/base/Marker# instance 1 (value = Str(HasName.name))
+    annotation ann/base/Marker# instance 1 (value = Str(HasName.name)) site Getter
 class ann/base/Left# (385 bytes encoded)
   fullName ann.base.Left; binaryName ann.base.Left; kind Trait; runtimeClass #0
   classes #0 _root_.ann.base.Left, #1 _root_.scala.Int
@@ -77,16 +77,16 @@ class ann/base/Left# (385 bytes encoded)
   base java/lang/Object#
   base scala/Matchable#
   base scala/Any#
-  annotation ann/base/Marker# instance 0 (value = Str(Left))
+  annotation ann/base/Marker# instance 0 (value = Str(Left)) site Class
   modifiers abstract
   method m(). m index 0 returns java/lang/String#
     modifiers override
-    annotation ann/base/Marker# instance 1 (value = Str(Left.m))
+    annotation ann/base/Marker# instance 1 (value = Str(Left.m)) site Method
     overrides [ann/base/Root#m().]
     clause plain
       parameter l: scala/Int# class #1
-        annotation ann/base/Named# instance 2 (value = Str(Left.m.l))
-class ann/base/Local# (387 bytes encoded)
+        annotation ann/base/Named# instance 2 (value = Str(Left.m.l)) site Parameter
+class ann/base/Local# (397 bytes encoded)
   fullName ann.base.Local; binaryName ann.base.Local; kind Class; runtimeClass #0
   classes #0 _root_.ann.base.Local, #1 _root_.java.lang.String
   parent scala/annotation/Annotation#
@@ -97,14 +97,14 @@ class ann/base/Local# (387 bytes encoded)
   base java/lang/Object#
   base scala/Matchable#
   base scala/Any#
-  annotation com/anjunar/scalaee/reflection/annotation/notInherited# instance 0 ()
+  annotation com/anjunar/scalaee/reflection/annotation/notInherited# instance 0 () site Class
   modifiers final
   constructor `<init>`(). index 0 primary withDefaults 0
     clause plain
-      parameter value: java/lang/String# class #1 default
+      parameter value: java/lang/String# class #1 default = Str()
   property value. value Val: java/lang/String# class #1 get 0 set -
     field constructorParameter 0
-class ann/base/Marker# (330 bytes encoded)
+class ann/base/Marker# (340 bytes encoded)
   fullName ann.base.Marker; binaryName ann.base.Marker; kind Class; runtimeClass #0
   classes #0 _root_.ann.base.Marker, #1 _root_.java.lang.String
   parent scala/annotation/Annotation#
@@ -118,7 +118,7 @@ class ann/base/Marker# (330 bytes encoded)
   modifiers final
   constructor `<init>`(). index 0 primary withDefaults 0
     clause plain
-      parameter value: java/lang/String# class #1 default
+      parameter value: java/lang/String# class #1 default = Str()
   property value. value Val: java/lang/String# class #1 get 0 set -
     field constructorParameter 0
 class ann/base/Named# (319 bytes encoded)
@@ -147,23 +147,23 @@ class ann/base/Repo# (580 bytes encoded)
   base java/lang/Object#
   base scala/Matchable#
   base scala/Any#
-  annotation ann/base/Marker# instance 0 (value = Str(Repo))
+  annotation ann/base/Marker# instance 0 (value = Str(Repo)) site Class
   modifiers abstract
   method save(). save index 0 returns java/lang/String#
     modifiers abstract
-    annotation ann/base/Marker# instance 1 (value = Str(Repo.save))
+    annotation ann/base/Marker# instance 1 (value = Str(Repo.save)) site Method
     clause plain
       parameter t: ann/base/Repo#{0} class #1
-        annotation ann/base/Named# instance 2 (value = Str(Repo.save.t))
+        annotation ann/base/Named# instance 2 (value = Str(Repo.save.t)) site Parameter
     clause using
       parameter ev: scala/DummyImplicit# class #2
-        annotation ann/base/Named# instance 3 (value = Str(Repo.save.ev))
+        annotation ann/base/Named# instance 3 (value = Str(Repo.save.ev)) site Parameter
   method id(). id index 1 returns ann/base/Repo#id().{0}
     typeParameter X Invariant >: scala/Nothing# <: scala/Any#
-    annotation ann/base/Marker# instance 4 (value = Str(Repo.id))
+    annotation ann/base/Marker# instance 4 (value = Str(Repo.id)) site Method
     clause plain
       parameter x: ann/base/Repo#id().{0} class #1
-        annotation ann/base/Named# instance 5 (value = Str(Repo.id.x))
+        annotation ann/base/Named# instance 5 (value = Str(Repo.id.x)) site Parameter
 class ann/base/Right# (507 bytes encoded)
   fullName ann.base.Right; binaryName ann.base.Right; kind Trait; runtimeClass #0
   classes #0 _root_.ann.base.Right, #1 _root_.scala.Int
@@ -174,18 +174,18 @@ class ann/base/Right# (507 bytes encoded)
   base java/lang/Object#
   base scala/Matchable#
   base scala/Any#
-  annotation ann/base/Marker# instance 0 (value = Str(Right))
+  annotation ann/base/Marker# instance 0 (value = Str(Right)) site Class
   modifiers abstract
   method m(). m index 0 returns java/lang/String#
     modifiers override
-    annotation ann/base/Marker# instance 1 (value = Str(Right.m))
+    annotation ann/base/Marker# instance 1 (value = Str(Right.m)) site Method
     overrides [ann/base/Root#m().]
     clause plain
       parameter r: scala/Int# class #1
-        annotation ann/base/Named# instance 2 (value = Str(Right.m.r))
+        annotation ann/base/Named# instance 2 (value = Str(Right.m.r)) site Parameter
   method over(). over index 1 returns java/lang/String#
     modifiers override
-    annotation ann/base/Marker# instance 3 (value = Str(Right.over(Int)))
+    annotation ann/base/Marker# instance 3 (value = Str(Right.over(Int))) site Method
     overrides [ann/base/Root#over().]
     clause plain
       parameter i: scala/Int# class #1
@@ -197,19 +197,19 @@ class ann/base/Root# (498 bytes encoded)
   base java/lang/Object#
   base scala/Matchable#
   base scala/Any#
-  annotation ann/base/Marker# instance 0 (value = Str(Root))
+  annotation ann/base/Marker# instance 0 (value = Str(Root)) site Class
   modifiers abstract
   method m(). m index 0 returns java/lang/String#
     modifiers abstract
-    annotation ann/base/Marker# instance 1 (value = Str(Root.m))
+    annotation ann/base/Marker# instance 1 (value = Str(Root.m)) site Method
     clause plain
       parameter x: scala/Int# class #1
-        annotation ann/base/Named# instance 2 (value = Str(Root.m.x))
+        annotation ann/base/Named# instance 2 (value = Str(Root.m.x)) site Parameter
   method over(). over index 1 returns java/lang/String#
-    annotation ann/base/Marker# instance 3 (value = Str(Root.over(Int)))
+    annotation ann/base/Marker# instance 3 (value = Str(Root.over(Int))) site Method
     clause plain
       parameter i: scala/Int# class #1
   method over(+1). over index 2 returns java/lang/String#
-    annotation ann/base/Marker# instance 4 (value = Str(Root.over(String)))
+    annotation ann/base/Marker# instance 4 (value = Str(Root.over(String))) site Method
     clause plain
       parameter s: java/lang/String# class #2

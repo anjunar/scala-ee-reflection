@@ -5,7 +5,7 @@ package ann.base
 final class `Local$$Reflection` extends _root_.com.anjunar.scalaee.reflection.spi.ClassMetadata:
 
   override def encoded: _root_.scala.Array[_root_.java.lang.String] =
-    _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc ann/base/Local# ann.base.Local ann.base.Local Class 0\nC scala/annotation/Annotation#\nC scala/annotation/StaticAnnotation#\nC ~\nC java/lang/Object#\nC scala/Matchable#\nC scala/Any#\nC java/lang/String#\np 0 1\nb 2 1 0 3 4 5\na com/anjunar/scalaee/reflection/annotation/notInherited# 0\nx m final\nk ~`<init>`(). 0 1\nl p\nq value 6 1\nx f 0 0\nv ~value. value Val 6 1 0 -\nz DD92C866\n")
+    _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc ann/base/Local# ann.base.Local ann.base.Local Class 0\nC scala/annotation/Annotation#\nC scala/annotation/StaticAnnotation#\nC ~\nC java/lang/Object#\nC scala/Matchable#\nC scala/Any#\nC java/lang/String#\np 0 1\nb 2 1 0 3 4 5\na com/anjunar/scalaee/reflection/annotation/notInherited# 0\nx m final\nk ~`<init>`(). 0 1\nl p\nq value 6 1\nx f 0 0\nx w 0 s %\nv ~value. value Val 6 1 0 -\nz 502DE9D9\n")
 
   override def classes: _root_.scala.Array[_root_.java.lang.Class[?]] =
     _root_.scala.Array[_root_.java.lang.Class[?]](_root_.scala.Predef.classOf[_root_.ann.base.Local], _root_.scala.Predef.classOf[_root_.java.lang.String])

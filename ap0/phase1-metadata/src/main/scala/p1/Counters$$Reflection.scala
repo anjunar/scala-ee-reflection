@@ -19,7 +19,7 @@ final class `Counters$$Reflection` extends _root_.com.anjunar.scalaee.reflection
 final class `Counters$$$Reflection` extends _root_.com.anjunar.scalaee.reflection.spi.ClassMetadata:
 
   override def encoded: _root_.scala.Array[_root_.java.lang.String] =
-    _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc p1/Counters. p1.Counters p1.Counters$ Object 0\nC java/lang/Object#\nS ~\nC scala/Matchable#\nC scala/Any#\nC scala/Int#\nC scala/Long#\np 0\nb 1 0 2 3\nx m final\nv ~instances. instances Val 4 1 0 -\na scala/annotation/static# 0\nx l 1 0\nv ~created. created Val 5 2 1 -\nz D83E1D62\n")
+    _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc p1/Counters. p1.Counters p1.Counters$ Object 0\nC java/lang/Object#\nS ~\nC scala/Matchable#\nC scala/Any#\nC scala/Int#\nC scala/Long#\np 0\nb 1 0 2 3\nx m final\nx k scala/annotation/static# scala/annotation/meta/field# 1\nx k scala/annotation/static# scala/annotation/meta/getter# 2\nx k scala/annotation/static# scala/annotation/meta/beanGetter# 3\nx k scala/annotation/static# scala/annotation/meta/beanSetter# 4\nx k scala/annotation/static# scala/annotation/meta/param# 5\nx k scala/annotation/static# scala/annotation/meta/setter# 6\nv ~instances. instances Val 4 1 0 -\na scala/annotation/static# 0\nx l 1 0\nv ~created. created Val 5 2 1 -\nz A13742F4\n")
 
   override def classes: _root_.scala.Array[_root_.java.lang.Class[?]] =
     _root_.scala.Array[_root_.java.lang.Class[?]](_root_.scala.Predef.classOf[_root_.p1.Counters.type], _root_.scala.Predef.classOf[_root_.scala.Int], _root_.scala.Predef.classOf[_root_.scala.Long])
@@ -35,6 +35,12 @@ final class `Counters$$$Reflection` extends _root_.com.anjunar.scalaee.reflectio
   override def annotationInstance(index: _root_.scala.Int): _root_.scala.Any =
     (index: @_root_.scala.annotation.switch) match
       case 0 => new _root_.scala.annotation.static()
+      case 1 => new _root_.scala.annotation.meta.field()
+      case 2 => new _root_.scala.annotation.meta.getter()
+      case 3 => new _root_.scala.annotation.meta.beanGetter()
+      case 4 => new _root_.scala.annotation.meta.beanSetter()
+      case 5 => new _root_.scala.annotation.meta.param()
+      case 6 => new _root_.scala.annotation.meta.setter()
       case _ => noSuchMember(index)
 
   override def instance: _root_.scala.Any = _root_.p1.Counters
