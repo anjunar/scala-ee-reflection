@@ -204,8 +204,12 @@ object ScalaEeReflectionPlugin extends AutoPlugin:
   /** All settings of one pass: `cfg` compiles what the generator emits for the classes of `base`. */
   private def pass(base: Configuration, cfg: Configuration): Seq[Setting[?]] =
     inConfig(cfg)(Defaults.configSettings ++ passSettings(base)) ++ Seq(
-      // Products of the pass go into the JAR of the base configuration.
-      base / packageBin / mappings ++= (cfg / packageBin / mappings).value
+      // The products of the pass (its class directory and resources) are products of the base configuration. sbt derives
+      // from them the mappings of its JAR (packageBin, packageInternal), which with exportJars := true (the sbt 2 default)
+      // is what the exported products, the Runtime and Test classpaths and downstream projects see, and, with exportJars :=
+      // false, the exported directories themselves (A-18; phase 3, milestone 5). Up to phase 1 the pass appended its JAR
+      // mappings instead, which a directory-based classpath never saw.
+      base / products := Def.uncached((base / products).value ++ (cfg / products).value)
     )
 
   private[sbt] def generatorArgs(classDir: Path, deps: Seq[Path], srcOut: Path, resOut: Path, moduleId: String, diagnostics: Option[Path], options: Seq[String] = Nil): Vector[String] =
