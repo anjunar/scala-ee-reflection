@@ -92,7 +92,7 @@ abstract class MetadataModule:
   protected final def noSuchSlot(slot: Int): Nothing =
     throw new IndexOutOfBoundsException(s"Metadata module '$id' has no slot $slot")
 
-/** Binds the runtime to the API (ADR-020). `reflection-runtime` registers exactly one implementation in
+/** Binds the runtime to the API (ADR-020). `scala-ee-reflection-runtime` registers exactly one implementation in
   * `META-INF/services/com.anjunar.scalaee.reflection.spi.ReflectionProvider`; it must be a public class with a public no-argument
   * constructor. Platforms without `ServiceLoader` instantiate it by its fixed name `com.anjunar.scalaee.reflection.runtime.RuntimeProvider`
   * ([[ReflectivelyInstantiable]], docs/platforms/spike.md section 4).

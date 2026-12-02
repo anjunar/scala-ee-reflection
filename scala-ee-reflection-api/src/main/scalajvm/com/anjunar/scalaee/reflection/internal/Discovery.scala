@@ -8,7 +8,7 @@ import com.anjunar.scalaee.reflection.spi.{MetadataModule, ReflectionProvider}
 
 /** How the runtime and the metadata modules are found: the one place that knows the platform's mechanism (architecture
   * document 9.3 step 1, ADR-005; docs/platforms/spike.md, section 4; docs/phase1/spi-finalisation.md, milestone 1).
-  * Nothing else in `reflection-api` and `reflection-runtime` calls `java.util.ServiceLoader`.
+  * Nothing else in `scala-ee-reflection-api` and `scala-ee-reflection-runtime` calls `java.util.ServiceLoader`.
   *
   * One file per platform, chosen at compile time by source directory. This is the JVM's, also used by the native
   * image: `ServiceLoader` for the two provider types, unchanged in behaviour from ABI 2. Scala.js and Scala Native would

@@ -6,7 +6,7 @@ import java.nio.file.Paths
 /** Command-line entry point of the generator (architecture document 12.4).
   *
   * {{{
-  *   java -cp <generator>:<reflection-api>:<scala3-tasty-inspector and its dependencies> \
+  *   java -cp <generator>:<scala-ee-reflection-api>:<scala3-tasty-inspector and its dependencies> \
   *     com.anjunar.scalaee.reflection.compiler.Main \
   *       --classes <dir>          class directory of the module
   *       --classpath <entries>    dependency classpath of the module, File.pathSeparator-separated (may be empty)

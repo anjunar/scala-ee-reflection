@@ -3,7 +3,7 @@ package com.anjunar.scalaee.reflection
 import com.anjunar.scalaee.reflection.internal.Discovery
 import com.anjunar.scalaee.reflection.spi.ReflectionProvider
 
-/** Entry point (architecture document 7.1). A thin facade over the [[ReflectionProvider]] that `reflection-runtime`
+/** Entry point (architecture document 7.1). A thin facade over the [[ReflectionProvider]] that `scala-ee-reflection-runtime`
   * registers through `ServiceLoader` (ADR-020), found through the platform's `Discovery`.
   */
 object Reflection:
@@ -40,7 +40,7 @@ private[reflection] object ProviderHolder:
     val providers: Vector[ReflectionProvider] = Discovery.reflectionProviders()
     if providers.isEmpty then
       throw new ReflectionException(
-        "No com.anjunar.scalaee.reflection.spi.ReflectionProvider found: reflection-runtime must be on the run-time classpath"
+        "No com.anjunar.scalaee.reflection.spi.ReflectionProvider found: scala-ee-reflection-runtime must be on the run-time classpath"
       )
     if providers.size > 1 then
       throw new RegistryConflictException(

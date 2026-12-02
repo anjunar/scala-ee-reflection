@@ -62,7 +62,7 @@ jobs:
           git config --get core.autocrlf || true
 
       - name: Compile everything and run the unit tests (codec, registry assembly)
-        run: sbt --server -batch compile ap0Synthetic/compile reflectionApi/test reflectionRuntime/test
+        run: sbt --server -batch compile ap0Synthetic/compile scalaEeReflectionApi/test scalaEeReflectionRuntime/test
 
       - name: Golden test (generated sources and decoded model, fixture and synth/edge)
         run: sbt --server -batch ap0GoldenTest
@@ -339,7 +339,7 @@ jobs:
 
       - name: Compile everything with Scala 3.10.1 and run the unit tests
         timeout-minutes: 20
-        run: sbt --server -batch compile ap0Synthetic/compile reflectionApi/test reflectionRuntime/test
+        run: sbt --server -batch compile ap0Synthetic/compile scalaEeReflectionApi/test scalaEeReflectionRuntime/test
 
       - name: Golden test against the oracles of 3.9.0
         timeout-minutes: 15

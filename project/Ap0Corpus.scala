@@ -11,7 +11,7 @@ import sbt.util.Logger
   * The generator processes every TASTy file of a library JAR as adopted types (9.1): the `.tasty` entries are copied
   * into a class directory of their own and the generator's command line runs over it with the library and its
   * dependencies on the class path, in a forked JVM. The generated sources are then compiled with the Scala compiler of
-  * the build (forked, `dotty.tools.dotc.Main`) against `reflection-api` and the same class path. Members outside the
+  * the build (forked, `dotty.tools.dotc.Main`) against `scala-ee-reflection-api` and the same class path. Members outside the
   * renderable subset are reported, not emitted; the report counts the diagnostics per code and reason.
   */
 object Ap0Corpus {

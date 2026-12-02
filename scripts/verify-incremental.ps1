@@ -123,7 +123,7 @@ function Invoke-Scenario([string]$Id, [string]$Title, [scriptblock]$Edit, [strin
 
 if ($FreshCache) {
   if (-not $Batch) { . (Join-Path $PSScriptRoot 'SbtClient.ps1'); Stop-SbtServer (Join-Path $Ev 'inc-shutdown-before.txt') }
-  $cache = Join-Path ([IO.Path]::GetTempPath()) ("anjunar-ap0-action-cache-" + (Get-Date -Format "yyyyMMddHHmmss"))
+  $cache = Join-Path ([IO.Path]::GetTempPath()) ("scala-ee-ap0-action-cache-" + (Get-Date -Format "yyyyMMddHHmmss"))
   $env:SBT_LOCAL_CACHE = $cache
   Write-Host "sbt server restarted with an empty action cache: $cache"
 }

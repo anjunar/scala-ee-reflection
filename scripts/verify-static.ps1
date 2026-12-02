@@ -79,7 +79,7 @@ if ($FreshCache) {
 
 try {
   # ---- 1. Build-level checks -------------------------------------------------------------------------------------------
-  $t = Invoke-Sbt 'unit' 'reflectionApi/test; reflectionRuntime/test'
+  $t = Invoke-Sbt 'unit' 'scalaEeReflectionApi/test; scalaEeReflectionRuntime/test'
   Add-Line ("UNIT test summaries: {0}" -f (([regex]::Matches($t, 'passed: total (\d+), failed (\d+)') | ForEach-Object { $_.Groups[1].Value + '/' + $_.Groups[2].Value + ' failed' }) -join ', '))
   Invoke-Sbt 'golden' 'ap0GoldenTest' | Out-Null
   Copy-Result 'scala-ee-reflection/ap0/golden/golden-test.txt' 'golden-test.txt'

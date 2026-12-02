@@ -46,7 +46,7 @@ object ReflectionPlugin extends AutoPlugin:
     val reflectionDependencyClasspath =
       taskKey[Seq[HashedVirtualFileRef]]("Dependency classpath of the base configuration.")
     val reflectionGeneratorClasspath =
-      taskKey[Seq[HashedVirtualFileRef]]("Generator and reflection-api JARs, without the Scala compiler.")
+      taskKey[Seq[HashedVirtualFileRef]]("Generator and scala-ee-reflection-api JARs, without the Scala compiler.")
     val reflectionToolClasspath =
       taskKey[Seq[HashedVirtualFileRef]]("scala3-tasty-inspector and its dependencies for the inspector version.")
     val reflectionInspectorVersion = settingKey[String]("Scala version of the TASTy Inspector; scalaVersion by default.")
@@ -188,7 +188,7 @@ object ReflectionPlugin extends AutoPlugin:
       reflectionGenerate.value.map(c.toPath(_).toAbsolutePath.normalize).filter(_.startsWith(dir)).map(_.toFile)
     }.taskValue,
     // Class directory of base (with its Zinc analysis, sbt-wiring.md 4.8) + dependency classpath of base + whatever
-    // is mapped into this configuration (reflection-api). Never `base / exportedProducts`: with exportJars that is the
+    // is mapped into this configuration (scala-ee-reflection-api). Never `base / exportedProducts`: with exportJars that is the
     // JAR, which contains the products of this pass, so it would be a cycle.
     dependencyClasspath := Def.uncached {
       val c            = fileConverter.value
