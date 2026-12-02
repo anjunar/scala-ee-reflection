@@ -390,6 +390,46 @@ lazy val ap0Phase1Checks = project
       val cp        = (Runtime / fullClasspath).value.map(entry => converter.toPath(entry.data).toFile)
       Ap0.jvmAndNative(cp, "ap0.dump.Concurrency", "concurrency", target.value / "ap0" / "phase1", streams.value.log)
       ()
+    },
+    // Milestone 9: allocation per call through the descriptor layer, deterministic (bytes, not time), JVM only.
+    Ap0.allocationCheck := {
+      val converter = fileConverter.value
+      val cp        = (Runtime / fullClasspath).value.map(entry => converter.toPath(entry.data).toFile)
+      val out       = target.value / "ap0" / "phase1"
+      // GraalVM's default JIT (Graal) and C2: docs/phase1/spi-finalisation.md 7.1 saw C2 keep a varargs wrapper that
+      // Graal removed, so both must pass.
+      val graal     = Ap0.runJvm(cp, out, streams.value.log, "p1.checks.Allocation", "allocation-graal")
+      val c2        = Ap0.runJvm(cp, out, streams.value.log, "p1.checks.Allocation", "allocation-c2", Nil, Seq("-XX:+UnlockExperimentalVMOptions", "-XX:-UseJVMCICompiler"))
+      IO.write(out / "allocation.txt", Seq(("JIT: Graal (default)", graal), ("JIT: C2 (-XX:-UseJVMCICompiler)", c2)).flatMap((l, r) => (l +: r.stdout) ++ r.stderr.map("# " + _) :+ "").mkString("", "\n", "\n"))
+      if (graal.exitCode != 0 || c2.exitCode != 0) sys.error("allocation check failed; see " + (out / "allocation.txt"))
+    }
+  )
+
+// Corpus run (docs/phase1/completion.md, milestone 8; architecture document 19, R2, R13): the generator over every TASTy
+// file of the Scala 3 standard library, the Scala 3 compiler and scalatest-core, as adopted types; the generated code
+// is compiled against them. Not aggregated by root; run with `ap0Corpus/corpusRun`.
+lazy val ap0Corpus = project
+  .in(file("ap0/corpus"))
+  .dependsOn(reflectionApi)
+  .settings(
+    name := "ap0-corpus",
+    publish / skip := true,
+    libraryDependencies ++= Seq(
+      "org.scala-lang" %% "scala3-compiler" % scalaVersion.value,
+      "org.scalatest" %% "scalatest-core" % "3.2.20"
+    ),
+    Ap0Corpus.corpusRun := {
+      val c  = fileConverter.value
+      val cp = (Compile / dependencyClasspath).value.map(e => c.toPath(e.data).toFile)
+      def jar(prefix: String): File = cp.find(_.getName.startsWith(prefix)).getOrElse(sys.error("no " + prefix + " on the corpus class path"))
+      val libraries = Seq(
+        Ap0Corpus.Library("scala-library", jar("scala-library")),
+        Ap0Corpus.Library("scala3-compiler", jar("scala3-compiler_3")),
+        Ap0Corpus.Library("scalatest-core", jar("scalatest-core_3"))
+      )
+      val api      = c.toPath((reflectionApi / Compile / packageBin).value).toFile
+      val compiler = (ap0Domain / reflectionToolClasspath).value.map(r => c.toPath(r).toFile)
+      Ap0Corpus.run(libraries, cp, api, goldenGenerator.value.map(_.toFile), compiler, target.value / "ap0" / "corpus", streams.value.log)
     }
   )
 

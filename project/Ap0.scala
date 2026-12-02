@@ -43,6 +43,7 @@ object Ap0 {
   @transient val phase1Checks         = taskKey[Unit]("Phase 1: update, defaults, arrays, by-name parameters, member categories and errors on the JVM and in a native image")
   @transient val phase1ChecksJvm      = taskKey[Unit]("Phase 1 checks on the JVM only")
   @transient val concurrencyCheck     = taskKey[Unit]("9.7, L5: concurrent first access from 32 threads on the JVM and in a native image")
+  @transient val allocationCheck      = taskKey[Unit]("The descriptor layer allocates nothing of its own per call (ThreadMXBean, JVM)")
 
   /** Runs `mainClass` on the JVM and as a native executable built from the same classpath and writes both outputs to
     * `<out>/<label>-jvm.txt` and `<out>/<label>-native.txt`; fails if the result lines differ (diagnostics on standard

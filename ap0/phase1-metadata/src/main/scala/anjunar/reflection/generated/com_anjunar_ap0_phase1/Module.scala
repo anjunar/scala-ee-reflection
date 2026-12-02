@@ -9,23 +9,24 @@ final class Module extends _root_.anjunar.reflection.spi.MetadataModule:
   override def abiVersion: _root_.scala.Int = 4
 
   override def index: _root_.scala.Array[_root_.java.lang.String] =
-    _root_.scala.Array[_root_.java.lang.String]("anjunar-index 2\ns p1/Annotated#\ns p1/Note#\ns java/lang/Object#\ns scala/Matchable#\ns scala/Any#\ns p1/Defaults#\ns p1/Defaults.\ns p1/Lazy#\ns scala/annotation/StaticAnnotation#\ns scala/annotation/Annotation#\ns p1/Overloads#\ns p1/Pair#\ns java/io/Serializable#\ns scala/Product#\ns scala/Equals#\ns p1/Point#\ns anjunar/reflection/annotation/arrays#\ns p1/Sealed#\ns p1/Sealed.\ns scala/deriving/Mirror.Product#\ns scala/deriving/Mirror#\ns p1/Shape#\ns p1/Shelf#\ns p1/Tagged#\ns p1/Texts.\ns p1/Window#\ne Class 0 p1.Annotated p1.Annotated 1 1 2 3 4\ne Class 5 p1.Defaults p1.Defaults 0 2 3 4\ne Object 6 p1.Defaults p1.Defaults$ 0 2 3 4\ne Class 7 p1.Lazy p1.Lazy 0 2 3 4\ne Class 1 p1.Note p1.Note 0 8 9 2 3 4\ne Class 10 p1.Overloads p1.Overloads 0 2 3 4\ne Class 11 p1.Pair p1.Pair 0 12 13 14 2 3 4\ne Class 15 p1.Point p1.Point 1 16 12 13 14 2 3 4\ne Class 17 p1.Sealed p1.Sealed 0 12 13 14 2 3 4\ne Object 18 p1.Sealed p1.Sealed$ 0 19 20 2 3 4\ne Class 21 p1.Shape p1.Shape 0 2 3 4\ne Class 22 p1.Shelf p1.Shelf 0 2 3 4\ne Class 23 p1.Tagged p1.Tagged 0 12 13 14 2 3 4\ne Object 24 p1.Texts p1.Texts$ 0 2 3 4\ne Class 25 p1.Window p1.Window 0 2 3 4\nz EBC7F38D\n")
+    _root_.scala.Array[_root_.java.lang.String]("anjunar-index 2\ns p1/Annotated#\ns p1/Note#\ns java/lang/Object#\ns scala/Matchable#\ns scala/Any#\ns p1/Counter#\ns p1/Defaults#\ns p1/Defaults.\ns p1/Lazy#\ns scala/annotation/StaticAnnotation#\ns scala/annotation/Annotation#\ns p1/Overloads#\ns p1/Pair#\ns java/io/Serializable#\ns scala/Product#\ns scala/Equals#\ns p1/Point#\ns anjunar/reflection/annotation/arrays#\ns p1/Sealed#\ns p1/Sealed.\ns scala/deriving/Mirror.Product#\ns scala/deriving/Mirror#\ns p1/Shape#\ns p1/Shelf#\ns p1/Tagged#\ns p1/Texts.\ns p1/Window#\ne Class 0 p1.Annotated p1.Annotated 1 1 2 3 4\ne Class 5 p1.Counter p1.Counter 0 2 3 4\ne Class 6 p1.Defaults p1.Defaults 0 2 3 4\ne Object 7 p1.Defaults p1.Defaults$ 0 2 3 4\ne Class 8 p1.Lazy p1.Lazy 0 2 3 4\ne Class 1 p1.Note p1.Note 0 9 10 2 3 4\ne Class 11 p1.Overloads p1.Overloads 0 2 3 4\ne Class 12 p1.Pair p1.Pair 0 13 14 15 2 3 4\ne Class 16 p1.Point p1.Point 1 17 13 14 15 2 3 4\ne Class 18 p1.Sealed p1.Sealed 0 13 14 15 2 3 4\ne Object 19 p1.Sealed p1.Sealed$ 0 20 21 2 3 4\ne Class 22 p1.Shape p1.Shape 0 2 3 4\ne Class 23 p1.Shelf p1.Shelf 0 2 3 4\ne Class 24 p1.Tagged p1.Tagged 0 13 14 15 2 3 4\ne Object 25 p1.Texts p1.Texts$ 0 2 3 4\ne Class 26 p1.Window p1.Window 0 2 3 4\nz 8CB20B46\n")
 
   override def load(slot: _root_.scala.Int): _root_.anjunar.reflection.spi.ClassMetadata =
     (slot: @_root_.scala.annotation.switch) match
       case 0 => (new _root_.p1.`Annotated$$Reflection`(): _root_.scala.AnyRef).asInstanceOf[_root_.anjunar.reflection.spi.ClassMetadata]
-      case 1 => (new _root_.p1.`Defaults$$Reflection`(): _root_.scala.AnyRef).asInstanceOf[_root_.anjunar.reflection.spi.ClassMetadata]
-      case 2 => (new _root_.p1.`Defaults$$$Reflection`(): _root_.scala.AnyRef).asInstanceOf[_root_.anjunar.reflection.spi.ClassMetadata]
-      case 3 => (new _root_.p1.`Lazy$$Reflection`(): _root_.scala.AnyRef).asInstanceOf[_root_.anjunar.reflection.spi.ClassMetadata]
-      case 4 => (new _root_.p1.`Note$$Reflection`(): _root_.scala.AnyRef).asInstanceOf[_root_.anjunar.reflection.spi.ClassMetadata]
-      case 5 => (new _root_.p1.`Overloads$$Reflection`(): _root_.scala.AnyRef).asInstanceOf[_root_.anjunar.reflection.spi.ClassMetadata]
-      case 6 => (new _root_.p1.`Pair$$Reflection`(): _root_.scala.AnyRef).asInstanceOf[_root_.anjunar.reflection.spi.ClassMetadata]
-      case 7 => (new _root_.p1.`Point$$Reflection`(): _root_.scala.AnyRef).asInstanceOf[_root_.anjunar.reflection.spi.ClassMetadata]
-      case 8 => (new _root_.p1.`Sealed$$Reflection`(): _root_.scala.AnyRef).asInstanceOf[_root_.anjunar.reflection.spi.ClassMetadata]
-      case 9 => (new _root_.p1.`Sealed$$$Reflection`(): _root_.scala.AnyRef).asInstanceOf[_root_.anjunar.reflection.spi.ClassMetadata]
-      case 10 => (new _root_.p1.`Shape$$Reflection`(): _root_.scala.AnyRef).asInstanceOf[_root_.anjunar.reflection.spi.ClassMetadata]
-      case 11 => (new _root_.p1.`Shelf$$Reflection`(): _root_.scala.AnyRef).asInstanceOf[_root_.anjunar.reflection.spi.ClassMetadata]
-      case 12 => (new _root_.p1.`Tagged$$Reflection`(): _root_.scala.AnyRef).asInstanceOf[_root_.anjunar.reflection.spi.ClassMetadata]
-      case 13 => (new _root_.p1.`Texts$$$Reflection`(): _root_.scala.AnyRef).asInstanceOf[_root_.anjunar.reflection.spi.ClassMetadata]
-      case 14 => (new _root_.p1.`Window$$Reflection`(): _root_.scala.AnyRef).asInstanceOf[_root_.anjunar.reflection.spi.ClassMetadata]
+      case 1 => (new _root_.p1.`Counter$$Reflection`(): _root_.scala.AnyRef).asInstanceOf[_root_.anjunar.reflection.spi.ClassMetadata]
+      case 2 => (new _root_.p1.`Defaults$$Reflection`(): _root_.scala.AnyRef).asInstanceOf[_root_.anjunar.reflection.spi.ClassMetadata]
+      case 3 => (new _root_.p1.`Defaults$$$Reflection`(): _root_.scala.AnyRef).asInstanceOf[_root_.anjunar.reflection.spi.ClassMetadata]
+      case 4 => (new _root_.p1.`Lazy$$Reflection`(): _root_.scala.AnyRef).asInstanceOf[_root_.anjunar.reflection.spi.ClassMetadata]
+      case 5 => (new _root_.p1.`Note$$Reflection`(): _root_.scala.AnyRef).asInstanceOf[_root_.anjunar.reflection.spi.ClassMetadata]
+      case 6 => (new _root_.p1.`Overloads$$Reflection`(): _root_.scala.AnyRef).asInstanceOf[_root_.anjunar.reflection.spi.ClassMetadata]
+      case 7 => (new _root_.p1.`Pair$$Reflection`(): _root_.scala.AnyRef).asInstanceOf[_root_.anjunar.reflection.spi.ClassMetadata]
+      case 8 => (new _root_.p1.`Point$$Reflection`(): _root_.scala.AnyRef).asInstanceOf[_root_.anjunar.reflection.spi.ClassMetadata]
+      case 9 => (new _root_.p1.`Sealed$$Reflection`(): _root_.scala.AnyRef).asInstanceOf[_root_.anjunar.reflection.spi.ClassMetadata]
+      case 10 => (new _root_.p1.`Sealed$$$Reflection`(): _root_.scala.AnyRef).asInstanceOf[_root_.anjunar.reflection.spi.ClassMetadata]
+      case 11 => (new _root_.p1.`Shape$$Reflection`(): _root_.scala.AnyRef).asInstanceOf[_root_.anjunar.reflection.spi.ClassMetadata]
+      case 12 => (new _root_.p1.`Shelf$$Reflection`(): _root_.scala.AnyRef).asInstanceOf[_root_.anjunar.reflection.spi.ClassMetadata]
+      case 13 => (new _root_.p1.`Tagged$$Reflection`(): _root_.scala.AnyRef).asInstanceOf[_root_.anjunar.reflection.spi.ClassMetadata]
+      case 14 => (new _root_.p1.`Texts$$$Reflection`(): _root_.scala.AnyRef).asInstanceOf[_root_.anjunar.reflection.spi.ClassMetadata]
+      case 15 => (new _root_.p1.`Window$$Reflection`(): _root_.scala.AnyRef).asInstanceOf[_root_.anjunar.reflection.spi.ClassMetadata]
       case _ => noSuchSlot(slot)

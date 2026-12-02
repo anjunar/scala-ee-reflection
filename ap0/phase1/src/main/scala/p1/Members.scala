@@ -83,3 +83,11 @@ class Annotated
 /** A class without public constructor arguments for the not-invocable case of an abstract class. */
 abstract class Shape:
   def area: Double
+
+/** The allocation test of the descriptor layer (docs/phase1/completion.md, milestone 9): a property, a writable
+  * property and methods with 0, 1 and 4 arguments whose results need no allocation (small `Int`s come from the cache).
+  */
+final class Counter(var count: Int, val label: String):
+  def zero(): Int                                = 0
+  def one(a: Int): Int                           = a
+  def four(a: Int, b: Int, c: Int, d: Int): Int  = a
