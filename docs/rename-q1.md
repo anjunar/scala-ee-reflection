@@ -3,10 +3,10 @@
 | | |
 |---|---|
 | Date | 2026-12-02 |
-| Decision | The project owner's decision on Q-1 (`docs/ARCHITECTURE.md` 16.4): root package `com.anjunar.scalaee.reflection`; organisation `com.anjunar` unchanged; artifacts `scala-ee-reflection-api`, `scala-ee-reflection-runtime`, `scala-ee-reflection-compiler`; the sbt plugin, when phase 3 extracts it, `sbt-scala-ee-reflection` |
-| Branch | `claude/rename-q1-945b19`, cut from `master` at `2a6ab68`; commits `d20a19b` (packages), `f9b8125` (artifacts), `3e9a610` (CI step name), `1b3247a` (fix of the new ABI script), and the commit that adds this report and the changes to `docs/ARCHITECTURE.md` |
+| Decision | The project owner's decision on Q-1 (`docs/ARCHITECTURE.md` 16.4): root package `com.anjunar.scalaee.reflection`; organisation `com.anjunar` unchanged; artifacts `scala-ee-reflection-api`, `scala-ee-reflection-runtime`, `scala-ee-reflection-compiler`; the sbt plugin, when phase 3 extracts it, `sbt-scala-ee-reflection`; and on Q-35, which the rename raised: win back the bytes of the class-file budget (section 5.2) |
+| Branch | `claude/rename-q1-945b19`, cut from `master` at `2a6ab68`; commits `d20a19b` (packages), `f9b8125` (artifacts), `3e9a610` (CI step name), `1b3247a` (fix of the new ABI script), `a915b51` (this report, `docs/ARCHITECTURE.md`), `1812e42` (Q-35: generated code without generic signatures), and the commit that updates both for Q-35 |
 | Environment | Windows 11 Pro, 28 logical CPUs, 32 GiB; Oracle GraalVM 25.3.4.1 (JDK 25.0.4.1), sbt 2.1.2, Scala 3.9.0 and 3.10.1 |
-| Status | Done locally: every check green on Windows with Scala 3.9.0, the static checks also with 3.10.1; conformance output and registry dumps equal to `master`'s apart from the renamed names; the class-file budget of 14.4 missed by 5 bytes (Q-35, section 5); CI not run (nothing pushed) |
+| Status | Done locally: every check green on Windows with Scala 3.9.0, the static checks also with 3.10.1; conformance output and registry dumps equal to `master`'s apart from the renamed names; the class-file budget of 14.4, missed by 5 bytes after the rename, met with a margin of 102 bytes after the decision on Q-35 (section 5); CI not run (nothing pushed) |
 
 Evidence is in [`rename-q1-evidence/`](rename-q1-evidence/) as `.txt` files ([`README.txt`](rename-q1-evidence/README.txt)
 lists them). Nothing was pushed or merged; `publishLocal` was not run. The records keep the names of their day:
@@ -23,9 +23,10 @@ evidence directory and `spikes/**` are unchanged.
 * **ABI stays 3** (section 3). A runtime and a module from different sides of the rename do not find each other at
   all, because the service name is the SPI's class name; `scripts/verify-abi-compat.ps1` now checks exactly that,
   against `2a6ab68` and `591cabe`.
-* **One budget is now missed: the class file per generated class, by 5 bytes** (4,505 against 4,500; section 5). Every
-  generated class names `ClassMetadata` twice in its constant pool, and the decided package is 12 characters longer.
-  It is recorded in 14.4 of the architecture document and opened there as Q-35 for the owner; I did not work around it.
+* **The rename missed one budget, and Q-35 restored it.** The class file per generated class rose by 24 bytes to 4,505,
+  5 over its budget of 4,500, because every generated class names `ClassMetadata` twice and the decided package is 12
+  characters longer. The owner decided to win the bytes back: the plugin compiles generated code without generic
+  signatures, which takes 107 bytes per class off: 4,397.9 bytes, with every result file unchanged (section 5).
 * **Format headers stay** `anjunar-spec 2` and `anjunar-index 2` (section 6): they are a data format, not a name the
   decision covers, and changing them would be a format change.
 * **Not verified:** CI on Linux and CI's Scala Next job, because nothing was pushed (section 4.3).
@@ -136,6 +137,13 @@ All on Windows, from a clean `target/` and with a private, empty action cache fo
 time with `-J-Xmx8g --exact-reachability-metadata -H:+ReportExceptionStackTraces`. The scenario scripts ran with
 `-Batch` from a detached snapshot of the branch, so that their fixture edits could not meet another build.
 
+Every check ran twice: on the rename (`f9b8125`, the ABI script at `1b3247a`) and again on the final code with the
+decision on Q-35 (`1812e42`). The table gives the final run; where the first differs, it says so. The evidence files
+without a suffix are from the final run, `*-before-q35.txt` from the first. The two runs agree: every static result
+file of the final run is identical to the first apart from times
+([`compare-q35-with-rename-3.9.0.txt`](rename-q1-evidence/compare-q35-with-rename-3.9.0.txt)), and every scenario, size and
+corpus check gives the same result.
+
 | Check | Result | Evidence |
 |---|---|---|
 | Unit tests (codec, registry assembly, descriptor layer, private access, error model) | 58 tests in 10 suites, 0 failed | `static-3.9.0-summary.txt` |
@@ -154,11 +162,11 @@ time with `-J-Xmx8g --exact-reachability-metadata -H:+ReportExceptionStackTraces
 | Incremental scenarios of 14.3 (`verify-incremental.ps1 -FreshCache`) | 23 PASS; `s4b` FAIL as expected (R20, the script's `-Known s4b`), "unexpected: none", as on `master` and in phase 1b | `scenarios-incremental-summary.txt` |
 | Effective annotations across modules (`verify-annotations-incremental.ps1`) | 5 of 5 PASS; restored state equals the baseline | `scenarios-annotations-summary.txt` |
 | Private access, incremental and stale pairs (`verify-private-incremental.ps1`) | 4 of 4 PASS; restored state equals the baseline | `scenarios-private-summary.txt` |
-| ABI across the rename (`verify-abi-compat.ps1`, against `2a6ab68` and `591cabe`) | 11 of 11 PASS against each: A1, A2, B0, B (three modules), C (five JARs); the old module is ABI 3 for `2a6ab68` and ABI 2 for `591cabe`. The first run of each, with the script of `f9b8125`, failed check C only, through a bug in the script (a one-element list unrolled by PowerShell), fixed in `1b3247a` | `abi-compat-*-summary.txt` |
-| Size limit: a module with 10,000 classes | pass: 10,001 described classes, registry bootstrap 169 ms on the JVM. Run with CI's `SBT_OPTS=-Xmx6g -Xss4M`; a first run with the sbt launcher's default heap ran out of memory in sbt's own JVM while compiling the 10,002 generated sources, which is why CI gives this job 6 GB | `size-large-module.txt` |
+| ABI across the rename (`verify-abi-compat.ps1`, against `2a6ab68` and `591cabe`) | 11 of 11 PASS against each: A1, A2, B0, B (three modules), C (five JARs); the old module is ABI 3 for `2a6ab68` and ABI 2 for `591cabe`. The first runs, with the script of `f9b8125`, failed check C only, through a bug in the script (a one-element list unrolled by PowerShell), fixed in `1b3247a` | `abi-compat-*-summary.txt` |
+| Size limit: a module with 10,000 classes | pass: 10,001 described classes, registry bootstrap 147 ms on the JVM. Run with CI's `SBT_OPTS=-Xmx6g -Xss4M`; a first run with the sbt launcher's default heap ran out of memory in sbt's own JVM while compiling the 10,002 generated sources, which is why CI gives this job 6 GB | `size-large-module.txt` |
 | Corpus run: Scala 3 library, scala3-compiler, scalatest-core | PASS: 1,537, 2,786 and 387 classes described, the generated code compiles with 0 errors | `size-corpus.txt` |
 | Realistic module, class sizes (JVM) | pass: 1,088 described classes, 17,659 members | `size-realistic-stats.txt` |
-| Scala 3.10.1: the static checks of CI's Scala Next job | every step green: unit tests, golden test against the 3.9.0 oracles (PASS), scans (0 violations), agent trace, conformance (10 of 10, JVM and native identical), fixture and synthetic dumps, calls, no-module, extension, annotation and phase-1 checks, concurrency, allocation, isolation, large class. Every result file identical to the 3.9.0 run except times and, in the scan report, the number of bytecode references checked in the framework (21,972 against 22,071 in the api, 8,356 against 8,437 in the runtime), which the other compiler version emits differently | `static-3.10.1-summary.txt` |
+| Scala 3.10.1: the static checks of CI's Scala Next job | every step green: unit tests, golden test against the 3.9.0 oracles (PASS), scans (0 violations), agent trace, conformance (10 of 10, JVM and native identical), fixture and synthetic dumps, calls, no-module, extension, annotation and phase-1 checks, concurrency, allocation, isolation, large class. Every result file identical to the 3.9.0 run except times and, in the scan report, the number of bytecode references checked in the framework (21,972 against 22,071 in the api, 8,356 against 8,437 in the runtime), which the other compiler version emits differently. Class file per generated class 4,397.9 bytes, as with 3.9.0 | `static-3.10.1-summary.txt`, `class-files-q35.txt` |
 
 ### 4.2 Against `master`
 
@@ -188,10 +196,14 @@ checksum records of five encoded texts that contain a framework symbol (the clas
 (The message of commit `d20a19b` miscounts them as "five encoded texts and two index texts"; it is three class texts
 and two index texts, five in all.)
 
-The native executables differ from `master`'s by −49 KB to +4 KB (−0.11 % to +0.03 %), in both directions, with
-no growth with the number of described classes (the synthetic dump executable: −4 KB); generated class names did not
-change, and the framework's longer names are paid once ([`static-3.9.0-summary.txt`](rename-q1-evidence/static-3.9.0-summary.txt),
-lines `EXECUTABLE`).
+The native executables differ from `master`'s by −44 KiB to +12 KiB (−0.10 % to +0.08 %) with the final code, and by
+−48 KiB to +4 KiB before Q-35, in both directions, with no growth with the number of described classes (the synthetic
+dump executable: −8 KiB); generated class names did not change, and the framework's longer names are paid once
+([`static-3.9.0-summary.txt`](rename-q1-evidence/static-3.9.0-summary.txt), lines `EXECUTABLE`).
+
+The final code (`1812e42`) compares with `master` the same way, with no difference the rename does not explain
+([`compare-with-master-3.9.0.txt`](rename-q1-evidence/compare-with-master-3.9.0.txt); the first run's comparison is
+[`compare-with-master-3.9.0-before-q35.txt`](rename-q1-evidence/compare-with-master-3.9.0-before-q35.txt)).
 
 ### 4.3 Not done
 
@@ -200,13 +212,17 @@ lines `EXECUTABLE`).
 * The native measurement of 14.4 (`measureNative`, metadata per member) was not re-run: generated class names are
   unchanged, and the executables above show no per-class growth; the class-file measurement of section 5 was.
 
-## 5. The class-file budget
+## 5. The class-file budget and Q-35
 
-**The rename puts the synthetic module 5 bytes over the class-file budget of 14.4.** The generated class file per
-described class, module class included, grows from 4,480.9 to 4,505.0 bytes; the budget is 4.5 KB (4,500 bytes, re-based
-on Q-21), and phase 1b left a margin of 19 bytes ([`class-files-synthetic.txt`](rename-q1-evidence/class-files-synthetic.txt)).
+**The rename put the synthetic module 5 bytes over the class-file budget of 14.4; the decision on Q-35 brought it
+102 bytes under.** The generated class file per described class, module class included, grew from 4,480.9 to 4,505.0
+bytes with the rename; the budget is 4.5 KB (4,500 bytes, re-based on Q-21), and phase 1b left a margin of 19 bytes
+([`class-files-synthetic.txt`](rename-q1-evidence/class-files-synthetic.txt)). Compiled without generic signatures it
+is 4,397.9 bytes (section 5.2).
 
-Where the bytes are: every generated class extends `ClassMetadata` and names it twice in its constant pool, as the
+### 5.1 Where the rename's bytes are
+
+Every generated class extends `ClassMetadata` and names it twice in its constant pool, as the
 superclass (`com/anjunar/scalaee/reflection/spi/ClassMetadata`) and in the class's `Signature` attribute
 (`Lcom/anjunar/scalaee/reflection/spi/ClassMetadata;`). Each name is 12 characters longer than before (`com/` and
 `scalaee/`), so 1,112 of the 1,113 generated class files grow by exactly 24 bytes; `synth.edge.Edge`'s, which also
@@ -214,12 +230,42 @@ names `spi/ByNameCall`, by 36; the module class by 72. Nothing else changed: the
 to `master`'s after the rename is applied to `master`'s text, except for the 16-byte `TASTY` attribute, the identifier
 of the class's TASTy file, whose content contains the names.
 
-This is a direct consequence of the decided package name, not of anything the rename could do differently; I did not
-work around it (for example by changing the generated code), because that would change more than names. It is written
-into 14.4 of the architecture document and opened as **Q-35** for the owner: re-base the budget by the 24 bytes the
-names cost, or win bytes back in the generated code. The other budgets are unaffected in kind: the encoded
-specifications grow only where a framework symbol is written (three classes and two module indexes of the fixtures,
-12 bytes each), and the native metadata per member was not re-measured (see 4.3).
+This is a direct consequence of the decided package name, not of anything the rename could do differently. The rename
+did not work around it, because that would have changed more than names; it was opened as **Q-35** for the owner:
+re-base the budget by the 24 bytes the names cost, or win bytes back in the generated code. The other budgets are
+unaffected in kind: the encoded specifications grow only where a framework symbol is written (three classes and two
+module indexes of the fixtures, 12 bytes each), and the native metadata per member was not re-measured (see 4.3).
+
+### 5.2 The decision on Q-35: no generic signatures in generated code
+
+Scala 3.9.0 writes a `Signature` attribute for every class whose superclass is not `Object`, generic or not (a minimal
+example of four classes, each with a plain abstract superclass, carries it in all four); for a generated class it is
+the second copy of the SPI's name, and methods with a generic type, such as `classes: Array[Class[?]]`, carry one too.
+The compiler option `-Xno-generic-signatures` suppresses them. Only Java compilers and Java reflection read them, and
+generated classes are no API (ADR-004): nothing compiles against them, and nothing reads them reflectively.
+
+**The owner decided to win the bytes back** (2026-12-02). Commit `1812e42` adds the option to the plugin's
+generated-code passes (`Reflect`, `ReflectTest`; `project/ReflectionPlugin.scala`), not to the base configurations,
+and to the corpus run's compilation of generated code, so that it compiles generated code the same way.
+
+Result ([`class-files-q35.txt`](rename-q1-evidence/class-files-q35.txt)), measured from a clean build as part of the
+static run of `1812e42`:
+
+* The class file per generated class of the synthetic module is **4,397.9 bytes**, 107.2 less than after the rename
+  and 83.0 less than on `master`; the margin to the budget is 102 bytes. 1,112 class files shrink by exactly 107
+  bytes, the anonymous `ByNameCall` class of `synth.edge.Edge` by 108, the module class by 74.
+* The `javap -v -p -c` listings of all 1,114 class files, with the constant pool, its indices, the `Signature`
+  attributes and the generic forms of declarations set aside, differ only in each class's attribute count, one fewer:
+  instructions and every other attribute are the same.
+* Behaviour: every static check passes again, and every result file is identical to the run before the option, apart
+  from times ([`compare-q35-with-rename-3.9.0.txt`](rename-q1-evidence/compare-q35-with-rename-3.9.0.txt)): conformance
+  output, the registry dumps of the fixture, the synthetic and the realistic module on the JVM and in the native image,
+  the calls over every synthetic member, the scans. The native executables differ by −8 KiB to +12 KiB, as between any
+  two builds; the attribute does not reach the image.
+* The golden test is unaffected: the option changes no generated source.
+
+Where the option lives matters for phase 3: the published plugin must keep it in its generated-code passes, and a build
+tool other than sbt (12.4) must compile generated code the same way to stay within the budget.
 
 ## 6. Leftovers of the old names outside the records
 

@@ -14,6 +14,6 @@ extension checks (static backend)
 [ran]     (a) hydrate 1000 Order rows through the public primary constructor: sum of amounts 249750.0; first Order(0, customer-0, 0.0, true)
 [ran]     (b) hydrate 1000 OrderRecord rows through the private constructor and private var fields: sum of unpaid totals 166333.5; first OrderRecord(0, customer-0, 0.0, true, v1); version writable false, set -> ReadOnlyPropertyException: property ext.OrderRecord.version is read-only
 RESULT: no unexpected failure
-# # (a) 1000 rows in 0,03 ms
+# # (a) 1000 rows in 0,02 ms
 # # (b) 1000 rows in 0,04 ms
-# exit code 0, executable 15532032 bytes
+# exit code 0, executable 15536128 bytes

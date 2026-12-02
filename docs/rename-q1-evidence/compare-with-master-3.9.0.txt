@@ -1,5 +1,5 @@
 # master: baseline-static
-# rename: rename-static
+# rename: q35-static
 # Columns: lines compared; lines that differ as they are; that still differ after the rename is applied to master's
 # line; that still differ after measured times (numbers before ms or s, generator-ms) and runs of spaces are
 # normalised on both sides. A line that then differs only in an encoded-bytes total grown by a multiple of 12 (a
@@ -17,7 +17,7 @@ concurrency-synthetic-native.txt                   9       0        0        0 i
 conformance-compare.txt                            2       1        1        0 equal after renaming, times and padding
   time or padding, line 1
     master: JVM exit code 0, wall 444 ms; native exit code 0, wall 88 ms
-    rename: JVM exit code 0, wall 541 ms; native exit code 0, wall 172 ms
+    rename: JVM exit code 0, wall 523 ms; native exit code 0, wall 94 ms
 conformance-jvm.txt                               12       1        0        0 equal after renaming
 conformance-native.txt                            12       1        0        0 equal after renaming
 ext-checks-jvm.txt                                16       0        0        0 identical
@@ -35,41 +35,41 @@ forbidden-api-scan.txt                            26      17        2        0 e
 golden-test.txt                                   58      14       14        0 equal after renaming, times, padding and encoded sizes
   time or padding, line 2
     master: ap0-domain: command-line run 1: classes=4 written=6 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=2083 generator-ms=1130 (forked JVM, 1350 ms)
-    rename: ap0-domain: command-line run 1: classes=4 written=6 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=2083 generator-ms=1080 (forked JVM, 1318 ms)
+    rename: ap0-domain: command-line run 1: classes=4 written=6 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=2083 generator-ms=1352 (forked JVM, 1629 ms)
   time or padding, line 4
     master: ap0-domain: command-line run 2: classes=4 written=6 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=2083 generator-ms=1038 (forked JVM, 1258 ms)
-    rename: ap0-domain: command-line run 2: classes=4 written=6 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=2083 generator-ms=939 (forked JVM, 1147 ms)
+    rename: ap0-domain: command-line run 2: classes=4 written=6 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=2083 generator-ms=1189 (forked JVM, 1422 ms)
   time or padding, line 10
     master: ap0-app: command-line run 1: classes=2 written=4 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=1000 generator-ms=1339 (forked JVM, 1569 ms)
-    rename: ap0-app: command-line run 1: classes=2 written=4 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=1000 generator-ms=1231 (forked JVM, 1430 ms)
+    rename: ap0-app: command-line run 1: classes=2 written=4 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=1000 generator-ms=1331 (forked JVM, 1535 ms)
   time or padding, line 12
     master: ap0-app: command-line run 2: classes=2 written=4 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=1000 generator-ms=1146 (forked JVM, 1335 ms)
-    rename: ap0-app: command-line run 2: classes=2 written=4 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=1000 generator-ms=1184 (forked JVM, 1395 ms)
+    rename: ap0-app: command-line run 2: classes=2 written=4 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=1000 generator-ms=1322 (forked JVM, 1542 ms)
   time or padding, line 18
     master: ap0-synthetic (synth/edge): command-line run 1: classes=1112 written=1014 unchanged=0 deleted=0 warnings=5 infos=3 encoded-bytes=1133004 generator-ms=6240 (forked JVM, 6445 ms)
-    rename: ap0-synthetic (synth/edge): command-line run 1: classes=1112 written=1014 unchanged=0 deleted=0 warnings=5 infos=3 encoded-bytes=1133004 generator-ms=43626 (forked JVM, 43864 ms)
+    rename: ap0-synthetic (synth/edge): command-line run 1: classes=1112 written=1014 unchanged=0 deleted=0 warnings=5 infos=3 encoded-bytes=1133004 generator-ms=20803 (forked JVM, 21053 ms)
   encoded size +24 bytes (2 framework symbols), line 26
     master: ap0-ann-base: command-line run 1: classes=9 written=11 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=4775 generator-ms=896 (forked JVM, 1083 ms)
-    rename: ap0-ann-base: command-line run 1: classes=9 written=11 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=4799 generator-ms=1039 (forked JVM, 1244 ms)
+    rename: ap0-ann-base: command-line run 1: classes=9 written=11 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=4799 generator-ms=972 (forked JVM, 1166 ms)
   encoded size +24 bytes (2 framework symbols), line 28
     master: ap0-ann-base: command-line run 2: classes=9 written=11 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=4775 generator-ms=901 (forked JVM, 1099 ms)
-    rename: ap0-ann-base: command-line run 2: classes=9 written=11 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=4799 generator-ms=1030 (forked JVM, 1259 ms)
+    rename: ap0-ann-base: command-line run 2: classes=9 written=11 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=4799 generator-ms=1067 (forked JVM, 1288 ms)
   encoded size +12 bytes (1 framework symbols), line 42
     master: ap0-ext: command-line run 1: classes=11 written=10 unchanged=0 deleted=0 warnings=5 infos=0 encoded-bytes=5967 generator-ms=1753 (forked JVM, 2027 ms)
-    rename: ap0-ext: command-line run 1: classes=11 written=10 unchanged=0 deleted=0 warnings=5 infos=0 encoded-bytes=5979 generator-ms=1203 (forked JVM, 1405 ms)
+    rename: ap0-ext: command-line run 1: classes=11 written=10 unchanged=0 deleted=0 warnings=5 infos=0 encoded-bytes=5979 generator-ms=1261 (forked JVM, 1475 ms)
   encoded size +12 bytes (1 framework symbols), line 44
     master: ap0-ext: command-line run 2: classes=11 written=10 unchanged=0 deleted=0 warnings=5 infos=0 encoded-bytes=5967 generator-ms=1297 (forked JVM, 1583 ms)
-    rename: ap0-ext: command-line run 2: classes=11 written=10 unchanged=0 deleted=0 warnings=5 infos=0 encoded-bytes=5979 generator-ms=1019 (forked JVM, 1242 ms)
+    rename: ap0-ext: command-line run 2: classes=11 written=10 unchanged=0 deleted=0 warnings=5 infos=0 encoded-bytes=5979 generator-ms=1155 (forked JVM, 1386 ms)
   encoded size +24 bytes (2 framework symbols), line 50
     master: ap0-phase1: command-line run 1: classes=66 written=56 unchanged=0 deleted=0 warnings=5 infos=3 encoded-bytes=25971 generator-ms=1604 (forked JVM, 1853 ms)
-    rename: ap0-phase1: command-line run 1: classes=66 written=56 unchanged=0 deleted=0 warnings=5 infos=3 encoded-bytes=25995 generator-ms=2423 (forked JVM, 2673 ms)
+    rename: ap0-phase1: command-line run 1: classes=66 written=56 unchanged=0 deleted=0 warnings=5 infos=3 encoded-bytes=25995 generator-ms=2342 (forked JVM, 2552 ms)
   encoded size +24 bytes (2 framework symbols), line 52
     master: ap0-phase1: command-line run 2: classes=66 written=56 unchanged=0 deleted=0 warnings=5 infos=3 encoded-bytes=25971 generator-ms=1943 (forked JVM, 2149 ms)
-    rename: ap0-phase1: command-line run 2: classes=66 written=56 unchanged=0 deleted=0 warnings=5 infos=3 encoded-bytes=25995 generator-ms=1465 (forked JVM, 1744 ms)
+    rename: ap0-phase1: command-line run 2: classes=66 written=56 unchanged=0 deleted=0 warnings=5 infos=3 encoded-bytes=25995 generator-ms=1950 (forked JVM, 2186 ms)
 isolation.txt                                      8       1        1        0 equal after renaming, times, padding and encoded sizes
   encoded size +24 bytes (2 framework symbols), line 2
     master: ap0-phase1: command-line run 1: classes=63 written=53 unchanged=0 deleted=0 warnings=6 infos=2 encoded-bytes=24847 generator-ms=2772 (forked JVM, 3008 ms)
-    rename: ap0-phase1: command-line run 1: classes=63 written=53 unchanged=0 deleted=0 warnings=6 infos=2 encoded-bytes=24871 generator-ms=3030 (forked JVM, 3290 ms)
+    rename: ap0-phase1: command-line run 1: classes=63 written=53 unchanged=0 deleted=0 warnings=6 infos=2 encoded-bytes=24871 generator-ms=2502 (forked JVM, 2709 ms)
 large-class.txt                                    1       0        0        0 identical
 no-module.txt                                      5       0        0        0 identical
 phase1-checks-jvm.txt                             53       2        0        0 equal after renaming

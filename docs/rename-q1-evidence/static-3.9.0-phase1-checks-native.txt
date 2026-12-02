@@ -51,4 +51,4 @@ Phase 1: update, defaults, arrays, by-name parameters
 [PASS] 50 typed: the value type is checked against the property's type as seen from the descriptor; the result is the same member: x as Int: true; x as String: false; x as Any: false; IntBox.value as Int: true; Box.value as Int: false; Person.scores as Map[String, List[Int]]: true; get through the typed property: Some(4)
 [PASS] 51 sealedChildren in declaration order, objects included, undescribed children left out; TraitDescriptor for every trait: Expr [p1/Num#, p1/Add#, p1/Zero.]; Animal [p1/Dog#]; Signal [p1/Signal.Custom#, p1/Signal.Blink#]; Point []; traits Animal,Expr,Shaped,Sink,Source,Visitor
 Summary: 51 passed, 0 failed
-# exit code 0, executable 16166912 bytes
+# exit code 0, executable 16179200 bytes

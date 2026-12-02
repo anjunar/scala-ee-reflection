@@ -12,4 +12,4 @@ Effective annotations (8.7)
 [PASS] 11 registry: annotatedWith uses the effective class annotations, declaredAnnotatedWith the declared ones: annotatedWith[Marker] 11 classes, declaredAnnotatedWith[Marker] 9
 [PASS] 12 provenance: declared = effective minus the inherited occurrences, every source named: 14 classes, 106 annotated elements: declared ones are not inherited and name their element; the rest are inherited with another source
 RESULT: 12 passed, 0 failed
-# exit code 0, executable 15560704 bytes
+# exit code 0, executable 15552512 bytes

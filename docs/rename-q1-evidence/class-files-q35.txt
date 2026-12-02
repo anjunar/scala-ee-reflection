@@ -1,0 +1,27 @@
+# Generated class files of the synthetic module: the rename (a915b51) against the rename with the decision on Q-35
+# (1812e42: the plugin's generated-code passes compile with -Xno-generic-signatures). Both from a clean target directory,
+# scripts/verify-static.ps1 with a private, empty action cache, Scala 3.9.0. Budget of 14.4: at most 4,500 bytes per class.
+
+  size -74 bytes: anjunar/reflection/generated/com_anjunar_ap0_synthetic/Module.class (147417 -> 147343)
+  size -108 bytes: synth/edge/Edge$$Reflection$$anon$1.class (1088 -> 980)
+  files changed by -74 bytes: 1
+  files changed by -107 bytes: 1112
+  files changed by -108 bytes: 1
+class files 1114; total bytes 5009589 -> 4890423 (-119166); per described class (1,112) 4505.0 -> 4397.9 bytes (-107.2); budget 4,500, margin 102.1
+# (master 2a6ab68, for reference: 4,982,793 bytes, 4,480.9 per class; see class-files-synthetic.txt)
+
+# One class with javap -v: the Signature attributes of the class and of classes() are gone
+## 1812e42: synth/p5/C0501$$Reflection.class, 4556 bytes (a915b51: 4663)
+  super_class: #4                         // com/anjunar/scalaee/reflection/spi/ClassMetadata
+  #3 = Utf8               com/anjunar/scalaee/reflection/spi/ClassMetadata
+  (no Signature attribute)
+
+# javap -v -p -c of all 1,114 class files of both builds, with the constant pool, constant-pool indices, Signature
+# attributes, the generic forms of declarations and runs of spaces normalised away:
+lines: a915b51 466840, 1812e42 466840
+differing lines, by kind:
+   1114 >  interfaces: N, fields: N, methods: N, attributes: N
+   1114 <  interfaces: N, fields: N, methods: N, attributes: N
+(each class has one class attribute fewer, its Signature; instructions and every other attribute are identical)
+# Scala 3.10.1, generated class files of the synthetic module at 1812e42 (static run of scripts/verify-static.ps1 -ScalaVersion 3.10.1)
+class files 1114; total bytes 4890423; per described class (1,112) 4397.9 bytes; budget 4,500

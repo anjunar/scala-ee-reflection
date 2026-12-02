@@ -1,7 +1,7 @@
 Corpus run of the generator (docs/phase1/completion.md, milestone 8): every TASTy file of each JAR as adopted types
 
 scala-library: scala-library.jar, 941 TASTy files
-  generator: exit 0 in 22325 ms: classes=1537 written=720 unchanged=0 deleted=0 warnings=694 infos=313 encoded-bytes=1987914 generator-ms=21948
+  generator: exit 0 in 10907 ms: classes=1537 written=720 unchanged=0 deleted=0 warnings=694 infos=313 encoded-bytes=1987914 generator-ms=10675
   diagnostics: 1007
        365  R101 method not invocable: class type parameter is higher-kinded
         61  R101 method not invocable: inline method
@@ -26,10 +26,10 @@ scala-library: scala-library.jar, 941 TASTy files
          4  R112 property not readable: inline method
         14  R113 class not described: no class literal (higher-kinded type parameter bounded by the class's type parameters)
         99  R114 class not described: experimental definition
-  compile: exit 0 in 52362 ms; 719 generated sources, 1677 class files, 0 errors
+  compile: exit 0 in 22781 ms; 719 generated sources, 1677 class files, 0 errors
 
 scala3-compiler: scala3-compiler_3-3.9.0.jar, 1148 TASTy files
-  generator: exit 0 in 25699 ms: classes=2786 written=1092 unchanged=0 deleted=0 warnings=648 infos=1218 encoded-bytes=3567713 generator-ms=25307
+  generator: exit 0 in 13606 ms: classes=2786 written=1092 unchanged=0 deleted=0 warnings=648 infos=1218 encoded-bytes=3567713 generator-ms=13379
   diagnostics: 1866
        225  R101 method not invocable: parameter type outside the renderable subset
        104  R101 method not invocable: parameter type outside the renderable subset (type)
@@ -60,10 +60,10 @@ scala3-compiler: scala3-compiler_3-3.9.0.jar, 1148 TASTy files
         15  R110 property not updatable: type outside the renderable subset
        908  R112 property not readable: inline method
          2  R112 property not readable: type is a context function type
-  compile: exit 0 in 81944 ms; 1091 generated sources, 2959 class files, 0 errors
+  compile: exit 0 in 29397 ms; 1091 generated sources, 2959 class files, 0 errors
 
 scalatest-core: scalatest-core_3-3.2.20.jar, 500 TASTy files
-  generator: exit 0 in 52373 ms: classes=387 written=289 unchanged=0 deleted=0 warnings=264 infos=100 encoded-bytes=1514943 generator-ms=52020
+  generator: exit 0 in 15287 ms: classes=387 written=289 unchanged=0 deleted=0 warnings=264 infos=100 encoded-bytes=1514943 generator-ms=15070
   diagnostics: 364
        135  R101 method not invocable: generic member of an ancestor without descriptor: described, not invoked in phase 1
         57  R101 method not invocable: inline method
@@ -102,6 +102,6 @@ scalatest-core: scalatest-core_3-3.2.20.jar, 500 TASTy files
         24  R102 annotation argument outside the subset (no typed instance)
         43  R104 nested class not described
          4  R111 not described: could not be read
-  compile: exit 0 in 26394 ms; 288 generated sources, 419 class files, 0 errors
+  compile: exit 0 in 10501 ms; 288 generated sources, 419 class files, 0 errors
 
 result: PASS
