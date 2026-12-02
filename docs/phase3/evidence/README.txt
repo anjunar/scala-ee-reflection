@@ -20,4 +20,8 @@ final-static.txt               scripts/verify-static.ps1 on the merged code (d15
 final-static-3.10.1.txt        the same with SCALA_EE_SCALA_VERSION=3.10.1 on 5794494 (link check skipped), phase-2 checks
 measure-before.txt             scripts/measure-phase1.ps1 on a detached snapshot of master 7a682cf: clean, edit, static
 measure-after.txt              the same on a detached snapshot of 5794494, with the native and bench parts
-realistic-measurements.txt     ap0Realistic/measureNative on the same snapshot
+measure-before-native.txt      the native part on the snapshot of 7a682cf, measured right after
+realistic-measurements.txt     ap0Realistic/measureNative on the snapshot of 5794494 (build 1)
+realistic-measurements-2.txt   the same again (build 2 of the same code)
+realistic-measurements-before.txt  ap0Realistic/measureNative on the snapshot of 7a682cf
+m2-first-read-probe.txt        where the declare step's 9.4 s went: task timings before and after, file-system probe

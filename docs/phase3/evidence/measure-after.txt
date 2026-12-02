@@ -1,0 +1,66 @@
+# measure-phase1.ps1 -Tag phase3-after, root C:\Users\Patrick\AppData\Local\Temp\claude\601451bc4e47312b\1738f0f8-5f79-43ac-98f4-f1d7895c4a71\scratchpad\snap-after, 2026-12-02T20:02:37, 28 logical CPUs, 5 runs per number
+# git: 5794494 Merge follow-up: R115 applies to annotation classes; @reflect on another class is a discovery root (9.1)
+sbt server restarted; private action cache C:\Users\Patrick\AppData\Local\Temp\scala-ee-measure-phase3-after-20261202200238; SBT_OPTS -Dsbt.task.timings=true -Dsbt.task.timings.threshold=50
+machine load (start): CPU 7 %, 27 JVM/tool processes (see load-start.txt)
+warm-up build: client wall 97362 ms (not counted)
+clean build cold (discarded)  plain compile  19227 ms, generator task   3552 ms (generator 3369 ms, of which class-file check 0 ms; declaring outputs 12 ms), second pass  28371 ms, (generator + second pass) / plain = 1,66; sbt total 66845 ms; client wall 67413 ms
+clean build run 1             plain compile  15354 ms, generator task   3341 ms (generator 3140 ms, of which class-file check 0 ms; declaring outputs 13 ms), second pass  21738 ms, (generator + second pass) / plain = 1,63; sbt total 57015 ms; client wall 57471 ms
+clean build run 2             plain compile  14164 ms, generator task   2735 ms (generator 2591 ms, of which class-file check 0 ms; declaring outputs 12 ms), second pass  18744 ms, (generator + second pass) / plain = 1,52; sbt total 47655 ms; client wall 48058 ms
+clean build run 3             plain compile  14943 ms, generator task   5640 ms (generator 5366 ms, of which class-file check 0 ms; declaring outputs 11 ms), second pass  28965 ms, (generator + second pass) / plain = 2,32; sbt total 62365 ms; client wall 62872 ms
+clean build run 4             plain compile  18802 ms, generator task   5587 ms (generator 5316 ms, of which class-file check 0 ms; declaring outputs 9 ms), second pass  22276 ms, (generator + second pass) / plain = 1,48; sbt total 60059 ms; client wall 60578 ms
+clean build run 5             plain compile  14299 ms, generator task   2977 ms (generator 2777 ms, of which class-file check 0 ms; declaring outputs 13 ms), second pass  19887 ms, (generator + second pass) / plain = 1,60; sbt total 49599 ms; client wall 49996 ms
+CLEAN plain compile:            14943 ms (range 14164 to 18802; runs: 15354, 14164, 14943, 18802, 14299)
+CLEAN generator task:           3341 ms (range 2735 to 5640; runs: 3341, 2735, 5640, 5587, 2977)
+CLEAN generator itself:         3140 ms (range 2591 to 5366; runs: 3140, 2591, 5366, 5316, 2777)
+CLEAN of which class-file check: 0 ms (range 0 to 0; runs: 0, 0, 0, 0, 0)
+CLEAN declaring outputs (sbt):  12 ms (range 9 to 13; runs: 13, 12, 11, 9, 13)
+CLEAN second pass:              21738 ms (range 18744 to 28965; runs: 21738, 18744, 28965, 22276, 19887)
+CLEAN (generator + 2nd) / plain: 1,6 x (range 1,48 to 2,32; runs: 1,63, 1,52, 2,32, 1,48, 1,6)
+CLEAN sbt total:                57015 ms (range 47655 to 62365; runs: 57015, 47655, 62365, 60059, 49599)
+edit C0500 (add val p4478159  ) plain compile   790 ms, generator  1505 ms (itself 1415 ms, class-file check 0 ms), second pass   913 ms, generator + second pass  2418 ms; sbt total 7941 ms, client wall 8191 ms; files written 1; compiled classes: 1, reflect-classes: 1
+edit C0500 (add val p34156379 ) plain compile   799 ms, generator  1492 ms (itself 1409 ms, class-file check 0 ms), second pass   922 ms, generator + second pass  2414 ms; sbt total 8062 ms, client wall 8294 ms; files written 1; compiled classes: 1, reflect-classes: 1
+edit C0500 (add val p9414697  ) plain compile   730 ms, generator  1364 ms (itself 1278 ms, class-file check 0 ms), second pass   840 ms, generator + second pass  2204 ms; sbt total 7818 ms, client wall 8028 ms; files written 1; compiled classes: 1, reflect-classes: 1
+edit C0500 (add val p3903158  ) plain compile   881 ms, generator  1343 ms (itself 1246 ms, class-file check 0 ms), second pass   859 ms, generator + second pass  2202 ms; sbt total 7834 ms, client wall 8028 ms; files written 1; compiled classes: 1, reflect-classes: 1
+edit C0500 (add val p6043423  ) plain compile   845 ms, generator  1446 ms (itself 1342 ms, class-file check 0 ms), second pass   843 ms, generator + second pass  2289 ms; sbt total 7919 ms, client wall 8126 ms; files written 1; compiled classes: 1, reflect-classes: 1
+EDIT plain compile:             799 ms (range 730 to 881; runs: 790, 799, 730, 881, 845)
+EDIT generator:                 1446 ms (range 1343 to 1505; runs: 1505, 1492, 1364, 1343, 1446)
+EDIT generator itself:          1342 ms (range 1246 to 1415; runs: 1415, 1409, 1278, 1246, 1342)
+EDIT of which class-file check: 0 ms (range 0 to 0; runs: 0, 0, 0, 0, 0)
+EDIT second pass:               859 ms (range 840 to 922; runs: 913, 922, 840, 859, 843)
+EDIT generator + second pass:   2289 ms (range 2202 to 2418; runs: 2418, 2414, 2204, 2202, 2289)
+EDIT sbt total:                 7919 ms (range 7818 to 8062; runs: 7941, 8062, 7818, 7834, 7919)
+EDIT client wall:               8126 ms (range 8028 to 8294; runs: 8191, 8294, 8028, 8028, 8126)
+STATIC described classes: 1112
+STATIC application: 1005 source files, 14394 lines; 1119 class files, 5131946 bytes
+STATIC generated sources: 1013 files, 55251 lines, 4923336 bytes; per class 49.7 lines, 4427 bytes (module file: 1146 lines)
+STATIC generated class files: 1114 files, 4890443 bytes; per class 4398 bytes (module class files: 147343 bytes)
+STATIC generated TASTy: 1113 files, 6430895 bytes; per class 5783 bytes
+STATIC C0501: C0501$$Reflection.class 4556 bytes
+STATIC C0501: C0501$$Reflection.tasty 5912 bytes
+STATIC C0501: C0501$$Reflection.scala 52 lines, 4529 bytes
+machine load (before-native): CPU 3 %, 26 JVM/tool processes (see load-before-native.txt)
+NATIVE # synthetic: measurements of 17.5 (main class synth.Main, 5 cold processes per configuration)
+NATIVE JVM, with metadata:        registry bootstrap median 102063 us (min 101040, max 103590; all 102063,101743,101040,103590,102674); first descriptor median 139258 us (min 138128, max 147097; all 139258,138942,138128,147097,139817); first invocation median 144392 us (min 143061, max 153355; all 144392,143861,143061,153355,144701); process wall median 239 ms (min 236, max 279; all 279,236,236,247,239); exit codes 0
+NATIVE JVM, without metadata:     registry bootstrap median 91251 us (min 90832, max 96813; all 91049,96813,96604,90832,91251); first descriptor median 94733 us (min 92906, max 98950; all 94733,98950,98726,92906,93307); first invocation n/a; process wall median 191 ms (min 184, max 202; all 202,194,191,187,184); exit codes 0
+NATIVE JVM stdout (with):         synthetic module: 1112 described classes in modules com_anjunar_ap0_synthetic | C0500: 16 members; greet(String, Int) -> xfive hundredfive hundred; score -> 1.5; @Tag Map(name -> Str(c0500), weight -> Integral(500,Int))
+NATIVE JVM stdout (without):      synthetic module: 0 described classes in modules  | C0500: not described (no metadata on the classpath)
+NATIVE native build, with metadata:    49.864 s, executable 28000256 bytes (26,70 MiB)
+NATIVE native build, without metadata: 18.653 s, executable 14671872 bytes (13,99 MiB)
+NATIVE native build, without metadata, application reachable: 26.385 s, executable 23298048 bytes (22,22 MiB)
+NATIVE metadata adds: 13328384 bytes (12,71 MiB)
+NATIVE of which application code made reachable: 8626176 bytes (8,23 MiB); metadata alone: 4702208 bytes (4,48 MiB)
+NATIVE native, with metadata:     registry bootstrap median 1756 us (min 1688, max 2071; all 2071,1760,1756,1688,1741); first descriptor median 1953 us (min 1882, max 2383; all 2383,1958,1953,1882,1935); first invocation median 2108 us (min 2024, max 2571; all 2571,2127,2108,2024,2077); process wall median 24 ms (min 23, max 50; all 50,23,24,24,23); exit codes 0
+NATIVE native, without metadata:  registry bootstrap median 888 us (min 871, max 1094; all 1094,874,871,928,888); first descriptor median 891 us (min 875, max 1100; all 1100,878,875,932,891); first invocation n/a; process wall median 22 ms (min 21, max 42; all 42,21,21,22,22); exit codes 0
+NATIVE native, reachable:         registry bootstrap median 867 us (min 840, max 1017; all 1017,873,840,865,867); first descriptor median 871 us (min 843, max 1021; all 1021,876,843,868,871); first invocation n/a; process wall median 22 ms (min 22, max 41; all 40,22,41,22,22); exit codes 0
+NATIVE native stdout (with):      synthetic module: 1112 described classes in modules com_anjunar_ap0_synthetic | C0500: 16 members; greet(String, Int) -> xfive hundredfive hundred; score -> 1.5; @Tag Map(name -> Str(c0500), weight -> Integral(500,Int))
+NATIVE builder synthetic-with-metadata: 2,5s (5,3% of total time) in 627 GCs | Peak RSS: 2,61GiB | CPU load: 8,90
+NATIVE builder synthetic-without-metadata: 1,5s (8,5% of total time) in 359 GCs | Peak RSS: 2,04GiB | CPU load: 15,81
+NATIVE builder synthetic-reachable-without-metadata: 2,0s (8,3% of total time) in 361 GCs | Peak RSS: 3,02GiB | CPU load: 14,41
+BENCH module com_anjunar_ap0_synthetic: classes=1112 written=1015 unchanged=0 deleted=0 warnings=5 infos=3 encoded-bytes=1133024 generator-ms=4034
+BENCH cold, forked JVM (JVM start + class loading + run):  4202 ms
+BENCH cold, new class loader in the sbt server:           4166 ms
+BENCH warm-up, cached class loader:                       2592, 1699, 1529 ms
+BENCH warm, cached class loader, 5 runs (sorted):         1457, 1474, 1479, 1491, 1615 ms; median 1479 ms
+STATIC generated resources: 2 files, 19168 bytes
+machine load (end): CPU 13 %, 26 JVM/tool processes (see load-end.txt)
+# done 2026-12-02T20:13:35

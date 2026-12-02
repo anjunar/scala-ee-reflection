@@ -5,8 +5,8 @@
 | Date | 2026-12-02 |
 | Scope | Phase 3 of `docs/ARCHITECTURE.md` (18, 19 "Phase 3"): the plugin as its own module (milestone 1), generated sources without the synchronous action-cache write (2), manifests and module lists (3), correctness (4), build modes and BSP (5), scopes and the report (6), the link check for Scala.js and Scala Native (7), evidence for Q-3, Q-13, Q-17 and Q-18 (8) |
 | Environment | Windows 11 Pro, 28 logical CPUs, 32 GiB; Oracle GraalVM 25.3.4.1 (JDK 25.0.4.1), sbt 2.1.2, Scala 3.9.0 (3.10.1 where named), Scala.js 1.23.0 with Node.js 26.4.0, Scala Native 0.5.13 with LLVM 23.1.6 |
-| Branch | `claude/phase3-8eaccc`, cut from `master` at `00a4d67`; commits in section 13 |
-| Status | ⟨STATUS⟩ |
+| Branch | `claude/phase3-8eaccc`, cut from `master` at `00a4d67`; commits in section 14 |
+| Status | Milestones 1 to 8 built and committed, except two parts reported with what they would take: the run-time duplicate rules of 9.6 and `@unreflected` on members (12). Every check of this repository green on Windows with Scala 3.9.0, the static set also with 3.10.1 (1, 13). Budgets of 14.4 measured before and after from detached snapshots, all met (9). `master` merged twice (phase 2, then its corpus fix) and the checks re-run (13). CI changed and not run (nothing pushed). Q-3, Q-13, Q-17 and Q-18: proposals for the owner (10). |
 
 Marks: **[V]** verified in this work, with the evidence file named; **[D]** taken from documentation or an earlier report
 of this repository (named); **[A]** assumed. Evidence is in [`evidence/`](evidence/) as `.txt` files.
@@ -29,7 +29,7 @@ a remote repository.
 | `reflectionScope := Annotated` with `@reflect` on a framework annotation describes exactly the expected set, including the reachable signature types | **Met** **[V]** (scripted `scope-annotated`: roots by an annotation marked `@reflect`, by inheritance and by `@reflect` itself; the classes their signatures reach, transitively; an enum's case; `@unreflected`; include and exclude globs) | 7.1 |
 | `reflectionReport` lists described classes, skipped members with reasons and metadata size | **Met** **[V]**; it also lists the Java annotations the generator reports (R103), to which phase 2 adds | 7.2; `m6-report-phase1.txt` |
 | With no metadata module on the class path the registry is empty on both platforms, and a failed lookup says that no module was found and names the plugin | **Met** **[V]** on the JVM and in a native image (`noModuleLookup`, also in CI) | 7.3; `m6-no-module-lookup.txt` |
-| Build overhead is measured against the budget with the generated sources stored without the synchronous cache write (Q-22); Q-3, Q-13 and Q-18 are decided and recorded; the manifest carries hashes of copied annotations (Q-24) | **Measured** **[V]** (3.3, 9); **manifest hashes met** **[V]** (4.2); **Q-3, Q-13, Q-18 not decided**: proposals with evidence in 10, for the owner | 3, 4, 9, 10 |
+| Build overhead is measured against the budget with the generated sources stored without the synchronous cache write (Q-22); Q-3, Q-13 and Q-18 are decided and recorded; the manifest carries hashes of copied annotations (Q-24) | **Measured** **[V]** (3.3, 9): the store is gone (9.4 s → 12 ms), the edit cycle 0.27 s faster; the clean build gains no measurable time on this machine, because most of the 9.4 s was the first read of the new files, now in `managedSources` (3.3); every budget of 14.4 met before and after; **manifest hashes met** **[V]** (4.2); **Q-3, Q-13, Q-18 not decided**: proposals with evidence in 10, for the owner | 3, 4, 9, 10 |
 | The link check for Scala.js and Scala Native runs in CI (13.7, Q-29) | **Built and run locally** **[V]**: one program linked with `fastLinkJS` and `nativeLink`, run on the JVM, Node.js and natively, 164 lines identical; CI job `link-check` added, **not run** (nothing pushed) | 8; `m7-link-check.txt` |
 | Every phase: the conformance suite green on the JVM and in a native image | **Met on Windows** **[V]** with Scala 3.9.0: every step of `verify-static.ps1` (unit tests of api, runtime and generator; golden test; scans; the 1,000-member class; agent trace; conformance and registry dumps of the fixture and the synthetic module; calls over every member; no-module checks; extension corpus; effective annotations; phase-1 checks; concurrency; allocation; isolation; link check) passes, JVM and native lines compared where the tasks compare them | `final-static.txt` |
 | Every phase: on Linux and Windows | **Not verified for phase 3**: CI is changed (jobs `plugin`, `link-check`, `determinism`, steps in `checks` and `scenarios`) and has not run | 11.4 |
@@ -37,7 +37,13 @@ a remote repository.
 | Every phase: no new forbidden-API finding | **Met** **[V]**: the scans of framework, fixture and synthetic generated classes pass; phase 3 adds no runtime or generated code except the Scala.js and Scala Native variants of `Discovery`, which the JVM scan does not see and the link check links | `final-static.txt` |
 | Every phase: every unsupported construct of the phase covered by a negative test | **Met** **[V]**: an unreadable manifest (R121, unit test), a copied annotation from another version (R120, scripted), strict mode failing a run (scripted), a class not adopted because its module owns it (R123, scripted), a class adopted twice (scripted), classes outside the scope (R122, scripted), no metadata module (JVM and native image) | 4, 5, 7 |
 
-**Verdict.** ⟨VERDICT⟩
+**Verdict.** The criteria of phase 3 are met on Windows with three exceptions: the run-time duplicate rules of 9.6 are
+not built (12: about a day **[A]**); nothing is verified on Linux, including byte-identical output across Linux and
+Windows, because CI has not run; and Q-3, Q-13, Q-17 and Q-18 are not decided, which is the owner's part (proposals in
+10). One result differs from what the architecture document expects (11, item 14): removing the synchronous store of
+the generated sources (Q-22) made the edit cycle 0.27 s faster but the clean build on this machine no faster, because
+most of the cost it was blamed for is the first read of the freshly written files, which now shows up in sbt's
+`managedSources` (3.3).
 
 **Order of the milestones.** 1 first, because every other milestone changes the plugin and is tested through it. 2 next,
 because it rewrites the plugin's central task, which the scripted tests of later milestones restore from caches. 7 came
@@ -99,7 +105,56 @@ was 9.7 s of a clean build on Windows (`docs/phase1/abi2.md`, 7.2) **[D]**.
 
 ### 3.3 Measured
 
-⟨M2⟩
+Synthetic module (1,112 classes, 1,013 generated sources), method of 9: before is `master` at `7a682cf`, after this
+branch at `5794494`; milliseconds, median of five runs (range) **[V]** (`measure-before.txt`, `measure-after.txt`; task
+timings from sbt's `-Dsbt.task.timings`, `m2-first-read-probe.txt`).
+
+| Clean build | Before | After |
+|---|---|---|
+| Plain compilation | 13,864 (13,655 to 15,217) | 14,943 (14,164 to 18,802) |
+| Generator task (`reflectionGenerate`) | 12,468 (11,312 to 12,789) | 3,341 (2,735 to 5,640) |
+| of which the generator's own time | 2,786 (2,622 to 2,972) | 3,140 (2,591 to 5,366) |
+| of which declaring the outputs | 9,417 (8,288 to 9,923), three directories | 12 (9 to 13), one archive |
+| `Reflect / managedSources` | under the 50 ms threshold | 7,710 (7,194 to 10,022) |
+| Generator task plus `managedSources` | 12,468 (11,312 to 12,789) | 13,336 (9,929 to 13,363) |
+| Second pass | 20,546 (18,874 to 21,705) | 21,738 (18,744 to 28,965) |
+| (own time + second pass) / plain, per run | 1.63 (1.47 to 1.81) | 1.59 (1.47 to 2.30) |
+| (task + second pass) / plain, per run | 2.34 (2.05 to 2.50) | 1.60 (1.48 to 2.32) |
+| (task + `managedSources` + second pass) / plain | 2.34 | 2.13 (1.89 to 2.83) |
+| sbt total | 52,472 (49,676 to 54,060) | 57,015 (47,655 to 62,365) |
+
+| Edit of one class | Before | After |
+|---|---|---|
+| Generator task | 1,705 (1,627 to 2,819) | 1,446 (1,343 to 1,505) |
+| of which the generator's own time | 1,259 (1,196 to 2,260) | 1,342 (1,246 to 1,415) |
+| Second pass | 852 (827 to 909) | 859 (840 to 922) |
+| Generator task + second pass | 2,559 (2,454 to 3,728) | 2,289 (2,202 to 2,418) |
+| sbt total | 8,136 (7,955 to 9,361) | 7,919 (7,818 to 8,062) |
+
+What this shows:
+
+* **The synchronous action-cache write is gone** **[V]**: declaring the outputs takes 12 ms instead of 9.4 s, and the
+  task's overhead over the generator's own time falls from about 450 ms to about 100 ms per edit, which is the edit
+  cycle's gain of 0.27 s.
+* **The clean build is not faster by that amount** **[V]**. sbt's `managedSources` now takes 7.2 to 10.0 s, which it
+  did not before: it stamps every managed source by content (`inputFileStamper`, `Hash`; `managedSources` in sbt 2.1.2's
+  `Defaults`) and so is now the first task to read the 1,014 freshly written files. On this machine the first read of a
+  freshly written file costs about 6 to 7 ms and every later read about 0.1 ms: writing 1,014 files of 4.8 KB from
+  PowerShell and reading them took 5.7 to 7.3 s for the first read and 73 to 92 ms for the second, with Microsoft
+  Defender's real-time protection on **[V]** for the times, **[A]** that the on-access scan is the cause (it was not
+  switched off to test). Before phase 3 the declare step was the first reader, so its 9.4 s held this read; sbt's own
+  share was about 2 s **[A]**, by subtraction.
+* **Net on this machine**: in the medians the generator task plus `managedSources` is 13.3 s against 12.5 s before, no
+  measurable gain; in the best runs 9.9 s against 11.3 s. The after runs were noisier (runs 3 and 4: generator 5.3 s,
+  second pass 29 s, plain compilation 18.8 s; load at the start 7 % CPU against 0 %) **[V]**. The read is paid by
+  whichever task reads first, the compiler if nothing else does; where there is no on-access scan (CI's Linux runners)
+  the cost is expected to vanish **[A]**, not measured (CI has not run).
+* **Proposal** (not built): read the files the generator wrote in parallel before sbt stamps them, in
+  `reflectionOutputs` or the generator; the probe read the same 1,014 new files in 2.9 s with four threads instead of
+  7.3 s (8 threads 3.2 s, 16 threads 3.5 s) **[V]**, so about 4 s of a clean build on such machines. It is a measure
+  against a property of the machine, not of sbt, so it is the owner's call.
+* Correction to 14.4 "Clean build" and to `docs/phase1/abi2.md` 7.3: the "8 to 10 s for storing the generated sources
+  in sbt's action cache" were mostly the first read of the new files on this machine (11, item 14).
 
 ## 4. Milestone 3: manifests, copied-annotation hashes, module lists
 
@@ -290,15 +345,58 @@ was found and names `sbt-scala-ee-reflection` and `enablePlugins(ScalaEeReflecti
 
 ## 9. Budgets of 14.4, before and after
 
-Method as in 14.4 and the phase-1b report: `scripts/measure-phase1.ps1` on detached snapshots in the scratchpad, master
-`00a4d67` before and the branch's final code after, each with a freshly started sbt server, a private, empty action cache,
+Method as in 14.4 and the phase-1b report: `scripts/measure-phase1.ps1` on detached snapshots in the scratchpad, one
+after the other with nothing else building on the machine: **before** is `master` at `7a682cf` (phase 2 merged, no phase
+3), **after** is this branch at `5794494` (phase 2 and phase 3; the corpus fix merged later changes only the extraction of
+annotations written through secondary constructors, which no measured module has **[V]**, 13). Each with a freshly
+started sbt server, a private, empty action cache,
 every measured state never built before (a random comment marker for a clean build, a random property for an edit), the
 median of five runs; the native part builds three executables of the same program and runs each five times. The
 machine load at the start of each run is in the evidence. Phase 3 changes no generated code (the golden oracles gained
 only the manifest) and of the runtime only the text of one exception; the native figures are expected unchanged **[A]**,
 and were measured to check that.
 
-⟨BUDGETS⟩
+The native part of the before snapshot and a second build of the realistic module on the after snapshot were measured
+right afterwards, again with nothing else building (`measure-before-native.txt`, `realistic-measurements-before.txt`,
+`realistic-measurements.txt`, `realistic-measurements-2.txt`). Synthetic module: 1,112 classes, 12,140 members;
+realistic module: 1,088 classes, 17,659 members.
+
+| Measure (14.4) | Budget | Before (`7a682cf`) | After (`5794494`) | Verdict |
+|---|---|---|---|---|
+| Generated source per class | at most 60 lines | 49.7 lines | 49.7 lines | met; generated sources, class files and TASTy byte for byte the same size before and after |
+| Generated class file per class, module class included | at most 4.5 KB | 4,398 bytes | 4,398 bytes | met, unchanged |
+| Clean build: generator's own time plus second pass, relative to plain compilation | at most 2 times | 1.63 per run (1.47 to 1.81); 1.68 from the medians | 1.59 per run (1.47 to 2.30); 1.66 from the medians | met; one disturbed run at 2.30 |
+| … with the generator's sbt task instead of its own time (reported) | — | 2.34 (2.05 to 2.50) | 1.60 (1.48 to 2.32) | — |
+| … with the task and `managedSources` (reported, new; 3.3) | — | 2.34 | 2.13 (1.89 to 2.83) | — |
+| Edit of one class: generator plus second pass | at most 4 s | 2.56 s (2.45 to 3.73) | 2.29 s (2.20 to 2.42) | met |
+| Native metadata alone per described member, synthetic module | at most 450 bytes | 384 (4,665,344 bytes) | 387 (4,702,208 bytes) | met |
+| Native metadata alone per described member, realistic module | at most 450 bytes | 392 (6,922,240 bytes) | 423 (7,467,008 bytes) and 388 (6,852,608 bytes), two builds of the same code | met; the spread is the third executable's (below) |
+| JVM registry bootstrap added by the index | at most 30 ms | 13.8 ms (104.3 − 90.5) | 10.8 ms (102.1 − 91.3) | met |
+| Native registry bootstrap at 1,112 classes | no regression (1.6 ms) | 1.71 ms | 1.76 ms | met within noise |
+
+**[V]** for every figure. Reported without a budget (decision on Q-34), bytes:
+
+| Native growth | Synthetic, before | Synthetic, after | Realistic, before | Realistic, after (build 1) | Realistic, after (build 2) |
+|---|---|---|---|---|---|
+| Executables with / without / reachable | 27,979,776 / 14,675,968 / 23,314,432 | 28,000,256 / 14,671,872 / 23,298,048 | 43,933,696 / 15,826,944 / 37,011,456 | 43,905,024 / 15,835,136 / 36,438,016 | 43,884,544 / 15,835,136 / 37,031,936 |
+| Growth per class (per member) | 11,964 (1,096) | 11,986 (1,098) | 25,833 (1,592) | 25,800 (1,590) | 25,781 (1,588) |
+| Application code made reachable per class (per member) | 7,768 (712) | 7,757 (711) | 19,471 (1,200) | 18,936 (1,167) | 19,482 (1,200) |
+| Metadata alone per class (per member) | 4,195 (384) | 4,229 (387) | 6,362 (392) | 6,863 (423) | 6,298 (388) |
+
+Readings:
+
+* **Phase 3 changes no generated code and no native size** **[V]**: the generated sources, class files and TASTy of the
+  synthetic module have the same sizes before and after, and the golden test shows the generated code of every fixture
+  unchanged by phase 3 (the oracles gained the manifests only). The executables with metadata differ by +20 KB
+  (synthetic) and −29 to −49 KB (realistic); the runtime's only change is the text of `UnknownTypeException`.
+* **The realistic module's "metadata alone" is noisy**: the executable with metadata varies by 21 KB between the two
+  after builds, the executable "without metadata, application reachable" by 594 KB, and metadata alone is computed
+  against it. Phase 1b saw 172 KB between near-identical builds, phase 2 −10 bytes per member between master and its
+  branch (`docs/phase2/report.md` 9). One build is not enough to judge a change of under about 40 bytes per member on
+  this module; the synthetic module's figure is stable to a few bytes. Proposal: report the realistic figure as the
+  median of three builds **[A]** (about 15 minutes more per measurement).
+* **The edit cycle** is 0.27 s faster (3.3); the **clean build** is within budget before and after and its net change on
+  this machine is within noise (3.3).
 
 ## 10. Proposals for the open questions (the owner decides)
 
@@ -346,7 +444,8 @@ neither merges with the results of the previous run nor finds the classes a chan
 against E-24's 1.6 s; the ratios are what matters). One file costs 69 ms, so the inspector's start in a warm loader is
 cheap; ten files cost ten times more than one, because each extracted class loads the classes it refers to from the
 class path. An edit of one class therefore pays at most about 0.1 to 0.7 s of generator time instead of about 2 s: of the
-edit cycle of 9 (⟨EDIT⟩), about ⟨SAVE⟩ would go **[A]**, an estimate, not a prototype, because a partial run must also do
+edit cycle of 9 (2.29 s, of which the generator's own time is 1.34 s), about 0.6 to 1.3 s would go **[A]**, an
+estimate, not a prototype, because a partial run must also do
 what the next paragraph lists.
 
 **What a correct partial run would have to find** besides the recompiled classes, so that an incremental build still
@@ -356,7 +455,14 @@ reachability changed; every class when the dependency classpath changed (copied 
 ancestors without descriptor); and the classes whose TASTy Zinc left stale (R20). The plugin knows only what Zinc
 recompiled, and R20 shows that this is not the set of changed classes.
 
-*Proposal:* ⟨Q13PROP⟩
+*Proposal:* no partial extraction in 1.0. The edit cycle is 2.29 s against a budget of 4 s on the synthetic module, a
+partial run would save at most about 1.3 s of it, and the saving comes with an invalidation analysis whose every gap is
+a difference between incremental and clean builds, the failure that 14.3 exists to catch; R20 already shows that Zinc's
+set of recompiled classes is not the set of changed ones. Revisit when a measured module's edit cycle approaches the
+budget; a prototype would keep the previous run's model next to the archive, re-extract the recompiled classes, their
+subclasses in the module and the array element types their signatures name, fall back to a full run whenever the
+dependency classpath or the selection changed or a TASTy file is unreadable, and be accepted only if the scenarios of
+14.3 still give incremental equal to clean.
 
 ### 10.3 Q-17: mitigation for R20
 
@@ -426,6 +532,12 @@ anyway. Not built: the owner decides.
     on the project that is described; an `allRequirements` trigger would describe every project of a build, the
     framework's own included, and was not chosen. If the owner wants literally one line, a second AutoPlugin with
     `allRequirements` for single-project builds is a small addition.
+14. **14.4, reading "Clean build"** (and `docs/phase1/abi2.md` 7.3): "The sbt task of the generator adds 8 to 10 s on a
+    clean build for storing the generated sources in sbt's action cache" contradicts 3.3: on this machine about 7 s of it
+    is the first read of the freshly written sources, which phase 3 cannot remove and which now appears in
+    `managedSources`; removing the store took about 2 s off. Correct to: the store is gone (phase 3); the first read of
+    the generated sources costs about 7 ms per file on Windows with on-access scanning, whichever task reads first, and
+    reports give the generator's own time, its task time and `managedSources` separately.
 
 ## 12. Open issues
 
@@ -436,6 +548,11 @@ anyway. Not built: the owner decides.
   files at present; about a day of work with tests on both platforms **[A]**.
 * **CI has not run** with any of phase 3's jobs and steps (nothing pushed); Linux, the determinism job and the link
   check on Linux are unverified.
+* **The clean build's first read of the generated sources** (3.3): about 7 s of the synthetic module's clean build on
+  this Windows machine, now in `managedSources`; a parallel read would take about 4 s off (proposal in 3.3, not built);
+  on Linux not measured.
+* **The realistic module's native figure** moves by up to 35 bytes per member between builds of the same code (9);
+  one build per state is not enough to judge small changes on it.
 * **`@unreflected` on members**, and member-level narrowing generally, need extraction changes.
 * **A failed triggered pass does not fail `compile`** (11, item 3).
 * **`nativeLink` failed once** with "Boxed Exception" right after `reload` and passed on the next call (8).
@@ -480,9 +597,17 @@ branch merged `master` (`fa1c635`, a merge commit) **[V]**:
   which made a root of 9.1 written as `@reflect class C` an error. R115 now applies to annotation classes (those that
   extend `scala.annotation.Annotation`), which is what phase 2's negative fixture tests. It reads 8.2 and 9.1 together;
   the owner should confirm it.
-* **Not run here: the corpus run**, red on `master` since `7a682cf` (CI run 46933626640: generated code for
-  scala-library's `Product1`, `Tuple2` and others, from phase 2's annotation instances). Phase 2 fixes it on its side;
-  this branch takes the fix with the next merge of `master`.
+* **The corpus run** was red on `master` from `7a682cf` (CI run 46933626640: generated code for scala-library's
+  `Product1`, `Tuple2` and others, from phase 2's annotation instances); phase 2 fixed it on its side (`e1b6f6c`), and
+  this branch did not touch it.
+* **Second merge** (`da3e157`, `master` at `e1b6f6c`), after the measurements of 9 were taken: one conflict, in
+  `phase2NegativeCheck`, where phase 3 had changed the Java-only expectation (P6) and phase 2 added its check of
+  overloaded annotation constructors; both kept. The `Extractor` merged without conflict: phase 2's
+  `calledConstructor` and `renderingObstacle` sit next to phase 3's rule that the copied-annotation hash reports
+  nothing. The phase-2 manifest oracle gains the six new fixture classes (`p2.Curried`, `Holds`, `Over`, `Overloads`,
+  `Twin`, `Wide`); no other oracle changed, so the measured synthetic module's generated code is the same as at
+  `5794494` **[V]**.
+* **Checks after the second merge** ⟨MERGE2⟩
 
 ## 14. Commits
 
