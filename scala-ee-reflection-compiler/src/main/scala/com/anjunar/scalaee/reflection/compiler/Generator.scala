@@ -38,14 +38,17 @@ final case class Options(
     archive: Option[Path] = None,
     strict: Boolean = false,
     selection: Selection = Selection.All,
-    adopt: List[String] = Nil
+    adopt: List[String] = Nil,
+    // Q-17: whether an unreadable TASTy file of the class directory is an error (the default) or, for a class directory
+    // that holds library classes, as in the corpus run, a warning like an adopted file's.
+    ownUnreadableIsError: Boolean = true
 )
 
 final case class Result(classes: Int, written: Int, unchanged: Int, deleted: Int, diagnostics: List[Diagnostic], millis: Long, encodedBytes: Long):
   def summary: String =
     val warnings = diagnostics.count(_.severity == "warning")
     "classes=" + classes + " written=" + written + " unchanged=" + unchanged + " deleted=" + deleted +
-      " warnings=" + warnings + " infos=" + (diagnostics.size - warnings) + " encoded-bytes=" + encodedBytes + " generator-ms=" + millis
+      " warnings=" + warnings + " infos=" + diagnostics.count(_.severity == "info") + " encoded-bytes=" + encodedBytes + " generator-ms=" + millis
 
 /** The pipeline of section 4.1: discover, extract, model, validate, emit; then write the output deterministically.
   *
@@ -114,12 +117,12 @@ object Generator:
     // as R111 and left out, and the other files are inspected together once more. Classes whose extraction fails are
     // isolated inside the run (Extractor.describeAll).
     def inspect(files: List[Path]): (Boolean, Extractor, Option[String]) =
-      val ex = new Extractor(classDir, opts.classpath, javaClasses, opts.selection, adoptRoot)
+      val ex = new Extractor(classDir, opts.classpath, javaClasses, opts.selection, adoptRoot, opts.ownUnreadableIsError)
       try (TastyInspector.inspectAllTastyFiles(files.map(_.toString), Nil, classDir.toString :: opts.classpath)(ex), ex, None)
       catch
         case e: VirtualMachineError => throw e
         case e: Throwable           => (false, ex, Some(e.getClass.getName + ": " + String.valueOf(e.getMessage).linesIterator.take(2).mkString(" ")))
-    val (firstOk, firstExtractor, firstError) = if tastyFiles.isEmpty then (true, new Extractor(classDir, opts.classpath, javaClasses, opts.selection, adoptRoot), None) else inspect(tastyFiles)
+    val (firstOk, firstExtractor, firstError) = if tastyFiles.isEmpty then (true, new Extractor(classDir, opts.classpath, javaClasses, opts.selection, adoptRoot, opts.ownUnreadableIsError), None) else inspect(tastyFiles)
     val unreadable = mutable.ArrayBuffer.empty[Diagnostic]
     val extractor =
       if firstOk then firstExtractor
@@ -133,7 +136,7 @@ object Generator:
         val (l, r) = tastyFiles.splitAt(tastyFiles.size / 2)
         val bad    = if tastyFiles.size == 1 then tastyFiles else failing(l) ++ failing(r)
         val good   = tastyFiles.filterNot(bad.contains)
-        val (ok, ex, error) = if good.isEmpty then (bad.nonEmpty, new Extractor(classDir, opts.classpath, javaClasses, opts.selection, adoptRoot), None) else inspect(good)
+        val (ok, ex, error) = if good.isEmpty then (bad.nonEmpty, new Extractor(classDir, opts.classpath, javaClasses, opts.selection, adoptRoot, opts.ownUnreadableIsError), None) else inspect(good)
         if bad.isEmpty || !ok then
           throw new GeneratorException(
             "the TASTy inspector reported errors (printed above)" + (firstError.orElse(error).fold("")(" and threw " + _)) +
@@ -142,7 +145,7 @@ object Generator:
               "recompile the classes that use the annotation (docs/ap0/report.md, finding F1); a clean build of the module repairs it."
           )
         bad.foreach { f =>
-          unreadable += Generator.unreadable(f.startsWith(classDir), relativeName(f), "the TASTy inspector cannot read it (its errors are printed above)")
+          unreadable += Generator.unreadable(f.startsWith(classDir) && opts.ownUnreadableIsError, relativeName(f), "the TASTy inspector cannot read it (its errors are printed above)")
         }
         ex
     carrier.foreach { f =>
