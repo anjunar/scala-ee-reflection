@@ -68,3 +68,22 @@ class Measures:
   def joined(sep: String, parts: String*): String = parts.mkString(sep)
   def longer(a: Meter, b: Meter): Meter           = if a.value >= b.value then a else b
   val unit: Meter                                 = new Meter(1.0)
+
+/** Found by the final corpus run: a member whose inferred type is a class private to another package is described but
+  * not readable (its class cannot be named in generated code of this package); a method flattened from an ancestor
+  * without descriptor that is overloaded with a declared one of the same arity is described but not invocable (the call
+  * could be ambiguous, as scalatest's `TableFor1.exists` with the collections' `exists`).
+  */
+class Exposes:
+  def leaked = p1.hidden.Gate.secret
+  def plain: Int = 1
+
+private[p1] trait Probing:
+  def exists(p: Int => Boolean): Boolean = p(1)
+
+class Probe extends Probing:
+  def exists[R](f: Int => R)(implicit ev: DummyImplicit): String = "declared " + f(1)
+
+/** A property whose type is the singleton type of a public value of an inaccessible class: its class token is `Object`. */
+class Singletons:
+  def token: p1.hidden.Tokens.shared.type = p1.hidden.Tokens.shared

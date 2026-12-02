@@ -528,6 +528,17 @@ object Phase1Checks:
       expect(sum == 6 && joined == "a-b" && won == 2.5 && unit == 1.0 && total.parameters.head.isRepeated, s"$sum $joined $won $unit")
       s"$shapes; total(Seq(1, 2, 3)) -> $sum; joined(-, Seq(a, b)) -> $joined; longer -> Meter($won); unit -> Meter($unit); a Double for a Meter: $wrong"
     }
+    check(45, "final corpus run: a member of an inaccessible class type, a singleton of one, an ambiguous flattened overload") {
+      val exposes = Reflection.of[Exposes]
+      val leaked  = prop(exposes, "leaked")
+      val token   = prop(Reflection.of[Singletons], "token")
+      val probe   = Reflection.of[Probe]
+      val kinds   = probe.methodsNamed("exists").map(m => m.parameters.map(_.tpe.show).mkString("(", ",", ")") + (if m.isInherited then "<flattened" else "") + " " + m.invocability)
+      val plain   = prop(exposes, "plain").get(new Exposes)
+      val value   = token.get(new Singletons)
+      expect(!leaked.isReadable && plain == 1 && token.runtimeClass == classOf[Object] && value.toString == "secret" && kinds.size == 2, s"$kinds")
+      s"leaked: ${fails[NotInvocableException](leaked.get(new Exposes))}; token class ${token.runtimeClass.getName} -> $value; Probe.exists: ${kinds.mkString("; ")}"
+    }
 
   // ---------------------------------------------------------------------------------------------------------------
 

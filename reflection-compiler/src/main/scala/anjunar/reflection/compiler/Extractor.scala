@@ -157,10 +157,40 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
         } || isExperimental(s.maybeOwner)
       )
 
+  /** The package of the class being described: the package of its generated metadata class. */
+  private var generatedPackage: String = ""
+
+  /** A class or object that code in [[generatedPackage]] cannot name (found by the final corpus run, milestone 3e): it
+    * or an enclosing class is private or protected, or qualified-private to a package that does not contain the
+    * generated code (`private[reflect] class ManifestFactory.BooleanManifest`, the inferred type of a public member of
+    * `scala.collection.mutable.ArraySeq.ofBoolean`). Such a type is treated like an experimental one.
+    */
+  private val inaccessibleCache = mutable.HashMap.empty[(Symbol, String), Boolean]
+  private def inaccessible(s: Symbol): Boolean =
+    if s.isNoSymbol || !(s.isClassDef || s.flags.is(Flags.Module)) then false
+    else
+      inaccessibleCache.getOrElseUpdate(
+        (s, generatedPackage), {
+          def blocked(x: Symbol): Boolean =
+            val f = x.flags
+            f.is(Flags.Private) || f.is(Flags.PrivateLocal) || f.is(Flags.Protected) || x.protectedWithin.isDefined ||
+              x.privateWithin.exists { w =>
+                val scope = w.typeSymbol
+                !(scope.isPackageDef && (generatedPackage == scope.fullName || generatedPackage.startsWith(scope.fullName + ".")))
+              }
+          var x     = s
+          var found = false
+          while !found && !x.isNoSymbol && !x.isPackageDef do
+            found = blocked(x)
+            x = x.owner
+          found
+        }
+      )
+
   private def mentionsExperimental(t: TypeRepr, depth: Int = 0): Boolean =
     depth < 40 && (t match
-      case tr: TypeRef          => isExperimental(tr.typeSymbol) || mentionsExperimental(tr.qualifier, depth + 1)
-      case tr: TermRef          => isExperimental(tr.termSymbol) || mentionsExperimental(tr.qualifier, depth + 1)
+      case tr: TypeRef          => isExperimental(tr.typeSymbol) || inaccessible(tr.typeSymbol) || mentionsExperimental(tr.qualifier, depth + 1)
+      case tr: TermRef          => isExperimental(tr.termSymbol) || inaccessible(tr.termSymbol) || mentionsExperimental(tr.qualifier, depth + 1)
       case AppliedType(c, as)   => mentionsExperimental(c, depth + 1) || as.exists(mentionsExperimental(_, depth + 1))
       case at: AnnotatedType    => mentionsExperimental(at.underlying, depth + 1)
       case AndType(l, r)        => mentionsExperimental(l, depth + 1) || mentionsExperimental(r, depth + 1)
@@ -335,6 +365,9 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
     val classId    = id(s)
     val binaryName = binaryNameOf(s)
     val fullName   = fullNameOf(s)
+    generatedPackage = binaryName.lastIndexOf('.') match
+      case -1 => ""
+      case i  => binaryName.substring(0, i)
 
     val typeParameters =
       if kind == ClassKind.Object then Nil
@@ -408,7 +441,7 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
           val reason =
             if f.is(Flags.Abstract) then Some("abstract class")
             else if selfTyped then Some("the class has a self type that it does not conform to: only a subclass can be instantiated")
-            else if usesExperimental(d) then Some("it is or uses an experimental or compile-time-only definition")
+            else if usesExperimental(d) then Some("it is or uses an experimental, compile-time-only or inaccessible definition")
             else privateReason(d.symbol)
           ConstructorSpec(
             id = id(d.symbol),
@@ -496,7 +529,7 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
         updater = if !p.experimental && isPublic(p.symbol) && p.symbol.flags.is(Flags.ParamAccessor) && copyParameters(p.name) then i else -1,
         notReadable =
           if p.symbol.flags.is(Flags.Inline) then Some("inline method")
-          else if p.experimental then Some("it is or uses an experimental or compile-time-only definition")
+          else if p.experimental then Some("it is or uses an experimental, compile-time-only or inaccessible definition")
           else None
       )
     }
@@ -515,7 +548,7 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
       val reason =
         if d.symbol.flags.is(Flags.Inline) then Some("inline method")
         else if interleaved then Some("type parameters after a term parameter clause (extension or interleaved method)")
-        else if usesExperimental(d) then Some("it is or uses an experimental or compile-time-only definition")
+        else if usesExperimental(d) then Some("it is or uses an experimental, compile-time-only or inaccessible definition")
         // Compiler intrinsics that accept only arguments known at compile time (milestone 8): Arrays.newArray crashes the
         // JVM backend with anything but class literals, StringContext.f needs a static string context.
         else if Intrinsics(d.symbol.fullName) then Some("compiler intrinsic that needs arguments known at compile time")
@@ -552,9 +585,20 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
     }
 
     // 7.4, ADR-012: members of ancestors without descriptor, flattened into the first described subclass (milestone 3b).
-    val (flatProps, flatMethods) =
+    val (flatProps, flatMethodsAll) =
       if kind == ClassKind.Object && f.is(Flags.Synthetic) then (Nil, Nil)
       else flattened(s, bases, classEnv, tokens, tasty, propertySpecs.size, methodSpecs.size, positions, defaults)
+    // A flattened method overloaded with a method of another owner (declared here, or flattened from another ancestor)
+    // with as many parameters in its first clause: the dispatch call `t.name(...)` passes no type arguments and can be
+    // ambiguous (final corpus run: scalatest's TableFor1 declares `exists[A](fun)(implicit ...)` next to the flattened
+    // `exists(p)` of the collections). Described, not invocable.
+    def arity(m: MethodSpec): Int = m.clauses.headOption.fold(0)(_.parameters.size)
+    val flatMethods = flatMethodsAll.map { m =>
+      (methodSpecs ++ flatMethodsAll).find(o => (o ne m) && o.name == m.name && o.inheritedFrom != m.inheritedFrom && arity(o) == arity(m)) match
+        case Some(other) if m.index >= 0 =>
+          m.copy(index = -1, notInvocable = Some("overloaded with " + other.id + ", which has as many parameters: the call could be ambiguous"))
+        case _ => m
+    }
 
     val spec = ClassSpec(
       id = classId,
@@ -679,10 +723,14 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
 
   /** The type whose erasure is the class token (6.9): the type itself, except the singleton type of a value that is no
     * object (`TimeUnit.DAYS.type`, an enum case), which erases to its widened type (milestone 8, found by the corpus run).
+    * If the widened type names a class that generated code cannot access (`ClassTag.Boolean.type` widens to the
+    * `private[reflect]` `ManifestFactory.BooleanManifest`; final corpus run), the token is `Object`.
     */
   private def tokenType(t: TypeRepr): Type = t.dealias match
-    case tr: TermRef if !tr.termSymbol.flags.is(Flags.Module) => toType(tr.widen)
-    case _                                                    => toType(t)
+    case tr: TermRef if !tr.termSymbol.flags.is(Flags.Module) =>
+      val widened = tr.widen
+      if mentionsExperimental(widened) then Type.Class(anjunar.reflection.SymbolId("java/lang/Object#")) else toType(widened)
+    case _ => toType(t)
 
   /** Positions of class literals, in order of first use. */
   private final class ClassTokens:
@@ -758,7 +806,7 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
                   copiedAnnotations = copies,
                   notReadable =
                     if m.flags.is(Flags.Inline) then Some("inline method")
-                    else if restricted then Some("it is or uses an experimental or compile-time-only definition")
+                    else if restricted then Some("it is or uses an experimental, compile-time-only or inaccessible definition")
                     else None,
                   inheritedFrom = Some(id(b))
                 )
@@ -805,7 +853,7 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
                 val i = firstMethod + meths.size
                 val reason =
                   if m.flags.is(Flags.Inline) then Some("inline method")
-                  else if restricted then Some("it is or uses an experimental or compile-time-only definition")
+                  else if restricted then Some("it is or uses an experimental, compile-time-only or inaccessible definition")
                   else if generic then Some("generic member of an ancestor without descriptor: described, not invoked in phase 1")
                   else None
                 if clauses.exists(_.parameters.exists(_.hasDefault)) then defaults += mid -> Left("member of an ancestor without descriptor (its default getters are not called)")
