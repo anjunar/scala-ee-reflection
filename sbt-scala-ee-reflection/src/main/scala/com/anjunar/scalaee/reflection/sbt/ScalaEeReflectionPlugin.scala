@@ -229,8 +229,17 @@ object ScalaEeReflectionPlugin extends AutoPlugin:
       // is what the exported products, the Runtime and Test classpaths and downstream projects see, and, with exportJars :=
       // false, the exported directories themselves (A-18; phase 3, milestone 5). Up to phase 1 the pass appended its JAR
       // mappings instead, which a directory-based classpath never saw.
-      base / products := Def.uncached((base / products).value ++ (cfg / products).value)
+      base / products := Def.uncached((base / products).value ++ (cfg / products).value),
+      // Q-18 (decided 2026-12-02): the TASTy files of the generated `$$Reflection` classes stay out of the JAR
+      // (packageBin, and packageInternal, which takes these mappings). Nothing reads them: no code refers to generated
+      // classes, and downstream generators read build manifests (9.2). `Module.tasty` stays: the module list of a
+      // Scala.js or Scala Native program refers to the module class (9.3). With exportJars := false the class directory
+      // keeps them.
+      base / packageBin / mappings := Def.uncached((base / packageBin / mappings).value.filterNot((_, path) => isGeneratedTasty(path)))
     )
+
+  /** The TASTy file of a generated metadata class (`p/C$$Reflection.tasty`), which the JAR leaves out (Q-18). */
+  private[sbt] def isGeneratedTasty(path: String): Boolean = path.endsWith("$$Reflection.tasty")
 
   private[sbt] def generatorArgs(classDir: Path, deps: Seq[Path], srcOut: Path, resOut: Path, moduleId: String, diagnostics: Option[Path], options: Seq[String] = Nil): Vector[String] =
     Vector(
