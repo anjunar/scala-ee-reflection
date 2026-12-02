@@ -62,7 +62,7 @@ jobs:
           git config --get core.autocrlf || true
 
       - name: Compile everything and run the unit tests (codec, registry assembly)
-        run: sbt --server -batch compile ap0Synthetic/compile reflectionApi/test reflectionRuntime/test
+        run: sbt --server -batch compile ap0Synthetic/compile scalaEeReflectionApi/test scalaEeReflectionRuntime/test
 
       - name: Golden test (generated sources and decoded model, fixture and synth/edge)
         run: sbt --server -batch ap0GoldenTest
@@ -200,7 +200,7 @@ jobs:
       - name: Check out
         uses: actions/checkout@v7
         with:
-          # The ABI compatibility step builds commit 591cabe from a worktree.
+          # The ABI compatibility step builds commit 2a6ab68 from a worktree.
           fetch-depth: 0
 
       - name: GraalVM for JDK 25
@@ -224,9 +224,10 @@ jobs:
         shell: pwsh
         run: scripts/verify-incremental.ps1 -FreshCache -Batch -Evidence target/evidence/incremental
 
-      # Q-23: one ABI version per generator release. The ABI 2 module of 591cabe's generator is rejected by this runtime,
-      # and 591cabe's runtime rejects this build's modules, each with the message that names the module and the range.
-      - name: ABI compatibility with 591cabe
+      # Q-23: one ABI version per generator release; Q-1: the SPI's package, and with it the service name, changed. A
+      # runtime and a module from different sides of the rename do not find each other: 2a6ab68's (ABI 3) synthetic
+      # module is not found by this runtime, and 2a6ab68's runtime finds none of this build's modules (docs/rename-q1.md).
+      - name: ABI compatibility across the rename of Q-1, with 2a6ab68
         if: ${{ !cancelled() && (success() || contains(fromJSON('["failure", "cancelled"]'), steps.incremental.outcome)) }}
         timeout-minutes: 40
         shell: pwsh
@@ -339,7 +340,7 @@ jobs:
 
       - name: Compile everything with Scala 3.10.1 and run the unit tests
         timeout-minutes: 20
-        run: sbt --server -batch compile ap0Synthetic/compile reflectionApi/test reflectionRuntime/test
+        run: sbt --server -batch compile ap0Synthetic/compile scalaEeReflectionApi/test scalaEeReflectionRuntime/test
 
       - name: Golden test against the oracles of 3.9.0
         timeout-minutes: 15

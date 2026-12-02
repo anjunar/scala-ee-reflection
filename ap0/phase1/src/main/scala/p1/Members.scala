@@ -6,7 +6,7 @@ package p1
   */
 
 /** Immutable objects (7.4): every constructor property is updatable through `copy`. */
-@anjunar.reflection.annotation.arrays
+@com.anjunar.scalaee.reflection.annotation.arrays
 final case class Point(x: Int, y: Int, label: String = "origin")
 
 /** A generic case class: `copy` is called at the upper bound of its type parameter. */

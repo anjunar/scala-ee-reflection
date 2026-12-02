@@ -2,7 +2,7 @@ package ap0.dump
 
 import java.util.Locale
 
-import anjunar.reflection.*
+import com.anjunar.scalaee.reflection.*
 
 /** The sizes of the described classes of a registry (phase 1b, Q-34; docs/phase1/phase1b.md): declared members
   * (constructors, properties and methods, the flattened ones included) per class, their distribution, and the totals,

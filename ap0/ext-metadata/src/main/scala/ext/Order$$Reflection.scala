@@ -2,7 +2,7 @@
 // Source: ext/Order.tasty
 package ext
 
-final class `Order$$Reflection` extends _root_.anjunar.reflection.spi.ClassMetadata:
+final class `Order$$Reflection` extends _root_.com.anjunar.scalaee.reflection.spi.ClassMetadata:
 
   override def encoded: _root_.scala.Array[_root_.java.lang.String] =
     _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc ext/Order# ext.Order ext.Order Class 0\nC java/lang/Object#\nC ~\nC scala/Matchable#\nC scala/Any#\nC scala/Long#\nC java/lang/String#\nC scala/Double#\nC scala/Boolean#\np 0\nb 1 0 2 3\nx m final\nk ~`<init>`(). 0 1\nl p\nq id 4 1\nq customer 5 2\nq amount 6 3\nq paid 7 4\nv ~id. id Val 4 1 0 -\nv ~customer. customer Val 5 2 1 -\nv ~amount. amount Val 6 3 2 -\nv ~paid. paid Val 7 4 3 -\nv ~toString(). toString Def 5 2 4 -\nz D7C0939E\n")

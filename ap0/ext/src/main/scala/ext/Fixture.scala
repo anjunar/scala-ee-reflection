@@ -1,6 +1,6 @@
 package ext
 
-import anjunar.reflection.PrivateAccess
+import com.anjunar.scalaee.reflection.PrivateAccess
 
 /** Extension corpus (first written for the AP0-R prototype, docs/ap0r/prototype.md): one class per member category that
   * the generated dispatchers do not execute yet (opaque types, F-bounded and higher-kinded type parameters, top-level

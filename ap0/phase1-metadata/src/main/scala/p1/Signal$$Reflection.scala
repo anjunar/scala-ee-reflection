@@ -2,7 +2,7 @@
 // Source: p1/Signal.tasty
 package p1
 
-final class `Signal$$Reflection` extends _root_.anjunar.reflection.spi.ClassMetadata:
+final class `Signal$$Reflection` extends _root_.com.anjunar.scalaee.reflection.spi.ClassMetadata:
 
   override def encoded: _root_.scala.Array[_root_.java.lang.String] =
     _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc p1/Signal# p1.Signal p1.Signal Enum 0\nC java/lang/Object#\nC scala/reflect/Enum#\nC ~\nC java/io/Serializable#\nC scala/Product#\nC scala/Equals#\nC scala/Matchable#\nC scala/Any#\np 0 1\nb 2 1 3 4 5 0 6 7\nx m abstract sealed\nx n Red 0\nx n Amber 1\nx n Custom - p1/Signal.Custom#\nx n Green 2\nx n Blink - p1/Signal.Blink#\nx h p1/Signal.Custom# p1/Signal.Blink#\nk ~`<init>`(). - 1 abstract%20class\nl p\nz EBAC247E\n")
@@ -18,7 +18,7 @@ final class `Signal$$Reflection` extends _root_.anjunar.reflection.spi.ClassMeta
       case _ => noSuchMember(index)
 
 
-final class `Signal$Blink$$Reflection` extends _root_.anjunar.reflection.spi.ClassMetadata:
+final class `Signal$Blink$$Reflection` extends _root_.com.anjunar.scalaee.reflection.spi.ClassMetadata:
 
   override def encoded: _root_.scala.Array[_root_.java.lang.String] =
     _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc p1/Signal.Blink# p1.Signal.Blink p1.Signal$Blink EnumCase 0\nC p1/Signal#\nC ~\nC scala/reflect/Enum#\nC java/io/Serializable#\nC scala/Product#\nC scala/Equals#\nC java/lang/Object#\nC scala/Matchable#\nC scala/Any#\nC scala/Int#\np 0\nb 1 0 2 3 4 5 6 7 8\nx m final case\nk ~`<init>`(). 0 1\nl p\nq times 9 1\nx f 0 0\nv ~times. times Val 9 1 0 -\nx u 0\nz 4C0CDC98\n")
@@ -47,11 +47,11 @@ final class `Signal$Blink$$Reflection` extends _root_.anjunar.reflection.spi.Cla
 
   override def constructWithDefaults(index: _root_.scala.Int, args: _root_.scala.Array[_root_.scala.Any], defaults: _root_.scala.Long): _root_.scala.Any =
     (index: @_root_.scala.annotation.switch) match
-      case 0 => { if ((defaults & 0x1L) != 0L) args(0) = _root_.anjunar.reflection.spi.DefaultArguments.get(_root_.p1.Signal.Blink, "$lessinit$greater$default$1"); new _root_.p1.Signal.Blink(args(0).asInstanceOf[_root_.scala.Int]) }
+      case 0 => { if ((defaults & 0x1L) != 0L) args(0) = _root_.com.anjunar.scalaee.reflection.spi.DefaultArguments.get(_root_.p1.Signal.Blink, "$lessinit$greater$default$1"); new _root_.p1.Signal.Blink(args(0).asInstanceOf[_root_.scala.Int]) }
       case _ => noSuchMember(index)
 
 
-final class `Signal$Custom$$Reflection` extends _root_.anjunar.reflection.spi.ClassMetadata:
+final class `Signal$Custom$$Reflection` extends _root_.com.anjunar.scalaee.reflection.spi.ClassMetadata:
 
   override def encoded: _root_.scala.Array[_root_.java.lang.String] =
     _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc p1/Signal.Custom# p1.Signal.Custom p1.Signal$Custom EnumCase 0\nC p1/Signal#\nC ~\nC scala/reflect/Enum#\nC java/io/Serializable#\nC scala/Product#\nC scala/Equals#\nC java/lang/Object#\nC scala/Matchable#\nC scala/Any#\nC scala/Int#\np 0\nb 1 0 2 3 4 5 6 7 8\nx m final case\nk ~`<init>`(). 0 1\nl p\nq r 9 1\nq g 9 1\nq b 9 1\nv ~r. r Val 9 1 0 -\nx u 0\nv ~g. g Val 9 1 1 -\nx u 1\nv ~b. b Val 9 1 2 -\nx u 2\nz 118DF1F0\n")

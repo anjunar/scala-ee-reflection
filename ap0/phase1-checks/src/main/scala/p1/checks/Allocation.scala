@@ -2,7 +2,7 @@ package p1.checks
 
 import scala.collection.immutable.ArraySeq
 
-import anjunar.reflection.*
+import com.anjunar.scalaee.reflection.*
 import p1.Counter
 
 /** The descriptor layer allocates nothing of its own per call (docs/phase1/spi-finalisation.md section 8, budget

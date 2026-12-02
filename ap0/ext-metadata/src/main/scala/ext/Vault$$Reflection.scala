@@ -2,7 +2,7 @@
 // Source: ext/Vault.tasty
 package ext
 
-final class `Vault$$Reflection` extends _root_.anjunar.reflection.spi.ClassMetadata:
+final class `Vault$$Reflection` extends _root_.com.anjunar.scalaee.reflection.spi.ClassMetadata:
 
   override def encoded: _root_.scala.Array[_root_.java.lang.String] =
     _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc ext/Vault# ext.Vault ext.Vault Class 0\nC java/lang/Object#\nC ~\nC scala/Matchable#\nC scala/Any#\nC java/lang/String#\nC scala/Long#\nC scala/Int#\np 0\nb 1 0 2 3\nx a c0%20private%20<init>(scala.Predef.String,%20scala.Predef.String):%20ext.Vault;%20c1%20private%20<init>():%20ext.Vault;%20p0%20private%20secret:%20scala.Predef.String%20rw;%20p1%20private%20created:%20scala.Long%20r;%20p2%20protected%20hint:%20scala.Predef.String%20r;%20m0%20private%20reveal(scala.Int):%20scala.Predef.String\nk ~`<init>`(). 0 1\nl p\nq secret 4 1\nq owner 4 1\nx v private\nk ~`<init>`(+1). 1 0\nl p\nx v private\nv ~secret. secret Var 4 1 0 0\nx v private\nv ~owner. owner Val 4 1 1 -\nv ~created. created Val 5 2 2 -\nx v private\nv ~hint(). hint Def 4 1 3 -\nx v protected\nv ~summary(). summary Def 4 1 4 -\nm ~reveal(). reveal 0 4\nl p\nq times 6 3\nx v private\nz 11F52837\n")
@@ -10,8 +10,8 @@ final class `Vault$$Reflection` extends _root_.anjunar.reflection.spi.ClassMetad
   override def classes: _root_.scala.Array[_root_.java.lang.Class[?]] =
     _root_.scala.Array[_root_.java.lang.Class[?]](_root_.scala.Predef.classOf[_root_.ext.Vault], _root_.scala.Predef.classOf[_root_.java.lang.String], _root_.scala.Predef.classOf[_root_.scala.Long], _root_.scala.Predef.classOf[_root_.scala.Int])
 
-  private val access: _root_.anjunar.reflection.PrivateAccess[_root_.ext.Vault] =
-    _root_.anjunar.reflection.PrivateAccess.checked[_root_.ext.Vault](_root_.ext.Vault.`derived$PrivateAccess`, "c0 private <init>(scala.Predef.String, scala.Predef.String): ext.Vault; c1 private <init>(): ext.Vault; p0 private secret: scala.Predef.String rw; p1 private created: scala.Long r; p2 protected hint: scala.Predef.String r; m0 private reveal(scala.Int): scala.Predef.String")
+  private val access: _root_.com.anjunar.scalaee.reflection.PrivateAccess[_root_.ext.Vault] =
+    _root_.com.anjunar.scalaee.reflection.PrivateAccess.checked[_root_.ext.Vault](_root_.ext.Vault.`derived$PrivateAccess`, "c0 private <init>(scala.Predef.String, scala.Predef.String): ext.Vault; c1 private <init>(): ext.Vault; p0 private secret: scala.Predef.String rw; p1 private created: scala.Long r; p2 protected hint: scala.Predef.String r; m0 private reveal(scala.Int): scala.Predef.String")
 
   override def accessorLayout: _root_.java.lang.String = access.layout
 
@@ -47,7 +47,7 @@ final class `Vault$$Reflection` extends _root_.anjunar.reflection.spi.ClassMetad
     ): _root_.scala.Any
 
 
-final class `Vault$$$Reflection` extends _root_.anjunar.reflection.spi.ClassMetadata:
+final class `Vault$$$Reflection` extends _root_.com.anjunar.scalaee.reflection.spi.ClassMetadata:
 
   override def encoded: _root_.scala.Array[_root_.java.lang.String] =
     _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc ext/Vault. ext.Vault ext.Vault$ Object 0\nC java/lang/Object#\nS ~\nC scala/Matchable#\nC scala/Any#\nC ext/Vault#\nC java/lang/String#\np 0\nb 1 0 2 3\nx m final\nm ~open(). open 0 4\nl p\nq owner 5 1\nz D38A7540\n")

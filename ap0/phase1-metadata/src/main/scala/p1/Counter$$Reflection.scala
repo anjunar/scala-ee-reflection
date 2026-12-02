@@ -2,7 +2,7 @@
 // Source: p1/Counter.tasty
 package p1
 
-final class `Counter$$Reflection` extends _root_.anjunar.reflection.spi.ClassMetadata:
+final class `Counter$$Reflection` extends _root_.com.anjunar.scalaee.reflection.spi.ClassMetadata:
 
   override def encoded: _root_.scala.Array[_root_.java.lang.String] =
     _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc p1/Counter# p1.Counter p1.Counter Class 0\nC java/lang/Object#\nC ~\nC scala/Matchable#\nC scala/Any#\nC scala/Int#\nC java/lang/String#\np 0\nb 1 0 2 3\nx m final\nk ~`<init>`(). 0 1\nl p\nq count 4 1\nq label 5 2\nv ~count. count Var 4 1 0 0\nv ~label. label Val 5 2 1 -\nm ~zero(). zero 0 4\nl p\nm ~one(). one 1 4\nl p\nq a 4 1\nm ~four(). four 2 4\nl p\nq a 4 1\nq b 4 1\nq c 4 1\nq d 4 1\nz 659CED7E\n")

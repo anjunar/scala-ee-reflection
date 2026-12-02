@@ -2,7 +2,7 @@
 // Source: p1/Window.tasty
 package p1
 
-final class `Window$$Reflection` extends _root_.anjunar.reflection.spi.ClassMetadata:
+final class `Window$$Reflection` extends _root_.com.anjunar.scalaee.reflection.spi.ClassMetadata:
 
   override def encoded: _root_.scala.Array[_root_.java.lang.String] =
     _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc p1/Window# p1.Window p1.Window Class 0\nC java/lang/Object#\nC ~\nC scala/Matchable#\nC scala/Any#\nC scala/Int#\np 0\nb 1 0 2 3\nk ~`<init>`(). 0 1\nl p\nq width 4 1\nq height 4 1\nk ~`<init>`(+1). 1 0\nl p\nq side 4 1\nx f 1 0\nv ~width. width Val 4 1 0 -\nv ~height. height Val 4 1 1 -\nv ~area(). area Def 4 1 2 -\nz 8D109BA6\n")
@@ -27,5 +27,5 @@ final class `Window$$Reflection` extends _root_.anjunar.reflection.spi.ClassMeta
 
   override def constructWithDefaults(index: _root_.scala.Int, args: _root_.scala.Array[_root_.scala.Any], defaults: _root_.scala.Long): _root_.scala.Any =
     (index: @_root_.scala.annotation.switch) match
-      case 1 => { if ((defaults & 0x1L) != 0L) args(0) = _root_.anjunar.reflection.spi.DefaultArguments.get(_root_.p1.Window, "$lessinit$greater$default$1"); new _root_.p1.Window(args(0).asInstanceOf[_root_.scala.Int]) }
+      case 1 => { if ((defaults & 0x1L) != 0L) args(0) = _root_.com.anjunar.scalaee.reflection.spi.DefaultArguments.get(_root_.p1.Window, "$lessinit$greater$default$1"); new _root_.p1.Window(args(0).asInstanceOf[_root_.scala.Int]) }
       case _ => noSuchMember(index)

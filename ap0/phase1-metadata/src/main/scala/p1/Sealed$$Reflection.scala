@@ -2,7 +2,7 @@
 // Source: p1/Sealed.tasty
 package p1
 
-final class `Sealed$$Reflection` extends _root_.anjunar.reflection.spi.ClassMetadata:
+final class `Sealed$$Reflection` extends _root_.com.anjunar.scalaee.reflection.spi.ClassMetadata:
 
   override def encoded: _root_.scala.Array[_root_.java.lang.String] =
     _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc p1/Sealed# p1.Sealed p1.Sealed Class 0\nC java/lang/Object#\nC scala/Product#\nC java/io/Serializable#\nC ~\nC scala/Equals#\nC scala/Matchable#\nC scala/Any#\nC scala/Int#\np 0 1 2\nb 3 2 1 4 0 5 6\nx m final case\nv ~code. code Val 7 1 0 -\nz ABE00856\n")
@@ -18,7 +18,7 @@ final class `Sealed$$Reflection` extends _root_.anjunar.reflection.spi.ClassMeta
     ): _root_.scala.Any
 
 
-final class `Sealed$$$Reflection` extends _root_.anjunar.reflection.spi.ClassMetadata:
+final class `Sealed$$$Reflection` extends _root_.com.anjunar.scalaee.reflection.spi.ClassMetadata:
 
   override def encoded: _root_.scala.Array[_root_.java.lang.String] =
     _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc p1/Sealed. p1.Sealed p1.Sealed$ Object 0\nC java/lang/Object#\nC scala/deriving/Mirror.Product#\nS ~\nC scala/deriving/Mirror#\nC scala/Matchable#\nC scala/Any#\nC p1/Sealed#\nC scala/Int#\np 0 1\nb 2 1 3 0 4 5\nx m final\nm ~of(). of 0 6\nl p\nq code 7 1\nz EABB7EE4\n")

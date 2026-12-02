@@ -11,7 +11,7 @@ import sbt.util.Logger
   * The generator processes every TASTy file of a library JAR as adopted types (9.1): the `.tasty` entries are copied
   * into a class directory of their own and the generator's command line runs over it with the library and its
   * dependencies on the class path, in a forked JVM. The generated sources are then compiled with the Scala compiler of
-  * the build (forked, `dotty.tools.dotc.Main`) against `reflection-api` and the same class path. Members outside the
+  * the build (forked, `dotty.tools.dotc.Main`) against `scala-ee-reflection-api` and the same class path. Members outside the
   * renderable subset are reported, not emitted; the report counts the diagnostics per code and reason.
   */
 object Ap0Corpus {
@@ -106,7 +106,7 @@ object Ap0Corpus {
         "--report", (dir / "model.txt").getAbsolutePath
       )
       val t0 = System.nanoTime()
-      val (genExit, genOut) = fork(generatorClasspath, Seq("-Xmx6g", "-Xss16m", "-Danjunar.reflection.debug=true"), "anjunar.reflection.compiler.Main", genArgs, dir / "generator.args", dir / "generator-output.txt")
+      val (genExit, genOut) = fork(generatorClasspath, Seq("-Xmx6g", "-Xss16m", "-Dcom.anjunar.scalaee.reflection.debug=true"), "com.anjunar.scalaee.reflection.compiler.Main", genArgs, dir / "generator.args", dir / "generator-output.txt")
       val genMs = (System.nanoTime() - t0) / 1000000
       val genSummary = genOut.find(_.startsWith("classes=")).getOrElse(genOut.find(_.startsWith("error")).getOrElse("no summary"))
       summary += ""
@@ -129,6 +129,8 @@ object Ap0Corpus {
           "-d", (dir / "compiled").getAbsolutePath,
           "-classpath", (apiJar +: lib.jar +: classpath).distinct.map(_.getAbsolutePath).mkString(java.io.File.pathSeparator),
           "-nowarn",
+          // As the plugin's pass compiles generated code (ReflectionPlugin, Q-35).
+          "-Xno-generic-signatures",
           "@" + (dir / "sources.txt").getAbsolutePath
         )
         val t1 = System.nanoTime()

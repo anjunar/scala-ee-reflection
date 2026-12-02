@@ -2,7 +2,7 @@
 // Source: p1/Stored.tasty
 package p1
 
-final class `Stored$$Reflection` extends _root_.anjunar.reflection.spi.ClassMetadata:
+final class `Stored$$Reflection` extends _root_.com.anjunar.scalaee.reflection.spi.ClassMetadata:
 
   override def encoded: _root_.scala.Array[_root_.java.lang.String] =
     _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc p1/Stored# p1.Stored p1.Stored Class 0\nC java/lang/Object#\nC ~\nC scala/Matchable#\nC scala/Any#\nC scala/Long#\nC java/lang/String#\nC scala/Int#\nK i 3\np 0\nb 1 0 2 3\nk ~`<init>`(). 0 1\nl p\nq id 4 1\na p1/Column# 0 name s id\nq code 5 2\nq plain 6 3\nv ~id. id Val 4 1 0 -\na p1/Column# 1 name s id\nv ~code. code Var 5 2 1 1\na p1/Column# 2 name s code\nx l 0 0\nv ~title. title Val 5 2 2 -\na p1/Column# 3 name s title\nv ~count. count Var 6 3 3 3\nv ~cached. cached LazyVal 5 2 4 -\nv ~limit. limit Val 7 3 5 -\nx r inline%20method\nx l -\nv ~computed(). computed Def 6 3 6 -\nz 3E609E94\n")

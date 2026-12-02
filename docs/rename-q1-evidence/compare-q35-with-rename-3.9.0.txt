@@ -1,0 +1,59 @@
+# master: rename-static
+# rename: q35-static
+# Columns: lines compared; lines that differ as they are; that still differ after the rename is applied to master's
+# line; that still differ after measured times (numbers before ms or s, generator-ms) and runs of spaces are
+# normalised on both sides. A line that then differs only in an encoded-bytes total grown by a multiple of 12 (a
+# framework symbol written in an encoded text is 12 bytes longer: com/ and scalaee/) counts as explained. Explained
+# lines are listed below their file: every encoded-size line, at most 5 time or padding lines.
+file                                           lines   as is  renamed   normal verdict
+agent-reachability-metadata.json.txt              10       0        0        0 identical
+allocation.txt                                    22       0        0        0 identical
+annotation-checks-jvm.txt                         14       0        0        0 identical
+annotation-checks-native.txt                      14       0        0        0 identical
+concurrency-phase1-jvm.txt                         9       0        0        0 identical
+concurrency-phase1-native.txt                      9       0        0        0 identical
+concurrency-synthetic-jvm.txt                      9       0        0        0 identical
+concurrency-synthetic-native.txt                   9       0        0        0 identical
+conformance-compare.txt                            2       1        1        0 equal after renaming, times and padding
+  time or padding, line 1
+    master: JVM exit code 0, wall 541 ms; native exit code 0, wall 172 ms
+    rename: JVM exit code 0, wall 523 ms; native exit code 0, wall 94 ms
+conformance-jvm.txt                               12       0        0        0 identical
+conformance-native.txt                            12       0        0        0 identical
+ext-checks-jvm.txt                                16       0        0        0 identical
+ext-checks-native.txt                             16       0        0        0 identical
+fixture-registry-dump-jvm.txt                    191       0        0        0 identical
+fixture-registry-dump-native.txt                 191       0        0        0 identical
+forbidden-api-scan-synthetic.txt                   3       0        0        0 identical
+forbidden-api-scan.txt                            26       0        0        0 identical
+golden-test.txt                                   58      14       14        0 equal after renaming, times and padding
+  time or padding, line 2
+    master: ap0-domain: command-line run 1: classes=4 written=6 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=2083 generator-ms=1080 (forked JVM, 1318 ms)
+    rename: ap0-domain: command-line run 1: classes=4 written=6 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=2083 generator-ms=1352 (forked JVM, 1629 ms)
+  time or padding, line 4
+    master: ap0-domain: command-line run 2: classes=4 written=6 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=2083 generator-ms=939 (forked JVM, 1147 ms)
+    rename: ap0-domain: command-line run 2: classes=4 written=6 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=2083 generator-ms=1189 (forked JVM, 1422 ms)
+  time or padding, line 10
+    master: ap0-app: command-line run 1: classes=2 written=4 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=1000 generator-ms=1231 (forked JVM, 1430 ms)
+    rename: ap0-app: command-line run 1: classes=2 written=4 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=1000 generator-ms=1331 (forked JVM, 1535 ms)
+  time or padding, line 12
+    master: ap0-app: command-line run 2: classes=2 written=4 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=1000 generator-ms=1184 (forked JVM, 1395 ms)
+    rename: ap0-app: command-line run 2: classes=2 written=4 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=1000 generator-ms=1322 (forked JVM, 1542 ms)
+  time or padding, line 18
+    master: ap0-synthetic (synth/edge): command-line run 1: classes=1112 written=1014 unchanged=0 deleted=0 warnings=5 infos=3 encoded-bytes=1133004 generator-ms=43626 (forked JVM, 43864 ms)
+    rename: ap0-synthetic (synth/edge): command-line run 1: classes=1112 written=1014 unchanged=0 deleted=0 warnings=5 infos=3 encoded-bytes=1133004 generator-ms=20803 (forked JVM, 21053 ms)
+isolation.txt                                      8       1        1        0 equal after renaming, times and padding
+  time or padding, line 2
+    master: ap0-phase1: command-line run 1: classes=63 written=53 unchanged=0 deleted=0 warnings=6 infos=2 encoded-bytes=24871 generator-ms=3030 (forked JVM, 3290 ms)
+    rename: ap0-phase1: command-line run 1: classes=63 written=53 unchanged=0 deleted=0 warnings=6 infos=2 encoded-bytes=24871 generator-ms=2502 (forked JVM, 2709 ms)
+large-class.txt                                    1       0        0        0 identical
+no-module.txt                                      5       0        0        0 identical
+phase1-checks-jvm.txt                             53       0        0        0 identical
+phase1-checks-native.txt                          53       0        0        0 identical
+realistic-registry-dump-jvm.txt                94170       0        0        0 identical
+realistic-registry-dump-native.txt             94170       0        0        0 identical
+synthetic-calls-jvm.txt                        21248       0        0        0 identical
+synthetic-calls-native.txt                     21248       0        0        0 identical
+synthetic-registry-dump-jvm.txt                87621       0        0        0 identical
+synthetic-registry-dump-native.txt             87621       0        0        0 identical
+# files with differences that the rename does not explain: 0

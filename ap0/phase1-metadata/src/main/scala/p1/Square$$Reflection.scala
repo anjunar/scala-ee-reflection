@@ -2,7 +2,7 @@
 // Source: p1/Square.tasty
 package p1
 
-final class `Square$$Reflection` extends _root_.anjunar.reflection.spi.ClassMetadata:
+final class `Square$$Reflection` extends _root_.com.anjunar.scalaee.reflection.spi.ClassMetadata:
 
   override def encoded: _root_.scala.Array[_root_.java.lang.String] =
     _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc p1/Square# p1.Square p1.Square Class 0\nC java/lang/Object#\nC p1/Shaped#\nC ~\nC scala/Matchable#\nC scala/Any#\nC scala/Int#\np 0 1\nb 2 1 0 3 4\nk ~`<init>`(). 0 1\nl p\nq side 5 1\nv ~side. side Val 5 1 0 -\nv ~sides. sides Val 5 1 1 -\nx o p1/Shaped#sides.\nz 69BA38FC\n")

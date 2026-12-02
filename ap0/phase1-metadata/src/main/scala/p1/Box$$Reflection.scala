@@ -2,7 +2,7 @@
 // Source: p1/Box.tasty
 package p1
 
-final class `Box$$Reflection` extends _root_.anjunar.reflection.spi.ClassMetadata:
+final class `Box$$Reflection` extends _root_.com.anjunar.scalaee.reflection.spi.ClassMetadata:
 
   override def encoded: _root_.scala.Array[_root_.java.lang.String] =
     _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc p1/Box# p1.Box p1.Box Class 0\nC scala/Nothing#\nC scala/Any#\nC java/lang/Object#\nC ~\nP ~ 0\nA 3 4\nC scala/Matchable#\nC java/lang/String#\ng A = 0 1\np 2\nb 5 2 6 1\nk ~`<init>`(). 0 1\nl p\nq value 4 1\nv ~value. value Val 4 1 0 -\nv ~show(). show Def 7 2 1 -\nm ~put(). put 0 5\nl p\nq a 4 1\nz 4256D582\n")

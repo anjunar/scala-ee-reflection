@@ -4,7 +4,7 @@ import java.util.concurrent.TimeUnit
 
 import org.openjdk.jmh.annotations.*
 
-import anjunar.reflection.*
+import com.anjunar.scalaee.reflection.*
 
 /** Warm cost per operation through the public descriptor API, with argument
   * validation, against the direct call (first written for the AP0-R prototype). HotSpot only; the native image is

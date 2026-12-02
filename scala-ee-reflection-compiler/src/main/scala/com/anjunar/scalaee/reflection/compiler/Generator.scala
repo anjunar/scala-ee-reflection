@@ -1,0 +1,388 @@
+package com.anjunar.scalaee.reflection.compiler
+
+import java.nio.charset.StandardCharsets.UTF_8
+import java.nio.file.{Files, Path}
+
+import scala.collection.mutable
+import scala.jdk.CollectionConverters.*
+import scala.tasty.inspector.TastyInspector
+import scala.util.Using
+
+import com.anjunar.scalaee.reflection.Type
+import com.anjunar.scalaee.reflection.compiler.Renderer.Env
+import com.anjunar.scalaee.reflection.spi.{AnnotationSpec, ClassSpec, SpecCodec, TypeFactory}
+
+final class GeneratorException(message: String) extends RuntimeException(message)
+
+/** Command-line options (12.4).
+  *
+  * @param classes      class directory of the module
+  * @param classpath    dependency classpath of the module (needed by the inspector to resolve referenced symbols)
+  * @param sourcesOut   directory owned by the generator for Scala sources
+  * @param resourcesOut directory owned by the generator for resources
+  * @param moduleId     module id `[a-z][a-z0-9_]*` (9.2)
+  * @param diagnostics  optional file for the diagnostics, one per line
+  * @param report       optional file for the decoded model of the module in a readable, stable form (10.9)
+  * @param layout       chunk size and split thresholds of the generated code; lowered only by tests
+  */
+final case class Options(
+    classes: Path,
+    classpath: List[String],
+    sourcesOut: Path,
+    resourcesOut: Path,
+    moduleId: String,
+    diagnostics: Option[Path],
+    report: Option[Path] = None,
+    layout: Emitter.Layout = Emitter.Layout()
+)
+
+final case class Result(classes: Int, written: Int, unchanged: Int, deleted: Int, diagnostics: List[Diagnostic], millis: Long, encodedBytes: Long):
+  def summary: String =
+    val warnings = diagnostics.count(_.severity == "warning")
+    "classes=" + classes + " written=" + written + " unchanged=" + unchanged + " deleted=" + deleted +
+      " warnings=" + warnings + " infos=" + (diagnostics.size - warnings) + " encoded-bytes=" + encodedBytes + " generator-ms=" + millis
+
+/** The pipeline of section 4.1: discover, extract, model, validate, emit; then write the output deterministically.
+  *
+  * Every encoded specification and the encoded index are decoded again with the shared codec before anything is
+  * written; a model that does not survive the round trip unchanged stops the generator (ADR-024: the codec is the
+  * only writer and reader, and the compiler no longer checks what the specifications say).
+  */
+object Generator:
+
+  private val ModuleIdPattern = "[a-z][a-z0-9_]*".r
+
+  def generate(opts: Options): Result =
+    val start = System.nanoTime()
+    if !ModuleIdPattern.matches(opts.moduleId) then
+      throw new GeneratorException("module id must be a package segment matching [a-z][a-z0-9_]*: " + opts.moduleId)
+    val classDir = opts.classes.toAbsolutePath.normalize
+    val tastyFiles =
+      if Files.isDirectory(classDir) then
+        Using.resource(Files.walk(classDir))(_.iterator.asScala.filter(_.toString.endsWith(".tasty")).toList)
+          .map(_.toAbsolutePath.normalize)
+          .sortBy(p => classDir.relativize(p).toString.replace('\\', '/'))
+      else Nil
+
+    // One inspector run over every file. Error isolation (R4, docs/phase1/completion.md, milestone 7): if the inspector
+    // reports errors or throws, the files it cannot read are found by bisection, each probe a run of its own, reported
+    // as R111 and left out, and the other files are inspected together once more. Classes whose extraction fails are
+    // isolated inside the run (Extractor.describeAll).
+    def inspect(files: List[Path]): (Boolean, Extractor, Option[String]) =
+      val ex = new Extractor(classDir, opts.classpath)
+      try (TastyInspector.inspectAllTastyFiles(files.map(_.toString), Nil, classDir.toString :: opts.classpath)(ex), ex, None)
+      catch
+        case e: VirtualMachineError => throw e
+        case e: Throwable           => (false, ex, Some(e.getClass.getName + ": " + String.valueOf(e.getMessage).linesIterator.take(2).mkString(" ")))
+    val (firstOk, firstExtractor, firstError) = if tastyFiles.isEmpty then (true, new Extractor(classDir, opts.classpath), None) else inspect(tastyFiles)
+    val unreadable = mutable.ArrayBuffer.empty[Diagnostic]
+    val extractor =
+      if firstOk then firstExtractor
+      else
+        def failing(files: List[Path]): List[Path] =
+          if files.isEmpty || inspect(files)._1 then Nil
+          else if files.size == 1 then files
+          else
+            val (l, r) = files.splitAt(files.size / 2)
+            failing(l) ++ failing(r)
+        val (l, r) = tastyFiles.splitAt(tastyFiles.size / 2)
+        val bad    = if tastyFiles.size == 1 then tastyFiles else failing(l) ++ failing(r)
+        val good   = tastyFiles.filterNot(bad.contains)
+        val (ok, ex, error) = if good.isEmpty then (bad.nonEmpty, new Extractor(classDir, opts.classpath), None) else inspect(good)
+        if bad.isEmpty || !ok then
+          throw new GeneratorException(
+            "the TASTy inspector reported errors (printed above)" + (firstError.orElse(error).fold("")(" and threw " + _)) +
+              ", and no single file could be isolated. The class directory holds TASTy that does not type-check against " +
+              "the current classpath. Known cause: after a change to an annotation class, incremental compilation does not " +
+              "recompile the classes that use the annotation (docs/ap0/report.md, finding F1); a clean build of the module repairs it."
+          )
+        bad.foreach { f =>
+          unreadable += Diagnostic(
+            Diagnostic.Unreadable, "warning", classDir.relativize(f).toString.replace('\\', '/'),
+            "the classes of this TASTy file are not described: the TASTy inspector cannot read it (its errors are printed above). " +
+              "If an annotation class it uses changed, a clean build of the module repairs it (docs/ap0/report.md, finding F1)."
+          )
+        }
+        ex
+
+    val diagnostics = mutable.ArrayBuffer.from(extractor.diagnostics ++ unreadable)
+    val validated   = extractor.classes.toList.map(validate(_, diagnostics)).sortBy(_.id)
+    // 7.2, 10.1: array creation for the classes that are array element types in the module's described signatures,
+    // besides those that opt in with @arrays (the extractor's part). Objects never.
+    val elements = arrayElements(validated)
+    val classes = validated.map { c =>
+      if !c.spec.newArray && !c.isObject && elements(c.id) then c.copy(spec = c.spec.copy(newArray = true)) else c
+    }
+    duplicates(classes)
+
+    // Encode, and prove the round trip before anything is written.
+    val encoded = mutable.HashMap.empty[String, Vector[String]]
+    var bytes   = 0L
+    classes.foreach { c =>
+      val text = SpecCodec.encodeClass(c.spec)
+      val back = SpecCodec.decodeClass(Array(text), new TypeFactory, c.classTokens.size, c.id)
+      if back != c.spec then throw new GeneratorException("round trip of the encoded specification of " + c.id + " changed the model: " + difference(c.spec, back))
+      encoded(c.id) = SpecCodec.chunks(text, opts.layout.chunkSize)
+      bytes += text.length
+    }
+    val notInherited = extractor.notInherited.toList
+    val indexText = SpecCodec.encodeIndex(classes.map(_.entry), notInherited)
+    if SpecCodec.decodeModuleIndex(Array(indexText), opts.moduleId) != com.anjunar.scalaee.reflection.spi.ModuleIndex(classes.map(_.entry).toVector, notInherited) then
+      throw new GeneratorException("round trip of the encoded module index changed it")
+    val indexChunks = SpecCodec.chunks(indexText, opts.layout.chunkSize)
+    bytes += indexText.length
+
+    val files = mutable.LinkedHashMap.empty[Path, String]
+    // A module without described classes contributes nothing, not even a service entry.
+    if classes.nonEmpty then
+      classes.groupBy(c => (c.packageName, c.fileStem, c.tasty)).toList.sortBy(_._1._3).foreach { case ((pkg, stem, tasty), cs) =>
+        val dir = pkg.split('.').filter(_.nonEmpty).foldLeft(opts.sourcesOut)(_.resolve(_))
+        files(dir.resolve(stem + "$$Reflection.scala")) = Emitter.classFile(tasty, pkg, cs.sortBy(_.id), encoded, opts.layout, Emitter.abiVersion(classes))
+      }
+      val moduleDir = Emitter.modulePackage(opts.moduleId).split('.').foldLeft(opts.sourcesOut)(_.resolve(_))
+      files(moduleDir.resolve("Module.scala")) = Emitter.moduleFile(opts.moduleId, classes, indexChunks, opts.layout, Emitter.abiVersion(classes))
+      files(opts.resourcesOut.resolve("META-INF").resolve("services").resolve("com.anjunar.scalaee.reflection.spi.MetadataModule")) =
+        Emitter.serviceFile(opts.moduleId)
+
+    val (written, unchanged) = write(files)
+    val keep    = files.keySet.map(_.toAbsolutePath.normalize).toSet
+    val deleted = List(opts.sourcesOut, opts.resourcesOut).map(prune(_, keep)).sum
+    // distinct: a copied annotation (8.7) without a typed instance is reported once per class it is copied into.
+    val sortedDiagnostics = diagnostics.toList.distinct.sortBy(d => (d.position, d.code, d.message))
+    opts.diagnostics.foreach { f =>
+      val text = sortedDiagnostics.map(_.render + "\n").mkString
+      replace(f, text.getBytes(UTF_8))
+    }
+    opts.report.foreach { f =>
+      // The report shows what the runtime will read: the model decoded from the generated chunks.
+      val decodedIndex = SpecCodec.decodeModuleIndex(indexChunks.toArray, opts.moduleId)
+      val decoded = classes.map { c =>
+        (SpecCodec.decodeClass(encoded(c.id).toArray, new TypeFactory, c.classTokens.size, c.id), c.classTokens, encoded(c.id).map(_.length).sum)
+      }
+      replace(f, Report.render(opts.moduleId, Emitter.abiVersion(classes), decodedIndex, decoded, indexText.length).getBytes(UTF_8))
+    }
+    Result(classes.size, written, unchanged, deleted, sortedDiagnostics, (System.nanoTime() - start) / 1000000L, bytes)
+
+  /** The `SymbolId`s that occur as the element type of an array (`scala/Array#`) in a property, parameter or result type
+    * of a described member of the module, at any depth (`Array[Array[C]]`, `List[Array[C]]`).
+    */
+  private def arrayElements(classes: Seq[Described]): Set[String] =
+    val found = mutable.HashSet.empty[String]
+    def visit(t: Type): Unit = t match
+      case Type.Applied(Type.Class(s), Seq(e)) if s.value == "scala/Array#" =>
+        e match
+          case Type.Class(c)                  => found += c.value
+          case Type.Applied(Type.Class(c), _) => found += c.value
+          case _                              => ()
+        visit(e)
+      case Type.Applied(c, args)  => visit(c); args.foreach(visit)
+      case Type.Wildcard(lo, hi)  => visit(lo); visit(hi)
+      case Type.Union(ms)         => ms.foreach(visit)
+      case Type.Intersection(ms)  => ms.foreach(visit)
+      case Type.ByName(u)         => visit(u)
+      case Type.Repeated(e)       => visit(e)
+      case Type.Annotated(u, _)   => visit(u)
+      case Type.Opaque(_, args)   => args.foreach(visit)
+      case Type.Lambda(_, body)   => visit(body)
+      case _                      => ()
+    classes.foreach { c =>
+      c.spec.properties.foreach(p => visit(p.tpe))
+      c.spec.constructors.foreach(k => k.parameters.foreach(p => visit(p.tpe)))
+      c.spec.methods.foreach { m => visit(m.returnType); m.parameters.foreach(p => visit(p.tpe)) }
+    }
+    found.toSet
+
+  /** The first field in which two models differ, for the round-trip error. */
+  private def difference(expected: ClassSpec, actual: ClassSpec): String =
+    val names = expected.productElementNames.toVector
+    val i     = names.indices.find(i => expected.productElement(i) != actual.productElement(i))
+    i.fold("no field differs")(i => names(i) + ": expected " + expected.productElement(i) + ", decoded " + actual.productElement(i))
+
+  // ---------------------------------------------------------------------------------------------------------------
+  // Stage 4: validation. Members outside the renderable subset are kept as metadata, marked not invocable and
+  // reported with their position (4.2 item 6, 12.5); nothing is dropped silently. Annotation instances are numbered.
+
+  private def validate(c: Described, diagnostics: mutable.ArrayBuffer[Diagnostic]): Described =
+    val spec = c.spec
+    val env  = Emitter.classEnv(spec)
+    val unboundedClassParams = spec.typeParameters.filter(tp => Renderer.source(tp.upperBound, Env.empty).isEmpty)
+    // A higher-kinded class type parameter (`CC[x] <: IterableOps[x, CC, CC[x]]`) has no argument the dispatch casts
+    // could use: `C[?]` for it does not type-check (recursion limit). Such a class gets no dispatch case that takes a
+    // target; its members stay described and report why (milestone 8, found by the corpus run).
+    def higherKinded(t: Type): Boolean = t match
+      case _: Type.Lambda         => true
+      case Type.Unsupported(d)    => d.startsWith("type lambda")
+      case _                      => false
+    val targetless: Option[String] =
+      spec.typeParameters.find(tp => higherKinded(tp.upperBound) || higherKinded(tp.lowerBound))
+        .map(tp => "class type parameter " + tp.name + " is higher-kinded with a bound outside the renderable subset")
+    def report(code: String, severity: String, position: String, message: String): Unit =
+      diagnostics += Diagnostic(code, severity, position, message)
+    def signatureProblem(parameters: Seq[com.anjunar.scalaee.reflection.spi.ParameterSpec], typeParameterBounds: Seq[Type], eenv: Env): Option[String] =
+      val badBound = typeParameterBounds.find(b => Renderer.source(b, Env.empty).isEmpty)
+      val badParam = parameters.find(p => Renderer.source(p.tpe, eenv).isEmpty || Renderer.erasure(p.tpe, eenv).isEmpty)
+      // By-name parameters (10.3): the argument is a Function0, handed on through the SPI's ByNameCall, so generated
+      // code needs no closure of its own (docs/phase1/completion.md, milestone 2).
+      badBound
+        .map(b => "type parameter bound " + b.show + " is outside the renderable subset")
+        .orElse(badParam.map(p => "parameter " + p.name + ": " + p.tpe.show + " is outside the renderable subset"))
+
+    // A private or protected member is dispatched by the class author's accessor (ADR-027), which casts the arguments
+    // itself: the generated case passes the argument array on, so only the run-time classes of the parameters, which
+    // the runtime validates against, must exist. The accessor's own reasons (inline, by-name, repeated, F-bounded) are
+    // in `notInvocable` already.
+    def privateProblem(parameters: Seq[com.anjunar.scalaee.reflection.spi.ParameterSpec], eenv: Env): Option[String] =
+      parameters.find(p => Renderer.erasure(p.tpe, eenv).isEmpty).map(p => "parameter " + p.name + ": " + p.tpe.show + " has no run-time class")
+    def isPrivate(v: com.anjunar.scalaee.reflection.Visibility): Boolean = v != com.anjunar.scalaee.reflection.Visibility.Public
+
+    // 10.3: an invocable public executable with defaults gets a `…WithDefaults` case at its own index where the
+    // extractor found every default getter callable; otherwise it stays invocable with every argument given (R109).
+    def defaultsIndex(id: String, index: Int, visibility: com.anjunar.scalaee.reflection.Visibility, parameters: Seq[com.anjunar.scalaee.reflection.spi.ParameterSpec], what: String): Int =
+      if index < 0 || isPrivate(visibility) || !parameters.exists(_.hasDefault) then -1
+      else
+        c.defaultGetters.get(id) match
+          case Some(Right(_)) => index
+          case Some(Left(why)) =>
+            report(Diagnostic.DefaultsNotFillable, "warning", c.position(id), what + " " + id + ": omitted arguments cannot take their defaults: " + why)
+            -1
+          case None =>
+            report(Diagnostic.DefaultsNotFillable, "warning", c.position(id), what + " " + id + ": omitted arguments cannot take their defaults: no default getters found")
+            -1
+
+    val constructors = spec.constructors.map { k =>
+      val reason =
+        if isPrivate(k.visibility) then k.notInvocable.orElse(privateProblem(k.parameters, env))
+        else
+          k.notInvocable
+            .orElse(if unboundedClassParams.nonEmpty then Some("type parameter " + unboundedClassParams.head.name + " has a bound outside the renderable subset") else None)
+            .orElse(signatureProblem(k.parameters, Nil, env))
+      reason.foreach { r =>
+        if r != "abstract class" then report(Diagnostic.NotInvocable, "warning", c.position(k.id), "constructor " + k.id + " is not invocable: " + r)
+      }
+      if reason.isDefined then k.copy(index = -1, notInvocable = reason)
+      else k.copy(defaultsIndex = defaultsIndex(k.id, k.index, k.visibility, k.parameters, "constructor"))
+    }
+    val methods = spec.methods.map { m =>
+      val reason =
+        if isPrivate(m.visibility) then m.notInvocable.orElse(privateProblem(m.parameters, Emitter.methodEnv(spec, m)))
+        else
+          m.notInvocable
+            .orElse(targetless)
+            .orElse(signatureProblem(m.parameters, m.typeParameters.map(_.upperBound), Emitter.methodEnv(spec, m)))
+            .orElse(
+              // Instantiated at its upper bound, a type parameter with a lower bound (`B >: A <: AnyRef`) may violate
+              // it (milestone 8, `List.mapConserve`).
+              m.typeParameters
+                .find(tp => tp.lowerBound != Type.Class(Type.NothingSymbol) && tp.upperBound != Type.Class(Type.AnySymbol))
+                .map(tp => "type parameter " + tp.name + " has a lower bound and an upper bound")
+            )
+            .orElse(
+              // A context function result would be applied to a given at the call in generated code (milestone 8).
+              if Renderer.isContextFunction(m.returnType) then Some("result type " + m.returnType.show + " is a context function type") else None
+            )
+      reason.foreach { r =>
+        val severity = if r == "inline method" then "info" else "warning"
+        report(Diagnostic.NotInvocable, severity, c.position(m.id), "method " + m.id + " is not invocable: " + r)
+      }
+      if reason.isDefined then m.copy(index = -1, notInvocable = reason)
+      else m.copy(defaultsIndex = defaultsIndex(m.id, m.index, m.visibility, m.parameters, "method"))
+    }
+    val properties = spec.properties.map { p0 =>
+      // A property the generated class cannot read: its class has no target-taking dispatch, or its type is a context
+      // function (milestone 8). Neither writable nor updatable then.
+      val unreadable =
+        if isPrivate(p0.visibility) then None
+        else targetless.orElse(if Renderer.isContextFunction(p0.tpe) then Some("its type " + p0.tpe.show + " is a context function type") else None)
+      val p = unreadable match
+        case Some(r) =>
+          report(Diagnostic.NotReadable, "warning", c.position(p0.id), "property " + p0.id + " is not readable: " + r)
+          p0.copy(setter = -1, updater = -1, notReadable = Some(r))
+        case None =>
+          p0.notReadable.foreach(r => report(Diagnostic.NotReadable, if r == "inline method" then "info" else "warning", c.position(p0.id), "property " + p0.id + " is not readable: " + r))
+          p0
+      val writable =
+        if p.setter >= 0 && !isPrivate(p.visibility) && Renderer.source(p.tpe, env).isEmpty then
+          report(Diagnostic.NotWritable, "warning", c.position(p.id), "property " + p.id + " is described as read-only: its type " + p.tpe.show + " is outside the renderable subset")
+          p.copy(setter = -1)
+        else p
+      if writable.updater >= 0 && (Renderer.source(p.tpe, env).isEmpty || unboundedClassParams.nonEmpty) then
+        report(Diagnostic.NotUpdatable, "warning", c.position(p.id), "property " + p.id + " is not updatable: its type " + p.tpe.show + " or a bound of the class is outside the renderable subset")
+        writable.copy(updater = -1)
+      else writable
+    }
+    c.copy(spec = numberInstances(spec.copy(constructors = constructors, methods = methods, properties = properties)))
+
+  /** Numbers the annotation instances of a class in the order documented on `AnnotationSpec.instance`: an annotation
+    * whose provisional index is 0 (an instance can be generated) gets the next number, the others keep `-1`.
+    */
+  private def numberInstances(spec: ClassSpec): ClassSpec =
+    var next = 0
+    def number(as: Seq[AnnotationSpec]): Seq[AnnotationSpec] =
+      as.map { a =>
+        if a.instance < 0 then a
+        else
+          val n = next
+          next += 1
+          a.copy(instance = n)
+      }
+    def clauses(cs: Seq[com.anjunar.scalaee.reflection.spi.ParameterClause]) =
+      cs.map(cl => cl.copy(parameters = cl.parameters.map(p => p.copy(annotations = number(p.annotations)))))
+    val classAnnotations = number(spec.annotations)
+    val constructors = spec.constructors.map { k =>
+      val own = number(k.annotations)
+      k.copy(annotations = own, clauses = clauses(k.clauses))
+    }
+    val properties = spec.properties.map(p => p.copy(annotations = number(p.annotations)))
+    val methods = spec.methods.map { m =>
+      val own = number(m.annotations)
+      m.copy(annotations = own, clauses = clauses(m.clauses))
+    }
+    // The copied annotations of 8.7 after every declared one, so that a class without copies keeps its numbering.
+    val classCopies    = number(spec.copiedAnnotations)
+    val propertyCopies = properties.map(p => p.copy(copiedAnnotations = number(p.copiedAnnotations)))
+    val methodCopies = methods.map { m =>
+      val own = number(m.copiedAnnotations)
+      m.copy(
+        copiedAnnotations = own,
+        clauses = m.clauses.map(cl => cl.copy(parameters = cl.parameters.map(p => p.copy(copiedAnnotations = number(p.copiedAnnotations)))))
+      )
+    }
+    spec.copy(annotations = classAnnotations, constructors = constructors, properties = propertyCopies, methods = methodCopies, copiedAnnotations = classCopies)
+
+  private def duplicates(classes: List[Described]): Unit =
+    val names = classes.groupBy(c => c.packageName + "." + c.simpleBinaryName).filter(_._2.size > 1)
+    if names.nonEmpty then throw new GeneratorException("duplicate classes: " + names.keys.toList.sorted.mkString(", "))
+
+  // ---------------------------------------------------------------------------------------------------------------
+  // Output: rewrite only files whose bytes differ; delete before writing; prune what was not generated.
+
+  private def write(files: collection.Map[Path, String]): (Int, Int) =
+    var written   = 0
+    var unchanged = 0
+    for (path, text) <- files do
+      if replace(path, text.getBytes(UTF_8)) then written += 1 else unchanged += 1
+    (written, unchanged)
+
+  /** Writes `bytes` to `path` unless it already holds them. Deletes first: a file restored from sbt's action cache can
+    * be a link into the cache, and writing through it would corrupt the cache entry.
+    */
+  private def replace(path: Path, bytes: Array[Byte]): Boolean =
+    if Files.isRegularFile(path) && java.util.Arrays.equals(Files.readAllBytes(path), bytes) then false
+    else
+      Files.deleteIfExists(path)
+      Files.createDirectories(path.getParent)
+      Files.write(path, bytes)
+      true
+
+  /** Deletes every file under `root` that is not in `keep`, then empty directories. Returns the number of files. */
+  private def prune(root: Path, keep: Set[Path]): Int =
+    if !Files.isDirectory(root) then 0
+    else
+      val all   = Using.resource(Files.walk(root))(_.iterator.asScala.toList)
+      val stale = all.filter(p => !Files.isDirectory(p) && !keep(p.toAbsolutePath.normalize))
+      stale.foreach(Files.delete)
+      all.filter(p => Files.isDirectory(p) && p != root).sortBy(-_.getNameCount).foreach { d =>
+        val empty = Using.resource(Files.list(d))(s => !s.iterator.hasNext)
+        if empty then Files.delete(d)
+      }
+      stale.size

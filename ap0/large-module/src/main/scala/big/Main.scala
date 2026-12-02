@@ -1,6 +1,6 @@
 package big
 
-import anjunar.reflection.*
+import com.anjunar.scalaee.reflection.*
 
 /** Size limits of architecture document 10.7: a module with 10,000 classes (written by
   * `scripts/GenerateSynthetic.java --large-module`) builds, and its registry loads on the JVM. The index is decoded

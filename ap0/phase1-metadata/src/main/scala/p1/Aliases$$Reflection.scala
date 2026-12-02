@@ -2,7 +2,7 @@
 // Source: p1/Aliases.tasty
 package p1
 
-final class `Aliases$$$Reflection` extends _root_.anjunar.reflection.spi.ClassMetadata:
+final class `Aliases$$$Reflection` extends _root_.com.anjunar.scalaee.reflection.spi.ClassMetadata:
 
   override def encoded: _root_.scala.Array[_root_.java.lang.String] =
     _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc p1/Aliases. p1.Aliases p1.Aliases$ Object 0\nC java/lang/Object#\nS ~\nC scala/Matchable#\nC scala/Any#\np 0\nb 1 0 2 3\nx m final\nz 93A977CD\n")

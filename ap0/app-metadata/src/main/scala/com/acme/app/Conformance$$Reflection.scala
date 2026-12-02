@@ -2,7 +2,7 @@
 // Source: com/acme/app/Conformance.tasty
 package com.acme.app
 
-final class `Conformance$$$Reflection` extends _root_.anjunar.reflection.spi.ClassMetadata:
+final class `Conformance$$$Reflection` extends _root_.com.anjunar.scalaee.reflection.spi.ClassMetadata:
 
   override def encoded: _root_.scala.Array[_root_.java.lang.String] =
     _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc com/acme/app/Conformance. com.acme.app.Conformance com.acme.app.Conformance$ Object 0\nC java/lang/Object#\nS ~\nC scala/Matchable#\nC scala/Any#\nC scala/Unit#\nC scala/Array#\nC java/lang/String#\nA 5 6\np 0\nb 1 0 2 3\nx m final\nm ~main(). main 0 4\nl p\nq args 7 1\nz 34AD9C49\n")

@@ -1,6 +1,6 @@
-import anjunar.reflection.ClassDescriptor;
-import anjunar.reflection.ClassRegistry;
-import anjunar.reflection.ReflectionException;
+import com.anjunar.scalaee.reflection.ClassDescriptor;
+import com.anjunar.scalaee.reflection.ClassRegistry;
+import com.anjunar.scalaee.reflection.ReflectionException;
 
 /**
  * ABI compatibility probe (docs/phase1/completion.md, milestone 5): assembles the registry of whatever runtime and
@@ -8,12 +8,13 @@ import anjunar.reflection.ReflectionException;
  * it (unwrapped from ServiceLoader's and the class initialiser's wrappers); an accepted registry prints its modules and
  * then, for every class, the member counts of its decoded specification, so that the runtime's codec reads every
  * specification, including the extension records it does not know. Uses only API members that every runtime of ABI 2
- * has. Run with {@code java -cp <classpath> scripts/AbiProbe.java}.
+ * has. Run with {@code java -cp <classpath> scripts/AbiProbe.java}. For a runtime from before the rename of Q-1
+ * (docs/rename-q1.md), scripts/verify-abi-compat.ps1 runs a copy with the old package names ({@code anjunar.reflection}).
  */
 public final class AbiProbe {
   public static void main(String[] args) {
     try {
-      ClassRegistry registry = anjunar.reflection.Reflection$.MODULE$.registry();
+      ClassRegistry registry = com.anjunar.scalaee.reflection.Reflection$.MODULE$.registry();
       System.out.println("accepted: modules " + registry.modules().mkString(", "));
       scala.collection.Iterator<ClassDescriptor<?>> it = registry.classes().iterator();
       while (it.hasNext()) {

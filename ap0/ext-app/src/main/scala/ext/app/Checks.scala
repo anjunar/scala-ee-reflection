@@ -1,6 +1,6 @@
 package ext.app
 
-import anjunar.reflection.*
+import com.anjunar.scalaee.reflection.*
 
 /** Checks over the extension corpus (first written for the AP0-R prototype, docs/ap0r/prototype.md): the member
   * categories the generated dispatchers do not execute yet, and the persistence-like scenario. One result line per

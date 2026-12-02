@@ -201,8 +201,8 @@ if ($Parts -contains 'static') {
 }
 
 if ($Parts -contains 'jars') {
-  Invoke-Sbt 'jars' 'ap0Synthetic/packageBin; reflectionApi/packageBin; reflectionRuntime/packageBin' | Out-Null
-  foreach ($n in 'ap0-synthetic', 'reflection-api', 'reflection-runtime') {
+  Invoke-Sbt 'jars' 'ap0Synthetic/packageBin; scalaEeReflectionApi/packageBin; scalaEeReflectionRuntime/packageBin' | Out-Null
+  foreach ($n in 'ap0-synthetic', 'scala-ee-reflection-api', 'scala-ee-reflection-runtime') {
     $j = Join-Path $Out "$n/${n}_3-0.1.0-SNAPSHOT.jar"
     if (Test-Path $j) {
       $entries = [IO.Compression.ZipFile]::OpenRead($j)

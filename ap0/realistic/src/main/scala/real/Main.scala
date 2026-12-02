@@ -1,6 +1,6 @@
 package real
 
-import anjunar.reflection.*
+import com.anjunar.scalaee.reflection.*
 
 /** The realistic module of phase 1b (docs/phase1/phase1b.md, Q-34): its sources are written by
   * `scripts/GenerateRealistic.java` at build time; this main is the counterpart of `synth.Main`.

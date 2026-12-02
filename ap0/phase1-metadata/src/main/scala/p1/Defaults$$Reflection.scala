@@ -2,7 +2,7 @@
 // Source: p1/Defaults.tasty
 package p1
 
-final class `Defaults$$Reflection` extends _root_.anjunar.reflection.spi.ClassMetadata:
+final class `Defaults$$Reflection` extends _root_.com.anjunar.scalaee.reflection.spi.ClassMetadata:
 
   override def encoded: _root_.scala.Array[_root_.java.lang.String] =
     _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc p1/Defaults# p1.Defaults p1.Defaults Class 0\nC java/lang/Object#\nC ~\nC scala/Matchable#\nC scala/Any#\nC scala/Int#\nC java/lang/String#\nP ~pick(). 0\nC scala/Nothing#\nC scala/collection/immutable/List#\nA 8 6\np 0\nb 1 0 2 3\nk ~`<init>`(). 0 1\nl p\nq base 4 1\nq label 5 2\nx f 0 0 1\nv ~base. base Val 4 1 0 -\nv ~label. label Val 5 2 1 -\nm ~greet(). greet 0 5\nl p\nq prefix 5 2\nq times 4 1\nx f 0 0 1\nm ~scaled(). scaled 1 4\nl p\nq a 4 1\nl p\nq b 4 1\nq c 4 1\nx f 1 1 2\nm ~pick(). pick 2 6\ng A = 7 3\nl p\nq items 9 3\nq index 4 1\nx f 2 1\nm ~contextual(). contextual 3 4\nl p\nq a 4 1\nl u\nq scale 4 1\nx f 3 1\nm ~counted(). counted 4 4\nl p\nq n 4 1\nx f 4 0\nm ~plain(). plain 5 4\nl p\nq x 4 1\nz 28AE6257\n")
@@ -37,22 +37,22 @@ final class `Defaults$$Reflection` extends _root_.anjunar.reflection.spi.ClassMe
 
   override def constructWithDefaults(index: _root_.scala.Int, args: _root_.scala.Array[_root_.scala.Any], defaults: _root_.scala.Long): _root_.scala.Any =
     (index: @_root_.scala.annotation.switch) match
-      case 0 => { if ((defaults & 0x1L) != 0L) args(0) = _root_.anjunar.reflection.spi.DefaultArguments.get(_root_.p1.Defaults, "$lessinit$greater$default$1"); if ((defaults & 0x2L) != 0L) args(1) = _root_.anjunar.reflection.spi.DefaultArguments.get(_root_.p1.Defaults, "$lessinit$greater$default$2"); new _root_.p1.Defaults(args(0).asInstanceOf[_root_.scala.Int], args(1).asInstanceOf[_root_.java.lang.String]) }
+      case 0 => { if ((defaults & 0x1L) != 0L) args(0) = _root_.com.anjunar.scalaee.reflection.spi.DefaultArguments.get(_root_.p1.Defaults, "$lessinit$greater$default$1"); if ((defaults & 0x2L) != 0L) args(1) = _root_.com.anjunar.scalaee.reflection.spi.DefaultArguments.get(_root_.p1.Defaults, "$lessinit$greater$default$2"); new _root_.p1.Defaults(args(0).asInstanceOf[_root_.scala.Int], args(1).asInstanceOf[_root_.java.lang.String]) }
       case _ => noSuchMember(index)
 
   override def invokeWithDefaults(index: _root_.scala.Int, target: _root_.scala.AnyRef, args: _root_.scala.Array[_root_.scala.Any], defaults: _root_.scala.Long): _root_.scala.Any =
     val t = target.asInstanceOf[_root_.p1.Defaults]
     ((index: @_root_.scala.annotation.switch) match
-      case 0 => { if ((defaults & 0x1L) != 0L) args(0) = _root_.anjunar.reflection.spi.DefaultArguments.get(t, "greet$default$1"); if ((defaults & 0x2L) != 0L) args(1) = _root_.anjunar.reflection.spi.DefaultArguments.get(t, "greet$default$2"); t.greet(args(0).asInstanceOf[_root_.java.lang.String], args(1).asInstanceOf[_root_.scala.Int]) }
-      case 1 => { if ((defaults & 0x2L) != 0L) args(1) = _root_.anjunar.reflection.spi.DefaultArguments.get(t, "scaled$default$2", args(0).asInstanceOf[_root_.scala.Int]); if ((defaults & 0x4L) != 0L) args(2) = _root_.anjunar.reflection.spi.DefaultArguments.get(t, "scaled$default$3", args(0).asInstanceOf[_root_.scala.Int]); t.scaled(args(0).asInstanceOf[_root_.scala.Int])(args(1).asInstanceOf[_root_.scala.Int], args(2).asInstanceOf[_root_.scala.Int]) }
-      case 2 => { if ((defaults & 0x2L) != 0L) args(1) = _root_.anjunar.reflection.spi.DefaultArguments.get(t, "pick$default$2"); t.pick[_root_.scala.Any](args(0).asInstanceOf[_root_.scala.collection.immutable.List[_root_.scala.Any]], args(1).asInstanceOf[_root_.scala.Int]) }
-      case 3 => { if ((defaults & 0x2L) != 0L) args(1) = _root_.anjunar.reflection.spi.DefaultArguments.get(t, "contextual$default$2", args(0).asInstanceOf[_root_.scala.Int]); t.contextual(args(0).asInstanceOf[_root_.scala.Int])(using args(1).asInstanceOf[_root_.scala.Int]) }
-      case 4 => { if ((defaults & 0x1L) != 0L) args(0) = _root_.anjunar.reflection.spi.DefaultArguments.get(t, "counted$default$1"); t.counted(args(0).asInstanceOf[_root_.scala.Int]) }
+      case 0 => { if ((defaults & 0x1L) != 0L) args(0) = _root_.com.anjunar.scalaee.reflection.spi.DefaultArguments.get(t, "greet$default$1"); if ((defaults & 0x2L) != 0L) args(1) = _root_.com.anjunar.scalaee.reflection.spi.DefaultArguments.get(t, "greet$default$2"); t.greet(args(0).asInstanceOf[_root_.java.lang.String], args(1).asInstanceOf[_root_.scala.Int]) }
+      case 1 => { if ((defaults & 0x2L) != 0L) args(1) = _root_.com.anjunar.scalaee.reflection.spi.DefaultArguments.get(t, "scaled$default$2", args(0).asInstanceOf[_root_.scala.Int]); if ((defaults & 0x4L) != 0L) args(2) = _root_.com.anjunar.scalaee.reflection.spi.DefaultArguments.get(t, "scaled$default$3", args(0).asInstanceOf[_root_.scala.Int]); t.scaled(args(0).asInstanceOf[_root_.scala.Int])(args(1).asInstanceOf[_root_.scala.Int], args(2).asInstanceOf[_root_.scala.Int]) }
+      case 2 => { if ((defaults & 0x2L) != 0L) args(1) = _root_.com.anjunar.scalaee.reflection.spi.DefaultArguments.get(t, "pick$default$2"); t.pick[_root_.scala.Any](args(0).asInstanceOf[_root_.scala.collection.immutable.List[_root_.scala.Any]], args(1).asInstanceOf[_root_.scala.Int]) }
+      case 3 => { if ((defaults & 0x2L) != 0L) args(1) = _root_.com.anjunar.scalaee.reflection.spi.DefaultArguments.get(t, "contextual$default$2", args(0).asInstanceOf[_root_.scala.Int]); t.contextual(args(0).asInstanceOf[_root_.scala.Int])(using args(1).asInstanceOf[_root_.scala.Int]) }
+      case 4 => { if ((defaults & 0x1L) != 0L) args(0) = _root_.com.anjunar.scalaee.reflection.spi.DefaultArguments.get(t, "counted$default$1"); t.counted(args(0).asInstanceOf[_root_.scala.Int]) }
       case _ => noSuchMember(index)
     ): _root_.scala.Any
 
 
-final class `Defaults$$$Reflection` extends _root_.anjunar.reflection.spi.ClassMetadata:
+final class `Defaults$$$Reflection` extends _root_.com.anjunar.scalaee.reflection.spi.ClassMetadata:
 
   override def encoded: _root_.scala.Array[_root_.java.lang.String] =
     _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc p1/Defaults. p1.Defaults p1.Defaults$ Object 0\nC java/lang/Object#\nS ~\nC scala/Matchable#\nC scala/Any#\nC scala/Int#\nC p1/Defaults#\nC java/lang/String#\np 0\nb 1 0 2 3\nx m final\nm ~next(). next 0 4\nl p\nm ~make(). make 1 5\nl p\nq base 4 1\nq label 6 2\nx f 1 0 1\nz A43F6F1A\n")
@@ -71,7 +71,7 @@ final class `Defaults$$$Reflection` extends _root_.anjunar.reflection.spi.ClassM
   override def invokeWithDefaults(index: _root_.scala.Int, target: _root_.scala.AnyRef, args: _root_.scala.Array[_root_.scala.Any], defaults: _root_.scala.Long): _root_.scala.Any =
     val t = target.asInstanceOf[_root_.p1.Defaults.type]
     ((index: @_root_.scala.annotation.switch) match
-      case 1 => { if ((defaults & 0x1L) != 0L) args(0) = _root_.anjunar.reflection.spi.DefaultArguments.get(t, "make$default$1"); if ((defaults & 0x2L) != 0L) args(1) = _root_.anjunar.reflection.spi.DefaultArguments.get(t, "make$default$2"); t.make(args(0).asInstanceOf[_root_.scala.Int], args(1).asInstanceOf[_root_.java.lang.String]) }
+      case 1 => { if ((defaults & 0x1L) != 0L) args(0) = _root_.com.anjunar.scalaee.reflection.spi.DefaultArguments.get(t, "make$default$1"); if ((defaults & 0x2L) != 0L) args(1) = _root_.com.anjunar.scalaee.reflection.spi.DefaultArguments.get(t, "make$default$2"); t.make(args(0).asInstanceOf[_root_.scala.Int], args(1).asInstanceOf[_root_.java.lang.String]) }
       case _ => noSuchMember(index)
     ): _root_.scala.Any
 

@@ -2,7 +2,7 @@
 // Source: ext/OrderRecord.tasty
 package ext
 
-final class `OrderRecord$$Reflection` extends _root_.anjunar.reflection.spi.ClassMetadata:
+final class `OrderRecord$$Reflection` extends _root_.com.anjunar.scalaee.reflection.spi.ClassMetadata:
 
   override def encoded: _root_.scala.Array[_root_.java.lang.String] =
     _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc ext/OrderRecord# ext.OrderRecord ext.OrderRecord Class 0\nC java/lang/Object#\nC ~\nC scala/Matchable#\nC scala/Any#\nC scala/Long#\nC java/lang/String#\nC scala/Double#\nC scala/Boolean#\nC scala/Int#\np 0\nb 1 0 2 3\nx a c0%20private%20<init>():%20ext.OrderRecord;%20p0%20private%20id:%20scala.Long%20rw;%20p1%20private%20customer:%20scala.Predef.String%20rw;%20p2%20private%20amount:%20scala.Double%20rw;%20p3%20private%20paid:%20scala.Boolean%20rw;%20p4%20private%20version:%20scala.Int%20r\nx m final\nk ~`<init>`(). 0 1\nl p\nx v private\nv ~id. id Var 4 1 0 0\nx v private\nv ~customer. customer Var 5 2 1 1\nx v private\nv ~amount. amount Var 6 3 2 2\nx v private\nv ~paid. paid Var 7 4 3 3\nx v private\nv ~version. version Val 8 5 4 -\nx v private\nv ~total(). total Def 6 3 5 -\nv ~toString(). toString Def 5 2 6 -\nz 592364E6\n")
@@ -10,8 +10,8 @@ final class `OrderRecord$$Reflection` extends _root_.anjunar.reflection.spi.Clas
   override def classes: _root_.scala.Array[_root_.java.lang.Class[?]] =
     _root_.scala.Array[_root_.java.lang.Class[?]](_root_.scala.Predef.classOf[_root_.ext.OrderRecord], _root_.scala.Predef.classOf[_root_.scala.Long], _root_.scala.Predef.classOf[_root_.java.lang.String], _root_.scala.Predef.classOf[_root_.scala.Double], _root_.scala.Predef.classOf[_root_.scala.Boolean], _root_.scala.Predef.classOf[_root_.scala.Int])
 
-  private val access: _root_.anjunar.reflection.PrivateAccess[_root_.ext.OrderRecord] =
-    _root_.anjunar.reflection.PrivateAccess.checked[_root_.ext.OrderRecord](_root_.ext.OrderRecord.`derived$PrivateAccess`, "c0 private <init>(): ext.OrderRecord; p0 private id: scala.Long rw; p1 private customer: scala.Predef.String rw; p2 private amount: scala.Double rw; p3 private paid: scala.Boolean rw; p4 private version: scala.Int r")
+  private val access: _root_.com.anjunar.scalaee.reflection.PrivateAccess[_root_.ext.OrderRecord] =
+    _root_.com.anjunar.scalaee.reflection.PrivateAccess.checked[_root_.ext.OrderRecord](_root_.ext.OrderRecord.`derived$PrivateAccess`, "c0 private <init>(): ext.OrderRecord; p0 private id: scala.Long rw; p1 private customer: scala.Predef.String rw; p2 private amount: scala.Double rw; p3 private paid: scala.Boolean rw; p4 private version: scala.Int r")
 
   override def accessorLayout: _root_.java.lang.String = access.layout
 

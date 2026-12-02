@@ -142,7 +142,7 @@ try {
   # s2: the baseline's generated source compiled against the classes of p2.
   $src = Join-Path $Stale 'OrderRecord$$Reflection.scala'
   Copy-Item -LiteralPath (Join-Path $Stale 'OrderRecord$$Reflection.scala.txt') -Destination $src
-  $cp = @((Join-Path $Out 'ap0-ext/classes'), (Join-Path $Out 'reflection-api/classes')) -join [IO.Path]::PathSeparator
+  $cp = @((Join-Path $Out 'ap0-ext/classes'), (Join-Path $Out 'scala-ee-reflection-api/classes')) -join [IO.Path]::PathSeparator
   $compile = @(& scala-cli compile --server=false -S 3.9.0 --classpath $cp $src 2>&1 | ForEach-Object { "$_" })
   $compile | Set-Content -Encoding utf8 (Join-Path $Evidence 'pa-s2-stale-compile.txt')
   $text = $compile -join "`n"

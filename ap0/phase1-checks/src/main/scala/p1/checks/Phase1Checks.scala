@@ -1,6 +1,6 @@
 package p1.checks
 
-import anjunar.reflection.*
+import com.anjunar.scalaee.reflection.*
 import p1.*
 
 /** Conformance checks of phase 1 (docs/phase1/completion.md). No test framework (14.1): one result line per check on

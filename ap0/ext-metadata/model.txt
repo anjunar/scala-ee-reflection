@@ -71,16 +71,16 @@ class ext/Box# (467 bytes encoded)
   method swap(). swap index 0 returns ext/Box#{0} private
     clause plain
       parameter next: ext/Box#{0} class #1
-class ext/Box. (305 bytes encoded)
+class ext/Box. (317 bytes encoded)
   fullName ext.Box; binaryName ext.Box$; kind Object; runtimeClass #0
-  classes #0 _root_.ext.Box.type, #1 _root_.anjunar.reflection.PrivateAccess[?], #2 _root_.java.lang.Object
+  classes #0 _root_.ext.Box.type, #1 _root_.com.anjunar.scalaee.reflection.PrivateAccess[?], #2 _root_.java.lang.Object
   parent java/lang/Object#
   base ext/Box.type
   base java/lang/Object#
   base scala/Matchable#
   base scala/Any#
   modifiers final
-  property access. access Val: anjunar/reflection/PrivateAccess#[ext/Box#[scala/Any#]] class #1 get 0 set -
+  property access. access Val: com/anjunar/scalaee/reflection/PrivateAccess#[ext/Box#[scala/Any#]] class #1 get 0 set -
     field
   method of(). of index 0 returns ext/Box#[ext/Box.of().{0}]
     typeParameter A Invariant >: scala/Nothing# <: scala/Any#

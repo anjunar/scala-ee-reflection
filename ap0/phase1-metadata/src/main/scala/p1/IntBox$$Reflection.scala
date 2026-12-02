@@ -2,7 +2,7 @@
 // Source: p1/IntBox.tasty
 package p1
 
-final class `IntBox$$Reflection` extends _root_.anjunar.reflection.spi.ClassMetadata:
+final class `IntBox$$Reflection` extends _root_.com.anjunar.scalaee.reflection.spi.ClassMetadata:
 
   override def encoded: _root_.scala.Array[_root_.java.lang.String] =
     _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc p1/IntBox# p1.IntBox p1.IntBox Class 0\nC p1/Box#\nC scala/Int#\nA 0 1\nC p1/Stamped#\nC ~\nC java/lang/Object#\nC scala/Matchable#\nC scala/Any#\nC java/lang/String#\nC scala/Nothing#\nP p1/Stamped#tagged(). 0\np 2 3\nb 4 3 2 5 6 7\nk ~`<init>`(). 0 1\nl p\nq v 1 1\nv ~show(). show Def 8 2 0 -\nx o p1/Box#show().\nv ~doubled(). doubled Def 1 1 1 -\nv p1/Stamped#stamp(). stamp Def 8 2 2 -\nx i p1/Stamped#\nv p1/Stamped#revision. revision Var 1 1 3 3\nx i p1/Stamped#\nm p1/Stamped#stamped(). stamped 0 8\nl p\nq prefix 8 2\nx i p1/Stamped#\nm p1/Stamped#tagged(). tagged - 8 generic%20member%20of%20an%20ancestor%20without%20descriptor:%20described,%20not%20invoked%20in%20phase%201\ng T = 9 7\nl p\nq t 10 3\nx i p1/Stamped#\nz 724EC503\n")

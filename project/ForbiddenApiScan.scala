@@ -25,7 +25,7 @@ object ForbiddenApiScan {
   /** Packages whose classes run only inside the compiler (the TypeToken macro). ADR-007 does not restrict build-time
     * code, so findings there are listed but do not fail the check.
     */
-  val CompileTimeOnly: Seq[String] = Seq("anjunar/reflection/internal/quoted/")
+  val CompileTimeOnly: Seq[String] = Seq("com/anjunar/scalaee/reflection/internal/quoted/")
 
   /** Forbidden classes or packages (internal names; a trailing '/' denotes a package prefix). */
   private val forbiddenClasses: Seq[(String, String)] = Seq(

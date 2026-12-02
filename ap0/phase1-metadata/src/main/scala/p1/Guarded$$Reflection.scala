@@ -2,7 +2,7 @@
 // Source: p1/Guarded.tasty
 package p1
 
-final class `Guarded$$Reflection` extends _root_.anjunar.reflection.spi.ClassMetadata:
+final class `Guarded$$Reflection` extends _root_.com.anjunar.scalaee.reflection.spi.ClassMetadata:
 
   override def encoded: _root_.scala.Array[_root_.java.lang.String] =
     _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc p1/Guarded# p1.Guarded p1.Guarded Class 0\nC java/lang/Object#\nC ~\nC scala/Matchable#\nC scala/Any#\nC scala/Int#\np 0\nb 1 0 2 3\nk ~`<init>`(). 0 1\nl p\nv ~visible(). visible Def 4 1 0 -\nz BDD12BBD\n")

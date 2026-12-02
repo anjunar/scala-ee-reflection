@@ -3,7 +3,7 @@ package ap0.dump
 import java.util.concurrent.{CountDownLatch, CyclicBarrier, TimeUnit}
 import java.util.concurrent.atomic.AtomicReferenceArray
 
-import anjunar.reflection.*
+import com.anjunar.scalaee.reflection.*
 
 /** Concurrent first access (architecture document 9.7, 14.1 layer L5; docs/phase1/completion.md, milestone 5).
   *

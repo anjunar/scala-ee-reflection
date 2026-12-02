@@ -46,7 +46,7 @@ object ReflectionPlugin extends AutoPlugin:
     val reflectionDependencyClasspath =
       taskKey[Seq[HashedVirtualFileRef]]("Dependency classpath of the base configuration.")
     val reflectionGeneratorClasspath =
-      taskKey[Seq[HashedVirtualFileRef]]("Generator and reflection-api JARs, without the Scala compiler.")
+      taskKey[Seq[HashedVirtualFileRef]]("Generator and scala-ee-reflection-api JARs, without the Scala compiler.")
     val reflectionToolClasspath =
       taskKey[Seq[HashedVirtualFileRef]]("scala3-tasty-inspector and its dependencies for the inspector version.")
     val reflectionInspectorVersion = settingKey[String]("Scala version of the TASTy Inspector; scalaVersion by default.")
@@ -71,7 +71,7 @@ object ReflectionPlugin extends AutoPlugin:
 
   import autoImport.*
 
-  val MainClass = "anjunar.reflection.compiler.Main"
+  val MainClass = "com.anjunar.scalaee.reflection.compiler.Main"
 
   /** Module id (architecture document 9.2): `<organization>_<module name>`, lower-cased, every character outside
     * `[a-z0-9_]` replaced by `_`; the test configuration appends `_test`. The generator rejects an id that is not a
@@ -119,6 +119,12 @@ object ReflectionPlugin extends AutoPlugin:
     unmanagedResourceDirectories := Nil,
     exportJars                   := false,
     bspEnabled                   := false,
+    // Q-35 (docs/rename-q1.md, section 5): no generic signatures in generated classes. Scala 3 writes a `Signature`
+    // attribute for every class with a superclass other than Object, so each generated class repeated the SPI's
+    // superclass name, plus the signature of `classes`. Only Java compilers and Java reflection read the attribute;
+    // generated classes are no API (ADR-004) and nothing reads them reflectively. 107 bytes per class on the synthetic
+    // module; behaviour unchanged.
+    scalacOptions += "-Xno-generic-signatures",
     reflectionModuleId := (if base == Compile then moduleIdOf(organization.value, moduleName.value) else moduleIdOf(organization.value, moduleName.value + "_" + base.name)),
     reflectionSourceOutput      := sourceManaged.value,
     reflectionResourceOutput    := resourceManaged.value,
@@ -188,7 +194,7 @@ object ReflectionPlugin extends AutoPlugin:
       reflectionGenerate.value.map(c.toPath(_).toAbsolutePath.normalize).filter(_.startsWith(dir)).map(_.toFile)
     }.taskValue,
     // Class directory of base (with its Zinc analysis, sbt-wiring.md 4.8) + dependency classpath of base + whatever
-    // is mapped into this configuration (reflection-api). Never `base / exportedProducts`: with exportJars that is the
+    // is mapped into this configuration (scala-ee-reflection-api). Never `base / exportedProducts`: with exportJars that is the
     // JAR, which contains the products of this pass, so it would be a cycle.
     dependencyClasspath := Def.uncached {
       val c            = fileConverter.value

@@ -1,7 +1,7 @@
 import java.util.ServiceLoader;
 
-import anjunar.reflection.spi.MetadataModule;
-import anjunar.reflection.spi.SpecCodec$;
+import com.anjunar.scalaee.reflection.spi.MetadataModule;
+import com.anjunar.scalaee.reflection.spi.SpecCodec$;
 
 /**
  * Where the JVM registry bootstrap goes (docs/phase1/abi2.md, 7.4): times, in a cold JVM, the steps of registry
@@ -23,7 +23,7 @@ public final class BootstrapProbe {
     long t3 = System.nanoTime();
     SpecCodec$.MODULE$.decodeIndex(index, module.id());
     long t4 = System.nanoTime();
-    int classes = anjunar.reflection.Reflection$.MODULE$.registry().classes().size();
+    int classes = com.anjunar.scalaee.reflection.Reflection$.MODULE$.registry().classes().size();
     long t5 = System.nanoTime();
     System.out.printf("module %s: ServiceLoader and module class %d us; index chunks %d us (%d chunks, %d chars); first decode %d us (%d entries); second decode %d us; registry through the API %d us (%d classes)%n",
         module.id(), (t1 - t0) / 1000, (t2 - t1) / 1000, index.length, java.util.Arrays.stream(index).mapToInt(String::length).sum(),

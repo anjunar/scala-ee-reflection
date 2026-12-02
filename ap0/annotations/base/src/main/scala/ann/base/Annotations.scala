@@ -1,6 +1,6 @@
 package ann.base
 
-import anjunar.reflection.annotation.notInherited
+import com.anjunar.scalaee.reflection.annotation.notInherited
 
 /** Effective annotations (architecture document 8.7, ADR-025), fixture of docs/phase1/annotations-and-private-access.md:
   * annotation classes. `Marker` is repeatable; `Named` labels parameters; `Local` is declared-only.

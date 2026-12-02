@@ -2,7 +2,7 @@
 // Source: p1/Lazy.tasty
 package p1
 
-final class `Lazy$$Reflection` extends _root_.anjunar.reflection.spi.ClassMetadata:
+final class `Lazy$$Reflection` extends _root_.com.anjunar.scalaee.reflection.spi.ClassMetadata:
 
   override def encoded: _root_.scala.Array[_root_.java.lang.String] =
     _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc p1/Lazy# p1.Lazy p1.Lazy Class 0\nC java/lang/Object#\nC ~\nC scala/Matchable#\nC scala/Any#\nC scala/Int#\nB 4\nC java/lang/String#\nC scala/Boolean#\nB 6\np 0\nb 1 0 2 3\nk ~`<init>`(). 0 1\nl p\nq init 5 1\nv ~value(). value Def 4 2 0 -\nm ~twice(). twice 0 4\nl p\nq x 5 1\nm ~unless(). unless 1 6\nl p\nq cond 7 3\nl p\nq body 8 1\nm ~both(). both 2 6\nl p\nq a 5 1\nq b 8 1\nm ~never(). never 3 4\nl p\nq x 5 1\nm ~orDefault(). orDefault 4 4\nl p\nq x 5 1\nx f 4 0\nz EA74B8EF\n")
@@ -12,7 +12,7 @@ final class `Lazy$$Reflection` extends _root_.anjunar.reflection.spi.ClassMetada
 
   override def construct(index: _root_.scala.Int, args: _root_.scala.Array[_root_.scala.Any]): _root_.scala.Any =
     (index: @_root_.scala.annotation.switch) match
-      case 0 => (new _root_.anjunar.reflection.spi.ByNameCall[_root_.scala.Int, _root_.scala.Any] { def call(byName0: => _root_.scala.Int): _root_.scala.Any = new _root_.p1.Lazy(byName0) }).apply(args(0).asInstanceOf[_root_.scala.Function0[_root_.scala.Int]])
+      case 0 => (new _root_.com.anjunar.scalaee.reflection.spi.ByNameCall[_root_.scala.Int, _root_.scala.Any] { def call(byName0: => _root_.scala.Int): _root_.scala.Any = new _root_.p1.Lazy(byName0) }).apply(args(0).asInstanceOf[_root_.scala.Function0[_root_.scala.Int]])
       case _ => noSuchMember(index)
 
   override def get(index: _root_.scala.Int, target: _root_.scala.AnyRef): _root_.scala.Any =
@@ -25,17 +25,17 @@ final class `Lazy$$Reflection` extends _root_.anjunar.reflection.spi.ClassMetada
   override def invoke(index: _root_.scala.Int, target: _root_.scala.AnyRef, args: _root_.scala.Array[_root_.scala.Any]): _root_.scala.Any =
     val t = target.asInstanceOf[_root_.p1.Lazy]
     ((index: @_root_.scala.annotation.switch) match
-      case 0 => (new _root_.anjunar.reflection.spi.ByNameCall[_root_.scala.Int, _root_.scala.Any] { def call(byName0: => _root_.scala.Int): _root_.scala.Any = t.twice(byName0) }).apply(args(0).asInstanceOf[_root_.scala.Function0[_root_.scala.Int]])
-      case 1 => (new _root_.anjunar.reflection.spi.ByNameCall[_root_.java.lang.String, _root_.scala.Any] { def call(byName0: => _root_.java.lang.String): _root_.scala.Any = t.unless(args(0).asInstanceOf[_root_.scala.Boolean])(byName0) }).apply(args(1).asInstanceOf[_root_.scala.Function0[_root_.java.lang.String]])
-      case 2 => (new _root_.anjunar.reflection.spi.ByNameCall[_root_.scala.Int, _root_.scala.Any] { def call(byName0: => _root_.scala.Int): _root_.scala.Any = (new _root_.anjunar.reflection.spi.ByNameCall[_root_.java.lang.String, _root_.scala.Any] { def call(byName1: => _root_.java.lang.String): _root_.scala.Any = t.both(byName0, byName1) }).apply(args(1).asInstanceOf[_root_.scala.Function0[_root_.java.lang.String]]) }).apply(args(0).asInstanceOf[_root_.scala.Function0[_root_.scala.Int]])
-      case 3 => (new _root_.anjunar.reflection.spi.ByNameCall[_root_.scala.Int, _root_.scala.Any] { def call(byName0: => _root_.scala.Int): _root_.scala.Any = t.never(byName0) }).apply(args(0).asInstanceOf[_root_.scala.Function0[_root_.scala.Int]])
-      case 4 => (new _root_.anjunar.reflection.spi.ByNameCall[_root_.scala.Int, _root_.scala.Any] { def call(byName0: => _root_.scala.Int): _root_.scala.Any = t.orDefault(byName0) }).apply(args(0).asInstanceOf[_root_.scala.Function0[_root_.scala.Int]])
+      case 0 => (new _root_.com.anjunar.scalaee.reflection.spi.ByNameCall[_root_.scala.Int, _root_.scala.Any] { def call(byName0: => _root_.scala.Int): _root_.scala.Any = t.twice(byName0) }).apply(args(0).asInstanceOf[_root_.scala.Function0[_root_.scala.Int]])
+      case 1 => (new _root_.com.anjunar.scalaee.reflection.spi.ByNameCall[_root_.java.lang.String, _root_.scala.Any] { def call(byName0: => _root_.java.lang.String): _root_.scala.Any = t.unless(args(0).asInstanceOf[_root_.scala.Boolean])(byName0) }).apply(args(1).asInstanceOf[_root_.scala.Function0[_root_.java.lang.String]])
+      case 2 => (new _root_.com.anjunar.scalaee.reflection.spi.ByNameCall[_root_.scala.Int, _root_.scala.Any] { def call(byName0: => _root_.scala.Int): _root_.scala.Any = (new _root_.com.anjunar.scalaee.reflection.spi.ByNameCall[_root_.java.lang.String, _root_.scala.Any] { def call(byName1: => _root_.java.lang.String): _root_.scala.Any = t.both(byName0, byName1) }).apply(args(1).asInstanceOf[_root_.scala.Function0[_root_.java.lang.String]]) }).apply(args(0).asInstanceOf[_root_.scala.Function0[_root_.scala.Int]])
+      case 3 => (new _root_.com.anjunar.scalaee.reflection.spi.ByNameCall[_root_.scala.Int, _root_.scala.Any] { def call(byName0: => _root_.scala.Int): _root_.scala.Any = t.never(byName0) }).apply(args(0).asInstanceOf[_root_.scala.Function0[_root_.scala.Int]])
+      case 4 => (new _root_.com.anjunar.scalaee.reflection.spi.ByNameCall[_root_.scala.Int, _root_.scala.Any] { def call(byName0: => _root_.scala.Int): _root_.scala.Any = t.orDefault(byName0) }).apply(args(0).asInstanceOf[_root_.scala.Function0[_root_.scala.Int]])
       case _ => noSuchMember(index)
     ): _root_.scala.Any
 
   override def invokeWithDefaults(index: _root_.scala.Int, target: _root_.scala.AnyRef, args: _root_.scala.Array[_root_.scala.Any], defaults: _root_.scala.Long): _root_.scala.Any =
     val t = target.asInstanceOf[_root_.p1.Lazy]
     ((index: @_root_.scala.annotation.switch) match
-      case 4 => { if ((defaults & 0x1L) != 0L) args(0) = new _root_.scala.Function0[_root_.scala.Int] { def apply(): _root_.scala.Int = _root_.anjunar.reflection.spi.DefaultArguments.get(t, "orDefault$default$1") }; (new _root_.anjunar.reflection.spi.ByNameCall[_root_.scala.Int, _root_.scala.Any] { def call(byName0: => _root_.scala.Int): _root_.scala.Any = t.orDefault(byName0) }).apply(args(0).asInstanceOf[_root_.scala.Function0[_root_.scala.Int]]) }
+      case 4 => { if ((defaults & 0x1L) != 0L) args(0) = new _root_.scala.Function0[_root_.scala.Int] { def apply(): _root_.scala.Int = _root_.com.anjunar.scalaee.reflection.spi.DefaultArguments.get(t, "orDefault$default$1") }; (new _root_.com.anjunar.scalaee.reflection.spi.ByNameCall[_root_.scala.Int, _root_.scala.Any] { def call(byName0: => _root_.scala.Int): _root_.scala.Any = t.orDefault(byName0) }).apply(args(0).asInstanceOf[_root_.scala.Function0[_root_.scala.Int]]) }
       case _ => noSuchMember(index)
     ): _root_.scala.Any
