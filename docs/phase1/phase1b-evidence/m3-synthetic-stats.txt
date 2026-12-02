@@ -1,0 +1,12 @@
+# ap0.dump.Stats over the synthetic module's registry (sbt "ap0SyntheticDiff/runMain ap0.dump.Stats", JVM), state ca0b286
+stats: 1112 described classes, 12140 declared members (constructors, properties, methods)
+stats: mean 10.9, median 12, largest 15 members per class
+stats:  0 to   4 members:   111 classes ( 10.0 %),    125 members (  1.0 %)
+stats:  5 to   9 members:     0 classes (  0.0 %),      0 members (  0.0 %)
+stats: 10 to  14 members:  1000 classes ( 89.9 %),  12000 members ( 98.8 %)
+stats: 15 to  24 members:     1 classes (  0.1 %),     15 members (  0.1 %)
+stats: 25 to  40 members:     0 classes (  0.0 %),      0 members (  0.0 %)
+stats: 41 to 100000 members:     0 classes (  0.0 %),      0 members (  0.0 %)
+stats: kinds Class 1007, Enum 1, Object 102, Trait 2
+stats: constructors 1008, properties 6015, methods 5117, fields 5010
+stats: private or protected members 0, members flattened from ancestors without descriptor 0, classes with private members 0, annotations declared on classes and members 1002, methods that override a described method 0

@@ -1,0 +1,26 @@
+Forbidden-API scan (ADR-007, architecture section 13.5)
+reflection-api          197 class files,  22071 references checked, 371 invokedynamic constants (classes with lambdas: 16, with indy string concatenation: 29)
+reflection-runtime       52 class files,   8437 references checked, 184 invokedynamic constants (classes with lambdas: 21, with indy string concatenation: 20)
+ap0-domain (generated)    5 class files,    159 references checked,   0 invokedynamic constants (classes with lambdas: 0, with indy string concatenation: 0); generated code: must be 0
+ap0-app (generated)       3 class files,     85 references checked,   0 invokedynamic constants (classes with lambdas: 0, with indy string concatenation: 0); generated code: must be 0
+ap0-ann-base (generated)   10 class files,    354 references checked,   0 invokedynamic constants (classes with lambdas: 0, with indy string concatenation: 0); generated code: must be 0
+ap0-ann-app (generated)    6 class files,    232 references checked,   0 invokedynamic constants (classes with lambdas: 0, with indy string concatenation: 0); generated code: must be 0
+ap0-ext (generated)      12 class files,    515 references checked,   0 invokedynamic constants (classes with lambdas: 0, with indy string concatenation: 0); generated code: must be 0
+ap0-phase1 (generated)   76 class files,   2757 references checked,   0 invokedynamic constants (classes with lambdas: 0, with indy string concatenation: 0); generated code: must be 0
+ap0-ext (PrivateAccess expansions)    3 class files,    156 references checked,   0 invokedynamic constants (classes with lambdas: 0, with indy string concatenation: 0); generated code: must be 0
+note: reflection-api: anjunar/reflection/internal/Discovery$ uses java.util.ServiceLoader (allowed for the two provider interfaces, ADR-007)
+exempt (compile time only): reflection-api: anjunar/reflection/internal/quoted/TypeLifter$ -> scala/runtime/LazyVals$Evaluating$: lazy val (13.1 rule 2)
+exempt (compile time only): reflection-api: anjunar/reflection/internal/quoted/TypeLifter$ -> scala/runtime/LazyVals: lazy val (13.1 rule 2)
+exempt (compile time only): reflection-api: anjunar/reflection/internal/quoted/TypeLifter$ -> scala/runtime/LazyVals$LazyValControlState: lazy val (13.1 rule 2)
+exempt (compile time only): reflection-api: anjunar/reflection/internal/quoted/TypeLifter$ -> scala/runtime/LazyVals$NullValue$: lazy val (13.1 rule 2)
+exempt (compile time only): reflection-api: anjunar/reflection/internal/quoted/TypeLifter$ -> scala/runtime/LazyVals$Waiting: lazy val (13.1 rule 2)
+exempt (compile time only): reflection-api: anjunar/reflection/internal/quoted/TypeLifter$ -> java/lang/invoke/MethodHandles.lookup: MethodHandles lookup (ADR-007)
+exempt (compile time only): reflection-api: anjunar/reflection/internal/quoted/TypeLifter$ -> java/lang/invoke/VarHandle: VarHandle: lazy val or reflective field access (13.1 rule 2)
+exempt (compile time only): reflection-api: anjunar/reflection/internal/quoted/TypeLifter$ -> java/lang/invoke/MethodHandles$Lookup.findVarHandle: lookup through MethodHandles.Lookup (ADR-007)
+exempt (compile time only): reflection-api: anjunar/reflection/internal/quoted/TypeLifter$ -> scala/runtime/LazyVals$NullValue$.MODULE$: lazy val (13.1 rule 2)
+exempt (compile time only): reflection-api: anjunar/reflection/internal/quoted/TypeLifter$ -> scala/runtime/LazyVals$Evaluating$.MODULE$: lazy val (13.1 rule 2)
+exempt (compile time only): reflection-api: anjunar/reflection/internal/quoted/TypeLifter$ -> java/lang/invoke/VarHandle.compareAndSet: VarHandle: lazy val or reflective field access (13.1 rule 2)
+exempt (compile time only): reflection-api: anjunar/reflection/internal/quoted/TypeLifter$ -> scala/runtime/LazyVals$Waiting.countDown: lazy val (13.1 rule 2)
+exempt (compile time only): reflection-api: anjunar/reflection/internal/quoted/TypeLifter$ -> scala/runtime/LazyVals$Waiting.<init>: lazy val (13.1 rule 2)
+exempt (compile time only): reflection-api: anjunar/reflection/internal/quoted/TypeLifter$ -> scala/runtime/LazyVals$Waiting.await: lazy val (13.1 rule 2)
+result: PASS (0 violations, 14 exempt findings)

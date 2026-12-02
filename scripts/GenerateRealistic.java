@@ -28,7 +28,7 @@ import java.nio.file.Path;
  *   <li>{@code CustomerService}, a service class with overloads, defaults, a {@code using} clause with a default,
  *       repeated, by-name and generic parameters (34 members);</li>
  *   <li>{@code CustomerRepository}, which overrides the annotated members of the described generic trait
- *       {@code Repository} (16 members);</li>
+ *       {@code Repository} (15 members);</li>
  *   <li>{@code Address}, a value object and the element type of arrays (14 members); {@code Order.Line}, a case class
  *       nested in {@code Order}'s companion (11 members); the companion itself (5 members);</li>
  *   <li>{@code Status}, an enum with a parameter and methods;</li>
