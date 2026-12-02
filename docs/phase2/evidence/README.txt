@@ -54,3 +54,19 @@ Scenarios, -Batch, bba3af1
   scenarios-annotations-summary.txt     effective annotations across modules (a1, a2, b1 to b3): 5 of 5
   scenarios-private-summary.txt         private access: two edits, two stale pairs: 4 of 4
   scenarios-abi-compat-summary.txt      the ABI compatibility run against 2a6ab68: every check
+
+Addendum (report section 17): the corpus regression after the merge (CI run 46933626640) and its fix 1e49e68
+  addendum-before-fix.txt               the generator of 7a682cf on the new fixture p2.Overloads: the CI's E134 for
+                                        @specialized on a type parameter, E007 for two parameter lists, E134 nested;
+                                        the silent case @Wide("w": Any) with scala-cli
+  addendum-corpus-run.txt               ap0Corpus/corpusRun after the fix: PASS; the twelve R102 lines of the fix
+  addendum-phase2-negative.txt          the negative check with its overload part: eight R102 warnings, five instances
+                                        written, none of the others
+  addendum-phase2-golden-test.txt       the phase-2 golden test against the rewritten oracles
+  addendum-phase2-forbidden-api-scan.txt  the ADR-007 scan of the phase-2 generated classes
+  addendum-static-summary.txt           scripts/verify-static.ps1 -FreshCache at 1e49e68 with the phase-2 checks and
+                                        dump, compared with the result files of static-3.9.0-*.txt
+  addendum-static-*.txt                 its result files that differ from static-3.9.0-*.txt (the phase-2 checks with
+                                        check 25, the phase-2 dumps with the new fixture classes)
+  addendum-3.10.1-phase2.txt            Scala 3.10.1: the phase-2 golden test against the 3.9.0 oracles, checks (JVM),
+                                        negative check and scan
