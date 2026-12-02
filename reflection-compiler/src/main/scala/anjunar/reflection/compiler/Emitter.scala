@@ -315,7 +315,18 @@ object Emitter:
 
   /** ABI 3 only where a class delegates to a private accessor (ADR-027); everything else is ABI 2 code ([[spi.Abi]]). */
   def abiVersion(classes: Seq[Described]): Int =
-    if classes.exists(_.accessor.isDefined) then anjunar.reflection.spi.Abi.Version else anjunar.reflection.spi.Abi.WithoutPrivateAccess
+    if classes.exists(usesByNameCall) then anjunar.reflection.spi.Abi.ByName
+    else if classes.exists(_.accessor.isDefined) then anjunar.reflection.spi.Abi.PrivateAccess
+    else anjunar.reflection.spi.Abi.WithoutPrivateAccess
+
+  /** Whether the generated class has a dispatch case that passes a by-name argument through `ByNameCall` (ABI 4): an
+    * invocable public constructor or method with a by-name parameter. Private members go through the author's accessor,
+    * which refuses by-name parameters.
+    */
+  def usesByNameCall(c: Described): Boolean =
+    def byName(ps: Seq[anjunar.reflection.spi.ParameterSpec]) = ps.exists(_.tpe.isInstanceOf[Type.ByName])
+    c.spec.constructors.exists(k => k.index >= 0 && k.visibility == Visibility.Public && byName(k.parameters)) ||
+      c.spec.methods.exists(m => m.index >= 0 && m.visibility == Visibility.Public && byName(m.parameters))
 
   /** The module class (9.2): the encoded index (slot = position in it) and `load` instantiating metadata classes. */
   def moduleFile(moduleId: String, classes: List[Described], index: Vector[String], layout: Layout, abi: Int): String =

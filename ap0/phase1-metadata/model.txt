@@ -1,4 +1,4 @@
-# Decoded model of module com_anjunar_ap0_phase1 (ABI 2, format 2): 14 classes
+# Decoded model of module com_anjunar_ap0_phase1 (ABI 4, format 2): 14 classes
 index (1042 bytes encoded)
   slot 0 p1/Annotated# Class p1.Annotated p1.Annotated
     annotations [p1/Note#]
