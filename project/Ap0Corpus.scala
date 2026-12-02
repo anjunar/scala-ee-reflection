@@ -129,6 +129,8 @@ object Ap0Corpus {
           "-d", (dir / "compiled").getAbsolutePath,
           "-classpath", (apiJar +: lib.jar +: classpath).distinct.map(_.getAbsolutePath).mkString(java.io.File.pathSeparator),
           "-nowarn",
+          // As the plugin's pass compiles generated code (ReflectionPlugin, Q-35).
+          "-Xno-generic-signatures",
           "@" + (dir / "sources.txt").getAbsolutePath
         )
         val t1 = System.nanoTime()

@@ -119,6 +119,12 @@ object ReflectionPlugin extends AutoPlugin:
     unmanagedResourceDirectories := Nil,
     exportJars                   := false,
     bspEnabled                   := false,
+    // Q-35 (docs/rename-q1.md, section 5): no generic signatures in generated classes. Scala 3 writes a `Signature`
+    // attribute for every class with a superclass other than Object, so each generated class repeated the SPI's
+    // superclass name, plus the signature of `classes`. Only Java compilers and Java reflection read the attribute;
+    // generated classes are no API (ADR-004) and nothing reads them reflectively. 107 bytes per class on the synthetic
+    // module; behaviour unchanged.
+    scalacOptions += "-Xno-generic-signatures",
     reflectionModuleId := (if base == Compile then moduleIdOf(organization.value, moduleName.value) else moduleIdOf(organization.value, moduleName.value + "_" + base.name)),
     reflectionSourceOutput      := sourceManaged.value,
     reflectionResourceOutput    := resourceManaged.value,
