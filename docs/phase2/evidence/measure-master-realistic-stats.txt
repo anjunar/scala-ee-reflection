@@ -1,0 +1,16 @@
+realistic module: 1088 described classes in modules com_anjunar_ap0_realistic
+Customer: 38 members, 17 fields; rename -> Some(Bea); score() -> 0; updated name -> Eve; Address.newArray(2) -> 2; email is parameter Some(email#2); Event children Some(Created,Renamed); @Entity Some(Map(table -> Str(customer_44)))
+stats: 1088 described classes, 17659 declared members (constructors, properties, methods)
+stats: mean 16.2, median 11, largest 38 members per class
+stats:  0 to   4 members:   187 classes ( 17.2 %),    329 members (  1.9 %)
+stats:  5 to   9 members:   271 classes ( 24.9 %),   1670 members (  9.5 %)
+stats: 10 to  14 members:   180 classes ( 16.5 %),   2250 members ( 12.7 %)
+stats: 15 to  24 members:   180 classes ( 16.5 %),   3510 members ( 19.9 %)
+stats: 25 to  40 members:   270 classes ( 24.8 %),   9900 members ( 56.1 %)
+stats: 41 to 100000 members:     0 classes (  0.0 %),      0 members (  0.0 %)
+stats: kinds Class 725, Enum 90, Object 226, Trait 47
+stats: constructors 815, properties 8513, methods 8331, fields 5449
+stats: private or protected members 900, members flattened from ancestors without descriptor 270, classes with private members 90, annotations declared on classes and members 995, methods that override a described method 540
+# # first invocation (construct Address and Customer with defaults, call rename): 153713 us
+# # registry bootstrap: 103922 us
+# # time to first descriptor with members (38 members of Customer): 143953 us

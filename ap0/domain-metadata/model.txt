@@ -12,7 +12,7 @@ index (545 bytes encoded)
   slot 3 com/acme/domain/UserRepository# Class com.acme.domain.UserRepository com.acme.domain.UserRepository
     annotations []
     baseClasses [com/acme/domain/Repository#, java/lang/Object#, scala/Matchable#, scala/Any#]
-class com/acme/domain/Entity# (351 bytes encoded)
+class com/acme/domain/Entity# (361 bytes encoded)
   fullName com.acme.domain.Entity; binaryName com.acme.domain.Entity; kind Class; runtimeClass #0
   classes #0 _root_.com.acme.domain.Entity, #1 _root_.java.lang.String
   parent scala/annotation/Annotation#
@@ -26,7 +26,7 @@ class com/acme/domain/Entity# (351 bytes encoded)
   modifiers final
   constructor `<init>`(). index 0 primary withDefaults 0
     clause plain
-      parameter table: java/lang/String# class #1 default
+      parameter table: java/lang/String# class #1 default = Str()
   property table. table Val: java/lang/String# class #1 get 0 set -
     field constructorParameter 0
 class com/acme/domain/Repository# (321 bytes encoded)
@@ -50,7 +50,7 @@ class com/acme/domain/User# (579 bytes encoded)
   base java/lang/Object#
   base scala/Matchable#
   base scala/Any#
-  annotation com/acme/domain/Entity# instance 0 (table = Str(users))
+  annotation com/acme/domain/Entity# instance 0 (table = Str(users)) site Class
   constructor `<init>`(). index 0 primary
     clause plain
       parameter id: java/util/UUID# class #1

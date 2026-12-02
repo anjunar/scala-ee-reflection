@@ -1,0 +1,24 @@
+# start 2026-12-02T17:51:18
+# branch measureNative done 2026-12-02T17:54:17
+# master measureNative done 2026-12-02T17:57:07
+branch 1 # registry bootstrap: 1967 us
+master 1 # registry bootstrap: 1929 us
+branch 2 # registry bootstrap: 1771 us
+master 2 # registry bootstrap: 1766 us
+branch 3 # registry bootstrap: 1839 us
+master 3 # registry bootstrap: 1775 us
+branch 4 # registry bootstrap: 1731 us
+master 4 # registry bootstrap: 1692 us
+branch 5 # registry bootstrap: 1725 us
+master 5 # registry bootstrap: 1749 us
+branch 6 # registry bootstrap: 1741 us
+master 6 # registry bootstrap: 1702 us
+branch 7 # registry bootstrap: 1729 us
+master 7 # registry bootstrap: 1700 us
+branch 8 # registry bootstrap: 1700 us
+master 8 # registry bootstrap: 1689 us
+branch 9 # registry bootstrap: 1717 us
+master 9 # registry bootstrap: 1702 us
+branch 10 # registry bootstrap: 1769 us
+master 10 # registry bootstrap: 1749 us
+# done 2026-12-02T17:57:08

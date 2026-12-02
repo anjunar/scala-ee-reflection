@@ -65,7 +65,7 @@ class synth/edge/Edge# (1508 bytes encoded)
   base java/lang/Object#
   base scala/Matchable#
   base scala/Any#
-  annotation synth/base/Tag# instance 0 (name = Str(edge), weight = Integral(10,Int))
+  annotation synth/base/Tag# instance 0 (name = Str(edge), weight = Integral(10,Int)) site Class
   constructor `<init>`(). index 0 primary
     clause plain
       parameter shapes: scala/collection/immutable/List#[synth/edge/Shape#] class #1
@@ -112,7 +112,7 @@ class synth/edge/Edge# (1508 bytes encoded)
     clause plain
       parameter items: scala/collection/immutable/List#[synth/edge/Edge#generic().{0}] class #1
   method annotatedWithComputation(). annotatedWithComputation index 10 returns scala/Unit#
-    annotation synth/base/Tag# instance - (name = Str(computed), weight = Unevaluated(synth.edge.Limits.computed))
+    annotation synth/base/Tag# instance - (name = Str(computed), weight = Unevaluated(synth.edge.Limits.computed)) site Method
     clause plain
   method javaAnnotated(). javaAnnotated index 11 returns scala/Unit#
     clause plain

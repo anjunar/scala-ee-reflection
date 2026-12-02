@@ -22,6 +22,12 @@ import com.anjunar.scalaee.reflection.spi.{ClassSpec, IndexEntry}
   * @param defaultGetters for every public constructor and method that declares defaults, by `SymbolId`: the source names
   *                     of its default getters by flattened parameter position, or why they cannot be called (10.3)
   * @param companion    source path of the companion object, which holds the constructors' default getters
+  * @param annotationVarargs the repeated parameters, by name, of the annotation classes whose typed instances this
+  *                     class's metadata creates (top level or nested), by `SymbolId`: the emitter passes their
+  *                     arguments as `name = Seq(...)*` (phase 2)
+  * @param javaMembers  for a Java class or its statics companion (7.4; phase 2): the source of each operation the
+  *                     emitter writes, by property or method id, where it is not `t.<name>`: a Java bean property's getter
+  *                     and setter call, a static member's path
   */
 final case class Described(
     entry: IndexEntry,
@@ -33,7 +39,9 @@ final case class Described(
     accessor: Option[String] = None,
     privateIndex: Map[String, Int] = Map.empty,
     defaultGetters: Map[String, Either[String, Map[Int, String]]] = Map.empty,
-    companion: Option[String] = None
+    companion: Option[String] = None,
+    annotationVarargs: Map[String, Set[String]] = Map.empty,
+    javaMembers: Map[String, JavaMember] = Map.empty
 ):
   def id: String         = spec.id
   def isObject: Boolean  = spec.kind == ClassKind.Object
@@ -45,6 +53,21 @@ final case class Described(
   def simpleBinaryName: String = spec.binaryName.substring(spec.binaryName.lastIndexOf('.') + 1)
 
   def position(memberId: String): String = positions.getOrElse(memberId, tasty)
+
+/** How generated code reaches a member of a Java class (7.4; phase 2): `get` and `set` are the receiver-relative calls of
+  * a property (`getName()`, `setName(`), `static` the path that replaces the receiver for a static member
+  * (`_root_.jx.Bean`).
+  */
+final case class JavaMember(get: Option[String] = None, set: Option[String] = None, static: Option[String] = None)
+
+/** A Java annotation on a described element (ADR-022; phase 2 milestone 4): not part of the model, listed in the
+  * generator's report so that nothing is dropped unnoticed (8, R103).
+  *
+  * @param element        `SymbolId` of the element; a parameter as `<executable>(<name>)`
+  * @param annotationType `SymbolId` of the Java annotation interface
+  * @param position       source position, or the `.tasty` or `.class` path where the element has none
+  */
+final case class JavaAnnotationUse(element: String, annotationType: String, position: String)
 
 /** A build diagnostic (12.5). `position` is `path:line:column` with the path as recorded in TASTy (relative to the
   * source root), or the `.tasty` path when the symbol has no position.
@@ -106,3 +129,13 @@ object Diagnostic:
     * and not invocable (R101) or not readable (R112).
     */
   val Experimental = "R114"
+
+  /** An annotation class marked `@reflect` does not extend `StaticAnnotation`, or has a constructor parameter that is
+    * not a public `val` (8.2; phase 2 milestone 3). An error: the build fails.
+    */
+  val ReflectAnnotationClass = "R115"
+
+  /** A member of a Java class outside what the phase-2 Java support describes or renders (7.4; phase 2 milestone 5):
+    * reported, not emitted, or described and not invocable, with the reason.
+    */
+  val JavaMemberSkipped = "R116"

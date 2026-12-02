@@ -74,7 +74,9 @@ object Emitter:
     */
   def describedType(c: Described): String =
     val p = Renderer.path(c.id).get
-    if c.isObject then p + ".type"
+    // 7.4, phase 2: the companion holding a Java class's statics has no type; its members ignore the target.
+    if c.spec.javaStatics then "_root_.scala.AnyRef"
+    else if c.isObject then p + ".type"
     else if c.spec.typeParameters.isEmpty then p
     else p + c.spec.typeParameters.map(tp => Renderer.source(tp.upperBound, Env.empty).getOrElse("?")).mkString("[", ", ", "]")
 
@@ -104,6 +106,10 @@ object Emitter:
     out ++= spec.copiedAnnotations
     spec.properties.foreach(p => out ++= p.copiedAnnotations)
     spec.methods.foreach { m => out ++= m.copiedAnnotations; m.parameters.foreach(p => out ++= p.copiedAnnotations) }
+    // Phase 2, after everything of before: type parameters of the class, of each method, carried meta-annotations.
+    spec.typeParameters.foreach(tp => out ++= tp.annotations)
+    spec.methods.foreach(_.typeParameters.foreach(tp => out ++= tp.annotations))
+    out ++= spec.carriedMetaAnnotations
     out.result()
 
   private def metadataClass(c: Described, chunks: Vector[String], layout: Layout, sb: StringBuilder): Unit =
@@ -142,15 +148,25 @@ object Emitter:
     }
     dispatch(sb, "construct", Seq(IndexParam, ArgsParam), None, AnyType, constructCases, layout)
 
+    // 7.4, phase 2: a Java member is reached through its accessor (`t.getName()`, `t.setName(v)`, `t.x()`), a static one
+    // through the class's path (`_root_.p.C.util(...)`).
+    def receiver(memberId: String): String = c.javaMembers.get(memberId).flatMap(_.static).getOrElse("t")
+    def getter(p: com.anjunar.scalaee.reflection.spi.PropertySpec): String = c.javaMembers.get(p.id).flatMap(_.get).getOrElse(Renderer.name(p.name))
+    def setter(p: com.anjunar.scalaee.reflection.spi.PropertySpec, value: String): String =
+      c.javaMembers.get(p.id).flatMap(_.set) match
+        case Some(call) if call.endsWith("(") => receiver(p.id) + "." + call + value + ")"
+        case Some(assign)                     => receiver(p.id) + "." + assign + value
+        case None                             => receiver(p.id) + "." + Renderer.name(p.name) + " = " + value
+
     val getCases = spec.properties.filter(_.notReadable.isEmpty).map { p =>
       if delegated(p.visibility) then (p.getter, "access.get(" + accessorIndex(p.id) + ", t)")
-      else (p.getter, "t." + Renderer.name(p.name))
+      else (p.getter, receiver(p.id) + "." + getter(p))
     }
     dispatch(sb, "get", Seq(IndexParam, TargetParam), Some(tpe), AnyType, getCases, layout)
 
     val setCases = spec.properties.collect {
       case p if p.setter >= 0 && delegated(p.visibility) => (p.setter, "access.set(" + accessorIndex(p.id) + ", t, value)")
-      case p if p.setter >= 0 => (p.setter, "t." + Renderer.name(p.name) + " = value.asInstanceOf[" + Renderer.source(p.tpe, env).get + "]")
+      case p if p.setter >= 0 => (p.setter, setter(p, "value.asInstanceOf[" + Renderer.source(p.tpe, env).get + "]"))
     }
     dispatch(sb, "set", Seq(IndexParam, TargetParam, ("value", AnyType)), Some(tpe), "_root_.scala.Unit", setCases, layout)
 
@@ -160,7 +176,7 @@ object Emitter:
         val targs =
           if m.typeParameters.isEmpty then ""
           else m.typeParameters.map(tp => Renderer.source(tp.upperBound, Env.empty).get).mkString("[", ", ", "]")
-        (m.index, call("t." + Renderer.name(m.name) + targs, m.clauses, methodEnv(spec, m)))
+        (m.index, call(receiver(m.id) + "." + Renderer.name(m.name) + targs, m.clauses, methodEnv(spec, m)))
     }
     dispatch(sb, "invoke", Seq(IndexParam, TargetParam, ArgsParam), Some(tpe), AnyType, invokeCases, layout)
 
@@ -211,8 +227,7 @@ object Emitter:
 
     val instanceCases = annotationsInOrder(spec).collect {
       case a if a.instance >= 0 =>
-        val args = a.names.zip(a.values).map((n, v) => Renderer.name(n) + " = " + Renderer.literal(v).get)
-        (a.instance, "new " + Renderer.path(a.annotationType).get + "(" + args.mkString(", ") + ")")
+        (a.instance, Renderer.instance(a.annotationType, a.names, a.values, c.annotationVarargs).getOrElse(throw new GeneratorException("no typed instance for @" + a.annotationType + " in " + spec.id)))
     }
     dispatch(sb, "annotationInstance", Seq(IndexParam), None, AnyType, instanceCases, layout)
 
@@ -224,7 +239,8 @@ object Emitter:
     }
     dispatch(sb, "enumCase", Seq(IndexParam), None, AnyType, enumCases, layout)
 
-    if c.isObject then
+    // A Java statics companion has no instance (the runtime hands out a marker, 7.4).
+    if c.isObject && !spec.javaStatics then
       sb ++= "\n"
       sb ++= "  override def instance: " ++= AnyType ++= " = " ++= path ++= "\n"
 

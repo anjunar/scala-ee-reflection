@@ -1,0 +1,770 @@
+TASTy experiments of phase 2 (docs/phase2/report.md section 2), Scala 3.9.0, scala3-tasty-inspector 3.9.0, javac 25.
+Inspector program: prints every class of the TASTy files with its declarations, flags and annotations (tree structure),
+then the default getters of some annotation classes; and, for Java classes, Symbol.requiredClass with memberType of each member.
+
+=== 1. Scala fixture (fx/Fix.scala) ===
+package fx
+
+import scala.annotation.meta.*
+
+final class Column(val name: String = "col", val length: Int = 255) extends scala.annotation.StaticAnnotation
+final class Tag(val value: String) extends scala.annotation.StaticAnnotation
+final class Many(val values: String*) extends scala.annotation.StaticAnnotation
+final class Arr(val values: Array[Int]) extends scala.annotation.StaticAnnotation
+final class Lvl(val level: Level = Level.Low) extends scala.annotation.StaticAnnotation
+final class Obj(val mode: Mode) extends scala.annotation.StaticAnnotation
+final class Entity(val weight: Int = 1, val level: Level = Level.Low, val name: String = "e") extends scala.annotation.StaticAnnotation
+final class Note(val text: String, val entity: Entity) extends scala.annotation.StaticAnnotation
+final class Notes(val entities: Array[Entity]) extends scala.annotation.StaticAnnotation
+final class Cls(val c: Class[?] = classOf[String]) extends scala.annotation.StaticAnnotation
+final class Calc(val n: Int = 1 + 2) extends scala.annotation.StaticAnnotation
+final class Dyn(val s: String) extends scala.annotation.StaticAnnotation
+final class JEnum(val u: java.util.concurrent.TimeUnit) extends scala.annotation.StaticAnnotation
+
+@Tag("meta-on-annotation") final class Meta1 extends scala.annotation.StaticAnnotation
+@Meta1 final class Meta2 extends scala.annotation.StaticAnnotation
+
+enum Level:
+  case Low, High
+
+sealed trait Mode
+object Mode:
+  case object Strict extends Mode
+case object Lax extends Mode
+
+object Limits:
+  final val Max = 10
+  val NotConst = 11
+
+class Holder(
+    @Tag("ctor-plain") val a: Int,
+    @(Tag @field)("ctor-field") val b: Int,
+    @(Tag @getter)("ctor-getter") val c: Int,
+    @(Tag @param)("ctor-param") val d: Int,
+    @(Tag @field @getter)("ctor-field-getter") val e: Int,
+    @(Tag @setter)("ctor-setter") var f: Int,
+    @(Tag @beanGetter)("ctor-beanGetter") val g: Int,
+    @Tag("plain-param") h: Int
+):
+  @Tag("body-plain") val i: Int = 1
+  @(Tag @field)("body-field") val j: Int = 1
+  @(Tag @getter)("body-getter") val k: Int = 1
+  @(Tag @setter)("body-setter") var l: Int = 1
+  @Tag("body-var") var m: Int = 1
+  @Tag("def") def n: Int = 1
+  @Tag("setter-def") def n_=(v: Int): Unit = ()
+  def method[@Tag("tparam") T](@Tag("mparam") x: T): T = x
+
+class Args:
+  @Column def a0: Int = 0
+  @Column(length = 10) def a1: Int = 0
+  @Many("x", "y") def a2: Int = 0
+  @Many() def a2b: Int = 0
+  @Arr(Array(1, 2, 3)) def a3: Int = 0
+  @Lvl(Level.High) def a4: Int = 0
+  @Obj(Mode.Strict) def a5: Int = 0
+  @Obj(Lax) def a5b: Int = 0
+  @Note("n", new Entity(level = Level.High, weight = 3)) def a6: Int = 0
+  @Note("n2", new Entity(3, Level.High)) def a6b: Int = 0
+  @Note("n3", Entity(name = "z")) def a6c: Int = 0
+  @Notes(Array(new Entity(1), new Entity(level = Level.High, weight = 2))) def a7: Int = 0
+  @Cls(classOf[List[Int]]) def a8: Int = 0
+  @Cls() def a8b: Int = 0
+  @Calc(Limits.Max) def a9: Int = 0
+  @Calc(Limits.NotConst) def a10: Int = 0
+  @Dyn(System.getProperty("x")) def a11: Int = 0
+  @Lvl() def a12: Int = 0
+  @JEnum(java.util.concurrent.TimeUnit.SECONDS) def a13: Int = 0
+  @Calc() def a14: Int = 0
+  @Column(length = 5, name = "nm") def a15: Int = 0
+  @deprecated("d", "1") def a16: Int = 0
+
+class TP[@Tag("class-tparam") A]
+
+@Meta2 class UsesMeta
+
+=== 1. Inspector output ===
+Checking https://repo1.maven.org/maven2/org/scala-lang/scala3-tasty-inspector_3/maven-metadata.xml
+Checked https://repo1.maven.org/maven2/org/scala-lang/scala3-tasty-inspector_3/maven-metadata.xml
+class Args flags=Flags.NoInits
+  @ tpe=scala.annotation.internal.SourceFile typeSymbol=scala.annotation.internal.SourceFile
+     tree=Apply(Select(New(Inferred()), "<init>"), List(Literal(StringConstant("Fix.scala"))))
+  def <init> flags=Flags.Method | Flags.StableRealizable
+  def a0 flags=Flags.Method
+    @ tpe=fx.Column typeSymbol=fx.Column
+       tree=Apply(Select(New(TypeIdent("Column")), "<init>"), List(Select(Ident("Column"), "$lessinit$greater$default$1"), Select(Ident("Column"), "$lessinit$greater$default$2")))
+  def a1 flags=Flags.Method
+    @ tpe=fx.Column typeSymbol=fx.Column
+       tree=Apply(Select(New(TypeIdent("Column")), "<init>"), List(Select(Ident("Column"), "$lessinit$greater$default$1"), NamedArg("length", Literal(IntConstant(10)))))
+  def a2 flags=Flags.Method
+    @ tpe=fx.Many typeSymbol=fx.Many
+       tree=Apply(Select(New(TypeIdent("Many")), "<init>"), List(Typed(Repeated(List(Literal(StringConstant("x")), Literal(StringConstant("y"))), Inferred()), Inferred())))
+  def a2b flags=Flags.Method
+    @ tpe=fx.Many typeSymbol=fx.Many
+       tree=Apply(Select(New(TypeIdent("Many")), "<init>"), List(Typed(Repeated(Nil, Inferred()), Inferred())))
+  def a3 flags=Flags.Method
+    @ tpe=fx.Arr typeSymbol=fx.Arr
+       tree=Apply(Select(New(TypeIdent("Arr")), "<init>"), List(Apply(Select(Ident("Array"), "apply"), List(Literal(IntConstant(1)), Typed(Repeated(List(Literal(IntConstant(2)), Literal(IntConstant(3))), Inferred()), Inferred())))))
+  def a4 flags=Flags.Method
+    @ tpe=fx.Lvl typeSymbol=fx.Lvl
+       tree=Apply(Select(New(TypeIdent("Lvl")), "<init>"), List(Select(Ident("Level"), "High")))
+  def a5 flags=Flags.Method
+    @ tpe=fx.Obj typeSymbol=fx.Obj
+       tree=Apply(Select(New(TypeIdent("Obj")), "<init>"), List(Select(Ident("Mode"), "Strict")))
+  def a5b flags=Flags.Method
+    @ tpe=fx.Obj typeSymbol=fx.Obj
+       tree=Apply(Select(New(TypeIdent("Obj")), "<init>"), List(Ident("Lax")))
+  def a6 flags=Flags.Method
+    @ tpe=fx.Note typeSymbol=fx.Note
+       tree=Apply(Select(New(TypeIdent("Note")), "<init>"), List(Literal(StringConstant("n")), Block(List(ValDef("level$1", Inferred(), Some(Select(Ident("Level"), "High"))), ValDef("name$1", Inferred(), Some(Select(Ident("Entity"), "$lessinit$greater$default$3")))), Apply(Select(New(TypeIdent("Entity")), "<init>"), List(NamedArg("weight", Literal(IntConstant(3))), NamedArg("level", Ident("level$1")), Ident("name$1"))))))
+  def a6b flags=Flags.Method
+    @ tpe=fx.Note typeSymbol=fx.Note
+       tree=Apply(Select(New(TypeIdent("Note")), "<init>"), List(Literal(StringConstant("n2")), Apply(Select(New(TypeIdent("Entity")), "<init>"), List(Literal(IntConstant(3)), Select(Ident("Level"), "High"), Select(Ident("Entity"), "$lessinit$greater$default$3")))))
+  def a6c flags=Flags.Method
+    @ tpe=fx.Note typeSymbol=fx.Note
+       tree=Apply(Select(New(TypeIdent("Note")), "<init>"), List(Literal(StringConstant("n3")), Apply(Select(New(TypeIdent("Entity")), "<init>"), List(Select(Ident("Entity"), "$lessinit$greater$default$1"), Select(Ident("Entity"), "$lessinit$greater$default$2"), NamedArg("name", Literal(StringConstant("z")))))))
+  def a7 flags=Flags.Method
+    @ tpe=fx.Notes typeSymbol=fx.Notes
+       tree=Apply(Select(New(TypeIdent("Notes")), "<init>"), List(Apply(Apply(TypeApply(Select(Ident("Array"), "apply"), List(Inferred())), List(Typed(Repeated(List(Apply(Select(New(TypeIdent("Entity")), "<init>"), List(Literal(IntConstant(1)), Select(Ident("Entity"), "$lessinit$greater$default$2"), Select(Ident("Entity"), "$lessinit$greater$default$3"))), Block(List(ValDef("level$3", Inferred(), Some(Select(Ident("Level"), "High"))), ValDef("name$3", Inferred(), Some(Select(Ident("Entity"), "$lessinit$greater$default$3")))), Apply(Select(New(TypeIdent("Entity")), "<init>"), List(NamedArg("wei
+  def a8 flags=Flags.Method
+    @ tpe=fx.Cls typeSymbol=fx.Cls
+       tree=Apply(Select(New(TypeIdent("Cls")), "<init>"), List(TypeApply(Ident("classOf"), List(Applied(TypeIdent("List"), List(TypeIdent("Int")))))))
+  def a8b flags=Flags.Method
+    @ tpe=fx.Cls typeSymbol=fx.Cls
+       tree=Apply(Select(New(TypeIdent("Cls")), "<init>"), List(Select(Ident("Cls"), "$lessinit$greater$default$1")))
+  def a9 flags=Flags.Method
+    @ tpe=fx.Calc typeSymbol=fx.Calc
+       tree=Apply(Select(New(TypeIdent("Calc")), "<init>"), List(Select(Ident("Limits"), "Max")))
+  def a10 flags=Flags.Method
+    @ tpe=fx.Calc typeSymbol=fx.Calc
+       tree=Apply(Select(New(TypeIdent("Calc")), "<init>"), List(Select(Ident("Limits"), "NotConst")))
+  def a11 flags=Flags.Method
+    @ tpe=fx.Dyn typeSymbol=fx.Dyn
+       tree=Apply(Select(New(TypeIdent("Dyn")), "<init>"), List(Apply(Select(Ident("System"), "getProperty"), List(Literal(StringConstant("x"))))))
+  def a12 flags=Flags.Method
+    @ tpe=fx.Lvl typeSymbol=fx.Lvl
+       tree=Apply(Select(New(TypeIdent("Lvl")), "<init>"), List(Select(Ident("Lvl"), "$lessinit$greater$default$1")))
+  def a13 flags=Flags.Method
+    @ tpe=fx.JEnum typeSymbol=fx.JEnum
+       tree=Apply(Select(New(TypeIdent("JEnum")), "<init>"), List(Select(Select(Select(Select(Ident("java"), "util"), "concurrent"), "TimeUnit"), "SECONDS")))
+  def a14 flags=Flags.Method
+    @ tpe=fx.Calc typeSymbol=fx.Calc
+       tree=Apply(Select(New(TypeIdent("Calc")), "<init>"), List(Select(Ident("Calc"), "$lessinit$greater$default$1")))
+  def a15 flags=Flags.Method
+    @ tpe=fx.Column typeSymbol=fx.Column
+       tree=Apply(Select(New(TypeIdent("Column")), "<init>"), List(NamedArg("name", Literal(StringConstant("nm"))), NamedArg("length", Literal(IntConstant(5)))))
+  def a16 flags=Flags.Method
+    @ tpe=scala.deprecated typeSymbol=scala.deprecated
+       tree=Apply(Select(New(TypeIdent("deprecated")), "<init>"), List(Literal(StringConstant("d")), Literal(StringConstant("1"))))
+class Arr flags=Flags.Final | Flags.NoInits
+  @ tpe=scala.annotation.internal.SourceFile typeSymbol=scala.annotation.internal.SourceFile
+     tree=Apply(Select(New(Inferred()), "<init>"), List(Literal(StringConstant("Fix.scala"))))
+  val values flags=Flags.ParamAccessor
+  def <init> flags=Flags.Method | Flags.StableRealizable
+    param values flags=Flags.Param
+class Calc flags=Flags.Final | Flags.NoInits
+  @ tpe=scala.annotation.internal.SourceFile typeSymbol=scala.annotation.internal.SourceFile
+     tree=Apply(Select(New(Inferred()), "<init>"), List(Literal(StringConstant("Fix.scala"))))
+  val n flags=Flags.HasDefault | Flags.ParamAccessor
+  def <init> flags=Flags.Method | Flags.StableRealizable
+    param n flags=Flags.HasDefault | Flags.Param
+class Calc$ flags=Flags.Final | Flags.Module | Flags.NoInits | Flags.Synthetic
+  @ tpe=scala.annotation.internal.SourceFile typeSymbol=scala.annotation.internal.SourceFile
+     tree=Apply(Select(New(Inferred()), "<init>"), List(Literal(StringConstant("Fix.scala"))))
+  def <init> flags=Flags.Method | Flags.StableRealizable
+  def writeReplace flags=Flags.Method | Flags.Private | Flags.Synthetic
+  def $lessinit$greater$default$1 flags=Flags.Method
+  def apply flags=Flags.Inline | Flags.Method | Flags.Synthetic
+    param n flags=Flags.Param | Flags.Synthetic
+class Cls flags=Flags.Final | Flags.NoInits
+  @ tpe=scala.annotation.internal.SourceFile typeSymbol=scala.annotation.internal.SourceFile
+     tree=Apply(Select(New(Inferred()), "<init>"), List(Literal(StringConstant("Fix.scala"))))
+  val c flags=Flags.HasDefault | Flags.ParamAccessor
+  def <init> flags=Flags.Method | Flags.StableRealizable
+    param c flags=Flags.HasDefault | Flags.Param
+class Cls$ flags=Flags.Final | Flags.Module | Flags.NoInits | Flags.Synthetic
+  @ tpe=scala.annotation.internal.SourceFile typeSymbol=scala.annotation.internal.SourceFile
+     tree=Apply(Select(New(Inferred()), "<init>"), List(Literal(StringConstant("Fix.scala"))))
+  def <init> flags=Flags.Method | Flags.StableRealizable
+  def writeReplace flags=Flags.Method | Flags.Private | Flags.Synthetic
+  def $lessinit$greater$default$1 flags=Flags.Method
+  def apply flags=Flags.Inline | Flags.Method | Flags.Synthetic
+    param c flags=Flags.Param | Flags.Synthetic
+class Column flags=Flags.Final | Flags.NoInits
+  @ tpe=scala.annotation.internal.SourceFile typeSymbol=scala.annotation.internal.SourceFile
+     tree=Apply(Select(New(Inferred()), "<init>"), List(Literal(StringConstant("Fix.scala"))))
+  val name flags=Flags.HasDefault | Flags.ParamAccessor
+  val length flags=Flags.HasDefault | Flags.ParamAccessor
+  def <init> flags=Flags.Method | Flags.StableRealizable
+    param name flags=Flags.HasDefault | Flags.Param
+    param length flags=Flags.HasDefault | Flags.Param
+class Column$ flags=Flags.Final | Flags.Module | Flags.NoInits | Flags.Synthetic
+  @ tpe=scala.annotation.internal.SourceFile typeSymbol=scala.annotation.internal.SourceFile
+     tree=Apply(Select(New(Inferred()), "<init>"), List(Literal(StringConstant("Fix.scala"))))
+  def <init> flags=Flags.Method | Flags.StableRealizable
+  def writeReplace flags=Flags.Method | Flags.Private | Flags.Synthetic
+  def $lessinit$greater$default$1 flags=Flags.Method
+  def $lessinit$greater$default$2 flags=Flags.Method
+  def apply flags=Flags.Inline | Flags.Method | Flags.Synthetic
+    param name flags=Flags.Param | Flags.Synthetic
+    param length flags=Flags.Param | Flags.Synthetic
+class Dyn flags=Flags.Final | Flags.NoInits
+  @ tpe=scala.annotation.internal.SourceFile typeSymbol=scala.annotation.internal.SourceFile
+     tree=Apply(Select(New(Inferred()), "<init>"), List(Literal(StringConstant("Fix.scala"))))
+  val s flags=Flags.ParamAccessor
+  def <init> flags=Flags.Method | Flags.StableRealizable
+    param s flags=Flags.Param
+class Entity flags=Flags.Final | Flags.NoInits
+  @ tpe=scala.annotation.internal.SourceFile typeSymbol=scala.annotation.internal.SourceFile
+     tree=Apply(Select(New(Inferred()), "<init>"), List(Literal(StringConstant("Fix.scala"))))
+  val weight flags=Flags.HasDefault | Flags.ParamAccessor
+  val level flags=Flags.HasDefault | Flags.ParamAccessor
+  val name flags=Flags.HasDefault | Flags.ParamAccessor
+  def <init> flags=Flags.Method | Flags.StableRealizable
+    param weight flags=Flags.HasDefault | Flags.Param
+    param level flags=Flags.HasDefault | Flags.Param
+    param name flags=Flags.HasDefault | Flags.Param
+class Entity$ flags=Flags.Final | Flags.Module | Flags.NoInits | Flags.Synthetic
+  @ tpe=scala.annotation.internal.SourceFile typeSymbol=scala.annotation.internal.SourceFile
+     tree=Apply(Select(New(Inferred()), "<init>"), List(Literal(StringConstant("Fix.scala"))))
+  def <init> flags=Flags.Method | Flags.StableRealizable
+  def writeReplace flags=Flags.Method | Flags.Private | Flags.Synthetic
+  def $lessinit$greater$default$1 flags=Flags.Method
+  def $lessinit$greater$default$2 flags=Flags.Method
+  def $lessinit$greater$default$3 flags=Flags.Method
+  def apply flags=Flags.Inline | Flags.Method | Flags.Synthetic
+    param weight flags=Flags.Param | Flags.Synthetic
+    param level flags=Flags.Param | Flags.Synthetic
+    param name flags=Flags.Param | Flags.Synthetic
+class Holder flags=
+  @ tpe=scala.annotation.internal.SourceFile typeSymbol=scala.annotation.internal.SourceFile
+     tree=Apply(Select(New(Inferred()), "<init>"), List(Literal(StringConstant("Fix.scala"))))
+  val a flags=Flags.ParamAccessor
+  val b flags=Flags.ParamAccessor
+    @ tpe=fx.Tag typeSymbol=fx.Tag
+       tree=Apply(Select(New(Annotated(TypeIdent("Tag"), Apply(Select(New(TypeIdent("field")), "<init>"), Nil))), "<init>"), List(Literal(StringConstant("ctor-field"))))
+  val c flags=Flags.ParamAccessor
+    @ tpe=fx.Tag typeSymbol=fx.Tag
+       tree=Apply(Select(New(Annotated(TypeIdent("Tag"), Apply(Select(New(TypeIdent("getter")), "<init>"), Nil))), "<init>"), List(Literal(StringConstant("ctor-getter"))))
+  val d flags=Flags.ParamAccessor
+  val e flags=Flags.ParamAccessor
+    @ tpe=fx.Tag typeSymbol=fx.Tag
+       tree=Apply(Select(New(Annotated(Annotated(TypeIdent("Tag"), Apply(Select(New(TypeIdent("field")), "<init>"), Nil)), Apply(Select(New(TypeIdent("getter")), "<init>"), Nil))), "<init>"), List(Literal(StringConstant("ctor-field-getter"))))
+  val f flags=Flags.Mutable | Flags.ParamAccessor
+  val g flags=Flags.ParamAccessor
+  val h flags=Flags.Local | Flags.ParamAccessor | Flags.Private | Flags.PrivateLocal
+  def <init> flags=Flags.Method
+    param a flags=Flags.Param
+      @ tpe=fx.Tag typeSymbol=fx.Tag
+         tree=Apply(Select(New(TypeIdent("Tag")), "<init>"), List(Literal(StringConstant("ctor-plain"))))
+    param b flags=Flags.Param
+    param c flags=Flags.Param
+    param d flags=Flags.Param
+      @ tpe=fx.Tag typeSymbol=fx.Tag
+         tree=Apply(Select(New(Annotated(TypeIdent("Tag"), Apply(Select(New(TypeIdent("param")), "<init>"), Nil))), "<init>"), List(Literal(StringConstant("ctor-param"))))
+    param e flags=Flags.Param
+    param f flags=Flags.Param
+    param g flags=Flags.Param
+      @ tpe=fx.Tag typeSymbol=fx.Tag
+         tree=Apply(Select(New(Annotated(TypeIdent("Tag"), Apply(Select(New(TypeIdent("beanGetter")), "<init>"), Nil))), "<init>"), List(Literal(StringConstant("ctor-beanGetter"))))
+    param h flags=Flags.Param
+      @ tpe=fx.Tag typeSymbol=fx.Tag
+         tree=Apply(Select(New(TypeIdent("Tag")), "<init>"), List(Literal(StringConstant("plain-param"))))
+  def f_= flags=Flags.FieldAccessor | Flags.Method | Flags.Mutable | Flags.ParamAccessor
+    @ tpe=fx.Tag typeSymbol=fx.Tag
+       tree=Apply(Select(New(Annotated(TypeIdent("Tag"), Apply(Select(New(TypeIdent("setter")), "<init>"), Nil))), "<init>"), List(Literal(StringConstant("ctor-setter"))))
+    param x$1 flags=Flags.Param | Flags.Synthetic
+  val i flags=
+    @ tpe=fx.Tag typeSymbol=fx.Tag
+       tree=Apply(Select(New(TypeIdent("Tag")), "<init>"), List(Literal(StringConstant("body-plain"))))
+  val j flags=
+    @ tpe=fx.Tag typeSymbol=fx.Tag
+       tree=Apply(Select(New(Annotated(TypeIdent("Tag"), Apply(Select(New(TypeIdent("field")), "<init>"), Nil))), "<init>"), List(Literal(StringConstant("body-field"))))
+  val k flags=
+    @ tpe=fx.Tag typeSymbol=fx.Tag
+       tree=Apply(Select(New(Annotated(TypeIdent("Tag"), Apply(Select(New(TypeIdent("getter")), "<init>"), Nil))), "<init>"), List(Literal(StringConstant("body-getter"))))
+  val l flags=Flags.Mutable
+  def l_= flags=Flags.FieldAccessor | Flags.Method | Flags.Mutable
+    @ tpe=fx.Tag typeSymbol=fx.Tag
+       tree=Apply(Select(New(Annotated(TypeIdent("Tag"), Apply(Select(New(TypeIdent("setter")), "<init>"), Nil))), "<init>"), List(Literal(StringConstant("body-setter"))))
+    param x$1 flags=Flags.Param | Flags.Synthetic
+  val m flags=Flags.Mutable
+    @ tpe=fx.Tag typeSymbol=fx.Tag
+       tree=Apply(Select(New(TypeIdent("Tag")), "<init>"), List(Literal(StringConstant("body-var"))))
+  def m_= flags=Flags.FieldAccessor | Flags.Method | Flags.Mutable
+    param x$1 flags=Flags.Param | Flags.Synthetic
+  def n flags=Flags.Method
+    @ tpe=fx.Tag typeSymbol=fx.Tag
+       tree=Apply(Select(New(TypeIdent("Tag")), "<init>"), List(Literal(StringConstant("def"))))
+  def n_= flags=Flags.Method
+    @ tpe=fx.Tag typeSymbol=fx.Tag
+       tree=Apply(Select(New(TypeIdent("Tag")), "<init>"), List(Literal(StringConstant("setter-def"))))
+    param v flags=Flags.Param
+  def method flags=Flags.Method
+    param T flags=Flags.Deferred | Flags.Param
+      @ tpe=fx.Tag typeSymbol=fx.Tag
+         tree=Apply(Select(New(TypeIdent("Tag")), "<init>"), List(Literal(StringConstant("tparam"))))
+    param x flags=Flags.Param
+      @ tpe=fx.Tag typeSymbol=fx.Tag
+         tree=Apply(Select(New(TypeIdent("Tag")), "<init>"), List(Literal(StringConstant("mparam"))))
+class JEnum flags=Flags.Final | Flags.NoInits
+  @ tpe=scala.annotation.internal.SourceFile typeSymbol=scala.annotation.internal.SourceFile
+     tree=Apply(Select(New(Inferred()), "<init>"), List(Literal(StringConstant("Fix.scala"))))
+  val u flags=Flags.ParamAccessor
+  def <init> flags=Flags.Method | Flags.StableRealizable
+    param u flags=Flags.Param
+class Lax$ flags=Flags.Case | Flags.Final | Flags.Module | Flags.NoInits
+  @ tpe=scala.annotation.internal.SourceFile typeSymbol=scala.annotation.internal.SourceFile
+     tree=Apply(Select(New(Inferred()), "<init>"), List(Literal(StringConstant("Fix.scala"))))
+  def <init> flags=Flags.Method | Flags.StableRealizable
+  def writeReplace flags=Flags.Method | Flags.Private | Flags.Synthetic
+  def hashCode flags=Flags.Method | Flags.Override | Flags.Synthetic
+  def toString flags=Flags.Method | Flags.Override | Flags.Synthetic
+  def canEqual flags=Flags.Method | Flags.Override | Flags.Synthetic
+    param that flags=Flags.Param
+  def productArity flags=Flags.Method | Flags.Override | Flags.Synthetic
+  def productPrefix flags=Flags.Method | Flags.Override | Flags.Synthetic
+  def productElement flags=Flags.Method | Flags.Override | Flags.Synthetic
+    param n flags=Flags.Param
+  def productElementName flags=Flags.Method | Flags.Override | Flags.Synthetic
+    param n flags=Flags.Param
+class Level flags=Flags.Abstract | Flags.Enum | Flags.NoInits | Flags.Sealed
+  @ tpe=scala.annotation.internal.SourceFile typeSymbol=scala.annotation.internal.SourceFile
+     tree=Apply(Select(New(Inferred()), "<init>"), List(Literal(StringConstant("Fix.scala"))))
+  @ tpe=scala.annotation.internal.Child[fx.Level.High] typeSymbol=scala.annotation.internal.Child
+     tree=Apply(TypeApply(Select(New(Inferred()), "<init>"), List(Inferred())), Nil)
+  @ tpe=scala.annotation.internal.Child[fx.Level.Low] typeSymbol=scala.annotation.internal.Child
+     tree=Apply(TypeApply(Select(New(Inferred()), "<init>"), List(Inferred())), Nil)
+  def <init> flags=Flags.Method | Flags.StableRealizable
+class Level$ flags=Flags.Final | Flags.Module | Flags.Synthetic
+  @ tpe=scala.annotation.internal.SourceFile typeSymbol=scala.annotation.internal.SourceFile
+     tree=Apply(Select(New(Inferred()), "<init>"), List(Literal(StringConstant("Fix.scala"))))
+  def <init> flags=Flags.Method
+  def writeReplace flags=Flags.Method | Flags.Private | Flags.Synthetic
+  ? Low flags=Flags.Case | Flags.Enum | Flags.JavaStatic | Flags.StableRealizable
+  ? High flags=Flags.Case | Flags.Enum | Flags.JavaStatic | Flags.StableRealizable
+  val $values flags=Flags.Local | Flags.Private | Flags.PrivateLocal | Flags.Synthetic
+  def values flags=Flags.Method | Flags.Synthetic
+  def valueOf flags=Flags.Method | Flags.Synthetic
+    param $name flags=Flags.Param
+  def $new flags=Flags.Local | Flags.Method | Flags.Private | Flags.PrivateLocal | Flags.Synthetic
+    param _$ordinal flags=Flags.Param
+    param $name flags=Flags.Param
+  def fromOrdinal flags=Flags.Method | Flags.Synthetic
+    param ordinal flags=Flags.Param
+  type MirroredMonoType flags=Flags.Synthetic
+  def ordinal flags=Flags.Method | Flags.Synthetic
+    param x$0 flags=Flags.Param
+class Limits$ flags=Flags.Final | Flags.Module
+  @ tpe=scala.annotation.internal.SourceFile typeSymbol=scala.annotation.internal.SourceFile
+     tree=Apply(Select(New(Inferred()), "<init>"), List(Literal(StringConstant("Fix.scala"))))
+  def <init> flags=Flags.Method
+  def writeReplace flags=Flags.Method | Flags.Private | Flags.Synthetic
+  val Max flags=Flags.Final
+  val NotConst flags=
+class Lvl flags=Flags.Final | Flags.NoInits
+  @ tpe=scala.annotation.internal.SourceFile typeSymbol=scala.annotation.internal.SourceFile
+     tree=Apply(Select(New(Inferred()), "<init>"), List(Literal(StringConstant("Fix.scala"))))
+  val level flags=Flags.HasDefault | Flags.ParamAccessor
+  def <init> flags=Flags.Method | Flags.StableRealizable
+    param level flags=Flags.HasDefault | Flags.Param
+class Lvl$ flags=Flags.Final | Flags.Module | Flags.NoInits | Flags.Synthetic
+  @ tpe=scala.annotation.internal.SourceFile typeSymbol=scala.annotation.internal.SourceFile
+     tree=Apply(Select(New(Inferred()), "<init>"), List(Literal(StringConstant("Fix.scala"))))
+  def <init> flags=Flags.Method | Flags.StableRealizable
+  def writeReplace flags=Flags.Method | Flags.Private | Flags.Synthetic
+  def $lessinit$greater$default$1 flags=Flags.Method
+  def apply flags=Flags.Inline | Flags.Method | Flags.Synthetic
+    param level flags=Flags.Param | Flags.Synthetic
+class Many flags=Flags.Final | Flags.NoInits
+  @ tpe=scala.annotation.internal.SourceFile typeSymbol=scala.annotation.internal.SourceFile
+     tree=Apply(Select(New(Inferred()), "<init>"), List(Literal(StringConstant("Fix.scala"))))
+  val values flags=Flags.ParamAccessor
+  def <init> flags=Flags.Method | Flags.StableRealizable
+    param values flags=Flags.Param
+class Meta1 flags=Flags.Final | Flags.NoInits
+  @ tpe=scala.annotation.internal.SourceFile typeSymbol=scala.annotation.internal.SourceFile
+     tree=Apply(Select(New(Inferred()), "<init>"), List(Literal(StringConstant("Fix.scala"))))
+  @ tpe=fx.Tag typeSymbol=fx.Tag
+     tree=Apply(Select(New(TypeIdent("Tag")), "<init>"), List(Literal(StringConstant("meta-on-annotation"))))
+  def <init> flags=Flags.Method | Flags.StableRealizable
+class Meta2 flags=Flags.Final | Flags.NoInits
+  @ tpe=scala.annotation.internal.SourceFile typeSymbol=scala.annotation.internal.SourceFile
+     tree=Apply(Select(New(Inferred()), "<init>"), List(Literal(StringConstant("Fix.scala"))))
+  @ tpe=fx.Meta1 typeSymbol=fx.Meta1
+     tree=Apply(Select(New(TypeIdent("Meta1")), "<init>"), Nil)
+  def <init> flags=Flags.Method | Flags.StableRealizable
+class Mode flags=Flags.NoInits | Flags.Sealed | Flags.Trait
+  @ tpe=scala.annotation.internal.SourceFile typeSymbol=scala.annotation.internal.SourceFile
+     tree=Apply(Select(New(Inferred()), "<init>"), List(Literal(StringConstant("Fix.scala"))))
+  @ tpe=scala.annotation.internal.Child[fx.Lax] typeSymbol=scala.annotation.internal.Child
+     tree=Apply(TypeApply(Select(New(Inferred()), "<init>"), List(Inferred())), Nil)
+  @ tpe=scala.annotation.internal.Child[fx.Mode.Strict] typeSymbol=scala.annotation.internal.Child
+     tree=Apply(TypeApply(Select(New(Inferred()), "<init>"), List(Inferred())), Nil)
+  def <init> flags=Flags.Method | Flags.StableRealizable
+class Mode$ flags=Flags.Final | Flags.Module | Flags.NoInits
+  @ tpe=scala.annotation.internal.SourceFile typeSymbol=scala.annotation.internal.SourceFile
+     tree=Apply(Select(New(Inferred()), "<init>"), List(Literal(StringConstant("Fix.scala"))))
+  def <init> flags=Flags.Method
+  def writeReplace flags=Flags.Method | Flags.Private | Flags.Synthetic
+  ? Strict flags=Flags.Case | Flags.Final | Flags.Lazy | Flags.Module | Flags.StableRealizable
+  class Strict$ flags=Flags.Case | Flags.Final | Flags.Module | Flags.NoInits
+  type MirroredMonoType flags=Flags.Synthetic
+  def ordinal flags=Flags.Method | Flags.Synthetic
+    param x$0 flags=Flags.Param
+class Strict$ flags=Flags.Case | Flags.Final | Flags.Module | Flags.NoInits
+  def <init> flags=Flags.Method | Flags.StableRealizable
+  def writeReplace flags=Flags.Method | Flags.Private | Flags.Synthetic
+  def hashCode flags=Flags.Method | Flags.Override | Flags.Synthetic
+  def toString flags=Flags.Method | Flags.Override | Flags.Synthetic
+  def canEqual flags=Flags.Method | Flags.Override | Flags.Synthetic
+    param that flags=Flags.Param
+  def productArity flags=Flags.Method | Flags.Override | Flags.Synthetic
+  def productPrefix flags=Flags.Method | Flags.Override | Flags.Synthetic
+  def productElement flags=Flags.Method | Flags.Override | Flags.Synthetic
+    param n flags=Flags.Param
+  def productElementName flags=Flags.Method | Flags.Override | Flags.Synthetic
+    param n flags=Flags.Param
+class Note flags=Flags.Final | Flags.NoInits
+  @ tpe=scala.annotation.internal.SourceFile typeSymbol=scala.annotation.internal.SourceFile
+     tree=Apply(Select(New(Inferred()), "<init>"), List(Literal(StringConstant("Fix.scala"))))
+  val text flags=Flags.ParamAccessor
+  val entity flags=Flags.ParamAccessor
+  def <init> flags=Flags.Method | Flags.StableRealizable
+    param text flags=Flags.Param
+    param entity flags=Flags.Param
+class Notes flags=Flags.Final | Flags.NoInits
+  @ tpe=scala.annotation.internal.SourceFile typeSymbol=scala.annotation.internal.SourceFile
+     tree=Apply(Select(New(Inferred()), "<init>"), List(Literal(StringConstant("Fix.scala"))))
+  val entities flags=Flags.ParamAccessor
+  def <init> flags=Flags.Method | Flags.StableRealizable
+    param entities flags=Flags.Param
+class Obj flags=Flags.Final | Flags.NoInits
+  @ tpe=scala.annotation.internal.SourceFile typeSymbol=scala.annotation.internal.SourceFile
+     tree=Apply(Select(New(Inferred()), "<init>"), List(Literal(StringConstant("Fix.scala"))))
+  val mode flags=Flags.ParamAccessor
+  def <init> flags=Flags.Method | Flags.StableRealizable
+    param mode flags=Flags.Param
+class Tag flags=Flags.Final | Flags.NoInits
+  @ tpe=scala.annotation.internal.SourceFile typeSymbol=scala.annotation.internal.SourceFile
+     tree=Apply(Select(New(Inferred()), "<init>"), List(Literal(StringConstant("Fix.scala"))))
+  val value flags=Flags.ParamAccessor
+  def <init> flags=Flags.Method | Flags.StableRealizable
+    param value flags=Flags.Param
+class TP flags=Flags.NoInits
+  @ tpe=scala.annotation.internal.SourceFile typeSymbol=scala.annotation.internal.SourceFile
+     tree=Apply(Select(New(Inferred()), "<init>"), List(Literal(StringConstant("Fix.scala"))))
+  type A flags=Flags.Deferred | Flags.Local | Flags.Param | Flags.Private | Flags.PrivateLocal
+    @ tpe=fx.Tag typeSymbol=fx.Tag
+       tree=Apply(Select(New(TypeIdent("Tag")), "<init>"), List(Literal(StringConstant("class-tparam"))))
+  def <init> flags=Flags.Method | Flags.StableRealizable
+    param A flags=Flags.Deferred | Flags.Param
+class UsesMeta flags=Flags.NoInits
+  @ tpe=scala.annotation.internal.SourceFile typeSymbol=scala.annotation.internal.SourceFile
+     tree=Apply(Select(New(Inferred()), "<init>"), List(Literal(StringConstant("Fix.scala"))))
+  @ tpe=fx.Meta2 typeSymbol=fx.Meta2
+     tree=Apply(Select(New(TypeIdent("Meta2")), "<init>"), Nil)
+  def <init> flags=Flags.Method | Flags.StableRealizable
+DEFAULTS of fx.Column companion=object Column
+  $lessinit$greater$default$1 = Literal(StringConstant("col"))
+  $lessinit$greater$default$2 = Literal(IntConstant(255))
+  class annotations: List(scala.annotation.internal.SourceFile)
+  ctor params: List(List(name, length))
+DEFAULTS of fx.Entity companion=object Entity
+  $lessinit$greater$default$1 = Literal(IntConstant(1))
+  $lessinit$greater$default$2 = Select(Ident("Level"), "Low")
+  $lessinit$greater$default$3 = Literal(StringConstant("e"))
+  class annotations: List(scala.annotation.internal.SourceFile)
+  ctor params: List(List(weight, level, name))
+DEFAULTS of fx.Calc companion=object Calc
+  $lessinit$greater$default$1 = Apply(Select(Literal(IntConstant(1)), "+"), List(Literal(IntConstant(2))))
+  class annotations: List(scala.annotation.internal.SourceFile)
+  ctor params: List(List(n))
+DEFAULTS of fx.Lvl companion=object Lvl
+  $lessinit$greater$default$1 = Select(Ident("Level"), "Low")
+  class annotations: List(scala.annotation.internal.SourceFile)
+  ctor params: List(List(level))
+DEFAULTS of fx.Cls companion=object Cls
+  $lessinit$greater$default$1 = TypeApply(Ident("classOf"), List(TypeIdent("String")))
+  class annotations: List(scala.annotation.internal.SourceFile)
+  ctor params: List(List(c))
+DEFAULTS of scala.deprecated companion=object deprecated
+  $lessinit$greater$default$1 = <no rhs>
+  $lessinit$greater$default$2 = <no rhs>
+  class annotations: List(scala.annotation.internal.SourceFile, scala.deprecatedInheritance, scala.annotation.meta.field, scala.annotation.meta.beanSetter, scala.annotation.meta.beanGetter, scala.annotation.meta.setter, scala.annotation.meta.getter)
+  ctor params: List(List(message, since))
+DEFAULTS of scala.throws companion=object throws
+  $lessinit$greater$default$1 = <no rhs>
+  class annotations: List(scala.annotation.internal.SourceFile)
+  ctor params: List(List(T), List(cause))
+
+=== 2. Java fixture (jx/*.java, javac -parameters) ===
+--- Annotated.java
+package jx;
+
+@Marker("cls")
+public class Annotated {
+  @Marker public String field;
+  @Marker("method") public void m(@Marker("param") String p) {}
+}
+--- Bean.java
+package jx;
+
+import java.util.List;
+
+/** A Java bean. */
+@Deprecated
+public class Bean {
+  public static final String CONSTANT = "c";
+  public static int counter = 0;
+  public String publicField = "p";
+  public final int finalField = 1;
+  private String name;
+  private boolean active;
+  protected int prot;
+
+  public Bean() {}
+  public Bean(String name) { this.name = name; }
+  public Bean(String name, boolean active) { this.name = name; this.active = active; }
+  private Bean(int x) {}
+
+  public String getName() { return name; }
+  public void setName(String name) { this.name = name; }
+  public boolean isActive() { return active; }
+  public void setActive(boolean active) { this.active = active; }
+  public int getComputed() { return 42; }
+  @Deprecated public String greet(String prefix, int times) { return prefix + name + times; }
+  public String greet(String prefix) { return prefix + name; }
+  public static String util(List<String> xs) { return String.join(",", xs); }
+  public String join(String... parts) { return String.join("", parts); }
+  public <T extends Comparable<T>> T max(T a, T b) { return a.compareTo(b) >= 0 ? a : b; }
+  protected void hidden() {}
+  public static class Nested { public int v = 3; public int getV() { return v; } }
+  public class Inner { }
+}
+--- Box.java
+package jx;
+
+public class Box<T> {
+  private T value;
+  public Box(T value) { this.value = value; }
+  public T getValue() { return value; }
+  public void setValue(T value) { this.value = value; }
+  public <R> Box<R> map(java.util.function.Function<? super T, ? extends R> f) { return new Box<>(f.apply(value)); }
+}
+--- Color.java
+package jx;
+
+public enum Color {
+  RED, GREEN("g"), BLUE;
+  private final String code;
+  Color() { this("x"); }
+  Color(String code) { this.code = code; }
+  public String getCode() { return code; }
+  public static Color parse(String s) { return valueOf(s); }
+}
+--- Marker.java
+package jx;
+
+import java.lang.annotation.*;
+
+@Retention(RetentionPolicy.RUNTIME)
+public @interface Marker { String value() default "m"; }
+--- Point.java
+package jx;
+
+public record Point(int x, int y) {
+  public Point { if (x < 0) throw new IllegalArgumentException(); }
+  public Point(int both) { this(both, both); }
+  public int sum() { return x + y; }
+  public static Point origin() { return new Point(0, 0); }
+}
+--- Shape.java
+package jx;
+
+public interface Shape {
+  double area();
+  default String describe() { return "shape " + area(); }
+  static Shape unit() { return () -> 1.0; }
+  String NAME = "shape";
+}
+
+=== 2. Inspector output (class directory with the Java classes and one Scala class) ===
+== jx.Bean flags=Flags.JavaDefined owner=jx companion=object Bean pos=None
+   annotations=List(scala.deprecated, java.lang.Deprecated)
+   parents=java.lang.Object
+   baseClasses=List(jx.Bean, java.lang.Object, scala.Matchable, scala.Any)
+   typeParams=List(Inner Flags.JavaDefined, Inner$ Flags.Final | Flags.JavaDefined | Flags.Module)
+   declarations:
+     Inner flags=Flags.JavaDefined :: jx.Bean#Inner paramss=List() ann=List() pann=List()
+     Inner flags=Flags.Final | Flags.JavaDefined | Flags.Lazy | Flags.Module | Flags.StableRealizable :: jx.Bean#Inner paramss=List() ann=List() pann=List()
+     Inner$ flags=Flags.Final | Flags.JavaDefined | Flags.Module :: jx.Bean#Inner paramss=List() ann=List() pann=List()
+     publicField flags=Flags.JavaDefined | Flags.Mutable :: java.lang.String paramss=List() ann=List() pann=List()
+     finalField flags=Flags.Final | Flags.JavaDefined :: 1 paramss=List() ann=List() pann=List()
+     prot flags=Flags.JavaDefined | Flags.Mutable | Flags.Protected :: scala.Int paramss=List() ann=List() pann=List()
+     <init> flags=Flags.JavaDefined | Flags.Method :: ()jx.Bean paramss=List(List()) ann=List() pann=List()
+     <init> flags=Flags.JavaDefined | Flags.Method :: (name: java.lang.String)jx.Bean paramss=List(List(name)) ann=List() pann=List(List())
+     <init> flags=Flags.JavaDefined | Flags.Method :: (name: java.lang.String, active: scala.Boolean)jx.Bean paramss=List(List(name, active)) ann=List() pann=List(List(), List())
+     <init> flags=Flags.JavaDefined | Flags.Method | Flags.Private :: (x: scala.Int)jx.Bean paramss=List(List(x)) ann=List() pann=List(List())
+     getName flags=Flags.JavaDefined | Flags.Method :: ()java.lang.String paramss=List(List()) ann=List() pann=List()
+     setName flags=Flags.JavaDefined | Flags.Method :: (name: java.lang.String)scala.Unit paramss=List(List(name)) ann=List() pann=List(List())
+     isActive flags=Flags.JavaDefined | Flags.Method :: ()scala.Boolean paramss=List(List()) ann=List() pann=List()
+     setActive flags=Flags.JavaDefined | Flags.Method :: (active: scala.Boolean)scala.Unit paramss=List(List(active)) ann=List() pann=List(List())
+     getComputed flags=Flags.JavaDefined | Flags.Method :: ()scala.Int paramss=List(List()) ann=List() pann=List()
+     greet flags=Flags.JavaDefined | Flags.Method :: (prefix: java.lang.String, times: scala.Int)java.lang.String paramss=List(List(prefix, times)) ann=List(scala.deprecated, java.lang.Deprecated) pann=List(List(), List())
+     greet flags=Flags.JavaDefined | Flags.Method :: (prefix: java.lang.String)java.lang.String paramss=List(List(prefix)) ann=List() pann=List(List())
+     join flags=Flags.JavaDefined | Flags.Method :: (parts: _*)java.lang.String paramss=List(List(parts)) ann=List(scala.transient) pann=List(List())
+     max flags=Flags.JavaDefined | Flags.Method :: [T _ >: scala.Nothing <: java.lang.Comparable[<<Internal compiler type LazyRef(...) does not have a corresponding reflect extractor> does not have a source representation>]](x$0: T, x$1: T)T paramss=List(List(T), List(x$0, x$1)) ann=List() pann=List(List(), List(), List())
+     hidden flags=Flags.JavaDefined | Flags.Method | Flags.Protected :: ()scala.Unit paramss=List(List()) ann=List() pann=List()
+   companion declarations:
+     Nested flags=Flags.JavaDefined | Flags.JavaStatic :: jx.Bean.Nested paramss=List()
+     Nested flags=Flags.Final | Flags.JavaDefined | Flags.JavaStatic | Flags.Lazy | Flags.Module | Flags.StableRealizable :: jx.Bean.Nested paramss=List()
+     Nested$ flags=Flags.Final | Flags.JavaDefined | Flags.JavaStatic | Flags.Module :: jx.Bean.Nested paramss=List()
+     CONSTANT flags=Flags.Final | Flags.JavaDefined | Flags.JavaStatic :: "c" paramss=List()
+     counter flags=Flags.JavaDefined | Flags.JavaStatic | Flags.Mutable :: scala.Int paramss=List()
+     util flags=Flags.JavaDefined | Flags.JavaStatic | Flags.Method :: (xs: java.util.List[java.lang.String])java.lang.String paramss=List(List(xs))
+     <clinit> flags=Flags.JavaDefined | Flags.JavaStatic | Flags.Method :: ()scala.Unit paramss=List(List())
+     apply flags=Flags.Inline | Flags.Method | Flags.Synthetic :: ()jx.Bean paramss=List(List())
+     apply flags=Flags.Inline | Flags.Method | Flags.Synthetic :: (name: java.lang.String)jx.Bean paramss=List(List(name))
+     apply flags=Flags.Inline | Flags.Method | Flags.Synthetic :: (name: java.lang.String, active: scala.Boolean)jx.Bean paramss=List(List(name, active))
+     apply flags=Flags.Inline | Flags.Method | Flags.Private | Flags.Synthetic :: (x: scala.Int)jx.Bean paramss=List(List(x))
+== jx.Bean$Nested flags=Flags.JavaDefined owner=jx companion=object Bean$Nested pos=None
+   annotations=List()
+   parents=java.lang.Object
+   baseClasses=List(jx.Bean$Nested, java.lang.Object, scala.Matchable, scala.Any)
+   typeParams=List()
+   declarations:
+     v flags=Flags.JavaDefined | Flags.Mutable :: scala.Int paramss=List() ann=List() pann=List()
+     <init> flags=Flags.JavaDefined | Flags.Method :: ()jx.Bean$Nested paramss=List(List()) ann=List() pann=List()
+     getV flags=Flags.JavaDefined | Flags.Method :: ()scala.Int paramss=List(List()) ann=List() pann=List()
+   companion declarations:
+     apply flags=Flags.Inline | Flags.Method | Flags.Synthetic :: ()jx.Bean$Nested paramss=List(List())
+== jx.Bean.Nested flags=Flags.JavaDefined | Flags.JavaStatic owner=jx.Bean$ companion=object Nested pos=None
+   annotations=List()
+   parents=java.lang.Object
+   baseClasses=List(jx.Bean$.Nested, java.lang.Object, scala.Matchable, scala.Any)
+   typeParams=List()
+   declarations:
+     v flags=Flags.JavaDefined | Flags.Mutable :: scala.Int paramss=List() ann=List() pann=List()
+     <init> flags=Flags.JavaDefined | Flags.Method :: ()jx.Bean.Nested paramss=List(List()) ann=List() pann=List()
+     getV flags=Flags.JavaDefined | Flags.Method :: ()scala.Int paramss=List(List()) ann=List() pann=List()
+   companion declarations:
+     apply flags=Flags.Inline | Flags.Method | Flags.Synthetic :: ()jx.Bean.Nested paramss=List(List())
+== jx.Box flags=Flags.JavaDefined owner=jx companion=object Box pos=None
+   annotations=List()
+   parents=java.lang.Object
+   baseClasses=List(jx.Box, java.lang.Object, scala.Matchable, scala.Any)
+   typeParams=List(T Flags.Deferred | Flags.Local | Flags.Param | Flags.Private | Flags.PrivateLocal)
+   declarations:
+     <init> flags=Flags.JavaDefined | Flags.Method :: [T _ >: scala.Nothing <: <special-ops>.<FromJavaObject>](value: T)jx.Box[T] paramss=List(List(T), List(value)) ann=List() pann=List(List(), List())
+     getValue flags=Flags.JavaDefined | Flags.Method :: ()jx.Box#T paramss=List(List()) ann=List() pann=List()
+     setValue flags=Flags.JavaDefined | Flags.Method :: (value: jx.Box#T)scala.Unit paramss=List(List(value)) ann=List() pann=List(List())
+     map flags=Flags.JavaDefined | Flags.Method :: [R _ >: scala.Nothing <: <special-ops>.<FromJavaObject>](x$0: java.util.function.Function[_ >: jx.Box#T <: <special-ops>.<FromJavaObject>, _ >: scala.Nothing <: R])jx.Box[R] paramss=List(List(R), List(x$0)) ann=List() pann=List(List(), List())
+     T flags=Flags.Deferred | Flags.Local | Flags.Param | Flags.Private | Flags.PrivateLocal :: _ >: scala.Nothing <: <special-ops>.<FromJavaObject> paramss=List() ann=List() pann=List()
+   companion declarations:
+     apply flags=Flags.Inline | Flags.Method | Flags.Synthetic :: [T _ >: scala.Nothing <: <special-ops>.<FromJavaObject>](value: T)jx.Box[T] paramss=List(List(T), List(value))
+== jx.Shape flags=Flags.Abstract | Flags.JavaDefined | Flags.NoInits | Flags.Trait owner=jx companion=object Shape pos=None
+   annotations=List()
+   parents=java.lang.Object
+   baseClasses=List(jx.Shape, java.lang.Object, scala.Matchable, scala.Any)
+   typeParams=List()
+   declarations:
+     area flags=Flags.Deferred | Flags.JavaDefined | Flags.Method :: ()scala.Double paramss=List(List()) ann=List() pann=List()
+     describe flags=Flags.JavaDefined | Flags.Method :: ()java.lang.String paramss=List(List()) ann=List() pann=List()
+     <init> flags=Flags.Method | Flags.StableRealizable :: ()jx.Shape paramss=List(List()) ann=List() pann=List()
+   companion declarations:
+     NAME flags=Flags.Final | Flags.JavaDefined | Flags.JavaStatic :: "shape" paramss=List()
+     unit flags=Flags.JavaDefined | Flags.JavaStatic | Flags.Method :: ()jx.Shape paramss=List(List())
+== jx.Color flags=Flags.Enum | Flags.Final | Flags.JavaDefined owner=jx companion=object Color pos=None
+   annotations=List()
+   parents=java.lang.Enum[jx.Color]
+   baseClasses=List(jx.Color, java.lang.Enum, java.io.Serializable, java.lang.Comparable, java.lang.constant.Constable, java.lang.Object, scala.Matchable, scala.Any)
+   typeParams=List()
+   declarations:
+     <init> flags=Flags.JavaDefined | Flags.Method | Flags.Private :: ()jx.Color paramss=List(List()) ann=List() pann=List()
+     <init> flags=Flags.JavaDefined | Flags.Method | Flags.Private :: (x$0: java.lang.String)jx.Color paramss=List(List(x$0)) ann=List() pann=List(List())
+     getCode flags=Flags.JavaDefined | Flags.Method :: ()java.lang.String paramss=List(List()) ann=List() pann=List()
+   companion declarations:
+     RED flags=Flags.Enum | Flags.Final | Flags.JavaDefined | Flags.JavaStatic :: jx.Color paramss=List()
+     GREEN flags=Flags.Enum | Flags.Final | Flags.JavaDefined | Flags.JavaStatic :: jx.Color paramss=List()
+     BLUE flags=Flags.Enum | Flags.Final | Flags.JavaDefined | Flags.JavaStatic :: jx.Color paramss=List()
+     values flags=Flags.JavaDefined | Flags.JavaStatic | Flags.Method :: ()scala.Array[jx.Color] paramss=List(List())
+     valueOf flags=Flags.JavaDefined | Flags.JavaStatic | Flags.Method :: (name: java.lang.String)jx.Color paramss=List(List(name))
+     parse flags=Flags.JavaDefined | Flags.JavaStatic | Flags.Method :: (s: java.lang.String)jx.Color paramss=List(List(s))
+     <clinit> flags=Flags.JavaDefined | Flags.JavaStatic | Flags.Method :: ()scala.Unit paramss=List(List())
+     apply flags=Flags.Inline | Flags.Method | Flags.Private | Flags.Synthetic :: ()jx.Color paramss=List(List())
+     apply flags=Flags.Inline | Flags.Method | Flags.Private | Flags.Synthetic :: (x$0: java.lang.String)jx.Color paramss=List(List(x$0))
+== jx.Point flags=Flags.Final | Flags.JavaDefined owner=jx companion=object Point pos=None
+   annotations=List()
+   parents=java.lang.Record
+   baseClasses=List(jx.Point, java.lang.Record, java.lang.Object, scala.Matchable, scala.Any)
+   typeParams=List()
+   declarations:
+     <init> flags=Flags.JavaDefined | Flags.Method :: (x: scala.Int, y: scala.Int)jx.Point paramss=List(List(x, y)) ann=List() pann=List(List(), List())
+     <init> flags=Flags.JavaDefined | Flags.Method :: (both: scala.Int)jx.Point paramss=List(List(both)) ann=List() pann=List(List())
+     sum flags=Flags.JavaDefined | Flags.Method :: ()scala.Int paramss=List(List()) ann=List() pann=List()
+     toString flags=Flags.Final | Flags.JavaDefined | Flags.Method :: ()java.lang.String paramss=List(List()) ann=List() pann=List()
+     hashCode flags=Flags.Final | Flags.JavaDefined | Flags.Method :: ()scala.Int paramss=List(List()) ann=List() pann=List()
+     equals flags=Flags.Final | Flags.JavaDefined | Flags.Method :: (o: <special-ops>.<FromJavaObject>)scala.Boolean paramss=List(List(o)) ann=List() pann=List(List())
+     x flags=Flags.JavaDefined | Flags.Method :: ()scala.Int paramss=List(List()) ann=List() pann=List()
+     y flags=Flags.JavaDefined | Flags.Method :: ()scala.Int paramss=List(List()) ann=List() pann=List()
+   companion declarations:
+     origin flags=Flags.JavaDefined | Flags.JavaStatic | Flags.Method :: ()jx.Point paramss=List(List())
+     apply flags=Flags.Inline | Flags.Method | Flags.Synthetic :: (x: scala.Int, y: scala.Int)jx.Point paramss=List(List(x, y))
+     apply flags=Flags.Inline | Flags.Method | Flags.Synthetic :: (both: scala.Int)jx.Point paramss=List(List(both))
+== jx.Annotated flags=Flags.JavaDefined owner=jx companion=object Annotated pos=None
+   annotations=List(jx.Marker)
+   parents=java.lang.Object
+   baseClasses=List(jx.Annotated, java.lang.Object, scala.Matchable, scala.Any)
+   typeParams=List()
+   declarations:
+     field flags=Flags.JavaDefined | Flags.Mutable :: java.lang.String paramss=List() ann=List(jx.Marker) pann=List()
+     <init> flags=Flags.JavaDefined | Flags.Method :: ()jx.Annotated paramss=List(List()) ann=List() pann=List()
+     m flags=Flags.JavaDefined | Flags.Method :: (p: java.lang.String)scala.Unit paramss=List(List(p)) ann=List(jx.Marker) pann=List(List())
+   companion declarations:
+     apply flags=Flags.Inline | Flags.Method | Flags.Synthetic :: ()jx.Annotated paramss=List(List())
+== jx.Marker flags=Flags.Abstract | Flags.JavaDefined | Flags.NoInits | Flags.Trait owner=jx companion=object Marker pos=None
+   annotations=List(java.lang.annotation.Retention)
+   parents=java.lang.Object, java.lang.annotation.Annotation
+   baseClasses=List(jx.Marker, java.lang.annotation.Annotation, java.lang.Object, scala.Matchable, scala.Any)
+   typeParams=List()
+   declarations:
+     value flags=Flags.Deferred | Flags.JavaDefined | Flags.Method :: ()java.lang.String paramss=List(List()) ann=List(scala.annotation.internal.AnnotationDefault) pann=List()
+     <init> flags=Flags.JavaDefined | Flags.Method | Flags.Synthetic :: (value: java.lang.String)jx.Marker paramss=List(List(value)) ann=List() pann=List(List())
+   companion declarations:
+
+=== 3. Rendering of typed instances (rx/R.scala), javap -c of Make$: array allocation without ClassTag ===
+package rx
+final class Entity(val weight: Int = 1, val name: String = "e") extends scala.annotation.StaticAnnotation
+final class Many(val values: String*) extends scala.annotation.StaticAnnotation
+final class Notes(val entities: Array[Entity], val tags: Array[String], val ns: Array[Int]) extends scala.annotation.StaticAnnotation
+final class ManyE(val es: Entity*) extends scala.annotation.StaticAnnotation
+object Make:
+  def a: Any = new _root_.rx.Many(values = _root_.scala.Seq("x", "y")*)
+  def b: Any = new _root_.rx.Many(values = _root_.scala.Seq()*)
+  def c: Any = new _root_.rx.Notes(entities = _root_.scala.Array(new _root_.rx.Entity(weight = 2), new _root_.rx.Entity()), tags = _root_.scala.Array(), ns = _root_.scala.Array(1, 2))
+  def d: Any = new _root_.rx.ManyE(es = _root_.scala.Seq(new _root_.rx.Entity(name = "z"))*)
+         1: invokespecial #14                 // Method java/lang/Object."<init>":()V
+         4: invokespecial #17                 // Method "<init>":()V
+         6: invokespecial #26                 // Method scala/runtime/ModuleSerializationProxy."<init>":(Ljava/lang/Class;)V
+  public java.lang.Object a();
+        19: invokespecial #43                 // Method scala/collection/immutable/$colon$colon."<init>":(Ljava/lang/Object;Lscala/collection/immutable/List;)V
+        22: invokespecial #43                 // Method scala/collection/immutable/$colon$colon."<init>":(Ljava/lang/Object;Lscala/collection/immutable/List;)V
+        31: invokespecial #50                 // Method rx/Many."<init>":(Lscala/collection/immutable/Seq;)V
+  public java.lang.Object b();
+        13: invokespecial #50                 // Method rx/Many."<init>":(Lscala/collection/immutable/Seq;)V
+  public java.lang.Object c();
+         5: anewarray     #56                 // class rx/Entity
+        18: invokevirtual #65                 // Method rx/Entity$.$lessinit$greater$default$2:()Ljava/lang/String;
+        21: invokespecial #68                 // Method rx/Entity."<init>":(ILjava/lang/String;)V
+        34: invokevirtual #72                 // Method rx/Entity$.$lessinit$greater$default$1:()I
+        40: invokevirtual #65                 // Method rx/Entity$.$lessinit$greater$default$2:()Ljava/lang/String;
+        43: invokespecial #68                 // Method rx/Entity."<init>":(ILjava/lang/String;)V
+        51: anewarray     #76                 // class java/lang/String
+        58: newarray       int
+        68: invokespecial #81                 // Method rx/Notes."<init>":([Lrx/Entity;[Ljava/lang/String;[I)V
+  public java.lang.Object d();
+        15: invokevirtual #72                 // Method rx/Entity$.$lessinit$greater$default$1:()I
+        20: invokespecial #68                 // Method rx/Entity."<init>":(ILjava/lang/String;)V
+        26: invokespecial #43                 // Method scala/collection/immutable/$colon$colon."<init>":(Ljava/lang/Object;Lscala/collection/immutable/List;)V
+        35: invokespecial #87                 // Method rx/ManyE."<init>":(Lscala/collection/immutable/Seq;)V
