@@ -138,3 +138,17 @@ class IntBox(v: Int) extends Box[Int](v), Stamped:
 
 final class Version(val major: Int) extends Ordered[Version]:
   def compare(that: Version): Int = Integer.compare(major, that.major)
+
+/** Milestone 3c: classes, traits and objects nested in objects are described (7.4), at any depth of objects; a class
+  * nested in a class is an inner class of its instances and is not (R104).
+  */
+object Catalog:
+  final case class Entry(key: String, value: Int):
+    def describe: String = key + "=" + value
+  object Limits:
+    val size: Int = 16
+    class Deep(val level: Int)
+  trait Visitor:
+    def visit(e: Entry): String
+  class Holder:
+    class Inner

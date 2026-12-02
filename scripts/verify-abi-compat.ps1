@@ -98,15 +98,16 @@ try {
     Invoke-Java "a-calls-$label" $cp @('synth.diff.Calls', '--out', (Join-Path $Evidence "abi-a-calls-$label.txt")) | Out-Null
     Invoke-Java "a-dump-$label" $cp @('synth.Main', '--dump', (Join-Path $Evidence "abi-a-dump-$label.txt")) | Out-Null
   }
-  $abiLine = Invoke-Java 'a-abi' $mixedCp @((Join-Path $Root 'scripts/AbiProbe.java'))
+  $abiLine = @(Invoke-Java 'a-abi' $mixedCp @((Join-Path $Root 'scripts/AbiProbe.java')))
   Result ($abiLine[0] -match '^accepted: modules ModuleInfo\(com_anjunar_ap0_synthetic,2,') "A0 the new runtime accepts the old synthetic module as ABI 2: $($abiLine[0].Substring(0, [Math]::Min(120, $abiLine[0].Length)))"
   foreach ($kind in 'calls', 'dump') {
     $a = @(Get-Content (Join-Path $Evidence "abi-a-$kind-new.txt")); $b = @(Get-Content (Join-Path $Evidence "abi-a-$kind-old.txt"))
     $d = @(Compare-Object $a $b -SyncWindow 0)
     $d | ForEach-Object { "$($_.SideIndicator) $($_.InputObject)" } | Set-Content -Encoding utf8 (Join-Path $Evidence "abi-a-$kind-diff.txt")
     # What the new generator changed on purpose: Edge.lazily is invocable since milestone 2 (by-name), and the module
-    # declares ABI 4 for it. Everything else must be equal.
-    $unexpected = @($d | Where-Object { $_.InputObject -notmatch 'lazily' -and $_.InputObject -notmatch 'com_anjunar_ap0_synthetic' })
+    # declares ABI 4 for it; its by-name parameter (a dump line that names the parameter, not the method) has the class
+    # token scala.Function0, where the old generator recorded the erasure of the value type. Everything else must be equal.
+    $unexpected = @($d | Where-Object { $_.InputObject -notmatch 'lazily' -and $_.InputObject -notmatch 'com_anjunar_ap0_synthetic' -and $_.InputObject -notmatch 'tpe=ByName\(' })
     Result ($a.Count -gt 0 -and $unexpected.Count -eq 0) ("A {0}: {1} lines over the new module, {2} over the old one; {3} lines differ, {4} of them outside the expected (lazily, module ABI)" -f $kind, $a.Count, $b.Count, $d.Count, $unexpected.Count)
     $unexpected | Select-Object -First 10 | ForEach-Object { Add-Line "  $($_.SideIndicator) $($_.InputObject)" }
   }
@@ -122,7 +123,7 @@ try {
   )
   foreach ($c in $cases) {
     $name, $jar, $expect, $pattern = $c
-    $out = Invoke-Java "b-$name" (@($jar) + $oldBase) @((Join-Path $Root 'scripts/AbiProbe.java'))
+    $out = @(Invoke-Java "b-$name" (@($jar) + $oldBase) @((Join-Path $Root 'scripts/AbiProbe.java')))
     $first = if ($out.Count -gt 0) { $out[0] } else { '<no output>' }
     Result ($first.StartsWith($expect) -and $first -match $pattern) "B $name on the old runtime: $first"
     if ($expect -eq 'accepted') { $out | Select-Object -Skip 1 | ForEach-Object { Add-Line "    $_" } }

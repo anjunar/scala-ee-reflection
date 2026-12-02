@@ -31,6 +31,16 @@ trait ClassDescriptor[T] extends AnnotatedElement:
     */
   def companion: Option[ObjectDescriptor[?]]
 
+  /** The described object this class, trait or object is nested in: `Registry` for `com.acme.Registry.Nested` (7.2,
+    * 7.4 "Nested classes"); none for a top-level declaration.
+    */
+  def enclosing: Option[ClassDescriptor[?]]
+
+  /** The described classes, traits and objects nested in this object, in `SymbolId` order. Classes nested in a class or
+    * trait are inner classes of its instances and are not described (7.4), so for them this is empty.
+    */
+  def nested: Seq[ClassDescriptor[?]]
+
   def runtimeClass: Class[T]
 
   def typeParameters: Seq[TypeParameter]

@@ -62,7 +62,9 @@ object Diagnostic:
   /** A Java annotation was skipped (ADR-022). */
   val JavaAnnotation = "R103"
 
-  /** A nested class was found; only top-level classes are described so far. */
+  /** An inner class of class instances (nested in a class or trait) was found; it is not described (7.4). Classes nested
+    * in objects are described (milestone 3c).
+    */
   val NestedClass = "R104"
 
   /** A property type cannot be rendered for its setter; the property is described as read-only. */

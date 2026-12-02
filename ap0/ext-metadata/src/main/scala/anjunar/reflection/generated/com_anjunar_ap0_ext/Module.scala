@@ -9,7 +9,7 @@ final class Module extends _root_.anjunar.reflection.spi.MetadataModule:
   override def abiVersion: _root_.scala.Int = 3
 
   override def index: _root_.scala.Array[_root_.java.lang.String] =
-    _root_.scala.Array[_root_.java.lang.String]("anjunar-index 2\ns ext/Accounts#\ns java/lang/Object#\ns scala/Matchable#\ns scala/Any#\ns ext/Box#\ns ext/Box.\ns ext/Ids.\ns ext/Order#\ns ext/OrderRecord#\ns ext/Ranking#\ns ext/Target#\ns ext/Vault#\ns ext/Vault.\ne Class 0 ext.Accounts ext.Accounts 0 1 2 3\ne Class 4 ext.Box ext.Box 0 1 2 3\ne Object 5 ext.Box ext.Box$ 0 1 2 3\ne Object 6 ext.Ids ext.Ids$ 0 1 2 3\ne Class 7 ext.Order ext.Order 0 1 2 3\ne Class 8 ext.OrderRecord ext.OrderRecord 0 1 2 3\ne Class 9 ext.Ranking ext.Ranking 0 1 2 3\ne Class 10 ext.Target ext.Target 0 1 2 3\ne Class 11 ext.Vault ext.Vault 0 1 2 3\ne Object 12 ext.Vault ext.Vault$ 0 1 2 3\nz FCD2276B\n")
+    _root_.scala.Array[_root_.java.lang.String]("anjunar-index 2\ns ext/Accounts#\ns java/lang/Object#\ns scala/Matchable#\ns scala/Any#\ns ext/Box#\ns ext/Box.\ns ext/Ids.\ns ext/Ids.UserId.\ns ext/Order#\ns ext/OrderRecord#\ns ext/Ranking#\ns ext/Target#\ns ext/Vault#\ns ext/Vault.\ne Class 0 ext.Accounts ext.Accounts 0 1 2 3\ne Class 4 ext.Box ext.Box 0 1 2 3\ne Object 5 ext.Box ext.Box$ 0 1 2 3\ne Object 6 ext.Ids ext.Ids$ 0 1 2 3\ne Object 7 ext.Ids.UserId ext.Ids$UserId$ 0 1 2 3\ne Class 8 ext.Order ext.Order 0 1 2 3\ne Class 9 ext.OrderRecord ext.OrderRecord 0 1 2 3\ne Class 10 ext.Ranking ext.Ranking 0 1 2 3\ne Class 11 ext.Target ext.Target 0 1 2 3\ne Class 12 ext.Vault ext.Vault 0 1 2 3\ne Object 13 ext.Vault ext.Vault$ 0 1 2 3\nz 8B0F47F4\n")
 
   override def load(slot: _root_.scala.Int): _root_.anjunar.reflection.spi.ClassMetadata =
     (slot: @_root_.scala.annotation.switch) match
@@ -17,10 +17,11 @@ final class Module extends _root_.anjunar.reflection.spi.MetadataModule:
       case 1 => (new _root_.ext.`Box$$Reflection`(): _root_.scala.AnyRef).asInstanceOf[_root_.anjunar.reflection.spi.ClassMetadata]
       case 2 => (new _root_.ext.`Box$$$Reflection`(): _root_.scala.AnyRef).asInstanceOf[_root_.anjunar.reflection.spi.ClassMetadata]
       case 3 => (new _root_.ext.`Ids$$$Reflection`(): _root_.scala.AnyRef).asInstanceOf[_root_.anjunar.reflection.spi.ClassMetadata]
-      case 4 => (new _root_.ext.`Order$$Reflection`(): _root_.scala.AnyRef).asInstanceOf[_root_.anjunar.reflection.spi.ClassMetadata]
-      case 5 => (new _root_.ext.`OrderRecord$$Reflection`(): _root_.scala.AnyRef).asInstanceOf[_root_.anjunar.reflection.spi.ClassMetadata]
-      case 6 => (new _root_.ext.`Ranking$$Reflection`(): _root_.scala.AnyRef).asInstanceOf[_root_.anjunar.reflection.spi.ClassMetadata]
-      case 7 => (new _root_.ext.`Target$$Reflection`(): _root_.scala.AnyRef).asInstanceOf[_root_.anjunar.reflection.spi.ClassMetadata]
-      case 8 => (new _root_.ext.`Vault$$Reflection`(): _root_.scala.AnyRef).asInstanceOf[_root_.anjunar.reflection.spi.ClassMetadata]
-      case 9 => (new _root_.ext.`Vault$$$Reflection`(): _root_.scala.AnyRef).asInstanceOf[_root_.anjunar.reflection.spi.ClassMetadata]
+      case 4 => (new _root_.ext.`Ids$UserId$$$Reflection`(): _root_.scala.AnyRef).asInstanceOf[_root_.anjunar.reflection.spi.ClassMetadata]
+      case 5 => (new _root_.ext.`Order$$Reflection`(): _root_.scala.AnyRef).asInstanceOf[_root_.anjunar.reflection.spi.ClassMetadata]
+      case 6 => (new _root_.ext.`OrderRecord$$Reflection`(): _root_.scala.AnyRef).asInstanceOf[_root_.anjunar.reflection.spi.ClassMetadata]
+      case 7 => (new _root_.ext.`Ranking$$Reflection`(): _root_.scala.AnyRef).asInstanceOf[_root_.anjunar.reflection.spi.ClassMetadata]
+      case 8 => (new _root_.ext.`Target$$Reflection`(): _root_.scala.AnyRef).asInstanceOf[_root_.anjunar.reflection.spi.ClassMetadata]
+      case 9 => (new _root_.ext.`Vault$$Reflection`(): _root_.scala.AnyRef).asInstanceOf[_root_.anjunar.reflection.spi.ClassMetadata]
+      case 10 => (new _root_.ext.`Vault$$$Reflection`(): _root_.scala.AnyRef).asInstanceOf[_root_.anjunar.reflection.spi.ClassMetadata]
       case _ => noSuchSlot(slot)

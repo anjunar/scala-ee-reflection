@@ -1,5 +1,5 @@
-# Decoded model of module com_anjunar_ap0_ext (ABI 3, format 2): 10 classes
-index (616 bytes encoded)
+# Decoded model of module com_anjunar_ap0_ext (ABI 3, format 2): 11 classes
+index (685 bytes encoded)
   slot 0 ext/Accounts# Class ext.Accounts ext.Accounts
     annotations []
     baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
@@ -12,22 +12,25 @@ index (616 bytes encoded)
   slot 3 ext/Ids. Object ext.Ids ext.Ids$
     annotations []
     baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
-  slot 4 ext/Order# Class ext.Order ext.Order
+  slot 4 ext/Ids.UserId. Object ext.Ids.UserId ext.Ids$UserId$
     annotations []
     baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
-  slot 5 ext/OrderRecord# Class ext.OrderRecord ext.OrderRecord
+  slot 5 ext/Order# Class ext.Order ext.Order
     annotations []
     baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
-  slot 6 ext/Ranking# Class ext.Ranking ext.Ranking
+  slot 6 ext/OrderRecord# Class ext.OrderRecord ext.OrderRecord
     annotations []
     baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
-  slot 7 ext/Target# Class ext.Target ext.Target
+  slot 7 ext/Ranking# Class ext.Ranking ext.Ranking
     annotations []
     baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
-  slot 8 ext/Vault# Class ext.Vault ext.Vault
+  slot 8 ext/Target# Class ext.Target ext.Target
     annotations []
     baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
-  slot 9 ext/Vault. Object ext.Vault ext.Vault$
+  slot 9 ext/Vault# Class ext.Vault ext.Vault
+    annotations []
+    baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
+  slot 10 ext/Vault. Object ext.Vault ext.Vault$
     annotations []
     baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
 class ext/Accounts# (466 bytes encoded)
@@ -81,20 +84,31 @@ class ext/Box. (305 bytes encoded)
     typeParameter A Invariant >: scala/Nothing# <: scala/Any#
     clause plain
       parameter a: ext/Box.of().{0} class #2
-class ext/Ids. (326 bytes encoded)
+class ext/Ids. (281 bytes encoded)
   fullName ext.Ids; binaryName ext.Ids$; kind Object; runtimeClass #0
-  classes #0 _root_.ext.Ids.type, #1 _root_.ext.Ids.UserId.type, #2 _root_.java.lang.Object
+  classes #0 _root_.ext.Ids.type, #1 _root_.java.lang.Object
   parent java/lang/Object#
   base ext/Ids.type
   base java/lang/Object#
   base scala/Matchable#
   base scala/Any#
   modifiers final
-  property UserId. UserId LazyVal: ext/Ids.UserId.type class #1 get 0 set -
   method raw(). raw index - returns scala/Long# (not invocable: parameter id: UserId is outside the renderable subset)
     modifiers extension
     clause plain
-      parameter id: ext/Ids.UserId#[] class #2
+      parameter id: ext/Ids.UserId#[] class #1
+class ext/Ids.UserId. (234 bytes encoded)
+  fullName ext.Ids.UserId; binaryName ext.Ids$UserId$; kind Object; runtimeClass #0
+  classes #0 _root_.ext.Ids.UserId.type, #1 _root_.scala.Long
+  parent java/lang/Object#
+  base ext/Ids.UserId.type
+  base java/lang/Object#
+  base scala/Matchable#
+  base scala/Any#
+  modifiers final
+  method apply(). apply index 0 returns ext/Ids.UserId#[]
+    clause plain
+      parameter value: scala/Long# class #1
 class ext/Order# (433 bytes encoded)
   fullName ext.Order; binaryName ext.Order; kind Class; runtimeClass #0
   classes #0 _root_.ext.Order, #1 _root_.scala.Long, #2 _root_.java.lang.String, #3 _root_.scala.Double, #4 _root_.scala.Boolean

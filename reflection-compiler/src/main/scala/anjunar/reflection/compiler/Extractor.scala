@@ -13,14 +13,14 @@ import anjunar.reflection.{AnnotationValue, ClassKind, IntegralWidth, MethodModi
 import anjunar.reflection.spi.{AnnotationSpec, ClassSpec, ClauseKind, ConstructorSpec, IndexEntry, MethodSpec, ParameterClause, ParameterSpec, PropertySpec, TypeParameterSpec}
 import anjunar.reflection.internal.quoted.{PrivateLayout, TypeConversion}
 
-/** Stages 1 and 2 of the pipeline (architecture document 4.1, 4.2, 9.1): discovers the public top-level classes,
+/** Stages 1 and 2 of the pipeline (architecture document 4.1, 4.2, 9.1): discovers the public classes,
   * traits and objects of the inspected `.tasty` files and extracts them into the specification model of
   * `anjunar.reflection.spi` ([[Described]]: index entry, class specification, class tokens, positions).
   *
   * Discovery is tree traversal over the compilation units: package clauses are entered, class definitions are taken,
   * method and value bodies are never entered, so local and anonymous classes are never seen. Skipped: compiler
   * synthesised companions (`Synthetic | Module`), top-level definition wrappers (`<file>$package`), non-public classes.
-  * Nested classes are reported and skipped (AP0 describes top-level classes only).
+  * Classes nested in objects are described (milestone 3c); inner classes of classes and traits are reported (R104).
   *
   * Annotations (8.7, ADR-025): the declared annotations of every element in source order (`Symbol.annotations` lists
   * them in reverse), compiler-internal ones (`scala.annotation.internal`) and Java ones left out; per property and
@@ -100,7 +100,7 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
     val found = ArrayBuffer.empty[Found]
     def walk(tree: Tree): Unit = tree match
       case p: PackageClause => p.stats.foreach(walk)
-      case cd: ClassDef     => topLevel(cd, rel, stem).foreach(found += _)
+      case cd: ClassDef     => found ++= topLevel(cd, rel, stem)
       case _                => ()
     walk(ast)
     found.toList
@@ -220,24 +220,51 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
     !f.is(Flags.Private) && !f.is(Flags.Protected) && !f.is(Flags.PrivateLocal) && !f.is(Flags.Local) &&
       s.privateWithin.isEmpty && s.protectedWithin.isEmpty
 
-  private def topLevel(cd: ClassDef, tasty: String, stem: String): Option[Found] =
+  /** A describable class and the classes nested in it (7.4, milestone 3c): public classes, traits and objects nested in
+    * an object are described, at any depth of objects; those nested in a class or trait are inner classes of class
+    * instances and are reported (R104).
+    */
+  private def topLevel(cd: ClassDef, tasty: String, stem: String): List[Found] =
     val s = cd.symbol
     val f = s.flags
     val skip =
       f.is(Flags.Synthetic) || // includes synthesised companions (Synthetic | Module)
         s.name.endsWith("$package$") || // wrapper of top-level definitions
         !isPublic(s)
-    if skip then None
+    if skip then Nil
     else
-      cd.body.foreach {
+      val inner = cd.body.flatMap {
         case nested: ClassDef if isPublic(nested.symbol) && !nested.symbol.flags.is(Flags.Synthetic) =>
-          report(Diagnostic.NestedClass, "info", nested.symbol, tasty, "nested class " + nested.symbol.fullName + " is not described (AP0 describes top-level classes only)")
-        case _ => ()
+          if f.is(Flags.Module) then topLevel(nested, tasty, stem)
+          else
+            report(Diagnostic.NestedClass, "info", nested.symbol, tasty,
+              "class " + fullNameOf(nested.symbol) + " is not described: an inner class of instances of " + fullNameOf(s) + " (7.4)")
+            Nil
+        case _ => Nil
       }
-      Some(Found(cd, tasty, stem))
+      Found(cd, tasty, stem) :: inner
 
-  /** Whether `cls` has a descriptor at run time: described by this run, or a top-level class whose module generated
-    * its metadata class (9.2). Nested, local and non-public classes are never described.
+  /** The JVM binary name of a class or object that is top-level or nested in objects: `p.O$N` for class `N` in object
+    * `p.O`, `p.O$P$` for object `P` in it (the owner's module class name `O$` followed by the name).
+    */
+  private def binaryNameOf(s: Symbol): String =
+    val o = s.owner
+    if o.isPackageDef then (if o.name == "<empty>" then "" else o.fullName + ".") + s.name
+    else binaryNameOf(o) + s.name
+
+  /** The Scala full name: `p.O.N`. */
+  private def fullNameOf(s: Symbol): String =
+    val o = s.owner
+    if o.isPackageDef then (if o.name == "<empty>" then "" else o.fullName + ".") + s.name.stripSuffix("$")
+    else fullNameOf(o) + "." + s.name.stripSuffix("$")
+
+  /** Top-level, or nested in public objects only (the classes [[topLevel]] describes). */
+  private def staticallyNested(s: Symbol): Boolean =
+    val o = s.owner
+    o.isPackageDef || (o.flags.is(Flags.Module) && !o.flags.is(Flags.Synthetic) && isPublic(o) && staticallyNested(o))
+
+  /** Whether `cls` has a descriptor at run time: described by this run, or a class (top-level or nested in objects)
+    * whose module generated its metadata class (9.2). Inner, local and non-public classes are never described.
     */
   private val hasDescriptorCache = mutable.HashMap.empty[String, Boolean]
   private def hasDescriptor(cls: Symbol): Boolean =
@@ -245,13 +272,9 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
     if describedHere(cid) then true
     else
       hasDescriptorCache.getOrElseUpdate(
-        cid, {
-          val owner = cls.owner
-          owner.isPackageDef && isPublic(cls) && !cls.flags.is(Flags.JavaDefined) && {
-            val pkg = if owner.name == "<empty>" then "" else owner.fullName.replace('.', '/') + "/"
-            lookup.has(pkg + cls.name + "$$Reflection.class")
-          }
-        }
+        cid,
+        isPublic(cls) && !cls.flags.is(Flags.JavaDefined) && staticallyNested(cls) &&
+          lookup.has(binaryNameOf(cls).replace('.', '/') + "$$Reflection.class")
       )
 
   // ---------------------------------------------------------------------------------------------------------------
@@ -266,10 +289,8 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
       else if f.is(Flags.Enum) then ClassKind.Enum
       else ClassKind.Class
     val classId    = id(s)
-    val pkg        = if s.owner.isPackageDef && s.owner.name != "<empty>" then s.owner.fullName else ""
-    val simple     = s.name
-    val binaryName = if pkg.isEmpty then simple else pkg + "." + simple
-    val fullName   = if pkg.isEmpty then simple.stripSuffix("$") else pkg + "." + simple.stripSuffix("$")
+    val binaryName = binaryNameOf(s)
+    val fullName   = fullNameOf(s)
 
     val typeParameters =
       if kind == ClassKind.Object then Nil
@@ -362,7 +383,8 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
     val setters    = ArrayBuffer.empty[DefDef]
     val varSetters = mutable.HashMap.empty[String, Symbol]
     cd.body.foreach {
-      case v: ValDef if describable(v.symbol) || reached(v.symbol) =>
+      // The value of a nested object is not a property: the object is a declaration of its own (`nested`, milestone 3c).
+      case v: ValDef if (describable(v.symbol) || reached(v.symbol)) && !v.symbol.flags.is(Flags.Module) =>
         val vf = v.symbol.flags
         val pkind =
           if vf.is(Flags.Mutable) then PropertyKind.Var
@@ -660,7 +682,7 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
       val meths = ArrayBuffer.empty[MethodSpec]
       val seen  = mutable.HashSet.empty[String]
       flatten.foreach { b =>
-        b.declarations.filter(m => m.isTerm && !m.isClassConstructor && describable(m) && !m.name.endsWith("_=")).foreach { m =>
+        b.declarations.filter(m => m.isTerm && !m.isClassConstructor && !m.flags.is(Flags.Module) && describable(m) && !m.name.endsWith("_=")).foreach { m =>
           val overriding = m.overridingSymbol(cls)
           val hidden     = !overriding.isNoSymbol && overriding != m
           val mid        = id(m)

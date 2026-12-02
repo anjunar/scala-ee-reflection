@@ -22,6 +22,7 @@ object Phase1Checks:
     errors()
     structure()
     inheritance()
+    nestedClasses()
     println(s"Summary: $passed passed, $failed failed")
     if failed > 0 then System.exit(1)
 
@@ -365,6 +366,43 @@ object Phase1Checks:
       val same  = dog.methods eq dog.methods
       expect(meets.isInherited && meets.declaringClass == Reflection.of[Animal] && r == "rex meets fido" && res && same, s"$meets $r $res $same")
       s"$meets -> $r; resolveMethod finds it: $res; cached: $same"
+    }
+
+  // ---------------------------------------------------------------------------------------------------------------
+  // Milestone 3c: classes nested in objects (7.4)
+
+  private def nestedClasses(): Unit =
+    check(36, "a case class nested in an object: names, enclosing, construction, properties, update, lookup by instance") {
+      val entry   = Reflection.of[Catalog.Entry]
+      val catalog = Reflection.registry.findObject("p1.Catalog").get
+      val e       = entry.primaryConstructor.get.newInstance("a", 1)
+      val names   = s"${entry.id.value} ${entry.name} ${entry.fullName} ${entry.binaryName}"
+      val updated = prop(entry, "value").updatedAny(e, 2)
+      val found   = Reflection.ofInstance(Catalog.Entry("b", 3).asInstanceOf[AnyRef]).map(_.fullName)
+      expect(
+        names == "p1/Catalog.Entry# Entry p1.Catalog.Entry p1.Catalog$Entry" && entry.enclosing.contains(catalog) &&
+          prop(entry, "describe").get(e) == "a=1" && updated == Catalog.Entry("a", 2) && found.contains("p1.Catalog.Entry") &&
+          Reflection.registry.find("p1.Catalog.Entry").contains(entry),
+        s"$names ${entry.enclosing} $updated $found"
+      )
+      s"$names enclosing=${entry.enclosing.map(_.fullName)} describe -> ${prop(entry, "describe").get(e)}; updated(value = 2) -> $updated; ofInstance -> $found"
+    }
+    check(37, "objects nested in objects, a class nested two objects deep; an inner class of a class is not described") {
+      val catalog = Reflection.registry.findObject("p1.Catalog").get
+      val nested  = catalog.nested.map(d => d.name + ":" + d.kind).mkString(" ")
+      val limits  = Reflection.registry.findObject("p1.Catalog.Limits").get.asInstanceOf[ObjectDescriptor[Any]]
+      val size    = prop(limits, "size").get(limits.instance)
+      val deep    = Reflection.registry.find("p1.Catalog.Limits.Deep").get
+      val level   = prop(deep, "level").get(deep.primaryConstructor.get.newInstance(3))
+      val holder  = Reflection.registry.find("p1.Catalog.Holder").get
+      val inner   = Reflection.registry.find("p1.Catalog.Holder.Inner")
+      val props   = catalog.properties.map(_.name)
+      expect(
+        nested == "Entry:Class Holder:Class Limits:Object Visitor:Trait" && size == 16 && level == 3 && deep.enclosing.contains(limits) &&
+          holder.nested.isEmpty && inner.isEmpty && props.isEmpty && Reflection.of[Dog].enclosing.isEmpty,
+        s"$nested $size $level ${deep.enclosing} ${holder.nested} $inner $props"
+      )
+      s"Catalog.nested=$nested; Limits.size -> $size; Deep(3).level -> $level (enclosing ${deep.enclosing.map(_.fullName)}); Holder.Inner described: ${inner.isDefined}; Catalog properties: $props"
     }
 
   // ---------------------------------------------------------------------------------------------------------------

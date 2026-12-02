@@ -24,6 +24,7 @@ private[runtime] final class Registry(moduleList: Vector[MetadataModule], slots:
   private val byAnnotation = mutable.HashMap.empty[String, mutable.ArrayBuffer[Int]]
   private val byBaseClass  = mutable.HashMap.empty[String, mutable.ArrayBuffer[Int]]
   private val byPackage    = mutable.HashMap.empty[String, mutable.ArrayBuffer[Int]]
+  private val byOwner      = mutable.HashMap.empty[String, mutable.ArrayBuffer[Int]]
 
   locally {
     var slot = 0
@@ -35,8 +36,13 @@ private[runtime] final class Registry(moduleList: Vector[MetadataModule], slots:
       e.annotations.distinct.foreach(a => byAnnotation.getOrElseUpdate(a, mutable.ArrayBuffer.empty) += slot)
       e.baseClasses.foreach(b => byBaseClass.getOrElseUpdate(b, mutable.ArrayBuffer.empty) += slot)
       byPackage.getOrElseUpdate(SymbolId(e.id).packageName, mutable.ArrayBuffer.empty) += slot
+      val owner = SymbolIds.owner(e.id)
+      if owner.nonEmpty && !owner.endsWith("/") then byOwner.getOrElseUpdate(owner, mutable.ArrayBuffer.empty) += slot
       slot += 1
   }
+
+  /** The described declarations nested in the object `owner` (7.2 `nested`, milestone 3c), in slot order. */
+  def nestedIn(owner: SymbolId): Seq[ClassDescriptor[?]] = descriptorsOf(byOwner.get(owner.value))
 
   private val moduleInfos: Vector[ModuleInfo] =
     moduleList.map(m => ModuleInfo(m.id, m.abiVersion, slots.filter(_.module eq m).map(s => SymbolId(s.entry.id))))

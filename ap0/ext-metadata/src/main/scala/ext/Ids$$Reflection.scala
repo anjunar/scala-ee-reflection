@@ -5,16 +5,27 @@ package ext
 final class `Ids$$$Reflection` extends _root_.anjunar.reflection.spi.ClassMetadata:
 
   override def encoded: _root_.scala.Array[_root_.java.lang.String] =
-    _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc ext/Ids. ext.Ids ext.Ids$ Object 0\nC java/lang/Object#\nS ~\nC scala/Matchable#\nC scala/Any#\nS ~UserId.\nC scala/Long#\nO ~UserId#\np 0\nb 1 0 2 3\nx m final\nv ~UserId. UserId LazyVal 4 1 0 -\nm ~raw(). raw - 5 parameter%20id:%20UserId%20is%20outside%20the%20renderable%20subset\nl p\nq id 6 2\nx m extension\nz 5CAFC9BB\n")
+    _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc ext/Ids. ext.Ids ext.Ids$ Object 0\nC java/lang/Object#\nS ~\nC scala/Matchable#\nC scala/Any#\nC scala/Long#\nO ~UserId#\np 0\nb 1 0 2 3\nx m final\nm ~raw(). raw - 4 parameter%20id:%20UserId%20is%20outside%20the%20renderable%20subset\nl p\nq id 5 1\nx m extension\nz 8FBBA0CE\n")
 
   override def classes: _root_.scala.Array[_root_.java.lang.Class[?]] =
-    _root_.scala.Array[_root_.java.lang.Class[?]](_root_.scala.Predef.classOf[_root_.ext.Ids.type], _root_.scala.Predef.classOf[_root_.ext.Ids.UserId.type], _root_.scala.Predef.classOf[_root_.java.lang.Object])
+    _root_.scala.Array[_root_.java.lang.Class[?]](_root_.scala.Predef.classOf[_root_.ext.Ids.type], _root_.scala.Predef.classOf[_root_.java.lang.Object])
 
-  override def get(index: _root_.scala.Int, target: _root_.scala.AnyRef): _root_.scala.Any =
-    val t = target.asInstanceOf[_root_.ext.Ids.type]
+  override def instance: _root_.scala.Any = _root_.ext.Ids
+
+
+final class `Ids$UserId$$$Reflection` extends _root_.anjunar.reflection.spi.ClassMetadata:
+
+  override def encoded: _root_.scala.Array[_root_.java.lang.String] =
+    _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc ext/Ids.UserId. ext.Ids.UserId ext.Ids$UserId$ Object 0\nC java/lang/Object#\nS ~\nC scala/Matchable#\nC scala/Any#\nO ext/Ids.UserId#\nC scala/Long#\np 0\nb 1 0 2 3\nx m final\nm ~apply(). apply 0 4\nl p\nq value 5 1\nz C6B6E6BA\n")
+
+  override def classes: _root_.scala.Array[_root_.java.lang.Class[?]] =
+    _root_.scala.Array[_root_.java.lang.Class[?]](_root_.scala.Predef.classOf[_root_.ext.Ids.UserId.type], _root_.scala.Predef.classOf[_root_.scala.Long])
+
+  override def invoke(index: _root_.scala.Int, target: _root_.scala.AnyRef, args: _root_.scala.Array[_root_.scala.Any]): _root_.scala.Any =
+    val t = target.asInstanceOf[_root_.ext.Ids.UserId.type]
     ((index: @_root_.scala.annotation.switch) match
-      case 0 => t.UserId
+      case 0 => t.apply(args(0).asInstanceOf[_root_.scala.Long])
       case _ => noSuchMember(index)
     ): _root_.scala.Any
 
-  override def instance: _root_.scala.Any = _root_.ext.Ids
+  override def instance: _root_.scala.Any = _root_.ext.Ids.UserId

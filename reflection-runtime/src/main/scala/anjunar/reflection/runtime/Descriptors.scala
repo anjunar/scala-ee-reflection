@@ -98,6 +98,15 @@ private[runtime] class ClassDescriptorImpl[T](val registry: Registry, val slot: 
   def companion: Option[ObjectDescriptor[?]] =
     if kind == ClassKind.Object then None
     else registry.bySymbol(SymbolId(id.value.stripSuffix("#") + ".")).collect { case o: ObjectDescriptor[?] => o }
+  /** 7.2, 7.4 (milestone 3c): the owner in the `SymbolId` is an object (`p/O.N#` has `p/O.`) for a nested declaration,
+    * a package (`p/`) for a top-level one.
+    */
+  final def enclosing: Option[ClassDescriptor[?]] =
+    val owner = SymbolIds.owner(id.value)
+    if owner.isEmpty || owner.endsWith("/") then None else registry.bySymbol(SymbolId(owner))
+
+  final def nested: Seq[ClassDescriptor[?]] = registry.nestedIn(id)
+
   final def runtimeClass: Class[T] = state.runtimeClass.asInstanceOf[Class[T]]
 
   final def declaredAnnotations: Seq[Annotation] = state.annotations
