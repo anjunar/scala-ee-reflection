@@ -221,9 +221,9 @@ object Phase1Checks:
   // ---------------------------------------------------------------------------------------------------------------
   // Milestone 4: every error of 7.5 that a described class can raise, with its message. MetadataAbiException and
   // RegistryConflictException need a broken class path; they are raised by RegistryAssemblySuite,
-  // PrivateAccessLayoutSuite and the ABI compatibility run of milestone 5. InaccessibleMemberException is never raised:
-  // every described member is accessible (non-public members are described only with the author's accessor, ADR-027).
-  // The proxy exceptions belong to phase 5.
+  // PrivateAccessLayoutSuite and the ABI compatibility run of milestone 5. 7.5 has no exception for an inaccessible
+  // member (decision on Q-30): non-public members are described only with the author's accessor (ADR-027), so every
+  // described member can be operated on. The proxy exceptions belong to phase 5.
 
   private def errors(): Unit =
     val o      = Reflection.of[Overloads]
