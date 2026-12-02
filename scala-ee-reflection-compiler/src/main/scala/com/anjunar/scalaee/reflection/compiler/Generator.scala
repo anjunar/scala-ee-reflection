@@ -142,11 +142,7 @@ object Generator:
               "recompile the classes that use the annotation (docs/ap0/report.md, finding F1); a clean build of the module repairs it."
           )
         bad.foreach { f =>
-          unreadable += Diagnostic(
-            Diagnostic.Unreadable, "warning", relativeName(f),
-            "the classes of this TASTy file are not described: the TASTy inspector cannot read it (its errors are printed above). " +
-              "If an annotation class it uses changed, a clean build of the module repairs it (docs/ap0/report.md, finding F1)."
-          )
+          unreadable += Generator.unreadable(f.startsWith(classDir), relativeName(f), "the TASTy inspector cannot read it (its errors are printed above)")
         }
         ex
     carrier.foreach { f =>
@@ -469,8 +465,31 @@ object Generator:
     * R102; a malformed `@reflect` annotation class, R115) fails the generator, and with it the build, after the
     * diagnostics are written; nothing else is written.
     */
+  /** R111 for a TASTy file the generator cannot read (R4: its classes are left out, the rest is described). Owner's
+    * decision on Q-17 (2026-12-02): for a file of the module's own class directory it is an error, which fails the run
+    * after the output is written ([[Main]]), so that the build stops instead of running with a registry that lacks the
+    * file's classes; the usual cause is R20, a file that incremental compilation left stale, and the repair is a clean
+    * build of the module. For an adopted class's file, a library's, it stays a warning.
+    */
+  private[compiler] def unreadable(own: Boolean, position: String, why: String): Diagnostic =
+    if own then
+      Diagnostic(
+        Diagnostic.Unreadable, "error", position,
+        "the classes of this TASTy file of the module are not described: " + why + ". If an annotation class it uses " +
+          "changed, incremental compilation left it stale (R20): a clean build of the module repairs it (sbt: clean, then compile)."
+      )
+    else
+      Diagnostic(
+        Diagnostic.Unreadable, "warning", position,
+        "the classes of this TASTy file are not described: " + why + ". If an annotation class it uses changed, a clean " +
+          "build of the module repairs it (docs/ap0/report.md, finding F1)."
+      )
+
+  /** Errors that stop the run before anything is written: those of annotation classes marked `@reflect` and their use
+    * (8.2, 8.6). R111 errors do not: the run describes the rest and writes its output (R4), and fails afterwards.
+    */
   private def failOnErrors(diagnostics: List[Diagnostic], opts: Options): Unit =
-    val errors = diagnostics.distinct.filter(_.severity == "error").sortBy(d => (d.position, d.code, d.message))
+    val errors = diagnostics.distinct.filter(d => d.severity == "error" && d.code != Diagnostic.Unreadable).sortBy(d => (d.position, d.code, d.message))
     if errors.nonEmpty then
       opts.diagnostics.foreach { f =>
         val all = diagnostics.distinct.sortBy(d => (d.position, d.code, d.message))

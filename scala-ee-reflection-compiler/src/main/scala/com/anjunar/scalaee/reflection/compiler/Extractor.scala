@@ -71,7 +71,9 @@ final class Extractor(
       catch
         case e: VirtualMachineError => throw e
         case e: Throwable =>
-          diagnostics += Diagnostic(Diagnostic.Unreadable, "warning", run.relativePath(t.path), "the classes of this TASTy file are not described: the generator could not read it: " + run.describeError(e))
+          // Q-17: an error for a file of the module's own class directory, a warning for an adopted one.
+          val own = _root_.java.nio.file.Paths.get(t.path).toAbsolutePath.normalize.startsWith(classDirectory.toAbsolutePath.normalize)
+          diagnostics += Generator.unreadable(own, run.relativePath(t.path), "the generator could not read it: " + run.describeError(e))
           Nil
     }
     // Phase 2 (7.4): the Java classes of the module, found by the generator in the class directory.

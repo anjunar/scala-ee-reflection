@@ -7,9 +7,9 @@ $ exists target/out/jvm/scala-3.9.0/mid/resource_managed/reflect/META-INF/com/an
 > app/compile
 > expectDiagnostics app R120
 
-# With reflectionStrict the warning fails generation. `compile` triggers generation and the second pass and reports the
-# failure, but sbt does not fail a command for a failed triggered task; every task that needs the products does fail.
+# With reflectionStrict the warning fails generation, and with it `compile`, which runs generation and the second pass
+# (Q-17), and every task that needs the products.
 > set app / reflectionStrict := true
-> app/compile
+-> app/compile
 -> app/Compile/packageBin
 -> app/run

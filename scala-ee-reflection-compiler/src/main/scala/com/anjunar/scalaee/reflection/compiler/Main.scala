@@ -57,7 +57,14 @@ object Main:
         val result  = Generator.generate(options)
         val lines   = (result.summary :: result.diagnostics.map(_.render)).mkString("\n")
         val warnings = result.diagnostics.count(_.severity == "warning")
-        if options.strict && warnings > 0 then
+        // Q-17 (decided 2026-12-02): unreadable TASTy files of the module's own class directory (R111 errors). The run
+        // has described the rest and written its output (R4); it fails so that the build stops.
+        val errors = result.diagnostics.filter(_.severity == "error")
+        if errors.nonEmpty then
+          "1|error: " + errors.size + " TASTy file(s) of the module cannot be read, so their classes are not described; " +
+            "a clean build of the module repairs a file that incremental compilation left stale (R20). " + result.summary + "\n" +
+            result.diagnostics.map(_.render).mkString("\n")
+        else if options.strict && warnings > 0 then
           "1|error: strict mode (reflectionStrict): " + warnings + " warnings; " + result.summary + "\n" + result.diagnostics.map(_.render).mkString("\n")
         else "0|" + lines
     catch
