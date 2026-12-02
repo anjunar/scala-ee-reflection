@@ -18,6 +18,7 @@ import java.nio.file.Paths
   *       [--chunk-size <n>]       longest string constant of encoded text (default and maximum 65535)
   *       [--dispatch-range <n>]   cases per dispatch method before it is split into ranges (default 64)
   *       [--load-range <n>]       cases of the module loader before it is split into ranges (default 512)
+  *       [--archive <file>]       every generated file and the diagnostics in one archive (phase 3, [[Archive]])
   * }}}
   *
   * The inspector must be the one of the Scala version that compiled the module (A-6). The generator owns both output
@@ -54,7 +55,7 @@ object Main:
       case List(k, v) if k.startsWith("--") => k.drop(2) -> v
       case other                           => throw new GeneratorException("bad option: " + other.mkString(" "))
     }.toMap
-    val known = Set("classes", "classpath", "sources-out", "resources-out", "module-id", "diagnostics", "report", "chunk-size", "dispatch-range", "load-range")
+    val known = Set("classes", "classpath", "sources-out", "resources-out", "module-id", "diagnostics", "report", "chunk-size", "dispatch-range", "load-range", "archive")
     map.keys.find(k => !known(k)).foreach(k => throw new GeneratorException("unknown option --" + k))
     def required(k: String) = map.getOrElse(k, throw new GeneratorException("missing option --" + k))
     Options(
@@ -69,7 +70,8 @@ object Main:
         chunkSize = number(map, "chunk-size").getOrElse(com.anjunar.scalaee.reflection.spi.SpecCodec.MaxChunk),
         dispatchRange = number(map, "dispatch-range").getOrElse(Emitter.DispatchRange),
         loadRange = number(map, "load-range").getOrElse(Emitter.LoadRange)
-      )
+      ),
+      archive = map.get("archive").map(Paths.get(_))
     )
 
   private def number(map: Map[String, String], key: String): Option[Int] =

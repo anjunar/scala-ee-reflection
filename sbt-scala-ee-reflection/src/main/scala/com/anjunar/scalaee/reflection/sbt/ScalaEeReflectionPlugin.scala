@@ -1,19 +1,21 @@
-import java.nio.file.{Files, Path}
+package com.anjunar.scalaee.reflection.sbt
 
-import scala.jdk.CollectionConverters.*
+import java.nio.file.Path
 
-import sbt.*
-import sbt.Keys.*
-import sbt.plugins.JvmPlugin
-import sbt.util.CacheImplicits.given
+import _root_.sbt.*
+import _root_.sbt.Keys.*
+import _root_.sbt.plugins.JvmPlugin
+import _root_.sbt.util.CacheImplicits.given
 import xsbti.HashedVirtualFileRef
 
-/** AP0 build integration of scala-ee-reflection (architecture document 12.1, amended by docs/ap0/sbt-wiring.md).
+/** The sbt plugin of Scala EE Reflection (architecture document 12.1, 12.2): `sbt-scala-ee-reflection`.
   *
-  * Taken from the sbt-wiring spike (`spikes/sbt-wiring/project/ReflectionPlugin.scala`) with the spike's recommended
-  * settings: the class directory of the base configuration is put on the pass's classpath together with its Zinc
-  * analysis (the amendment behind A-4), the generator runs in-process in a cached, isolated class loader, the inspector
-  * is resolved for the project's Scala version through a hidden tool configuration.
+  * {{{
+  *   // project/plugins.sbt
+  *   addSbtPlugin("com.anjunar" % "sbt-scala-ee-reflection" % "<version>")
+  *   // build.sbt
+  *   lazy val domain = project.enablePlugins(ScalaEeReflectionPlugin)
+  * }}}
   *
   * One "pass" per base configuration:
   * {{{
@@ -22,8 +24,20 @@ import xsbti.HashedVirtualFileRef
   * }}}
   * With `exportJars := true` (the sbt 2 default) the JARs built from those mappings are what the exported products,
   * the Runtime and Test classpaths and downstream projects see.
+  *
+  * Enabling the plugin adds `scala-ee-reflection-api` to the project's compile classpath (generated code and the
+  * directives `@reflect`, `@unreflected`, `derives PrivateAccess` need it), `scala-ee-reflection-runtime` to its
+  * run-time classpath, and resolves the generator `scala-ee-reflection-compiler` together with the TASTy Inspector of the
+  * project's own Scala version in the hidden tool configuration `ReflectTool`; all three in the plugin's own version
+  * (`reflectionVersion`). A build that compiles the framework itself, as this repository does, turns that off with
+  * `reflectionManagedDependencies := false` and supplies the generator through `reflectionGeneratorClasspath`.
+  *
+  * Extracted in phase 3 from the build code `project/ReflectionPlugin.scala` of AP0 and phase 1, which came from the
+  * sbt-wiring spike (`docs/ap0/sbt-wiring.md`): the class directory of the base configuration is put on the pass's
+  * classpath together with its Zinc analysis (the amendment behind A-4), the generator runs in-process in a cached,
+  * isolated class loader, the inspector is resolved for the project's Scala version through a hidden tool configuration.
   */
-object ReflectionPlugin extends AutoPlugin:
+object ScalaEeReflectionPlugin extends AutoPlugin:
   override def requires = JvmPlugin
   override def trigger  = noTrigger
 
@@ -34,11 +48,21 @@ object ReflectionPlugin extends AutoPlugin:
     /** Hidden configuration that compiles the sources generated for Test. */
     val ReflectTest = config("reflect-test").hide
 
-    /** Hidden tool configuration: the TASTy Inspector of the project's own Scala version. */
+    /** Hidden tool configuration: the generator and the TASTy Inspector of the project's own Scala version. */
     val ReflectTool = config("reflect-tool").hide
 
     val reflectionGenerate =
-      taskKey[Seq[HashedVirtualFileRef]]("Runs the generator; cached on its inputs. Returns the generated files.")
+      taskKey[HashedVirtualFileRef]("Runs the generator; cached on its inputs. Returns the archive of everything it generated.")
+    val reflectionOutputs =
+      taskKey[Seq[File]]("The generated sources and resources, brought to the content of reflectionGenerate's archive.")
+
+    // 12.2: the plugin surface for application developers.
+    val reflectionStrict = settingKey[Boolean]("Generator warnings fail the build (12.2). Default false.")
+
+    // Resolution of the framework.
+    val reflectionVersion = settingKey[String]("Version of scala-ee-reflection-api, -runtime and -compiler; the plugin's own by default.")
+    val reflectionManagedDependencies =
+      settingKey[Boolean]("Add api, runtime and generator as library dependencies (default true; false for a build that compiles the framework itself).")
 
     // Inputs of reflectionGenerate. Each is computed by an uncached task; the cached task hashes the values.
     val reflectionClassDirectory =
@@ -46,11 +70,12 @@ object ReflectionPlugin extends AutoPlugin:
     val reflectionDependencyClasspath =
       taskKey[Seq[HashedVirtualFileRef]]("Dependency classpath of the base configuration.")
     val reflectionGeneratorClasspath =
-      taskKey[Seq[HashedVirtualFileRef]]("Generator and scala-ee-reflection-api JARs, without the Scala compiler.")
+      taskKey[Seq[HashedVirtualFileRef]]("Generator and scala-ee-reflection-api JARs supplied by the build itself; empty when they are resolved in ReflectTool.")
     val reflectionToolClasspath =
-      taskKey[Seq[HashedVirtualFileRef]]("scala3-tasty-inspector and its dependencies for the inspector version.")
+      taskKey[Seq[HashedVirtualFileRef]]("ReflectTool: scala3-tasty-inspector for the inspector version and, when managed, the generator.")
     val reflectionInspectorVersion = settingKey[String]("Scala version of the TASTy Inspector; scalaVersion by default.")
     val reflectionModuleId         = settingKey[String]("Module id of the generated metadata module (9.2).")
+    val reflectionGeneratorOptions = settingKey[Seq[String]]("Further generator options derived from the settings (part of the cache key).")
     val reflectionOutputLayout =
       settingKey[String]("Machine-independent ids of the output directories (part of the cache key).")
 
@@ -62,6 +87,8 @@ object ReflectionPlugin extends AutoPlugin:
     @transient
     val reflectionDiagnosticsOutput = settingKey[File]("Directory holding the generator's diagnostics file.")
     @transient
+    val reflectionArchive = settingKey[File]("The archive of the generator's output: the one declared output of reflectionGenerate.")
+    @transient
     val reflectionFork = settingKey[Boolean]("Run the generator in a forked JVM instead of a cached class loader.")
 
     /** AP0 measurement (17.5): generator time cold and warm, written to `target/.../reflect-bench/<config>.txt`. */
@@ -71,7 +98,8 @@ object ReflectionPlugin extends AutoPlugin:
 
   import autoImport.*
 
-  val MainClass = "com.anjunar.scalaee.reflection.compiler.Main"
+  @deprecated("use GeneratorRunner.MainClass", "phase 3")
+  val MainClass = GeneratorRunner.MainClass
 
   /** Module id (architecture document 9.2): `<organization>_<module name>`, lower-cased, every character outside
     * `[a-z0-9_]` replaced by `_`; the test configuration appends `_test`. The generator rejects an id that is not a
@@ -81,9 +109,28 @@ object ReflectionPlugin extends AutoPlugin:
     (organization + "_" + name).toLowerCase(java.util.Locale.ROOT).map(c => if (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '_' then c else '_')
 
   override def projectSettings: Seq[Setting[?]] =
-    toolSettings ++ pass(Compile, Reflect) ++ pass(Test, ReflectTest) ++ Seq(
-      reflectionFork := sys.env.get("SCALA_EE_REFLECTION_FORK").contains("true")
+    toolSettings ++ dependencySettings ++ pass(Compile, Reflect) ++ pass(Test, ReflectTest) ++ Seq(
+      reflectionFork   := sys.env.get("SCALA_EE_REFLECTION_FORK").contains("true"),
+      reflectionStrict := false
     )
+
+  /** The framework artifacts of the plugin's version: api on the compile classpath, runtime on the run-time classpath. */
+  private def dependencySettings: Seq[Setting[?]] = Seq(
+    reflectionVersion             := PluginInfo.version,
+    reflectionManagedDependencies := true,
+    reflectionGeneratorClasspath  := Def.uncached(Seq.empty[HashedVirtualFileRef]),
+    libraryDependencies ++= {
+      if !reflectionManagedDependencies.value then Nil
+      else
+        val v = reflectionVersion.value
+        Seq(
+          PluginInfo.organization %% "scala-ee-reflection-api" % v,
+          PluginInfo.organization %% "scala-ee-reflection-runtime" % v % Runtime,
+          // The generator runs on the JVM whatever the project's platform (12.3): `_3`, not `%%`.
+          PluginInfo.organization % "scala-ee-reflection-compiler_3" % v % ReflectTool
+        )
+    }
+  )
 
   /** Resolves the TASTy Inspector for the project's Scala version, not for the metabuild's. */
   private def toolSettings: Seq[Setting[?]] = Seq(
@@ -105,14 +152,14 @@ object ReflectionPlugin extends AutoPlugin:
       base / packageBin / mappings ++= (cfg / packageBin / mappings).value
     )
 
-  private def generatorArgs(classDir: Path, deps: Seq[Path], srcOut: Path, resOut: Path, moduleId: String, diagnostics: Option[Path]): Vector[String] =
+  private[sbt] def generatorArgs(classDir: Path, deps: Seq[Path], srcOut: Path, resOut: Path, moduleId: String, diagnostics: Option[Path], options: Seq[String] = Nil): Vector[String] =
     Vector(
       "--classes", classDir.toString,
       "--classpath", deps.map(_.toString).mkString(java.io.File.pathSeparator),
       "--sources-out", srcOut.toString,
       "--resources-out", resOut.toString,
       "--module-id", moduleId
-    ) ++ diagnostics.toVector.flatMap(d => Vector("--diagnostics", d.toString))
+    ) ++ diagnostics.toVector.flatMap(d => Vector("--diagnostics", d.toString)) ++ options
 
   private def passSettings(base: Configuration): Seq[Setting[?]] = Seq(
     unmanagedSourceDirectories   := Nil,
@@ -126,12 +173,14 @@ object ReflectionPlugin extends AutoPlugin:
     // module; behaviour unchanged.
     scalacOptions += "-Xno-generic-signatures",
     reflectionModuleId := (if base == Compile then moduleIdOf(organization.value, moduleName.value) else moduleIdOf(organization.value, moduleName.value + "_" + base.name)),
+    reflectionGeneratorOptions := Nil,
     reflectionSourceOutput      := sourceManaged.value,
     reflectionResourceOutput    := resourceManaged.value,
     reflectionDiagnosticsOutput := target.value / "reflect-diagnostics" / configuration.value.name,
+    reflectionArchive           := target.value / "reflect-archive" / (reflectionModuleId.value + ".zip"),
     reflectionOutputLayout := {
       val c = fileConverter.value
-      Seq(reflectionSourceOutput.value, reflectionResourceOutput.value, reflectionDiagnosticsOutput.value)
+      Seq(reflectionSourceOutput.value, reflectionResourceOutput.value, reflectionDiagnosticsOutput.value, reflectionArchive.value)
         .map(f => c.toVirtualFileRef(f.toPath).id)
         .mkString(";")
     },
@@ -150,12 +199,15 @@ object ReflectionPlugin extends AutoPlugin:
       val tool      = reflectionToolClasspath.value
       val moduleId  = reflectionModuleId.value
       val layout    = reflectionOutputLayout.value
+      val options   = reflectionGeneratorOptions.value ++ (if reflectionStrict.value then Vector("--strict", "true") else Vector.empty)
       val srcOut    = (reflectionSourceOutput.value: @scala.annotation.nowarn("msg=transient"))
       val resOut    = (reflectionResourceOutput.value: @scala.annotation.nowarn("msg=transient"))
       val diagOut   = (reflectionDiagnosticsOutput.value: @scala.annotation.nowarn("msg=transient"))
+      val archive   = (reflectionArchive.value: @scala.annotation.nowarn("msg=transient")).toPath
       val fork      = (reflectionFork.value: @scala.annotation.nowarn("msg=transient"))
       val diagFile  = diagOut.toPath.resolve(moduleId + ".txt")
-      val args = generatorArgs(c.toPath(classDir), deps.map(c.toPath(_)), srcOut.toPath, resOut.toPath, moduleId, Some(diagFile))
+      val args = generatorArgs(c.toPath(classDir), deps.map(c.toPath(_)), srcOut.toPath, resOut.toPath, moduleId, Some(diagFile), options) ++
+        Vector("--archive", archive.toString)
       val runCp      = (generator ++ tool).map(r => (c.toPath(r), r.contentHashStr))
       val t0         = System.nanoTime()
       val (mode, out) = GeneratorRunner.run(runCp, args, fork)
@@ -169,33 +221,46 @@ object ReflectionPlugin extends AutoPlugin:
       lines.drop(1).foreach { d =>
         if d.startsWith("warning") then s.log.warn("[reflection] " + d) else s.log.info("[reflection] " + d)
       }
-      // Declaring an output directory makes sbt store its content in the action cache, synchronously; for the 1,014
-      // generated sources of the synthetic module on Windows that is most of this task's time (docs/phase1/abi2.md, 7.3).
-      val td = System.nanoTime()
-      Def.declareOutputDirectory(c.toVirtualFile(srcOut.toPath))
-      val tdSrc = System.nanoTime()
-      Def.declareOutputDirectory(c.toVirtualFile(resOut.toPath))
-      Def.declareOutputDirectory(c.toVirtualFile(diagOut.toPath))
-      val t1 = System.nanoTime()
-      s.log.info(s"reflectionGenerate[$moduleId]: declared the output directories in ${(t1 - td) / 1000000} ms (sources ${(tdSrc - td) / 1000000} ms)")
-      val outputs = (GeneratorRunner.listFiles(srcOut.toPath) ++ GeneratorRunner.listFiles(resOut.toPath))
-        .map(p => (c.toVirtualFile(p): HashedVirtualFileRef))
-      s.log.info(s"reflectionGenerate[$moduleId]: listed ${outputs.size} output files in ${(System.nanoTime() - t1) / 1000000} ms; body ${(System.nanoTime() - t0) / 1000000} ms")
-      outputs
+      // Phase 3 (Q-22): the one declared output is the archive the generator wrote, a single file for sbt to store.
+      // Declaring the three directories made sbt pack and hash every generated source synchronously: 9.7 s of a clean
+      // build of the synthetic module on Windows (docs/phase1/abi2.md, 7.2). OutputArchive restores the directories from
+      // the archive on a cache hit.
+      val td  = System.nanoTime()
+      val ref = c.toVirtualFile(archive)
+      Def.declareOutput(ref)
+      OutputArchive.mark(OutputArchive.markerOf(archive), ref.contentHashStr, "generated")
+      s.log.info(s"reflectionGenerate[$moduleId]: declared the output archive (${ref.sizeBytes} bytes) in ${(System.nanoTime() - td) / 1000000} ms; body ${(System.nanoTime() - t0) / 1000000} ms")
+      (ref: HashedVirtualFileRef)
+    },
+    // Uncached: brings the output directories to the archive's content, which after a cache hit is what sbt restored.
+    reflectionOutputs := Def.uncached {
+      val s       = streams.value
+      val c       = fileConverter.value
+      val ref     = reflectionGenerate.value
+      val archive = c.toPath(ref)
+      val synced = OutputArchive.sync(
+        archive,
+        ref.contentHashStr,
+        reflectionSourceOutput.value.toPath,
+        reflectionResourceOutput.value.toPath,
+        reflectionDiagnosticsOutput.value.toPath,
+        OutputArchive.markerOf(archive)
+      )
+      if synced.restored then
+        s.log.info(s"reflectionGenerate[${reflectionModuleId.value}]: restored from the cached archive: ${synced.written} files written, ${synced.deleted} deleted")
+      (synced.sources ++ synced.resources).map(_.toFile)
     },
     sourceGenerators += Def.task {
-      val c   = fileConverter.value
       val dir = reflectionSourceOutput.value.toPath.toAbsolutePath.normalize
-      reflectionGenerate.value.map(c.toPath(_).toAbsolutePath.normalize).filter(_.startsWith(dir)).map(_.toFile)
+      reflectionOutputs.value.filter(_.toPath.toAbsolutePath.normalize.startsWith(dir))
     }.taskValue,
     resourceGenerators += Def.task {
-      val c   = fileConverter.value
       val dir = reflectionResourceOutput.value.toPath.toAbsolutePath.normalize
-      reflectionGenerate.value.map(c.toPath(_).toAbsolutePath.normalize).filter(_.startsWith(dir)).map(_.toFile)
+      reflectionOutputs.value.filter(_.toPath.toAbsolutePath.normalize.startsWith(dir))
     }.taskValue,
     // Class directory of base (with its Zinc analysis, sbt-wiring.md 4.8) + dependency classpath of base + whatever
-    // is mapped into this configuration (scala-ee-reflection-api). Never `base / exportedProducts`: with exportJars that is the
-    // JAR, which contains the products of this pass, so it would be a cycle.
+    // is mapped into this configuration. Never `base / exportedProducts`: with exportJars that is the JAR, which
+    // contains the products of this pass, so it would be a cycle.
     dependencyClasspath := Def.uncached {
       val c            = fileConverter.value
       val dir          = reflectionClassDirectory.value
@@ -243,91 +308,4 @@ object ReflectionPlugin extends AutoPlugin:
       IO.write(root.resolve("bench.txt").toFile, report.mkString("", "\n", "\n"))
     }
   )
-end ReflectionPlugin
-
-/** Runs the generator in a cached class loader or in a forked JVM. */
-object GeneratorRunner:
-  import java.net.URLClassLoader
-  import scala.collection.concurrent.TrieMap
-
-  private val loaders = TrieMap.empty[String, URLClassLoader]
-
-  /** `cp` pairs each class path entry with its content hash. Returns (mode, output). */
-  def run(cp: Seq[(Path, String)], args: Seq[String], fork: Boolean): (String, String) =
-    if fork then ("forked", runForked(cp.map(_._1), args))
-    else
-      val key    = cp.map(_._2).mkString(",")
-      val cached = loaders.contains(key)
-      val loader = loaders.getOrElseUpdate(key, newLoader(key, cp))
-      // keep the cache small: one loader per generator/inspector combination in use
-      if loaders.size > 4 then
-        loaders.keys.filterNot(_ == key).take(loaders.size - 4).foreach(k => loaders.remove(k).foreach(_.close()))
-      (if cached then "class loader, cached" else "class loader, new", runInProcess(loader, args))
-
-  /** Runs once in a new class loader that is closed afterwards (cold run inside a warm JVM). */
-  def runFresh(cp: Seq[(Path, String)], args: Seq[String]): String =
-    val loader = newLoader(cp.map(_._2).mkString(","), cp)
-    try runInProcess(loader, args)
-    finally loader.close()
-
-  // Serialised: generators of several modules start in parallel and would copy the same jars at once. On Windows the
-  // second move onto a jar another loader already holds open fails with AccessDeniedException, not with
-  // FileAlreadyExistsException (seen once the annotation fixture added two more generating modules,
-  // docs/phase1/annotations-and-private-access.md).
-  private def newLoader(key: String, cp: Seq[(Path, String)]): URLClassLoader = synchronized {
-    // Copy the jars to a content-addressed location: on Windows an open URLClassLoader locks its
-    // jars, which would make the generator's own packageBin or `clean` fail.
-    val dir = Path.of(sys.props("java.io.tmpdir"), "scala-ee-reflection", "loaders", Integer.toHexString(key.hashCode))
-    val urls = cp.zipWithIndex.map { case ((p, hash), i) =>
-      val target = dir.resolve(s"$i-${hash.takeRight(16).filter(_.isLetterOrDigit)}-${p.getFileName}")
-      if !Files.exists(target) then
-        Files.createDirectories(dir)
-        val tmp = Files.createTempFile(dir, "copy", ".tmp")
-        Files.copy(p, tmp, java.nio.file.StandardCopyOption.REPLACE_EXISTING)
-        // Content-addressed: a file already at `target` (another server's loader) has the same bytes.
-        try Files.move(tmp, target, java.nio.file.StandardCopyOption.ATOMIC_MOVE)
-        catch
-          case _: java.nio.file.FileAlreadyExistsException => Files.deleteIfExists(tmp)
-          case e: java.nio.file.AccessDeniedException =>
-            Files.deleteIfExists(tmp)
-            if !Files.exists(target) then throw e
-      target.toUri.toURL
-    }
-    // Parent is the platform loader: nothing of sbt's own Scala version leaks into the generator.
-    new URLClassLoader(urls.toArray, ClassLoader.getPlatformClassLoader)
-  }
-
-  /** The inspector and the compiler are not meant to run concurrently in one loader (ADR-002); runs are serialised. */
-  private def runInProcess(loader: ClassLoader, args: Seq[String]): String = loader.synchronized {
-    val thread   = Thread.currentThread
-    val previous = thread.getContextClassLoader
-    thread.setContextClassLoader(loader)
-    try
-      val m   = loader.loadClass(ReflectionPlugin.MainClass).getMethod("run", classOf[Array[String]])
-      val out = m.invoke(null, args.toArray).asInstanceOf[String]
-      val (code, report) = out.span(_ != '|')
-      if code == "0" then report.drop(1) else "error: " + report.drop(1)
-    finally thread.setContextClassLoader(previous)
-  }
-
-  def runForked(cp: Seq[Path], args: Seq[String]): String =
-    val javaExe = Path.of(sys.props("java.home"), "bin", "java").toString
-    // Java argument file: avoids the Windows command-line length limit for long class paths.
-    def q(s: String) = "\"" + s.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
-    val argFile      = Files.createTempFile("reflection-generator", ".args")
-    try
-      val lines = Seq("-cp", cp.mkString(java.io.File.pathSeparator), ReflectionPlugin.MainClass) ++ args
-      Files.write(argFile, lines.map(q).asJava)
-      val proc = new ProcessBuilder(javaExe, "@" + argFile.toString).redirectErrorStream(true).start()
-      val out  = new String(proc.getInputStream.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8)
-      val code = proc.waitFor()
-      if code == 0 then out.linesIterator.filterNot(_.startsWith("WARNING")).mkString("\n") else s"error: exit $code: $out"
-    finally Files.deleteIfExists(argFile)
-
-  def listFiles(root: Path): Vector[Path] =
-    if !Files.isDirectory(root) then Vector.empty
-    else
-      val s = Files.walk(root)
-      try s.iterator.asScala.filter(Files.isRegularFile(_)).toVector.sortBy(_.toString)
-      finally s.close()
-end GeneratorRunner
+end ScalaEeReflectionPlugin

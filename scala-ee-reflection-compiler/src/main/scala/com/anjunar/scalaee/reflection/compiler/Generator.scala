@@ -24,6 +24,7 @@ final class GeneratorException(message: String) extends RuntimeException(message
   * @param diagnostics  optional file for the diagnostics, one per line
   * @param report       optional file for the decoded model of the module in a readable, stable form (10.9)
   * @param layout       chunk size and split thresholds of the generated code; lowered only by tests
+  * @param archive      optional file that receives every generated file in one archive (phase 3, [[Archive]])
   */
 final case class Options(
     classes: Path,
@@ -33,7 +34,8 @@ final case class Options(
     moduleId: String,
     diagnostics: Option[Path],
     report: Option[Path] = None,
-    layout: Emitter.Layout = Emitter.Layout()
+    layout: Emitter.Layout = Emitter.Layout(),
+    archive: Option[Path] = None
 )
 
 final case class Result(classes: Int, written: Int, unchanged: Int, deleted: Int, diagnostics: List[Diagnostic], millis: Long, encodedBytes: Long):
@@ -153,6 +155,7 @@ object Generator:
       val text = sortedDiagnostics.map(_.render + "\n").mkString
       replace(f, text.getBytes(UTF_8))
     }
+    opts.archive.foreach(a => Archive.write(a, archiveEntries(opts, files, sortedDiagnostics)))
     opts.report.foreach { f =>
       // The report shows what the runtime will read: the model decoded from the generated chunks.
       val decodedIndex = SpecCodec.decodeModuleIndex(indexChunks.toArray, opts.moduleId)
@@ -162,6 +165,26 @@ object Generator:
       replace(f, Report.render(opts.moduleId, Emitter.abiVersion(classes), decodedIndex, decoded, indexText.length).getBytes(UTF_8))
     }
     Result(classes.size, written, unchanged, deleted, sortedDiagnostics, (System.nanoTime() - start) / 1000000L, bytes)
+
+  /** The entries of the archive (phase 3, [[Archive]]): every generated source and resource under its path relative to
+    * its output directory, and the diagnostics file under its file name.
+    */
+  private def archiveEntries(opts: Options, files: collection.Map[Path, String], diagnostics: List[Diagnostic]): Seq[(String, Array[Byte])] =
+    val sources   = opts.sourcesOut.toAbsolutePath.normalize
+    val resources = opts.resourcesOut.toAbsolutePath.normalize
+    def rel(root: Path, p: Path): String = root.relativize(p).toString.replace('\\', '/')
+    val generated = files.toSeq.map { (path, text) =>
+      val p = path.toAbsolutePath.normalize
+      val name =
+        if p.startsWith(sources) then Archive.Sources + rel(sources, p)
+        else if p.startsWith(resources) then Archive.Resources + rel(resources, p)
+        else throw new GeneratorException("generated file outside the output directories: " + p)
+      name -> text.getBytes(UTF_8)
+    }
+    val diagnosticsFile = opts.diagnostics.toSeq.map { f =>
+      (Archive.Diagnostics + f.getFileName.toString) -> diagnostics.map(_.render + "\n").mkString.getBytes(UTF_8)
+    }
+    generated ++ diagnosticsFile
 
   /** The `SymbolId`s that occur as the element type of an array (`scala/Array#`) in a property, parameter or result type
     * of a described member of the module, at any depth (`Array[Array[C]]`, `List[Array[C]]`).

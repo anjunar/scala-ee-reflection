@@ -6,6 +6,8 @@ import scala.jdk.CollectionConverters.*
 import sbt.*
 import sbt.util.Logger
 
+import com.anjunar.scalaee.reflection.sbt.GeneratorRunner
+
 /** Golden test of the generator (architecture document 14.1, layer L1, and 10.9 "Inspection"; docs/phase1/abi2.md).
   *
   * The oracle of a module is a directory with the generated sources and resources (`src/main/scala`,
