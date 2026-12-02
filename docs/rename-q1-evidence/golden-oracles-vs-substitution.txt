@@ -1,0 +1,61 @@
+# Golden oracles after ap0GoldenUpdate, compared with master's oracles (2a6ab68) under a plain text substitution
+# (anjunar.reflection -> com.anjunar.scalaee.reflection, anjunar/reflection -> com/anjunar/scalaee/reflection; paths likewise).
+# Encoded texts are split at their \n escapes so that each record is one line.
+
+== ap0/annotations/base-metadata/model.txt (master: ap0/annotations/base-metadata/model.txt)
+2c2
+< index (831 bytes encoded)
+---
+> index (843 bytes encoded)
+89c89
+< class ann/base/Local# (375 bytes encoded)
+---
+> class ann/base/Local# (387 bytes encoded)
+
+== ap0/annotations/base-metadata/src/main/scala/ann/base/Local$$Reflection.scala (master: ap0/annotations/base-metadata/src/main/scala/ann/base/Local$$Reflection.scala)
+26c26
+< z 9ED1D51D
+---
+> z DD92C866
+
+== ap0/annotations/base-metadata/src/main/scala/com/anjunar/scalaee/reflection/generated/com_anjunar_ap0_ann_base/Module.scala (master: ap0/annotations/base-metadata/src/main/scala/anjunar/reflection/generated/com_anjunar_ap0_ann_base/Module.scala)
+38c38
+< z 0F7B8085
+---
+> z 05ED039C
+
+== ap0/ext-metadata/model.txt (master: ap0/ext-metadata/model.txt)
+74c74
+< class ext/Box. (305 bytes encoded)
+---
+> class ext/Box. (317 bytes encoded)
+
+== ap0/ext-metadata/src/main/scala/ext/Box$$Reflection.scala (master: ap0/ext-metadata/src/main/scala/ext/Box$$Reflection.scala)
+95c95
+< z ACFEFB36
+---
+> z A752488D
+
+== ap0/phase1-metadata/model.txt (master: ap0/phase1-metadata/model.txt)
+2c2
+< index (4295 bytes encoded)
+---
+> index (4307 bytes encoded)
+910c910
+< class p1/Point# (440 bytes encoded)
+---
+> class p1/Point# (452 bytes encoded)
+
+== ap0/phase1-metadata/src/main/scala/com/anjunar/scalaee/reflection/generated/com_anjunar_ap0_phase1/Module.scala (master: ap0/phase1-metadata/src/main/scala/anjunar/reflection/generated/com_anjunar_ap0_phase1/Module.scala)
+165c165
+< z 7524E041
+---
+> z A5898ACA
+
+== ap0/phase1-metadata/src/main/scala/p1/Point$$Reflection.scala (master: ap0/phase1-metadata/src/main/scala/p1/Point$$Reflection.scala)
+36c36
+< z C4D93772
+---
+> z BB6233C9
+
+# files: 115; identical to the substituted master oracle: 107; differing: 8

@@ -1,0 +1,10 @@
+Concurrent first access: 32 threads
+[PASS] every thread finished without an exception
+[PASS] one registry instance
+[PASS] identical descriptor instances for all 1112 classes, whichever query found them
+[PASS] identical member lists (constructors, properties, methods) per class: the specification was published once
+[PASS] equal effective annotation views of classes and members
+[PASS] identical field lists per class (phase 1b)
+classes: 1112, from synth/Main. to synth/p9/C0999#
+Summary: all checks passed
+# exit code 0, executable 18952192 bytes

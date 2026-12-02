@@ -1,0 +1,3 @@
+large.Wide: 667 properties (334 writable), 333 methods, 1000 annotation instances; large.WideCase: 70 updatable properties; 2740 dispatch checks, 0 failed
+# registry and members of large.Wide: 147861 us; all dispatch checks: 49480 us
+exit code 0, process wall time 341 ms

@@ -1,0 +1,8 @@
+big: 10001 described classes in modules com_anjunar_ap0_large_module (10001)
+big: C00000 greet -> pn7, id -> 7, forClass true
+big: C05000 greet -> pn7, id -> 7, forClass true
+big: C09999 greet -> pn7, id -> 7, forClass true
+# registry bootstrap: 168805 us
+# three descriptors with members, invoked: 44520 us
+exit code 0, process wall time 360 ms
+# sbt run with SBT_OPTS=-Xmx6g -Xss4M, as in CI's size-and-corpus job; a first run with the launcher's default heap ran out of memory in the second pass (sbt's own JVM, compiling 10,002 generated sources), see docs/rename-q1.md 4.1

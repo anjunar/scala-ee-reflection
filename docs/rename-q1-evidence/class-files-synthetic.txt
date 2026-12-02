@@ -1,0 +1,27 @@
+# Generated class files of the synthetic module (ap0-synthetic/reflect-classes), master 2a6ab68 vs the rename f9b8125
+# Both built from a clean target directory by scripts/verify-static.ps1 with a private, empty action cache, Scala 3.9.0.
+# The budget of 14.4: generated class file per class, module class included, at most 4.5 KB (4,500 bytes), over 1,112 described classes.
+
+  size +72 bytes: anjunar/reflection/generated/com_anjunar_ap0_synthetic/Module.class (147345 -> 147417)
+  size +36 bytes: synth/edge/Edge$$Reflection.class (5061 -> 5097)
+  files grown by 24 bytes: 1112
+  files grown by 36 bytes: 1
+  files grown by 72 bytes: 1
+class files 1114; total bytes 4982793 -> 5009589 (+26796); per described class (1,112) 4480.9 -> 4505.0 bytes (+24.1)
+
+# Where the 24 bytes are, in one class (javap -v): the superclass and the class's Signature attribute, 12 characters longer each
+## master: synth/p5/C0501$$Reflection.class, 4639 bytes
+  super_class: #5                         // anjunar/reflection/spi/ClassMetadata
+  #3 = Utf8               Lanjunar/reflection/spi/ClassMetadata;
+  #4 = Utf8               anjunar/reflection/spi/ClassMetadata
+  Signature: #3                           // Lanjunar/reflection/spi/ClassMetadata;
+## rename: synth/p5/C0501$$Reflection.class, 4663 bytes
+  super_class: #5                         // com/anjunar/scalaee/reflection/spi/ClassMetadata
+  #3 = Utf8               Lcom/anjunar/scalaee/reflection/spi/ClassMetadata;
+  #4 = Utf8               com/anjunar/scalaee/reflection/spi/ClassMetadata
+  Signature: #3                           // Lcom/anjunar/scalaee/reflection/spi/ClassMetadata;
+
+# javap -v -p -c of all 1,114 class files, master's output with the rename applied as text, compared with the rename's
+# (left out: the lines Classfile, Last modified, SHA-256 / MD5 checksum, Compiled from)
+lines: master 648227, rename 648227
+differing lines: 1113; of them not the 16-byte TASTY attribute (the UUID of the class's .tasty file, which contains the names): 0
