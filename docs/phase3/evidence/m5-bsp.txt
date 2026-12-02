@@ -1,0 +1,12 @@
+# verify-bsp.ps1, 2026-12-02T16:29:35: samples/hello copied to C:\Users\Patrick\AppData\Local\Temp\scala-ee-bsp-c64b73d0; probe exit code 0
+server: sbt 2.1.2
+build targets: 3
+  file:/C:/Users/Patrick/AppData/Local/Temp/scala-ee-bsp-c64b73d0/#hello/Compile
+  file:/C:/Users/Patrick/AppData/Local/Temp/scala-ee-bsp-c64b73d0/#hello/Test
+  file:/C:/Users/Patrick/AppData/Local/Temp/scala-ee-bsp-c64b73d0/#hello-build
+a target of a hidden configuration (reflect, reflect-test, reflect-tool, reflect-link): false
+generated metadata sources (src_managed/reflect) among the targets' sources before compile: false
+compile status: 1 (1 = ok)
+task notifications of the generator or the second pass during compile: true
+generated metadata sources among the targets' sources after compile: false
+generated resources (resource_managed/reflect) among the targets' resources: false
