@@ -1,0 +1,18 @@
+# Worst case (docs/phase1/completion-evidence/worst-case-synth-main.patch.txt applied), phase 1b at 45997de
+# synthetic: measurements of 17.5 (main class synth.Main, 5 cold processes per configuration)
+JVM, with metadata:        registry bootstrap median 104811 us (min 98238, max 110338; all 104811,110338,99468,98238,106226); first descriptor median 144028 us (min 139676, max 153107; all 144569,153107,139676,140160,144028); first invocation median 149465 us (min 145213, max 158640; all 149465,158640,145213,145967,149839); process wall median 250 ms (min 240, max 275; all 275,255,240,241,250); exit codes 0
+JVM, without metadata:     registry bootstrap median 91087 us (min 89195, max 96833; all 96833,93846,89195,91087,90346); first descriptor median 93240 us (min 91143, max 98795; all 98795,95909,91143,93240,92238); first invocation n/a; process wall median 181 ms (min 179, max 199; all 199,187,179,181,181); exit codes 0
+JVM stdout (with):         synthetic module: 1112 described classes in modules com_anjunar_ap0_synthetic | C0500: 16 members; greet(String, Int) -> xfive hundredfive hundred; score -> 1.5; @Tag Map(name -> Str(c0500), weight -> Integral(500,Int))
+JVM stdout (without):      synthetic module: 0 described classes in modules  | C0500: not described (no metadata on the classpath)
+native build, with metadata:    27.045 s, executable 27901952 bytes (26,61 MiB)
+native build, without metadata: 18.611 s, executable 14577664 bytes (13,90 MiB)
+native build, without metadata, application reachable: 26.429 s, executable 23207936 bytes (22,13 MiB)
+metadata adds: 13324288 bytes (12,71 MiB)
+of which application code made reachable: 8630272 bytes (8,23 MiB); metadata alone: 4694016 bytes (4,48 MiB)
+native, with metadata:     registry bootstrap median 1860 us (min 1644, max 1907; all 1860,1907,1804,1891,1644); first descriptor median 2087 us (min 1844, max 2153; all 2153,2107,1998,2087,1844); first invocation median 2223 us (min 1975, max 2313; all 2313,2247,2145,2223,1975); process wall median 24 ms (min 23, max 49; all 43,49,24,23,23); exit codes 0
+native, without metadata:  registry bootstrap median 887 us (min 850, max 1060; all 1060,901,887,850,862); first descriptor median 890 us (min 853, max 1065; all 1065,904,890,853,865); first invocation n/a; process wall median 22 ms (min 22, max 49; all 49,22,22,22,22); exit codes 0
+native, reachable:         registry bootstrap median 838 us (min 819, max 972; all 972,839,838,819,822); first descriptor median 841 us (min 822, max 977; all 977,842,841,822,825); first invocation n/a; process wall median 23 ms (min 22, max 43; all 43,23,23,22,22); exit codes 0
+native stdout (with):      synthetic module: 1112 described classes in modules com_anjunar_ap0_synthetic | C0500: 16 members; greet(String, Int) -> xfive hundredfive hundred; score -> 1.5; @Tag Map(name -> Str(c0500), weight -> Integral(500,Int))
+builder synthetic-with-metadata: 2,2s (8,5% of total time) in 638 GCs | Peak RSS: 2,37GiB | CPU load: 16,51
+builder synthetic-without-metadata: 1,5s (8,8% of total time) in 384 GCs | Peak RSS: 2,13GiB | CPU load: 15,61
+builder synthetic-reachable-without-metadata: 2,1s (8,5% of total time) in 405 GCs | Peak RSS: 2,89GiB | CPU load: 14,63

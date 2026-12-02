@@ -1,0 +1,55 @@
+# Scenario scripts at 45997de (final code), a detached snapshot, -Batch (one sbt process per call)
+incremental  exit 0 in 10,7 min
+annotations  exit 0 in 2,9 min
+private      exit 0 in 1,4 min
+abi          exit 0 in 4 min
+
+## verify-incremental.ps1 -FreshCache -Batch
+==> s8    PASS  no-op compile: generator ran: False, compiler ran: False, files changed or touched: 0 of 40
+==> s8r   PASS  clean + compile without input changes: generator ran: True; generated sources, resources and all class files byte-identical: True (40 files)
+==> s1a   PASS  add a property to User (var email) | generator: com_anjunar_ap0_domain written=1 deleted=0, com_anjunar_ap0_app written=0 deleted=0 | compiled: 
+==> s1b   PASS  rename the property (email -> mail) | generator: com_anjunar_ap0_domain written=1 deleted=0, com_anjunar_ap0_app written=0 deleted=0 | compiled:
+==> s1c   PASS  remove the property | generator:  | compiled:  | generated files changed: CHANGED User$$Reflection.scala | incremental vs clean: identical (40 f
+==> s2    PASS  add a method overload greet(String, Int) | generator: com_anjunar_ap0_domain written=1 deleted=0, com_anjunar_ap0_app written=0 deleted=0 | comp
+==> s2r   PASS  remove the overload | generator:  | compiled:  | generated files changed: CHANGED User$$Reflection.scala | incremental vs clean: identical (40 f
+==> s3a   PASS  change an annotation argument (users -> people) | generator: com_anjunar_ap0_domain written=1 deleted=0, com_anjunar_ap0_app written=0 deleted=0
+==> s3b   PASS  add an annotation (@Entity on UserRepository) | generator: com_anjunar_ap0_domain written=3 deleted=0, com_anjunar_ap0_app written=0 deleted=0 |
+==> s3r   PASS  restore annotations | generator:  | compiled:  | generated files changed: CHANGED Module.scala, CHANGED UserRepository$$Reflection.scala | incre
+==> s4a   PASS  add a member to a supertype in the same module (Repository.count) | generator: com_anjunar_ap0_domain written=1 deleted=0, com_anjunar_ap0_app w
+==> s4b   FAIL  upstream change seen by downstream generated code: Entity gets a second parameter | generator: com_anjunar_ap0_domain written=3 deleted=2, com_a
+==> s4r   PASS  restore Entity | generator:  | compiled:  | generated files changed: CHANGED Entity$$Reflection.scala | incremental vs clean: identical (40 file
+==> s5a   PASS  introduce a type alias for the tags type | generator: com_anjunar_ap0_domain written=0 deleted=0, com_anjunar_ap0_app written=0 deleted=0 | comp
+==> s5b   PASS  change the alias (List -> Vector) | generator: com_anjunar_ap0_domain written=1 deleted=0, com_anjunar_ap0_app written=0 deleted=0 | compiled: a
+==> s5r   PASS  remove the alias | generator:  | compiled:  | generated files changed: CHANGED User$$Reflection.scala | incremental vs clean: identical (40 file
+==> s6a   PASS  add a value class Score and a property User.score | generator: com_anjunar_ap0_domain written=3 deleted=0, com_anjunar_ap0_app written=0 deleted
+==> s6b   PASS  turn the value class into an ordinary class | generator: com_anjunar_ap0_domain written=2 deleted=0, com_anjunar_ap0_app written=0 deleted=0 | c
+==> s6r   PASS  remove Score | generator:  | compiled:  | generated files changed: CHANGED Module.scala, REMOVED Score$$Reflection.scala, CHANGED User$$Reflecti
+==> s7a   PASS  add a class (Address) | generator: com_anjunar_ap0_domain written=2 deleted=0, com_anjunar_ap0_app written=0 deleted=0 | compiled: ap0Domain/cla
+==> s7b   PASS  delete the class | generator:  | compiled:  | generated files changed: CHANGED Module.scala, REMOVED Address$$Reflection.scala | incremental vs 
+==> s7c   PASS  add two classes (Address, Phone) | generator: com_anjunar_ap0_domain written=3 deleted=0, com_anjunar_ap0_app written=0 deleted=0 | compiled: ap
+==> s7d   PASS  delete Address, keep Phone (a state not built before) | generator: com_anjunar_ap0_domain written=1 deleted=1, com_anjunar_ap0_app written=0 del
+==> s7r   PASS  delete Phone | generator:  | compiled:  | generated files changed: CHANGED Module.scala, REMOVED Phone$$Reflection.scala | incremental vs clean:
+failed scenarios: s4b; unexpected: none
+
+## verify-annotations-incremental.ps1 -Batch
+a1   PASS change an annotation argument on a described ancestor in another module (Root.m, base) | generators: ap0_ann_base written=1, ap0_ann_app written=0 | c
+a2   PASS add an annotation to a described ancestor in another module (Root, base) | generators: ap0_ann_base written=2, ap0_ann_app written=0 | compiled: ap0An
+b1   PASS change annotation arguments on an ancestor without descriptor in another module (Audited, lib) | generators: ap0_ann_app written=3 | compiled: ap0AnnL
+b2   PASS add an annotation to a member of the ancestor without descriptor (Audited.audit, lib) | generators: ap0_ann_app written=3 | compiled: ap0AnnLib/classe
+b3   PASS remove the class annotation from the ancestor without descriptor (Audited, lib) | generators: ap0_ann_app written=4 | compiled: ap0AnnLib/classes: 1, 
+restored: generated and compiled files equal the baseline: True; views equal the baseline: True
+
+## verify-private-incremental.ps1 -Batch
+p1  PASS rename a private var of OrderRecord (customer -> client) | generator wrote 1 file(s); compiled: ap0Ext/classes: 1, ap0Ext/reflect-classes: 1 | scenario
+p2  PASS insert a private var between two others (archived after paid) | generator wrote 1 file(s); compiled: ap0Ext/classes: 1, ap0Ext/reflect-classes: 1 | sce
+s1  PASS a stale pair at run time (the metadata class of the baseline, the companion of p2): 1 OrderRecord check(s), 1 failed with the layout message, 0 returne
+s2  PASS a stale pair at compile time (the generated source of the baseline, the classes of p2): compilation failed with the layout message: True
+restored: [ran]     (b) hydrate 1000 OrderRecord rows through the private constructor and private var fields: sum of unpaid totals 166333.5; first OrderRecord(0
+
+## verify-abi-compat.ps1 -Batch
+PASS A1 this runtime accepts this build's synthetic module (ABI 3): accepted: modules ModuleInfo(com_anjunar_ap0_synthetic,3,Vector(synth/Main., synth/base/Base#, synth/base/Repo#, synth/base/Tag#, sy
+PASS A2 this runtime rejects the old generator's synthetic module (ABI 2): rejected: anjunar.reflection.MetadataAbiException: Metadata module 'com_anjunar_ap0_synthetic' (anjunar.reflection.generated.
+PASS B ext on the old runtime: rejected: anjunar.reflection.MetadataAbiException: Metadata module 'com_anjunar_ap0_ext' (anjunar.reflection.generated.com_anjunar_ap0_ext.Module) was generated for ABI 
+PASS B phase1 on the old runtime: rejected: anjunar.reflection.MetadataAbiException: Metadata module 'com_anjunar_ap0_phase1' (anjunar.reflection.generated.com_anjunar_ap0_phase1.Module) was generated
+PASS B domain on the old runtime: rejected: anjunar.reflection.MetadataAbiException: Metadata module 'com_anjunar_ap0_domain' (anjunar.reflection.generated.com_anjunar_ap0_domain.Module) was generated
+# done 2026-12-02T10:55:09; failures: 0

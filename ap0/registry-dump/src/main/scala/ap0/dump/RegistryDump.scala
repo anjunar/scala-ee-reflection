@@ -72,6 +72,8 @@ object RegistryDump:
       " bySymbol=" + registry.bySymbol(d.id).map(_.id.value) + " forClass=" + registry.forClass(d.runtimeClass).map(_.id.value) +
       " same=" + registry.bySymbol(d.id).exists(_ eq d)
     out += "  tpe " + d.tpe
+    // Phase 1b: trait descriptors and sealed children (7.2).
+    out += "  trait=" + d.isInstanceOf[TraitDescriptor[?]] + " sealedChildren=" + ids(d.sealedChildren)
     d.typeParameters.foreach { t =>
       out += "  typeParameter " + t.index + " " + t.name + " " + t.variance + " lower=" + t.lowerBound + " upper=" + t.upperBound + " ref=" + t.ref
     }
@@ -96,8 +98,18 @@ object RegistryDump:
       out += "  property " + p.id.value + " name=" + p.name + " kind=" + p.kind + " tpe=" + p.tpe + " runtimeClass=" +
         p.runtimeClass.getName + " writable=" + p.isWritable + " declaringClass=" + p.declaringClass.id.value + " toString=" + p +
         " lookup=" + d.property(p.name).exists(_ eq p)
+      // Phase 1b: the constructor parameter, and `typed` at the property's own type (the same member).
+      out += "    constructorParameter=" + p.constructorParameter.map(c => c.index + " " + c.name) + " typed=" + p.typed(using token(p.tpe)).exists(_ eq p)
       out += "    probe set " + attempt(p.asInstanceOf[Property[Any, Any]].setAny(null, null))
       p.annotations.foreach(a => annotation("    ", a, out))
+    }
+    // Phase 1b: fields (7.3), declared ones counted.
+    out += "  fields=" + d.fields.size + " declared=" + d.declared.fields.size
+    d.fields.foreach { f =>
+      out += "  field " + f.id.value + " name=" + f.name + " tpe=" + f.tpe + " mutable=" + f.isMutable + " lazy=" + f.isLazy +
+        " static=" + f.isStatic + " inherited=" + f.isInherited + " visibility=" + f.visibility + " declaringClass=" + f.declaringClass.id.value +
+        " toString=" + f
+      f.annotations.foreach(a => annotation("    ", a, out))
     }
     d.methods.foreach { m =>
       out += "  method " + m.id.value + " name=" + m.name + " returnType=" + m.returnType + " declaringClass=" +

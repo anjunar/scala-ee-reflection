@@ -58,6 +58,7 @@ private[runtime] final class Registry(moduleList: Vector[MetadataModule], slots:
       val created: ClassDescriptorImpl[?] =
         if s.entry.kind == ClassKind.Object then new ObjectDescriptorImpl[Any](this, s)
         else if s.entry.kind == ClassKind.Enum then new EnumDescriptorImpl[Any](this, s)
+        else if s.entry.kind == ClassKind.Trait then new TraitDescriptorImpl[Any](this, s)
         else new ClassDescriptorImpl[Any](this, s)
       if descriptors.compareAndSet(slot, null, created) then created else descriptors.get(slot)
 

@@ -107,6 +107,24 @@ private[runtime] class ClassDescriptorImpl[T](val registry: Registry, val slot: 
 
   final def nested: Seq[ClassDescriptor[?]] = registry.nestedIn(id)
 
+  /** 7.2 (phase 1b): the children the specification lists (`x h`), each the descriptor the registry holds for it.
+    *
+    * The code of phase 1b in the runtime uses loops rather than collection operations with closures: it is reachable in
+    * a native image as soon as metadata exists, so every byte of it counts against the size budget per class (14.4;
+    * docs/phase1/phase1b.md, milestone 1).
+    */
+  final def sealedChildren: Seq[ClassDescriptor[?]] =
+    val ids = state.spec.sealedChildren
+    if ids.isEmpty then Vector.empty
+    else
+      val b = Vector.newBuilder[ClassDescriptor[?]]
+      var i = 0
+      while i < ids.length do
+        val d = registry.bySymbol(SymbolId(ids(i)))
+        if d.isDefined then b += d.get
+        i += 1
+      b.result()
+
   final def runtimeClass: Class[T] = state.runtimeClass.asInstanceOf[Class[T]]
 
   final def declaredAnnotations: Seq[Annotation] = state.annotations
@@ -172,7 +190,46 @@ private[runtime] class ClassDescriptorImpl[T](val registry: Registry, val slot: 
     def property(name: String): Option[Property[T, ?]] = state.propertyByName.get(name)
     def methods: Seq[Method[T]]                       = state.methods
     def methodsNamed(name: String): Seq[Method[T]]    = state.methods.filter(_.name == name)
+    def fields: Seq[Field[T, ?]]                      = declaredFields
     override def toString: String                     = s"DeclaredMembers($fullName)"
+
+  /** The fields of the class's own specification (phase 1b), built on first use under the descriptor's lock, so that
+    * every caller sees the same field objects; separate from [[state]], so that a program that never asks for fields
+    * does not reach their code (native image size, 14.4).
+    */
+  @volatile private var ownFields: Vector[Field[T, ?]] = null
+
+  private[runtime] final def declaredFields: Vector[Field[T, ?]] =
+    val f = ownFields
+    if f ne null then f
+    else
+      this.synchronized {
+        if ownFields eq null then
+          val properties = state.properties
+          val b          = Vector.newBuilder[Field[T, ?]]
+          var i          = 0
+          while i < properties.length do
+            properties(i) match
+              case p: PropertyImpl[?] =>
+                val spec = p.fieldSpec
+                if spec.isDefined then b += new FieldImpl[T](this, p.asInstanceOf[PropertyImpl[T]], spec.get)
+              case _ => ()
+            i += 1
+          ownFields = b.result()
+        ownFields
+      }
+
+  /** Declared, flattened and inherited fields (phase 1b), assembled on first use under the descriptor's lock. */
+  @volatile private var allFields: Vector[Field[T, ?]] = null
+
+  final def fields: Seq[Field[T, ?]] =
+    val f = allFields
+    if f ne null then f
+    else
+      this.synchronized {
+        if allFields eq null then allFields = InheritedMembers.fields(this)
+        allFields
+      }
 
   /** Declared and inherited members (7.4, ADR-012), assembled on first use under the descriptor's lock, so that every
     * caller sees the same member objects (7.7). The lock order follows the linearisation (a class assembles from its
@@ -204,6 +261,11 @@ private[runtime] class ClassDescriptorImpl[T](val registry: Registry, val slot: 
     s.metadata.newArray(length).asInstanceOf[Array[T]]
 
   override def toString: String = s"ClassDescriptor($fullName)"
+
+/** A trait (phase 1b): the descriptor of a class of kind `Trait`. */
+private[runtime] final class TraitDescriptorImpl[T](registry: Registry, slot: Slot)
+    extends ClassDescriptorImpl[T](registry, slot),
+      TraitDescriptor[T]
 
 private[runtime] final class ObjectDescriptorImpl[T](registry: Registry, slot: Slot)
     extends ClassDescriptorImpl[T](registry, slot),
@@ -674,6 +736,22 @@ private[runtime] final class PropertyImpl[T](owner: ClassDescriptorImpl[T], spec
     Validation.target(owner, where, target)
     Validation.value(where, "value", runtimeClass, value)
 
+  /** The field behind the property, if it has storage (phase 1b). */
+  private[runtime] def fieldSpec: Option[FieldSpec] = spec.field
+
+  /** Looked up on each call, not in the constructor: the property is built while its descriptor's state is (7.7). */
+  def constructorParameter: Option[Parameter] =
+    val i = spec.constructorParameter
+    if i < 0 then None
+    else
+      val constructors = owner.state.constructors
+      var k            = 0
+      while k < constructors.length && !constructors(k).isPrimary do k += 1
+      if k < constructors.length then Some(constructors(k).parameters(i)) else None
+
+  def typed[W](using token: TypeToken[W]): Option[Property[T, W]] =
+    if token.tpe == spec.tpe then Some(this.asInstanceOf[Property[T, W]]) else None
+
   private val updater: Int  = spec.updater
   def isUpdatable: Boolean  = updater >= 0
 
@@ -870,6 +948,86 @@ private[runtime] object InheritedMembers:
   def target(owner: ClassDescriptorImpl[?], where: => String, target: Any): Unit =
     if (target == null) || !owner.runtimeClass.isInstance(target) then Validation.target(owner, where, target)
 
+  /** Fields (phase 1b): the class's own and flattened ones, then the non-private fields of the described base classes in
+    * linearisation order with their types as seen from the class. A field is storage, so an overriding `val` does not
+    * hide the field of the one it overrides; a field reached along two paths (flattened into two described bases) is
+    * listed once, by its id.
+    */
+  def fields[T](c: ClassDescriptorImpl[T]): Vector[Field[T, ?]] =
+    val own   = c.declaredFields
+    val bases = c.state.baseTypes
+    var b: scala.collection.mutable.ReusableBuilder[Field[T, ?], Vector[Field[T, ?]]] = null
+    var seen: java.util.HashSet[String] = null
+    var k = 1
+    while k < bases.length do
+      val bt = bases(k)
+      val symbol = bt.classSymbol
+      if symbol.isDefined then
+        c.registry.bySymbol(symbol.get) match
+          case Some(d: ClassDescriptorImpl[?]) =>
+            if b eq null then
+              b = Vector.newBuilder[Field[T, ?]]
+              b ++= own
+              seen = new java.util.HashSet[String]()
+              var i = 0
+              while i < own.length do
+                seen.add(own(i).id.value)
+                i += 1
+            val args  = bt.typeArguments
+            val there = d.declaredFields
+            var i     = 0
+            while i < there.length do
+              val f = there(i).asInstanceOf[FieldImpl[Any]]
+              if f.visibility != Visibility.Private && seen.add(f.id.value) then
+                b += new InheritedField[T](f, if args.isEmpty then f.tpe else f.tpe.substitute(d.id, args))
+              i += 1
+          case _ => ()
+      k += 1
+    if b eq null then own else b.result()
+
+/** The declared storage behind a property (7.3; phase 1b). Its identity, visibility and type are the property's; its
+  * annotations are the property's occurrences that the specification places on the field.
+  */
+private[runtime] final class FieldImpl[T](owner: ClassDescriptorImpl[T], property: PropertyImpl[T], spec: FieldSpec)
+    extends Field[T, Any],
+      AnnotationSupport:
+  def id: SymbolId                       = property.id
+  def name: String                       = property.name
+  def declaringClass: ClassDescriptor[?] = owner
+  def isInherited: Boolean               = property.isInherited
+  def visibility: Visibility             = property.visibility
+  def tpe: Type                          = property.tpe
+  def isMutable: Boolean                 = property.kind == PropertyKind.Var
+  def isLazy: Boolean                    = property.kind == PropertyKind.LazyVal
+  def isStatic: Boolean                  = spec.isStatic
+  val declaredAnnotations: Seq[Annotation] =
+    val positions = spec.annotations
+    if positions.isEmpty then Vector.empty
+    else
+      val b = Vector.newBuilder[Annotation]
+      var i = 0
+      while i < positions.length do
+        b += property.declaredAnnotationImpls(positions(i))
+        i += 1
+      b.result()
+  /** Fields have no override relation: the effective view is the declared one (8.7). */
+  def annotations: Seq[Annotation] = declaredAnnotations
+  override def toString: String    = s"field ${owner.fullName}.$name: ${tpe.show}"
+
+/** A field of a described base class as seen from a subclass: its type with the base type's arguments. */
+private[runtime] final class InheritedField[T](base: FieldImpl[Any], val tpe: Type) extends Field[T, Any], AnnotationSupport:
+  def id: SymbolId                         = base.id
+  def name: String                         = base.name
+  def declaringClass: ClassDescriptor[?]   = base.declaringClass
+  def isInherited: Boolean                 = true
+  def visibility: Visibility               = base.visibility
+  def isMutable: Boolean                   = base.isMutable
+  def isLazy: Boolean                      = base.isLazy
+  def isStatic: Boolean                    = base.isStatic
+  def declaredAnnotations: Seq[Annotation] = base.declaredAnnotations
+  def annotations: Seq[Annotation]         = base.annotations
+  override def toString: String            = s"field ${base.declaringClass.fullName}.$name: ${tpe.show} (inherited)"
+
 /** A property of a described base class as seen from a subclass: its type with the base type's arguments; access, checks
   * and annotations are the base property's.
   */
@@ -888,7 +1046,12 @@ private[runtime] final class InheritedProperty[T](owner: ClassDescriptorImpl[T],
   def isUpdatable: Boolean                 = base.isUpdatable
   def declaredAnnotations: Seq[Annotation] = base.declaredAnnotations
   def annotations: Seq[Annotation]         = base.annotations
+  def constructorParameter: Option[Parameter] = base.constructorParameter
   private def where: String                = s"property ${owner.fullName}.$name"
+
+  /** Checked against the type as seen from the subclass (`A` of `Box[A]` is `Int` in `IntBox`). */
+  def typed[W](using token: TypeToken[W]): Option[Property[T, W]] =
+    if token.tpe == tpe then Some(this.asInstanceOf[Property[T, W]]) else None
 
   def get(target: T): Any =
     InheritedMembers.target(owner, where, target)

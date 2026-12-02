@@ -1,0 +1,5 @@
+# ap0Realistic/registryDumpNative at the working state of ca0b286 (milestone 3): JVM and native image registry dumps of the realistic module
+[info] native build: 37,3 s, executable 41,7 MiB (C:\Users\Patrick\IdeaProjects\scala-ee-reflection\.claude\worktrees\phase1b-711e85\target\out\jvm\scala-3.9.0\ap0-realistic\ap0\dump-native\realistic-dump.exe)
+[info] [realistic-dump-jvm stderr] # registry dump: 94170 lines, class section digest 62761a79, full digest 699e5337, C:\Users\Patrick\IdeaProjects\scala-ee-reflection\.claude\worktrees\phase1b-711e85\target\out\jvm\scala-3.9.0\ap0-realistic\ap0\dump-native\realistic-registry-dump-jvm.txt
+[info] [realistic-dump-native stderr] # registry dump: 94170 lines, class section digest 62761a79, full digest 699e5337, C:\Users\Patrick\IdeaProjects\scala-ee-reflection\.claude\worktrees\phase1b-711e85\target\out\jvm\scala-3.9.0\ap0-realistic\ap0\dump-native\realistic-registry-dump-native.txt
+[info] [dump] JVM and native registry dumps identical: true

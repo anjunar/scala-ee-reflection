@@ -1,0 +1,32 @@
+# Golden oracles changed by milestone 1: git diff --stat 8b3427a 9285279 -- the oracle directories
+# (model.txt prints the new fields; generated sources change only for the two sealed classes, which gain x h, and the
+# phase-1 module class and the new classes of p1/Storage.scala)
+ ap0/annotations/app-metadata/model.txt             |   2 +
+ ap0/annotations/base-metadata/model.txt            |   3 +
+ ap0/app-metadata/model.txt                         |   2 +
+ ap0/domain-metadata/model.txt                      |   4 +
+ ap0/ext-metadata/model.txt                         |  16 +
+ ap0/phase1-metadata/model.txt                      | 449 ++++++++++++++++++---
+ .../generated/com_anjunar_ap0_phase1/Module.scala  | 119 +++---
+ .../src/main/scala/p1/Account$$Reflection.scala    |  43 ++
+ .../src/main/scala/p1/Add$$Reflection.scala        |  32 ++
+ .../src/main/scala/p1/Animal$$Reflection.scala     |   2 +-
+ .../src/main/scala/p1/Column$$Reflection.scala     |  28 ++
+ .../src/main/scala/p1/Counters$$Reflection.scala   |  40 ++
+ .../src/main/scala/p1/Expr$$Reflection.scala       |  11 +
+ .../src/main/scala/p1/Exprs$$Reflection.scala      |  20 +
+ .../src/main/scala/p1/Num$$Reflection.scala        |  30 ++
+ .../src/main/scala/p1/Plain$$Reflection.scala      |  23 ++
+ .../src/main/scala/p1/Raised$$Reflection.scala     |  23 ++
+ .../src/main/scala/p1/Savings$$Reflection.scala    |  16 +
+ .../src/main/scala/p1/Shaped$$Reflection.scala     |  19 +
+ .../src/main/scala/p1/Signal$$Reflection.scala     |   2 +-
+ .../src/main/scala/p1/Square$$Reflection.scala     |  24 ++
+ .../src/main/scala/p1/Stored$$Reflection.scala     |  44 ++
+ .../src/main/scala/p1/Zero$$Reflection.scala       |  20 +
+ ap0/synthetic-edge-metadata/model.txt              |   7 +
+ 24 files changed, 870 insertions(+), 109 deletions(-)
+
+# The x records of the two changed sources that existed on master (Animal, Signal), after milestone 1:
+x h p1/Dog#
+x h p1/Signal.Custom# p1/Signal.Blink#

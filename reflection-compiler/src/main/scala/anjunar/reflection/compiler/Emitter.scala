@@ -33,6 +33,13 @@ object Emitter:
   /** The module's loader switch is split into ranges of this size (10.7). */
   val LoadRange = 512
 
+  /** At most this many locals in one range method of `update` (cases × parameters of `copy`). The ASM of Scala 3.10.1
+    * refuses to compute the stack map frames of a method with many locals and many branches ("Too many allocated
+    * bytes"): the 1,000-member fixture's case class, 64 cases of a 70-parameter `copy`, compiled with 3.9.0 and not with
+    * 3.10.1 (docs/phase1/phase1b.md, milestone 4). A `copy` of up to 32 parameters keeps ranges of 64 cases.
+    */
+  val UpdateLocals = 2048
+
   /** Generated literals and limits that tests may lower. */
   final case class Layout(chunkSize: Int = anjunar.reflection.spi.SpecCodec.MaxChunk, dispatchRange: Int = DispatchRange, loadRange: Int = LoadRange)
 
@@ -157,11 +164,15 @@ object Emitter:
     }
     dispatch(sb, "invoke", Seq(IndexParam, TargetParam, ArgsParam), Some(tpe), AnyType, invokeCases, layout)
 
-    // 10.1, 7.4: immutable update through the case class's `copy`.
+    // 10.1, 7.4: immutable update through the case class's `copy`. The compiler binds every argument of a `copy` with a
+    // named argument to a local, so a range method holds (cases × parameters of `copy`) locals; the ranges of a wide
+    // `copy` are smaller, so that a method holds at most `UpdateLocals` of them (10.7; phase 1b, milestone 4).
     val updateCases = spec.properties.collect {
       case p if p.updater >= 0 => (p.updater, "t.copy(" + Renderer.name(p.name) + " = value.asInstanceOf[" + Renderer.source(p.tpe, env).get + "])")
     }
-    dispatch(sb, "update", Seq(IndexParam, TargetParam, ("value", AnyType)), Some(tpe), AnyType, updateCases, layout)
+    val copyArity   = spec.constructors.find(_.primary).fold(updateCases.size)(_.parameters.size)
+    val updateRange = math.max(1, math.min(layout.dispatchRange, UpdateLocals / math.max(1, copyArity)))
+    dispatch(sb, "update", Seq(IndexParam, TargetParam, ("value", AnyType)), Some(tpe), AnyType, updateCases, layout, updateRange)
 
     // 10.1, 10.3: omitted arguments are filled by the compiler's default getters in parameter order, written into the
     // runtime's own argument array, so that a getter of a later clause receives the final values of the earlier ones;
@@ -289,21 +300,23 @@ object Emitter:
       described: Option[String],
       result: String,
       cases: Seq[(Int, String)],
-      layout: Layout
+      layout: Layout,
+      range: Int = -1
   ): Unit =
     def signature(ps: Seq[(String, String)]): String = ps.map((n, t) => n + ": " + t).mkString(", ")
+    val size = if range > 0 then range else layout.dispatchRange
     if cases.nonEmpty then
       val sorted   = cases.sortBy(_._1)
       val ascribed = if described.isDefined then result else ""
       sb ++= "\n"
       sb ++= "  override def " ++= name ++= "(" ++= signature(params) ++= "): " ++= result ++= " =\n"
       described.foreach(d => sb ++= "    val t = target.asInstanceOf[" ++= d ++= "]\n")
-      if sorted.last._1 < layout.dispatchRange then switch(sb, "index", sorted, "noSuchMember(index)", ascribed)
+      if sorted.last._1 < size then switch(sb, "index", sorted, "noSuchMember(index)", ascribed)
       else
         val inner  = params.map((n, t) => if n == "target" then ("t", described.get) else (n, t))
-        val ranges = sorted.groupBy(_._1 / layout.dispatchRange).toVector.sortBy(_._1)
+        val ranges = sorted.groupBy(_._1 / size).toVector.sortBy(_._1)
         val call   = inner.map(_._1).mkString(", ")
-        switch(sb, "index / " + layout.dispatchRange, ranges.map((r, _) => (r, name + r + "(" + call + ")")), "noSuchMember(index)", ascribed)
+        switch(sb, "index / " + size, ranges.map((r, _) => (r, name + r + "(" + call + ")")), "noSuchMember(index)", ascribed)
         ranges.foreach { (r, rangeCases) =>
           sb ++= "\n"
           sb ++= "  private def " ++= name ++= r.toString ++= "(" ++= signature(inner) ++= "): " ++= result ++= " =\n"

@@ -25,6 +25,7 @@ object Phase1Checks:
     nestedClasses()
     enumCases()
     categories()
+    phase1b()
     println(s"Summary: $passed passed, $failed failed")
     if failed > 0 then System.exit(1)
 
@@ -220,9 +221,9 @@ object Phase1Checks:
   // ---------------------------------------------------------------------------------------------------------------
   // Milestone 4: every error of 7.5 that a described class can raise, with its message. MetadataAbiException and
   // RegistryConflictException need a broken class path; they are raised by RegistryAssemblySuite,
-  // PrivateAccessLayoutSuite and the ABI compatibility run of milestone 5. InaccessibleMemberException is never raised:
-  // every described member is accessible (non-public members are described only with the author's accessor, ADR-027).
-  // The proxy exceptions belong to phase 5.
+  // PrivateAccessLayoutSuite and the ABI compatibility run of milestone 5. 7.5 has no exception for an inaccessible
+  // member (decision on Q-30): non-public members are described only with the author's accessor (ADR-027), so every
+  // described member can be operated on. The proxy exceptions belong to phase 5.
 
   private def errors(): Unit =
     val o      = Reflection.of[Overloads]
@@ -547,6 +548,102 @@ object Phase1Checks:
       val shifted = layered.methodsNamed("shift").head.invoke(target, 1)
       expect(members == "level@p1/Layer1#level(). bottom@p1/Layer0#bottom(). shift@p1/Layer1#shift()." && level == 1 && shifted == 2, members)
       s"$members; level -> $level; shift(1) -> $shifted"
+    }
+
+  // ---------------------------------------------------------------------------------------------------------------
+  // Phase 1b (docs/phase1/phase1b.md): fields, constructor parameters, typed properties, sealed children, trait
+  // descriptors (7.2, 7.3). Fixture: p1/Storage.scala and the classes of milestones 1 to 3.
+
+  private def field(f: Field[?, ?]): String =
+    f.name + (if f.isMutable then " var" else "") + (if f.isLazy then " lazy" else "") + (if f.isStatic then " static" else "") +
+      (if f.visibility != Visibility.Public then " " + f.visibility.toString.toLowerCase else "") + ": " + f.tpe.show +
+      (if f.isInherited then " from " + f.declaringClass.name else "") + f.declaredAnnotations.map(" " + _).mkString
+
+  private def phase1b(): Unit =
+    check(47, "fields: storage of every kind with mutability, laziness and the field's own annotations; none for defs, plain parameters, abstract and inline vals") {
+      val stored  = Reflection.of[Stored]
+      val fields  = stored.fields.map(field).mkString("; ")
+      val code    = stored.fields.find(_.name == "code").get
+      val id      = stored.fields.find(_.name == "id").get
+      val shaped  = Reflection.of[Shaped].fields.map(field).mkString("; ")
+      val counter = Reflection.registry.findObject("p1.Counters").get.fields.map(field).mkString("; ")
+      expect(
+        stored.fields.map(_.name) == Seq("id", "code", "title", "count", "cached") && id.declaredAnnotations.isEmpty &&
+          prop(stored, "id").declaredAnnotations.size == 1 && code.annotations.size == 1 && (code.annotations eq code.declaredAnnotations) &&
+          // `@static` is a Scala annotation written on the field: the model reports it, as every annotation the user writes.
+          (stored.fields eq stored.fields) && shaped == "label: String" && counter == "instances static: Int @static(); created: Long",
+        fields + " / " + shaped + " / " + counter
+      )
+      s"Stored: $fields; Shaped: $shaped; Counters: $counter"
+    }
+    check(48, "fields: flattened and inherited with types as seen from the class; an overriding val keeps both fields; private fields are not inherited") {
+      def all(d: ClassDescriptor[?]) = d.fields.map(field).mkString(", ")
+      val box     = Reflection.of[IntBox]
+      val raised  = Reflection.of[Raised]
+      val result = Seq(
+        "IntBox: " + all(box) + " (declared: " + box.declared.fields.map(_.name).mkString(",") + ")",
+        "Square: " + all(Reflection.of[Square]),
+        "Raised: " + raised.fields.map(f => f.name + "@" + f.id.value).mkString(", "),
+        "Account: " + all(Reflection.of[Account]),
+        "Savings: " + all(Reflection.of[Savings])
+      ).mkString("; ")
+      expect(
+        box.fields.map(_.name) == Seq("revision", "value") && box.fields(1).tpe.show == "Int" && box.declared.fields.map(_.name) == Seq("revision") &&
+          raised.fields.map(_.id.value) == Seq("p1/Raised#level.", "p1/Plain#level.") &&
+          Reflection.of[Savings].fields.map(_.name) == Seq("owner") && Reflection.of[Account].fields.map(_.visibility) == Seq(Visibility.Private, Visibility.Public),
+        result
+      )
+      result
+    }
+    check(49, "constructorParameter: constructor vals and vars of every clause; none for body vals and private constructors; an inherited property's is its base class's") {
+      def param(d: ClassDescriptor[?], name: String): String =
+        prop(d, name).constructorParameter.fold(name + "=none")(p => name + "=" + p.name + "#" + p.index)
+      val point = Reflection.of[Point]
+      val box   = Reflection.of[IntBox]
+      val same  = point.property("x").get.constructorParameter.exists(_ eq point.primaryConstructor.get.parameters.head)
+      val base  = box.property("value").get.constructorParameter.exists(_ eq Reflection.of[Box[?]].primaryConstructor.get.parameters.head)
+      val result = Seq(
+        param(point, "x"), param(point, "label"), param(Reflection.of[Tagged], "tag"), param(Reflection.of[Sealed], "code"),
+        param(Reflection.of[Stored], "code"), param(Reflection.of[Stored], "title"), param(box, "value"), param(Reflection.of[Planet], "mass"),
+        param(Reflection.of[Account], "balance")
+      ).mkString(" ")
+      expect(
+        same && base && result == "x=x#0 label=label#2 tag=tag#1 code=none code=code#1 title=none value=value#0 mass=mass#0 balance=balance#0",
+        result + " same=" + same + " base=" + base
+      )
+      result
+    }
+    check(50, "typed: the value type is checked against the property's type as seen from the descriptor; the result is the same member") {
+      val point = Reflection.of[Point]
+      val x     = point.property("x").get
+      val typed = x.typed[Int]
+      val sum   = typed.map(_.get(Point(3, 4)) + 1)
+      val boxed = Reflection.of[IntBox].property("value").get
+      val result = Seq(
+        "x as Int: " + typed.isDefined, "x as String: " + x.typed[String].isDefined, "x as Any: " + x.typed[Any].isDefined,
+        "IntBox.value as Int: " + boxed.typed[Int].isDefined, "Box.value as Int: " + Reflection.of[Box[?]].property("value").get.typed[Int].isDefined,
+        "Person.scores as Map[String, List[Int]]: " + Reflection.of[Person].property("scores").get.typed[Map[String, List[Int]]].isDefined,
+        "get through the typed property: " + sum
+      ).mkString("; ")
+      expect(typed.exists(_ eq x) && sum.contains(4) && x.typed[String].isEmpty && x.typed[Any].isEmpty && boxed.typed[Int].exists(_ eq boxed), result)
+      result
+    }
+    check(51, "sealedChildren in declaration order, objects included, undescribed children left out; TraitDescriptor for every trait") {
+      def children(d: ClassDescriptor[?]) = d.sealedChildren.map(_.id.value).mkString("[", ", ", "]")
+      val expr   = Reflection.of[Expr]
+      val traits = Reflection.registry.classes.collect { case t: TraitDescriptor[?] => t.name }.sorted
+      val kinds  = Reflection.registry.classes.filter(_.kind == ClassKind.Trait).map(_.name).sorted
+      val result = Seq(
+        "Expr " + children(expr), "Animal " + children(Reflection.of[Animal]), "Signal " + children(Reflection.of[Signal]),
+        "Point " + children(Reflection.of[Point]), "traits " + traits.mkString(",")
+      ).mkString("; ")
+      expect(
+        expr.sealedChildren.map(_.name) == Seq("Num", "Add", "Zero") && expr.sealedChildren(2).isInstanceOf[ObjectDescriptor[?]] &&
+          (expr.sealedChildren.head eq Reflection.of[Num]) && Reflection.of[Point].sealedChildren.isEmpty && traits == kinds &&
+          expr.isInstanceOf[TraitDescriptor[?]] && !Reflection.of[Dog].isInstanceOf[TraitDescriptor[?]],
+        result
+      )
+      result
     }
 
   // ---------------------------------------------------------------------------------------------------------------

@@ -103,6 +103,7 @@ class ann/base/Local# (375 bytes encoded)
     clause plain
       parameter value: java/lang/String# class #1 default
   property value. value Val: java/lang/String# class #1 get 0 set -
+    field constructorParameter 0
 class ann/base/Marker# (330 bytes encoded)
   fullName ann.base.Marker; binaryName ann.base.Marker; kind Class; runtimeClass #0
   classes #0 _root_.ann.base.Marker, #1 _root_.java.lang.String
@@ -119,6 +120,7 @@ class ann/base/Marker# (330 bytes encoded)
     clause plain
       parameter value: java/lang/String# class #1 default
   property value. value Val: java/lang/String# class #1 get 0 set -
+    field constructorParameter 0
 class ann/base/Named# (319 bytes encoded)
   fullName ann.base.Named; binaryName ann.base.Named; kind Class; runtimeClass #0
   classes #0 _root_.ann.base.Named, #1 _root_.java.lang.String
@@ -135,6 +137,7 @@ class ann/base/Named# (319 bytes encoded)
     clause plain
       parameter value: java/lang/String# class #1
   property value. value Val: java/lang/String# class #1 get 0 set -
+    field constructorParameter 0
 class ann/base/Repo# (580 bytes encoded)
   fullName ann.base.Repo; binaryName ann.base.Repo; kind Trait; runtimeClass #0
   classes #0 _root_.ann.base.Repo[?], #1 _root_.java.lang.Object, #2 _root_.scala.DummyImplicit

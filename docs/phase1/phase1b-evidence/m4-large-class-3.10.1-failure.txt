@@ -1,0 +1,35 @@
+# Phase 1b, milestone 4: the 1,000-member fixture with Scala 3.10.1 before the fix of e2ec535.
+# Checkout of ca0b286 with SCALA_EE_SCALA_VERSION=3.10.1; `sbt --client ap0LargeClass/largeCheck`:
+[error] Error while emitting ...\target\out\jvm\scala-3.10.1\ap0-large-class\src_managed\reflect\large\WideCase$$Reflection.scala
+[error] Too many allocated bytes
+[error] one error found
+[error] (ap0LargeClass / Reflect / compileIncremental) Compilation failed
+#
+# The same generated file compiled on its own, for the stack trace:
+# scala-cli compile --server=false -S 3.10.1 --classpath <ap0-large-class classes;reflection-api classes> WideCase$$Reflection.scala -O -Ydebug-error
+Error while emitting ...\scratchpad\wide\WideCase$$Reflection.scala
+Too many allocated bytes
+java.lang.Exception: Stack trace
+	at java.base/java.lang.Thread.dumpStack(Thread.java:2018)
+	at dotty.tools.dotc.report$.error(report.scala:90)
+	at dotty.tools.backend.jvm.GenBCode.runOn$$anonfun$1(GenBCode.scala:86)
+	...
+org.objectweb.asm.LimitExceededException: Too many allocated bytes
+	at org.objectweb.asm.ComputeLimits.checkNewIntArray(ComputeLimits.java:78)
+	at org.objectweb.asm.Frame.merge(Frame.java:1201)
+	at org.objectweb.asm.MethodWriter.computeAllFrames(MethodWriter.java:1614)
+	at org.objectweb.asm.MethodWriter.visitMaxs(MethodWriter.java:1560)
+	at org.objectweb.asm.tree.MethodNode.accept(MethodNode.java:769)
+	at org.objectweb.asm.tree.MethodNode.accept(MethodNode.java:649)
+	at org.objectweb.asm.tree.ClassNode.accept(ClassNode.java:468)
+	at dotty.tools.backend.jvm.PostProcessor.serializeClass(PostProcessor.scala:84)
+	at dotty.tools.backend.jvm.PostProcessor.sendToDisk(PostProcessor.scala:33)
+	...
+#
+# The method: update0 of WideCase$$Reflection, 64 cases `t.copy(fNN = value.asInstanceOf[Int])` of a 70-parameter copy
+# (each case binds the 70 arguments to locals). With 3.9.0 the same source compiles.
+#
+# After e2ec535 (update ranges bounded to 2,048 locals: three ranges of 29 cases), the same checkout at e2ec535:
+[info] [large-class] large.Wide: 667 properties (334 writable), 333 methods, 1000 annotation instances;
+large.WideCase: 70 updatable properties; 2740 dispatch checks, 0 failed
+# and with 3.9.0 in the main checkout: 2740 dispatch checks, 0 failed; golden test PASS (no oracle changed).

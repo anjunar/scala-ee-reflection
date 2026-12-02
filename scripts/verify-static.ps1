@@ -29,7 +29,11 @@ param(
   [string]$ExtProject = 'ap0ExtApp',
   [string]$ExtTarget = 'ap0-ext-app',
   [string[]]$Extra = @(),
-  [switch]$KeepServer
+  [switch]$KeepServer,
+  # The Scala version of the build (phase 1b, milestone 4): passed to the sbt server it starts as SCALA_EE_SCALA_VERSION,
+  # which build.sbt reads; it names the output directory. A server that is already running keeps its version: use
+  # -FreshCache, or a checkout of its own, to change it.
+  [string]$ScalaVersion = $(if ($env:SCALA_EE_SCALA_VERSION) { $env:SCALA_EE_SCALA_VERSION } else { '3.9.0' })
 )
 
 $ErrorActionPreference = 'Stop'
@@ -37,7 +41,8 @@ $Root = (Resolve-Path $Root).Path
 Set-Location $Root
 New-Item -ItemType Directory -Force $Evidence | Out-Null
 $Evidence = (Resolve-Path $Evidence).Path
-$Out = Join-Path $Root 'target/out/jvm/scala-3.9.0'
+$env:SCALA_EE_SCALA_VERSION = $ScalaVersion
+$Out = Join-Path $Root "target/out/jvm/scala-$ScalaVersion"
 $Summary = Join-Path $Evidence 'summary.txt'
 Remove-Item -ErrorAction SilentlyContinue $Summary
 
@@ -64,6 +69,7 @@ function Copy-Result([string]$From, [string]$To) {
 $script:Failures = @()
 Add-Line "# verify-static.ps1, $(Get-Date -Format s), root $Root"
 Add-Line "# git $(git -C $Root rev-parse --short HEAD) $(git -C $Root log -1 --format=%s)"
+Add-Line "# Scala $ScalaVersion (SCALA_EE_SCALA_VERSION for an sbt server this script starts)"
 
 if ($FreshCache) {
   & sbt --client shutdown 2>&1 | Out-Null

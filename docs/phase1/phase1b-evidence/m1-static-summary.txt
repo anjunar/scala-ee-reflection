@@ -1,0 +1,55 @@
+# verify-static.ps1, 2026-12-02T09:54:08, root C:\Users\Patrick\IdeaProjects\scala-ee-reflection\.claude\worktrees\phase1b-711e85
+# git 8b3427a Merge architecture draft 0.9, revision 3: decisions on Q-30 to Q-34
+STEP unit           ok     in 11 s: reflectionApi/test; reflectionRuntime/test
+UNIT test summaries: 5/0 failed, 4/0 failed
+STEP golden         ok     in 36 s: ap0GoldenTest
+STEP scan           ok     in 12 s: forbiddenApiCheck; ap0Synthetic/forbiddenApiCheck
+STEP large          ok     in 4 s: ap0LargeClass/largeCheck
+STEP agent          ok     in 6 s: ap0Native/agentTrace
+STEP conformance    ok     in 26 s: all ap0Native/nativeCompare ap0Native/registryDump
+STEP synthetic      ok     in 34 s: ap0Synthetic/registryDumpNative
+STEP calls          ok     in 35 s: ap0SyntheticDiff/differentialCalls
+STEP no-module      ok     in 24 s: ap0Synthetic/noModuleCheck
+STEP ext            ok     in 21 s: ap0ExtApp/extChecks
+STEP annotations    ok     in 27 s: ap0AnnChecks/annotationChecks
+STEP phase1         ok     in 25 s: ap0Phase1Checks/phase1Checks
+STEP concurrency    ok     in 54 s: ap0Phase1Checks/concurrencyCheck; ap0SyntheticDiff/concurrencyCheck
+STEP allocation     ok     in 5 s: ap0Phase1Checks/allocationCheck
+STEP isolation      ok     in 10 s: ap0IsolationCheck
+EXECUTABLE ap0-ann-checks/ap0/annotations/annotation-checks.exe                       15589376 bytes
+EXECUTABLE ap0-ext-app/ap0/ext/ext-checks.exe                                         15577088 bytes
+EXECUTABLE ap0-native/ap0/ap0-conformance.exe                                         16363520 bytes
+EXECUTABLE ap0-phase1-checks/ap0/phase1/concurrency.exe                               16363520 bytes
+EXECUTABLE ap0-phase1-checks/ap0/phase1/phase1-checks.exe                             16199680 bytes
+EXECUTABLE ap0-synthetic-diff/ap0/calls/calls.exe                                     29372416 bytes
+EXECUTABLE ap0-synthetic-diff/ap0/concurrency/concurrency.exe                         19030016 bytes
+EXECUTABLE ap0-synthetic/ap0/dump-native/synthetic-dump.exe                           29204480 bytes
+EXECUTABLE ap0-synthetic/ap0/no-module/no-module.exe                                  14565376 bytes
+RESULT agent-reachability-metadata.json.txt              10 lines  sha256 6C64D5E6EBEC0EDD
+RESULT allocation.txt                                    22 lines  sha256 6EFD796C80785318
+RESULT annotation-checks-jvm.txt                         15 lines  sha256 043C0025015A9DAC
+RESULT annotation-checks-native.txt                      15 lines  sha256 831257821FA2ACF6
+RESULT concurrency-phase1-jvm.txt                        10 lines  sha256 E238099EA04BAC75
+RESULT concurrency-phase1-native.txt                     10 lines  sha256 E1FA915F1E177076
+RESULT concurrency-synthetic-jvm.txt                     10 lines  sha256 92682893721D9BBE
+RESULT concurrency-synthetic-native.txt                  10 lines  sha256 19AE685D8CABFE7F
+RESULT conformance-compare.txt                            2 lines  sha256 55B1FB6106F04B0B
+RESULT conformance-jvm.txt                               12 lines  sha256 50CBCB1F1164E498
+RESULT conformance-native.txt                            12 lines  sha256 50CBCB1F1164E498
+RESULT ext-checks-jvm.txt                                19 lines  sha256 3427638FD16123D6
+RESULT ext-checks-native.txt                             19 lines  sha256 E4FF82A1EF5A7512
+RESULT fixture-registry-dump-jvm.txt                    191 lines  sha256 3416E7AD384AAEE5
+RESULT fixture-registry-dump-native.txt                 191 lines  sha256 3416E7AD384AAEE5
+RESULT forbidden-api-scan-synthetic.txt                   3 lines  sha256 8C52FEBE8444D9CB
+RESULT forbidden-api-scan.txt                            26 lines  sha256 AC9F99B813A5F021
+RESULT golden-test.txt                                   58 lines  sha256 621C7610746B85C6
+RESULT isolation.txt                                      8 lines  sha256 1E83D6AC629ABFAD
+RESULT large-class.txt                                    3 lines  sha256 5B2BD8E20EF04BC8
+RESULT no-module.txt                                      5 lines  sha256 CB67F649180F9D1A
+RESULT phase1-checks-jvm.txt                             54 lines  sha256 C2F8D3B3D5C9B5E7
+RESULT phase1-checks-native.txt                          54 lines  sha256 4D79D2766F028C56
+RESULT synthetic-calls-jvm.txt                        21248 lines  sha256 DEB55BEAC10093A0
+RESULT synthetic-calls-native.txt                     21248 lines  sha256 DEB55BEAC10093A0
+RESULT synthetic-registry-dump-jvm.txt                87621 lines  sha256 6FBB8B7D274F1ADC
+RESULT synthetic-registry-dump-native.txt             87621 lines  sha256 6FBB8B7D274F1ADC
+# done 2026-12-02T09:59:41; failed steps: none

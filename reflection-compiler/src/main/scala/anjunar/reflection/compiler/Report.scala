@@ -62,6 +62,7 @@ object Report:
       spec.accessorLayout.foreach(l => line(2, "privateAccess " + l))
       if spec.newArray then line(2, "newArray")
       spec.enumCases.zipWithIndex.foreach((e, i) => line(2, "case " + i + " " + e.name + e.caseClass.fold(" value " + e.index)(c => " class " + c)))
+      if spec.sealedChildren.nonEmpty then line(2, "sealedChildren " + spec.sealedChildren.mkString("[", ", ", "]"))
       if spec.modifiers != anjunar.reflection.Modifiers.Empty then
         val m = spec.modifiers
         line(2, "modifiers " + Seq(m.isAbstract -> "abstract", m.isFinal -> "final", m.isSealed -> "sealed", m.isCase -> "case", m.isOpen -> "open", m.isValueClass -> "value").collect { case (true, w) => w }.mkString(" "))
@@ -74,6 +75,12 @@ object Report:
         line(2, "property " + rel(p.id) + " " + p.name + " " + p.kind + ": " + tpe(p.tpe) + " class " + cls(p.runtimeClass) +
           " get " + idx(p.getter) + " set " + idx(p.setter) + (if p.updater >= 0 then " update " + p.updater else "") + vis(p.visibility) +
           p.notReadable.fold("")(r => " (not readable: " + r + ")") + p.inheritedFrom.fold("")(b => " flattened from " + b))
+        // Phase 1b: the field behind the property and the constructor parameter it is the val or var of.
+        p.field.foreach { f =>
+          line(4, "field" + (if f.isStatic then " static" else "") + (if f.annotations.nonEmpty then " annotations " + f.annotations.mkString("[", ", ", "]") else "") +
+            (if p.constructorParameter >= 0 then " constructorParameter " + p.constructorParameter else ""))
+        }
+        if p.field.isEmpty && p.constructorParameter >= 0 then line(4, "constructorParameter " + p.constructorParameter)
         annotations(4, p.annotations)
         overrides(4, p.overrides)
         annotations(4, p.copiedAnnotations)

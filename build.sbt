@@ -16,7 +16,10 @@
 
 ThisBuild / organization := "com.anjunar"
 ThisBuild / version      := "0.1.0-SNAPSHOT"
-ThisBuild / scalaVersion := "3.9.0"
+// The Scala Next axis of 14.2 (docs/phase1/phase1b.md, milestone 4): SCALA_EE_SCALA_VERSION, read when the build is
+// loaded, sets the Scala version of the whole build, framework, generator and fixtures; the generator then runs on the
+// TASTy Inspector of that version (ReflectionPlugin: reflectionInspectorVersion := scalaVersion). Default: 3.9.0 (LTS).
+ThisBuild / scalaVersion := sys.env.get("SCALA_EE_SCALA_VERSION").map(_.trim).filter(_.nonEmpty).getOrElse("3.9.0")
 ThisBuild / scalacOptions ++= Seq("-deprecation", "-feature", "-unchecked")
 
 // ADR-015: the framework itself uses no API newer than Java 17.
@@ -217,6 +220,78 @@ lazy val ap0SyntheticReach = project
     name := "ap0-synthetic-reach",
     publish / skip := true,
     Compile / mainClass := Some("synth.reach.Main")
+  )
+
+// Phase 1b (docs/phase1/phase1b.md, Q-34): a realistic module, larger classes than the synthetic ones with a mix of
+// features (annotated overrides, `derives PrivateAccess`, arrays, defaults, enums, nested classes, companions). Its
+// sources are written at build time by scripts/GenerateRealistic.java (not kept in git), with SCALA_EE_REAL_PACKAGES
+// packages (default 90), read when the build is loaded. `measureNative` measures it with the method of 14.4, against
+// a third executable without metadata whose main (ap0RealisticReach) calls every member the dispatchers call.
+// Not aggregated by root.
+lazy val realisticPackages: Int = sys.env.get("SCALA_EE_REAL_PACKAGES").map(_.trim.toInt).getOrElse(90)
+
+lazy val ap0Realistic = project
+  .in(file("ap0/realistic"))
+  .enablePlugins(ReflectionPlugin)
+  .dependsOn(reflectionApi, reflectionRuntime % "runtime->compile", ap0RegistryDump)
+  .settings(
+    name := "ap0-realistic",
+    reflected,
+    Compile / sourceGenerators += Def.task {
+      Ap0.scriptSources((ThisBuild / baseDirectory).value / "scripts" / "GenerateRealistic.java", "--module", realisticPackages, (Compile / sourceManaged).value / "real", streams.value.log)
+    }.taskValue,
+    Compile / mainClass := Some("real.Main"),
+    run / fork := true,
+    Ap0.measureNative := {
+      val converter = fileConverter.value
+      val cp        = (Runtime / fullClasspath).value.map(entry => converter.toPath(entry.data).toFile)
+      Ap0.measure(
+        "realistic",
+        cp,
+        Ap0.withoutMetadata(cp, Seq("ap0-realistic_3" -> (Compile / classDirectory).value)),
+        "real.Main",
+        target.value / "ap0" / "measure",
+        streams.value.log,
+        reachable = Some(
+          (
+            Ap0.withoutMetadata(
+              (LocalProject("ap0RealisticReach") / Runtime / fullClasspath).value.map(entry => converter.toPath(entry.data).toFile),
+              Seq("ap0-realistic_3" -> (Compile / classDirectory).value)
+            ),
+            "real.reach.Main"
+          )
+        )
+      )
+    },
+    // The registry dump of the realistic module on the JVM and in a native image, compared byte for byte.
+    Ap0.registryDumpNative := {
+      val converter = fileConverter.value
+      val cp        = (Runtime / fullClasspath).value.map(entry => converter.toPath(entry.data).toFile)
+      val out       = target.value / "ap0" / "dump-native"
+      Ap0.dumpRegistry(cp, "real.Main", "realistic", out, streams.value.log, Some(Ap0.buildNative(cp, out, streams.value.log, "real.Main", "realistic-dump")))
+    },
+    // The sizes of the described classes (real.Main --stats), JVM.
+    Ap0.largeCheck := {
+      val _         = (Reflect / compile).value
+      val converter = fileConverter.value
+      val cp        = (Runtime / fullClasspath).value.map(entry => converter.toPath(entry.data).toFile)
+      val out       = target.value / "ap0" / "stats"
+      val r         = Ap0.runJvm(cp, out, streams.value.log, "real.Main", "realistic-stats", Seq("--stats"))
+      IO.write(out / "realistic-stats.txt", (r.stdout ++ r.stderr.map("# " + _)).mkString("", "\n", "\n"))
+      if (r.exitCode != 0) sys.error("real.Main --stats failed")
+    }
+  )
+
+lazy val ap0RealisticReach = project
+  .in(file("ap0/realistic-reach"))
+  .dependsOn(ap0Realistic, reflectionRuntime % "runtime->compile")
+  .settings(
+    name := "ap0-realistic-reach",
+    publish / skip := true,
+    Compile / sourceGenerators += Def.task {
+      Ap0.scriptSources((ThisBuild / baseDirectory).value / "scripts" / "GenerateRealistic.java", "--reach", realisticPackages, (Compile / sourceManaged).value / "reach", streams.value.log)
+    }.taskValue,
+    Compile / mainClass := Some("real.reach.Main")
   )
 
 // Calls over every member of the synthetic module and the memory of its registry (first written for the AP0-R prototype):

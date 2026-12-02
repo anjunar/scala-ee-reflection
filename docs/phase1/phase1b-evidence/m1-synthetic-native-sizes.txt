@@ -1,0 +1,23 @@
+# Native executable sizes of the synthetic module (synth.Main, 1,112 described classes), bytes, all built on this
+# machine on 2026-12-02 with -J-Xmx8g --exact-reachability-metadata -H:+ReportExceptionStackTraces, one build at a time.
+# Transcribed from the measurement files of ap0Synthetic/measureNative (synthetic-measurements.txt) and from the
+# executables of the bisection; the files of the later states are kept next to this one.
+#
+# state                                         with metadata  without  reachable  growth/class  app code  metadata alone
+master 8b3427a (standard)                         27,734,016  14,573,568  23,212,032      11,835     8,638,464  4,521,984
+milestone 2 (6f687e4), before the size fix        29,175,808  14,565,376  23,207,936      13,139     8,642,560  5,967,872
+first fix (Vector.range, BitSet)                  27,914,240  14,569,472  23,203,840      12,001     8,634,368  4,710,400
+second fix (loops), 45997de                       27,877,376  14,561,280  23,203,840      11,975     8,642,560  4,673,536
+#
+# Worst case (completion-evidence/worst-case-synth-main.patch.txt): every entry point of phase 1 reachable.
+master 8b3427a                                    27,865,088  14,573,568  23,207,936      11,953     8,634,368  4,657,152
+45997de                                           27,901,952  14,577,664  23,207,936      11,982     8,630,272  4,694,016
+#
+# Bisection of the growth before the fix: the image with metadata only (registryDumpNative / the call-tree builds).
+master, call-tree build                           27,734,016
+milestone 1 (9285279) registry dump image         29,204,480
+variant B: B = milestone 2 without the dump's phase-1b calls          29,188,096
+variant C: B with mutable.BitSet replaced by a byte array             29,151,232  (call-tree build of C: 29,102,080)
+after the first fix, call-tree build                                   27,906,048
+#
+# growth/class = (with - without) / 1,112; app code = reachable - without; metadata alone = with - reachable.

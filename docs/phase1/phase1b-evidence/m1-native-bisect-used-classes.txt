@@ -1,0 +1,20 @@
+# Used classes of the synthetic image with metadata (synth.Main), master (8b3427a) against milestone 1 with the
+# registry dump's phase-1b calls removed and mutable.BitSet replaced (variant C of the bisection, docs/phase1/phase1b.md).
+# From -H:+PrintAnalysisCallTree, reports/used_classes_*.txt; JDK TypeSwitch helper classes (random names) left out.
+> anjunar.reflection.spi.FieldSpec
+> anjunar.reflection.spi.ParameterClause$
+> scala.collection.IterableFactory
+> scala.collection.Iterator$SliceIterator
+> scala.collection.immutable.NumericRange
+> scala.collection.immutable.NumericRange$
+> scala.collection.immutable.NumericRange$NumericRangeIterator
+> scala.collection.immutable.Range
+> scala.collection.immutable.Range$
+> scala.collection.immutable.Range$Exclusive
+> scala.collection.immutable.Range$Inclusive
+> scala.collection.immutable.RangeIterator
+> scala.math.Integral$IntegralOps
+> scala.math.Numeric$IntIsIntegral$
+> scala.math.Numeric$NumericOps
+# Methods of synth.p5.C0500 and its metadata class reachable in both: 30 (master), 30 (variant C); identical lists: yes
+# Code area per synthetic package (builder summary): master 653.65 KiB, milestone 1 758.24 KiB, variant C 755.12 KiB, after the fix 653.65 KiB

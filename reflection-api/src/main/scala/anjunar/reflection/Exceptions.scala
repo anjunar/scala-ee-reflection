@@ -2,6 +2,10 @@ package anjunar.reflection
 
 /** Base of all failures raised by the framework (architecture document 7.5). Exceptions thrown by invoked user code
   * are never wrapped (ADR-014).
+  *
+  * The error model has no exception for an inaccessible member (decision on Q-30): a non-public member is described only
+  * when its class's author opts in with `derives PrivateAccess` (ADR-027), so every described member can be operated on.
+  * The two proxy exceptions of 7.5 arrive with phase 5.
   */
 class ReflectionException(message: String) extends RuntimeException(message)
 

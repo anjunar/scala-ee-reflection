@@ -44,6 +44,9 @@ import anjunar.reflection.{AnnotationValue, ClassKind, MethodModifiers, Modifier
   *                       `@anjunar.reflection.annotation.arrays`; never for objects. Encoded as `x y` (format 2).
   * @param enumCases      the cases of an enum, in declaration order (their ordinals; 7.4, milestone 3d). Encoded as `x n`
   *                       records (format 2).
+  * @param sealedChildren `SymbolId`s of the direct children of a sealed class or trait that the module describes, in the
+  *                       compiler's order (`Symbol.children`): classes, traits and objects; singleton enum cases are values,
+  *                       not classes, and are not listed (7.2; phase 1b). Encoded as an `x h` record (format 2).
   */
 final case class ClassSpec(
     id: String,
@@ -62,8 +65,20 @@ final case class ClassSpec(
     accessorLayout: Option[String] = None,
     newArray: Boolean = false,
     modifiers: Modifiers = Modifiers.Empty,
-    enumCases: Seq[EnumCaseSpec] = Nil
+    enumCases: Seq[EnumCaseSpec] = Nil,
+    sealedChildren: Seq[String] = Nil
 )
+
+/** The declared storage behind a property of kind `Val`, `Var` or `LazyVal` (7.3 `Field`; phase 1b). Mutability and
+  * laziness follow from the property's kind. A field has no dispatch entry of its own: its value is read and written
+  * through its property.
+  *
+  * @param isStatic    a JVM static field: a `val` or `var` of an object annotated `@scala.annotation.static`
+  * @param annotations positions, ascending, in the property's `annotations` of the occurrences written on the field
+  *                    itself (8.4): for a constructor `val` or `var` usually none, because an annotation written on
+  *                    the parameter stays on the parameter (E-2); for a `val` or `var` of the class body all of them
+  */
+final case class FieldSpec(isStatic: Boolean = false, annotations: Seq[Int] = Nil)
 
 /** One case of an enum (7.4, 10.1; milestone 3d).
   *
@@ -202,6 +217,13 @@ final case class ParameterSpec(
   * @param notReadable  why the generated class has no getter case for the property (its type, or the class's type
   *                     parameters, are outside the renderable subset; docs/phase1/completion.md, milestone 8); the runtime
   *                     raises `NotInvocableException` with it. Encoded as `x r` (format 2).
+  * @param field        the declared storage behind a `val`, `var` or `lazy val` (7.3; phase 1b); `None` for a `def` and
+  *                     for a `val` without storage (abstract or `inline`). Encoded as `x l` where it differs from the
+  *                     rule the codec derives it by ([[SpecCodec]]).
+  * @param constructorParameter position, in the flattened parameters of the primary constructor (`ClassSpec.constructors`,
+  *                     the one with `primary`), of the parameter this property is the `val` or `var` of (7.3
+  *                     `Property.constructorParameter`; phase 1b); `-1` for none, also where the primary constructor
+  *                     is not described. Encoded as `x p` where it differs from the derived rule.
   */
 final case class PropertySpec(
     id: String,
@@ -217,7 +239,9 @@ final case class PropertySpec(
     visibility: Visibility = Visibility.Public,
     updater: Int = -1,
     notReadable: Option[String] = None,
-    inheritedFrom: Option[String] = None
+    inheritedFrom: Option[String] = None,
+    field: Option[FieldSpec] = None,
+    constructorParameter: Int = -1
 )
 
 /** One annotation occurrence.

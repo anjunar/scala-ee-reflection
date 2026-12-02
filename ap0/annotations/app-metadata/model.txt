@@ -42,6 +42,7 @@ class ann/app/C# (1496 bytes encoded)
   constructor `<init>`(). index 0 primary
     clause plain
   property prop. prop Val: java/lang/String# class #1 get 0 set -
+    field
     overrides [ann/base/Base#prop().]
   method m(). m index 0 returns java/lang/String#
     modifiers override
@@ -143,6 +144,7 @@ class ann/app/Person# (485 bytes encoded)
       parameter name: java/lang/String# class #1
         annotation ann/base/Marker# instance 1 (value = Str(Person.name))
   property name. name Val: java/lang/String# class #1 get 0 set - update 0
+    field constructorParameter 0
     annotation ann/base/Marker# instance 2 (value = Str(Person.name))
     overrides [ann/base/HasName#name().]
 class ann/app/Plain# (213 bytes encoded)

@@ -5,7 +5,7 @@ package p1
 final class `Animal$$Reflection` extends _root_.anjunar.reflection.spi.ClassMetadata:
 
   override def encoded: _root_.scala.Array[_root_.java.lang.String] =
-    _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc p1/Animal# p1.Animal p1.Animal Trait 0\nC java/lang/Object#\nC ~\nC scala/Matchable#\nC scala/Any#\nC java/lang/String#\np 0\nb 1 0 2 3\nx m abstract sealed\nv ~name(). name Def 4 1 0 -\nm ~describe(). describe 0 4\nl p\nq prefix 4 1\nm ~meets(). meets 1 4\nl p\nq other 1 0\nx m infix\nz 958FE43C\n")
+    _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc p1/Animal# p1.Animal p1.Animal Trait 0\nC java/lang/Object#\nC ~\nC scala/Matchable#\nC scala/Any#\nC java/lang/String#\np 0\nb 1 0 2 3\nx m abstract sealed\nx h p1/Dog#\nv ~name(). name Def 4 1 0 -\nm ~describe(). describe 0 4\nl p\nq prefix 4 1\nm ~meets(). meets 1 4\nl p\nq other 1 0\nx m infix\nz 92E5FAE7\n")
 
   override def classes: _root_.scala.Array[_root_.java.lang.Class[?]] =
     _root_.scala.Array[_root_.java.lang.Class[?]](_root_.scala.Predef.classOf[_root_.p1.Animal], _root_.scala.Predef.classOf[_root_.java.lang.String])

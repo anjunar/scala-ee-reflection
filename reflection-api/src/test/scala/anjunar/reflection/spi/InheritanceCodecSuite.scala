@@ -15,7 +15,7 @@ class InheritanceCodecSuite extends munit.FunSuite:
   private def marker(v: String, instance: Int, source: String = ""): AnnotationSpec =
     AnnotationSpec("com/acme/Marker#", Seq("value"), Seq(AnnotationValue.Str(v)), instance, source)
 
-  private val spec: ClassSpec = ClassSpec(
+  private val spec: ClassSpec = SpecCodec.derivedStorage(ClassSpec(
     id = Id,
     fullName = "com.acme.C",
     binaryName = "com.acme.C",
@@ -49,7 +49,7 @@ class InheritanceCodecSuite extends munit.FunSuite:
       MethodSpec(Id + "other().", "other", 1, Nil, Seq(ParameterClause(ClauseKind.Plain, Nil)), Str, Nil)
     ),
     copiedAnnotations = Seq(marker("Audited", 7, "lib/Audited#"))
-  )
+  ))
 
   private def decode(text: String): ClassSpec = SpecCodec.decodeClass(Array(text), new TypeFactory, 3, "test")
 
