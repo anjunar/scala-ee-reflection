@@ -35,9 +35,10 @@ document lists the changes by section. Phase 3 is still on its own branch; its s
   `@specialized(Int, Long)` calls a secondary constructor, and the generated instance named its arguments after the
   primary one. Argument names now follow the constructor the occurrence calls, and a typed instance is generated only
   where the generated call selects that constructor; otherwise the occurrence keeps its structural data and gets R102
-  (architecture 8.1, 8.2, 8.6, 12). The corpus run passes locally. No CI run on `e1b6f6c` had finished, or was listed,
-  when the addendum was written, so the corpus criterion of phase 1 stays open, with the local evidence of section 17.
-  P8 is decided and recorded in 8.1 as not yet built (below).
+  (architecture 8.1, 8.2, 8.6, 12). The corpus run passes locally, and CI run 46948368868 on `e1b6f6c` is green in
+  all six jobs, the corpus run, the realistic module and the phase-2 steps on both systems included. It is evidence
+  E-41, and with it the corpus criterion of phase 1 is met again. P8 is decided and recorded in 8.1 as not yet built
+  (below).
 
 ## Revision 4: summary
 
