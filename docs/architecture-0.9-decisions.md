@@ -41,8 +41,9 @@ added; the evidence kinds `rec` and `ci` defined.
   true at different times: the run on `9c8d640` passed every step on Linux and Windows (E-32). The run on the current
   `master` (`421bbd9`, E-33) failed on Linux in its last check step, the private-access scenarios, at the first sbt
   call; that step's environment shows `JAVA_HOME` switched to a JDK 17 by the scala-cli setup step before it. The cause
-  is assumed, not verified. The Windows job had passed every step up to the annotation scenarios and was still
-  running when this was written. The document claims Linux only for what passed.
+  is assumed, not verified. The Windows job passed every step up to the annotation scenarios; that step ran for about
+  69 minutes until the job's 90-minute limit cancelled it, so neither scenario script completed on Windows in CI,
+  although both pass on the developer machine (E-31). The document claims CI results only for what passed.
 * **Generator runs on Linux.** In E-33 the cross-module annotation scenarios pass on Linux, but their log names no
   generator run in any step, where E-31 names them on Windows. The verdicts (edits visible, incremental equal to clean)
   cannot hold without regeneration in steps b1 to b3, so the attribution in the script's output is probably wrong on
