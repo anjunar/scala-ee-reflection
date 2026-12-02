@@ -121,7 +121,7 @@ object Ap0 {
     val filter = dir / "caller-filter.json"
     IO.write(
       filter,
-      """{"rules":[{"excludeClasses":"**"},{"includeClasses":"anjunar.reflection.**"},{"includeClasses":"com.acme.**"}]}"""
+      """{"rules":[{"excludeClasses":"**"},{"includeClasses":"com.anjunar.scalaee.reflection.**"},{"includeClasses":"com.acme.**"}]}"""
     )
     def slashes(f: File) = f.getAbsolutePath.replace('\\', '/')
     val args  = argFile(out / "jvm.args", Seq("-cp", classpathString(cp), ConformanceMain))
@@ -131,7 +131,7 @@ object Ap0 {
     val json      = IO.read(dir / "recorded" / "reachability-metadata.json")
     json.linesIterator.foreach(l => log.info("[agent] " + l))
     val globs    = "\"glob\"\\s*:\\s*\"([^\"]+)\"".r.findAllMatchIn(json).map(_.group(1)).toSeq.sorted
-    val expected = Seq("META-INF/services/anjunar.reflection.spi.MetadataModule", "META-INF/services/anjunar.reflection.spi.ReflectionProvider")
+    val expected = Seq("META-INF/services/com.anjunar.scalaee.reflection.spi.MetadataModule", "META-INF/services/com.anjunar.scalaee.reflection.spi.ReflectionProvider")
     val other    = Seq("reflection", "jni", "serialization", "bundles", "foreign").filter(k => json.contains("\"" + k + "\""))
     if (exit != 0) sys.error(s"conformance main failed under the agent (exit code $exit)")
     if (globs != expected || other.nonEmpty)
@@ -328,7 +328,7 @@ object Ap0 {
   /** Finding F10 of docs/ap0/report.md: a program that has the runtime on its classpath but no module with generated
     * metadata must get an empty registry on the JVM and in a native image built with `--exact-reachability-metadata`,
     * with identical output. Before the fix the native image failed in `ServiceLoader` with
-    * `MissingResourceRegistrationError` for `META-INF/services/anjunar.reflection.spi.MetadataModule`.
+    * `MissingResourceRegistrationError` for `META-INF/services/com.anjunar.scalaee.reflection.spi.MetadataModule`.
     */
   def noModule(cp: Seq[File], mainClass: String, expected: String, out: File, log: Logger): Unit = {
     IO.createDirectory(out)

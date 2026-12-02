@@ -1,6 +1,6 @@
 package ann.checks
 
-import anjunar.reflection.*
+import com.anjunar.scalaee.reflection.*
 import ann.app.{C, D, Person, Plain, PlainAudited}
 import ann.base.{Base, Local, Marker, Named, Right}
 

@@ -2,7 +2,7 @@
 // Source: p1/Expr.tasty
 package p1
 
-final class `Expr$$Reflection` extends _root_.anjunar.reflection.spi.ClassMetadata:
+final class `Expr$$Reflection` extends _root_.com.anjunar.scalaee.reflection.spi.ClassMetadata:
 
   override def encoded: _root_.scala.Array[_root_.java.lang.String] =
     _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc p1/Expr# p1.Expr p1.Expr Trait 0\nC java/lang/Object#\nC ~\nC scala/Matchable#\nC scala/Any#\np 0\nb 1 0 2 3\nx m abstract sealed\nx h p1/Num# p1/Add# p1/Zero.\nz 41046955\n")

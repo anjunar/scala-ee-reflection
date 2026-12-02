@@ -1,6 +1,6 @@
 package synth
 
-import anjunar.reflection.*
+import com.anjunar.scalaee.reflection.*
 
 /** Time to first descriptor for the synthetic module (architecture document 17.5, 14.4).
   *

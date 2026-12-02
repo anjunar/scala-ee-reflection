@@ -2,7 +2,7 @@
 // Source: p1/Catalog.tasty
 package p1
 
-final class `Catalog$$$Reflection` extends _root_.anjunar.reflection.spi.ClassMetadata:
+final class `Catalog$$$Reflection` extends _root_.com.anjunar.scalaee.reflection.spi.ClassMetadata:
 
   override def encoded: _root_.scala.Array[_root_.java.lang.String] =
     _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc p1/Catalog. p1.Catalog p1.Catalog$ Object 0\nC java/lang/Object#\nS ~\nC scala/Matchable#\nC scala/Any#\np 0\nb 1 0 2 3\nx m final\nz A7E88F08\n")
@@ -13,7 +13,7 @@ final class `Catalog$$$Reflection` extends _root_.anjunar.reflection.spi.ClassMe
   override def instance: _root_.scala.Any = _root_.p1.Catalog
 
 
-final class `Catalog$Entry$$Reflection` extends _root_.anjunar.reflection.spi.ClassMetadata:
+final class `Catalog$Entry$$Reflection` extends _root_.com.anjunar.scalaee.reflection.spi.ClassMetadata:
 
   override def encoded: _root_.scala.Array[_root_.java.lang.String] =
     _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc p1/Catalog.Entry# p1.Catalog.Entry p1.Catalog$Entry Class 0\nC java/lang/Object#\nC scala/Product#\nC java/io/Serializable#\nC ~\nC scala/Equals#\nC scala/Matchable#\nC scala/Any#\nC java/lang/String#\nC scala/Int#\np 0 1 2\nb 3 2 1 4 0 5 6\nx m final case\nk ~`<init>`(). 0 1\nl p\nq key 7 1\nq value 8 2\nv ~key. key Val 7 1 0 -\nx u 0\nv ~value. value Val 8 2 1 -\nx u 1\nv ~describe(). describe Def 7 1 2 -\nz 9E436366\n")
@@ -44,7 +44,7 @@ final class `Catalog$Entry$$Reflection` extends _root_.anjunar.reflection.spi.Cl
     ): _root_.scala.Any
 
 
-final class `Catalog$Holder$$Reflection` extends _root_.anjunar.reflection.spi.ClassMetadata:
+final class `Catalog$Holder$$Reflection` extends _root_.com.anjunar.scalaee.reflection.spi.ClassMetadata:
 
   override def encoded: _root_.scala.Array[_root_.java.lang.String] =
     _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc p1/Catalog.Holder# p1.Catalog.Holder p1.Catalog$Holder Class 0\nC java/lang/Object#\nC ~\nC scala/Matchable#\nC scala/Any#\np 0\nb 1 0 2 3\nk ~`<init>`(). 0 1\nl p\nz 097C7CA0\n")
@@ -58,7 +58,7 @@ final class `Catalog$Holder$$Reflection` extends _root_.anjunar.reflection.spi.C
       case _ => noSuchMember(index)
 
 
-final class `Catalog$Limits$$$Reflection` extends _root_.anjunar.reflection.spi.ClassMetadata:
+final class `Catalog$Limits$$$Reflection` extends _root_.com.anjunar.scalaee.reflection.spi.ClassMetadata:
 
   override def encoded: _root_.scala.Array[_root_.java.lang.String] =
     _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc p1/Catalog.Limits. p1.Catalog.Limits p1.Catalog$Limits$ Object 0\nC java/lang/Object#\nS ~\nC scala/Matchable#\nC scala/Any#\nC scala/Int#\np 0\nb 1 0 2 3\nx m final\nv ~size. size Val 4 1 0 -\nz 43EC309F\n")
@@ -76,7 +76,7 @@ final class `Catalog$Limits$$$Reflection` extends _root_.anjunar.reflection.spi.
   override def instance: _root_.scala.Any = _root_.p1.Catalog.Limits
 
 
-final class `Catalog$Limits$Deep$$Reflection` extends _root_.anjunar.reflection.spi.ClassMetadata:
+final class `Catalog$Limits$Deep$$Reflection` extends _root_.com.anjunar.scalaee.reflection.spi.ClassMetadata:
 
   override def encoded: _root_.scala.Array[_root_.java.lang.String] =
     _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc p1/Catalog.Limits.Deep# p1.Catalog.Limits.Deep p1.Catalog$Limits$Deep Class 0\nC java/lang/Object#\nC ~\nC scala/Matchable#\nC scala/Any#\nC scala/Int#\np 0\nb 1 0 2 3\nk ~`<init>`(). 0 1\nl p\nq level 4 1\nv ~level. level Val 4 1 0 -\nz B9EDCBB9\n")
@@ -97,7 +97,7 @@ final class `Catalog$Limits$Deep$$Reflection` extends _root_.anjunar.reflection.
     ): _root_.scala.Any
 
 
-final class `Catalog$Visitor$$Reflection` extends _root_.anjunar.reflection.spi.ClassMetadata:
+final class `Catalog$Visitor$$Reflection` extends _root_.com.anjunar.scalaee.reflection.spi.ClassMetadata:
 
   override def encoded: _root_.scala.Array[_root_.java.lang.String] =
     _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc p1/Catalog.Visitor# p1.Catalog.Visitor p1.Catalog$Visitor Trait 0\nC java/lang/Object#\nC ~\nC scala/Matchable#\nC scala/Any#\nC java/lang/String#\nC p1/Catalog.Entry#\np 0\nb 1 0 2 3\nx m abstract\nm ~visit(). visit 0 4\nl p\nq e 5 1\nx m abstract\nz D18CA729\n")

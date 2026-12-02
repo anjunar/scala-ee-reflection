@@ -2,7 +2,7 @@
 // Source: p1/Zero.tasty
 package p1
 
-final class `Zero$$$Reflection` extends _root_.anjunar.reflection.spi.ClassMetadata:
+final class `Zero$$$Reflection` extends _root_.com.anjunar.scalaee.reflection.spi.ClassMetadata:
 
   override def encoded: _root_.scala.Array[_root_.java.lang.String] =
     _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc p1/Zero. p1.Zero p1.Zero$ Object 0\nC java/lang/Object#\nC p1/Expr#\nC scala/Product#\nC java/io/Serializable#\nC scala/deriving/Mirror.Singleton#\nS ~\nC scala/deriving/Mirror.Product#\nC scala/deriving/Mirror#\nC scala/Equals#\nC scala/Matchable#\nC scala/Any#\np 0 1 2 3 4\nb 5 4 6 7 3 2 8 1 0 9 10\nx m final case\nm scala/deriving/Mirror.Singleton#fromProduct(). fromProduct 0 5\nl p\nq p 2 1\nx i scala/deriving/Mirror.Singleton#\nz 2AC45224\n")

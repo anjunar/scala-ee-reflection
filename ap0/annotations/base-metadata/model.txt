@@ -1,5 +1,5 @@
 # Decoded model of module com_anjunar_ap0_ann_base (ABI 3, format 2): 9 classes
-index (831 bytes encoded)
+index (843 bytes encoded)
   notInherited [ann/base/Local#]
   slot 0 ann/base/Base# Class ann.base.Base ann.base.Base
     annotations [ann/base/Marker#, ann/base/Local#]
@@ -11,7 +11,7 @@ index (831 bytes encoded)
     annotations [ann/base/Marker#]
     baseClasses [ann/base/Root#, java/lang/Object#, scala/Matchable#, scala/Any#]
   slot 3 ann/base/Local# Class ann.base.Local ann.base.Local
-    annotations [anjunar/reflection/annotation/notInherited#]
+    annotations [com/anjunar/scalaee/reflection/annotation/notInherited#]
     baseClasses [scala/annotation/StaticAnnotation#, scala/annotation/Annotation#, java/lang/Object#, scala/Matchable#, scala/Any#]
   slot 4 ann/base/Marker# Class ann.base.Marker ann.base.Marker
     annotations []
@@ -86,7 +86,7 @@ class ann/base/Left# (385 bytes encoded)
     clause plain
       parameter l: scala/Int# class #1
         annotation ann/base/Named# instance 2 (value = Str(Left.m.l))
-class ann/base/Local# (375 bytes encoded)
+class ann/base/Local# (387 bytes encoded)
   fullName ann.base.Local; binaryName ann.base.Local; kind Class; runtimeClass #0
   classes #0 _root_.ann.base.Local, #1 _root_.java.lang.String
   parent scala/annotation/Annotation#
@@ -97,7 +97,7 @@ class ann/base/Local# (375 bytes encoded)
   base java/lang/Object#
   base scala/Matchable#
   base scala/Any#
-  annotation anjunar/reflection/annotation/notInherited# instance 0 ()
+  annotation com/anjunar/scalaee/reflection/annotation/notInherited# instance 0 ()
   modifiers final
   constructor `<init>`(). index 0 primary withDefaults 0
     clause plain

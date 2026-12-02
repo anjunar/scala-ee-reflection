@@ -2,7 +2,7 @@
 // Source: com/acme/app/AuditEntry.tasty
 package com.acme.app
 
-final class `AuditEntry$$Reflection` extends _root_.anjunar.reflection.spi.ClassMetadata:
+final class `AuditEntry$$Reflection` extends _root_.com.anjunar.scalaee.reflection.spi.ClassMetadata:
 
   override def encoded: _root_.scala.Array[_root_.java.lang.String] =
     _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc com/acme/app/AuditEntry# com.acme.app.AuditEntry com.acme.app.AuditEntry Class 0\nC java/lang/Object#\nC ~\nC scala/Matchable#\nC scala/Any#\nC com/acme/domain/User#\nC java/lang/String#\np 0\nb 1 0 2 3\na com/acme/domain/Entity# 0 table s audit_log\nx m final\nk ~`<init>`(). 0 1\nl p\nq user 4 1\nq action 5 2\nv ~user. user Val 4 1 0 -\nv ~action. action Val 5 2 1 -\nv ~describe(). describe Def 5 2 2 -\nz 7BA26452\n")

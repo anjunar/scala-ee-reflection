@@ -1,6 +1,6 @@
 package ext.app
 
-import anjunar.reflection.*
+import com.anjunar.scalaee.reflection.*
 
 /** Warm cost per operation through the public descriptor API, with argument
   * validation; plus direct calls as the baseline (first written for the AP0-R prototype, docs/ap0r/prototype.md).

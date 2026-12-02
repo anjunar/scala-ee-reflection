@@ -2,7 +2,7 @@
 // Source: synth/edge/Shape.tasty
 package synth.edge
 
-final class `Shape$$Reflection` extends _root_.anjunar.reflection.spi.ClassMetadata:
+final class `Shape$$Reflection` extends _root_.com.anjunar.scalaee.reflection.spi.ClassMetadata:
 
   override def encoded: _root_.scala.Array[_root_.java.lang.String] =
     _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc synth/edge/Shape# synth.edge.Shape synth.edge.Shape Trait 0\nC java/lang/Object#\nC ~\nC scala/Matchable#\nC scala/Any#\nC scala/Double#\np 0\nb 1 0 2 3\nx m abstract\nv ~area(). area Def 4 1 0 -\nz 458ED879\n")

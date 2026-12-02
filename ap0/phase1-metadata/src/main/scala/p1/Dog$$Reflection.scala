@@ -2,7 +2,7 @@
 // Source: p1/Dog.tasty
 package p1
 
-final class `Dog$$Reflection` extends _root_.anjunar.reflection.spi.ClassMetadata:
+final class `Dog$$Reflection` extends _root_.com.anjunar.scalaee.reflection.spi.ClassMetadata:
 
   override def encoded: _root_.scala.Array[_root_.java.lang.String] =
     _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc p1/Dog# p1.Dog p1.Dog Class 0\nC java/lang/Object#\nC p1/Animal#\nC ~\nC scala/Matchable#\nC scala/Any#\nC java/lang/String#\nC scala/Int#\nC scala/Boolean#\np 0 1\nb 2 1 0 3 4\nx m open\nk ~`<init>`(). 0 1\nl p\nq name 5 1\nv ~name. name Val 5 1 0 -\nx o p1/Animal#name().\nm ~describe(). describe 0 5\nl p\nq prefix 5 1\nx o p1/Animal#describe().\nx m override\nm ~bark(). bark 1 5\nl p\nq times 6 2\nl u\nq loud 7 3\nx m final\nz 041F865A\n")
@@ -31,7 +31,7 @@ final class `Dog$$Reflection` extends _root_.anjunar.reflection.spi.ClassMetadat
     ): _root_.scala.Any
 
 
-final class `Dog$$$Reflection` extends _root_.anjunar.reflection.spi.ClassMetadata:
+final class `Dog$$$Reflection` extends _root_.com.anjunar.scalaee.reflection.spi.ClassMetadata:
 
   override def encoded: _root_.scala.Array[_root_.java.lang.String] =
     _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc p1/Dog. p1.Dog p1.Dog$ Object 0\nC java/lang/Object#\nS ~\nC scala/Matchable#\nC scala/Any#\nC p1/Dog#\nC java/lang/String#\np 0\nb 1 0 2 3\nx m final\nm ~of(). of 0 4\nl p\nq name 5 1\nm ~wag(). wag 1 5\nl p\nq d 4 2\nx m extension\nz F36D972B\n")

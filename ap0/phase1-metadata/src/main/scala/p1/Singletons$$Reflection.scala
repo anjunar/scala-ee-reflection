@@ -2,7 +2,7 @@
 // Source: p1/Singletons.tasty
 package p1
 
-final class `Singletons$$Reflection` extends _root_.anjunar.reflection.spi.ClassMetadata:
+final class `Singletons$$Reflection` extends _root_.com.anjunar.scalaee.reflection.spi.ClassMetadata:
 
   override def encoded: _root_.scala.Array[_root_.java.lang.String] =
     _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc p1/Singletons# p1.Singletons p1.Singletons Class 0\nC java/lang/Object#\nC ~\nC scala/Matchable#\nC scala/Any#\nS p1/hidden/Tokens.shared.\np 0\nb 1 0 2 3\nk ~`<init>`(). 0 1\nl p\nv ~token(). token Def 4 1 0 -\nz 829E7E4A\n")

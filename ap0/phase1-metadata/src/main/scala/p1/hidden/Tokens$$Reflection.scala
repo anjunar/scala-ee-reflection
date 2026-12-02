@@ -2,7 +2,7 @@
 // Source: p1/hidden/Tokens.tasty
 package p1.hidden
 
-final class `Tokens$$$Reflection` extends _root_.anjunar.reflection.spi.ClassMetadata:
+final class `Tokens$$$Reflection` extends _root_.com.anjunar.scalaee.reflection.spi.ClassMetadata:
 
   override def encoded: _root_.scala.Array[_root_.java.lang.String] =
     _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc p1/hidden/Tokens. p1.hidden.Tokens p1.hidden.Tokens$ Object 0\nC java/lang/Object#\nS ~\nC scala/Matchable#\nC scala/Any#\nC p1/hidden/Secret#\np 0\nb 1 0 2 3\nx m final\nv ~shared. shared Val 4 1 0 -\nz 8EF08A70\n")

@@ -2,7 +2,7 @@
 // Source: ext/Box.tasty
 package ext
 
-final class `Box$$Reflection` extends _root_.anjunar.reflection.spi.ClassMetadata:
+final class `Box$$Reflection` extends _root_.com.anjunar.scalaee.reflection.spi.ClassMetadata:
 
   override def encoded: _root_.scala.Array[_root_.java.lang.String] =
     _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc ext/Box# ext.Box ext.Box Class 0\nC scala/Nothing#\nC scala/Any#\nC java/lang/Object#\nC ~\nP ~ 0\nA 3 4\nC scala/Matchable#\ng A = 0 1\np 2\nb 5 2 6 1\nx a c0%20private%20<init>[A](A):%20ext.Box[A];%20p0%20private%20value:%20ext.Box#A%20rw;%20m0%20private%20swap(ext.Box#A):%20ext.Box#A\nk ~`<init>`(). 0 1\nl p\nq value 4 1\nx v private\nv ~value. value Var 4 1 0 0\nx v private\nv ~peek(). peek Def 4 1 1 -\nm ~swap(). swap 0 4\nl p\nq next 4 1\nx v private\nz CF9AEE70\n")
@@ -10,8 +10,8 @@ final class `Box$$Reflection` extends _root_.anjunar.reflection.spi.ClassMetadat
   override def classes: _root_.scala.Array[_root_.java.lang.Class[?]] =
     _root_.scala.Array[_root_.java.lang.Class[?]](_root_.scala.Predef.classOf[_root_.ext.Box[?]], _root_.scala.Predef.classOf[_root_.java.lang.Object])
 
-  private val access: _root_.anjunar.reflection.PrivateAccess[_root_.ext.Box[_root_.scala.Any]] =
-    _root_.anjunar.reflection.PrivateAccess.checked[_root_.ext.Box[_root_.scala.Any]](_root_.ext.Box.access, "c0 private <init>[A](A): ext.Box[A]; p0 private value: ext.Box#A rw; m0 private swap(ext.Box#A): ext.Box#A")
+  private val access: _root_.com.anjunar.scalaee.reflection.PrivateAccess[_root_.ext.Box[_root_.scala.Any]] =
+    _root_.com.anjunar.scalaee.reflection.PrivateAccess.checked[_root_.ext.Box[_root_.scala.Any]](_root_.ext.Box.access, "c0 private <init>[A](A): ext.Box[A]; p0 private value: ext.Box#A rw; m0 private swap(ext.Box#A): ext.Box#A")
 
   override def accessorLayout: _root_.java.lang.String = access.layout
 
@@ -43,13 +43,13 @@ final class `Box$$Reflection` extends _root_.anjunar.reflection.spi.ClassMetadat
     ): _root_.scala.Any
 
 
-final class `Box$$$Reflection` extends _root_.anjunar.reflection.spi.ClassMetadata:
+final class `Box$$$Reflection` extends _root_.com.anjunar.scalaee.reflection.spi.ClassMetadata:
 
   override def encoded: _root_.scala.Array[_root_.java.lang.String] =
-    _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc ext/Box. ext.Box ext.Box$ Object 0\nC java/lang/Object#\nS ~\nC scala/Matchable#\nC scala/Any#\nC anjunar/reflection/PrivateAccess#\nC ext/Box#\nA 5 3\nA 4 6\nP ~of(). 0\nA 5 8\nC scala/Nothing#\np 0\nb 1 0 2 3\nx m final\nv ~access. access Val 7 1 0 -\nm ~of(). of 0 9\ng A = 10 3\nl p\nq a 8 2\nz ACFEFB36\n")
+    _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc ext/Box. ext.Box ext.Box$ Object 0\nC java/lang/Object#\nS ~\nC scala/Matchable#\nC scala/Any#\nC com/anjunar/scalaee/reflection/PrivateAccess#\nC ext/Box#\nA 5 3\nA 4 6\nP ~of(). 0\nA 5 8\nC scala/Nothing#\np 0\nb 1 0 2 3\nx m final\nv ~access. access Val 7 1 0 -\nm ~of(). of 0 9\ng A = 10 3\nl p\nq a 8 2\nz A752488D\n")
 
   override def classes: _root_.scala.Array[_root_.java.lang.Class[?]] =
-    _root_.scala.Array[_root_.java.lang.Class[?]](_root_.scala.Predef.classOf[_root_.ext.Box.type], _root_.scala.Predef.classOf[_root_.anjunar.reflection.PrivateAccess[?]], _root_.scala.Predef.classOf[_root_.java.lang.Object])
+    _root_.scala.Array[_root_.java.lang.Class[?]](_root_.scala.Predef.classOf[_root_.ext.Box.type], _root_.scala.Predef.classOf[_root_.com.anjunar.scalaee.reflection.PrivateAccess[?]], _root_.scala.Predef.classOf[_root_.java.lang.Object])
 
   override def get(index: _root_.scala.Int, target: _root_.scala.AnyRef): _root_.scala.Any =
     val t = target.asInstanceOf[_root_.ext.Box.type]

@@ -1,4 +1,0 @@
-# Anchor only (docs/ap0/report.md, finding F10): never instantiated, skipped by the registry. It keeps this resource
-# registered in native images built with --exact-reachability-metadata when no module on the classpath has metadata.
-# Every module with generated metadata adds its own entry in its own JAR.
-anjunar.reflection.runtime.NoMetadataModuleAnchor

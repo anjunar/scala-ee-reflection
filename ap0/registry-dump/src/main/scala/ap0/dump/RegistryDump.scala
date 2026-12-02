@@ -5,7 +5,7 @@ import java.nio.file.{Files, Path}
 
 import scala.util.hashing.MurmurHash3
 
-import anjunar.reflection.*
+import com.anjunar.scalaee.reflection.*
 
 /** A complete, deterministic dump of a registry through the public API only: the oracle that proves two metadata
   * layouts equivalent (docs/phase1/abi2.md). It records everything a descriptor reports, every query of 9.4 the

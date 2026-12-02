@@ -2,7 +2,7 @@
 // Source: p1/Layered.tasty
 package p1
 
-final class `Layered$$Reflection` extends _root_.anjunar.reflection.spi.ClassMetadata:
+final class `Layered$$Reflection` extends _root_.com.anjunar.scalaee.reflection.spi.ClassMetadata:
 
   override def encoded: _root_.scala.Array[_root_.java.lang.String] =
     _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc p1/Layered# p1.Layered p1.Layered Class 0\nC java/lang/Object#\nC p1/Layer1#\nC ~\nC p1/Layer0#\nC scala/Matchable#\nC scala/Any#\nC scala/Int#\nC java/lang/String#\np 0 1\nb 2 1 3 0 4 5\nk ~`<init>`(). 0 1\nl p\nv p1/Layer1#level(). level Def 6 1 0 -\nx i p1/Layer1#\nv p1/Layer0#bottom(). bottom Def 7 2 1 -\nx i p1/Layer0#\nm p1/Layer1#shift(). shift 0 6\nl p\nq by 6 1\nx m override\nx i p1/Layer1#\nz AE702EF9\n")

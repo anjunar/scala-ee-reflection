@@ -2,7 +2,7 @@
 // Source: p1/Corners.tasty
 package p1
 
-final class `Corners$$Reflection` extends _root_.anjunar.reflection.spi.ClassMetadata:
+final class `Corners$$Reflection` extends _root_.com.anjunar.scalaee.reflection.spi.ClassMetadata:
 
   override def encoded: _root_.scala.Array[_root_.java.lang.String] =
     _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc p1/Corners# p1.Corners p1.Corners Class 0\nC java/lang/Object#\nC ~\nC scala/Matchable#\nC scala/Any#\nC scala/ContextFunction1#\nC scala/Int#\nA 4 5 5\np 0\nb 1 0 2 3\nk ~`<init>`(). 0 1\nl p\nv ~scaled(). scaled Def 6 1 0 -\nx r its%20type%20ContextFunction1[Int,%20Int]%20is%20a%20context%20function%20type\nm ~`:%5C`(). :%5C 0 5\nl p\nq x 5 2\nm ~withImplicit(). withImplicit 1 5\nl p\nq a 5 2\nl i\nq b 5 2\nz 14B1A668\n")

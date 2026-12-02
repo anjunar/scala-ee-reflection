@@ -2,7 +2,7 @@
 // Source: p1/Shelf.tasty
 package p1
 
-final class `Shelf$$Reflection` extends _root_.anjunar.reflection.spi.ClassMetadata:
+final class `Shelf$$Reflection` extends _root_.com.anjunar.scalaee.reflection.spi.ClassMetadata:
 
   override def encoded: _root_.scala.Array[_root_.java.lang.String] =
     _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc p1/Shelf# p1.Shelf p1.Shelf Class 0\nC java/lang/Object#\nC ~\nC scala/Matchable#\nC scala/Any#\nC scala/Array#\nC p1/Pair#\nC scala/Int#\nA 5 6\nA 4 7\nA 4 8\np 0\nb 1 0 2 3\nk ~`<init>`(). 0 1\nl p\nq rows 9 1\nv ~rows. rows Val 9 1 0 -\nz 3DD12C82\n")

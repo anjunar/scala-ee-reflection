@@ -1,6 +1,6 @@
 package large
 
-import anjunar.reflection.*
+import com.anjunar.scalaee.reflection.*
 
 /** Size limits of architecture document 10.7: a class with 1,000 members (`large.Wide`, written by
   * `scripts/GenerateSynthetic.java --large-class`) builds, and its registry loads on the JVM. Every member is reached

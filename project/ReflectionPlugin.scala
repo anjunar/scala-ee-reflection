@@ -71,7 +71,7 @@ object ReflectionPlugin extends AutoPlugin:
 
   import autoImport.*
 
-  val MainClass = "anjunar.reflection.compiler.Main"
+  val MainClass = "com.anjunar.scalaee.reflection.compiler.Main"
 
   /** Module id (architecture document 9.2): `<organization>_<module name>`, lower-cased, every character outside
     * `[a-z0-9_]` replaced by `_`; the test configuration appends `_test`. The generator rejects an id that is not a

@@ -3,7 +3,7 @@ package p1
 import scala.annotation.meta.field
 import scala.annotation.static
 
-import anjunar.reflection.PrivateAccess
+import com.anjunar.scalaee.reflection.PrivateAccess
 
 /** Phase 1b (docs/phase1/phase1b.md): fields (7.3 `Field`), constructor parameters of properties, sealed children and
   * trait descriptors (7.2), typed properties (7.3, 7.6). The checks are 47 to 52 in `ap0/phase1-checks`; the generated

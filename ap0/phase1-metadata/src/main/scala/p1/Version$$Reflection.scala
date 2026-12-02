@@ -2,7 +2,7 @@
 // Source: p1/Version.tasty
 package p1
 
-final class `Version$$Reflection` extends _root_.anjunar.reflection.spi.ClassMetadata:
+final class `Version$$Reflection` extends _root_.com.anjunar.scalaee.reflection.spi.ClassMetadata:
 
   override def encoded: _root_.scala.Array[_root_.java.lang.String] =
     _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc p1/Version# p1.Version p1.Version Class 0\nC java/lang/Object#\nC scala/math/Ordered#\nC ~\nA 1 2\nC java/lang/Comparable#\nA 4 2\nC scala/Matchable#\nC scala/Any#\nC scala/Int#\nC scala/Boolean#\np 0 3\nb 2 3 5 0 6 7\nx m final\nk ~`<init>`(). 0 1\nl p\nq major 8 1\nv ~major. major Val 8 1 0 -\nm ~compare(). compare 0 8\nl p\nq that 2 0\nm scala/math/Ordered#`<`(). < 1 9\nl p\nq that 2 0\nx i scala/math/Ordered#\nm scala/math/Ordered#`>`(). > 2 9\nl p\nq that 2 0\nx i scala/math/Ordered#\nm scala/math/Ordered#`<=`(). <= 3 9\nl p\nq that 2 0\nx i scala/math/Ordered#\nm scala/math/Ordered#`>=`(). >= 4 9\nl p\nq that 2 0\nx i scala/math/Ordered#\nm scala/math/Ordered#compareTo(). compareTo 5 8\nl p\nq that 2 0\nx i scala/math/Ordered#\nz 3F1C0FDB\n")

@@ -1,5 +1,5 @@
 # Decoded model of module com_anjunar_ap0_phase1 (ABI 3, format 2): 66 classes
-index (4295 bytes encoded)
+index (4307 bytes encoded)
   slot 0 p1/Account# Class p1.Account p1.Account
     annotations []
     baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
@@ -118,7 +118,7 @@ index (4295 bytes encoded)
     annotations []
     baseClasses [scala/reflect/Enum#, java/io/Serializable#, scala/Product#, scala/Equals#, java/lang/Object#, scala/Matchable#, scala/Any#]
   slot 39 p1/Point# Class p1.Point p1.Point
-    annotations [anjunar/reflection/annotation/arrays#]
+    annotations [com/anjunar/scalaee/reflection/annotation/arrays#]
     baseClasses [java/io/Serializable#, scala/Product#, scala/Equals#, java/lang/Object#, scala/Matchable#, scala/Any#]
   slot 40 p1/Probe# Class p1.Probe p1.Probe
     annotations []
@@ -907,7 +907,7 @@ class p1/Planet# (422 bytes encoded)
   method heavier(). heavier index 0 returns scala/Boolean#
     clause plain
       parameter than: p1/Planet# class #0
-class p1/Point# (440 bytes encoded)
+class p1/Point# (452 bytes encoded)
   fullName p1.Point; binaryName p1.Point; kind Class; runtimeClass #0
   classes #0 _root_.p1.Point, #1 _root_.scala.Int, #2 _root_.java.lang.String
   parent java/lang/Object#
@@ -920,7 +920,7 @@ class p1/Point# (440 bytes encoded)
   base java/lang/Object#
   base scala/Matchable#
   base scala/Any#
-  annotation anjunar/reflection/annotation/arrays# instance 0 ()
+  annotation com/anjunar/scalaee/reflection/annotation/arrays# instance 0 ()
   newArray
   modifiers final case
   constructor `<init>`(). index 0 primary withDefaults 0

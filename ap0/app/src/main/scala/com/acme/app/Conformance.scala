@@ -4,7 +4,7 @@ import java.util.UUID
 
 import scala.util.hashing.MurmurHash3
 
-import anjunar.reflection.*
+import com.anjunar.scalaee.reflection.*
 import com.acme.domain.{Entity, Repository, User, UserRepository}
 
 /** AP0 conformance main: the ten checks of architecture document 17.4.
@@ -70,7 +70,7 @@ object Conformance:
       val composed = listOf[User]
       expect(composed == TypeToken[List[User]].tpe, s"composed token $composed")
       // Evaluated by the compiler: without a TypeToken[A] in scope the macro must fail with its own message.
-      val missing = scala.compiletime.testing.typeCheckErrors("def f[A] = anjunar.reflection.TypeToken[List[A]]")
+      val missing = scala.compiletime.testing.typeCheckErrors("def f[A] = com.anjunar.scalaee.reflection.TypeToken[List[A]]")
       expect(missing.size == 1 && missing.head.message.contains("no TypeToken[A] is in scope"), s"missing token: $missing")
       s"tags: ${tags.show} equals TypeToken; UserRepository as Repository[?]: [${arguments.get.map(_.show).mkString(", ")}]; " +
         s"TypeToken[List[A]] with A = User from scope: ${composed.show}; without a token in scope: compile error"

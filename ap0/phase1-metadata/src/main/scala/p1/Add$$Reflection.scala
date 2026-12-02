@@ -2,7 +2,7 @@
 // Source: p1/Add.tasty
 package p1
 
-final class `Add$$Reflection` extends _root_.anjunar.reflection.spi.ClassMetadata:
+final class `Add$$Reflection` extends _root_.com.anjunar.scalaee.reflection.spi.ClassMetadata:
 
   override def encoded: _root_.scala.Array[_root_.java.lang.String] =
     _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc p1/Add# p1.Add p1.Add Class 0\nC java/lang/Object#\nC p1/Expr#\nC scala/Product#\nC java/io/Serializable#\nC ~\nC scala/Equals#\nC scala/Matchable#\nC scala/Any#\np 0 1 2 3\nb 4 3 2 5 1 0 6 7\nx m final case\nk ~`<init>`(). 0 1\nl p\nq left 1 1\nq right 1 1\nv ~left. left Val 1 1 0 -\nx u 0\nv ~right. right Val 1 1 1 -\nx u 1\nz CB1D57F6\n")

@@ -2,7 +2,7 @@
 // Source: ext/Accounts.tasty
 package ext
 
-final class `Accounts$$Reflection` extends _root_.anjunar.reflection.spi.ClassMetadata:
+final class `Accounts$$Reflection` extends _root_.com.anjunar.scalaee.reflection.spi.ClassMetadata:
 
   override def encoded: _root_.scala.Array[_root_.java.lang.String] =
     _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc ext/Accounts# ext.Accounts ext.Accounts Class 0\nC java/lang/Object#\nC ~\nC scala/Matchable#\nC scala/Any#\nC java/lang/String#\nO ext/Ids.UserId#\nC scala/Long#\np 0\nb 1 0 2 3\nk ~`<init>`(). 0 1\nl p\nm ~describe(). describe - 4 parameter%20id:%20UserId%20is%20outside%20the%20renderable%20subset\nl p\nq id 5 1\nm ~next(). next - 5 parameter%20id:%20UserId%20is%20outside%20the%20renderable%20subset\nl p\nq id 5 1\nm ~plain(). plain 2 4\nl p\nq id 6 2\nz 135F2200\n")

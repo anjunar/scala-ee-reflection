@@ -2,7 +2,7 @@
 // Source: p1/Counters.tasty
 package p1
 
-final class `Counters$$Reflection` extends _root_.anjunar.reflection.spi.ClassMetadata:
+final class `Counters$$Reflection` extends _root_.com.anjunar.scalaee.reflection.spi.ClassMetadata:
 
   override def encoded: _root_.scala.Array[_root_.java.lang.String] =
     _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc p1/Counters# p1.Counters p1.Counters Class 0\nC java/lang/Object#\nC ~\nC scala/Matchable#\nC scala/Any#\np 0\nb 1 0 2 3\nk ~`<init>`(). 0 1\nl p\nz 99493C20\n")
@@ -16,7 +16,7 @@ final class `Counters$$Reflection` extends _root_.anjunar.reflection.spi.ClassMe
       case _ => noSuchMember(index)
 
 
-final class `Counters$$$Reflection` extends _root_.anjunar.reflection.spi.ClassMetadata:
+final class `Counters$$$Reflection` extends _root_.com.anjunar.scalaee.reflection.spi.ClassMetadata:
 
   override def encoded: _root_.scala.Array[_root_.java.lang.String] =
     _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc p1/Counters. p1.Counters p1.Counters$ Object 0\nC java/lang/Object#\nS ~\nC scala/Matchable#\nC scala/Any#\nC scala/Int#\nC scala/Long#\np 0\nb 1 0 2 3\nx m final\nv ~instances. instances Val 4 1 0 -\na scala/annotation/static# 0\nx l 1 0\nv ~created. created Val 5 2 1 -\nz D83E1D62\n")

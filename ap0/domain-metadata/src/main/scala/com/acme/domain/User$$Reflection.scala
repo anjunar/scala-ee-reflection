@@ -2,7 +2,7 @@
 // Source: com/acme/domain/User.tasty
 package com.acme.domain
 
-final class `User$$Reflection` extends _root_.anjunar.reflection.spi.ClassMetadata:
+final class `User$$Reflection` extends _root_.com.anjunar.scalaee.reflection.spi.ClassMetadata:
 
   override def encoded: _root_.scala.Array[_root_.java.lang.String] =
     _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc com/acme/domain/User# com.acme.domain.User com.acme.domain.User Class 0\nC java/lang/Object#\nC ~\nC scala/Matchable#\nC scala/Any#\nC java/util/UUID#\nC java/lang/String#\nC scala/collection/immutable/Map#\nC scala/Option#\nC scala/collection/immutable/List#\nA 8 5\nA 7 9\nA 6 5 10\nC scala/Int#\np 0\nb 1 0 2 3\na com/acme/domain/Entity# 0 table s users\nk ~`<init>`(). 0 1\nl p\nq id 4 1\nq name 5 2\nq tags 11 3\nv ~id. id Val 4 1 0 -\nv ~name. name Var 5 2 1 1\nv ~tags. tags Val 11 3 2 -\nm ~greet(). greet 0 5\nl p\nq prefix 5 2\nm ~greet(+1). greet 1 5\nl p\nq times 12 4\nz 25C414B2\n")

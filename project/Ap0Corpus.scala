@@ -106,7 +106,7 @@ object Ap0Corpus {
         "--report", (dir / "model.txt").getAbsolutePath
       )
       val t0 = System.nanoTime()
-      val (genExit, genOut) = fork(generatorClasspath, Seq("-Xmx6g", "-Xss16m", "-Danjunar.reflection.debug=true"), "anjunar.reflection.compiler.Main", genArgs, dir / "generator.args", dir / "generator-output.txt")
+      val (genExit, genOut) = fork(generatorClasspath, Seq("-Xmx6g", "-Xss16m", "-Dcom.anjunar.scalaee.reflection.debug=true"), "com.anjunar.scalaee.reflection.compiler.Main", genArgs, dir / "generator.args", dir / "generator-output.txt")
       val genMs = (System.nanoTime() - t0) / 1000000
       val genSummary = genOut.find(_.startsWith("classes=")).getOrElse(genOut.find(_.startsWith("error")).getOrElse("no summary"))
       summary += ""

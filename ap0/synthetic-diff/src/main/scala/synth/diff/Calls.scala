@@ -5,7 +5,7 @@ import java.nio.file.{Files, Path}
 
 import scala.util.hashing.MurmurHash3
 
-import anjunar.reflection.*
+import com.anjunar.scalaee.reflection.*
 
 /** Calls every constructor, property getter and
   * setter and method of every class of the registry through the public API, with arguments chosen from the run-time

@@ -2,7 +2,7 @@
 // Source: synth/edge/Color.tasty
 package synth.edge
 
-final class `Color$$Reflection` extends _root_.anjunar.reflection.spi.ClassMetadata:
+final class `Color$$Reflection` extends _root_.com.anjunar.scalaee.reflection.spi.ClassMetadata:
 
   override def encoded: _root_.scala.Array[_root_.java.lang.String] =
     _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc synth/edge/Color# synth.edge.Color synth.edge.Color Enum 0\nC java/lang/Object#\nC scala/reflect/Enum#\nC ~\nC java/io/Serializable#\nC scala/Product#\nC scala/Equals#\nC scala/Matchable#\nC scala/Any#\np 0 1\nb 2 1 3 4 5 0 6 7\nx m abstract sealed\nx n Red 0\nx n Green 1\nk ~`<init>`(). - 1 abstract%20class\nl p\nz E3929EFE\n")

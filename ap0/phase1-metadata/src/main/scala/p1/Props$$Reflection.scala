@@ -2,7 +2,7 @@
 // Source: p1/Props.tasty
 package p1
 
-final class `Props$$Reflection` extends _root_.anjunar.reflection.spi.ClassMetadata:
+final class `Props$$Reflection` extends _root_.com.anjunar.scalaee.reflection.spi.ClassMetadata:
 
   override def encoded: _root_.scala.Array[_root_.java.lang.String] =
     _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc p1/Props# p1.Props p1.Props Class 0\nC java/lang/Object#\nC ~\nC scala/Matchable#\nC scala/Any#\nC scala/Int#\nC java/lang/String#\np 0\nb 1 0 2 3\nk ~`<init>`(). 0 1\nl p\nq fixed 4 1\nq mutable 4 1\nv ~fixed. fixed Val 4 1 0 -\nv ~mutable. mutable Var 4 1 1 1\nv ~stored. stored Val 5 2 2 -\nv ~counter. counter Var 4 1 3 3\nv ~once. once LazyVal 4 1 4 -\nv ~derived(). derived Def 4 1 5 -\nv ~paired(). paired Def 4 1 6 6\nz A8E9853F\n")
@@ -38,7 +38,7 @@ final class `Props$$Reflection` extends _root_.anjunar.reflection.spi.ClassMetad
     ): _root_.scala.Unit
 
 
-final class `Props$$$Reflection` extends _root_.anjunar.reflection.spi.ClassMetadata:
+final class `Props$$$Reflection` extends _root_.com.anjunar.scalaee.reflection.spi.ClassMetadata:
 
   override def encoded: _root_.scala.Array[_root_.java.lang.String] =
     _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc p1/Props. p1.Props p1.Props$ Object 0\nC java/lang/Object#\nS ~\nC scala/Matchable#\nC scala/Any#\nC scala/Int#\np 0\nb 1 0 2 3\nx m final\nv ~initialised. initialised Var 4 1 0 0\nz 828B0843\n")

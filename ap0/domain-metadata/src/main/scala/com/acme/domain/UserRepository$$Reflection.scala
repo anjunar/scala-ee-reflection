@@ -2,7 +2,7 @@
 // Source: com/acme/domain/UserRepository.tasty
 package com.acme.domain
 
-final class `UserRepository$$Reflection` extends _root_.anjunar.reflection.spi.ClassMetadata:
+final class `UserRepository$$Reflection` extends _root_.com.anjunar.scalaee.reflection.spi.ClassMetadata:
 
   override def encoded: _root_.scala.Array[_root_.java.lang.String] =
     _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc com/acme/domain/UserRepository# com.acme.domain.UserRepository com.acme.domain.UserRepository Class 0\nC java/lang/Object#\nC com/acme/domain/Repository#\nC com/acme/domain/User#\nA 1 2\nC ~\nC scala/Matchable#\nC scala/Any#\np 0 3\nb 4 3 0 5 6\nk ~`<init>`(). 0 1\nl p\nz 0F92A820\n")

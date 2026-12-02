@@ -2,7 +2,7 @@
 // Source: p1/Account.tasty
 package p1
 
-final class `Account$$Reflection` extends _root_.anjunar.reflection.spi.ClassMetadata:
+final class `Account$$Reflection` extends _root_.com.anjunar.scalaee.reflection.spi.ClassMetadata:
 
   override def encoded: _root_.scala.Array[_root_.java.lang.String] =
     _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc p1/Account# p1.Account p1.Account Class 0\nC java/lang/Object#\nC ~\nC scala/Matchable#\nC scala/Any#\nC scala/Int#\nC java/lang/String#\np 0\nb 1 0 2 3\nx a p0%20private%20balance:%20scala.Int%20rw\nk ~`<init>`(). 0 1\nl p\nq balance 4 1\nq owner 5 2\nv ~balance. balance Var 4 1 0 0\nx v private\nv ~owner. owner Val 5 2 1 -\nm ~deposit(). deposit 0 4\nl p\nq amount 4 1\nz 1AAB078D\n")
@@ -10,8 +10,8 @@ final class `Account$$Reflection` extends _root_.anjunar.reflection.spi.ClassMet
   override def classes: _root_.scala.Array[_root_.java.lang.Class[?]] =
     _root_.scala.Array[_root_.java.lang.Class[?]](_root_.scala.Predef.classOf[_root_.p1.Account], _root_.scala.Predef.classOf[_root_.scala.Int], _root_.scala.Predef.classOf[_root_.java.lang.String])
 
-  private val access: _root_.anjunar.reflection.PrivateAccess[_root_.p1.Account] =
-    _root_.anjunar.reflection.PrivateAccess.checked[_root_.p1.Account](_root_.p1.Account.`derived$PrivateAccess`, "p0 private balance: scala.Int rw")
+  private val access: _root_.com.anjunar.scalaee.reflection.PrivateAccess[_root_.p1.Account] =
+    _root_.com.anjunar.scalaee.reflection.PrivateAccess.checked[_root_.p1.Account](_root_.p1.Account.`derived$PrivateAccess`, "p0 private balance: scala.Int rw")
 
   override def accessorLayout: _root_.java.lang.String = access.layout
 

@@ -2,7 +2,7 @@
 // Source: com/acme/domain/Entity.tasty
 package com.acme.domain
 
-final class `Entity$$Reflection` extends _root_.anjunar.reflection.spi.ClassMetadata:
+final class `Entity$$Reflection` extends _root_.com.anjunar.scalaee.reflection.spi.ClassMetadata:
 
   override def encoded: _root_.scala.Array[_root_.java.lang.String] =
     _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc com/acme/domain/Entity# com.acme.domain.Entity com.acme.domain.Entity Class 0\nC scala/annotation/Annotation#\nC scala/annotation/StaticAnnotation#\nC ~\nC java/lang/Object#\nC scala/Matchable#\nC scala/Any#\nC java/lang/String#\np 0 1\nb 2 1 0 3 4 5\nx m final\nk ~`<init>`(). 0 1\nl p\nq table 6 1\nx f 0 0\nv ~table. table Val 6 1 0 -\nz C053EB15\n")
@@ -24,5 +24,5 @@ final class `Entity$$Reflection` extends _root_.anjunar.reflection.spi.ClassMeta
 
   override def constructWithDefaults(index: _root_.scala.Int, args: _root_.scala.Array[_root_.scala.Any], defaults: _root_.scala.Long): _root_.scala.Any =
     (index: @_root_.scala.annotation.switch) match
-      case 0 => { if ((defaults & 0x1L) != 0L) args(0) = _root_.anjunar.reflection.spi.DefaultArguments.get(_root_.com.acme.domain.Entity, "$lessinit$greater$default$1"); new _root_.com.acme.domain.Entity(args(0).asInstanceOf[_root_.java.lang.String]) }
+      case 0 => { if ((defaults & 0x1L) != 0L) args(0) = _root_.com.anjunar.scalaee.reflection.spi.DefaultArguments.get(_root_.com.acme.domain.Entity, "$lessinit$greater$default$1"); new _root_.com.acme.domain.Entity(args(0).asInstanceOf[_root_.java.lang.String]) }
       case _ => noSuchMember(index)

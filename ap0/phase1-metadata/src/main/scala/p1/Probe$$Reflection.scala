@@ -2,7 +2,7 @@
 // Source: p1/Probe.tasty
 package p1
 
-final class `Probe$$Reflection` extends _root_.anjunar.reflection.spi.ClassMetadata:
+final class `Probe$$Reflection` extends _root_.com.anjunar.scalaee.reflection.spi.ClassMetadata:
 
   override def encoded: _root_.scala.Array[_root_.java.lang.String] =
     _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc p1/Probe# p1.Probe p1.Probe Class 0\nC java/lang/Object#\nC p1/Probing#\nC ~\nC scala/Matchable#\nC scala/Any#\nC java/lang/String#\nC scala/Nothing#\nC scala/Function1#\nC scala/Int#\nP ~exists(). 0\nA 7 8 9\nC scala/DummyImplicit#\nC scala/Boolean#\nA 7 8 12\np 0 1\nb 2 1 0 3 4\nk ~`<init>`(). 0 1\nl p\nm ~exists(). exists 0 5\ng R = 6 4\nl p\nq f 10 1\nl i\nq ev 11 2\nm p1/Probing#exists(). exists - 12 overloaded%20with%20p1/Probe#exists().,%20which%20has%20as%20many%20parameters:%20the%20call%20could%20be%20ambiguous\nl p\nq p 13 1\nx i p1/Probing#\nz 21DD3E08\n")

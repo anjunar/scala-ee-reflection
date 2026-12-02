@@ -4,7 +4,7 @@ import java.lang.management.ManagementFactory
 
 import scala.jdk.CollectionConverters.*
 
-import anjunar.reflection.*
+import com.anjunar.scalaee.reflection.*
 
 /** Memory of the registry, AP0-R prototype (docs/ap0r/prototype.md): heap retained after every descriptor of the
   * synthetic module has been materialised (members decoded) and one member of each class resolved and executed
