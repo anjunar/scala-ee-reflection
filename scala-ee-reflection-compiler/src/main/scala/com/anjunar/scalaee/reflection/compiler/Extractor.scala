@@ -2477,17 +2477,28 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
     * or inherited from base classes and traits (8.7, without `@notInherited` ones).
     */
   private def requestsOf(c: Symbol): List[Request] =
-    val found = ArrayBuffer.empty[Request]
-    This(c).tpe.baseClasses.foreach { b =>
-      def visit(on: Symbol): Unit =
-        on.annotations.foreach { t =>
-          val a = t.tpe.typeSymbol
-          if (b == c || !isNotInherited(a)) && requesting(a) then found += Request(a, on)
-        }
-      visit(b)
-      b.declarations.filter(m => m.isTerm && !m.isClassConstructor && !m.flags.is(Flags.Module)).foreach(visit)
-    }
-    found.toList.distinct
+    This(c).tpe.baseClasses.flatMap(b => requestsOn(b).filter(r => b == c || !isNotInherited(r.annotation))).distinct
+
+  /** The requesting annotations written on a class or trait and on its members. Cached per symbol: the base classes of
+    * a module's classes repeat (`Object`, `Product`, a module's own traits), and reading the annotations of every
+    * member of every base class again for every class cost about a second for the synthetic module's 1,112 classes.
+    */
+  private val requestsOnCache = mutable.HashMap.empty[Symbol, List[Request]]
+  private def requestsOn(b: Symbol): List[Request] =
+    requestsOnCache.get(b) match
+      case Some(r) => r
+      case None =>
+        val found = ArrayBuffer.empty[Request]
+        def visit(on: Symbol): Unit =
+          on.annotations.foreach { t =>
+            val a = t.tpe.typeSymbol
+            if requesting(a) then found += Request(a, on)
+          }
+        visit(b)
+        b.declarations.filter(m => m.isTerm && !m.isClassConstructor && !m.flags.is(Flags.Module)).foreach(visit)
+        val r = found.toList
+        requestsOnCache(b) = r
+        r
 
   private def describeRequest(r: Request, c: Symbol): String =
     "@" + fullNameOf(r.annotation) +
