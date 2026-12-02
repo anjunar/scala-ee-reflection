@@ -36,7 +36,8 @@ final case class Options(
     report: Option[Path] = None,
     layout: Emitter.Layout = Emitter.Layout(),
     archive: Option[Path] = None,
-    strict: Boolean = false
+    strict: Boolean = false,
+    selection: Selection = Selection.All
 )
 
 final case class Result(classes: Int, written: Int, unchanged: Int, deleted: Int, diagnostics: List[Diagnostic], millis: Long, encodedBytes: Long):
@@ -72,12 +73,12 @@ object Generator:
     // as R111 and left out, and the other files are inspected together once more. Classes whose extraction fails are
     // isolated inside the run (Extractor.describeAll).
     def inspect(files: List[Path]): (Boolean, Extractor, Option[String]) =
-      val ex = new Extractor(classDir, opts.classpath)
+      val ex = new Extractor(classDir, opts.classpath, opts.selection)
       try (TastyInspector.inspectAllTastyFiles(files.map(_.toString), Nil, classDir.toString :: opts.classpath)(ex), ex, None)
       catch
         case e: VirtualMachineError => throw e
         case e: Throwable           => (false, ex, Some(e.getClass.getName + ": " + String.valueOf(e.getMessage).linesIterator.take(2).mkString(" ")))
-    val (firstOk, firstExtractor, firstError) = if tastyFiles.isEmpty then (true, new Extractor(classDir, opts.classpath), None) else inspect(tastyFiles)
+    val (firstOk, firstExtractor, firstError) = if tastyFiles.isEmpty then (true, new Extractor(classDir, opts.classpath, opts.selection), None) else inspect(tastyFiles)
     val unreadable = mutable.ArrayBuffer.empty[Diagnostic]
     val extractor =
       if firstOk then firstExtractor
@@ -91,7 +92,7 @@ object Generator:
         val (l, r) = tastyFiles.splitAt(tastyFiles.size / 2)
         val bad    = if tastyFiles.size == 1 then tastyFiles else failing(l) ++ failing(r)
         val good   = tastyFiles.filterNot(bad.contains)
-        val (ok, ex, error) = if good.isEmpty then (bad.nonEmpty, new Extractor(classDir, opts.classpath), None) else inspect(good)
+        val (ok, ex, error) = if good.isEmpty then (bad.nonEmpty, new Extractor(classDir, opts.classpath, opts.selection), None) else inspect(good)
         if bad.isEmpty || !ok then
           throw new GeneratorException(
             "the TASTy inspector reported errors (printed above)" + (firstError.orElse(error).fold("")(" and threw " + _)) +

@@ -68,6 +68,18 @@ object ScalaEeReflectionPlugin extends AutoPlugin:
     // 12.2: the plugin surface for application developers.
     val reflectionStrict = settingKey[Boolean]("Generator warnings fail the build (12.2). Default false.")
 
+    /** Discovery scope (9.1): every public class of the module, or only the roots marked with `@reflect` (on the class,
+      * or on the class of one of its annotations) and the classes of the module their signatures reach.
+      */
+    enum ReflectionScope:
+      case All, Annotated
+
+    val reflectionScope   = settingKey[ReflectionScope]("Discovery scope (9.1): All (default) or Annotated (@reflect roots and what their signatures reach).")
+    val reflectionInclude = settingKey[Seq[String]]("Globs over full class names (* within a segment, ** across); empty means every class (12.2).")
+    val reflectionExclude = settingKey[Seq[String]]("Globs over full class names (* within a segment, ** across) never described (12.2).")
+    val reflectionReport =
+      taskKey[File]("Writes a report of the module's metadata: described classes, classes and members left out with the reason, Java annotations, sizes, the decoded model (12.2).")
+
     // Resolution of the framework.
     val reflectionVersion = settingKey[String]("Version of scala-ee-reflection-api, -runtime and -compiler; the plugin's own by default.")
     val reflectionManagedDependencies =
@@ -122,7 +134,12 @@ object ScalaEeReflectionPlugin extends AutoPlugin:
       linkPass(Compile, ReflectLink) ++ linkPass(Test, ReflectLinkTest) ++ Seq(
         reflectionFork       := sys.env.get("SCALA_EE_REFLECTION_FORK").contains("true"),
         reflectionStrict     := false,
-        reflectionModuleList := platform.value != Platform.jvm
+        reflectionScope      := ReflectionScope.All,
+        reflectionInclude    := Nil,
+        reflectionExclude    := Nil,
+        reflectionModuleList := platform.value != Platform.jvm,
+        // The report of the main metadata module; `ReflectTest / reflectionReport` for the test configuration's.
+        reflectionReport := Def.uncached((Reflect / reflectionReport).value)
       )
 
   /** The module list of the program that `base` links (9.3, 13.7): generated from the build manifests on the program's
@@ -233,7 +250,42 @@ object ScalaEeReflectionPlugin extends AutoPlugin:
     // module; behaviour unchanged.
     scalacOptions += "-Xno-generic-signatures",
     reflectionModuleId := (if base == Compile then moduleIdOf(organization.value, moduleName.value) else moduleIdOf(organization.value, moduleName.value + "_" + base.name)),
-    reflectionGeneratorOptions := Nil,
+    reflectionGeneratorOptions :=
+      (if reflectionScope.value == ReflectionScope.Annotated then Seq("--scope", "annotated") else Nil) ++
+        (if reflectionInclude.value.nonEmpty then Seq("--include", reflectionInclude.value.mkString(",")) else Nil) ++
+        (if reflectionExclude.value.nonEmpty then Seq("--exclude", reflectionExclude.value.mkString(",")) else Nil),
+    reflectionReport := Def.uncached {
+      val s        = streams.value
+      val c        = fileConverter.value
+      val _        = compile.value // the generated classes, for their sizes
+      val classDir = c.toPath(reflectionClassDirectory.value)
+      val deps     = reflectionDependencyClasspath.value.map(c.toPath(_))
+      val runCp    = (reflectionGeneratorClasspath.value ++ reflectionToolClasspath.value).map(r => (c.toPath(r), r.contentHashStr))
+      val moduleId = reflectionModuleId.value
+      val options  = reflectionGeneratorOptions.value
+      val dir      = target.value.toPath.resolve("reflection-report").resolve(configuration.value.name)
+      val scratch  = dir.resolve("scratch")
+      IO.delete(scratch.toFile)
+      val model = dir.resolve(moduleId + "-model.txt")
+      val args  = generatorArgs(classDir, deps, scratch.resolve("src"), scratch.resolve("res"), moduleId, Some(scratch.resolve("diagnostics.txt")), options) ++
+        Vector("--report", model.toString)
+      val (_, out) = GeneratorRunner.run(runCp, args, reflectionFork.value)
+      if out.startsWith("error") then sys.error(s"reflectionReport[$moduleId]: " + out)
+      val report = ReflectionReport.render(
+        moduleId,
+        configuration.value.name,
+        out,
+        java.nio.file.Files.readString(model),
+        GeneratorRunner.listFiles(reflectionSourceOutput.value.toPath),
+        GeneratorRunner.listFiles(classDirectory.value.toPath).filter(_.toString.endsWith(".class"))
+      )
+      IO.delete(scratch.toFile)
+      val file = dir.resolve(moduleId + ".txt").toFile
+      IO.write(file, report)
+      report.linesIterator.takeWhile(!_.startsWith("## Decoded model")).filter(l => l.startsWith("#") || l.startsWith("  total") || l.startsWith("  ")).take(12).foreach(l => s.log.info(l))
+      s.log.info(s"reflectionReport[$moduleId]: $file")
+      file
+    },
     reflectionSourceOutput      := sourceManaged.value,
     reflectionResourceOutput    := resourceManaged.value,
     reflectionDiagnosticsOutput := target.value / "reflect-diagnostics" / configuration.value.name,

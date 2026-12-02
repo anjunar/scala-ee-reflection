@@ -116,3 +116,8 @@ object Diagnostic:
 
   /** A build manifest on the dependency classpath cannot be read; the classes it would list count as undescribed. */
   val ManifestUnreadable = "R121"
+
+  /** Classes outside the selection (reflectionScope Annotated, reflectionInclude, reflectionExclude, `@unreflected`),
+    * not described; one info for all of them.
+    */
+  val OutOfScope = "R122"

@@ -30,7 +30,7 @@ import com.anjunar.scalaee.reflection.internal.quoted.{PrivateLayout, TypeConver
   *
   * Not thread-safe; one instance per inspector run.
   */
-final class Extractor(classDirectory: Path, classpath: List[String] = Nil) extends Inspector:
+final class Extractor(classDirectory: Path, classpath: List[String] = Nil, val selection: Selection = Selection.All) extends Inspector:
 
   val classes: ArrayBuffer[Described]       = ArrayBuffer.empty
   val diagnostics: ArrayBuffer[Diagnostic] = ArrayBuffer.empty
@@ -123,7 +123,8 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
     * TASTy refers to is missing from the class path, a tree the extractor does not expect) is reported as R111 with its
     * position and left out; the other classes are described. Fatal errors (out of memory) are not caught.
     */
-  def describeAll(found: List[Found]): Unit =
+  def describeAll(allFound: List[Found]): Unit =
+    val found = select(allFound)
     describedHere = found.iterator.map(f => id(f.cd.symbol)).toSet
     found.foreach { f =>
       try
@@ -1141,6 +1142,98 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
 
   private def report(code: String, severity: String, s: Symbol, tasty: String, message: String): Unit =
     if !silent then out.diagnostics += Diagnostic(code, severity, position(s, tasty), message)
+
+  // ---------------------------------------------------------------------------------------------------------------
+  // Discovery scope (phase 3; 9.1, 12.2: reflectionScope, reflectionInclude, reflectionExclude; @reflect, @unreflected)
+
+  private val ReflectClass     = "com.anjunar.scalaee.reflection.annotation.reflect"
+  private val UnreflectedClass = "com.anjunar.scalaee.reflection.annotation.unreflected"
+
+  private def carries(s: Symbol, annotationClass: String): Boolean =
+    s.annotations.exists(_.tpe.typeSymbol.fullName == annotationClass)
+
+  /** The classes the selection describes, in the order of `found`. Include and exclude globs and `@unreflected` admit
+    * classes; with the `Annotated` scope the roots are the admitted classes that carry `@reflect`, or an annotation whose
+    * class carries `@reflect`, written on them or inherited from a base class (8.7, without `@notInherited` ones); to them
+    * come, transitively, the admitted classes of the module that their public members' signatures name. An enum brings
+    * its cases with parameters. The classes left out are reported once, as R122.
+    */
+  private def select(found: List[Found]): List[Found] =
+    val sel = out.selection
+    if sel.isDefault && !found.exists(f => carries(f.cd.symbol, UnreflectedClass)) then found
+    else
+      val admitted = found.filter(f => sel.admits(fullNameOf(f.cd.symbol)) && !carries(f.cd.symbol, UnreflectedClass))
+      val chosen =
+        if !sel.annotated then admitted
+        else
+          val allowed = admitted.map(_.cd.symbol).toSet
+          def isRoot(s: Symbol): Boolean =
+            carries(s, ReflectClass) ||
+              This(s).tpe.baseClasses.exists { b =>
+                b.annotations.exists { a =>
+                  val ac = a.tpe.typeSymbol
+                  (b == s || !isNotInherited(ac)) && carries(ac, ReflectClass)
+                }
+              }
+          val selected = mutable.LinkedHashSet.empty[Symbol]
+          val queue    = mutable.Queue.empty[Symbol]
+          admitted.map(_.cd.symbol).filter(s => try isRoot(s) catch { case e: VirtualMachineError => throw e; case _: Throwable => false }).foreach { s =>
+            selected += s
+            queue += s
+          }
+          while queue.nonEmpty do
+            signatureClasses(queue.dequeue()).foreach { r =>
+              if allowed(r) && !selected(r) then
+                selected += r
+                queue += r
+            }
+          admitted.filter { f =>
+            val s = f.cd.symbol
+            selected(s) || (isEnumCaseClass(s) && selected(s.owner.companionClass))
+          }
+      val left = found.filterNot(chosen.contains)
+      if left.nonEmpty then
+        val names = left.map(f => fullNameOf(f.cd.symbol))
+        out.diagnostics += Diagnostic(
+          Diagnostic.OutOfScope, "info", left.head.tasty,
+          left.size.toString + " classes are outside the selection and not described (" +
+            (if sel.annotated then "reflectionScope Annotated, " else "") + "reflectionInclude, reflectionExclude, @unreflected): " +
+            names.take(20).mkString(", ") + (if names.size > 20 then ", ..." else "")
+        )
+      chosen
+
+  /** The classes named in the signatures of the public constructors, properties and methods `cls` declares. */
+  private def signatureClasses(cls: Symbol): Set[Symbol] =
+    val acc  = mutable.LinkedHashSet.empty[Symbol]
+    val self = This(cls).tpe
+    def visit(t: TypeRepr, depth: Int): Unit =
+      if depth < 40 then
+        t match
+          case MethodType(_, params, res) => params.foreach(visit(_, depth + 1)); visit(res, depth + 1)
+          case PolyType(_, bounds, res)   => bounds.foreach(visit(_, depth + 1)); visit(res, depth + 1)
+          case ByNameType(u)              => visit(u, depth + 1)
+          case AppliedType(c, args)       => visit(c, depth + 1); args.foreach(visit(_, depth + 1))
+          case AnnotatedType(u, _)        => visit(u, depth + 1)
+          case AndType(l, r)              => visit(l, depth + 1); visit(r, depth + 1)
+          case OrType(l, r)               => visit(l, depth + 1); visit(r, depth + 1)
+          case TypeBounds(lo, hi)         => visit(lo, depth + 1); visit(hi, depth + 1)
+          case Refinement(parent, _, info) => visit(parent, depth + 1); visit(info, depth + 1)
+          case tr: TypeRef =>
+            val s = tr.typeSymbol
+            if s.isClassDef then acc += s
+            else if s.isAliasType then visit(tr.dealias, depth + 1)
+          case tr: TermRef =>
+            val m = tr.termSymbol
+            if !m.isNoSymbol && m.flags.is(Flags.Module) then acc += m.moduleClass
+          case _ => ()
+    val members = (cls.declaredMethods ++ cls.declaredFields).filter(isPublic)
+    members.foreach { m =>
+      try visit(self.memberType(m), 0)
+      catch
+        case e: VirtualMachineError => throw e
+        case _: Throwable           => ()
+    }
+    acc.toSet
 
   // ---------------------------------------------------------------------------------------------------------------
   // Build manifest: hashes of copied annotations (phase 3; Q-24, R23, 8.7)

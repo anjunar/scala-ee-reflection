@@ -692,6 +692,15 @@ lazy val root = project
       ).map(j => conv.toPath(j).toFile)
       LinkCheck.run(jvmCp, "link.Main", jsDir / "main.js", conv.toPath(native).toFile, jars, target.value / "ap0" / "link-check", streams.value.log)
     },
+    // Phase 3, milestone 6 (19, R12): runtime and api without any metadata module: an empty registry, and a lookup that
+    // fails with a message naming the plugin, on the JVM and in a native image.
+    Ap0.noModuleLookup := {
+      val conv = fileConverter.value
+      val cp = ((ap0RegistryDump / Runtime / fullClasspath).value ++ (scalaEeReflectionRuntime / Runtime / fullClasspath).value)
+        .map(e => conv.toPath(e.data).toFile)
+        .distinct
+      Ap0.noModule(cp, "ap0.dump.NoModule", "says that no module was found: true; names the plugin: true", target.value / "ap0" / "no-module-lookup", streams.value.log)
+    },
     // ADR-007 / section 13.5: static scan of the class files of api, runtime and the generated metadata.
     Ap0.forbiddenApiCheck := {
       val log = streams.value.log

@@ -20,6 +20,9 @@ import java.nio.file.Paths
   *       [--load-range <n>]       cases of the module loader before it is split into ranges (default 512)
   *       [--archive <file>]       every generated file and the diagnostics in one archive (phase 3, [[Archive]])
   *       [--strict true|false]    a run with warnings fails, after writing its output (12.2 reflectionStrict)
+  *       [--scope all|annotated]  discovery scope (9.1 reflectionScope; [[Selection]])
+  *       [--include <globs>]      comma-separated globs over full class names (reflectionInclude)
+  *       [--exclude <globs>]      comma-separated globs over full class names (reflectionExclude)
   * }}}
   *
   * A second mode writes the module list of a linked program (9.3, [[ModuleListGenerator]]) from the build manifests of
@@ -77,7 +80,7 @@ object Main:
       case List(k, v) if k.startsWith("--") => k.drop(2) -> v
       case other                           => throw new GeneratorException("bad option: " + other.mkString(" "))
     }.toMap
-    val known = Set("classes", "classpath", "sources-out", "resources-out", "module-id", "diagnostics", "report", "chunk-size", "dispatch-range", "load-range", "archive", "strict")
+    val known = Set("classes", "classpath", "sources-out", "resources-out", "module-id", "diagnostics", "report", "chunk-size", "dispatch-range", "load-range", "archive", "strict", "scope", "include", "exclude")
     map.keys.find(k => !known(k)).foreach(k => throw new GeneratorException("unknown option --" + k))
     def required(k: String) = map.getOrElse(k, throw new GeneratorException("missing option --" + k))
     Options(
@@ -94,11 +97,20 @@ object Main:
         loadRange = number(map, "load-range").getOrElse(Emitter.LoadRange)
       ),
       archive = map.get("archive").map(Paths.get(_)),
-      strict = map.get("strict") match
-        case None | Some("false") => false
-        case Some("true")         => true
-        case Some(other)          => throw new GeneratorException("--strict takes true or false: " + other)
+      strict = choice(map, "strict", "false" -> false, "true" -> true),
+      selection = Selection(
+        annotated = choice(map, "scope", "all" -> false, "annotated" -> true),
+        include = map.get("include").map(Selection.globs).getOrElse(Nil),
+        exclude = map.get("exclude").map(Selection.globs).getOrElse(Nil)
+      )
     )
+
+  /** The value of an option that takes one of a few words; the first is the default. */
+  private def choice[A](map: Map[String, String], key: String, values: (String, A)*): A =
+    map.get(key) match
+      case None => values.head._2
+      case Some(v) =>
+        values.find(_._1 == v).map(_._2).getOrElse(throw new GeneratorException("--" + key + " takes " + values.map(_._1).mkString(" or ") + ": " + v))
 
   private def number(map: Map[String, String], key: String): Option[Int] =
     map.get(key).map { v =>

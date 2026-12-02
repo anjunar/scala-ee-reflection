@@ -93,6 +93,10 @@ jobs:
       - name: No-module check (JVM and native image)
         run: sbt --server -batch ap0Synthetic/noModuleCheck
 
+      # Phase 3, milestone 6 (19, R12): without any metadata module a failed lookup says so and names the plugin.
+      - name: No-module lookup names the plugin (JVM and native image)
+        run: sbt --server -batch noModuleLookup
+
       # The extension corpus: categories the dispatchers refuse (reported, not failed), persistence scenario (a), and
       # private access through `derives PrivateAccess` (ADR-027): private constructors, vars, a private val read and never
       # written, a protected member, a private method, a generic class with the val form, scenario (b). The native

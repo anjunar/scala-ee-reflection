@@ -26,6 +26,7 @@ object Ap0 {
   @transient val agentTrace           = taskKey[Unit]("13.5: runs the conformance main under native-image-agent, restricted to framework and application callers")
   @transient val measureNative        = taskKey[Unit]("17.5: native build time and size with and without metadata; time to first descriptor on JVM and native")
   @transient val noModuleCheck        = taskKey[Unit]("F10: runtime without any metadata module behaves the same on the JVM and in a native image")
+  @transient val noModuleLookup       = taskKey[Unit]("Phase 3: without any metadata module the registry is empty and a failed lookup names the plugin, JVM and native image")
   @transient val registryDump         = taskKey[Seq[File]]("Equivalence oracle: full registry dump through the public API (docs/phase1/abi2.md)")
   @transient val largeCheck           = taskKey[Unit]("10.7: a class with 1,000 members or a module with 10,000 classes builds and its registry loads on the JVM")
 
