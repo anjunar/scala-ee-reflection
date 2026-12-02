@@ -55,12 +55,12 @@ class RegistryAssemblySuite extends munit.FunSuite:
       case _ => noSuchSlot(slot)
 
   test("a module generated for another ABI is rejected with its id and the supported range, before its index is read") {
-    for version <- Seq(1, 4) do
+    for version <- Seq(1, 5) do
       val module = new TestModule("com_acme_old", version)
       val e      = intercept[MetadataAbiException](RegistryAssembly.assemble(Vector(module)))
       assert(e.getMessage.contains("'com_acme_old'"), e.getMessage)
       assert(e.getMessage.contains("ABI " + version), e.getMessage)
-      assert(e.getMessage.contains("supports ABI 2 to 3"), e.getMessage)
+      assert(e.getMessage.contains("supports ABI 2 to 4"), e.getMessage)
       assertEquals(module.indexCalls, 0)
   }
 
@@ -107,4 +107,45 @@ class RegistryAssemblySuite extends munit.FunSuite:
     assert(empty.getMessage.contains("no metadata module was found") && empty.getMessage.contains("ReflectionPlugin"), empty.getMessage)
     val some = intercept[UnknownTypeException](RegistryAssembly.assemble(Vector(new TestModule("com_acme_one", 2))).resolve[java.util.UUID])
     assert(some.getMessage.contains("modules: com_acme_one") && some.getMessage.contains("ReflectionPlugin"), some.getMessage)
+  }
+
+  /** A module that contributes index entries only: the queries of 9.4 below read the index, no specification. */
+  final class IndexOnly(val id: String, entries: Seq[IndexEntry]) extends MetadataModule:
+    def abiVersion: Int                 = 2
+    def index: Array[String]            = Array[String](SpecCodec.encodeIndex(entries))
+    def load(slot: Int): ClassMetadata  = noSuchSlot(slot)
+
+  test("9.4: every sequence result is ordered by SymbolId and independent of the order in which modules are found") {
+    def entry(id: String, kind: ClassKind, annotations: Seq[String], bases: Seq[String]) =
+      val full = id.stripSuffix("#").stripSuffix(".").replace('/', '.')
+      IndexEntry(id, full, full + (if kind == ClassKind.Object then "$" else ""), kind, annotations, bases)
+    val ann   = "z/Ann#"
+    val base  = "z/Base#"
+    val other = "z/Other#"
+    val a = new IndexOnly("m_a", Seq(entry("q/Zeta#", ClassKind.Class, Seq(ann), Seq(base, "java/lang/Object#")), entry("p/Alpha#", ClassKind.Trait, Nil, Seq(base))))
+    val b = new IndexOnly("m_b", Seq(entry("p/Mid#", ClassKind.Class, Seq(ann, ann), Seq(base)), entry("p/Mid.", ClassKind.Object, Seq(ann), Nil)))
+    val c = new IndexOnly("m_c", Seq(entry("p/Beta#", ClassKind.Class, Seq(other), Seq("p/Alpha#", base)), entry("q/Aaa#", ClassKind.Class, Seq(ann), Nil)))
+    def answers(modules: Vector[MetadataModule]): Vector[String] =
+      val r = RegistryAssembly.assemble(modules)
+      def ids(ds: Seq[ClassDescriptor[?]]) = ds.map(_.id.value).mkString(",")
+      Vector(
+        "classes " + ids(r.classes),
+        "annotatedWith " + ids(r.annotatedWith(using new TypeToken[Any](Type.Class(SymbolId(ann))))),
+        "declaredAnnotatedWith " + ids(r.declaredAnnotatedWith(using new TypeToken[Any](Type.Class(SymbolId(ann))))),
+        "subtypesOf " + ids(r.subtypesOf(using new TypeToken[Any](Type.Class(SymbolId(base))))),
+        "packageOf p " + ids(r.packageOf("p")),
+        "find p.Mid " + r.find("p.Mid").map(_.id.value),
+        "findObject p.Mid " + r.findObject("p.Mid").map(_.id.value),
+        "modules " + r.modules.map(m => m.id + m.classes.map(_.value).mkString("[", ",", "]")).mkString(",")
+      )
+    val reference = answers(Vector(a, b, c))
+    Vector(a, b, c).permutations.foreach(order => assertEquals(answers(order), reference))
+    // Ordered by SymbolId, as String order.
+    val all = RegistryAssembly.assemble(Vector(c, a, b))
+    Seq(all.classes, all.annotatedWith(using new TypeToken[Any](Type.Class(SymbolId(ann)))), all.subtypesOf(using new TypeToken[Any](Type.Class(SymbolId(base)))), all.packageOf("p"))
+      .foreach(ds => assertEquals(ds.map(_.id.value), ds.map(_.id.value).sorted))
+    assertEquals(reference(0), "classes p/Alpha#,p/Beta#,p/Mid#,p/Mid.,q/Aaa#,q/Zeta#")
+    assertEquals(reference(1), "annotatedWith p/Mid#,p/Mid.,q/Aaa#,q/Zeta#")
+    assertEquals(reference(5), "find p.Mid Some(p/Mid#)")
+    assertEquals(reference(6), "findObject p.Mid Some(p/Mid.)")
   }
