@@ -1,6 +1,27 @@
 # Architecture draft 0.9: decisions for the project owner
 
-Date 2026-12-02. Companion to `docs/ARCHITECTURE.md`, draft 0.9, revision 2.
+Date 2026-12-02. Companion to `docs/ARCHITECTURE.md`, draft 0.9, revision 3.
+
+## Revision 3: summary
+
+Revision 3 applies the owner's decisions of 2026-12-02 on Q-30 to Q-34 (below, under revision 2's questions) and aligns
+the document with the second round of the phase-1 completion (section 13 of `docs/phase1/completion.md`, merged into
+`master` as `351153b`). Appendix C of the architecture document lists the changes by section.
+
+* **Second round.** Both items that revision 2 found are resolved: every module now declares ABI 3 and the runtime
+  accepts exactly 3, as ADR-028 decides, and the phase-1 branch took over pull request #1's CI mechanism (`-Batch`,
+  `JAVA_HOME` reset) and added a CI job `scenarios` for the incremental scenarios and the ABI run. The document says so
+  in 5.1, 5.4, 9.3, 10.1, the status of ADR-028, 14.2, 14.3, R21 and E-34.
+* **Decisions.** `InaccessibleMemberException` leaves the error model (7.5); the flattening rule and its limits are stated
+  as decided, with skeleton types for large library ancestors in phase 4 (7.4, ADR-012); `newArray` across modules keeps
+  the `@arrays` opt-in, a build setting only on demand in phase 3 (7.2, 9.1); a new **phase 1b** before phase 2 with
+  its deliverables (18) and acceptance criteria (19), `metaAnnotatedWith` in phase 2, `typeInfo` and conformance-based
+  `subtypesOf` in phase 4 (9.4, 18, 19); Q-34 stays open, with phase 1b's measurement on a more realistic module as the
+  basis of the decision, and phase 2 within the current budget until then (14.4, R7).
+* **CI.** The first run of the merged workflow with all its jobs, run 46831528796 on `master` `36518da`, is green on
+  Linux and Windows: `checks` with the phase-1 steps, `scenarios` with the incremental scenarios and the ABI run, and
+  `size-and-corpus`. It is evidence E-36, and with it the phase-1 criterion "on Linux and Windows" is met; the Scala
+  Next release stays open.
 
 ## Revision 2: summary
 
@@ -184,16 +205,16 @@ growth on a variant of the synthetic module in which a share of the classes over
 `PrivateAccess`, since the margin to the native budget is about 0.3 KB per class. *What it changes:* one measurement
 programme before phase 6.
 
-## Open questions raised by the phase-1 completion (revision 2)
+## Decisions of revision 2, on the questions the phase-1 completion raised
 
-Each is an open question in 16.4 of the architecture document. The recommendation is the completion report's
-(`docs/phase1/completion.md`, E-34), not a decision of this draft.
+Each question was put to the owner with the completion report's recommendation; the decision now leads each
+paragraph (`docs/phase1/completion.md`, E-34). Q-34 stays open with the approach decided.
 
-**Q-30 — `InaccessibleMemberException`.** *Needed by phase 2.* Since ADR-027 no member is described without its
+**Q-30 — `InaccessibleMemberException`.** **Decided on 2026-12-02:** removed from the error model of 7.5; the exception class itself is removed in phase 1b. *The question:* Since ADR-027 no member is described without its
 accessor, so the exception cannot be raised (7.5; E-34, deviation D9). *Recommendation:* remove it from 7.5, or keep it
 for the Java members of phase 2 with a note. *What it changes:* the error model of 7.5 and one exception class.
 
-**Q-31 — Members of ancestors without descriptor.** *Needed by phase 4.* They are flattened into every first described
+**Q-31 — Members of ancestors without descriptor.** **Decided on 2026-12-02:** the flattening rule of 7.4 and ADR-012 stays as built and is stated, with its limits (generic flattened members not invocable, defaults not filled, the conservative overload rule); phase 4 replaces the copies of large library ancestors by skeleton types, described once and resolved like described bases, after measuring on the corpus. *The question:* They are flattened into every first described
 subclass (7.4, ADR-012). Generic ones are described but not invocable, their defaults are not filled (R109), and a
 flattened method overloaded with a method of another owner with as many parameters is not invocable, because the
 dispatch call could be ambiguous. Flattening the standard library's collection members tripled the encoded
@@ -204,18 +225,18 @@ conservative overload rule and state it; describe large library ancestors once, 
 resolved like those of described bases, instead of copying them. *What it changes:* 7.4, the generator, and the size
 of generated code for classes that extend library traits.
 
-**Q-32 — `newArray` across modules.** *Needed by phase 3.* A class that occurs as an array element only in another
+**Q-32 — `newArray` across modules.** **Decided on 2026-12-02:** stays with the `@arrays` opt-in; a build setting comes only on demand, in phase 3. *The question:* A class that occurs as an array element only in another
 module's signatures gets array creation only with `@arrays` (7.2; E-34, D2). *Alternative named by the report:* a build
 setting listing such classes, read by the generator of the module that declares them; the report finds it not trivial.
 *What it changes:* 9.1's settings and the plugin.
 
-**Q-33 — Phases for what phase 1 left out.** *Needed before phase 2.* Not built: `fields` and `Field`,
+**Q-33 — Phases for what phase 1 left out.** **Decided on 2026-12-02:** a short phase 1b before phase 2 delivers `fields` and `Field`, `sealedChildren`, `TraitDescriptor`, `Property.constructorParameter`, `typed[W]` and the removal of the `InaccessibleMemberException` class; `metaAnnotatedWith` moves to phase 2, `typeInfo` and the conformance-based `subtypesOf` to phase 4 (architecture 18, 19). *The question:* Not built: `fields` and `Field`,
 `sealedChildren`, `TraitDescriptor`, `Property.constructorParameter`, `typed[W]` (7.2, 7.3); `metaAnnotatedWith`,
 `typeInfo` and conformance-based `subtypesOf` (9.4) (E-34, D13, D14). The report sketches the queries: a
 meta-annotation closure built at assembly, a `TypeInfo` for opaque types and aliases, the subtype test of 6.8 for the
 filter. *What it changes:* the deliverables of phases 2 to 4 in section 18.
 
-**Q-34 — The native size budget.** *Needed before phase 2.* 11,839 bytes per class against 12,000, 11,879 in the worst
+**Q-34 — The native size budget.** **Approach decided on 2026-12-02; the question stays open:** before re-basing, phase 1b measures native growth with the method of 14.4 on a more realistic module (larger classes than the synthetic ones; a mix of annotated overrides, `derives PrivateAccess`, arrays and defaults); re-basing is decided on that result; until then phase 2 stays within the current budget. *Needed by the end of phase 1b. The question:* 11,839 bytes per class against 12,000, 11,879 in the worst
 case: a margin of 121 to 161 bytes. Phase 1's growth came from runtime code that metadata makes reachable, not from
 generated code (14.4, E-34). *Recommendation:* re-base it together with the class-file budget before phase 2 adds Java
 members, or measure growth on a module whose classes are larger than the synthetic ones, where the fixed runtime share
