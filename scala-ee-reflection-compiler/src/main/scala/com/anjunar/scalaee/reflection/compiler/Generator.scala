@@ -24,6 +24,7 @@ final class GeneratorException(message: String) extends RuntimeException(message
   * @param diagnostics  optional file for the diagnostics, one per line
   * @param report       optional file for the decoded model of the module in a readable, stable form (10.9)
   * @param layout       chunk size and split thresholds of the generated code; lowered only by tests
+  * @param archive      optional file that receives every generated file in one archive (phase 3, [[Archive]])
   */
 final case class Options(
     classes: Path,
@@ -33,7 +34,11 @@ final case class Options(
     moduleId: String,
     diagnostics: Option[Path],
     report: Option[Path] = None,
-    layout: Emitter.Layout = Emitter.Layout()
+    layout: Emitter.Layout = Emitter.Layout(),
+    archive: Option[Path] = None,
+    strict: Boolean = false,
+    selection: Selection = Selection.All,
+    adopt: List[String] = Nil
 )
 
 final case class Result(classes: Int, written: Int, unchanged: Int, deleted: Int, diagnostics: List[Diagnostic], millis: Long, encodedBytes: Long):
@@ -53,16 +58,31 @@ object Generator:
   private val ModuleIdPattern = "[a-z][a-z0-9_]*".r
 
   def generate(opts: Options): Result =
+    if opts.adopt.isEmpty then generateWith(opts, None)
+    else
+      // Phase 3 (9.1, reflectionAdopt): the TASTy files of adopted classes are copied into a directory of their own.
+      val root = Files.createTempDirectory("scala-ee-reflection-adopt")
+      try generateWith(opts, Some(root))
+      finally
+        Using.resource(Files.walk(root))(_.iterator.asScala.toList).sortBy(-_.getNameCount).foreach(Files.deleteIfExists)
+
+  private def generateWith(opts: Options, adoptRoot: Option[Path]): Result =
     val start = System.nanoTime()
     if !ModuleIdPattern.matches(opts.moduleId) then
       throw new GeneratorException("module id must be a package segment matching [a-z][a-z0-9_]*: " + opts.moduleId)
     val classDir = opts.classes.toAbsolutePath.normalize
-    val tastyFiles =
+    val ownFiles =
       if Files.isDirectory(classDir) then
         Using.resource(Files.walk(classDir))(_.iterator.asScala.filter(_.toString.endsWith(".tasty")).toList)
           .map(_.toAbsolutePath.normalize)
           .sortBy(p => classDir.relativize(p).toString.replace('\\', '/'))
       else Nil
+    val adopted = adoptRoot.fold(Adoption.Adopted(Nil, Nil)) { root =>
+      Adoption.collect(opts.adopt, opts.classpath, new MetadataLookup(opts.classpath).described, root)
+    }
+    val moduleTasty = ownFiles ++ adopted.files.map(_.toAbsolutePath.normalize)
+    def relativeName(f: Path): String =
+      adoptRoot.map(_.toAbsolutePath.normalize).filter(f.startsWith).getOrElse(classDir).relativize(f).toString.replace('\\', '/')
 
     // Phase 2 (7.4, 9.1): the module's Java classes, which have no TASTy. Build time reads the names of the class
     // directory: a top-level class file `p/Name.class` (no `$` in `Name`, not module-info or package-info) without a
@@ -71,7 +91,7 @@ object Generator:
     val javaClasses: List[(String, String)] =
       if !Files.isDirectory(classDir) then Nil
       else
-        val tastyStems = tastyFiles.map(p => classDir.relativize(p).toString.replace('\\', '/').stripSuffix(".tasty")).toSet
+        val tastyStems = ownFiles.map(p => classDir.relativize(p).toString.replace('\\', '/').stripSuffix(".tasty")).toSet
         Using.resource(Files.walk(classDir))(_.iterator.asScala.filter(_.toString.endsWith(".class")).toList)
           .map(p => classDir.relativize(p.toAbsolutePath.normalize).toString.replace('\\', '/'))
           .filter { rel =>
@@ -82,17 +102,24 @@ object Generator:
           .sorted
           .map(rel => (rel.stripSuffix(".class").replace('/', '.'), rel))
 
+    // Owner's decision P6 (docs/phase2/report.md, D11; phase 3 owns the entry point): the TASTy inspector needs at least
+    // one TASTy file, so a module with Java classes and no TASTy of its own gets one small TASTy file of
+    // scala-ee-reflection-api as a carrier. The extractor describes only files under the class directory or the
+    // adoption directory, so the carrier itself is never described.
+    val carrier: Option[Path] = if moduleTasty.isEmpty && javaClasses.nonEmpty then carrierTasty(opts.classpath) else None
+    val tastyFiles = moduleTasty ++ carrier.toList
+
     // One inspector run over every file. Error isolation (R4, docs/phase1/completion.md, milestone 7): if the inspector
     // reports errors or throws, the files it cannot read are found by bisection, each probe a run of its own, reported
     // as R111 and left out, and the other files are inspected together once more. Classes whose extraction fails are
     // isolated inside the run (Extractor.describeAll).
     def inspect(files: List[Path]): (Boolean, Extractor, Option[String]) =
-      val ex = new Extractor(classDir, opts.classpath, javaClasses)
+      val ex = new Extractor(classDir, opts.classpath, javaClasses, opts.selection, adoptRoot)
       try (TastyInspector.inspectAllTastyFiles(files.map(_.toString), Nil, classDir.toString :: opts.classpath)(ex), ex, None)
       catch
         case e: VirtualMachineError => throw e
         case e: Throwable           => (false, ex, Some(e.getClass.getName + ": " + String.valueOf(e.getMessage).linesIterator.take(2).mkString(" ")))
-    val (firstOk, firstExtractor, firstError) = if tastyFiles.isEmpty then (true, new Extractor(classDir, opts.classpath, javaClasses), None) else inspect(tastyFiles)
+    val (firstOk, firstExtractor, firstError) = if tastyFiles.isEmpty then (true, new Extractor(classDir, opts.classpath, javaClasses, opts.selection, adoptRoot), None) else inspect(tastyFiles)
     val unreadable = mutable.ArrayBuffer.empty[Diagnostic]
     val extractor =
       if firstOk then firstExtractor
@@ -106,7 +133,7 @@ object Generator:
         val (l, r) = tastyFiles.splitAt(tastyFiles.size / 2)
         val bad    = if tastyFiles.size == 1 then tastyFiles else failing(l) ++ failing(r)
         val good   = tastyFiles.filterNot(bad.contains)
-        val (ok, ex, error) = if good.isEmpty then (bad.nonEmpty, new Extractor(classDir, opts.classpath, javaClasses), None) else inspect(good)
+        val (ok, ex, error) = if good.isEmpty then (bad.nonEmpty, new Extractor(classDir, opts.classpath, javaClasses, opts.selection, adoptRoot), None) else inspect(good)
         if bad.isEmpty || !ok then
           throw new GeneratorException(
             "the TASTy inspector reported errors (printed above)" + (firstError.orElse(error).fold("")(" and threw " + _)) +
@@ -116,16 +143,23 @@ object Generator:
           )
         bad.foreach { f =>
           unreadable += Diagnostic(
-            Diagnostic.Unreadable, "warning", classDir.relativize(f).toString.replace('\\', '/'),
+            Diagnostic.Unreadable, "warning", relativeName(f),
             "the classes of this TASTy file are not described: the TASTy inspector cannot read it (its errors are printed above). " +
               "If an annotation class it uses changed, a clean build of the module repairs it (docs/ap0/report.md, finding F1)."
           )
         }
         ex
+    carrier.foreach { f =>
+      Files.deleteIfExists(f)
+      Files.deleteIfExists(f.getParent)
+    }
 
     val diagnostics = mutable.ArrayBuffer.from(extractor.diagnostics ++ unreadable)
+    adopted.skipped.foreach { (name, source) =>
+      diagnostics += Diagnostic(Diagnostic.NotAdopted, "info", source, "class " + name + " is not adopted: a build manifest on the classpath lists it, so its own module describes it (9.6)")
+    }
     // Phase 2 (7.4): the inspector needs at least one TASTy file; Java classes of a module without any are reported, not
-    // dropped silently (docs/phase2/report.md, D11).
+    // dropped silently (docs/phase2/report.md, D11). Since P6 only when no carrier was found (the api not on the class path).
     if tastyFiles.isEmpty && javaClasses.nonEmpty then
       diagnostics += Diagnostic(
         Diagnostic.JavaMemberSkipped, "warning", javaClasses.head._2,
@@ -174,6 +208,9 @@ object Generator:
       files(moduleDir.resolve("Module.scala")) = Emitter.moduleFile(opts.moduleId, classes, indexChunks, opts.layout, Emitter.abiVersion(classes))
       files(opts.resourcesOut.resolve("META-INF").resolve("services").resolve("com.anjunar.scalaee.reflection.spi.MetadataModule")) =
         Emitter.serviceFile(opts.moduleId)
+      // Phase 3 (9.2, Q-24): the build manifest for downstream generators and for the build's module list.
+      val manifest = BuildManifest(opts.moduleId, Emitter.abiVersion(classes), classes.map(_.spec.binaryName).toVector, extractor.ancestorHashes.toVector)
+      files(BuildManifest.path(opts.moduleId).split('/').foldLeft(opts.resourcesOut)(_.resolve(_))) = manifest.render
 
     val (written, unchanged) = write(files)
     val keep    = files.keySet.map(_.toAbsolutePath.normalize).toSet
@@ -184,6 +221,7 @@ object Generator:
       val text = sortedDiagnostics.map(_.render + "\n").mkString
       replace(f, text.getBytes(UTF_8))
     }
+    opts.archive.foreach(a => Archive.write(a, archiveEntries(opts, files, sortedDiagnostics)))
     opts.report.foreach { f =>
       // The report shows what the runtime will read: the model decoded from the generated chunks.
       val decodedIndex = SpecCodec.decodeModuleIndex(indexChunks.toArray, opts.moduleId)
@@ -193,6 +231,47 @@ object Generator:
       replace(f, Report.render(opts.moduleId, Emitter.abiVersion(classes), decodedIndex, decoded, indexText.length, extractor.javaAnnotations.toList).getBytes(UTF_8))
     }
     Result(classes.size, written, unchanged, deleted, sortedDiagnostics, (System.nanoTime() - start) / 1000000L, bytes)
+
+  /** A small TASTy file of scala-ee-reflection-api, copied out of the class path into a temporary directory (P6). */
+  private val CarrierEntry = "com/anjunar/scalaee/reflection/annotation/notInherited.tasty"
+
+  private def carrierTasty(classpath: List[String]): Option[Path] =
+    classpath.iterator.flatMap { entry =>
+      val p = java.nio.file.Paths.get(entry)
+      val bytes: Option[Array[Byte]] =
+        if Files.isDirectory(p) then
+          val f = p.resolve(CarrierEntry)
+          if Files.isRegularFile(f) then Some(Files.readAllBytes(f)) else None
+        else if Files.isRegularFile(p) && entry.endsWith(".jar") then
+          Using.resource(new java.util.zip.ZipFile(p.toFile))(z => Option(z.getEntry(CarrierEntry)).map(e => z.getInputStream(e).readAllBytes()))
+        else None
+      bytes.map { b =>
+        val dir  = Files.createTempDirectory("scala-ee-reflection-carrier")
+        val file = dir.resolve("notInherited.tasty")
+        Files.write(file, b)
+        file.toAbsolutePath.normalize
+      }
+    }.nextOption()
+
+  /** The entries of the archive (phase 3, [[Archive]]): every generated source and resource under its path relative to
+    * its output directory, and the diagnostics file under its file name.
+    */
+  private def archiveEntries(opts: Options, files: collection.Map[Path, String], diagnostics: List[Diagnostic]): Seq[(String, Array[Byte])] =
+    val sources   = opts.sourcesOut.toAbsolutePath.normalize
+    val resources = opts.resourcesOut.toAbsolutePath.normalize
+    def rel(root: Path, p: Path): String = root.relativize(p).toString.replace('\\', '/')
+    val generated = files.toSeq.map { (path, text) =>
+      val p = path.toAbsolutePath.normalize
+      val name =
+        if p.startsWith(sources) then Archive.Sources + rel(sources, p)
+        else if p.startsWith(resources) then Archive.Resources + rel(resources, p)
+        else throw new GeneratorException("generated file outside the output directories: " + p)
+      name -> text.getBytes(UTF_8)
+    }
+    val diagnosticsFile = opts.diagnostics.toSeq.map { f =>
+      (Archive.Diagnostics + f.getFileName.toString) -> diagnostics.map(_.render + "\n").mkString.getBytes(UTF_8)
+    }
+    generated ++ diagnosticsFile
 
   /** The `SymbolId`s that occur as the element type of an array (`scala/Array#`) in a property, parameter or result type
     * of a described member of the module, at any depth (`Array[Array[C]]`, `List[Array[C]]`).

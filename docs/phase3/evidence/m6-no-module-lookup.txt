@@ -1,0 +1,5 @@
+F10 check: ap0.dump.NoModule without any metadata module (5 classpath entries)
+JVM:    exit code 0; registry without metadata modules: 0 classes, 0 modules | lookup: UnknownTypeException; says that no module was found: true; names the plugin: true
+native: exit code 0; registry without metadata modules: 0 classes, 0 modules | lookup: UnknownTypeException; says that no module was found: true; names the plugin: true
+native stderr: 
+result lines identical: true; expected line present: true

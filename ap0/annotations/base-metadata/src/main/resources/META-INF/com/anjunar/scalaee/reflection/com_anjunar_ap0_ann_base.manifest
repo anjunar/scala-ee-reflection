@@ -1,0 +1,12 @@
+scala-ee-reflection-manifest 1
+m com_anjunar_ap0_ann_base 3
+d ann.base.Base
+d ann.base.HasName
+d ann.base.Left
+d ann.base.Local
+d ann.base.Marker
+d ann.base.Named
+d ann.base.Repo
+d ann.base.Right
+d ann.base.Root
+z 9B38C098

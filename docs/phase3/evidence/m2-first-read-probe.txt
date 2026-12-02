@@ -1,0 +1,49 @@
+Where the 9.4 s of the generator task's declare step went (report 3.3). Windows 11, Microsoft Defender:
+RealTimeProtectionEnabled : True
+OnAccessProtectionEnabled : True
+AMRunningMode             : Normal
+
+1. Task timings of the clean builds (sbt -Dsbt.task.timings=true; from clean-<n>-build.txt of measure-phase1.ps1), ms:
+   run   before 7a682cf: reflectionGenerate | after 5794494: reflectionGenerate + Reflect/managedSources
+   1     12789 ms | 3341 ms + 10022 ms
+   2     12266 ms | 2735 ms + 7194 ms
+   3     12468 ms | 5640 ms + 7710 ms
+   4     11312 ms | 5587 ms + 7749 ms
+   5     12745 ms | 2977 ms + 7579 ms
+   Before, managedSources stayed under the 50 ms threshold: the declare step had read every file already.
+
+2. File-system probe: 1,014 files of 4.8 KB written by PowerShell ([IO.File]::WriteAllText), then read
+   ([IO.File]::ReadAllBytes); scripts io-probe.ps1 and io-probe-par.ps1 in the session scratchpad, quoted below.
+   snapshot target dir, run 1: write 460 ms; first read 5709 ms; second read 84 ms
+   snapshot target dir, run 2: write 418 ms; first read 6638 ms; second read 92 ms
+   worktree target dir:        write 392 ms; first read 7145 ms; second read 73 ms
+   worktree, first read with 4 threads 2899 ms, 8 threads 3160 ms, 16 threads 3495 ms (then sequential 55 to 108 ms)
+   worktree, sequential again: write 399 ms; first read 7310 ms; second read 84 ms
+
+Reading: the first read of a freshly written file costs about 6 to 7 ms here, any later read about 0.1 ms; the
+on-access scan is the likely cause [A] (it is on; not switched off to test, which is not this work's to change).
+
+--- io-probe.ps1
+param([string]$Dir)
+Remove-Item -Recurse -Force $Dir -ErrorAction SilentlyContinue
+New-Item -ItemType Directory -Force $Dir | Out-Null
+$text = ('x' * 4800)
+$sw = [Diagnostics.Stopwatch]::StartNew()
+for ($i = 0; $i -lt 1014; $i++) { [IO.File]::WriteAllText((Join-Path $Dir "C$i`$`$Reflection.scala"), "// $i $([guid]::NewGuid())`n" + $text) }
+$w = $sw.ElapsedMilliseconds
+$files = [IO.Directory]::GetFiles($Dir)
+$sw.Restart(); foreach ($f in $files) { [void][IO.File]::ReadAllBytes($f) }; $r1 = $sw.ElapsedMilliseconds
+$sw.Restart(); foreach ($f in $files) { [void][IO.File]::ReadAllBytes($f) }; $r2 = $sw.ElapsedMilliseconds
+"dir $Dir : write 1014 files $w ms; first read $r1 ms; second read $r2 ms"
+--- io-probe-par.ps1
+param([string]$Dir, [int]$Threads = 8)
+Remove-Item -Recurse -Force $Dir -ErrorAction SilentlyContinue
+New-Item -ItemType Directory -Force $Dir | Out-Null
+$text = ('x' * 4800)
+for ($i = 0; $i -lt 1014; $i++) { [IO.File]::WriteAllText((Join-Path $Dir "C$i`$`$Reflection.scala"), "// $i $([guid]::NewGuid())`n" + $text) }
+$files = [IO.Directory]::GetFiles($Dir)
+$sw = [Diagnostics.Stopwatch]::StartNew()
+$files | ForEach-Object -ThrottleLimit $Threads -Parallel { [void][IO.File]::ReadAllBytes($_) }
+$r1 = $sw.ElapsedMilliseconds
+$sw.Restart(); foreach ($f in $files) { [void][IO.File]::ReadAllBytes($f) }; $r2 = $sw.ElapsedMilliseconds
+"dir $Dir : first read with $Threads threads $r1 ms; then a sequential read $r2 ms"

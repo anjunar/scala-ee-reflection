@@ -1,0 +1,107 @@
+sbtScalaEeReflection/scripted on da3e157 (master e1b6f6c merged), sbt --server -batch in a detached snapshot, 2026-12-02
+
+[info] Running reflection/adopt
+[error] [info] [launcher] getting org.scala-sbt sbt 2.1.2  (this may take some time)...
+[error] WARNING: A restricted method in java.lang.System has been called
+[error] WARNING: java.lang.System::loadLibrary has been called by xsbt.boot.internal.shaded.coursier.jniutils.LoadWindowsLibrary in an unnamed module (file:/C:/Users/Patrick/AppData/Local/Coursier/cache/v1/https/repo1.maven.org/maven2/org/scala-sbt/sbt-launch/2.1.2/sbt-launch-2.1.2.jar)
+[error] WARNING: Use --enable-native-access=ALL-UNNAMED to avoid a warning for callers in this module
+[error] WARNING: Restricted methods will be blocked in a future release unless native access is enabled
+[error] 
+[error] WARNING: A terminally deprecated method in sun.misc.Unsafe has been called
+[error] WARNING: sun.misc.Unsafe::objectFieldOffset has been called by scala.runtime.LazyVals$ (file:/C:/Users/Patrick/AppData/Local/Coursier/cache/v1/https/repo1.maven.org/maven2/org/scala-sbt/sbt-launch/2.1.2/sbt-launch-2.1.2.jar)
+[error] WARNING: Please consider reporting this to the maintainers of class scala.runtime.LazyVals$
+[error] WARNING: sun.misc.Unsafe::objectFieldOffset will be removed in a future release
+[error] [info] [launcher] getting Scala 3.9.0 (for sbt)...
+[info] + reflection/adopt 
+[info] Running reflection/annotation-hash
+[error] [info] [launcher] getting org.scala-sbt sbt 2.1.2  (this may take some time)...
+[error] WARNING: A restricted method in java.lang.System has been called
+[error] WARNING: java.lang.System::loadLibrary has been called by xsbt.boot.internal.shaded.coursier.jniutils.LoadWindowsLibrary in an unnamed module (file:/C:/Users/Patrick/AppData/Local/Coursier/cache/v1/https/repo1.maven.org/maven2/org/scala-sbt/sbt-launch/2.1.2/sbt-launch-2.1.2.jar)
+[error] WARNING: Use --enable-native-access=ALL-UNNAMED to avoid a warning for callers in this module
+[error] WARNING: Restricted methods will be blocked in a future release unless native access is enabled
+[error] 
+[error] WARNING: A terminally deprecated method in sun.misc.Unsafe has been called
+[error] WARNING: sun.misc.Unsafe::objectFieldOffset has been called by scala.runtime.LazyVals$ (file:/C:/Users/Patrick/AppData/Local/Coursier/cache/v1/https/repo1.maven.org/maven2/org/scala-sbt/sbt-launch/2.1.2/sbt-launch-2.1.2.jar)
+[error] WARNING: Please consider reporting this to the maintainers of class scala.runtime.LazyVals$
+[error] WARNING: sun.misc.Unsafe::objectFieldOffset will be removed in a future release
+[error] [info] [launcher] getting Scala 3.9.0 (for sbt)...
+[info] + reflection/annotation-hash 
+[info] Running reflection/basic
+[error] [info] [launcher] getting org.scala-sbt sbt 2.1.2  (this may take some time)...
+[error] WARNING: A restricted method in java.lang.System has been called
+[error] WARNING: java.lang.System::loadLibrary has been called by xsbt.boot.internal.shaded.coursier.jniutils.LoadWindowsLibrary in an unnamed module (file:/C:/Users/Patrick/AppData/Local/Coursier/cache/v1/https/repo1.maven.org/maven2/org/scala-sbt/sbt-launch/2.1.2/sbt-launch-2.1.2.jar)
+[error] WARNING: Use --enable-native-access=ALL-UNNAMED to avoid a warning for callers in this module
+[error] WARNING: Restricted methods will be blocked in a future release unless native access is enabled
+[error] 
+[error] WARNING: A terminally deprecated method in sun.misc.Unsafe has been called
+[error] WARNING: sun.misc.Unsafe::objectFieldOffset has been called by scala.runtime.LazyVals$ (file:/C:/Users/Patrick/AppData/Local/Coursier/cache/v1/https/repo1.maven.org/maven2/org/scala-sbt/sbt-launch/2.1.2/sbt-launch-2.1.2.jar)
+[error] WARNING: Please consider reporting this to the maintainers of class scala.runtime.LazyVals$
+[error] WARNING: sun.misc.Unsafe::objectFieldOffset will be removed in a future release
+[error] [info] [launcher] getting Scala 3.9.0 (for sbt)...
+[info] + reflection/basic 
+[info] Running reflection/cache
+[error] [info] [launcher] getting org.scala-sbt sbt 2.1.2  (this may take some time)...
+[error] WARNING: A restricted method in java.lang.System has been called
+[error] WARNING: java.lang.System::loadLibrary has been called by xsbt.boot.internal.shaded.coursier.jniutils.LoadWindowsLibrary in an unnamed module (file:/C:/Users/Patrick/AppData/Local/Coursier/cache/v1/https/repo1.maven.org/maven2/org/scala-sbt/sbt-launch/2.1.2/sbt-launch-2.1.2.jar)
+[error] WARNING: Use --enable-native-access=ALL-UNNAMED to avoid a warning for callers in this module
+[error] WARNING: Restricted methods will be blocked in a future release unless native access is enabled
+[error] 
+[error] WARNING: A terminally deprecated method in sun.misc.Unsafe has been called
+[error] WARNING: sun.misc.Unsafe::objectFieldOffset has been called by scala.runtime.LazyVals$ (file:/C:/Users/Patrick/AppData/Local/Coursier/cache/v1/https/repo1.maven.org/maven2/org/scala-sbt/sbt-launch/2.1.2/sbt-launch-2.1.2.jar)
+[error] WARNING: Please consider reporting this to the maintainers of class scala.runtime.LazyVals$
+[error] WARNING: sun.misc.Unsafe::objectFieldOffset will be removed in a future release
+[error] [info] [launcher] getting Scala 3.9.0 (for sbt)...
+[info] + reflection/cache 
+[info] Running reflection/export-jars-false
+[error] [info] [launcher] getting org.scala-sbt sbt 2.1.2  (this may take some time)...
+[error] WARNING: A restricted method in java.lang.System has been called
+[error] WARNING: java.lang.System::loadLibrary has been called by xsbt.boot.internal.shaded.coursier.jniutils.LoadWindowsLibrary in an unnamed module (file:/C:/Users/Patrick/AppData/Local/Coursier/cache/v1/https/repo1.maven.org/maven2/org/scala-sbt/sbt-launch/2.1.2/sbt-launch-2.1.2.jar)
+[error] WARNING: Use --enable-native-access=ALL-UNNAMED to avoid a warning for callers in this module
+[error] WARNING: Restricted methods will be blocked in a future release unless native access is enabled
+[error] 
+[error] WARNING: A terminally deprecated method in sun.misc.Unsafe has been called
+[error] WARNING: sun.misc.Unsafe::objectFieldOffset has been called by scala.runtime.LazyVals$ (file:/C:/Users/Patrick/AppData/Local/Coursier/cache/v1/https/repo1.maven.org/maven2/org/scala-sbt/sbt-launch/2.1.2/sbt-launch-2.1.2.jar)
+[error] WARNING: Please consider reporting this to the maintainers of class scala.runtime.LazyVals$
+[error] WARNING: sun.misc.Unsafe::objectFieldOffset will be removed in a future release
+[error] [info] [launcher] getting Scala 3.9.0 (for sbt)...
+[info] + reflection/export-jars-false 
+[info] Running reflection/publish
+[error] [info] [launcher] getting org.scala-sbt sbt 2.1.2  (this may take some time)...
+[error] WARNING: A restricted method in java.lang.System has been called
+[error] WARNING: java.lang.System::loadLibrary has been called by xsbt.boot.internal.shaded.coursier.jniutils.LoadWindowsLibrary in an unnamed module (file:/C:/Users/Patrick/AppData/Local/Coursier/cache/v1/https/repo1.maven.org/maven2/org/scala-sbt/sbt-launch/2.1.2/sbt-launch-2.1.2.jar)
+[error] WARNING: Use --enable-native-access=ALL-UNNAMED to avoid a warning for callers in this module
+[error] WARNING: Restricted methods will be blocked in a future release unless native access is enabled
+[error] 
+[error] WARNING: A terminally deprecated method in sun.misc.Unsafe has been called
+[error] WARNING: sun.misc.Unsafe::objectFieldOffset has been called by scala.runtime.LazyVals$ (file:/C:/Users/Patrick/AppData/Local/Coursier/cache/v1/https/repo1.maven.org/maven2/org/scala-sbt/sbt-launch/2.1.2/sbt-launch-2.1.2.jar)
+[error] WARNING: Please consider reporting this to the maintainers of class scala.runtime.LazyVals$
+[error] WARNING: sun.misc.Unsafe::objectFieldOffset will be removed in a future release
+[error] [info] [launcher] getting Scala 3.9.0 (for sbt)...
+[info] + reflection/publish 
+[info] Running reflection/scope-annotated
+[error] [info] [launcher] getting org.scala-sbt sbt 2.1.2  (this may take some time)...
+[error] WARNING: A restricted method in java.lang.System has been called
+[error] WARNING: java.lang.System::loadLibrary has been called by xsbt.boot.internal.shaded.coursier.jniutils.LoadWindowsLibrary in an unnamed module (file:/C:/Users/Patrick/AppData/Local/Coursier/cache/v1/https/repo1.maven.org/maven2/org/scala-sbt/sbt-launch/2.1.2/sbt-launch-2.1.2.jar)
+[error] WARNING: Use --enable-native-access=ALL-UNNAMED to avoid a warning for callers in this module
+[error] WARNING: Restricted methods will be blocked in a future release unless native access is enabled
+[error] 
+[error] WARNING: A terminally deprecated method in sun.misc.Unsafe has been called
+[error] WARNING: sun.misc.Unsafe::objectFieldOffset has been called by scala.runtime.LazyVals$ (file:/C:/Users/Patrick/AppData/Local/Coursier/cache/v1/https/repo1.maven.org/maven2/org/scala-sbt/sbt-launch/2.1.2/sbt-launch-2.1.2.jar)
+[error] WARNING: Please consider reporting this to the maintainers of class scala.runtime.LazyVals$
+[error] WARNING: sun.misc.Unsafe::objectFieldOffset will be removed in a future release
+[error] [info] [launcher] getting Scala 3.9.0 (for sbt)...
+[info] + reflection/scope-annotated 
+[info] Running reflection/three-levels
+[error] [info] [launcher] getting org.scala-sbt sbt 2.1.2  (this may take some time)...
+[error] WARNING: A restricted method in java.lang.System has been called
+[error] WARNING: java.lang.System::loadLibrary has been called by xsbt.boot.internal.shaded.coursier.jniutils.LoadWindowsLibrary in an unnamed module (file:/C:/Users/Patrick/AppData/Local/Coursier/cache/v1/https/repo1.maven.org/maven2/org/scala-sbt/sbt-launch/2.1.2/sbt-launch-2.1.2.jar)
+[error] WARNING: Use --enable-native-access=ALL-UNNAMED to avoid a warning for callers in this module
+[error] WARNING: Restricted methods will be blocked in a future release unless native access is enabled
+[error] 
+[error] WARNING: A terminally deprecated method in sun.misc.Unsafe has been called
+[error] WARNING: sun.misc.Unsafe::objectFieldOffset has been called by scala.runtime.LazyVals$ (file:/C:/Users/Patrick/AppData/Local/Coursier/cache/v1/https/repo1.maven.org/maven2/org/scala-sbt/sbt-launch/2.1.2/sbt-launch-2.1.2.jar)
+[error] WARNING: Please consider reporting this to the maintainers of class scala.runtime.LazyVals$
+[error] WARNING: sun.misc.Unsafe::objectFieldOffset will be removed in a future release
+[error] [info] [launcher] getting Scala 3.9.0 (for sbt)...
+[info] + reflection/three-levels 
+[success] elapsed time: 361 s (0:06:01.0), cache 73%, 30 disk cache hits, 11 onsite tasks

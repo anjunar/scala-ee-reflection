@@ -139,3 +139,21 @@ object Diagnostic:
     * reported, not emitted, or described and not invocable, with the reason.
     */
   val JavaMemberSkipped = "R116"
+
+  // Phase 3 (build integration) uses R120 to R129.
+
+  /** An upstream module copied the annotations of an ancestor without descriptor from another version of it than the
+    * one on this module's classpath (Q-24, R23), or the hash could not be computed.
+    */
+  val ManifestHash = "R120"
+
+  /** A build manifest on the dependency classpath cannot be read; the classes it would list count as undescribed. */
+  val ManifestUnreadable = "R121"
+
+  /** Classes outside the selection (reflectionScope Annotated, reflectionInclude, reflectionExclude, `@unreflected`),
+    * not described; one info for all of them.
+    */
+  val OutOfScope = "R122"
+
+  /** A class that `reflectionAdopt` names is not adopted: a build manifest on the classpath lists it (9.6). */
+  val NotAdopted = "R123"

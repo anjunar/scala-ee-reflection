@@ -90,18 +90,20 @@ private[runtime] final class Registry(
     bySymbolId.get(symbol.value) match
       case Some(slot) => descriptor(slot).asInstanceOf[ClassDescriptor[T]]
       case None =>
-        // 9.4 and R12: name what to check. The scope settings of 9.1 (reflectionInclude, reflectionExclude,
-        // reflectionAdopt) arrive with the published plugin in phase 3; today the plugin describes every public class
-        // of the module it is enabled on.
+        // 9.4 and R12: name the plugin and the settings to check (phase 3: the published plugin and the scope settings
+        // of 9.1 and 12.2).
         throw new UnknownTypeException(
           if moduleInfos.isEmpty then
             s"${token.tpe.show} (${symbol.value}) is not registered: no metadata module was found on the class path. " +
-              "Build the module that declares it with the reflection plugin (ReflectionPlugin) and put its classes on the run-time class path."
+              "Build the module that declares it with the sbt plugin sbt-scala-ee-reflection (enablePlugins(ScalaEeReflectionPlugin)) " +
+              "and put its classes on the run-time class path; an IDE's own build does not run the plugin (12.4)."
           else
             s"${token.tpe.show} (${symbol.value}) is not registered; modules: ${moduleInfos.map(_.id).mkString(", ")}. " +
-              "The module that declares it must be built with the reflection plugin (ReflectionPlugin); only public classes, traits, " +
-              "objects and enums, top-level or nested in objects, are described, not inner classes of class instances, local or " +
-              "anonymous classes, nor the wrappers of top-level definitions (7.4)."
+              "The module that declares it must be built with the sbt plugin sbt-scala-ee-reflection (enablePlugins(ScalaEeReflectionPlugin)), " +
+              "and its settings must include it: reflectionScope (Annotated describes only classes that carry @reflect or an " +
+              "annotation marked @reflect, and the types their signatures reach), reflectionInclude, reflectionExclude, @unreflected. " +
+              "Only public classes, traits, objects and enums, top-level or nested in objects, are described, not inner classes of " +
+              "class instances, local or anonymous classes, nor the wrappers of top-level definitions (7.4)."
         )
 
   def forClass[T](cls: Class[T]): Option[ClassDescriptor[T]] =

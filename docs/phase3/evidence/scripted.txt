@@ -1,0 +1,59 @@
+# sbt --server -batch sbtScalaEeReflection/scripted, detached snapshot of 0554100, 2026-12-02T17:12:22+01:00; result lines and the checks' own output
+[info] [info] [reflection] info R123 C:\Users\Patrick\AppData\Local\Temp\sbt_a43824e2\target\out\jvm\scala-3.9.0\owner\owner_3.jar: class owner.Thing is not adopted: a build manifest on the classpath lists it, so its own module describes it (9.6)
+[info] modules: com_example_app [app/Main.,lib/money/Money#,lib/money/Rates.]; com_example_owner [owner/Thing#]
+[info] adopted: lib.money.Money, lib.money.Rates; plus -> Money(7,EUR); updated -> Money(9,EUR)
+[info] thrown: ServiceConfigurationError <- RegistryConflictException
+[info] conflict: lib/money/Money# is described by module 'com_example_app' and by module 'com_example_app2'
+[info] + reflection/adopt 
+[info] [warn] [reflection] warning R120 C:\Users\Patrick\AppData\Local\Temp\sbt_578c26c1\target\out\jvm\scala-3.9.0\mid\mid_3-0.1.0-SNAPSHOT.jar!/META-INF/com/anjunar/scalaee/reflection/com_example_mid.manifest: module com_example_mid copied the annotations of lib.Audited (8.7) from another version of it than the one on this classpath (annotation hash bff5b53aff276e47 there, 3090ce680b5adb07 here): its descriptors carry the annotations of that version. Rebuild com_example_mid against this version of lib.Audited, or align the versions (R23).
+[info] [error] warning R120 C:\Users\Patrick\AppData\Local\Temp\sbt_578c26c1\target\out\jvm\scala-3.9.0\mid\mid_3-0.1.0-SNAPSHOT.jar!/META-INF/com/anjunar/scalaee/reflection/com_example_mid.manifest: module com_example_mid copied the annotations of lib.Audited (8.7) from another version of it than the one on this classpath (annotation hash bff5b53aff276e47 there, 3090ce680b5adb07 here): its descriptors carry the annotations of that version. Rebuild com_example_mid against this version of lib.Audited, or align the versions (R23).
+[info] [error] warning R120 C:\Users\Patrick\AppData\Local\Temp\sbt_578c26c1\target\out\jvm\scala-3.9.0\mid\mid_3-0.1.0-SNAPSHOT.jar!/META-INF/com/anjunar/scalaee/reflection/com_example_mid.manifest: module com_example_mid copied the annotations of lib.Audited (8.7) from another version of it than the one on this classpath (annotation hash bff5b53aff276e47 there, 3090ce680b5adb07 here): its descriptors carry the annotations of that version. Rebuild com_example_mid against this version of lib.Audited, or align the versions (R23).
+[info] [error] warning R120 C:\Users\Patrick\AppData\Local\Temp\sbt_578c26c1\target\out\jvm\scala-3.9.0\mid\mid_3-0.1.0-SNAPSHOT.jar!/META-INF/com/anjunar/scalaee/reflection/com_example_mid.manifest: module com_example_mid copied the annotations of lib.Audited (8.7) from another version of it than the one on this classpath (annotation hash bff5b53aff276e47 there, 3090ce680b5adb07 here): its descriptors carry the annotations of that version. Rebuild com_example_mid against this version of lib.Audited, or align the versions (R23).
+[info] + reflection/annotation-hash 
+[info] modules: com_example_app, com_example_lib
+[info] classes: app.Main, lib.Circle, lib.Shape
+[info] area: 12.0, scaled radius: 4.0
+[info] + reflection/basic 
+[info] classes: lib.Square
+[info] classes: lib.Circle, lib.Square
+[info] classes: lib.Square
+[info] classes: lib.Square
+[info] + reflection/cache 
+[info] modules: com_example_app, com_example_lib
+[info] modules: com_example_app, com_example_lib
+[info] classes: app.Main, lib.Circle, lib.Shape
+[info] classes: app.Main, lib.Circle, lib.Shape
+[info] modules: com_example_app, com_example_lib
+[info] classes: app.Main, lib.Circle, lib.Shape
+[info] area: 12.0, scaled radius: 4.0
+[info] area: 12.0, scaled radius: 4.0
+[info] area: 12.0, scaled radius: 4.0
+[info] + reflection/export-jars-false 
+[info] modules: scalaee_scripted_app, scalaee_scripted_lib; Ring annotations: lib/Shape.Kind# inherited
+[info] + reflection/publish 
+[info] [info] [reflection] info R122 app/Hidden.tasty: 3 classes are outside the selection and not described (reflectionScope Annotated, reflectionInclude, reflectionExclude, @unreflected): app.Hidden, app.Main, app.Unrelated
+[info] described: app.Address, app.Customer, app.Invoice, app.Mode, app.Mode.Slow, app.Order, app.OrderLine, app.Persistent, app.Settings
+[info] [info] [reflection] info R122 app/Hidden.tasty: 5 classes are outside the selection and not described (reflectionScope Annotated, reflectionInclude, reflectionExclude, @unreflected): app.Hidden, app.Main, app.Order, app.OrderLine, app.Unrelated
+[info] described: app.Address, app.Customer, app.Invoice, app.Mode, app.Mode.Slow, app.Persistent, app.Settings
+[info] [info] [reflection] info R122 app/Address.tasty: 9 classes are outside the selection and not described (reflectionInclude, reflectionExclude, @unreflected): app.Address, app.Customer, app.Hidden, app.Invoice, app.Order, app.OrderLine, app.Persistent, app.Settings, app.Unrelated
+[info] described: app.Main, app.Mode, app.Mode.Slow
+[info] + reflection/scope-annotated 
+[info] [PASS] 1 three modules: com_example_a, com_example_b, com_example_c
+[info] [PASS] 2 subtypes of a.Base across modules: b.Middle, c.Leaf
+[info] [PASS] 3 inherited properties from b and a, read through Leaf: id=Some(7) level=Some(3)
+[info] [PASS] 4 a method of a, invoked on Leaf: Some(item leaf #7)
+[info] [PASS] 5 an override of b's member in c: Some(30)
+[info] [PASS] 6 effective annotations of Leaf from two modules up, with their source: Str(ranked)@b/Ranked#, Str(named)@a/Named#
+[info] [PASS] 7 annotatedWith across modules: a.Base, a.Named, b.Middle, b.Ranked, c.Leaf
+[info] Summary: 7 passed, 0 failed
+[info] [PASS] 1 three modules: com_example_a, com_example_b, com_example_c
+[info] [PASS] 2 subtypes of a.Base across modules: b.Middle, c.Leaf
+[info] [PASS] 3 inherited properties from b and a, read through Leaf: id=Some(7) level=Some(3)
+[info] [PASS] 4 a method of a, invoked on Leaf: Some(item leaf #7)
+[info] [PASS] 5 an override of b's member in c: Some(30)
+[info] [PASS] 6 effective annotations of Leaf from two modules up, with their source: Str(ranked)@b/Ranked#, Str(renamed)@a/Named#
+[info] [PASS] 7 annotatedWith across modules: a.Base, a.Named, b.Middle, b.Ranked, c.Leaf
+[info] Summary: 7 passed, 0 failed
+[info] + reflection/three-levels 
+[success] elapsed time: 363 s (0:06:03.0), cache 19%, 8 disk cache hits, 33 onsite tasks
+exit 0

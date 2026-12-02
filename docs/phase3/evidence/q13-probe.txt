@@ -1,0 +1,5 @@
+Q-13 probe: module com_anjunar_ap0_synthetic, 1012 TASTy files; generator in a warm class loader; 3 warm-up and 5 measured runs per set
+ 1012 TASTy files: generator-ms median  2127 (1862, 2015, 2127, 2151, 2200); call median  2127 ms
+  100 TASTy files: generator-ms median  1101 (947, 1039, 1101, 1110, 1120); call median  1101 ms
+   10 TASTy files: generator-ms median   717 (701, 716, 717, 730, 773); call median   717 ms
+    1 TASTy files: generator-ms median    69 (61, 69, 69, 70, 109); call median    70 ms

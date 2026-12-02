@@ -1,0 +1,101 @@
+# Reflection report: module com_anjunar_ap0_phase1 (reflect)
+generator: classes=66 written=57 unchanged=0 deleted=0 warnings=5 infos=3 encoded-bytes=25995 generator-ms=2461
+
+## Described classes (66)
+  p1/Account# (382 bytes encoded)
+  p1/Add# (337 bytes encoded)
+  p1/Aliases. (152 bytes encoded)
+  p1/Animal# (310 bytes encoded)
+  p1/Annotated# (207 bytes encoded)
+  p1/Box# (308 bytes encoded)
+  p1/Catalog. (152 bytes encoded)
+  p1/Catalog.Entry# (418 bytes encoded)
+  p1/Catalog.Holder# (184 bytes encoded)
+  p1/Catalog.Limits. (212 bytes encoded)
+  p1/Catalog.Limits.Deep# (252 bytes encoded)
+  p1/Catalog.Visitor# (264 bytes encoded)
+  p1/Column# (309 bytes encoded)
+  p1/Corners# (419 bytes encoded)
+  p1/Counter# (396 bytes encoded)
+  p1/Counters# (166 bytes encoded)
+  p1/Counters. (287 bytes encoded)
+  p1/Defaults# (698 bytes encoded)
+  p1/Defaults. (284 bytes encoded)
+  p1/Dog# (431 bytes encoded)
+  p1/Dog. (245 bytes encoded)
+  p1/Exposes# (356 bytes encoded)
+  p1/Expr# (180 bytes encoded)
+  p1/Exprs. (183 bytes encoded)
+  p1/Factory. (234 bytes encoded)
+  p1/Guarded# (210 bytes encoded)
+  p1/IntBox# (726 bytes encoded)
+  p1/Layered# (410 bytes encoded)
+  p1/Lazy# (465 bytes encoded)
+  p1/Measures# (374 bytes encoded)
+  p1/Meter# (225 bytes encoded)
+  p1/Names# (330 bytes encoded)
+  p1/Note# (295 bytes encoded)
+  p1/Num# (307 bytes encoded)
+  p1/Overloads# (539 bytes encoded)
+  p1/Pair# (368 bytes encoded)
+  p1/Person# (356 bytes encoded)
+  p1/Plain# (207 bytes encoded)
+  p1/Planet# (422 bytes encoded)
+  p1/Point# (452 bytes encoded)
+  p1/Probe# (559 bytes encoded)
+  p1/Props# (434 bytes encoded)
+  p1/Props. (199 bytes encoded)
+  p1/Raised# (235 bytes encoded)
+  p1/Savings# (203 bytes encoded)
+  p1/Sealed# (258 bytes encoded)
+  p1/Sealed. (270 bytes encoded)
+  p1/Shape# (283 bytes encoded)
+  p1/Shaped# (245 bytes encoded)
+  p1/Shelf# (251 bytes encoded)
+  p1/Signal# (418 bytes encoded)
+  p1/Signal.Blink# (365 bytes encoded)
+  p1/Signal.Custom# (416 bytes encoded)
+  p1/Singletons# (229 bytes encoded)
+  p1/Sink# (240 bytes encoded)
+  p1/Source# (217 bytes encoded)
+  p1/Square# (276 bytes encoded)
+  p1/Store# (461 bytes encoded)
+  p1/Stored# (586 bytes encoded)
+  p1/Tagged# (350 bytes encoded)
+  p1/Texts. (202 bytes encoded)
+  p1/Version# (731 bytes encoded)
+  p1/Window# (328 bytes encoded)
+  p1/Zero. (446 bytes encoded)
+  p1/hidden/Gate. (214 bytes encoded)
+  p1/hidden/Tokens. (220 bytes encoded)
+
+## Classes not described, with the reason (1)
+  info R104 ap0/phase1/src/main/scala/p1/Members.scala:155:11: class p1.Catalog.Holder.Inner is not described: an inner class of instances of p1.Catalog.Holder (7.4)
+
+## Members described but not invocable, readable, writable, updatable or with defaults, with the reason (6)
+  warning R112 ap0/phase1/src/main/scala/p1/Categories.scala:78:7: property p1/Exposes#leaked(). is not readable: it is or uses an experimental, compile-time-only or inaccessible definition
+  warning R101 ap0/phase1/src/main/scala/p1/Categories.scala:82:7: method p1/Probing#exists(). is not invocable: overloaded with p1/Probe#exists()., which has as many parameters: the call could be ambiguous
+  warning R112 ap0/phase1/src/main/scala/p1/Members.scala:101:7: property p1/Corners#scaled(). is not readable: its type ContextFunction1[Int, Int] is a context function type
+  warning R101 ap0/phase1/src/main/scala/p1/Members.scala:130:7: method p1/Stamped#tagged(). is not invocable: generic member of an ancestor without descriptor: described, not invoked in phase 1
+  info R101 ap0/phase1/src/main/scala/p1/Members.scala:71:14: method p1/Overloads#twice(). is not invocable: inline method
+  info R112 ap0/phase1/src/main/scala/p1/Storage.scala:22:14: property p1/Stored#limit. is not readable: inline method
+
+## Java annotations, not part of the model (ADR-022) (0)
+  none
+
+## Other diagnostics (1)
+  warning R102 ap0/phase1/src/main/scala/p1/Members.scala:81:7: @p1.Note on p1.Annotated: no typed instance, argument outside the supported subset: p1.Texts.computed
+
+## Metadata size
+  encoded specifications and module index: 25995 characters
+  generated sources: 55 files, 1803 lines, 129039 bytes
+  generated class files: 76 files, 155053 bytes (2349.3 bytes per described class)
+
+## Decoded model (10.9)
+# Decoded model of module com_anjunar_ap0_phase1 (ABI 3, format 2): 66 classes
+index (4307 bytes encoded)
+  slot 0 p1/Account# Class p1.Account p1.Account
+    annotations []
+    baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
+  slot 1 p1/Add# Class p1.Add p1.Add
+... (decoded model follows in the full report; first 100 lines kept)

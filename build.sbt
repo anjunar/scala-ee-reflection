@@ -14,41 +14,57 @@
 // ap0/domain-metadata and ap0/app-metadata hold the hand-written metadata of the first piece of AP0. They are no
 // longer sbt projects and are on no classpath: they are the oracle of the generator's golden test (ap0GoldenTest).
 //
-// The generator is wired in by project/ReflectionPlugin.scala (the sbt-wiring spike's plugin, analysis mode).
+// The generator is wired in by the sbt plugin sbt-scala-ee-reflection (phase 3; module sbt-scala-ee-reflection/, AutoPlugin
+// ScalaEeReflectionPlugin), whose sources the metabuild compiles (project/plugins.sbt). The version is in version.sbt.
+
+// The plugin's generator runner, which the golden and negative checks call directly.
+import com.anjunar.scalaee.reflection.sbt.GeneratorRunner
 
 ThisBuild / organization := "com.anjunar"
-ThisBuild / version      := "0.1.0-SNAPSHOT"
 // The Scala Next axis of 14.2 (docs/phase1/phase1b.md, milestone 4): SCALA_EE_SCALA_VERSION, read when the build is
 // loaded, sets the Scala version of the whole build, framework, generator and fixtures; the generator then runs on the
-// TASTy Inspector of that version (ReflectionPlugin: reflectionInspectorVersion := scalaVersion). Default: 3.9.0 (LTS).
-ThisBuild / scalaVersion := sys.env.get("SCALA_EE_SCALA_VERSION").map(_.trim).filter(_.nonEmpty).getOrElse("3.9.0")
+// TASTy Inspector of that version (ScalaEeReflectionPlugin: reflectionInspectorVersion := scalaVersion). Default: 3.9.0 (LTS).
+lazy val scalaV: String = sys.env.get("SCALA_EE_SCALA_VERSION").map(_.trim).filter(_.nonEmpty).getOrElse("3.9.0")
+ThisBuild / scalaVersion := scalaV
 ThisBuild / scalacOptions ++= Seq("-deprecation", "-feature", "-unchecked")
 
-// ADR-015: the framework itself uses no API newer than Java 17.
-lazy val frameworkSettings = Seq(
+// ADR-015: the framework itself uses no API newer than Java 17. Unit tests (docs/phase1/abi2.md): codec and registry
+// assembly, on the JVM. Test classes are not part of the forbidden-API scan.
+lazy val jvmFrameworkSettings = Seq(
   scalacOptions ++= Seq("-java-output-version", "17"),
-  // Platform-specific sources (docs/phase1/spi-finalisation.md, milestone 1): the JVM's variant of a per-platform seam
-  // such as com.anjunar.scalaee.reflection.internal.Discovery lives in src/main/scalajvm, the directory sbt's projectMatrix uses
-  // for its JVM row; Scala.js and Scala Native would add src/main/scalajs and src/main/scalanative.
-  Compile / unmanagedSourceDirectories += baseDirectory.value / "src" / "main" / "scalajvm",
-  // Unit tests (docs/phase1/abi2.md): codec and registry assembly. Test classes are not part of the forbidden-API scan.
   libraryDependencies += "org.scalameta" %% "munit" % "1.2.0" % Test
 )
 
-lazy val scalaEeReflectionApi = project
-  .in(file("scala-ee-reflection-api"))
-  .settings(
-    name := "scala-ee-reflection-api",
-    frameworkSettings
-  )
+// Phase 3, milestone 7 (architecture document 13.7, decision on Q-29): scala-ee-reflection-api and -runtime as a
+// projectMatrix for the JVM, Scala.js and Scala Native. The JVM rows keep the project ids scalaEeReflectionApi and
+// scalaEeReflectionRuntime (the vals below refer to them by id), and are the published, tested ones; the Scala.js and
+// Scala Native rows (...JS, ...Native) are linked into the link-check program ap0LinkCheck. Platform sources: the
+// discovery seam of each platform in src/main/scalajvm, src/main/scalajs, src/main/scalanative (9.3).
+lazy val otherPlatformSettings = Seq(
+  publish / skip                  := true,
+  Test / unmanagedSourceDirectories := Nil
+)
 
-lazy val scalaEeReflectionRuntime = project
+lazy val scalaEeReflectionApiMatrix = projectMatrix
+  .in(file("scala-ee-reflection-api"))
+  .withId("scalaEeReflectionApi")
+  .settings(name := "scala-ee-reflection-api")
+  .jvmPlatform(scalaVersions = Seq(scalaV), settings = jvmFrameworkSettings)
+  .jsPlatform(scalaVersions = Seq(scalaV), settings = otherPlatformSettings)
+  .nativePlatform(scalaVersions = Seq(scalaV), settings = otherPlatformSettings)
+
+lazy val scalaEeReflectionRuntimeMatrix = projectMatrix
   .in(file("scala-ee-reflection-runtime"))
-  .dependsOn(scalaEeReflectionApi)
-  .settings(
-    name := "scala-ee-reflection-runtime",
-    frameworkSettings
-  )
+  .withId("scalaEeReflectionRuntime")
+  .dependsOn(scalaEeReflectionApiMatrix)
+  .settings(name := "scala-ee-reflection-runtime")
+  .jvmPlatform(scalaVersions = Seq(scalaV), settings = jvmFrameworkSettings)
+  .jsPlatform(scalaVersions = Seq(scalaV), settings = otherPlatformSettings)
+  .nativePlatform(scalaVersions = Seq(scalaV), settings = otherPlatformSettings)
+
+// The JVM rows by project id, so that every other project refers to them as before the matrix.
+lazy val scalaEeReflectionApi: ProjectReference     = LocalProject("scalaEeReflectionApi")
+lazy val scalaEeReflectionRuntime: ProjectReference = LocalProject("scalaEeReflectionRuntime")
 
 lazy val scalaEeReflectionCompiler = project
   .in(file("scala-ee-reflection-compiler"))
@@ -57,11 +73,60 @@ lazy val scalaEeReflectionCompiler = project
     name := "scala-ee-reflection-compiler",
     // The inspector (and with it the compiler) of the processed module's Scala version is supplied at run time by the
     // build integration (ReflectTool configuration), never bundled with the generator (12.1, A-6).
-    libraryDependencies += ("org.scala-lang" %% "scala3-tasty-inspector" % scalaVersion.value) % Provided
+    libraryDependencies += ("org.scala-lang" %% "scala3-tasty-inspector" % scalaVersion.value) % Provided,
+    // Phase 3: unit tests of the build-integration pieces (manifest, globs, archive, module list).
+    libraryDependencies += "org.scalameta" %% "munit" % "1.2.0" % Test
   )
 
-/** What a module with the plugin needs in AP0. The published plugin will resolve the generator artifact itself. */
+// Phase 3 (docs/phase3/report.md, milestone 1): the sbt plugin as its own module, published as
+// com.anjunar:sbt-scala-ee-reflection (an sbt 2 plugin: artifact sbt-scala-ee-reflection_sbt2_3). The metabuild of this
+// repository compiles the same sources (project/plugins.sbt), so that the fixture builds below run the plugin as it is
+// developed. Its scripted tests (sbt-scala-ee-reflection/src/sbt-test) and the sample build (samples/) consume the
+// published plugin; `scripted` publishes the plugin and the three framework artifacts locally first. Not aggregated.
+lazy val sbtScalaEeReflection = project
+  .in(file("sbt-scala-ee-reflection"))
+  .enablePlugins(SbtPlugin)
+  .settings(
+    name := "sbt-scala-ee-reflection",
+    // The Scala version of sbt 2.1's metabuild, whatever SCALA_EE_SCALA_VERSION sets for framework and fixtures.
+    scalaVersion := "3.9.0",
+    Compile / sourceGenerators += Def.task {
+      val file = (Compile / sourceManaged).value / "PluginInfo.scala"
+      IO.write(
+        file,
+        s"""package com.anjunar.scalaee.reflection.sbt
+           |
+           |/** Generated by the build: the organisation and version in which the plugin resolves the framework. */
+           |object PluginInfo:
+           |  final val organization = "${organization.value}"
+           |  final val version = "${version.value}"
+           |""".stripMargin
+      )
+      Seq(file)
+    }.taskValue,
+    // Each scripted test is a fresh build in a temporary directory with a private, empty action cache (14.1, L3), so
+    // that a state an earlier run built is not restored instead of being built.
+    scriptedLaunchOpts ++= Seq(
+      "-Xmx2g",
+      "-Xss4M",
+      "-Dplugin.version=" + version.value,
+      "-Dsbt.global.localcache=" + (target.value / "scripted-action-cache" / System.currentTimeMillis.toString).getAbsolutePath
+    ),
+    scriptedBufferLog := false,
+    scriptedDependencies := Def.uncached {
+      val _ = (scalaEeReflectionApi / publishLocal).value
+      val _ = (scalaEeReflectionRuntime / publishLocal).value
+      val _ = (scalaEeReflectionCompiler / publishLocal).value
+      scriptedDependencies.value
+    }
+  )
+
+/** What a fixture module with the plugin needs in this build: the generator and the api of this build, not the published
+  * artifacts the plugin would otherwise resolve (reflectionManagedDependencies). The fixtures declare their dependencies
+  * on the api and the runtime themselves.
+  */
 lazy val reflected = Seq(
+  reflectionManagedDependencies := false,
   reflectionGeneratorClasspath := Def.uncached(
     Seq(
       (scalaEeReflectionCompiler / Compile / packageBin).value,
@@ -74,17 +139,60 @@ lazy val reflected = Seq(
 // Equivalence oracle (docs/phase1/abi2.md): a full dump of the registry through the public API, used by the
 // conformance main and the synthetic main when they are started with `--dump <file>`. No plugin: nothing in it is
 // described.
-lazy val ap0RegistryDump = project
+// A projectMatrix since phase 3, so that the link-check program prints the same dump on every platform.
+lazy val ap0RegistryDumpMatrix = projectMatrix
   .in(file("ap0/registry-dump"))
-  .dependsOn(scalaEeReflectionApi)
+  .withId("ap0RegistryDump")
+  .dependsOn(scalaEeReflectionApiMatrix)
   .settings(
     name := "ap0-registry-dump",
     publish / skip := true
   )
+  .jvmPlatform(scalaVersions = Seq(scalaV))
+  .jsPlatform(scalaVersions = Seq(scalaV))
+  .nativePlatform(scalaVersions = Seq(scalaV))
+
+lazy val ap0RegistryDump: ProjectReference = LocalProject("ap0RegistryDump")
+
+// Phase 3, milestone 7 (13.7, decision on Q-29): the link check. One program, linked with fastLinkJS and nativeLink and
+// run on the JVM, on Node.js and as a Scala Native executable: the AP0 domain fixture (its sources, compiled for each
+// platform and described by the plugin there), the registry dump of 9.4 over it through the public API, and calls
+// through the generated dispatchers. A JVM-only API in api, runtime or generated code reached from it fails the link.
+// The plugin generates the program's spi.ModuleList on Scala.js and Scala Native (9.3). Not aggregated by root; run
+// with `linkCheck` (project/LinkCheck.scala).
+// Two modules with the plugin, as in AP0: the domain fixture's sources as a library, and the program. The program's
+// module list (Scala.js, Scala Native) is generated from the build manifests of its class path, the library's in its JAR.
+lazy val ap0LinkCheckDomainMatrix = projectMatrix
+  .in(file("ap0/link-check/domain"))
+  .withId("ap0LinkCheckDomain")
+  .enablePlugins(ScalaEeReflectionPlugin)
+  .dependsOn(scalaEeReflectionApiMatrix)
+  .settings(
+    name := "ap0-link-check-domain",
+    reflected,
+    Compile / unmanagedSourceDirectories += (ThisBuild / baseDirectory).value / "ap0" / "domain" / "src" / "main" / "scala"
+  )
+  .jvmPlatform(scalaVersions = Seq(scalaV))
+  .jsPlatform(scalaVersions = Seq(scalaV))
+  .nativePlatform(scalaVersions = Seq(scalaV))
+
+lazy val ap0LinkCheckMatrix = projectMatrix
+  .in(file("ap0/link-check"))
+  .withId("ap0LinkCheck")
+  .enablePlugins(ScalaEeReflectionPlugin)
+  .dependsOn(ap0LinkCheckDomainMatrix, scalaEeReflectionApiMatrix, scalaEeReflectionRuntimeMatrix, ap0RegistryDumpMatrix)
+  .settings(
+    name := "ap0-link-check",
+    reflected,
+    Compile / mainClass := Some("link.Main")
+  )
+  .jvmPlatform(scalaVersions = Seq(scalaV))
+  .jsPlatform(scalaVersions = Seq(scalaV), settings = Seq(scalaJSUseMainModuleInitializer := true))
+  .nativePlatform(scalaVersions = Seq(scalaV))
 
 lazy val ap0Domain = project
   .in(file("ap0/domain"))
-  .enablePlugins(ReflectionPlugin)
+  .enablePlugins(ScalaEeReflectionPlugin)
   // The domain does not use the API itself; generated code compiles against it and needs it at run time.
   .dependsOn(scalaEeReflectionApi % "reflect->compile;runtime->compile")
   .settings(
@@ -94,7 +202,7 @@ lazy val ap0Domain = project
 
 lazy val ap0App = project
   .in(file("ap0/app"))
-  .enablePlugins(ReflectionPlugin)
+  .enablePlugins(ScalaEeReflectionPlugin)
   .dependsOn(ap0Domain, scalaEeReflectionApi, ap0RegistryDump)
   .settings(
     name := "ap0-app",
@@ -144,7 +252,7 @@ lazy val ap0Native = project
 // cases (synth/edge) and a main that measures time to first descriptor (synth/Main.scala).
 lazy val ap0Synthetic = project
   .in(file("ap0/synthetic"))
-  .enablePlugins(ReflectionPlugin)
+  .enablePlugins(ScalaEeReflectionPlugin)
   .dependsOn(scalaEeReflectionApi, scalaEeReflectionRuntime % "runtime->compile", ap0RegistryDump)
   .settings(
     name := "ap0-synthetic",
@@ -234,7 +342,7 @@ lazy val realisticPackages: Int = sys.env.get("SCALA_EE_REAL_PACKAGES").map(_.tr
 
 lazy val ap0Realistic = project
   .in(file("ap0/realistic"))
-  .enablePlugins(ReflectionPlugin)
+  .enablePlugins(ScalaEeReflectionPlugin)
   .dependsOn(scalaEeReflectionApi, scalaEeReflectionRuntime % "runtime->compile", ap0RegistryDump)
   .settings(
     name := "ap0-realistic",
@@ -331,7 +439,7 @@ lazy val ap0SyntheticDiff = project
 // first written for the AP0-R prototype) and the program that exercises it.
 lazy val ap0Ext = project
   .in(file("ap0/ext"))
-  .enablePlugins(ReflectionPlugin)
+  .enablePlugins(ScalaEeReflectionPlugin)
   .dependsOn(scalaEeReflectionApi)
   .settings(
     name := "ap0-ext",
@@ -382,7 +490,7 @@ lazy val ap0ExtApp = project
 // main (no plugin), run on the JVM and in a native image.
 lazy val ap0AnnBase = project
   .in(file("ap0/annotations/base"))
-  .enablePlugins(ReflectionPlugin)
+  .enablePlugins(ScalaEeReflectionPlugin)
   .dependsOn(scalaEeReflectionApi)
   .settings(
     name := "ap0-ann-base",
@@ -399,7 +507,7 @@ lazy val ap0AnnLib = project
 
 lazy val ap0AnnApp = project
   .in(file("ap0/annotations/app"))
-  .enablePlugins(ReflectionPlugin)
+  .enablePlugins(ScalaEeReflectionPlugin)
   .dependsOn(ap0AnnBase, ap0AnnLib, scalaEeReflectionApi)
   .settings(
     name := "ap0-ann-app",
@@ -434,7 +542,7 @@ lazy val ap0AnnChecks = project
 // plugin), run on the JVM and in a native image.
 lazy val ap0Phase1 = project
   .in(file("ap0/phase1"))
-  .enablePlugins(ReflectionPlugin)
+  .enablePlugins(ScalaEeReflectionPlugin)
   .dependsOn(scalaEeReflectionApi)
   .settings(
     name := "ap0-phase1",
@@ -526,7 +634,7 @@ lazy val ap0Jmh = project
 // JVM. Not aggregated by root.
 lazy val ap0LargeClass = project
   .in(file("ap0/large-class"))
-  .enablePlugins(ReflectionPlugin)
+  .enablePlugins(ScalaEeReflectionPlugin)
   .dependsOn(scalaEeReflectionApi, scalaEeReflectionRuntime % "runtime->compile")
   .settings(
     name := "ap0-large-class",
@@ -544,7 +652,7 @@ lazy val ap0LargeClass = project
 
 lazy val ap0LargeModule = project
   .in(file("ap0/large-module"))
-  .enablePlugins(ReflectionPlugin)
+  .enablePlugins(ScalaEeReflectionPlugin)
   .dependsOn(scalaEeReflectionApi, scalaEeReflectionRuntime % "runtime->compile")
   .settings(
     name := "ap0-large-module",
@@ -573,6 +681,44 @@ lazy val root = project
   .settings(
     name := "scala-ee-reflection",
     publish / skip := true,
+    // Phase 3, milestone 8 (Q-13): the generator over the synthetic module and over 1, 10 and 100 of its TASTy files.
+    Q13Probe.q13Probe := Def.uncached {
+      val c = fileConverter.value
+      val _ = (ap0Synthetic / Compile / compile).value
+      Q13Probe.run(
+        (ap0Synthetic / Compile / classDirectory).value.toPath,
+        (ap0Synthetic / Reflect / reflectionDependencyClasspath).value.map(c.toPath(_)),
+        ((ap0Synthetic / Reflect / reflectionGeneratorClasspath).value ++ (ap0Synthetic / reflectionToolClasspath).value).map(r => (c.toPath(r), r.contentHashStr)),
+        (ap0Synthetic / Reflect / reflectionModuleId).value,
+        target.value / "ap0" / "q13",
+        streams.value.log
+      )
+    },
+    // Phase 3, milestone 7 (13.7, Q-29): link and run the link-check program on Scala.js and Scala Native, and on the JVM
+    // for the expected lines.
+    LinkCheck.linkCheck := {
+      val conv   = fileConverter.value
+      val jvmCp  = (LocalProject("ap0LinkCheck") / Runtime / fullClasspath).value.map(e => conv.toPath(e.data).toFile)
+      val _      = (LocalProject("ap0LinkCheckJS") / Compile / fastLinkJS).value
+      val jsDir  = (LocalProject("ap0LinkCheckJS") / Compile / fastLinkJS / scalaJSLinkerOutputDirectory).value
+      val native = (LocalProject("ap0LinkCheckNative") / Compile / nativeLink).value
+      val jars = Seq(
+        (LocalProject("ap0LinkCheckJS") / Compile / packageBin).value,
+        (LocalProject("ap0LinkCheckDomainJS") / Compile / packageBin).value,
+        (LocalProject("ap0LinkCheckNative") / Compile / packageBin).value,
+        (LocalProject("ap0LinkCheckDomainNative") / Compile / packageBin).value
+      ).map(j => conv.toPath(j).toFile)
+      LinkCheck.run(jvmCp, "link.Main", jsDir / "main.js", conv.toPath(native).toFile, jars, target.value / "ap0" / "link-check", streams.value.log)
+    },
+    // Phase 3, milestone 6 (19, R12): runtime and api without any metadata module: an empty registry, and a lookup that
+    // fails with a message naming the plugin, on the JVM and in a native image.
+    Ap0.noModuleLookup := {
+      val conv = fileConverter.value
+      val cp = ((ap0RegistryDump / Runtime / fullClasspath).value ++ (scalaEeReflectionRuntime / Runtime / fullClasspath).value)
+        .map(e => conv.toPath(e.data).toFile)
+        .distinct
+      Ap0.noModule(cp, "ap0.dump.NoModule", "says that no module was found: true; names the plugin: true", target.value / "ap0" / "no-module-lookup", streams.value.log)
+    },
     // ADR-007 / section 13.5: static scan of the class files of api, runtime and the generated metadata.
     Ap0.forbiddenApiCheck := {
       val log = streams.value.log
@@ -584,6 +730,8 @@ lazy val root = project
       val _   = (ap0AnnApp / Reflect / compile).value
       val _   = (ap0Ext / Reflect / compile).value
       val _   = (ap0Phase1 / Reflect / compile).value
+      val _   = (ap0Phase2 / Reflect / compile).value
+      val _   = (ap0Phase2Java / Reflect / compile).value
       ForbiddenApiScan.run(
         Seq(
           ForbiddenApiScan.Target("scala-ee-reflection-api", (scalaEeReflectionApi / Compile / classDirectory).value, generated = false),
@@ -594,6 +742,9 @@ lazy val root = project
           ForbiddenApiScan.Target("ap0-ann-app (generated)", (ap0AnnApp / Reflect / classDirectory).value, generated = true),
           ForbiddenApiScan.Target("ap0-ext (generated)", (ap0Ext / Reflect / classDirectory).value, generated = true),
           ForbiddenApiScan.Target("ap0-phase1 (generated)", (ap0Phase1 / Reflect / classDirectory).value, generated = true),
+          // P7 (docs/phase2/report.md, D15): the phase-2 fixtures.
+          ForbiddenApiScan.Target("ap0-phase2 (generated)", (ap0Phase2 / Reflect / classDirectory).value, generated = true),
+          ForbiddenApiScan.Target("ap0-phase2-java (generated)", (ap0Phase2Java / Reflect / classDirectory).value, generated = true),
           // ADR-027: the macro output of `PrivateAccess.derived` (anonymous classes in the companions) follows 13.1; the
           // companion itself, where `derives` compiles to a lazy given, is the author's code and not scanned.
           ForbiddenApiScan.Target("ap0-ext (PrivateAccess expansions)", (ap0Ext / Compile / classDirectory).value, generated = true, include = """.*\$\$anon\$\d+""")
@@ -612,7 +763,10 @@ lazy val root = project
       val _ = (ap0AnnApp / Reflect / compile).value
       val _ = (ap0Ext / Reflect / compile).value
       val _ = (ap0Phase1 / Reflect / compile).value
-      Ap0Golden.run(goldenModules.value, goldenGenerator.value, target.value / "ap0" / "golden", streams.value.log)
+      // P7 (docs/phase2/report.md, D15): the phase-2 fixtures are in the root's golden test since phase 3.
+      val _ = (ap0Phase2 / Reflect / compile).value
+      val _ = (ap0Phase2Java / Reflect / compile).value
+      Ap0Golden.run(goldenModules.value ++ phase2GoldenModules.value, goldenGenerator.value, target.value / "ap0" / "golden", streams.value.log)
     },
     // R4 (docs/phase1/completion.md, milestone 7): one unreadable TASTy file and one missing class in a copy of the
     // phase-1 module's class directory; the generator reports them and describes the rest.
@@ -629,7 +783,9 @@ lazy val root = project
       val _ = (ap0AnnApp / Reflect / compile).value
       val _ = (ap0Ext / Reflect / compile).value
       val _ = (ap0Phase1 / Reflect / compile).value
-      Ap0Golden.update(goldenModules.value, goldenGenerator.value, target.value / "ap0" / "golden", streams.value.log)
+      val _ = (ap0Phase2 / Reflect / compile).value
+      val _ = (ap0Phase2Java / Reflect / compile).value
+      Ap0Golden.update(goldenModules.value ++ phase2GoldenModules.value, goldenGenerator.value, target.value / "ap0" / "golden", streams.value.log)
     }
   )
 
@@ -732,15 +888,13 @@ addCommandAlias("ap0IsolationCheck", "root/isolationCheck")
 //   ap0Phase2Negative   @reflect violations (no plugin); the generator must fail on its class directory
 //   ap0Phase2Checks     the checks main, on the JVM and in a native image, and the phase-2 golden test and scans
 //
-// Tasks: ap0Phase2Checks/phase2Checks, ap0Phase2Checks/phase2ChecksJvm, ap0Phase2Checks/phase2RegistryDump, ap0Phase2Checks/phase2GoldenTest,
-// ap0Phase2Checks/phase2GoldenUpdate, ap0Phase2Checks/phase2ForbiddenApiCheck, ap0Phase2Negative/phase2NegativeCheck.
+// Tasks: ap0Phase2Checks/phase2Checks, ap0Phase2Checks/phase2ChecksJvm, ap0Phase2Checks/phase2RegistryDump,
+// ap0Phase2Negative/phase2NegativeCheck. Since phase 3 (P7) the phase-2 fixtures are in the root's golden test (ap0GoldenTest,
+// ap0GoldenUpdate) and forbidden-API scan (forbiddenApiCheck).
 // =====================================================================================================================
 
 @transient lazy val phase2Checks            = taskKey[Unit]("Phase 2: annotation model and Java classes on the JVM and in a native image, result lines compared")
 @transient lazy val phase2ChecksJvm         = taskKey[Unit]("Phase 2 checks on the JVM only")
-@transient lazy val phase2GoldenTest        = taskKey[Unit]("Phase 2: generated sources and decoded model of the phase-2 fixtures equal their committed oracles")
-@transient lazy val phase2GoldenUpdate      = taskKey[Unit]("Phase 2: rewrites the oracles of the phase-2 fixtures (review the diff)")
-@transient lazy val phase2ForbiddenApiCheck = taskKey[Unit]("Phase 2: ADR-007 scan of the generated classes of the phase-2 fixtures")
 @transient lazy val phase2RegistryDump      = taskKey[Unit]("Phase 2: full registry dump of the phase-2 fixtures, JVM against native image")
 @transient lazy val phase2NegativeCheck     = taskKey[Unit]("Phase 2: the generator fails on @reflect violations with R115 and R102 errors and their positions; annotations it cannot render unambiguously get no typed instance")
 
@@ -806,12 +960,19 @@ lazy val ap0Phase2Negative = project
       val found    = expected.map { case (prefix, fragment) => (prefix, fragment, diagnostics.find(d => d.startsWith(prefix) && d.contains(fragment))) }
       val failed   = output.startsWith("error")
       val noOutput = !(out / "scala").exists
-      // D11: the Java classes of a module without any Scala source (a copy of ap0/phase2/java's class directory without
-      // its TASTy files) are reported, not dropped silently.
+      // D11, P6 (decided; phase 3): the Java classes of a module without any Scala source (a copy of ap0/phase2/java's class
+      // directory without its TASTy files) are described: the generator hands the inspector a carrier TASTy file of the api.
       val _         = (ap0Phase2Java / Compile / compile).value
       val javaOnly  = out / "java-only" / "classes"
       IO.copyDirectory((ap0Phase2Java / Compile / classDirectory).value, javaOnly)
-      (javaOnly ** "*.tasty").get().foreach(IO.delete)
+      // A Java-only module has no Scala classes: the copy drops the Scala classes' TASTy and class files (with P6 the
+      // inspector runs, and it rejects a Scala class file whose TASTy is missing).
+      (javaOnly ** "*.tasty").get().foreach { t =>
+        val stem = t.getName.stripSuffix(".tasty")
+        (t.getParentFile * (stem + ".class")).get().foreach(IO.delete)
+        (t.getParentFile * (stem + "$*.class")).get().foreach(IO.delete)
+        IO.delete(t)
+      }
       val javaArgs = Seq(
         "--classes", javaOnly.toString,
         "--classpath", deps.map(_.toString).mkString(java.io.File.pathSeparator),
@@ -822,7 +983,9 @@ lazy val ap0Phase2Negative = project
       )
       val javaOutput      = GeneratorRunner.runForked(goldenGenerator.value, javaArgs)
       val javaDiagnostics = if ((out / "java-only" / "diagnostics.txt").exists) IO.readLines(out / "java-only" / "diagnostics.txt") else Nil
+      val javaClassCount  = "classes=([0-9]+)".r.findFirstMatchIn(javaOutput).map(_.group(1).toInt).getOrElse(0)
       val javaReported    = javaDiagnostics.find(d => d.startsWith("warning R116") && d.contains("the module has no Scala source"))
+      val javaDescribed   = javaClassCount > 0 && javaReported.isEmpty && (out / "java-only" / "scala").exists
       // Report addendum: an annotation written through a secondary constructor (`@specialized(Int, Long)` on a type
       // parameter, as in the standard library), or one whose `new A(name = value)` would not select the constructor
       // written, gets no typed instance and an R102 warning; the generator succeeds and writes no such `new`.
@@ -860,7 +1023,7 @@ lazy val ap0Phase2Negative = project
       val ovForbidden  = Seq("specialized(group", "specialized(types", "new _root_.p2.Wide", "new _root_.p2.Curried", "parts = ").filter(ovText.contains)
       val ovOk = !ovOutput.startsWith("error") && ovFound.forall(_._2.isDefined) && ovUnexpected.isEmpty && ovWritten.forall(_._2) && ovForbidden.isEmpty
       val ok = failed && noOutput && found.forall(_._3.isDefined) && !diagnostics.exists(d => d.startsWith("error") && d.contains("Uses.good")) &&
-        !javaOutput.startsWith("error") && javaReported.isDefined && ovOk
+        !javaOutput.startsWith("error") && javaDescribed && ovOk
       val report = Seq(
         "Phase 2 negative check (8.2, 8.6): the generator on the class directory of ap0/phase2/negative",
         "generator result: " + output.linesIterator.take(1).mkString,
@@ -868,9 +1031,9 @@ lazy val ap0Phase2Negative = project
       ) ++ found.map { case (p, f, d) => (if (d.isDefined) "found    " else "MISSING  ") + p + " ... " + f + d.fold("")(" -> " + _) } ++
         Seq("all diagnostics:") ++ diagnostics.map("  " + _) ++
         Seq(
-          "Java classes of a module without Scala source (7.4, D11): the class directory of ap0/phase2/java without its TASTy files",
+          "Java classes of a module without Scala source (7.4, D11, P6): the class directory of ap0/phase2/java without its TASTy files",
           "generator result: " + javaOutput.linesIterator.take(1).mkString,
-          (if (javaReported.isDefined) "found    " else "MISSING  ") + "warning R116 ... the module has no Scala source" + javaReported.fold("")(" -> " + _)
+          (if (javaDescribed) "found    " else "MISSING  ") + "described through the carrier: " + javaClassCount + " classes, no R116" + javaReported.fold("")(" (reported: " + _ + ")")
         ) ++
         Seq(
           "Overloaded annotation constructors (report addendum): the generator on the class directory of ap0/phase2/annotations",
@@ -939,27 +1102,5 @@ lazy val ap0Phase2Checks = project
       val r         = Ap0.runJvm(cp, out, streams.value.log, "p2.checks.Phase2Checks", "phase2-checks-jvm-only")
       IO.write(out / "phase2-checks-jvm-only.txt", (r.stdout ++ r.stderr.map("# " + _)).mkString("", "\n", "\n"))
       if (r.exitCode != 0) sys.error("phase-2 checks failed on the JVM; see " + (out / "phase2-checks-jvm-only.txt"))
-    },
-    phase2GoldenTest := {
-      val _ = (ap0Phase2 / Reflect / compile).value
-      val _ = (ap0Phase2Java / Reflect / compile).value
-      Ap0Golden.run(phase2GoldenModules.value, goldenGenerator.value, target.value / "ap0" / "phase2-golden", streams.value.log)
-    },
-    phase2GoldenUpdate := {
-      val _ = (ap0Phase2 / Reflect / compile).value
-      val _ = (ap0Phase2Java / Reflect / compile).value
-      Ap0Golden.update(phase2GoldenModules.value, goldenGenerator.value, target.value / "ap0" / "phase2-golden", streams.value.log)
-    },
-    phase2ForbiddenApiCheck := {
-      val _ = (ap0Phase2 / Reflect / compile).value
-      val _ = (ap0Phase2Java / Reflect / compile).value
-      ForbiddenApiScan.run(
-        Seq(
-          ForbiddenApiScan.Target("ap0-phase2 (generated)", (ap0Phase2 / Reflect / classDirectory).value, generated = true),
-          ForbiddenApiScan.Target("ap0-phase2-java (generated)", (ap0Phase2Java / Reflect / classDirectory).value, generated = true)
-        ),
-        target.value / "ap0" / "phase2-forbidden-api-scan.txt",
-        streams.value.log
-      )
     }
   )

@@ -64,7 +64,8 @@ function Invoke-Sbt([string]$Log, [string]$Commands) {
     $g = [regex]::Match($text, "reflectionGenerate\[com_anjunar_ap0_synthetic\]: [^\r\n]*$k=(\d+)")
     $gen[$k] = if ($g.Success) { [int]$g.Groups[1].Value } else { 0 }
   }
-  $decl = [regex]::Match($text, 'reflectionGenerate\[com_anjunar_ap0_synthetic\]: declared the output directories in (\d+) ms')
+  # Phase 3 (Q-22): one archive instead of three directories; that line also names the archive's size.
+  $decl = [regex]::Match($text, 'reflectionGenerate\[com_anjunar_ap0_synthetic\]: declared the output (?:directories|archive \(\d+ bytes\)) in (\d+) ms')
   $gen['declare-ms'] = if ($decl.Success) { [int]$decl.Groups[1].Value } else { 0 }
   return [pscustomobject]@{ Text = $text; Tasks = $tasks; Wall = [math]::Round($sw.Elapsed.TotalMilliseconds); Total = $(if ($total.Success) { [int]$total.Groups[1].Value } else { 0 }); Gen = $gen }
 }

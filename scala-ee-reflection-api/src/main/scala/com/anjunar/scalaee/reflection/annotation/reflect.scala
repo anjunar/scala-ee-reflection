@@ -8,7 +8,11 @@ package com.anjunar.scalaee.reflection.annotation
   *  - every parameter of its primary constructor is a public `val` (R115);
   *  - every argument of every occurrence, in any module, is in the supported subset of 8.6 (R102 as an error).
   *
-  * Read at build time only. Phase 3 also uses it for the root-driven scope `reflectionScope := Annotated` (9.1).
+  * Read at build time only. Phase 3 also uses it for the root-driven scope `reflectionScope := Annotated` (9.1): every
+  * class that carries an annotation whose class is marked `@reflect`, written on it or inherited (8.7), is a root, and
+  * the classes of the module its signatures reach are described with it. On a class that is not an annotation class
+  * (one that does not extend `scala.annotation.Annotation`) `@reflect` makes that class itself a root; the rules above
+  * apply to annotation classes only.
   *
   * {{{
   * @reflect

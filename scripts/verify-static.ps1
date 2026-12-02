@@ -79,7 +79,9 @@ if ($FreshCache) {
 
 try {
   # ---- 1. Build-level checks -------------------------------------------------------------------------------------------
-  $t = Invoke-Sbt 'unit' 'scalaEeReflectionApi/test; scalaEeReflectionRuntime/test'
+  # Phase 3: the generator's own unit tests (manifest, globs, archive, module list), where the checkout has them.
+  $compilerTests = if (Test-Path (Join-Path $Root 'scala-ee-reflection-compiler/src/test')) { '; scalaEeReflectionCompiler/test' } else { '' }
+  $t = Invoke-Sbt 'unit' "scalaEeReflectionApi/test; scalaEeReflectionRuntime/test$compilerTests"
   Add-Line ("UNIT test summaries: {0}" -f (([regex]::Matches($t, 'passed: total (\d+), failed (\d+)') | ForEach-Object { $_.Groups[1].Value + '/' + $_.Groups[2].Value + ' failed' }) -join ', '))
   Invoke-Sbt 'golden' 'ap0GoldenTest' | Out-Null
   Copy-Result 'scala-ee-reflection/ap0/golden/golden-test.txt' 'golden-test.txt'
@@ -140,6 +142,18 @@ try {
         Invoke-Sbt 'isolation' 'ap0IsolationCheck' | Out-Null
         Copy-Result 'scala-ee-reflection/ap0/isolation/isolation.txt' 'isolation.txt'
       }
+    }
+
+    # ---- 5c. Phase 3 (docs/phase3/report.md), where the checkout has the checks ------------------------------------
+    if (Test-Path (Join-Path $Root 'ap0/registry-dump/src/main/scala/ap0/dump/NoModule.scala')) {
+      Invoke-Sbt 'no-module-lookup' 'noModuleLookup' | Out-Null
+      Copy-Result 'scala-ee-reflection/ap0/no-module-lookup/no-module.txt' 'no-module-lookup.txt'
+    }
+    if ((Test-Path (Join-Path $Root 'ap0/link-check')) -and $Skip -notcontains 'link') {
+      # Scala Native needs clang: LLVM_BIN for a shell started before LLVM was installed (docs/platforms/spike.md, 2).
+      if (-not $env:LLVM_BIN -and (Test-Path 'C:/Program Files/LLVM/bin/clang.exe')) { $env:LLVM_BIN = 'C:/Program Files/LLVM/bin' }
+      Invoke-Sbt 'link-check' 'linkCheck' | Out-Null
+      Copy-Result 'scala-ee-reflection/ap0/link-check/summary.txt' 'link-check.txt'
     }
 
     # ---- 6. Further suites: "<project>/<task>=<target dir>/<relative result dir>/<label>" -------------------------

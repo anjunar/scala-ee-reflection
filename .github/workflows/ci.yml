@@ -1,5 +1,5 @@
-# Continuous integration of the AP0, phase-1 and phase-1b checks (docs/phase1/abi2.md, section 9; docs/phase1/completion.md;
-# docs/phase1/phase1b.md; 14.2, 19). The job scala-next runs the static checks with the current Scala Next release.
+# Continuous integration of the AP0, phase-1, phase-1b and phase-3 checks (docs/phase1/abi2.md, section 9; docs/phase1/completion.md;
+# docs/phase1/phase1b.md; docs/phase3/report.md; 14.2, 19). The job scala-next runs the static checks with the current Scala Next release.
 # Linux and Windows, GraalVM for JDK 25 with native-image, sbt 2.1.2 (project/build.properties). Each check is one
 # one-shot sbt invocation (`sbt --server -batch`, no thin client), so that a failing step names the failing check.
 # Action versions and inputs as documented on 2026-12-01: actions/checkout v7, graalvm/setup-graalvm v1, sbt/setup-sbt
@@ -62,10 +62,17 @@ jobs:
           git config --get core.autocrlf || true
 
       - name: Compile everything and run the unit tests (codec, registry assembly)
-        run: sbt --server -batch compile ap0Synthetic/compile scalaEeReflectionApi/test scalaEeReflectionRuntime/test
+        run: sbt --server -batch compile ap0Synthetic/compile scalaEeReflectionApi/test scalaEeReflectionRuntime/test scalaEeReflectionCompiler/test
 
       - name: Golden test (generated sources and decoded model, fixture and synth/edge)
         run: sbt --server -batch ap0GoldenTest
+
+      # Phase 3, milestone 4 (12.3, 19): digests of every generated source, resource and second-pass class file of the
+      # modules built so far (the fixtures and the whole synthetic module), compared between Linux and Windows by the
+      # job determinism.
+      - name: Digests of the generated files
+        shell: pwsh
+        run: scripts/generated-digest.ps1 -Out target/evidence/digests/${{ matrix.os }}.txt
 
       # docs/phase1/spi-finalisation.md, milestone 3: the only fixture whose dispatch methods are split into ranges
       # (10.7), the code path in which the cast target is passed to the private range methods.
@@ -92,6 +99,10 @@ jobs:
       # Finding F10 of docs/ap0/report.md: the runtime without any metadata module, JVM and native image.
       - name: No-module check (JVM and native image)
         run: sbt --server -batch ap0Synthetic/noModuleCheck
+
+      # Phase 3, milestone 6 (19, R12): without any metadata module a failed lookup says so and names the plugin.
+      - name: No-module lookup names the plugin (JVM and native image)
+        run: sbt --server -batch noModuleLookup
 
       # The extension corpus: categories the dispatchers refuse (reported, not failed), persistence scenario (a), and
       # private access through `derives PrivateAccess` (ADR-027): private constructors, vars, a private val read and never
@@ -160,8 +171,10 @@ jobs:
           scripts/verify-private-incremental.ps1 -Batch -Evidence target/evidence/private-incremental
 
       # Phase 2 (docs/phase2/report.md): the annotation model of section 8 and Java classes as described types (7.4).
-      - name: Phase 2 - golden test, forbidden-API scan and the @reflect negative check of the phase-2 fixtures
-        run: sbt --server -batch ap0Phase2Checks/phase2GoldenTest ap0Phase2Checks/phase2ForbiddenApiCheck ap0Phase2Negative/phase2NegativeCheck
+      # P7 (phase 3): the golden test and the forbidden-API scan of the phase-2 fixtures are part of ap0GoldenTest and
+      # forbiddenApiCheck above; this step keeps the @reflect negative check and the Java-only module (P6).
+      - name: Phase 2 - the @reflect negative check and a Java-only module
+        run: sbt --server -batch ap0Phase2Negative/phase2NegativeCheck
 
       - name: Phase 2 - annotation model and Java classes, checks and registry dump (JVM and native image)
         timeout-minutes: 30
@@ -202,6 +215,46 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
+  # Phase 3, milestone 4 (12.3, 19): generated sources and resources byte-identical across Linux and Windows; the class
+  # files of the second pass are compared and reported, not required to match.
+  determinism:
+    name: generated files identical on Linux and Windows
+    needs: checks
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+
+      - name: Reports of the checks job, Linux
+        uses: actions/download-artifact@v7
+        with:
+          name: check-reports-ubuntu-latest
+          path: reports/linux
+
+      - name: Reports of the checks job, Windows
+        uses: actions/download-artifact@v7
+        with:
+          name: check-reports-windows-latest
+          path: reports/windows
+
+      - name: Compare the digests
+        shell: pwsh
+        run: |
+          $linux = Get-ChildItem -Recurse reports/linux -Filter 'ubuntu-latest.txt' | Select-Object -First 1
+          $windows = Get-ChildItem -Recurse reports/windows -Filter 'windows-latest.txt' | Select-Object -First 1
+          scripts/generated-digest.ps1 -Compare $linux.FullName, $windows.FullName -Out target/evidence/determinism.txt
+
+      - name: Upload the comparison
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: determinism
+          path: target/evidence/determinism.txt
+          if-no-files-found: warn
+          retention-days: 14
+
   # The incremental scenarios of 14.3 and the ABI compatibility run (docs/phase1/completion.md, milestones 5 and 10):
   # JVM only, long, and independent of the checks job, so they run beside it. -Batch as in the scenario steps of the
   # checks job: every sbt call is one sbt process (scripts/SbtClient.ps1), with a time limit per call.
@@ -236,7 +289,8 @@ jobs:
           sbt-runner-version: 2.1.2
           disk-cache: false
 
-      # 14.3: the incremental scenarios of the fixture; s4b, the stale-TASTy case of R20, is the one known failure.
+      # 14.3: the incremental scenarios of the fixture, scenario 4 across modules since phase 3; s4b (scenario 9, R20)
+      # passes when it shows its defined behaviour: R111 for the stale TASTy with the repair, clean repairs it (Q-17).
       - name: Incremental scenarios (14.3)
         id: incremental
         timeout-minutes: 60
@@ -359,7 +413,7 @@ jobs:
 
       - name: Compile everything with Scala 3.10.1 and run the unit tests
         timeout-minutes: 20
-        run: sbt --server -batch compile ap0Synthetic/compile scalaEeReflectionApi/test scalaEeReflectionRuntime/test
+        run: sbt --server -batch compile ap0Synthetic/compile scalaEeReflectionApi/test scalaEeReflectionRuntime/test scalaEeReflectionCompiler/test
 
       - name: Golden test against the oracles of 3.9.0
         timeout-minutes: 15
@@ -392,7 +446,7 @@ jobs:
       # Phase 2 (docs/phase2/report.md): golden test against the oracles of 3.9.0, scan, negative check, checks and dump.
       - name: Phase 2 checks with Scala 3.10.1 (JVM and native image)
         timeout-minutes: 30
-        run: sbt --server -batch ap0Phase2Checks/phase2GoldenTest ap0Phase2Checks/phase2ForbiddenApiCheck ap0Phase2Negative/phase2NegativeCheck ap0Phase2Checks/phase2Checks ap0Phase2Checks/phase2RegistryDump
+        run: sbt --server -batch ap0Phase2Negative/phase2NegativeCheck ap0Phase2Checks/phase2Checks ap0Phase2Checks/phase2RegistryDump
 
       - name: Upload the phase-2 reports
         if: always()
@@ -423,5 +477,105 @@ jobs:
             target/out/jvm/scala-3.10.1/ap0-ann-checks/ap0/annotations/*.txt
             target/out/jvm/scala-3.10.1/ap0-phase1-checks/ap0/phase1/*.txt
             target/out/jvm/scala-3.10.1/ap0-synthetic-diff/ap0/concurrency/*.txt
+          if-no-files-found: warn
+          retention-days: 14
+
+  # Phase 3 (docs/phase3/report.md): the sbt plugin sbt-scala-ee-reflection as its own module. Its scripted tests
+  # publish the plugin and the three framework artifacts to the runner's local Ivy repository and run each test build in a
+  # fresh directory with a private action cache; the external sample build samples/hello then consumes the same
+  # published plugin.
+  plugin:
+    name: sbt plugin, scripted tests and sample (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    env:
+      SBT_OPTS: -Xmx4g -Xss4M
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+
+      - name: GraalVM for JDK 25
+        uses: graalvm/setup-graalvm@v1
+        with:
+          java-version: '25'
+          distribution: 'graalvm'
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          cache: 'sbt'
+
+      - name: sbt launcher
+        uses: sbt/setup-sbt@v1
+        with:
+          sbt-runner-version: 2.1.2
+          disk-cache: false
+
+      - name: Scripted tests of the plugin (publishLocal of plugin, api, runtime, compiler first)
+        id: scripted
+        timeout-minutes: 60
+        shell: bash
+        run: sbt --server -batch sbtScalaEeReflection/scripted
+
+      - name: External sample build samples/hello with the published plugin
+        if: ${{ !cancelled() && (success() || steps.scripted.outcome == 'failure') }}
+        timeout-minutes: 20
+        shell: pwsh
+        run: scripts/verify-sample.ps1 -Evidence target/evidence/sample
+
+      - name: Upload the reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: plugin-reports-${{ matrix.os }}
+          path: target/evidence/
+          if-no-files-found: warn
+          retention-days: 14
+
+  # Phase 3, milestone 7 (13.7, decision on Q-29): the link check. scala-ee-reflection-api and -runtime are a projectMatrix
+  # for the JVM, Scala.js and Scala Native; the program ap0LinkCheck is linked with fastLinkJS and nativeLink and run on
+  # the JVM, Node.js and natively, with the lines compared. Linux only; Node.js and clang are on the runner.
+  link-check:
+    name: link check, Scala.js and Scala Native (ubuntu-latest)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      SBT_OPTS: -Xmx4g -Xss4M
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+
+      - name: GraalVM for JDK 25
+        uses: graalvm/setup-graalvm@v1
+        with:
+          java-version: '25'
+          distribution: 'graalvm'
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          cache: 'sbt'
+
+      - name: sbt launcher
+        uses: sbt/setup-sbt@v1
+        with:
+          sbt-runner-version: 2.1.2
+          disk-cache: false
+
+      - name: Toolchain versions
+        run: |
+          node --version
+          clang --version
+
+      - name: Link check (fastLinkJS, nativeLink; JVM, Node.js and native lines compared)
+        run: sbt --server -batch linkCheck
+
+      - name: Upload the reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: link-check-reports
+          path: target/out/jvm/scala-3.9.0/scala-ee-reflection/ap0/link-check/
           if-no-files-found: warn
           retention-days: 14

@@ -25,18 +25,32 @@ import com.anjunar.scalaee.reflection.internal.quoted.{PrivateLayout, TypeConver
   * Annotations (8.7, ADR-025): the declared annotations of every element in source order (`Symbol.annotations` lists
   * them in reverse), compiler-internal ones (`scala.annotation.internal`) and Java ones left out; per property and
   * method the members it overrides (`Symbol.allOverriddenSymbols`); and the annotations of ancestors that have no
-  * descriptor, copied with their source. An ancestor has a descriptor if this run describes it or if its module put a
-  * generated `$$Reflection` class next to it on the dependency classpath ([[MetadataLookup]]).
+  * descriptor, copied with their source. An ancestor has a descriptor if this run describes it or if a build manifest on
+  * the dependency classpath lists it ([[MetadataLookup]]; phase 3, 9.2).
   *
   * Not thread-safe; one instance per inspector run.
   */
-final class Extractor(classDirectory: Path, classpath: List[String] = Nil, javaClasses: List[(String, String)] = Nil) extends Inspector:
+final class Extractor(
+    classDirectory: Path,
+    classpath: List[String] = Nil,
+    javaClasses: List[(String, String)] = Nil,
+    val selection: Selection = Selection.All,
+    val adoptedRoot: Option[Path] = None
+) extends Inspector:
 
   val classes: ArrayBuffer[Described]       = ArrayBuffer.empty
   val diagnostics: ArrayBuffer[Diagnostic] = ArrayBuffer.empty
 
   /** `SymbolId`s of the annotation classes marked `@notInherited` that the declared annotations of this module use. */
   val notInherited: mutable.TreeSet[String] = mutable.TreeSet.empty
+
+  /** Phase 3 (Q-24, 8.7): the hash of the inheritable annotations of every ancestor without descriptor whose
+    * annotations this module copied, by the ancestor's Scala full name; recorded in the module's build manifest.
+    */
+  val ancestorHashes: mutable.TreeMap[String, String] = mutable.TreeMap.empty
+
+  /** The manifests of the dependency classpath, read once. */
+  lazy val lookup: MetadataLookup = new MetadataLookup(classpath)
 
   /** Java annotations on described elements (ADR-022; phase 2 milestone 4): not modelled, listed in the report. */
   val javaAnnotations: ArrayBuffer[JavaAnnotationUse] = ArrayBuffer.empty
@@ -49,9 +63,10 @@ final class Extractor(classDirectory: Path, classpath: List[String] = Nil, javaC
   val metaAnnotations: ArrayBuffer[(String, String, List[String])] = ArrayBuffer.empty
 
   def inspect(using Quotes)(tastys: List[Tasty[quotes.type]]): Unit =
-    val run   = new ExtractionRun[quotes.type](quotes, classDirectory, new MetadataLookup(classpath), this)
-    // R4: a compilation unit whose trees cannot be traversed is reported and left out (milestone 7).
-    val found = tastys.flatMap { t =>
+    val run   = new ExtractionRun[quotes.type](quotes, classDirectory, lookup, this)
+    // R4: a compilation unit whose trees cannot be traversed is reported and left out (milestone 7). Only the module's
+    // own and adopted TASTy files are described; the carrier file of a module without TASTy (P6) is not.
+    val found = tastys.filter(t => run.inModule(t.path)).flatMap { t =>
       try run.discover(t.path, t.ast)
       catch
         case e: VirtualMachineError => throw e
@@ -62,22 +77,20 @@ final class Extractor(classDirectory: Path, classpath: List[String] = Nil, javaC
     // Phase 2 (7.4): the Java classes of the module, found by the generator in the class directory.
     val java = run.discoverJava(javaClasses)
     run.describeAll(found, java)
+    // Phase 3 (Q-24): the hashes of the ancestors this module copied annotations from, and those of the manifests.
+    run.recordAncestorHashes()
+    run.compareManifestHashes()
 
-/** Whether a class on the dependency classpath has a descriptor: its module generated `<binary name>$$Reflection`
-  * next to it (9.2). Build-time code; reads directories and JAR directories, each JAR once.
+/** Whether a class on the dependency classpath has a descriptor: a build manifest on the dependency classpath lists it
+  * (9.1, 9.2; phase 3). Until phase 3 the test was a generated `<binary name>$$Reflection.class` next to the class
+  * (E-31). Build-time code; reads every directory and JAR of the classpath once.
   */
 final class MetadataLookup(classpath: List[String]):
-  private val jars = mutable.HashMap.empty[String, Set[String]]
+  lazy val read: BuildManifest.Read = BuildManifest.readAll(classpath)
+  private lazy val describedClasses: Set[String] = read.manifests.iterator.flatMap(_.manifest.described).toSet
 
-  /** `resource` is a class-file path such as `com/acme/User$$Reflection.class`. */
-  def has(resource: String): Boolean =
-    classpath.exists { entry =>
-      val p = Paths.get(entry)
-      if Files.isDirectory(p) then Files.isRegularFile(p.resolve(resource))
-      else if Files.isRegularFile(p) && entry.endsWith(".jar") then
-        jars.getOrElseUpdate(entry, Using.resource(new java.util.zip.ZipFile(p.toFile))(_.entries.asScala.map(_.getName).toSet)).contains(resource)
-      else false
-    }
+  /** `binaryName` is the JVM binary name of a class, `com.acme.User` or `com.acme.Outer$Inner`. */
+  def described(binaryName: String): Boolean = describedClasses(binaryName)
 
 private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, lookup: MetadataLookup, out: Extractor):
   import q.reflect.*
@@ -136,7 +149,9 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
     * TASTy refers to is missing from the class path, a tree the extractor does not expect) is reported as R111 with its
     * position and left out; the other classes are described. Fatal errors (out of memory) are not caught.
     */
-  def describeAll(found: List[Found], java: List[FoundJava] = Nil): Unit =
+  def describeAll(allFound: List[Found], allJava: List[FoundJava] = Nil): Unit =
+    // Phase 3: the selection of 9.1 (scope, include, exclude, @unreflected) over Scala and Java classes.
+    val (found, java) = select(allFound, allJava)
     describedHere = found.iterator.map(f => id(f.cd.symbol)).toSet ++ java.flatMap(j => id(j.cls) :: (if javaStatics(j.cls).nonEmpty then List(id(j.cls.companionModule.moduleClass)) else Nil))
     found.foreach { f =>
       try
@@ -601,10 +616,19 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
 
   def relativePath(path: String): String = relative(path)
 
+  /** A TASTy file of the module's class directory or of an adopted class (phase 3); anything else the generator hands
+    * the inspector, such as the carrier of a module without TASTy (P6), is not described.
+    */
+  def inModule(path: String): Boolean =
+    val p = Paths.get(path).toAbsolutePath.normalize
+    p.startsWith(classDirectory.toAbsolutePath.normalize) || out.adoptedRoot.exists(r => p.startsWith(r.toAbsolutePath.normalize))
+
   private def relative(path: String): String =
     val p = Paths.get(path).toAbsolutePath.normalize
     val base = classDirectory.toAbsolutePath.normalize
-    (if p.startsWith(base) then base.relativize(p) else p.getFileName).toString.replace('\\', '/')
+    // Phase 3: an adopted class's TASTy file lies in the adoption directory, under its path in the dependency.
+    val adopted = out.adoptedRoot.map(_.toAbsolutePath.normalize).filter(p.startsWith)
+    (if p.startsWith(base) then base.relativize(p) else adopted.fold(p.getFileName)(_.relativize(p))).toString.replace('\\', '/')
 
   // ---------------------------------------------------------------------------------------------------------------
   // Discovery
@@ -694,7 +718,8 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
     o.isPackageDef || (o.flags.is(Flags.Module) && (!o.flags.is(Flags.Synthetic) || isEnumCompanion(o)) && isPublic(o) && staticallyNested(o))
 
   /** Whether `cls` has a descriptor at run time: described by this run, or a class (top-level or nested in objects)
-    * whose module generated its metadata class (9.2). Inner, local and non-public classes are never described.
+    * that a build manifest on the dependency classpath lists (9.1, 9.2; phase 3). Since phase 2 that includes Java
+    * classes a dependency describes. Inner, local and non-public classes are never described.
     */
   private val hasDescriptorCache = mutable.HashMap.empty[String, Boolean]
   private def hasDescriptor(cls: Symbol): Boolean =
@@ -703,8 +728,7 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
     else
       hasDescriptorCache.getOrElseUpdate(
         cid,
-        isPublic(cls) && !cls.flags.is(Flags.JavaDefined) && staticallyNested(cls) &&
-          lookup.has(binaryNameOf(cls).replace('.', '/') + "$$Reflection.class")
+        isPublic(cls) && staticallyNested(cls) && lookup.described(binaryNameOf(cls))
       )
 
   // ---------------------------------------------------------------------------------------------------------------
@@ -1394,11 +1418,13 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
     */
   private def copiesOf(ancestor: Symbol, into: Symbol, tasty: String, site: AnnotationSite, sourceOverride: Option[String] = None): List[AnnotationSpec] =
     val source = sourceOverride.getOrElse(id(ancestor))
-    sourceOrdered(List(ancestor)).collect {
+    val copies = sourceOrdered(List(ancestor)).collect {
       // A copy has the site of the kind of element it is copied into and no targets (the format records targets of
       // declared occurrences only; docs/phase2/report.md).
       case term if !isNotInherited(term.tpe.typeSymbol) => annotation(term, term.tpe.typeSymbol, into, tasty).copy(source = source, site = site)
     }
+    if copies.nonEmpty then copiedFrom += enclosingClass(ancestor)
+    copies
 
   // ---------------------------------------------------------------------------------------------------------------
   // Annotations (8.1, 8.4, 8.6, ADR-022)
@@ -1535,8 +1561,9 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
     val instantiable =
       typeArgs.isEmpty && instantiableClass(cls) && unevaluated.isEmpty && blockers.isEmpty && obstacle.isEmpty &&
         Renderer.instance(id(cls), named.map(_._1), values, currentVarargs).isDefined
-    if !instantiable then
+    if !instantiable && !silent then
       // 8.6, R102: an argument outside the subset is a warning, an error for an annotation class marked @reflect (8.2).
+      // Not while phase 3 hashes an ancestor's annotations (silent).
       val severity = if unevaluated.nonEmpty && isReflect(cls) then "error" else "warning"
       val why =
         if unevaluated.nonEmpty then "argument outside the supported subset: " + unevaluated.mkString(", ")
@@ -1822,11 +1849,13 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
   // ---- @reflect annotation classes (8.2; phase 2 milestone 3) ----
 
   /** R115: an annotation class marked `@reflect` must extend `StaticAnnotation` and declare every parameter of its
-    * primary constructor as a public `val`.
+    * primary constructor as a public `val`. Since the merge with phase 3 the rule applies to annotation classes only
+    * (classes that extend `scala.annotation.Annotation`): on any other class `@reflect` is a discovery root of
+    * `reflectionScope := Annotated` (9.1), not a mistake.
     */
   private def checkReflect(cd: ClassDef, tasty: String): Unit =
     val cls = cd.symbol
-    if isReflect(cls) then
+    if isReflect(cls) && isAnnotationClass(cls) then
       if !cls.typeRef.baseClasses.exists(_.fullName == "scala.annotation.StaticAnnotation") then
         report(Diagnostic.ReflectAnnotationClass, "error", cls, tasty,
           "annotation class " + cls.fullName + " is marked @reflect but does not extend scala.annotation.StaticAnnotation (8.2)")
@@ -1847,4 +1876,193 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
       case None    => tasty
 
   private def report(code: String, severity: String, s: Symbol, tasty: String, message: String): Unit =
-    out.diagnostics += Diagnostic(code, severity, position(s, tasty), message)
+    if !silent then out.diagnostics += Diagnostic(code, severity, position(s, tasty), message)
+
+  // ---------------------------------------------------------------------------------------------------------------
+  // Discovery scope (phase 3; 9.1, 12.2: reflectionScope, reflectionInclude, reflectionExclude; @reflect, @unreflected)
+  // ReflectClass is defined with the annotation arguments above (phase 2).
+
+  private val UnreflectedClass = "com.anjunar.scalaee.reflection.annotation.unreflected"
+
+  private def carries(s: Symbol, annotationClass: String): Boolean =
+    s.annotations.exists(_.tpe.typeSymbol.fullName == annotationClass)
+
+  /** The classes the selection describes, in the order found. Include and exclude globs and `@unreflected` admit
+    * classes; with the `Annotated` scope the roots are the admitted classes that carry `@reflect`, or an annotation whose
+    * class carries `@reflect`, written on them or inherited from a base class (8.7, without `@notInherited` ones); to them
+    * come, transitively, the admitted classes of the module that their public members' signatures name. An enum brings
+    * its cases with parameters. The module's Java classes (phase 2) are admitted by the globs; they carry no Scala
+    * annotations (ADR-022), so in the `Annotated` scope they come in only when a signature reaches them. The classes left
+    * out are reported once, as R122.
+    */
+  private def select(found: List[Found], java: List[FoundJava]): (List[Found], List[FoundJava]) =
+    val sel = out.selection
+    if sel.isDefault && !found.exists(f => carries(f.cd.symbol, UnreflectedClass)) then (found, java)
+    else
+      val admitted     = found.filter(f => sel.admits(fullNameOf(f.cd.symbol)) && !carries(f.cd.symbol, UnreflectedClass))
+      val admittedJava = java.filter(j => sel.admits(fullNameOf(j.cls)))
+      val (chosen, chosenJava) =
+        if !sel.annotated then (admitted, admittedJava)
+        else
+          val allowed = admitted.map(_.cd.symbol).toSet ++ admittedJava.map(_.cls)
+          def isRoot(s: Symbol): Boolean =
+            carries(s, ReflectClass) ||
+              This(s).tpe.baseClasses.exists { b =>
+                b.annotations.exists { a =>
+                  val ac = a.tpe.typeSymbol
+                  (b == s || !isNotInherited(ac)) && carries(ac, ReflectClass)
+                }
+              }
+          val selected = mutable.LinkedHashSet.empty[Symbol]
+          val queue    = mutable.Queue.empty[Symbol]
+          admitted.map(_.cd.symbol).filter(s => try isRoot(s) catch { case e: VirtualMachineError => throw e; case _: Throwable => false }).foreach { s =>
+            selected += s
+            queue += s
+          }
+          while queue.nonEmpty do
+            signatureClasses(queue.dequeue()).foreach { r =>
+              if allowed(r) && !selected(r) then
+                selected += r
+                queue += r
+            }
+          val scala = admitted.filter { f =>
+            val s = f.cd.symbol
+            selected(s) || (isEnumCaseClass(s) && selected(s.owner.companionClass))
+          }
+          (scala, admittedJava.filter(j => selected(j.cls)))
+      val left = found.filterNot(chosen.contains).map(f => (fullNameOf(f.cd.symbol), f.tasty)) ++
+        java.filterNot(chosenJava.contains).map(j => (fullNameOf(j.cls), j.classFile))
+      if left.nonEmpty then
+        val names = left.map(_._1)
+        out.diagnostics += Diagnostic(
+          Diagnostic.OutOfScope, "info", left.head._2,
+          left.size.toString + " classes are outside the selection and not described (" +
+            (if sel.annotated then "reflectionScope Annotated, " else "") + "reflectionInclude, reflectionExclude, @unreflected): " +
+            names.take(20).mkString(", ") + (if names.size > 20 then ", ..." else "")
+        )
+      (chosen, chosenJava)
+
+
+  /** The classes named in the signatures of the public constructors, properties and methods `cls` declares. */
+  private def signatureClasses(cls: Symbol): Set[Symbol] =
+    val acc  = mutable.LinkedHashSet.empty[Symbol]
+    val self = This(cls).tpe
+    def visit(t: TypeRepr, depth: Int): Unit =
+      if depth < 40 then
+        t match
+          case MethodType(_, params, res) => params.foreach(visit(_, depth + 1)); visit(res, depth + 1)
+          case PolyType(_, bounds, res)   => bounds.foreach(visit(_, depth + 1)); visit(res, depth + 1)
+          case ByNameType(u)              => visit(u, depth + 1)
+          case AppliedType(c, args)       => visit(c, depth + 1); args.foreach(visit(_, depth + 1))
+          case AnnotatedType(u, _)        => visit(u, depth + 1)
+          case AndType(l, r)              => visit(l, depth + 1); visit(r, depth + 1)
+          case OrType(l, r)               => visit(l, depth + 1); visit(r, depth + 1)
+          case TypeBounds(lo, hi)         => visit(lo, depth + 1); visit(hi, depth + 1)
+          case Refinement(parent, _, info) => visit(parent, depth + 1); visit(info, depth + 1)
+          case tr: TypeRef =>
+            val s = tr.typeSymbol
+            if s.isClassDef then acc += s
+            else if s.isAliasType then visit(tr.dealias, depth + 1)
+          case tr: TermRef =>
+            val m = tr.termSymbol
+            if !m.isNoSymbol && m.flags.is(Flags.Module) then acc += m.moduleClass
+          case _ => ()
+    val members = (cls.declaredMethods ++ cls.declaredFields).filter(isPublic)
+    members.foreach { m =>
+      try visit(self.memberType(m), 0)
+      catch
+        case e: VirtualMachineError => throw e
+        case _: Throwable           => ()
+    }
+    acc.toSet
+
+  // ---------------------------------------------------------------------------------------------------------------
+  // Build manifest: hashes of copied annotations (phase 3; Q-24, R23, 8.7)
+
+  /** While hashing an ancestor's annotations nothing is reported: the hash reads them, it describes nothing. */
+  private var silent = false
+
+  /** The ancestors without descriptor whose annotations [[copiesOf]] copied into a class of this module. */
+  private val copiedFrom = mutable.LinkedHashSet.empty[Symbol]
+
+  /** The class that declares `s`: `s` itself for a class, the owner for a member, the owner's owner for a parameter. */
+  private def enclosingClass(s: Symbol): Symbol =
+    var c = s
+    while !c.isNoSymbol && !c.isClassDef do c = c.owner
+    c
+
+  /** A canonical text of every inheritable annotation of `cls` (8.7): those of the class, of its declared members and of
+    * their parameters by position, as [[copiesOf]] would copy them, without `@notInherited` ones. It depends on the class
+    * alone, not on the classes that inherit from it, so that a downstream generator computes the same text from the same
+    * TASTy and a different one from another version of the class.
+    */
+  private def inheritableAnnotationText(cls: Symbol): String =
+    // Hashing describes nothing: `annotation()` records what the class being described uses (phase 2: currentUses,
+    // currentVarargs, blockers) and may report; all of it is put back as it was afterwards.
+    val previous    = silent
+    val uses        = currentUses.toList
+    val varargs     = currentVarargs.toList
+    val block       = blockers.toList
+    val diagnostics = out.diagnostics.size
+    silent = true
+    try
+      def render(a: AnnotationSpec): String =
+        a.annotationType + a.names.zip(a.values).map((n, v) => n + "=" + v).mkString("(", ",", ")")
+      def of(s: Symbol): List[String] =
+        sourceOrdered(List(s)).collect { case t if !isNotInherited(t.tpe.typeSymbol) => render(annotation(t, t.tpe.typeSymbol, cls, "")) }
+      val members = (cls.declaredMethods ++ cls.declaredFields).filter(m => isPublic(m) || m.flags.is(Flags.Protected)).sortBy(id)
+      val lines = of(cls).map("c " + _) ++ members.flatMap { m =>
+        of(m).map(a => "m " + id(m) + " " + a) ++
+          termParamss(m).zipWithIndex.flatMap((clause, ci) => clause.zipWithIndex.flatMap((p, pi) => of(p).map(a => "p " + id(m) + " " + ci + " " + pi + " " + a)))
+      }
+      lines.mkString("", "\n", "\n")
+    finally
+      silent = previous
+      currentUses.clear(); currentUses ++= uses
+      currentVarargs.clear(); currentVarargs ++= varargs
+      blockers.clear(); blockers ++= block
+      if out.diagnostics.size > diagnostics then out.diagnostics.remove(diagnostics, out.diagnostics.size - diagnostics)
+
+  private def annotationHash(cls: Symbol): String =
+    val digest = java.security.MessageDigest.getInstance("SHA-256").digest(inheritableAnnotationText(cls).getBytes(java.nio.charset.StandardCharsets.UTF_8))
+    digest.take(8).map(b => f"${b & 0xff}%02x").mkString
+
+  /** Records the hash of every ancestor this module copied annotations from (Q-24). */
+  def recordAncestorHashes(): Unit =
+    copiedFrom.foreach { c =>
+      try out.ancestorHashes(c.fullName) = annotationHash(c)
+      catch
+        case e: VirtualMachineError => throw e
+        case e: Throwable           => out.diagnostics += Diagnostic(Diagnostic.ManifestHash, "warning", c.fullName, "the hash of the annotations of " + c.fullName + " could not be computed: " + describeError(e))
+    }
+
+  /** Q-24, R23: an upstream module copied the annotations of an ancestor without descriptor; if the ancestor on this
+    * module's classpath has other inheritable annotations than the version the upstream module was generated against
+    * (dependency eviction, or a build that skipped that module's generator), its copies are stale: warn, naming both.
+    */
+  def compareManifestHashes(): Unit =
+    lookup.read.problems.foreach(p => out.diagnostics += p.diagnostic)
+    for
+      found      <- lookup.read.manifests
+      (name, up) <- found.manifest.annotationHashes
+    do
+      val cls =
+        try Some(Symbol.requiredClass(name)).filter(s => !s.isNoSymbol)
+        catch
+          case e: VirtualMachineError => throw e
+          case _: Throwable           => None
+      cls.foreach { c =>
+        val here =
+          try Some(annotationHash(c))
+          catch
+            case e: VirtualMachineError => throw e
+            case _: Throwable           => None
+        here.filter(_ != up).foreach { h =>
+          out.diagnostics += Diagnostic(
+            Diagnostic.ManifestHash, "warning", found.source,
+            "module " + found.manifest.moduleId + " copied the annotations of " + name + " (8.7) from another version of it than the one on this classpath " +
+              "(annotation hash " + up + " there, " + h + " here): its descriptors carry the annotations of that version. " +
+              "Rebuild " + found.manifest.moduleId + " against this version of " + name + ", or align the versions (R23)."
+          )
+        }
+      }

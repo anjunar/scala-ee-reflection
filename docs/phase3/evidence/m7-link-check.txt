@@ -1,0 +1,7 @@
+Link check (13.7, Q-29): main.js (fastLinkJS) on Node.js, ap0-link-check.exe (nativeLink), JVM
+lines: jvm 164, js 164, native 164
+js: modules: com_anjunar_ap0_link_check (ABI 3), com_anjunar_ap0_link_check_domain (ABI 3)
+native: modules: com_anjunar_ap0_link_check (ABI 3), com_anjunar_ap0_link_check_domain (ABI 3)
+array class names replaced (13.7): jvm 1, js 1, native 1 lines; identical to the JVM without the replacement: js
+module list in a JAR: none of ap0-link-check_sjs1_3-0.1.0-SNAPSHOT.jar, ap0-link-check-domain_sjs1_3-0.1.0-SNAPSHOT.jar, ap0-link-check_native0.5_3-0.1.0-SNAPSHOT.jar, ap0-link-check-domain_native0.5_3-0.1.0-SNAPSHOT.jar
+result: PASS, the lines of all three are identical

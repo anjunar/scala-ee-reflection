@@ -22,3 +22,5 @@ art/kits/
 local.conf
 *.log
 hs_err_pid*
+# Directories of sbt's projectMatrix rows (created by sbt in the build root).
+.sbt/

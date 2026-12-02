@@ -1,0 +1,235 @@
+Checks on the merged code da3e157 (master e1b6f6c merged), Windows 11, Scala 3.9.0, 2026-12-02.
+
+1. scripts/verify-static.ps1 -FreshCache (thin client, SBT_OPTS -Xmx6g -Xss4M, LLVM_BIN set):
+STEP unit           ok     in 14 s: scalaEeReflectionApi/test; scalaEeReflectionRuntime/test; scalaEeReflectionCompiler/test
+STEP golden         ok     in 53 s: ap0GoldenTest
+STEP scan           ok     in 15 s: forbiddenApiCheck; ap0Synthetic/forbiddenApiCheck
+STEP large          ok     in 4 s: ap0LargeClass/largeCheck
+STEP agent          ok     in 7 s: ap0Native/agentTrace
+STEP conformance    ok     in 58 s: all ap0Native/nativeCompare ap0Native/registryDump
+STEP synthetic      ok     in 73 s: ap0Synthetic/registryDumpNative
+STEP calls          ok     in 69 s: ap0SyntheticDiff/differentialCalls
+STEP no-module      ok     in 77 s: ap0Synthetic/noModuleCheck
+STEP ext            ok     in 49 s: ap0ExtApp/extChecks
+STEP annotations    ok     in 49 s: ap0AnnChecks/annotationChecks
+STEP phase1         ok     in 28 s: ap0Phase1Checks/phase1Checks
+STEP concurrency    ok     in 77 s: ap0Phase1Checks/concurrencyCheck; ap0SyntheticDiff/concurrencyCheck
+STEP allocation     ok     in 6 s: ap0Phase1Checks/allocationCheck
+STEP isolation      ok     in 12 s: ap0IsolationCheck
+STEP no-module-lookup ok     in 58 s: noModuleLookup
+STEP link-check     ok     in 25 s: linkCheck
+RESULT agent-reachability-metadata.json.txt              10 lines  sha256 1AD5A20675DD7407
+RESULT allocation.txt                                    22 lines  sha256 6EFD796C80785318
+RESULT annotation-checks-jvm.txt                         15 lines  sha256 043C0025015A9DAC
+RESULT annotation-checks-native.txt                      15 lines  sha256 8B073EE632C38284
+RESULT concurrency-phase1-jvm.txt                        10 lines  sha256 E238099EA04BAC75
+RESULT concurrency-phase1-native.txt                     10 lines  sha256 0B147B97B8AEDD53
+RESULT concurrency-synthetic-jvm.txt                     10 lines  sha256 92682893721D9BBE
+RESULT concurrency-synthetic-native.txt                  10 lines  sha256 FDC800109CA19807
+RESULT conformance-compare.txt                            2 lines  sha256 74905EFC8905334D
+RESULT conformance-jvm.txt                               12 lines  sha256 26ED2A18E0FAC92B
+RESULT conformance-native.txt                            12 lines  sha256 26ED2A18E0FAC92B
+RESULT ext-checks-jvm.txt                                19 lines  sha256 59730CA0A242F80A
+RESULT ext-checks-native.txt                             19 lines  sha256 6DC42C3327B3DFAA
+RESULT fixture-registry-dump-jvm.txt                    192 lines  sha256 30570656652A411D
+RESULT fixture-registry-dump-native.txt                 192 lines  sha256 30570656652A411D
+RESULT forbidden-api-scan-synthetic.txt                   3 lines  sha256 8C52FEBE8444D9CB
+RESULT forbidden-api-scan.txt                            28 lines  sha256 FA258B06219F2014
+RESULT golden-test.txt                                   74 lines  sha256 773C3E311675D5D1
+RESULT isolation.txt                                      8 lines  sha256 A8CD57D74E1DFBD7
+RESULT large-class.txt                                    3 lines  sha256 D05CAA38BF2971C7
+RESULT link-check.txt                                     7 lines  sha256 2BF0D4F70873E805
+RESULT no-module-lookup.txt                               5 lines  sha256 90A76B3027F2E068
+RESULT no-module.txt                                      5 lines  sha256 CB67F649180F9D1A
+RESULT phase1-checks-jvm.txt                             54 lines  sha256 1FCDFD73F2D4BEC9
+RESULT phase1-checks-native.txt                          54 lines  sha256 EFE3880ADAE4B9C8
+RESULT synthetic-calls-jvm.txt                        21248 lines  sha256 F99A9D7BC81D8A02
+RESULT synthetic-calls-native.txt                     21248 lines  sha256 F99A9D7BC81D8A02
+RESULT synthetic-registry-dump-jvm.txt                87622 lines  sha256 4A929EE1805EDD40
+RESULT synthetic-registry-dump-native.txt             87622 lines  sha256 4A929EE1805EDD40
+# done 2026-12-02T20:52:57; failed steps: none
+exit 0
+
+2. ap0Phase2Negative/phase2NegativeCheck; ap0Phase2Checks/phase2Checks; ap0Phase2Checks/phase2RegistryDump:
+[phase2-negative] Phase 2 negative check (8.2, 8.6): the generator on the class directory of ap0/phase2/negative
+[phase2-negative] generator result: error: exit 1: error: 4 error(s) in annotation classes marked @reflect or their use:
+[phase2-negative] generated sources: none
+[phase2-negative] found    error R115 ... NotStatic is marked @reflect but does not extend scala.annotation.StaticAnnotation -> error R115 ap0/phase2/negative/src/main/scala/p2neg/Violations.scala:10:22: annotation class p2neg.NotStatic is marked @reflect but 
+[phase2-negative] found    error R115 ... parameter x of annotation class p2neg.PlainParam -> error R115 ap0/phase2/negative/src/main/scala/p2neg/Violations.scala:13:33: parameter x of annotation class p2neg.PlainParam, which is marked @reflect, is not a publi
+[phase2-negative] found    error R115 ... parameter z of annotation class p2neg.PlainParam -> error R115 ap0/phase2/negative/src/main/scala/p2neg/Violations.scala:13:57: parameter z of annotation class p2neg.PlainParam, which is marked @reflect, is not a publi
+[phase2-negative] found    error R102 ... @p2neg.Strict on p2neg.Uses.bad -> error R102 ap0/phase2/negative/src/main/scala/p2neg/Violations.scala:21:3: @p2neg.Strict on p2neg.Uses.bad: no typed instance, argument outside the supported subset: java.lang.System.
+[phase2-negative] found    warning R102 ... @p2neg.Lenient on p2neg.Uses.lenient -> warning R102 ap0/phase2/negative/src/main/scala/p2neg/Violations.scala:23:3: @p2neg.Lenient on p2neg.Uses.lenient: no typed instance, argument outside the supported subset: jav
+[phase2-negative] Java classes of a module without Scala source (7.4, D11, P6): the class directory of ap0/phase2/java without its TASTy files
+[phase2-negative] generator result: classes=12 written=10 unchanged=0 deleted=0 warnings=1 infos=6 encoded-bytes=5314 generator-ms=1070
+[phase2-negative] found    described through the carrier: 12 classes, no R116
+[phase2-negative] Overloaded annotation constructors (report addendum): the generator on the class directory of ap0/phase2/annotations
+[phase2-negative] generator result: classes=40 written=41 unchanged=0 deleted=0 warnings=10 infos=2 encoded-bytes=19502 generator-ms=1331
+[phase2-negative] found    warning R102 ... @scala.specialized on p2.Overloads.A: no typed instance, written through a secondary constructor (types) -> warning R102 ap0/phase2/annotations/src/main/scala/p2/Subjects.scala:59:17: @scala.specialized on p2.Overloa
+[phase2-negative] found    warning R102 ... @p2.Over on p2.Overloads.A: no typed instance, written through a secondary constructor (parts) -> warning R102 ap0/phase2/annotations/src/main/scala/p2/Subjects.scala:59:41: @p2.Over on p2.Overloads.A: no typed insta
+[phase2-negative] found    warning R102 ... @p2.Over on p2.Overloads.o2: no typed instance, written through a secondary constructor (parts) -> warning R102 ap0/phase2/annotations/src/main/scala/p2/Subjects.scala:61:3: @p2.Over on p2.Overloads.o2: no typed inst
+[phase2-negative] found    warning R102 ... @p2.Twin on p2.Overloads.o5: no typed instance, written through a secondary constructor (n) -> warning R102 ap0/phase2/annotations/src/main/scala/p2/Subjects.scala:64:3: @p2.Twin on p2.Overloads.o5: no typed instance
+[phase2-negative] found    warning R102 ... @p2.Wide on p2.Overloads.o6: no typed instance, another constructor (x) accepts the same named arguments -> warning R102 ap0/phase2/annotations/src/main/scala/p2/Subjects.scala:65:3: @p2.Wide on p2.Overloads.o6: no t
+[phase2-negative] found    warning R102 ... @p2.Curried on p2.Overloads.o7: no typed instance, the primary constructor (a)(b) has more than one parameter list -> warning R102 ap0/phase2/annotations/src/main/scala/p2/Subjects.scala:66:3: @p2.Curried on p2.Overl
+[phase2-negative] found    warning R102 ... @p2.Holds on p2.Overloads.o8: no typed instance, nested @p2.Over: written through a secondary constructor (parts) -> warning R102 ap0/phase2/annotations/src/main/scala/p2/Subjects.scala:67:3: @p2.Holds on p2.Overload
+[phase2-negative] found    warning R102 ... @scala.specialized on p2.Overloads.m.T: no typed instance, written through a secondary constructor (types) -> warning R102 ap0/phase2/annotations/src/main/scala/p2/Subjects.scala:69:9: @scala.specialized on p2.Overlo
+[phase2-negative] written  new _root_.p2.Over(group = "g")
+[phase2-negative] written  new _root_.p2.Over()
+[phase2-negative] written  new _root_.p2.Twin(n = 3)
+[phase2-negative] written  new _root_.p2.Holds(inner = new _root_.p2.Over(group = "h"))
+[phase2-negative] written  new _root_.scala.specialized()
+[phase2-negative] result: PASS
+[success] elapsed time: 6 s, cache 90%, 27 disk cache hits, 3 onsite tasks
+[phase2-checks-jvm] [PASS] 01 property sites: constructor val (parameter), @field, @getter, @param, @field @getter, @setter on a var: a [ctor-plain:ConstructorParameter]; b [ctor-field:Field[field#]]; c [ctor-getter:Getter[getter#]]; d [ctor-param:ConstructorP
+[phase2-checks-jvm] [PASS] 02 property sites: body val (field), @getter, @setter, var, lazy val, def with a paired setter, abstract val: i [body-plain:Field]; k [body-getter:Getter[getter#]]; l [body-setter:Setter[setter#]]; m [body-var:Field]; o [lazy:Field];
+[phase2-checks-jvm] [PASS] 03 fields carry exactly the occurrences whose site is the field: a []; b [ctor-field:Field[field#]]; c []; d []; e [ctor-field-getter:Field[field#,getter#]]; f []; i [body-plain:Field]; k []; l []; m [body-var:Field]; o [lazy:Field]
+[phase2-checks-jvm] [PASS] 04 constructor, constructor parameters, method, method parameter, type parameters of class and method: primary(a[ctor-plain:ConstructorParameter],b[],c[],d[ctor-param:ConstructorParameter[param#]],e[],f[],h[plain-param:ConstructorPar
+[phase2-checks-jvm] [PASS] 05 structural data: annotationType, names in constructor order, values; equal occurrences have equal data: name,nullable r1,r2,r3
+[phase2-checks-jvm] [PASS] 06 defaults: values name every parameter, explicit ones and the defaults the build read; isExplicit tells them apart: a0(~length=255:Int,~name="col",~nullable=true); a1(length=10:Int,~name="col",~nullable=true); a1b(~length=255:Int,n
+[phase2-checks-jvm] [PASS] 07 a default outside the subset is not known: the value is absent, the instance gets the compiler's default: (n=10:Int) instance n=10
+[phase2-checks-jvm] [PASS] 08 literals and constants of every width, classOf, varargs, arrays (also empty), Java and Scala enum cases, objects: a2(values=Arr("x","y")); a2b(values=Arr()); a3(ints=Arr(1:Int,2:Int,3:Int),names=Arr("p","q")); a3b(ints=Arr(),~name
+[phase2-checks-jvm] [PASS] 09 nested annotations: positional, named out of order (a block in TASTy), through apply, in arrays; explicit arguments only: a6(entity=@Entity#(weight=3:Int,level=enum(p2/Level#,High)),text="n"); a6b(entity=@Entity#(name="z"),text="n
+[phase2-checks-jvm] [PASS] 10 Unevaluated: kept as source, no typed instance (AnnotationInstanceUnavailable); findAnnotation still works: (n=Unevaluated(p2.Limits.NotConstant)) (s=Unevaluated(java.lang.System.getProperty("user.dir"))) AnnotationInstanceUnavail
+[phase2-checks-jvm] [PASS] 11 typed instances: defaults applied by the compiler, varargs, arrays, enum cases, objects, nested, classOf, Java enum, widths: a0 col,255,true; a1b nm,255,false; a2 x|y; a2b 0; a3 1|2|3/p|q; a3b 0/0; a4 High a4b Low; a5 Strict a5b L
+[phase2-checks-jvm] [PASS] 12 meta-annotations of described annotation classes: their class annotations, with instances; transitively by query: Service [Stereotype#():Class<Service#]; Repository [Service#(name="repositories"):Class<Repository#] instance reposi
+[phase2-checks-jvm] [PASS] 13 meta-annotations of an annotation class without descriptor (stored once per module), and of a Scala standard annotation: LibMarker [LibRole#(tier="library"):Class<LibMarker#]; deprecated getter#,setter#,beanGetter#,beanSetter#,fie
+[phase2-checks-jvm] [PASS] 14 metaAnnotatedWith: direct and transitive stereotypes, a cycle, a library annotation class; annotatedWith unchanged: Stereotype Direct,OrderRepository,OrderService,Repository,Service; Service OrderRepository,OrderService,Repository
+[phase2-checks-jvm] [PASS] 15 Java annotations on described elements are not in the model (ADR-022): a15 0, a16(x) p
+[phase2-checks-jvm] [PASS] 16 discovery: Java classes, interfaces, enums, records, statics companions and nested static classes; not package-private ones, annotation interfaces or inner classes: Bean:JavaClass,Bean:Object,Nested:JavaClass,Box:JavaClass,Color:J
+[phase2-checks-jvm] [PASS] 17 a Java class: public constructors, bean properties (get/set, is, read-only, URL naming), public fields, overloads, varargs, a generic and an F-bounded method: constructors (),(name),(name,active); properties name:JavaBean/rw,activ
+[phase2-checks-jvm] [PASS] 18 static members on the synthetic companion: constants read-only, mutable static fields, static methods; the target is ignored: kind Object companionClass Bean runtimeClass p2j.Bean; properties CONSTANT:JavaField/r,counter:JavaField
+[phase2-checks-jvm] [PASS] 19 generic signatures: a generic Java class, its type parameter in properties and parameters, a generic method with wildcards: T T<:Object; value: Box#0 get v; map Function[? >: Box#0 <: Object, ? <: map()#0] -> Box[map()#0] = Box(1)
+[phase2-checks-jvm] [PASS] 20 a Java interface: abstract and default methods dispatched to an implementation; static methods and constants on its companion: kind JavaInterface abstract true constructors 0; methods area(),describe(); describe shape of area 9; K
+[phase2-checks-jvm] [PASS] 21 a Java enum: cases and valueOf, a getter, static methods on the companion, ofInstance: cases RED0true,GREEN1true,BLUE2true; valueOf(BLUE) Some(b); code g; parse RED; values 3; ofInstance Some(Color)
+[phase2-checks-jvm] [PASS] 22 a Java record: components as properties with their constructor parameters, the canonical constructor as primary, compact-constructor checks, statics: kind JavaRecord; properties x:JavaRecordComponent/r,y:JavaRecordComponent/r; par
+[phase2-checks-jvm] [PASS] 23 inheritance: a Java class extending a described Java class, a Scala class extending one, Scala members with Java types: SpecialBean name,active,length,URL,label,fixed greet 2 special x sp subclass true; ScalaBean shout,name,active
+[phase2-checks-jvm] [PASS] 24 Java annotations on Java classes are not modelled (ADR-022); the generator lists them in its report: Bean 0 greet 0,0 SpecialBean 0
+[phase2-checks-jvm] [PASS] 25 overloaded annotation constructors: a typed instance only where generated code selects the constructor written; data by its parameter names: o1 Over#(group="g") instance g; o2 Over#(parts=Arr(1:Int,2:Int)) none; o3 Over#() instanc
+[phase2-checks-jvm] exit code 0, process wall time 442 ms
+[phase2-checks-native] [PASS] 01 property sites: constructor val (parameter), @field, @getter, @param, @field @getter, @setter on a var: a [ctor-plain:ConstructorParameter]; b [ctor-field:Field[field#]]; c [ctor-getter:Getter[getter#]]; d [ctor-param:Construct
+[phase2-checks-native] [PASS] 02 property sites: body val (field), @getter, @setter, var, lazy val, def with a paired setter, abstract val: i [body-plain:Field]; k [body-getter:Getter[getter#]]; l [body-setter:Setter[setter#]]; m [body-var:Field]; o [lazy:Fiel
+[phase2-checks-native] [PASS] 03 fields carry exactly the occurrences whose site is the field: a []; b [ctor-field:Field[field#]]; c []; d []; e [ctor-field-getter:Field[field#,getter#]]; f []; i [body-plain:Field]; k []; l []; m [body-var:Field]; o [lazy:Fiel
+[phase2-checks-native] [PASS] 04 constructor, constructor parameters, method, method parameter, type parameters of class and method: primary(a[ctor-plain:ConstructorParameter],b[],c[],d[ctor-param:ConstructorParameter[param#]],e[],f[],h[plain-param:Constructor
+[phase2-checks-native] [PASS] 05 structural data: annotationType, names in constructor order, values; equal occurrences have equal data: name,nullable r1,r2,r3
+[phase2-checks-native] [PASS] 06 defaults: values name every parameter, explicit ones and the defaults the build read; isExplicit tells them apart: a0(~length=255:Int,~name="col",~nullable=true); a1(length=10:Int,~name="col",~nullable=true); a1b(~length=255:In
+[phase2-checks-native] [PASS] 07 a default outside the subset is not known: the value is absent, the instance gets the compiler's default: (n=10:Int) instance n=10
+[phase2-checks-native] [PASS] 08 literals and constants of every width, classOf, varargs, arrays (also empty), Java and Scala enum cases, objects: a2(values=Arr("x","y")); a2b(values=Arr()); a3(ints=Arr(1:Int,2:Int,3:Int),names=Arr("p","q")); a3b(ints=Arr(),~n
+[phase2-checks-native] [PASS] 09 nested annotations: positional, named out of order (a block in TASTy), through apply, in arrays; explicit arguments only: a6(entity=@Entity#(weight=3:Int,level=enum(p2/Level#,High)),text="n"); a6b(entity=@Entity#(name="z"),text
+[phase2-checks-native] [PASS] 10 Unevaluated: kept as source, no typed instance (AnnotationInstanceUnavailable); findAnnotation still works: (n=Unevaluated(p2.Limits.NotConstant)) (s=Unevaluated(java.lang.System.getProperty("user.dir"))) AnnotationInstanceUnav
+[phase2-checks-native] [PASS] 11 typed instances: defaults applied by the compiler, varargs, arrays, enum cases, objects, nested, classOf, Java enum, widths: a0 col,255,true; a1b nm,255,false; a2 x|y; a2b 0; a3 1|2|3/p|q; a3b 0/0; a4 High a4b Low; a5 Strict a5
+[phase2-checks-native] [PASS] 12 meta-annotations of described annotation classes: their class annotations, with instances; transitively by query: Service [Stereotype#():Class<Service#]; Repository [Service#(name="repositories"):Class<Repository#] instance rep
+[phase2-checks-native] [PASS] 13 meta-annotations of an annotation class without descriptor (stored once per module), and of a Scala standard annotation: LibMarker [LibRole#(tier="library"):Class<LibMarker#]; deprecated getter#,setter#,beanGetter#,beanSetter#,
+[phase2-checks-native] [PASS] 14 metaAnnotatedWith: direct and transitive stereotypes, a cycle, a library annotation class; annotatedWith unchanged: Stereotype Direct,OrderRepository,OrderService,Repository,Service; Service OrderRepository,OrderService,Reposit
+[phase2-checks-native] [PASS] 15 Java annotations on described elements are not in the model (ADR-022): a15 0, a16(x) p
+[phase2-checks-native] [PASS] 16 discovery: Java classes, interfaces, enums, records, statics companions and nested static classes; not package-private ones, annotation interfaces or inner classes: Bean:JavaClass,Bean:Object,Nested:JavaClass,Box:JavaClass,Colo
+[phase2-checks-native] [PASS] 17 a Java class: public constructors, bean properties (get/set, is, read-only, URL naming), public fields, overloads, varargs, a generic and an F-bounded method: constructors (),(name),(name,active); properties name:JavaBean/rw,ac
+[phase2-checks-native] [PASS] 18 static members on the synthetic companion: constants read-only, mutable static fields, static methods; the target is ignored: kind Object companionClass Bean runtimeClass p2j.Bean; properties CONSTANT:JavaField/r,counter:JavaFi
+[phase2-checks-native] [PASS] 19 generic signatures: a generic Java class, its type parameter in properties and parameters, a generic method with wildcards: T T<:Object; value: Box#0 get v; map Function[? >: Box#0 <: Object, ? <: map()#0] -> Box[map()#0] = Box
+[phase2-checks-native] [PASS] 20 a Java interface: abstract and default methods dispatched to an implementation; static methods and constants on its companion: kind JavaInterface abstract true constructors 0; methods area(),describe(); describe shape of area 9
+[phase2-checks-native] [PASS] 21 a Java enum: cases and valueOf, a getter, static methods on the companion, ofInstance: cases RED0true,GREEN1true,BLUE2true; valueOf(BLUE) Some(b); code g; parse RED; values 3; ofInstance Some(Color)
+[phase2-checks-native] [PASS] 22 a Java record: components as properties with their constructor parameters, the canonical constructor as primary, compact-constructor checks, statics: kind JavaRecord; properties x:JavaRecordComponent/r,y:JavaRecordComponent/r; 
+[phase2-checks-native] [PASS] 23 inheritance: a Java class extending a described Java class, a Scala class extending one, Scala members with Java types: SpecialBean name,active,length,URL,label,fixed greet 2 special x sp subclass true; ScalaBean shout,name,act
+[phase2-checks-native] [PASS] 24 Java annotations on Java classes are not modelled (ADR-022); the generator lists them in its report: Bean 0 greet 0,0 SpecialBean 0
+[phase2-checks-native] [PASS] 25 overloaded annotation constructors: a typed instance only where generated code selects the constructor written; data by its parameter names: o1 Over#(group="g") instance g; o2 Over#(parts=Arr(1:Int,2:Int)) none; o3 Over#() inst
+[phase2-checks-native] exit code 0, process wall time 66 ms
+[success] p2.checks.Phase2Checks: JVM and native result lines identical (27 lines)
+[success] elapsed time: 54 s, cache 75%, 37 disk cache hits, 12 onsite tasks
+[phase2-dump-jvm] exit code 0, process wall time 399 ms
+[phase2-dump-native] exit code 0, process wall time 67 ms
+[dump] JVM and native registry dumps identical: true
+[success] elapsed time: 50 s, cache 81%, 44 disk cache hits, 10 onsite tasks, 5 errors
+phase2 exit 0
+
+3. ap0Realistic/largeCheck; ap0Realistic/registryDumpNative:
+[realistic-stats] exit code 0, process wall time 1008 ms
+[success] elapsed time: 142 s (0:02:22.0), cache 68%, 22 disk cache hits, 10 onsite tasks, 2 errors
+[realistic-dump-jvm stderr] # registry dump: 94171 lines, class section digest 04cc4b28, full digest 92192c59, C:\Users\Patrick\IdeaProjects\scala-ee-reflection\.claude\worktrees\phase3-8eaccc\target\
+[realistic-dump-jvm] exit code 0, process wall time 1346 ms
+[realistic-dump-native stderr] # registry dump: 94171 lines, class section digest 04cc4b28, full digest 92192c59, C:\Users\Patrick\IdeaProjects\scala-ee-reflection\.claude\worktrees\phase3-8eaccc\targ
+[realistic-dump-native] exit code 0, process wall time 340 ms
+[dump] JVM and native registry dumps identical: true
+[success] elapsed time: 98 s (0:01:38.0), cache 87%, 28 disk cache hits, 4 onsite tasks, 2 errors
+realistic exit 0
+
+4. The realistic module's generated archive, sha256: at 5794494 (measured snapshot) and at da3e157 (worktree):
+   9669200421707dc34961db9bf38a0805e9f9109e7713f81a7317ce774be8ae60  5794494
+   9669200421707dc34961db9bf38a0805e9f9109e7713f81a7317ce774be8ae60  da3e157
+
+5. Result files of 1 against those of the run on d150d58 (final-static.txt): every file equal except these lines
+   -- annotation-checks-native.txt
+      < # exit code 0, executable 15605760 bytes
+      > # exit code 0, executable 15618048 bytes
+   -- concurrency-phase1-native.txt
+      < # exit code 0, executable 16297984 bytes
+      > # exit code 0, executable 16306176 bytes
+   -- concurrency-synthetic-native.txt
+      < # exit code 0, executable 18984960 bytes
+      > # exit code 0, executable 18980864 bytes
+   -- conformance-compare.txt
+      < JVM exit code 0, wall 455 ms; native exit code 0, wall 77 ms
+      > JVM exit code 0, wall 595 ms; native exit code 0, wall 65 ms
+   -- ext-checks-jvm.txt
+      < # # (a) 1000 rows in 0,64 ms
+      < # # (b) 1000 rows in 1,36 ms
+      > # # (a) 1000 rows in 0,49 ms
+      > # # (b) 1000 rows in 1,23 ms
+   -- ext-checks-native.txt
+      < # # (b) 1000 rows in 0,03 ms
+      > # # (b) 1000 rows in 0,04 ms
+   -- forbidden-api-scan.txt
+      < ap0-phase2 (generated)   35 class files,   1279 references checked,   0 invokedynamic constants (classes with lambdas: 0, with indy string concatenation: 0); generated code: must be 0
+      > ap0-phase2 (generated)   41 class files,   1505 references checked,   0 invokedynamic constants (classes with lambdas: 0, with indy string concatenation: 0); generated code: must be 0
+   -- golden-test.txt
+      < ap0-domain: command-line run 1: classes=4 written=7 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=2093 generator-ms=1099 (forked JVM, 1342 ms)
+      > ap0-domain: command-line run 1: classes=4 written=7 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=2093 generator-ms=941 (forked JVM, 1144 ms)
+      < ap0-domain: command-line run 2: classes=4 written=7 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=2093 generator-ms=1268 (forked JVM, 1599 ms)
+      > ap0-domain: command-line run 2: classes=4 written=7 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=2093 generator-ms=941 (forked JVM, 1159 ms)
+      < ap0-app: command-line run 1: classes=2 written=5 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=1000 generator-ms=1384 (forked JVM, 1635 ms)
+      > ap0-app: command-line run 1: classes=2 written=5 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=1000 generator-ms=1135 (forked JVM, 1335 ms)
+      < ap0-app: command-line run 2: classes=2 written=5 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=1000 generator-ms=1620 (forked JVM, 1871 ms)
+      > ap0-app: command-line run 2: classes=2 written=5 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=1000 generator-ms=1127 (forked JVM, 1323 ms)
+      < ap0-synthetic (synth/edge): command-line run 1: classes=1112 written=1015 unchanged=0 deleted=0 warnings=5 infos=3 encoded-bytes=1133024 generator-ms=5458 (forked JVM, 5707 ms)
+      > ap0-synthetic (synth/edge): command-line run 1: classes=1112 written=1015 unchanged=0 deleted=0 warnings=5 infos=3 encoded-bytes=1133024 generator-ms=4228 (forked JVM, 4425 ms)
+      < ap0-synthetic (synth/edge): command-line run 2: classes=1112 written=1015 unchanged=0 deleted=0 warnings=5 infos=3 encoded-bytes=1133024 generator-ms=4557 (forked JVM, 4774 ms)
+      > ap0-synthetic (synth/edge): command-line run 2: classes=1112 written=1015 unchanged=0 deleted=0 warnings=5 infos=3 encoded-bytes=1133024 generator-ms=5024 (forked JVM, 5246 ms)
+      < ap0-ann-base: command-line run 1: classes=9 written=12 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=4819 generator-ms=1133 (forked JVM, 1350 ms)
+      > ap0-ann-base: command-line run 1: classes=9 written=12 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=4819 generator-ms=882 (forked JVM, 1146 ms)
+      < ap0-ann-base: command-line run 2: classes=9 written=12 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=4819 generator-ms=1040 (forked JVM, 1245 ms)
+      > ap0-ann-base: command-line run 2: classes=9 written=12 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=4819 generator-ms=917 (forked JVM, 1096 ms)
+      < ap0-ann-app: command-line run 1: classes=5 written=8 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=4033 generator-ms=1159 (forked JVM, 1370 ms)
+      > ap0-ann-app: command-line run 1: classes=5 written=8 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=4033 generator-ms=930 (forked JVM, 1136 ms)
+      < ap0-ann-app: command-line run 2: classes=5 written=8 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=4033 generator-ms=979 (forked JVM, 1201 ms)
+      > ap0-ann-app: command-line run 2: classes=5 written=8 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=4033 generator-ms=959 (forked JVM, 1146 ms)
+      < ap0-ext: command-line run 1: classes=11 written=11 unchanged=0 deleted=0 warnings=5 infos=0 encoded-bytes=5979 generator-ms=1100 (forked JVM, 1307 ms)
+      > ap0-ext: command-line run 1: classes=11 written=11 unchanged=0 deleted=0 warnings=5 infos=0 encoded-bytes=5979 generator-ms=1008 (forked JVM, 1209 ms)
+      < ap0-ext: command-line run 2: classes=11 written=11 unchanged=0 deleted=0 warnings=5 infos=0 encoded-bytes=5979 generator-ms=1110 (forked JVM, 1325 ms)
+      > ap0-ext: command-line run 2: classes=11 written=11 unchanged=0 deleted=0 warnings=5 infos=0 encoded-bytes=5979 generator-ms=1081 (forked JVM, 1291 ms)
+      < ap0-phase1: command-line run 1: classes=66 written=57 unchanged=0 deleted=0 warnings=5 infos=3 encoded-bytes=26665 generator-ms=1488 (forked JVM, 1713 ms)
+      > ap0-phase1: command-line run 1: classes=66 written=57 unchanged=0 deleted=0 warnings=5 infos=3 encoded-bytes=26665 generator-ms=1513 (forked JVM, 1710 ms)
+      < ap0-phase1: command-line run 2: classes=66 written=57 unchanged=0 deleted=0 warnings=5 infos=3 encoded-bytes=26665 generator-ms=1579 (forked JVM, 1776 ms)
+      > ap0-phase1: command-line run 2: classes=66 written=57 unchanged=0 deleted=0 warnings=5 infos=3 encoded-bytes=26665 generator-ms=1637 (forked JVM, 1841 ms)
+      < ap0-phase2: command-line run 1: classes=34 written=35 unchanged=0 deleted=0 warnings=2 infos=2 encoded-bytes=16573 generator-ms=1219 (forked JVM, 1462 ms)
+      < ap0-phase2: diagnostics: warning R102 ap0/phase2/annotations/src/main/scala/p2/Subjects.scala:47:3: @p2.Calc on p2.Args.a10: no typed instance, argument outside the supported subset: p2.Limits.NotCo
+      < ap0-phase2: command-line run 2: classes=34 written=35 unchanged=0 deleted=0 warnings=2 infos=2 encoded-bytes=16573 generator-ms=1191 (forked JVM, 1390 ms)
+      < ap0-phase2: diagnostics: warning R102 ap0/phase2/annotations/src/main/scala/p2/Subjects.scala:47:3: @p2.Calc on p2.Args.a10: no typed instance, argument outside the supported subset: p2.Limits.NotCo
+      < ap0-phase2: 36 oracle files
+      > ap0-phase2: command-line run 1: classes=40 written=41 unchanged=0 deleted=0 warnings=10 infos=2 encoded-bytes=19502 generator-ms=1348 (forked JVM, 1563 ms)
+      > ap0-phase2: diagnostics: warning R102 ap0/phase2/annotations/src/main/scala/p2/Subjects.scala:47:3: @p2.Calc on p2.Args.a10: no typed instance, argument outside the supported subset: p2.Limits.NotCo
+      > ap0-phase2: command-line run 2: classes=40 written=41 unchanged=0 deleted=0 warnings=10 infos=2 encoded-bytes=19502 generator-ms=1280 (forked JVM, 1474 ms)
+      > ap0-phase2: diagnostics: warning R102 ap0/phase2/annotations/src/main/scala/p2/Subjects.scala:47:3: @p2.Calc on p2.Args.a10: no typed instance, argument outside the supported subset: p2.Limits.NotCo
+      > ap0-phase2: 42 oracle files
+      < ap0-phase2-java: command-line run 1: classes=14 written=12 unchanged=0 deleted=0 warnings=1 infos=6 encoded-bytes=6050 generator-ms=984 (forked JVM, 1166 ms)
+      > ap0-phase2-java: command-line run 1: classes=14 written=12 unchanged=0 deleted=0 warnings=1 infos=6 encoded-bytes=6050 generator-ms=1051 (forked JVM, 1252 ms)
+      < ap0-phase2-java: command-line run 2: classes=14 written=12 unchanged=0 deleted=0 warnings=1 infos=6 encoded-bytes=6050 generator-ms=1011 (forked JVM, 1224 ms)
+      > ap0-phase2-java: command-line run 2: classes=14 written=12 unchanged=0 deleted=0 warnings=1 infos=6 encoded-bytes=6050 generator-ms=1025 (forked JVM, 1220 ms)
+   -- isolation.txt
+      < ap0-phase1: command-line run 1: classes=63 written=54 unchanged=0 deleted=0 warnings=6 infos=2 encoded-bytes=25541 generator-ms=2375 (forked JVM, 2633 ms)
+      > ap0-phase1: command-line run 1: classes=63 written=54 unchanged=0 deleted=0 warnings=6 infos=2 encoded-bytes=25541 generator-ms=2745 (forked JVM, 3002 ms)
+   -- large-class.txt
+      < # registry and members of large.Wide: 159881 us; all dispatch checks: 55810 us
+      < exit code 0, process wall time 349 ms
+      > # registry and members of large.Wide: 144474 us; all dispatch checks: 42976 us
+      > exit code 0, process wall time 315 ms
+   -- phase1-checks-native.txt
+      < # exit code 0, executable 16211968 bytes
+      > # exit code 0, executable 16228352 bytes
+   Times, native executable sizes, and the phase-2 scan with the six new fixture classes (35 -> 41 class files).

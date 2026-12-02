@@ -1,0 +1,25 @@
+# measure-phase1.ps1 -Tag phase3-before-native, root C:\Users\Patrick\AppData\Local\Temp\claude\601451bc4e47312b\1738f0f8-5f79-43ac-98f4-f1d7895c4a71\scratchpad\snap-before, 2026-12-02T20:19:06, 28 logical CPUs, 5 runs per number
+# git: 7a682cf Merge phase 2: the annotation model and Java classes as described types
+sbt server restarted; private action cache C:\Users\Patrick\AppData\Local\Temp\scala-ee-measure-phase3-before-native-20261202201906; SBT_OPTS -Dsbt.task.timings=true -Dsbt.task.timings.threshold=50
+machine load (start): CPU 9 %, 23 JVM/tool processes (see load-start.txt)
+warm-up build: client wall 63214 ms (not counted)
+machine load (before-native): CPU 11 %, 24 JVM/tool processes (see load-before-native.txt)
+NATIVE # synthetic: measurements of 17.5 (main class synth.Main, 5 cold processes per configuration)
+NATIVE JVM, with metadata:        registry bootstrap median 104334 us (min 102480, max 105235; all 105018,102480,105235,104334,103724); first descriptor median 142533 us (min 140746, max 144739; all 143444,140746,142533,141594,144739); first invocation median 147266 us (min 145985, max 150002; all 148755,145985,147266,146693,150002); process wall median 246 ms (min 240, max 273; all 273,265,240,246,245); exit codes 0
+NATIVE JVM, without metadata:     registry bootstrap median 90493 us (min 89786, max 94801; all 94801,90314,92106,89786,90493); first descriptor median 92529 us (min 92328, max 97004; all 97004,92489,94126,92328,92529); first invocation n/a; process wall median 185 ms (min 181, max 197; all 197,184,187,185,181); exit codes 0
+NATIVE JVM stdout (with):         synthetic module: 1112 described classes in modules com_anjunar_ap0_synthetic | C0500: 16 members; greet(String, Int) -> xfive hundredfive hundred; score -> 1.5; @Tag Map(name -> Str(c0500), weight -> Integral(500,Int))
+NATIVE JVM stdout (without):      synthetic module: 0 described classes in modules  | C0500: not described (no metadata on the classpath)
+NATIVE native build, with metadata:    51.492 s, executable 27979776 bytes (26,68 MiB)
+NATIVE native build, without metadata: 35.81 s, executable 14675968 bytes (14,00 MiB)
+NATIVE native build, without metadata, application reachable: 53.368 s, executable 23314432 bytes (22,23 MiB)
+NATIVE metadata adds: 13303808 bytes (12,69 MiB)
+NATIVE of which application code made reachable: 8638464 bytes (8,24 MiB); metadata alone: 4665344 bytes (4,45 MiB)
+NATIVE native, with metadata:     registry bootstrap median 1712 us (min 1697, max 1945; all 1945,1712,1735,1710,1697); first descriptor median 1920 us (min 1899, max 2251; all 2251,1916,1935,1920,1899); first invocation median 2084 us (min 2052, max 2448; all 2448,2084,2089,2072,2052); process wall median 28 ms (min 27, max 52; all 52,28,28,27,27); exit codes 0
+NATIVE native, without metadata:  registry bootstrap median 890 us (min 860, max 1092; all 1092,890,879,933,860); first descriptor median 893 us (min 863, max 1096; all 1096,893,882,936,863); first invocation n/a; process wall median 26 ms (min 26, max 46; all 46,26,26,26,26); exit codes 0
+NATIVE native, reachable:         registry bootstrap median 843 us (min 816, max 996; all 996,873,843,816,833); first descriptor median 847 us (min 819, max 1002; all 1002,877,847,819,837); first invocation n/a; process wall median 25 ms (min 23, max 49; all 49,25,23,23,48); exit codes 0
+NATIVE native stdout (with):      synthetic module: 1112 described classes in modules com_anjunar_ap0_synthetic | C0500: 16 members; greet(String, Int) -> xfive hundredfive hundred; score -> 1.5; @Tag Map(name -> Str(c0500), weight -> Integral(500,Int))
+NATIVE builder synthetic-with-metadata: 3,7s (7,5% of total time) in 863 GCs | Peak RSS: 2,63GiB | CPU load: 8,75
+NATIVE builder synthetic-without-metadata: 2,5s (7,1% of total time) in 588 GCs | Peak RSS: 1,82GiB | CPU load: 9,05
+NATIVE builder synthetic-reachable-without-metadata: 3,9s (7,6% of total time) in 530 GCs | Peak RSS: 3,53GiB | CPU load: 7,94
+machine load (end): CPU 4 %, 24 JVM/tool processes (see load-end.txt)
+# done 2026-12-02T20:23:00
