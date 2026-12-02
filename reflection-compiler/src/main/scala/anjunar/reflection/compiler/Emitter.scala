@@ -135,7 +135,7 @@ object Emitter:
     }
     dispatch(sb, "construct", Seq(IndexParam, ArgsParam), None, AnyType, constructCases, layout)
 
-    val getCases = spec.properties.map { p =>
+    val getCases = spec.properties.filter(_.notReadable.isEmpty).map { p =>
       if delegated(p.visibility) then (p.getter, "access.get(" + accessorIndex(p.id) + ", t)")
       else (p.getter, "t." + Renderer.name(p.name))
     }
@@ -230,7 +230,8 @@ object Emitter:
     var k       = 0
     var i       = 0
     clauses.foreach { cl =>
-      sb ++= (if cl.kind == ClauseKind.Using then "(using " else "(")
+      // Implicit clauses too: Scala 3.9 requires `using` to pass explicit arguments to context-bound parameters (milestone 8).
+      sb ++= (if cl.kind != ClauseKind.Plain then "(using " else "(")
       var first = true
       cl.parameters.foreach { p =>
         if !first then sb ++= ", "

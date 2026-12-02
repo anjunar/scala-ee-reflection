@@ -119,6 +119,11 @@ trait Property[T, V] extends Member:
 
   def isWritable: Boolean
 
+  /** `false` where the build could not generate a getter (the property's type or the class's type parameters are outside
+    * the renderable subset); [[get]] then raises `NotInvocableException` with the reason.
+    */
+  def isReadable: Boolean
+
   def get(target: T): V
 
   /** @throws ReadOnlyPropertyException if the property is not writable */

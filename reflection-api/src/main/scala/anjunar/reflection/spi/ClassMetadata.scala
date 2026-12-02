@@ -84,6 +84,8 @@ package anjunar.reflection.spi
   *  - defaults: `ConstructorSpec.defaultsIndex` and `MethodSpec.defaultsIndex` = the member's own index if the class has
   *    a `…WithDefaults` case for it, `-1` otherwise; used by [[constructWithDefaults]] and [[invokeWithDefaults]].
   *  - [[newArray]] has no index; `ClassSpec.newArray` says whether it is implemented.
+  *  - a property with `PropertySpec.notReadable` (milestone 8: its class has a higher-kinded type parameter, or its
+  *    type is a context function type) has no `get` case; the runtime raises `NotInvocableException` with the reason.
   *
   * The entry points of milestone 1 (`update`, `…WithDefaults`, `newArray`) are additions within ABI 2: a runtime that
   * does not know them skips their `x` records and never calls them, so a module that implements them runs on it with

@@ -248,6 +248,16 @@ object Phase1Checks:
       expect(a.isAnnotated[Note], "not annotated")
       a.findAnnotation[Note].get.values.toString + " " + fails[AnnotationInstanceUnavailable](a.annotation[Note])
     }
+    check(26, "milestone 8: a context-function property is described but not readable; an operator; an implicit clause") {
+      val c       = Reflection.of[Corners]
+      val target  = new Corners
+      val scaled  = prop(c, "scaled")
+      expect(!scaled.isReadable && !scaled.isWritable, "scaled readable")
+      val op      = c.methodsNamed(":\\").head.invoke(target, 41)
+      val implied = c.methodsNamed("withImplicit").head.invoke(target, 6, 7)
+      expect(op == 42 && implied == 42, s"$op $implied")
+      fails[NotInvocableException](scaled.get(target)) + s" | :\\ -> $op | withImplicit -> $implied"
+    }
 
   // ---------------------------------------------------------------------------------------------------------------
 

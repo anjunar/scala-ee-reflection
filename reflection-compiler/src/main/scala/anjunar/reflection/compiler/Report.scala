@@ -68,7 +68,8 @@ object Report:
       }
       spec.properties.foreach { p =>
         line(2, "property " + rel(p.id) + " " + p.name + " " + p.kind + ": " + tpe(p.tpe) + " class " + cls(p.runtimeClass) +
-          " get " + idx(p.getter) + " set " + idx(p.setter) + (if p.updater >= 0 then " update " + p.updater else "") + vis(p.visibility))
+          " get " + idx(p.getter) + " set " + idx(p.setter) + (if p.updater >= 0 then " update " + p.updater else "") + vis(p.visibility) +
+          p.notReadable.fold("")(r => " (not readable: " + r + ")"))
         annotations(4, p.annotations)
         overrides(4, p.overrides)
         annotations(4, p.copiedAnnotations)

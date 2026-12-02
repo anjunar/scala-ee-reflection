@@ -91,3 +91,12 @@ final class Counter(var count: Int, val label: String):
   def zero(): Int                                = 0
   def one(a: Int): Int                           = a
   def four(a: Int, b: Int, c: Int, d: Int): Int  = a
+
+/** Members the corpus run found outside the renderable subset (milestone 8): a property of a context function type
+  * (described, not readable), an operator name that must stay unquoted (`:\`), a method with an implicit clause (passed
+  * with `using`).
+  */
+class Corners:
+  def scaled: Int ?=> Int                       = summon[Int] * 2
+  def :\(x: Int): Int                           = x + 1
+  def withImplicit(a: Int)(implicit b: Int): Int = a * b

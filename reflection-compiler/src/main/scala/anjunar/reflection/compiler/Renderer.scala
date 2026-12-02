@@ -32,10 +32,16 @@ object Renderer:
     "val", "var", "while", "with", "yield"
   )
 
-  /** A name as it must appear in source: backquoted unless it is a plain alphanumeric identifier. */
+  private val OperatorChars = "!#%&*+-/:<=>?@\\^|~".toSet
+  private val ReservedOperators = Set("=", "=>", "<-", "#", "@", ":", "<:", ">:", "<%", "=>>", "?=>")
+
+  /** A name as it must appear in source: as it is if it is a plain alphanumeric identifier or an operator (a backslash,
+    * as in `:\`, cannot stand inside backquotes; milestone 8), backquoted otherwise.
+    */
   def name(n: String): String =
-    val plain = n.nonEmpty && (n.head.isLetter || n.head == '_') && n.forall(c => c.isLetterOrDigit || c == '_')
-    if plain && !Keywords(n) then n else "`" + n + "`"
+    val plain    = n.nonEmpty && (n.head.isLetter || n.head == '_') && n.forall(c => c.isLetterOrDigit || c == '_')
+    val operator = n.nonEmpty && n.forall(OperatorChars) && !ReservedOperators(n)
+    if (plain && !Keywords(n)) || operator then n else "`" + n + "`"
 
   /** Source path of a class, trait, object or opaque type: `com/acme/User#` gives `_root_.com.acme.User`. Top-level
     * definition wrappers (`X$package`) are skipped; the empty package is not rooted. `None` for anything that is not
@@ -60,6 +66,9 @@ object Renderer:
       else
         val descriptor = chain.charAt(next)
         if descriptor != '#' && descriptor != '.' then ok = false
+        // A class (`#`) is a path prefix only as the last segment: `Enumeration#Value#` is a member of an instance of
+        // Enumeration, not of a stable path, so `_root_.scala.Enumeration.Value` would not compile (milestone 8).
+        else if descriptor == '#' && next + 1 < chain.length then ok = false
         else if !(descriptor == '.' && n.endsWith("$package")) then names += name(n)
         i = next + 1
     if !ok then None
@@ -78,8 +87,17 @@ object Renderer:
     else if typeParameterCount == 0 then p
     else p + Vector.fill(typeParameterCount)("?").mkString("[", ", ", "]")
 
+  /** Context function types (`(C) ?=> T`, `scala/ContextFunctionN#`): a value of such a type in generated code is applied
+    * to a given at once, which generated code cannot supply, so they are outside the renderable subset (milestone 8).
+    */
+  def isContextFunction(t: Type): Boolean = t match
+    case Type.Applied(Type.Class(s), _) => s.value.startsWith("scala/ContextFunction") && s.value.endsWith("#")
+    case Type.ByName(u)                 => isContextFunction(u)
+    case _                              => false
+
   /** The source type used in casts and type arguments. Type parameters are replaced by their upper bounds (10.5). */
   def source(t: Type, env: Env): Option[String] = t match
+    case _ if isContextFunction(t) => None
     case Type.Class(s)         => path(s.value)
     case Type.Applied(c, args) => all(args.map(source(_, env))).flatMap(as => source(c, env).map(_ + as.mkString("[", ", ", "]")))
     case Type.Param(o, i)      => env.bound(o.value, i).flatMap(b => source(b, Env.empty))
@@ -103,6 +121,7 @@ object Renderer:
 
   /** The class literal argument for a run-time class (6.9): erased, with `?` for type arguments. */
   def erasure(t: Type, env: Env): Option[String] = t match
+    case _ if isContextFunction(t) => None
     case Type.Class(s) => if ErasedToObject(s.value) then Some(ObjectClass) else path(s.value)
     case Type.Applied(Type.Class(s), Seq(element)) if s.value == "scala/Array#" =>
       Some(arrayElement(element, env).fold(ObjectClass)(e => "_root_.scala.Array[" + e + "]"))

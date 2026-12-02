@@ -48,17 +48,28 @@ object Ap0Corpus {
           if (r.startsWith("parameter ")) {
             val unsupported = "<unsupported: ([a-z]+)".r.findFirstMatchIn(r).map(m => " (" + m.group(1) + ")").getOrElse("")
             "parameter type outside the renderable subset" + unsupported
-          } else if (r.startsWith("type parameter bound")) "type parameter bound outside the renderable subset"
+          } else if (r.startsWith("type parameter ") && r.endsWith("has a lower bound and an upper bound")) "method type parameter with both a lower and an upper bound"
+          else if (r.startsWith("type parameter bound")) "type parameter bound outside the renderable subset"
           else if (r.startsWith("type parameter ")) "class type parameter with a bound outside the renderable subset"
+          else if (r.startsWith("class type parameter ") && r.contains("higher-kinded")) "class type parameter is higher-kinded"
+          else if (r.startsWith("result type ")) "result type is a context function type"
           else r
         what + " not invocable: " + kind
+      } else if (code == "R112") {
+        val r = text.split("is not readable: ", 2).lift(1).getOrElse(text)
+        "property not readable: " + (
+          if (r.contains("higher-kinded")) "class type parameter is higher-kinded"
+          else if (r.contains("context function")) "type is a context function type"
+          else r
+        )
       } else if (code == "R102") "annotation argument outside the subset (no typed instance)"
-      else if (code == "R102" || text.contains("no typed instance")) "annotation without typed instance"
       else if (code == "R104") "nested class not described"
       else if (code == "R105") "property read-only: type outside the renderable subset"
       else if (code == "R109") "defaults not fillable: " + text.split(": omitted arguments cannot take their defaults: ").lift(1).map(_.replaceAll("parameter \\S+", "parameter")).getOrElse(text)
       else if (code == "R110") "property not updatable: type outside the renderable subset"
       else if (code == "R111") "not described: could not be read"
+      else if (code == "R114") "class not described: experimental definition"
+      else if (code == "R113") "class not described: no class literal (higher-kinded type parameter bounded by the class's type parameters)"
       else text.replaceAll("[a-z][\\w$]*(\\.[\\w$]+)+", "<name>")
     code + " " + reason
   }
@@ -95,7 +106,7 @@ object Ap0Corpus {
         "--report", (dir / "model.txt").getAbsolutePath
       )
       val t0 = System.nanoTime()
-      val (genExit, genOut) = fork(generatorClasspath, Seq("-Xmx6g", "-Xss16m"), "anjunar.reflection.compiler.Main", genArgs, dir / "generator.args", dir / "generator-output.txt")
+      val (genExit, genOut) = fork(generatorClasspath, Seq("-Xmx6g", "-Xss16m", "-Danjunar.reflection.debug=true"), "anjunar.reflection.compiler.Main", genArgs, dir / "generator.args", dir / "generator-output.txt")
       val genMs = (System.nanoTime() - t0) / 1000000
       val genSummary = genOut.find(_.startsWith("classes=")).getOrElse(genOut.find(_.startsWith("error")).getOrElse("no summary"))
       summary += ""

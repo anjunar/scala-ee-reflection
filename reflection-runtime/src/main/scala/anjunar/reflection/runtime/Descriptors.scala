@@ -563,9 +563,17 @@ private[runtime] final class PropertyImpl[T](owner: ClassDescriptorImpl[T], spec
   private val check         = ValueCheck(runtimeClass)
   private def where: String = s"property ${owner.fullName}.${spec.name}"
 
+  def isReadable: Boolean = readable
+  private val readable: Boolean = spec.notReadable.isEmpty
+
   def get(target: T): Any =
-    if (target == null) || !ownerClass.isInstance(target) then Validation.target(owner, where, target)
+    if !readable || (target == null) || !ownerClass.isInstance(target) then rejectGet(target)
     metadata.get(getter, target.asInstanceOf[AnyRef])
+
+  /** A property without getter case (milestone 8): its reason; otherwise the target checks. */
+  private def rejectGet(target: Any): Unit =
+    spec.notReadable.foreach(r => throw new NotInvocableException(s"$where is not readable through generated code: $r"))
+    Validation.target(owner, where, target)
 
   def set(target: T, value: Any): Unit = setAny(target, value)
 

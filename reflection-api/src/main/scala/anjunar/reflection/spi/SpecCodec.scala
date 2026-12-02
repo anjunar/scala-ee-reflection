@@ -121,6 +121,8 @@ import anjunar.reflection.*
   *                                                                 case: the member's own index, or `-` for none
   * x u nat:index                                                   the preceding property is updatable through `copy`;
   *                                                                 its update index (its own position)
+  * x r str:reason                                                  the generated class has no getter case for the
+  *                                                                 preceding property (milestone 8): why
   * }}}
   *
   * Each follows the other records of its member. A reader without them sees no defaults, no update and no array
@@ -198,6 +200,11 @@ object SpecCodec:
       if p.updater >= 0 then
         if p.updater != p.getter then throw new IllegalArgumentException(p.id + ": the update index is the property's position")
         w.tag('x'); w.word("u"); w.nat(p.updater); w.end()
+      p.notReadable.foreach { r =>
+        if r.isEmpty then throw new IllegalArgumentException(p.id + ": an unreadable property needs a reason")
+        if p.setter >= 0 || p.updater >= 0 then throw new IllegalArgumentException(p.id + ": an unreadable property is neither writable nor updatable")
+        w.tag('x'); w.word("r"); w.str(r); w.end()
+      }
     }
     spec.methods.foreach { m =>
       w.tag('m'); w.sym(m.id); w.str(m.name); w.idx(m.index); w.nat(types(m.returnType)); reason(w, m.id, m.index, m.notInvocable); w.end()
@@ -732,6 +739,14 @@ object SpecCodec:
                 val m = methods.last
                 if defaultsIndex >= 0 && defaultsIndex != m.index then r.fail("defaults index " + defaultsIndex + " is not the method's index " + m.index)
                 methods(methods.length - 1) = m.copy(clauses = withDefaults(r, m.clauses, positions), defaultsIndex = defaultsIndex)
+              r.end()
+            case "r" =>
+              if last != 'v' then r.fail("a reason for an unreadable property without a preceding property")
+              val p = properties.last
+              if p.notReadable.isDefined then r.fail("a second reason for one unreadable property")
+              val reason = r.str()
+              if reason.isEmpty then r.fail("empty reason for an unreadable property")
+              properties(properties.length - 1) = p.copy(notReadable = Some(reason))
               r.end()
             case "u" =>
               if last != 'v' then r.fail("an update index without a preceding property")

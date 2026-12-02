@@ -182,6 +182,9 @@ final case class ParameterSpec(
   * @param copiedAnnotations annotations of overridden members whose owner has no descriptor, as for methods (`x d`)
   * @param updater      dispatch index for [[ClassMetadata.update]]: the same position if the property is a parameter of
   *                     the case class's public `copy` (immutable update, 7.4), `-1` otherwise. Encoded as `x u` (format 2).
+  * @param notReadable  why the generated class has no getter case for the property (its type, or the class's type
+  *                     parameters, are outside the renderable subset; docs/phase1/completion.md, milestone 8); the runtime
+  *                     raises `NotInvocableException` with it. Encoded as `x r` (format 2).
   */
 final case class PropertySpec(
     id: String,
@@ -195,7 +198,8 @@ final case class PropertySpec(
     overrides: Seq[String] = Nil,
     copiedAnnotations: Seq[AnnotationSpec] = Nil,
     visibility: Visibility = Visibility.Public,
-    updater: Int = -1
+    updater: Int = -1,
+    notReadable: Option[String] = None
 )
 
 /** One annotation occurrence.

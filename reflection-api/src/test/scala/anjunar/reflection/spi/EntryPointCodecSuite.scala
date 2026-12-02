@@ -104,3 +104,14 @@ class EntryPointCodecSuite extends munit.FunSuite:
     broken(ls => ls.map(l => if l == "x u 0\n" then "x u 1\n" else l), "is not the property's position")
     broken(ls => ls.map(l => if l == "x f 0 1\n" then "x f 0\n" else l), "defaults record without a position")
   }
+
+  test("x r: an unreadable property round-trips; it can be neither writable nor updatable; a reader without it sees a getter") {
+    val unreadable = spec.copy(properties = spec.properties.map(_.copy(updater = -1)) :+
+      PropertySpec(Id + "ctx.", "ctx", PropertyKind.Def, Str, 2, 2, -1, Nil, notReadable = Some("its type is a context function type")))
+    val text = SpecCodec.encodeClass(unreadable)
+    assertEquals(decode(text), unreadable)
+    assert(text.linesIterator.contains("x r its%20type%20is%20a%20context%20function%20type") || text.linesIterator.exists(_.startsWith("x r ")), text)
+    intercept[IllegalArgumentException](SpecCodec.encodeClass(unreadable.copy(properties = unreadable.properties.map(p => if p.name == "ctx" then p.copy(setter = 2) else p))))
+    val body = text.linesWithSeparators.filterNot(l => l.startsWith("x r ") || l.startsWith("z ")).mkString
+    assertEquals(decode(SpecCodec.seal(body)).properties.last.notReadable, None)
+  }

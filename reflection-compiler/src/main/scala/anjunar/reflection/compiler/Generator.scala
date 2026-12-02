@@ -206,6 +206,16 @@ object Generator:
     val spec = c.spec
     val env  = Emitter.classEnv(spec)
     val unboundedClassParams = spec.typeParameters.filter(tp => Renderer.source(tp.upperBound, Env.empty).isEmpty)
+    // A higher-kinded class type parameter (`CC[x] <: IterableOps[x, CC, CC[x]]`) has no argument the dispatch casts
+    // could use: `C[?]` for it does not type-check (recursion limit). Such a class gets no dispatch case that takes a
+    // target; its members stay described and report why (milestone 8, found by the corpus run).
+    def higherKinded(t: Type): Boolean = t match
+      case _: Type.Lambda         => true
+      case Type.Unsupported(d)    => d.startsWith("type lambda")
+      case _                      => false
+    val targetless: Option[String] =
+      spec.typeParameters.find(tp => higherKinded(tp.upperBound) || higherKinded(tp.lowerBound))
+        .map(tp => "class type parameter " + tp.name + " is higher-kinded with a bound outside the renderable subset")
     def report(code: String, severity: String, position: String, message: String): Unit =
       diagnostics += Diagnostic(code, severity, position, message)
     def signatureProblem(parameters: Seq[anjunar.reflection.spi.ParameterSpec], typeParameterBounds: Seq[Type], eenv: Env): Option[String] =
@@ -255,7 +265,21 @@ object Generator:
     val methods = spec.methods.map { m =>
       val reason =
         if isPrivate(m.visibility) then m.notInvocable.orElse(privateProblem(m.parameters, Emitter.methodEnv(spec, m)))
-        else m.notInvocable.orElse(signatureProblem(m.parameters, m.typeParameters.map(_.upperBound), Emitter.methodEnv(spec, m)))
+        else
+          m.notInvocable
+            .orElse(targetless)
+            .orElse(signatureProblem(m.parameters, m.typeParameters.map(_.upperBound), Emitter.methodEnv(spec, m)))
+            .orElse(
+              // Instantiated at its upper bound, a type parameter with a lower bound (`B >: A <: AnyRef`) may violate
+              // it (milestone 8, `List.mapConserve`).
+              m.typeParameters
+                .find(tp => tp.lowerBound != Type.Class(Type.NothingSymbol) && tp.upperBound != Type.Class(Type.AnySymbol))
+                .map(tp => "type parameter " + tp.name + " has a lower bound and an upper bound")
+            )
+            .orElse(
+              // A context function result would be applied to a given at the call in generated code (milestone 8).
+              if Renderer.isContextFunction(m.returnType) then Some("result type " + m.returnType.show + " is a context function type") else None
+            )
       reason.foreach { r =>
         val severity = if r == "inline method" then "info" else "warning"
         report(Diagnostic.NotInvocable, severity, c.position(m.id), "method " + m.id + " is not invocable: " + r)
@@ -263,7 +287,19 @@ object Generator:
       if reason.isDefined then m.copy(index = -1, notInvocable = reason)
       else m.copy(defaultsIndex = defaultsIndex(m.id, m.index, m.visibility, m.parameters, "method"))
     }
-    val properties = spec.properties.map { p =>
+    val properties = spec.properties.map { p0 =>
+      // A property the generated class cannot read: its class has no target-taking dispatch, or its type is a context
+      // function (milestone 8). Neither writable nor updatable then.
+      val unreadable =
+        if isPrivate(p0.visibility) then None
+        else targetless.orElse(if Renderer.isContextFunction(p0.tpe) then Some("its type " + p0.tpe.show + " is a context function type") else None)
+      val p = unreadable match
+        case Some(r) =>
+          report(Diagnostic.NotReadable, "warning", c.position(p0.id), "property " + p0.id + " is not readable: " + r)
+          p0.copy(setter = -1, updater = -1, notReadable = Some(r))
+        case None =>
+          p0.notReadable.foreach(r => report(Diagnostic.NotReadable, if r == "inline method" then "info" else "warning", c.position(p0.id), "property " + p0.id + " is not readable: " + r))
+          p0
       val writable =
         if p.setter >= 0 && !isPrivate(p.visibility) && Renderer.source(p.tpe, env).isEmpty then
           report(Diagnostic.NotWritable, "warning", c.position(p.id), "property " + p.id + " is described as read-only: its type " + p.tpe.show + " is outside the renderable subset")

@@ -88,3 +88,19 @@ object Diagnostic:
     * milestone 7).
     */
   val Unreadable = "R111"
+
+  /** A property is described but the generated class has no getter for it (its class has a higher-kinded type parameter,
+    * or its type is a context function type; milestone 8): `get` raises `NotInvocableException`.
+    */
+  val NotReadable = "R112"
+
+  /** A class whose class literal cannot be written (a higher-kinded type parameter with a bound that refers to the
+    * class's type parameters, milestone 8): not described.
+    */
+  val NoClassLiteral = "R113"
+
+  /** An experimental class (`@experimental` on it or an owner), which generated code cannot reference: not described
+    * (milestone 8). Experimental members, and members whose signature mentions an experimental definition, are described
+    * and not invocable (R101) or not readable (R112).
+    */
+  val Experimental = "R114"
