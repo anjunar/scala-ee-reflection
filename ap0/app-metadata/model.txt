@@ -14,7 +14,7 @@ class com/acme/app/AuditEntry# (418 bytes encoded)
   base java/lang/Object#
   base scala/Matchable#
   base scala/Any#
-  annotation com/acme/domain/Entity# instance 0 (table = Str(audit_log))
+  annotation com/acme/domain/Entity# instance 0 (table = Str(audit_log)) site Class
   modifiers final
   constructor `<init>`(). index 0 primary
     clause plain

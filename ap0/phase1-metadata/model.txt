@@ -1,5 +1,6 @@
 # Decoded model of module com_anjunar_ap0_phase1 (ABI 3, format 2): 66 classes
-index (4307 bytes encoded)
+index (4560 bytes encoded)
+  metaAnnotations scala/annotation/static# carrier 16 [scala/annotation/meta/field#, scala/annotation/meta/getter#, scala/annotation/meta/beanGetter#, scala/annotation/meta/beanSetter#, scala/annotation/meta/param#, scala/annotation/meta/setter#]
   slot 0 p1/Account# Class p1.Account p1.Account
     annotations []
     baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
@@ -277,7 +278,7 @@ class p1/Annotated# (207 bytes encoded)
   base java/lang/Object#
   base scala/Matchable#
   base scala/Any#
-  annotation p1/Note# instance - (text = Unevaluated(p1.Texts.computed))
+  annotation p1/Note# instance - (text = Unevaluated(p1.Texts.computed)) site Class
   constructor `<init>`(). index 0 primary
     clause plain
 class p1/Box# (308 bytes encoded)
@@ -377,7 +378,7 @@ class p1/Catalog.Visitor# (264 bytes encoded)
     modifiers abstract
     clause plain
       parameter e: p1/Catalog.Entry# class #1
-class p1/Column# (309 bytes encoded)
+class p1/Column# (319 bytes encoded)
   fullName p1.Column; binaryName p1.Column; kind Class; runtimeClass #0
   classes #0 _root_.p1.Column, #1 _root_.java.lang.String
   parent scala/annotation/Annotation#
@@ -391,7 +392,7 @@ class p1/Column# (309 bytes encoded)
   modifiers final
   constructor `<init>`(). index 0 primary withDefaults 0
     clause plain
-      parameter name: java/lang/String# class #1 default
+      parameter name: java/lang/String# class #1 default = Str()
   property name. name Val: java/lang/String# class #1 get 0 set -
     field constructorParameter 0
 class p1/Corners# (419 bytes encoded)
@@ -451,7 +452,7 @@ class p1/Counters# (166 bytes encoded)
   base scala/Any#
   constructor `<init>`(). index 0 primary
     clause plain
-class p1/Counters. (287 bytes encoded)
+class p1/Counters. (659 bytes encoded)
   fullName p1.Counters; binaryName p1.Counters$; kind Object; runtimeClass #0
   classes #0 _root_.p1.Counters.type, #1 _root_.scala.Int, #2 _root_.scala.Long
   parent java/lang/Object#
@@ -459,10 +460,17 @@ class p1/Counters. (287 bytes encoded)
   base java/lang/Object#
   base scala/Matchable#
   base scala/Any#
+  carriedMetaAnnotations
+    annotation scala/annotation/meta/field# instance 1 () on scala/annotation/static# site Class
+    annotation scala/annotation/meta/getter# instance 2 () on scala/annotation/static# site Class
+    annotation scala/annotation/meta/beanGetter# instance 3 () on scala/annotation/static# site Class
+    annotation scala/annotation/meta/beanSetter# instance 4 () on scala/annotation/static# site Class
+    annotation scala/annotation/meta/param# instance 5 () on scala/annotation/static# site Class
+    annotation scala/annotation/meta/setter# instance 6 () on scala/annotation/static# site Class
   modifiers final
   property instances. instances Val: scala/Int# class #1 get 0 set -
     field static annotations [0]
-    annotation scala/annotation/static# instance 0 ()
+    annotation scala/annotation/static# instance 0 () site Field
   property created. created Val: scala/Long# class #2 get 1 set -
     field
 class p1/Defaults# (698 bytes encoded)
@@ -920,7 +928,7 @@ class p1/Point# (452 bytes encoded)
   base java/lang/Object#
   base scala/Matchable#
   base scala/Any#
-  annotation com/anjunar/scalaee/reflection/annotation/arrays# instance 0 ()
+  annotation com/anjunar/scalaee/reflection/annotation/arrays# instance 0 () site Class
   newArray
   modifiers final case
   constructor `<init>`(). index 0 primary withDefaults 0
@@ -1230,7 +1238,7 @@ class p1/Store# (461 bytes encoded)
     typeParameter B Invariant >: scala/Nothing# <: java/lang/CharSequence#
     clause plain
       parameter items: scala/collection/immutable/List#[p1/Store#longest().{0}] class #2
-class p1/Stored# (586 bytes encoded)
+class p1/Stored# (621 bytes encoded)
   fullName p1.Stored; binaryName p1.Stored; kind Class; runtimeClass #0
   classes #0 _root_.p1.Stored, #1 _root_.scala.Long, #2 _root_.java.lang.String, #3 _root_.scala.Int
   parent java/lang/Object#
@@ -1241,18 +1249,18 @@ class p1/Stored# (586 bytes encoded)
   constructor `<init>`(). index 0 primary
     clause plain
       parameter id: scala/Long# class #1
-        annotation p1/Column# instance 0 (name = Str(id))
+        annotation p1/Column# instance 0 (name = Str(id)) site ConstructorParameter
       parameter code: java/lang/String# class #2
       parameter plain: scala/Int# class #3
   property id. id Val: scala/Long# class #1 get 0 set -
     field constructorParameter 0
-    annotation p1/Column# instance 1 (name = Str(id))
+    annotation p1/Column# instance 1 (name = Str(id)) site ConstructorParameter
   property code. code Var: java/lang/String# class #2 get 1 set 1
     field annotations [0] constructorParameter 1
-    annotation p1/Column# instance 2 (name = Str(code))
+    annotation p1/Column# instance 2 (name = Str(code)) site Field targets [scala/annotation/meta/field#]
   property title. title Val: java/lang/String# class #2 get 2 set -
     field annotations [0]
-    annotation p1/Column# instance 3 (name = Str(title))
+    annotation p1/Column# instance 3 (name = Str(title)) site Field
   property count. count Var: scala/Int# class #3 get 3 set 3
     field
   property cached. cached LazyVal: java/lang/String# class #2 get 4 set -

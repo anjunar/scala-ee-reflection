@@ -14,6 +14,26 @@ enum AnnotationValue:
   /** An argument expression outside the supported subset (8.6), kept as source text. */
   case Unevaluated(source: String)
 
+/** Where an annotation occurrence sits (architecture document 8.1, 8.4; phase 2): the element the compiler attached it
+  * to, refined by Scala's target meta-annotations ([[Annotation.targets]]):
+  *
+  *  - `Class`: written on a class, trait, object or enum (a meta-annotation: written on an annotation class);
+  *  - `Constructor`: written on a constructor;
+  *  - `ConstructorParameter`: written on a constructor parameter, a `val` or `var` one included, where it stays by
+  *    default (E-2), or targeted there with `@param`;
+  *  - `Field`: written on a `val`, `var` or `lazy val` that has storage, or targeted with `@field`;
+  *  - `Getter`: written on a parameterless `def` or a `val` without storage, or targeted with `@getter`;
+  *  - `Setter`: written on a user-written setter paired with a `def`, or targeted with `@setter` on a `var`;
+  *  - `Method`: written on a method;
+  *  - `Parameter`: written on a method parameter;
+  *  - `Type`: written on a type (`Type.Annotated`); reserved, not produced before phase 4 (6.3);
+  *  - `TypeParameter`: written on a type parameter of a class or method.
+  *
+  * The model reports sites; it does not enforce placement rules (8.4).
+  */
+enum AnnotationSite:
+  case Class, Constructor, ConstructorParameter, Field, Getter, Setter, Method, Parameter, Type, TypeParameter
+
 enum IntegralWidth:
   case Byte, Short, Char, Int, Long
 
@@ -31,17 +51,44 @@ trait Annotation:
 
   def annotationType: SymbolId
 
-  /** Explicit arguments by parameter name. Default values are not part of AP0. */
+  /** The structural part (8.1): the annotation class and the arguments written at the use site, by parameter name in
+    * the order of the annotation constructor's parameters. Equal occurrences have equal data.
+    */
+  def data: AnnotationData
+
+  /** Where the occurrence sits (8.1, 8.4). An inherited occurrence keeps the site it has on the element that declares
+    * it; one the generator copied from an ancestor without descriptor has the site of the kind of element it was
+    * copied into (`Class`, `Getter` for a property, `Method`, `Parameter`).
+    */
+  def site: AnnotationSite
+
+  /** Scala's target meta-annotations written on the annotation type at the use site, in source order (8.4, A-8):
+    * `Seq(scala/annotation/meta/field#)` for `@(Column @field)`. Empty for an occurrence without targets.
+    */
+  def targets: Seq[SymbolId]
+
+  /** The arguments by parameter name (8.1): those written at the use site, and the defaults of the others where the
+    * build could read them (8.3: the annotation class is described and the default is in the subset of 8.6).
+    * [[isExplicit]] tells them apart.
+    */
   def values: Map[String, AnnotationValue]
 
   /** `true` if the argument was written at the use site. */
   def isExplicit(name: String): Boolean
 
+  /** The annotations written on the annotation class itself (8.5), in source order, each of site `Class` and with
+    * its typed instance where one could be generated: read from the annotation class's descriptor, or, for an
+    * annotation class without descriptor, from what the generator stored once per module. Meta-annotations that are
+    * Java annotations are not modelled (ADR-022).
+    */
+  def metaAnnotations: Seq[Annotation]
+
   /** The typed annotation instance, created on demand by generated code; `None` if none could be generated. */
   def instance: Option[Any]
 
   /** The class or member that declares this occurrence (8.1, 8.7): the element itself for a declared annotation, a
-    * base class or an overridden member for an inherited one; for a parameter, its executable.
+    * base class or an overridden member for an inherited one; for a parameter, its executable; for a meta-annotation,
+    * the annotation class.
     */
   def source: SymbolId
 
@@ -78,7 +125,10 @@ trait AnnotatedElement:
   /** Whether the effective view contains `A`. */
   def isAnnotated[A](using TypeToken[A]): Boolean
 
-/** Kind of a described class (7.2). AP0 produces only the Scala kinds. */
+/** Kind of a described class (7.2). Java classes, interfaces, enums and records of a module's sources have the Java
+  * kinds (7.4; phase 2); the static members of a Java class are described on its companion, of kind `Object`.
+  * `JavaAnnotation` is not produced: Java annotations are not modelled (ADR-022).
+  */
 enum ClassKind:
   case Class, Trait, Object, Enum, EnumCase, JavaClass, JavaInterface, JavaEnum, JavaRecord, JavaAnnotation
 

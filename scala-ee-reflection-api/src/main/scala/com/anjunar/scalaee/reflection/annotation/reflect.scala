@@ -1,13 +1,18 @@
 package com.anjunar.scalaee.reflection.annotation
 
-/** A discovery root for `reflectionScope := Annotated` (architecture document 9.1, 5.5; phase 3).
+/** Marks a framework annotation class (architecture document 8.2, 8.6, ADR-022; phase 2): a framework relies on the
+  * values of its occurrences, so the generator enforces what the structural and the typed view need, and a violation
+  * fails the build with a diagnostic and its position:
   *
-  * On a class, trait, object or enum: the class is described. On an annotation class: every class that carries that
-  * annotation, written on it or inherited from a base class or trait (8.7), is described; downstream frameworks mark
-  * their own annotations once (`@reflect final class Entity(...) extends StaticAnnotation`). With either, the classes of
-  * the module that the described classes' public property, method and constructor signatures reach are described too,
-  * transitively. With the default scope `All` the annotation changes nothing.
+  *  - the class extends `scala.annotation.StaticAnnotation` (R115);
+  *  - every parameter of its primary constructor is a public `val` (R115);
+  *  - every argument of every occurrence, in any module, is in the supported subset of 8.6 (R102 as an error).
   *
-  * Read by the generator from TASTy only; it has no run-time effect of its own.
+  * Read at build time only. Phase 3 also uses it for the root-driven scope `reflectionScope := Annotated` (9.1).
+  *
+  * {{{
+  * @reflect
+  * final class Entity(val table: String = "") extends scala.annotation.StaticAnnotation
+  * }}}
   */
 final class reflect extends scala.annotation.StaticAnnotation

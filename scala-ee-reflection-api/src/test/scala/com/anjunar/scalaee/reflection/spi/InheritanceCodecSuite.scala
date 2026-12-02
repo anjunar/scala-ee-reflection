@@ -88,7 +88,7 @@ class InheritanceCodecSuite extends munit.FunSuite:
   test("unknown extension records are skipped wherever a member record may stand") {
     val text = SpecCodec.encodeClass(spec)
     val body = text.linesWithSeparators.filterNot(_.startsWith("z ")).toVector
-    val withUnknown = body.flatMap(l => if l.startsWith("v ") || l.startsWith("m ") then Vector("x q future record 1 2\n", l) else Vector(l)).mkString
+    val withUnknown = body.flatMap(l => if l.startsWith("v ") || l.startsWith("m ") then Vector("x future record 1 2\n", l) else Vector(l)).mkString
     assertEquals(decode(SpecCodec.seal(withUnknown)), spec)
   }
 

@@ -1,0 +1,28 @@
+[info] [golden] Golden test of the generator, ABI 2 (oracle: generated sources and decoded model, committed)
+[info] [golden] ap0-phase2: command-line run 1: classes=34 written=34 unchanged=0 deleted=0 warnings=2 infos=2 encoded-bytes=16573 generator-ms=1303 (forked JVM, 1515 ms)
+[info] [golden] ap0-phase2: diagnostics: warning R102 ap0/phase2/annotations/src/main/scala/p2/Subjects.scala:47:3: @p2.Calc on p2.Args.a10: no typed instance, argument outside the supported subset: p
+[info] [golden] ap0-phase2: command-line run 2: classes=34 written=34 unchanged=0 deleted=0 warnings=2 infos=2 encoded-bytes=16573 generator-ms=1521 (forked JVM, 1742 ms)
+[info] [golden] ap0-phase2: diagnostics: warning R102 ap0/phase2/annotations/src/main/scala/p2/Subjects.scala:47:3: @p2.Calc on p2.Args.a10: no typed instance, argument outside the supported subset: p
+[info] [golden] ap0-phase2: 35 oracle files
+[info] [golden] ap0-phase2: run 1 vs run 2: byte-identical
+[info] [golden] ap0-phase2: command-line output and decoded model vs oracle: byte-identical
+[info] [golden] ap0-phase2: build output (Reflect / sourceManaged, resourceManaged) vs oracle: byte-identical
+[info] [golden] ap0-phase2-java: command-line run 1: classes=14 written=11 unchanged=0 deleted=0 warnings=1 infos=6 encoded-bytes=6050 generator-ms=1010 (forked JVM, 1204 ms)
+[info] [golden] ap0-phase2-java: diagnostics: warning R101 p2j/Bean.class: method p2j/Bean#max(). is not invocable: type parameter bound Comparable[<unsupported: type form not handled: <<Internal comp
+[info] [golden] ap0-phase2-java: command-line run 2: classes=14 written=11 unchanged=0 deleted=0 warnings=1 infos=6 encoded-bytes=6050 generator-ms=994 (forked JVM, 1186 ms)
+[info] [golden] ap0-phase2-java: diagnostics: warning R101 p2j/Bean.class: method p2j/Bean#max(). is not invocable: type parameter bound Comparable[<unsupported: type form not handled: <<Internal comp
+[info] [golden] ap0-phase2-java: 12 oracle files
+[info] [golden] ap0-phase2-java: run 1 vs run 2: byte-identical
+[info] [golden] ap0-phase2-java: command-line output and decoded model vs oracle: byte-identical
+[info] [golden] ap0-phase2-java: build output (Reflect / sourceManaged, resourceManaged) vs oracle: byte-identical
+[info] [golden] result: PASS
+[info] [phase2-negative] generator result: error: exit 1: error: 4 error(s) in annotation classes marked @reflect or their use:
+[info] [phase2-negative] found    error R115 ... NotStatic is marked @reflect but does not extend scala.annotation.StaticAnnotation -> error R115 ap0/phase2/negative/src/main/scala/p2neg/Violations.sc
+[info] [phase2-negative] found    error R115 ... parameter x of annotation class p2neg.PlainParam -> error R115 ap0/phase2/negative/src/main/scala/p2neg/Violations.scala:13:33: parameter x of annotati
+[info] [phase2-negative] found    error R115 ... parameter z of annotation class p2neg.PlainParam -> error R115 ap0/phase2/negative/src/main/scala/p2neg/Violations.scala:13:57: parameter z of annotati
+[info] [phase2-negative] found    error R102 ... @p2neg.Strict on p2neg.Uses.bad -> error R102 ap0/phase2/negative/src/main/scala/p2neg/Violations.scala:21:3: @p2neg.Strict on p2neg.Uses.bad: no typed
+[info] [phase2-negative] found    warning R102 ... @p2neg.Lenient on p2neg.Uses.lenient -> warning R102 ap0/phase2/negative/src/main/scala/p2neg/Violations.scala:23:3: @p2neg.Lenient on p2neg.Uses.len
+[info] [phase2-negative] generator result: classes=0 written=0 unchanged=0 deleted=0 warnings=1 infos=0 encoded-bytes=27 generator-ms=55
+[info] [phase2-negative] found    warning R116 ... the module has no Scala source -> warning R116 p2j/Bean.class: the Java classes of the module (11 top-level class files without TASTy) are not descri
+[info] [phase2-negative] result: PASS
+[info] result: PASS (0 violations, 0 exempt findings)

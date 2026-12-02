@@ -24,7 +24,7 @@ object Reflection:
     val cls = value.getClass
     registry.forClass(cls).orElse {
       val parent = cls.getSuperclass
-      if parent == null then None else registry.forClass(parent).filter(_.kind == ClassKind.Enum)
+      if parent == null then None else registry.forClass(parent).filter(d => d.kind == ClassKind.Enum || d.kind == ClassKind.JavaEnum)
     }
 
   def typeOf[T](using token: TypeToken[T]): Type = token.tpe
@@ -76,6 +76,13 @@ trait ClassRegistry:
 
   /** Classes on which `A` is written directly (9.4). */
   def declaredAnnotatedWith[A](using TypeToken[A]): Seq[ClassDescriptor[?]]
+
+  /** Stereotypes (8.5, 9.4; phase 2): the classes of [[annotatedWith]], plus the classes whose effective class
+    * annotations contain an annotation whose class is annotated with `A`, transitively through annotation classes
+    * annotated with such annotations; cycles end the search. Computed from the module indexes; no class specification
+    * is decoded.
+    */
+  def metaAnnotatedWith[A](using TypeToken[A]): Seq[ClassDescriptor[?]]
 
   /** Described classes that have the class of `T` among their base classes, excluding that class itself. If `T` has
     * type arguments other than unbounded wildcards, the base type must be equal to `T` (no conformance in AP0).

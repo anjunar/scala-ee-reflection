@@ -5,13 +5,18 @@ import java.util.concurrent.atomic.AtomicReferenceArray
 import scala.collection.mutable
 
 import com.anjunar.scalaee.reflection.*
-import com.anjunar.scalaee.reflection.spi.MetadataModule
+import com.anjunar.scalaee.reflection.spi.{MetaAnnotationEntry, MetadataModule}
 
 /** The immutable registry (9.3, 9.4, 9.7). Index maps are filled in the constructor and never changed afterwards;
   * they are published through the final fields of this instance. Descriptors are created on first access to their slot;
   * a descriptor loads its metadata class on first access to its members.
   */
-private[runtime] final class Registry(moduleList: Vector[MetadataModule], slots: Vector[Slot], notInherited: Set[String] = Set.empty) extends ClassRegistry:
+private[runtime] final class Registry(
+    moduleList: Vector[MetadataModule],
+    slots: Vector[Slot],
+    notInherited: Set[String] = Set.empty,
+    metaEntries: Vector[(MetaAnnotationEntry, Slot)] = Vector.empty
+) extends ClassRegistry:
 
   val types: InterningTypeFactory = new InterningTypeFactory
 
@@ -57,7 +62,7 @@ private[runtime] final class Registry(moduleList: Vector[MetadataModule], slots:
       val s = slots(slot)
       val created: ClassDescriptorImpl[?] =
         if s.entry.kind == ClassKind.Object then new ObjectDescriptorImpl[Any](this, s)
-        else if s.entry.kind == ClassKind.Enum then new EnumDescriptorImpl[Any](this, s)
+        else if s.entry.kind == ClassKind.Enum || s.entry.kind == ClassKind.JavaEnum then new EnumDescriptorImpl[Any](this, s)
         else if s.entry.kind == ClassKind.Trait then new TraitDescriptorImpl[Any](this, s)
         else new ClassDescriptorImpl[Any](this, s)
       if descriptors.compareAndSet(slot, null, created) then created else descriptors.get(slot)
@@ -143,6 +148,102 @@ private[runtime] final class Registry(moduleList: Vector[MetadataModule], slots:
 
   def declaredAnnotatedWith[A](using token: TypeToken[A]): Seq[ClassDescriptor[?]] =
     descriptorsOf(byAnnotation.get(symbolOf(token).value))
+
+  // ---------------------------------------------------------------------------------------------------------------
+  // Meta-annotations and defaults of annotation classes (8.1, 8.5, 9.4; phase 2)
+
+  /** Annotation class to the annotation classes written on it (its meta-annotation types), from the module indexes
+    * alone: a described class's declared class annotations, and the `x m` entries of annotation classes without
+    * descriptor. Built on the first query, published through a volatile field (7.7).
+    */
+  @volatile private var metaTypeIndex: Map[String, Vector[String]] = null
+
+  private def metaTypes: Map[String, Vector[String]] =
+    val existing = metaTypeIndex
+    if existing ne null then existing
+    else
+      val m    = mutable.HashMap.empty[String, Vector[String]]
+      var slot = 0
+      while slot < slots.size do
+        val e = slots(slot).entry
+        if e.annotations.nonEmpty then m(e.id) = e.annotations.toVector
+        slot += 1
+      metaEntries.foreach((entry, _) => if !m.contains(entry.annotationType) then m(entry.annotationType) = entry.metaTypes.toVector)
+      val built = m.toMap
+      metaTypeIndex = built
+      built
+
+  /** `A` and every annotation class that is annotated with `A`, directly or through annotation classes that are,
+    * transitively; cycles end the search.
+    */
+  private def stereotypesOf(a: String): Vector[String] =
+    val reverse = mutable.HashMap.empty[String, mutable.ArrayBuffer[String]]
+    metaTypes.foreach((t, ms) => ms.foreach(meta => reverse.getOrElseUpdate(meta, mutable.ArrayBuffer.empty) += t))
+    val found   = mutable.LinkedHashSet(a)
+    val pending = mutable.ArrayBuffer(a)
+    while pending.nonEmpty do
+      val next = pending.remove(pending.size - 1)
+      reverse.get(next).foreach(_.foreach(t => if found.add(t) then pending += t))
+    found.toVector
+
+  def metaAnnotatedWith[A](using token: TypeToken[A]): Seq[ClassDescriptor[?]] =
+    // Slot order is SymbolId order (9.4); a flag per slot rather than a sorted set (no new collection type on a path
+    // the runtime reaches, 14.4).
+    val index   = effectiveByAnnotation
+    val matched = new Array[Boolean](slots.size)
+    stereotypesOf(symbolOf(token).value).foreach(t => index.get(t).foreach(_.foreach(s => matched(s) = true)))
+    val b = Vector.newBuilder[ClassDescriptor[?]]
+    var s = 0
+    while s < matched.length do
+      if matched(s) then b += descriptor(s)
+      s += 1
+    b.result()
+
+  /** The meta-annotations of annotation class `annotationType` (8.5): the declared class annotations of its descriptor,
+    * or the ones a module carries for it when it has none ([[spi.ClassSpec.carriedMetaAnnotations]]). Cached.
+    */
+  private val metaCache = new java.util.concurrent.ConcurrentHashMap[String, Vector[Annotation]]()
+
+  def metaAnnotationsOf(annotationType: String): Vector[Annotation] =
+    val cached = metaCache.get(annotationType)
+    if cached ne null then cached
+    else
+      val found: Vector[Annotation] = bySymbolId.get(annotationType) match
+        case Some(slot) => descriptor(slot).state.annotations
+        case None =>
+          metaEntries.find(_._1.annotationType == annotationType) match
+            case Some((_, carrierSlot)) =>
+              bySymbolId.get(carrierSlot.entry.id) match
+                case Some(slot) =>
+                  val carrier = descriptor(slot).state
+                  carrier.spec.carriedMetaAnnotations.iterator
+                    .filter(_.source == annotationType)
+                    .map(a => new AnnotationImpl(a, carrier.metadata, SymbolId(annotationType), false, this): Annotation)
+                    .toVector
+                case None => Vector.empty
+            case None => Vector.empty
+      val previous = metaCache.putIfAbsent(annotationType, found)
+      if previous == null then found else previous
+
+  /** The defaults of annotation class `annotationType`'s primary constructor that the build could read (8.1, 8.3), by
+    * parameter name; empty for an annotation class without descriptor. Cached.
+    */
+  private val defaultsCache = new java.util.concurrent.ConcurrentHashMap[String, Map[String, AnnotationValue]]()
+
+  def annotationDefaults(annotationType: String): Map[String, AnnotationValue] =
+    val cached = defaultsCache.get(annotationType)
+    if cached ne null then cached
+    else
+      val found = bySymbolId.get(annotationType) match
+        case Some(slot) =>
+          var m = Map.empty[String, AnnotationValue]
+          descriptor(slot).state.spec.constructors.find(_.primary).foreach { k =>
+            k.clauses.foreach(_.parameters.foreach(p => p.defaultValue.foreach(v => m = m.updated(p.name, v))))
+          }
+          m
+        case None => Map.empty[String, AnnotationValue]
+      val previous = defaultsCache.putIfAbsent(annotationType, found)
+      if previous == null then found else previous
 
   def subtypesOf[T](using token: TypeToken[T]): Seq[ClassDescriptor[?]] =
     val symbol    = symbolOf(token)

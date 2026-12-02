@@ -79,14 +79,18 @@ private[runtime] object RegistryAssembly:
 
     val slots        = ArrayBuffer.empty[Slot]
     val notInherited = scala.collection.mutable.HashSet.empty[String]
+    val metaEntries  = ArrayBuffer.empty[(MetaAnnotationEntry, Slot)]
     for m <- modules do
       val index   = SpecCodec.decodeModuleIndex(m.index, "module '" + m.id + "'")
       val entries = index.entries
       notInherited ++= index.notInherited
+      val first   = slots.size
       var s       = 0
       while s < entries.length do
         slots += new Slot(m, s, entries(s))
         s += 1
+      // Phase 2: an annotation class without descriptor and the slot of this module that carries its meta-annotations.
+      index.metaAnnotations.foreach(e => metaEntries += ((e, slots(first + e.carrier))))
     val sorted = slots.sortBy(_.entry.id).toVector
     var k      = 1
     while k < sorted.size do
@@ -95,4 +99,4 @@ private[runtime] object RegistryAssembly:
           s"${sorted(k).entry.id} is described by module '${sorted(k - 1).module.id}' and by module '${sorted(k).module.id}'"
         )
       k += 1
-    new Registry(modules, sorted, notInherited.toSet)
+    new Registry(modules, sorted, notInherited.toSet, metaEntries.toVector)

@@ -170,8 +170,12 @@ object Renderer:
     case ConstantKind.Float   => Some("_root_.scala.Float")
     case ConstantKind.Double  => Some("_root_.scala.Double")
 
-  /** An annotation argument as a source expression for the typed instance; `None` outside the supported subset. */
-  def literal(v: AnnotationValue): Option[String] = v match
+  /** An annotation argument as a source expression for the typed instance; `None` outside the supported subset.
+    * `varargs` names the repeated parameters of nested annotation classes by `SymbolId` (phase 2): their arguments are
+    * passed as `name = Seq(...)*`. Arrays are written `Array(...)`, typed by the parameter they are passed to, which the
+    * compiler turns into a direct array allocation (13.1 rule 3; checked in this work).
+    */
+  def literal(v: AnnotationValue, varargs: collection.Map[String, Set[String]] = Map.empty): Option[String] = v match
     case AnnotationValue.Str(s)  => Some(quote(s))
     case AnnotationValue.Bool(b) => Some(b.toString)
     case AnnotationValue.Integral(n, w) =>
@@ -181,7 +185,32 @@ object Renderer:
         case _                  => Some(n.toString)
     case AnnotationValue.Floating(d, isFloat) => if isFloat then floatLiteral(d.toFloat) else doubleLiteral(d)
     case AnnotationValue.ClassRef(t)          => source(t, Env.empty).map("_root_.scala.Predef.classOf[" + _ + "]")
-    case _                                    => None
+    // An enum case `p/Level#` `High` is `p.Level.High`; an object `p/Mode.Strict.` is `p.Mode.Strict`.
+    case AnnotationValue.EnumCase(t, n) =>
+      if t.value.endsWith(".") then path(t.value)
+      else if t.value.endsWith("#") then path(t.value.dropRight(1) + ".").map(_ + "." + name(n))
+      else None
+    case AnnotationValue.Arr(es) =>
+      val parts = es.map(literal(_, varargs))
+      if parts.forall(_.isDefined) then Some("_root_.scala.Array(" + parts.map(_.get).mkString(", ") + ")") else None
+    case AnnotationValue.Nested(d) => instance(d.annotationType.value, d.names, d.values, varargs)
+    case _                         => None
+
+  /** `new A(name = value, ...)`: a typed annotation instance with its explicit arguments as named arguments, a repeated
+    * parameter's as `name = Seq(...)*`; `None` if an argument is outside the renderable subset.
+    */
+  def instance(annotationType: String, names: Seq[String], values: Seq[AnnotationValue], varargs: collection.Map[String, Set[String]]): Option[String] =
+    val repeated = varargs.getOrElse(annotationType, Set.empty)
+    val args = names.zip(values).map { (n, v) =>
+      if repeated(n) then
+        v match
+          case AnnotationValue.Arr(es) =>
+            val parts = es.map(literal(_, varargs))
+            if parts.forall(_.isDefined) then Some(name(n) + " = _root_.scala.Seq(" + parts.map(_.get).mkString(", ") + ")*") else None
+          case _ => None
+      else literal(v, varargs).map(name(n) + " = " + _)
+    }
+    if args.forall(_.isDefined) then path(annotationType).map(p => "new " + p + "(" + args.map(_.get).mkString(", ") + ")") else None
 
   /** An annotation argument as structural data (an `AnnotationValue` expression); `local` names a type's `t<n>`. */
   def structural(v: AnnotationValue, local: Type => String): String =

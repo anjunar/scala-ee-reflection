@@ -94,7 +94,8 @@ trait ClassDescriptor[T] extends AnnotatedElement:
     * (constructor `val` and `var` included; abstract and `inline` ones excluded) and those flattened into it from
     * ancestors without descriptor, then the non-private fields of described base classes in linearisation order, each
     * field once, with types as seen from this class. An overriding `val` does not hide the field of the `val` it
-    * overrides: both are storage. Java fields are phase 2.
+    * overrides: both are storage. A public Java field is a field too; static ones are
+    * on the companion that holds the Java class's statics (7.4; phase 2).
     */
   def fields: Seq[Field[T, ?]]
 
@@ -193,8 +194,11 @@ enum Invocability:
   /** The reason the build recorded; calls raise `NotInvocableException` with it. */
   case NotInvocable(reason: String)
 
-/** Type parameter of a described class. Higher-kinded parameters are not part of AP0. */
-trait TypeParameter:
+/** Type parameter of a described class or method. Higher-kinded parameters are not part of AP0. Its annotations are
+  * those written on it (site `TypeParameter`); type parameters have no override relation, so `annotations` equals
+  * `declaredAnnotations` (8.7; phase 2).
+  */
+trait TypeParameter extends AnnotatedElement:
   def name: String
   def index: Int
   def variance: Variance

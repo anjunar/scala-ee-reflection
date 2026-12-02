@@ -170,6 +170,27 @@ jobs:
           java -version
           scripts/verify-private-incremental.ps1 -Batch -Evidence target/evidence/private-incremental
 
+      # Phase 2 (docs/phase2/report.md): the annotation model of section 8 and Java classes as described types (7.4).
+      # P7 (phase 3): the golden test and the forbidden-API scan of the phase-2 fixtures are part of ap0GoldenTest and
+      # forbiddenApiCheck above; this step keeps the @reflect negative check and the Java-only module (P6).
+      - name: Phase 2 - the @reflect negative check and a Java-only module
+        run: sbt --server -batch ap0Phase2Negative/phase2NegativeCheck
+
+      - name: Phase 2 - annotation model and Java classes, checks and registry dump (JVM and native image)
+        timeout-minutes: 30
+        run: sbt --server -batch ap0Phase2Checks/phase2Checks ap0Phase2Checks/phase2RegistryDump
+
+      - name: Upload the phase-2 reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: phase2-reports-${{ matrix.os }}
+          path: |
+            target/out/jvm/scala-3.9.0/ap0-phase2-checks/ap0/
+            target/out/jvm/scala-3.9.0/ap0-phase2-negative/ap0/
+          if-no-files-found: warn
+          retention-days: 14
+
       - name: Upload the check reports
         if: always()
         uses: actions/upload-artifact@v7
@@ -421,6 +442,22 @@ jobs:
       - name: Phase 1 and 1b checks, concurrent first access, allocation, error isolation
         timeout-minutes: 30
         run: sbt --server -batch ap0Phase1Checks/phase1Checks ap0Phase1Checks/concurrencyCheck ap0SyntheticDiff/concurrencyCheck ap0Phase1Checks/allocationCheck ap0IsolationCheck
+
+      # Phase 2 (docs/phase2/report.md): golden test against the oracles of 3.9.0, scan, negative check, checks and dump.
+      - name: Phase 2 checks with Scala 3.10.1 (JVM and native image)
+        timeout-minutes: 30
+        run: sbt --server -batch ap0Phase2Negative/phase2NegativeCheck ap0Phase2Checks/phase2Checks ap0Phase2Checks/phase2RegistryDump
+
+      - name: Upload the phase-2 reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: scala-next-phase2-reports
+          path: |
+            target/out/jvm/scala-3.10.1/ap0-phase2-checks/ap0/
+            target/out/jvm/scala-3.10.1/ap0-phase2-negative/ap0/
+          if-no-files-found: warn
+          retention-days: 14
 
       - name: Upload the check reports
         if: always()

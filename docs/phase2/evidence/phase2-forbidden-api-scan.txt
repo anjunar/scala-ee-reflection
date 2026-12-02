@@ -1,0 +1,4 @@
+Forbidden-API scan (ADR-007, architecture section 13.5)
+ap0-phase2 (generated)   35 class files,   1279 references checked,   0 invokedynamic constants (classes with lambdas: 0, with indy string concatenation: 0); generated code: must be 0
+ap0-phase2-java (generated)   15 class files,    570 references checked,   0 invokedynamic constants (classes with lambdas: 0, with indy string concatenation: 0); generated code: must be 0
+result: PASS (0 violations, 0 exempt findings)

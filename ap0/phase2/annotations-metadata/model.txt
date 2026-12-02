@@ -1,0 +1,784 @@
+# Decoded model of module com_anjunar_ap0_phase2 (ABI 3, format 2): 34 classes
+index (2643 bytes encoded)
+  metaAnnotations p2lib/LibMarker# carrier 33 [p2lib/LibRole#]
+  metaAnnotations scala/deprecated# carrier 0 [scala/annotation/meta/getter#, scala/annotation/meta/setter#, scala/annotation/meta/beanGetter#, scala/annotation/meta/beanSetter#, scala/annotation/meta/field#, scala/deprecatedInheritance#]
+  metaAnnotations scala/deprecatedInheritance# carrier 0 [scala/annotation/meta/getter#, scala/annotation/meta/setter#, scala/annotation/meta/beanGetter#, scala/annotation/meta/beanSetter#]
+  slot 0 p2/Args# Class p2.Args p2.Args
+    annotations []
+    baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
+  slot 1 p2/Arrays# Class p2.Arrays p2.Arrays
+    annotations []
+    baseClasses [scala/annotation/StaticAnnotation#, scala/annotation/Annotation#, java/lang/Object#, scala/Matchable#, scala/Any#]
+  slot 2 p2/Calc# Class p2.Calc p2.Calc
+    annotations []
+    baseClasses [scala/annotation/StaticAnnotation#, scala/annotation/Annotation#, java/lang/Object#, scala/Matchable#, scala/Any#]
+  slot 3 p2/Cls# Class p2.Cls p2.Cls
+    annotations []
+    baseClasses [scala/annotation/StaticAnnotation#, scala/annotation/Annotation#, java/lang/Object#, scala/Matchable#, scala/Any#]
+  slot 4 p2/Column# Class p2.Column p2.Column
+    annotations [com/anjunar/scalaee/reflection/annotation/reflect#]
+    baseClasses [scala/annotation/StaticAnnotation#, scala/annotation/Annotation#, java/lang/Object#, scala/Matchable#, scala/Any#]
+  slot 5 p2/CycleA# Class p2.CycleA p2.CycleA
+    annotations [p2/CycleB#]
+    baseClasses [scala/annotation/StaticAnnotation#, scala/annotation/Annotation#, java/lang/Object#, scala/Matchable#, scala/Any#]
+  slot 6 p2/CycleB# Class p2.CycleB p2.CycleB
+    annotations [p2/CycleA#]
+    baseClasses [scala/annotation/StaticAnnotation#, scala/annotation/Annotation#, java/lang/Object#, scala/Matchable#, scala/Any#]
+  slot 7 p2/Cyclic# Class p2.Cyclic p2.Cyclic
+    annotations [p2/CycleA#]
+    baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
+  slot 8 p2/Direct# Class p2.Direct p2.Direct
+    annotations [p2/Stereotype#]
+    baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
+  slot 9 p2/Dyn# Class p2.Dyn p2.Dyn
+    annotations []
+    baseClasses [scala/annotation/StaticAnnotation#, scala/annotation/Annotation#, java/lang/Object#, scala/Matchable#, scala/Any#]
+  slot 10 p2/Entity# Class p2.Entity p2.Entity
+    annotations []
+    baseClasses [scala/annotation/StaticAnnotation#, scala/annotation/Annotation#, java/lang/Object#, scala/Matchable#, scala/Any#]
+  slot 11 p2/Holder# Class p2.Holder p2.Holder
+    annotations []
+    baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
+  slot 12 p2/Lax. Object p2.Lax p2.Lax$
+    annotations []
+    baseClasses [scala/deriving/Mirror.Singleton#, scala/deriving/Mirror.Product#, scala/deriving/Mirror#, java/io/Serializable#, scala/Product#, scala/Equals#, p2/Mode#, java/lang/Object#, scala/Matchable#, scala/Any#]
+  slot 13 p2/Level# Enum p2.Level p2.Level
+    annotations []
+    baseClasses [scala/reflect/Enum#, java/io/Serializable#, scala/Product#, scala/Equals#, java/lang/Object#, scala/Matchable#, scala/Any#]
+  slot 14 p2/Limits. Object p2.Limits p2.Limits$
+    annotations []
+    baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
+  slot 15 p2/Lvl# Class p2.Lvl p2.Lvl
+    annotations []
+    baseClasses [scala/annotation/StaticAnnotation#, scala/annotation/Annotation#, java/lang/Object#, scala/Matchable#, scala/Any#]
+  slot 16 p2/Many# Class p2.Many p2.Many
+    annotations []
+    baseClasses [scala/annotation/StaticAnnotation#, scala/annotation/Annotation#, java/lang/Object#, scala/Matchable#, scala/Any#]
+  slot 17 p2/Mode# Trait p2.Mode p2.Mode
+    annotations []
+    baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
+  slot 18 p2/Mode. Object p2.Mode p2.Mode$
+    annotations []
+    baseClasses [scala/deriving/Mirror.Sum#, scala/deriving/Mirror#, java/lang/Object#, scala/Matchable#, scala/Any#]
+  slot 19 p2/Mode.Strict. Object p2.Mode.Strict p2.Mode$Strict$
+    annotations []
+    baseClasses [scala/deriving/Mirror.Singleton#, scala/deriving/Mirror.Product#, scala/deriving/Mirror#, java/io/Serializable#, scala/Product#, scala/Equals#, p2/Mode#, java/lang/Object#, scala/Matchable#, scala/Any#]
+  slot 20 p2/Note# Class p2.Note p2.Note
+    annotations []
+    baseClasses [scala/annotation/StaticAnnotation#, scala/annotation/Annotation#, java/lang/Object#, scala/Matchable#, scala/Any#]
+  slot 21 p2/Notes# Class p2.Notes p2.Notes
+    annotations []
+    baseClasses [scala/annotation/StaticAnnotation#, scala/annotation/Annotation#, java/lang/Object#, scala/Matchable#, scala/Any#]
+  slot 22 p2/Obj# Class p2.Obj p2.Obj
+    annotations []
+    baseClasses [scala/annotation/StaticAnnotation#, scala/annotation/Annotation#, java/lang/Object#, scala/Matchable#, scala/Any#]
+  slot 23 p2/OrderRepository# Class p2.OrderRepository p2.OrderRepository
+    annotations [p2/Repository#]
+    baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
+  slot 24 p2/OrderService# Class p2.OrderService p2.OrderService
+    annotations [p2/Service#]
+    baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
+  slot 25 p2/Prims# Class p2.Prims p2.Prims
+    annotations []
+    baseClasses [scala/annotation/StaticAnnotation#, scala/annotation/Annotation#, java/lang/Object#, scala/Matchable#, scala/Any#]
+  slot 26 p2/Repository# Class p2.Repository p2.Repository
+    annotations [p2/Service#]
+    baseClasses [scala/annotation/StaticAnnotation#, scala/annotation/Annotation#, java/lang/Object#, scala/Matchable#, scala/Any#]
+  slot 27 p2/Service# Class p2.Service p2.Service
+    annotations [p2/Stereotype#]
+    baseClasses [scala/annotation/StaticAnnotation#, scala/annotation/Annotation#, java/lang/Object#, scala/Matchable#, scala/Any#]
+  slot 28 p2/Shape# Trait p2.Shape p2.Shape
+    annotations []
+    baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
+  slot 29 p2/Stereotype# Class p2.Stereotype p2.Stereotype
+    annotations []
+    baseClasses [scala/annotation/StaticAnnotation#, scala/annotation/Annotation#, java/lang/Object#, scala/Matchable#, scala/Any#]
+  slot 30 p2/Tag# Class p2.Tag p2.Tag
+    annotations []
+    baseClasses [scala/annotation/StaticAnnotation#, scala/annotation/Annotation#, java/lang/Object#, scala/Matchable#, scala/Any#]
+  slot 31 p2/Timed# Class p2.Timed p2.Timed
+    annotations []
+    baseClasses [scala/annotation/StaticAnnotation#, scala/annotation/Annotation#, java/lang/Object#, scala/Matchable#, scala/Any#]
+  slot 32 p2/Unmarked# Class p2.Unmarked p2.Unmarked
+    annotations []
+    baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
+  slot 33 p2/UsesLib# Class p2.UsesLib p2.UsesLib
+    annotations [p2lib/LibMarker#]
+    baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
+class p2/Args# (2577 bytes encoded)
+  fullName p2.Args; binaryName p2.Args; kind Class; runtimeClass #0
+  classes #0 _root_.p2.Args, #1 _root_.scala.Int
+  parent java/lang/Object#
+  base p2/Args#
+  base java/lang/Object#
+  base scala/Matchable#
+  base scala/Any#
+  carriedMetaAnnotations
+    annotation scala/annotation/meta/getter# instance 25 () on scala/deprecated# site Class
+    annotation scala/annotation/meta/setter# instance 26 () on scala/deprecated# site Class
+    annotation scala/annotation/meta/beanGetter# instance 27 () on scala/deprecated# site Class
+    annotation scala/annotation/meta/beanSetter# instance 28 () on scala/deprecated# site Class
+    annotation scala/annotation/meta/field# instance 29 () on scala/deprecated# site Class
+    annotation scala/deprecatedInheritance# instance 30 (message = Str(Scheduled for being final in the future), since = Str(2.13.0)) on scala/deprecated# site Class
+    annotation scala/annotation/meta/getter# instance 31 () on scala/deprecatedInheritance# site Class
+    annotation scala/annotation/meta/setter# instance 32 () on scala/deprecatedInheritance# site Class
+    annotation scala/annotation/meta/beanGetter# instance 33 () on scala/deprecatedInheritance# site Class
+    annotation scala/annotation/meta/beanSetter# instance 34 () on scala/deprecatedInheritance# site Class
+  constructor `<init>`(). index 0 primary
+    clause plain
+  property a0(). a0 Def: scala/Int# class #1 get 0 set -
+    annotation p2/Column# instance 0 () site Getter
+  property a1(). a1 Def: scala/Int# class #1 get 1 set -
+    annotation p2/Column# instance 1 (length = Integral(10,Int)) site Getter
+  property a1b(). a1b Def: scala/Int# class #1 get 2 set -
+    annotation p2/Column# instance 2 (name = Str(nm), nullable = Bool(false)) site Getter
+  property a2(). a2 Def: scala/Int# class #1 get 3 set -
+    annotation p2/Many# instance 3 (values = Arr(Str(x), Str(y))) site Getter
+  property a2b(). a2b Def: scala/Int# class #1 get 4 set -
+    annotation p2/Many# instance 4 (values = Arr()) site Getter
+  property a3(). a3 Def: scala/Int# class #1 get 5 set -
+    annotation p2/Arrays# instance 5 (ints = Arr(Integral(1,Int), Integral(2,Int), Integral(3,Int)), names = Arr(Str(p), Str(q))) site Getter
+  property a3b(). a3b Def: scala/Int# class #1 get 6 set -
+    annotation p2/Arrays# instance 6 (ints = Arr()) site Getter
+  property a4(). a4 Def: scala/Int# class #1 get 7 set -
+    annotation p2/Lvl# instance 7 (level = EnumCase(p2/Level#, High)) site Getter
+  property a4b(). a4b Def: scala/Int# class #1 get 8 set -
+    annotation p2/Lvl# instance 8 () site Getter
+  property a5(). a5 Def: scala/Int# class #1 get 9 set -
+    annotation p2/Obj# instance 9 (mode = EnumCase(p2/Mode.Strict., Strict)) site Getter
+  property a5b(). a5b Def: scala/Int# class #1 get 10 set -
+    annotation p2/Obj# instance 10 (mode = EnumCase(p2/Lax., Lax)) site Getter
+  property a6(). a6 Def: scala/Int# class #1 get 11 set -
+    annotation p2/Note# instance 11 (text = Str(n), entity = Nested(@p2/Entity#(weight = Integral(3,Int), level = EnumCase(p2/Level#, High)))) site Getter
+  property a6b(). a6b Def: scala/Int# class #1 get 12 set -
+    annotation p2/Note# instance 12 (text = Str(n2), entity = Nested(@p2/Entity#(name = Str(z)))) site Getter
+  property a7(). a7 Def: scala/Int# class #1 get 13 set -
+    annotation p2/Notes# instance 13 (entities = Arr(Nested(@p2/Entity#(weight = Integral(1,Int))), Nested(@p2/Entity#(weight = Integral(2,Int), level = EnumCase(p2/Level#, High))))) site Getter
+  property a8(). a8 Def: scala/Int# class #1 get 14 set -
+    annotation p2/Cls# instance 14 (c = classOf[scala/collection/immutable/List#[scala/Int#]]) site Getter
+  property a8b(). a8b Def: scala/Int# class #1 get 15 set -
+    annotation p2/Cls# instance 15 () site Getter
+  property a9(). a9 Def: scala/Int# class #1 get 16 set -
+    annotation p2/Calc# instance 16 (n = Integral(10,Int)) site Getter
+  property a10(). a10 Def: scala/Int# class #1 get 17 set -
+    annotation p2/Calc# instance - (n = Unevaluated(p2.Limits.NotConstant)) site Getter
+  property a11(). a11 Def: scala/Int# class #1 get 18 set -
+    annotation p2/Dyn# instance - (s = Unevaluated(java.lang.System.getProperty("user.dir"))) site Getter
+  property a12(). a12 Def: scala/Int# class #1 get 19 set -
+    annotation p2/Timed# instance 17 (unit = EnumCase(java/util/concurrent/TimeUnit#, SECONDS)) site Getter
+  property a13(). a13 Def: scala/Int# class #1 get 20 set -
+    annotation p2/Prims# instance 18 (c = Integral(99,Char), b = Integral(1,Byte), s = Integral(2,Short), l = Integral(3,Long), f = Floating(1.5,true), d = Floating(2.5,false), z = Bool(true)) site Getter
+  property repeated(). repeated Def: scala/Int# class #1 get 21 set -
+    annotation p2/Tag# instance 19 (value = Str(r1)) site Getter
+    annotation p2/Tag# instance 20 (value = Str(r2)) site Getter
+    annotation p2/Lvl# instance 21 (level = EnumCase(p2/Level#, High)) site Getter
+    annotation p2/Tag# instance 22 (value = Str(r3)) site Getter
+  property a14(). a14 Def: scala/Int# class #1 get 22 set -
+    annotation scala/deprecated# instance 23 (message = Str(old), since = Str(1)) site Getter
+  property a15(). a15 Def: scala/Int# class #1 get 23 set -
+  method a16(). a16 index 0 returns scala/Int#
+    clause plain
+      parameter x: scala/Int# class #1
+        annotation p2/Tag# instance 24 (value = Str(p)) site Parameter
+class p2/Arrays# (401 bytes encoded)
+  fullName p2.Arrays; binaryName p2.Arrays; kind Class; runtimeClass #0
+  classes #0 _root_.p2.Arrays, #1 _root_.scala.Array[_root_.scala.Int], #2 _root_.scala.Array[_root_.java.lang.String]
+  parent scala/annotation/Annotation#
+  parent scala/annotation/StaticAnnotation#
+  base p2/Arrays#
+  base scala/annotation/StaticAnnotation#
+  base scala/annotation/Annotation#
+  base java/lang/Object#
+  base scala/Matchable#
+  base scala/Any#
+  modifiers final
+  constructor `<init>`(). index 0 primary withDefaults 0
+    clause plain
+      parameter ints: scala/Array#[scala/Int#] class #1
+      parameter names: scala/Array#[java/lang/String#] class #2 default = Arr()
+  property ints. ints Val: scala/Array#[scala/Int#] class #1 get 0 set -
+    field constructorParameter 0
+  property names. names Val: scala/Array#[java/lang/String#] class #2 get 1 set -
+    field constructorParameter 1
+class p2/Calc# (287 bytes encoded)
+  fullName p2.Calc; binaryName p2.Calc; kind Class; runtimeClass #0
+  classes #0 _root_.p2.Calc, #1 _root_.scala.Int
+  parent scala/annotation/Annotation#
+  parent scala/annotation/StaticAnnotation#
+  base p2/Calc#
+  base scala/annotation/StaticAnnotation#
+  base scala/annotation/Annotation#
+  base java/lang/Object#
+  base scala/Matchable#
+  base scala/Any#
+  modifiers final
+  constructor `<init>`(). index 0 primary withDefaults 0
+    clause plain
+      parameter n: scala/Int# class #1 default
+  property n. n Val: scala/Int# class #1 get 0 set -
+    field constructorParameter 0
+class p2/Cls# (350 bytes encoded)
+  fullName p2.Cls; binaryName p2.Cls; kind Class; runtimeClass #0
+  classes #0 _root_.p2.Cls, #1 _root_.java.lang.Class[?]
+  parent scala/annotation/Annotation#
+  parent scala/annotation/StaticAnnotation#
+  base p2/Cls#
+  base scala/annotation/StaticAnnotation#
+  base scala/annotation/Annotation#
+  base java/lang/Object#
+  base scala/Matchable#
+  base scala/Any#
+  modifiers final
+  constructor `<init>`(). index 0 primary withDefaults 0
+    clause plain
+      parameter c: java/lang/Class#[?>:scala/Nothing#<:scala/Any#] class #1 default = classOf[java/lang/String#]
+  property c. c Val: java/lang/Class#[?>:scala/Nothing#<:scala/Any#] class #1 get 0 set -
+    field constructorParameter 0
+class p2/Column# (524 bytes encoded)
+  fullName p2.Column; binaryName p2.Column; kind Class; runtimeClass #0
+  classes #0 _root_.p2.Column, #1 _root_.java.lang.String, #2 _root_.scala.Int, #3 _root_.scala.Boolean
+  parent scala/annotation/Annotation#
+  parent scala/annotation/StaticAnnotation#
+  base p2/Column#
+  base scala/annotation/StaticAnnotation#
+  base scala/annotation/Annotation#
+  base java/lang/Object#
+  base scala/Matchable#
+  base scala/Any#
+  annotation com/anjunar/scalaee/reflection/annotation/reflect# instance 0 () site Class
+  modifiers final
+  constructor `<init>`(). index 0 primary withDefaults 0
+    clause plain
+      parameter name: java/lang/String# class #1 default = Str(col)
+      parameter length: scala/Int# class #2 default = Integral(255,Int)
+      parameter nullable: scala/Boolean# class #3 default = Bool(true)
+  property name. name Val: java/lang/String# class #1 get 0 set -
+    field constructorParameter 0
+  property length. length Val: scala/Int# class #2 get 1 set -
+    field constructorParameter 1
+  property nullable. nullable Val: scala/Boolean# class #3 get 2 set -
+    field constructorParameter 2
+class p2/CycleA# (259 bytes encoded)
+  fullName p2.CycleA; binaryName p2.CycleA; kind Class; runtimeClass #0
+  classes #0 _root_.p2.CycleA
+  parent scala/annotation/Annotation#
+  parent scala/annotation/StaticAnnotation#
+  base p2/CycleA#
+  base scala/annotation/StaticAnnotation#
+  base scala/annotation/Annotation#
+  base java/lang/Object#
+  base scala/Matchable#
+  base scala/Any#
+  annotation p2/CycleB# instance 0 () site Class
+  modifiers final
+  constructor `<init>`(). index 0 primary
+    clause plain
+class p2/CycleB# (259 bytes encoded)
+  fullName p2.CycleB; binaryName p2.CycleB; kind Class; runtimeClass #0
+  classes #0 _root_.p2.CycleB
+  parent scala/annotation/Annotation#
+  parent scala/annotation/StaticAnnotation#
+  base p2/CycleB#
+  base scala/annotation/StaticAnnotation#
+  base scala/annotation/Annotation#
+  base java/lang/Object#
+  base scala/Matchable#
+  base scala/Any#
+  annotation p2/CycleA# instance 0 () site Class
+  modifiers final
+  constructor `<init>`(). index 0 primary
+    clause plain
+class p2/Cyclic# (175 bytes encoded)
+  fullName p2.Cyclic; binaryName p2.Cyclic; kind Class; runtimeClass #0
+  classes #0 _root_.p2.Cyclic
+  parent java/lang/Object#
+  base p2/Cyclic#
+  base java/lang/Object#
+  base scala/Matchable#
+  base scala/Any#
+  annotation p2/CycleA# instance 0 () site Class
+  constructor `<init>`(). index 0 primary
+    clause plain
+class p2/Direct# (179 bytes encoded)
+  fullName p2.Direct; binaryName p2.Direct; kind Class; runtimeClass #0
+  classes #0 _root_.p2.Direct
+  parent java/lang/Object#
+  base p2/Direct#
+  base java/lang/Object#
+  base scala/Matchable#
+  base scala/Any#
+  annotation p2/Stereotype# instance 0 () site Class
+  constructor `<init>`(). index 0 primary
+    clause plain
+class p2/Dyn# (283 bytes encoded)
+  fullName p2.Dyn; binaryName p2.Dyn; kind Class; runtimeClass #0
+  classes #0 _root_.p2.Dyn, #1 _root_.java.lang.String
+  parent scala/annotation/Annotation#
+  parent scala/annotation/StaticAnnotation#
+  base p2/Dyn#
+  base scala/annotation/StaticAnnotation#
+  base scala/annotation/Annotation#
+  base java/lang/Object#
+  base scala/Matchable#
+  base scala/Any#
+  modifiers final
+  constructor `<init>`(). index 0 primary
+    clause plain
+      parameter s: java/lang/String# class #1
+  property s. s Val: java/lang/String# class #1 get 0 set -
+    field constructorParameter 0
+class p2/Entity# (467 bytes encoded)
+  fullName p2.Entity; binaryName p2.Entity; kind Class; runtimeClass #0
+  classes #0 _root_.p2.Entity, #1 _root_.scala.Int, #2 _root_.p2.Level, #3 _root_.java.lang.String
+  parent scala/annotation/Annotation#
+  parent scala/annotation/StaticAnnotation#
+  base p2/Entity#
+  base scala/annotation/StaticAnnotation#
+  base scala/annotation/Annotation#
+  base java/lang/Object#
+  base scala/Matchable#
+  base scala/Any#
+  newArray
+  modifiers final
+  constructor `<init>`(). index 0 primary withDefaults 0
+    clause plain
+      parameter weight: scala/Int# class #1 default = Integral(1,Int)
+      parameter level: p2/Level# class #2 default = EnumCase(p2/Level#, Low)
+      parameter name: java/lang/String# class #3 default = Str(e)
+  property weight. weight Val: scala/Int# class #1 get 0 set -
+    field constructorParameter 0
+  property level. level Val: p2/Level# class #2 get 1 set -
+    field constructorParameter 1
+  property name. name Val: java/lang/String# class #3 get 2 set -
+    field constructorParameter 2
+class p2/Holder# (1667 bytes encoded)
+  fullName p2.Holder; binaryName p2.Holder; kind Class; runtimeClass #0
+  classes #0 _root_.p2.Holder[?], #1 _root_.scala.Int, #2 _root_.java.lang.Object
+  typeParameter A Invariant >: scala/Nothing# <: scala/Any#
+    annotation p2/Tag# instance 19 (value = Str(class-tparam)) site TypeParameter
+  parent java/lang/Object#
+  base p2/Holder#[p2/Holder#{0}]
+  base java/lang/Object#
+  base scala/Matchable#
+  base scala/Any#
+  constructor `<init>`(). index 0 primary
+    clause plain
+      parameter a: scala/Int# class #1
+        annotation p2/Tag# instance 0 (value = Str(ctor-plain)) site ConstructorParameter
+      parameter b: scala/Int# class #1
+      parameter c: scala/Int# class #1
+      parameter d: scala/Int# class #1
+        annotation p2/Tag# instance 1 (value = Str(ctor-param)) site ConstructorParameter targets [scala/annotation/meta/param#]
+      parameter e: scala/Int# class #1
+      parameter f: scala/Int# class #1
+      parameter h: scala/Int# class #1
+        annotation p2/Tag# instance 2 (value = Str(plain-param)) site ConstructorParameter
+  constructor `<init>`(+1). index 1
+    annotation p2/Tag# instance 3 (value = Str(ctor2)) site Constructor
+    clause plain
+      parameter x: scala/Int# class #1
+  property a. a Val: scala/Int# class #1 get 0 set -
+    field constructorParameter 0
+    annotation p2/Tag# instance 4 (value = Str(ctor-plain)) site ConstructorParameter
+  property b. b Val: scala/Int# class #1 get 1 set -
+    field annotations [0] constructorParameter 1
+    annotation p2/Tag# instance 5 (value = Str(ctor-field)) site Field targets [scala/annotation/meta/field#]
+  property c. c Val: scala/Int# class #1 get 2 set -
+    field constructorParameter 2
+    annotation p2/Tag# instance 6 (value = Str(ctor-getter)) site Getter targets [scala/annotation/meta/getter#]
+  property d. d Val: scala/Int# class #1 get 3 set -
+    field constructorParameter 3
+    annotation p2/Tag# instance 7 (value = Str(ctor-param)) site ConstructorParameter targets [scala/annotation/meta/param#]
+  property e. e Val: scala/Int# class #1 get 4 set -
+    field annotations [0] constructorParameter 4
+    annotation p2/Tag# instance 8 (value = Str(ctor-field-getter)) site Field targets [scala/annotation/meta/field#, scala/annotation/meta/getter#]
+  property f. f Var: scala/Int# class #1 get 5 set 5
+    field constructorParameter 5
+    annotation p2/Tag# instance 9 (value = Str(ctor-setter)) site Setter targets [scala/annotation/meta/setter#]
+  property i. i Val: scala/Int# class #1 get 6 set -
+    field annotations [0]
+    annotation p2/Tag# instance 10 (value = Str(body-plain)) site Field
+  property k. k Val: scala/Int# class #1 get 7 set -
+    field
+    annotation p2/Tag# instance 11 (value = Str(body-getter)) site Getter targets [scala/annotation/meta/getter#]
+  property l. l Var: scala/Int# class #1 get 8 set 8
+    field
+    annotation p2/Tag# instance 12 (value = Str(body-setter)) site Setter targets [scala/annotation/meta/setter#]
+  property m. m Var: scala/Int# class #1 get 9 set 9
+    field annotations [0]
+    annotation p2/Tag# instance 13 (value = Str(body-var)) site Field
+  property o. o LazyVal: scala/Int# class #1 get 10 set -
+    field annotations [0]
+    annotation p2/Tag# instance 14 (value = Str(lazy)) site Field
+  property n(). n Def: scala/Int# class #1 get 11 set 11
+    annotation p2/Tag# instance 15 (value = Str(def)) site Getter
+    annotation p2/Tag# instance 16 (value = Str(setter-def)) site Setter
+  method method(). method index 0 returns p2/Holder#method().{0}
+    typeParameter T Invariant >: scala/Nothing# <: scala/Any#
+      annotation p2/Tag# instance 20 (value = Str(method-tparam)) site TypeParameter
+    annotation p2/Tag# instance 17 (value = Str(method)) site Method
+    clause plain
+      parameter x: p2/Holder#method().{0} class #2
+        annotation p2/Tag# instance 18 (value = Str(mparam)) site Parameter
+class p2/Lax. (443 bytes encoded)
+  fullName p2.Lax; binaryName p2.Lax$; kind Object; runtimeClass #0
+  classes #0 _root_.p2.Lax.type, #1 _root_.scala.Product
+  parent java/lang/Object#
+  parent p2/Mode#
+  parent scala/Product#
+  parent java/io/Serializable#
+  parent scala/deriving/Mirror.Singleton#
+  base p2/Lax.type
+  base scala/deriving/Mirror.Singleton#
+  base scala/deriving/Mirror.Product#
+  base scala/deriving/Mirror#
+  base java/io/Serializable#
+  base scala/Product#
+  base scala/Equals#
+  base p2/Mode#
+  base java/lang/Object#
+  base scala/Matchable#
+  base scala/Any#
+  modifiers final case
+  method scala/deriving/Mirror.Singleton#fromProduct(). fromProduct index 0 returns p2/Lax.type flattened from scala/deriving/Mirror.Singleton#
+    clause plain
+      parameter p: scala/Product# class #1
+class p2/Level# (303 bytes encoded)
+  fullName p2.Level; binaryName p2.Level; kind Enum; runtimeClass #0
+  classes #0 _root_.p2.Level
+  parent java/lang/Object#
+  parent scala/reflect/Enum#
+  base p2/Level#
+  base scala/reflect/Enum#
+  base java/io/Serializable#
+  base scala/Product#
+  base scala/Equals#
+  base java/lang/Object#
+  base scala/Matchable#
+  base scala/Any#
+  case 0 Low value 0
+  case 1 High value 1
+  modifiers abstract sealed
+  constructor `<init>`(). index - primary (not invocable: abstract class)
+    clause plain
+class p2/Limits. (233 bytes encoded)
+  fullName p2.Limits; binaryName p2.Limits$; kind Object; runtimeClass #0
+  classes #0 _root_.p2.Limits.type, #1 _root_.scala.Int
+  parent java/lang/Object#
+  base p2/Limits.type
+  base java/lang/Object#
+  base scala/Matchable#
+  base scala/Any#
+  modifiers final
+  property Max. Max Val: const:10 class #1 get 0 set -
+    field
+  property NotConstant. NotConstant Val: scala/Int# class #1 get 1 set -
+    field
+class p2/Lvl# (317 bytes encoded)
+  fullName p2.Lvl; binaryName p2.Lvl; kind Class; runtimeClass #0
+  classes #0 _root_.p2.Lvl, #1 _root_.p2.Level
+  parent scala/annotation/Annotation#
+  parent scala/annotation/StaticAnnotation#
+  base p2/Lvl#
+  base scala/annotation/StaticAnnotation#
+  base scala/annotation/Annotation#
+  base java/lang/Object#
+  base scala/Matchable#
+  base scala/Any#
+  modifiers final
+  constructor `<init>`(). index 0 primary withDefaults 0
+    clause plain
+      parameter level: p2/Level# class #1 default = EnumCase(p2/Level#, Low)
+  property level. level Val: p2/Level# class #1 get 0 set -
+    field constructorParameter 0
+class p2/Many# (305 bytes encoded)
+  fullName p2.Many; binaryName p2.Many; kind Class; runtimeClass #0
+  classes #0 _root_.p2.Many, #1 _root_.scala.collection.immutable.Seq[?]
+  parent scala/annotation/Annotation#
+  parent scala/annotation/StaticAnnotation#
+  base p2/Many#
+  base scala/annotation/StaticAnnotation#
+  base scala/annotation/Annotation#
+  base java/lang/Object#
+  base scala/Matchable#
+  base scala/Any#
+  modifiers final
+  constructor `<init>`(). index 0 primary
+    clause plain
+      parameter values: java/lang/String#* class #1
+  property values. values Val: java/lang/String#* class #1 get 0 set -
+    field constructorParameter 0
+class p2/Mode# (179 bytes encoded)
+  fullName p2.Mode; binaryName p2.Mode; kind Trait; runtimeClass #0
+  classes #0 _root_.p2.Mode
+  parent java/lang/Object#
+  base p2/Mode#
+  base java/lang/Object#
+  base scala/Matchable#
+  base scala/Any#
+  sealedChildren [p2/Mode.Strict., p2/Lax.]
+  modifiers abstract sealed
+class p2/Mode. (203 bytes encoded)
+  fullName p2.Mode; binaryName p2.Mode$; kind Object; runtimeClass #0
+  classes #0 _root_.p2.Mode.type
+  parent java/lang/Object#
+  parent scala/deriving/Mirror.Sum#
+  base p2/Mode.type
+  base scala/deriving/Mirror.Sum#
+  base scala/deriving/Mirror#
+  base java/lang/Object#
+  base scala/Matchable#
+  base scala/Any#
+  modifiers final
+class p2/Mode.Strict. (467 bytes encoded)
+  fullName p2.Mode.Strict; binaryName p2.Mode$Strict$; kind Object; runtimeClass #0
+  classes #0 _root_.p2.Mode.Strict.type, #1 _root_.scala.Product
+  parent java/lang/Object#
+  parent p2/Mode#
+  parent scala/Product#
+  parent java/io/Serializable#
+  parent scala/deriving/Mirror.Singleton#
+  base p2/Mode.Strict.type
+  base scala/deriving/Mirror.Singleton#
+  base scala/deriving/Mirror.Product#
+  base scala/deriving/Mirror#
+  base java/io/Serializable#
+  base scala/Product#
+  base scala/Equals#
+  base p2/Mode#
+  base java/lang/Object#
+  base scala/Matchable#
+  base scala/Any#
+  modifiers final case
+  method scala/deriving/Mirror.Singleton#fromProduct(). fromProduct index 0 returns p2/Mode.Strict.type flattened from scala/deriving/Mirror.Singleton#
+    clause plain
+      parameter p: scala/Product# class #1
+class p2/Note# (351 bytes encoded)
+  fullName p2.Note; binaryName p2.Note; kind Class; runtimeClass #0
+  classes #0 _root_.p2.Note, #1 _root_.java.lang.String, #2 _root_.p2.Entity
+  parent scala/annotation/Annotation#
+  parent scala/annotation/StaticAnnotation#
+  base p2/Note#
+  base scala/annotation/StaticAnnotation#
+  base scala/annotation/Annotation#
+  base java/lang/Object#
+  base scala/Matchable#
+  base scala/Any#
+  modifiers final
+  constructor `<init>`(). index 0 primary
+    clause plain
+      parameter text: java/lang/String# class #1
+      parameter entity: p2/Entity# class #2
+  property text. text Val: java/lang/String# class #1 get 0 set -
+    field constructorParameter 0
+  property entity. entity Val: p2/Entity# class #2 get 1 set -
+    field constructorParameter 1
+class p2/Notes# (324 bytes encoded)
+  fullName p2.Notes; binaryName p2.Notes; kind Class; runtimeClass #0
+  classes #0 _root_.p2.Notes, #1 _root_.scala.Array[_root_.p2.Entity]
+  parent scala/annotation/Annotation#
+  parent scala/annotation/StaticAnnotation#
+  base p2/Notes#
+  base scala/annotation/StaticAnnotation#
+  base scala/annotation/Annotation#
+  base java/lang/Object#
+  base scala/Matchable#
+  base scala/Any#
+  modifiers final
+  constructor `<init>`(). index 0 primary
+    clause plain
+      parameter entities: scala/Array#[p2/Entity#] class #1
+  property entities. entities Val: scala/Array#[p2/Entity#] class #1 get 0 set -
+    field constructorParameter 0
+class p2/Obj# (283 bytes encoded)
+  fullName p2.Obj; binaryName p2.Obj; kind Class; runtimeClass #0
+  classes #0 _root_.p2.Obj, #1 _root_.p2.Mode
+  parent scala/annotation/Annotation#
+  parent scala/annotation/StaticAnnotation#
+  base p2/Obj#
+  base scala/annotation/StaticAnnotation#
+  base scala/annotation/Annotation#
+  base java/lang/Object#
+  base scala/Matchable#
+  base scala/Any#
+  modifiers final
+  constructor `<init>`(). index 0 primary
+    clause plain
+      parameter mode: p2/Mode# class #1
+  property mode. mode Val: p2/Mode# class #1 get 0 set -
+    field constructorParameter 0
+class p2/OrderRepository# (206 bytes encoded)
+  fullName p2.OrderRepository; binaryName p2.OrderRepository; kind Class; runtimeClass #0
+  classes #0 _root_.p2.OrderRepository
+  parent java/lang/Object#
+  base p2/OrderRepository#
+  base java/lang/Object#
+  base scala/Matchable#
+  base scala/Any#
+  annotation p2/Repository# instance 0 () site Class
+  constructor `<init>`(). index 0 primary
+    clause plain
+class p2/OrderService# (208 bytes encoded)
+  fullName p2.OrderService; binaryName p2.OrderService; kind Class; runtimeClass #0
+  classes #0 _root_.p2.OrderService
+  parent java/lang/Object#
+  base p2/OrderService#
+  base java/lang/Object#
+  base scala/Matchable#
+  base scala/Any#
+  annotation p2/Service# instance 0 (name = Str(orders)) site Class
+  constructor `<init>`(). index 0 primary
+    clause plain
+class p2/Prims# (548 bytes encoded)
+  fullName p2.Prims; binaryName p2.Prims; kind Class; runtimeClass #0
+  classes #0 _root_.p2.Prims, #1 _root_.scala.Char, #2 _root_.scala.Byte, #3 _root_.scala.Short, #4 _root_.scala.Long, #5 _root_.scala.Float, #6 _root_.scala.Double, #7 _root_.scala.Boolean
+  parent scala/annotation/Annotation#
+  parent scala/annotation/StaticAnnotation#
+  base p2/Prims#
+  base scala/annotation/StaticAnnotation#
+  base scala/annotation/Annotation#
+  base java/lang/Object#
+  base scala/Matchable#
+  base scala/Any#
+  modifiers final
+  constructor `<init>`(). index 0 primary
+    clause plain
+      parameter c: scala/Char# class #1
+      parameter b: scala/Byte# class #2
+      parameter s: scala/Short# class #3
+      parameter l: scala/Long# class #4
+      parameter f: scala/Float# class #5
+      parameter d: scala/Double# class #6
+      parameter z: scala/Boolean# class #7
+  property c. c Val: scala/Char# class #1 get 0 set -
+    field constructorParameter 0
+  property b. b Val: scala/Byte# class #2 get 1 set -
+    field constructorParameter 1
+  property s. s Val: scala/Short# class #3 get 2 set -
+    field constructorParameter 2
+  property l. l Val: scala/Long# class #4 get 3 set -
+    field constructorParameter 3
+  property f. f Val: scala/Float# class #5 get 4 set -
+    field constructorParameter 4
+  property d. d Val: scala/Double# class #6 get 5 set -
+    field constructorParameter 5
+  property z. z Val: scala/Boolean# class #7 get 6 set -
+    field constructorParameter 6
+class p2/Repository# (292 bytes encoded)
+  fullName p2.Repository; binaryName p2.Repository; kind Class; runtimeClass #0
+  classes #0 _root_.p2.Repository
+  parent scala/annotation/Annotation#
+  parent scala/annotation/StaticAnnotation#
+  base p2/Repository#
+  base scala/annotation/StaticAnnotation#
+  base scala/annotation/Annotation#
+  base java/lang/Object#
+  base scala/Matchable#
+  base scala/Any#
+  annotation p2/Service# instance 0 (name = Str(repositories)) site Class
+  modifiers final
+  constructor `<init>`(). index 0 primary
+    clause plain
+class p2/Service# (341 bytes encoded)
+  fullName p2.Service; binaryName p2.Service; kind Class; runtimeClass #0
+  classes #0 _root_.p2.Service, #1 _root_.java.lang.String
+  parent scala/annotation/Annotation#
+  parent scala/annotation/StaticAnnotation#
+  base p2/Service#
+  base scala/annotation/StaticAnnotation#
+  base scala/annotation/Annotation#
+  base java/lang/Object#
+  base scala/Matchable#
+  base scala/Any#
+  annotation p2/Stereotype# instance 0 () site Class
+  modifiers final
+  constructor `<init>`(). index 0 primary withDefaults 0
+    clause plain
+      parameter name: java/lang/String# class #1 default = Str()
+  property name. name Val: java/lang/String# class #1 get 0 set -
+    field constructorParameter 0
+class p2/Shape# (228 bytes encoded)
+  fullName p2.Shape; binaryName p2.Shape; kind Trait; runtimeClass #0
+  classes #0 _root_.p2.Shape, #1 _root_.scala.Double
+  parent java/lang/Object#
+  base p2/Shape#
+  base java/lang/Object#
+  base scala/Matchable#
+  base scala/Any#
+  modifiers abstract
+  property area. area Val: scala/Double# class #1 get 0 set -
+    annotation p2/Tag# instance 0 (value = Str(abstract-val)) site Getter
+class p2/Stereotype# (256 bytes encoded)
+  fullName p2.Stereotype; binaryName p2.Stereotype; kind Class; runtimeClass #0
+  classes #0 _root_.p2.Stereotype
+  parent scala/annotation/Annotation#
+  parent scala/annotation/StaticAnnotation#
+  base p2/Stereotype#
+  base scala/annotation/StaticAnnotation#
+  base scala/annotation/Annotation#
+  base java/lang/Object#
+  base scala/Matchable#
+  base scala/Any#
+  modifiers final
+  constructor `<init>`(). index 0 primary
+    clause plain
+class p2/Tag# (295 bytes encoded)
+  fullName p2.Tag; binaryName p2.Tag; kind Class; runtimeClass #0
+  classes #0 _root_.p2.Tag, #1 _root_.java.lang.String
+  parent scala/annotation/Annotation#
+  parent scala/annotation/StaticAnnotation#
+  base p2/Tag#
+  base scala/annotation/StaticAnnotation#
+  base scala/annotation/Annotation#
+  base java/lang/Object#
+  base scala/Matchable#
+  base scala/Any#
+  modifiers final
+  constructor `<init>`(). index 0 primary
+    clause plain
+      parameter value: java/lang/String# class #1
+  property value. value Val: java/lang/String# class #1 get 0 set -
+    field constructorParameter 0
+class p2/Timed# (311 bytes encoded)
+  fullName p2.Timed; binaryName p2.Timed; kind Class; runtimeClass #0
+  classes #0 _root_.p2.Timed, #1 _root_.java.util.concurrent.TimeUnit
+  parent scala/annotation/Annotation#
+  parent scala/annotation/StaticAnnotation#
+  base p2/Timed#
+  base scala/annotation/StaticAnnotation#
+  base scala/annotation/Annotation#
+  base java/lang/Object#
+  base scala/Matchable#
+  base scala/Any#
+  modifiers final
+  constructor `<init>`(). index 0 primary
+    clause plain
+      parameter unit: java/util/concurrent/TimeUnit# class #1
+  property unit. unit Val: java/util/concurrent/TimeUnit# class #1 get 0 set -
+    field constructorParameter 0
+class p2/Unmarked# (166 bytes encoded)
+  fullName p2.Unmarked; binaryName p2.Unmarked; kind Class; runtimeClass #0
+  classes #0 _root_.p2.Unmarked
+  parent java/lang/Object#
+  base p2/Unmarked#
+  base java/lang/Object#
+  base scala/Matchable#
+  base scala/Any#
+  constructor `<init>`(). index 0 primary
+    clause plain
+class p2/UsesLib# (243 bytes encoded)
+  fullName p2.UsesLib; binaryName p2.UsesLib; kind Class; runtimeClass #0
+  classes #0 _root_.p2.UsesLib
+  parent java/lang/Object#
+  base p2/UsesLib#
+  base java/lang/Object#
+  base scala/Matchable#
+  base scala/Any#
+  annotation p2lib/LibMarker# instance 0 (v = Str(y)) site Class
+  carriedMetaAnnotations
+    annotation p2lib/LibRole# instance 1 (tier = Str(library)) on p2lib/LibMarker# site Class
+  constructor `<init>`(). index 0 primary
+    clause plain
+java annotations (not modelled, ADR-022): 2
+  p2/Args#a15(). @java/lang/Deprecated# at ap0/phase2/annotations/src/main/scala/p2/Subjects.scala:53:29
+  p2/Args#a16().(x) @java/lang/Deprecated# at ap0/phase2/annotations/src/main/scala/p2/Subjects.scala:54:43

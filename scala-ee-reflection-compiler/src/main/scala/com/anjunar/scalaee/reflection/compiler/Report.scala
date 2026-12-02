@@ -14,13 +14,15 @@ import com.anjunar.scalaee.reflection.spi.*
   */
 object Report:
 
-  def render(moduleId: String, abi: Int, index: ModuleIndex, classes: Seq[(ClassSpec, Vector[String], Int)], indexBytes: Int): String =
+  def render(moduleId: String, abi: Int, index: ModuleIndex, classes: Seq[(ClassSpec, Vector[String], Int)], indexBytes: Int, javaAnnotations: Seq[JavaAnnotationUse] = Nil): String =
     val sb = new StringBuilder
     // One record per line: line ends and other control characters in names, types and reasons are escaped.
     def line(indent: Int, text: String): Unit = sb ++= " " * indent ++= escapeControl(text) ++= "\n"
     line(0, "# Decoded model of module " + moduleId + " (ABI " + abi + ", format " + SpecCodec.FormatVersion + "): " + index.entries.size + " classes")
     line(0, "index (" + indexBytes + " bytes encoded)")
     if index.notInherited.nonEmpty then line(2, "notInherited " + index.notInherited.mkString("[", ", ", "]"))
+    // Phase 2: annotation classes without descriptor, their meta-annotation classes and the slot that carries them.
+    index.metaAnnotations.foreach(m => line(2, "metaAnnotations " + m.annotationType + " carrier " + m.carrier + " " + m.metaTypes.mkString("[", ", ", "]")))
     index.entries.zipWithIndex.foreach { (e, slot) =>
       line(2, "slot " + slot + " " + e.id + " " + e.kind + " " + e.fullName + " " + e.binaryName)
       line(4, "annotations " + e.annotations.mkString("[", ", ", "]"))
@@ -35,19 +37,23 @@ object Report:
         as.foreach { a =>
           val args = a.names.zip(a.values).map((n, v) => n + " = " + value(v))
           val from = if a.source.isEmpty then "" else " copied from " + a.source
-          line(indent, "annotation " + a.annotationType + " instance " + idx(a.instance) + args.mkString(" (", ", ", ")") + from)
+          // Phase 2: the site and the declared targets of every occurrence (8.1, 8.4).
+          val targets = if a.targets.isEmpty then "" else " targets " + a.targets.mkString("[", ", ", "]")
+          line(indent, "annotation " + a.annotationType + " instance " + idx(a.instance) + args.mkString(" (", ", ", ")") + from + " site " + a.site + targets)
         }
       def clauses(indent: Int, cs: Seq[ParameterClause]): Unit =
         cs.foreach { c =>
           line(indent, "clause " + c.kind.toString.toLowerCase)
           c.parameters.foreach { p =>
-            line(indent + 2, "parameter " + p.name + ": " + tpe(p.tpe) + " class " + cls(p.runtimeClass) + (if p.hasDefault then " default" else ""))
+            line(indent + 2, "parameter " + p.name + ": " + tpe(p.tpe) + " class " + cls(p.runtimeClass) + (if p.hasDefault then " default" else "") +
+              p.defaultValue.fold("")(v => " = " + value(v)))
             annotations(indent + 4, p.annotations)
             annotations(indent + 4, p.copiedAnnotations)
           }
         }
       def typeParameter(indent: Int, tp: TypeParameterSpec): Unit =
         line(indent, "typeParameter " + tp.name + " " + tp.variance + " >: " + tpe(tp.lowerBound) + " <: " + tpe(tp.upperBound))
+        annotations(indent + 2, tp.annotations)
       def overrides(indent: Int, refs: Seq[String]): Unit =
         if refs.nonEmpty then line(indent, "overrides " + refs.mkString("[", ", ", "]"))
 
@@ -60,6 +66,13 @@ object Report:
       annotations(2, spec.annotations)
       annotations(2, spec.copiedAnnotations)
       spec.accessorLayout.foreach(l => line(2, "privateAccess " + l))
+      if spec.javaStatics then line(2, "javaStatics")
+      if spec.carriedMetaAnnotations.nonEmpty then
+        line(2, "carriedMetaAnnotations")
+        spec.carriedMetaAnnotations.foreach { a =>
+          val args = a.names.zip(a.values).map((n, v) => n + " = " + value(v))
+          line(4, "annotation " + a.annotationType + " instance " + idx(a.instance) + args.mkString(" (", ", ", ")") + " on " + a.source + " site " + a.site)
+        }
       if spec.newArray then line(2, "newArray")
       spec.enumCases.zipWithIndex.foreach((e, i) => line(2, "case " + i + " " + e.name + e.caseClass.fold(" value " + e.index)(c => " class " + c)))
       if spec.sealedChildren.nonEmpty then line(2, "sealedChildren " + spec.sealedChildren.mkString("[", ", ", "]"))
@@ -97,6 +110,11 @@ object Report:
         clauses(4, m.clauses)
       }
     }
+    // Phase 2 (ADR-022, milestone 4): Java annotations on described elements, not modelled; listed so that nothing is
+    // dropped unnoticed. Printed only where a module has some.
+    if javaAnnotations.nonEmpty then
+      line(0, "java annotations (not modelled, ADR-022): " + javaAnnotations.size)
+      javaAnnotations.distinct.sortBy(j => (j.element, j.annotationType, j.position)).foreach(j => line(2, j.element + " @" + j.annotationType + " at " + j.position))
     sb.toString
 
   private def idx(i: Int): String = if i < 0 then "-" else i.toString
@@ -111,6 +129,8 @@ object Report:
   private def value(v: AnnotationValue): String = v match
     case AnnotationValue.ClassRef(t) => "classOf[" + Type.canonicalKey(t) + "]"
     case AnnotationValue.Arr(es)     => es.map(value).mkString("Arr(", ", ", ")")
+    case AnnotationValue.Nested(d)   => d.names.zip(d.values).map((n, v) => n + " = " + value(v)).mkString("Nested(@" + d.annotationType.value + "(", ", ", "))")
+    case AnnotationValue.EnumCase(t, n) => "EnumCase(" + t.value + ", " + n + ")"
     case other                       => other.toString
 
   private def escapeControl(s: String): String =

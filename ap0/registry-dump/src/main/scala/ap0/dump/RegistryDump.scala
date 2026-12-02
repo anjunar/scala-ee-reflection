@@ -45,6 +45,8 @@ object RegistryDump:
       out += "query annotatedWith " + a + " = " + ids(registry.annotatedWith(using token(Type.Class(SymbolId(a)))))
       // 8.7: the declared view next to the effective one.
       out += "query declaredAnnotatedWith " + a + " = " + ids(registry.declaredAnnotatedWith(using token(Type.Class(SymbolId(a)))))
+      // Phase 2 (8.5, 9.4): stereotypes.
+      out += "query metaAnnotatedWith " + a + " = " + ids(registry.metaAnnotatedWith(using token(Type.Class(SymbolId(a)))))
     }
     val baseSymbols = classes.flatMap(_.baseTypes.flatMap(_.classSymbol).map(_.value)).distinct.sorted
     baseSymbols.foreach { b =>
@@ -76,6 +78,7 @@ object RegistryDump:
     out += "  trait=" + d.isInstanceOf[TraitDescriptor[?]] + " sealedChildren=" + ids(d.sealedChildren)
     d.typeParameters.foreach { t =>
       out += "  typeParameter " + t.index + " " + t.name + " " + t.variance + " lower=" + t.lowerBound + " upper=" + t.upperBound + " ref=" + t.ref
+      t.annotations.foreach(a => annotation("    ", a, out))
     }
     d.superTypes.foreach(t => out += "  superType " + t)
     d.baseTypes.foreach(t => out += "  baseType " + t)
@@ -117,6 +120,8 @@ object RegistryDump:
         " overloads=" + d.methodsNamed(m.name).size
       out += "    probe " + attempt(m.asInstanceOf[Method[Any]].invoke(null, Seq.fill(m.parameters.size + 1)(null)*))
       m.annotations.foreach(a => annotation("    ", a, out))
+      // Phase 2: annotations of the method's type parameters (site TypeParameter).
+      m.typeParameters.foreach(t => t.annotations.foreach(a => annotation("    typeParameter " + t.name + " ", a, out)))
       m.parameters.foreach(p => parameter(p, out))
     }
 
@@ -128,7 +133,10 @@ object RegistryDump:
     val values   = a.values.toSeq.sortBy(_._1).map((k, v) => k + "=" + v).mkString("[", ", ", "]")
     val explicit = a.values.keys.toSeq.sorted.filter(a.isExplicit).mkString("[", ",", "]")
     out += indent + "annotation " + a.annotationType.value + " values=" + values + " explicit=" + explicit +
-      " instance=" + attempt(a.instance.map(_.getClass.getName)) + " source=" + a.source.value + " inherited=" + a.isInherited
+      " instance=" + attempt(a.instance.map(_.getClass.getName)) + " source=" + a.source.value + " inherited=" + a.isInherited +
+      // Phase 2 (8.1, 8.4, 8.5): site, declared targets, the classes of the meta-annotations.
+      " site=" + a.site + (if a.targets.isEmpty then "" else " targets=" + a.targets.map(_.value).mkString("[", ",", "]")) +
+      " meta=" + a.metaAnnotations.map(_.annotationType.value).mkString("[", ",", "]")
 
   /** The result of `body`, or the exception it raised, as text. */
   private def attempt(body: => Any): String =

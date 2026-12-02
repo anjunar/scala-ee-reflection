@@ -37,8 +37,8 @@ class ann/app/C# (1496 bytes encoded)
   base java/lang/Object#
   base scala/Matchable#
   base scala/Any#
-  annotation ann/base/Marker# instance 0 (value = Str(C))
-  annotation ann/base/Marker# instance 5 (value = Str(Audited)) copied from ann/lib/Audited#
+  annotation ann/base/Marker# instance 0 (value = Str(C)) site Class
+  annotation ann/base/Marker# instance 5 (value = Str(Audited)) copied from ann/lib/Audited# site Class
   constructor `<init>`(). index 0 primary
     clause plain
   property prop. prop Val: java/lang/String# class #1 get 0 set -
@@ -46,7 +46,7 @@ class ann/app/C# (1496 bytes encoded)
     overrides [ann/base/Base#prop().]
   method m(). m index 0 returns java/lang/String#
     modifiers override
-    annotation ann/base/Marker# instance 1 (value = Str(C.m))
+    annotation ann/base/Marker# instance 1 (value = Str(C.m)) site Method
     overrides [ann/base/Right#m()., ann/base/Left#m()., ann/base/Root#m().]
     clause plain
       parameter z: scala/Int# class #2
@@ -86,14 +86,14 @@ class ann/app/C# (1496 bytes encoded)
       parameter y: ann/app/C#id().{0} class #4
   method audit(). audit index 7 returns java/lang/String#
     overrides [ann/lib/Audited#audit().]
-    annotation ann/base/Marker# instance 6 (value = Str(Audited.audit)) copied from ann/lib/Audited#audit().
+    annotation ann/base/Marker# instance 6 (value = Str(Audited.audit)) copied from ann/lib/Audited#audit(). site Method
     clause plain
       parameter who: java/lang/String# class #1
-        annotation ann/base/Named# instance 7 (value = Str(Audited.audit.who)) copied from ann/lib/Audited#audit().
+        annotation ann/base/Named# instance 7 (value = Str(Audited.audit.who)) copied from ann/lib/Audited#audit(). site Parameter
   method repeated(). repeated index 8 returns java/lang/String#
-    annotation ann/base/Marker# instance 2 (value = Str(C.rep1))
-    annotation ann/base/Marker# instance 3 (value = Str(C.rep2))
-    annotation ann/base/Named# instance 4 (value = Str(C.rep3))
+    annotation ann/base/Marker# instance 2 (value = Str(C.rep1)) site Method
+    annotation ann/base/Marker# instance 3 (value = Str(C.rep2)) site Method
+    annotation ann/base/Named# instance 4 (value = Str(C.rep3)) site Method
     clause plain
 class ann/app/D# (635 bytes encoded)
   fullName ann.app.D; binaryName ann.app.D; kind Class; runtimeClass #0
@@ -110,18 +110,18 @@ class ann/app/D# (635 bytes encoded)
   base java/lang/Object#
   base scala/Matchable#
   base scala/Any#
-  annotation ann/base/Marker# instance 0 (value = Str(D))
-  annotation ann/base/Local# instance 1 (value = Str(D))
-  annotation ann/base/Marker# instance 4 (value = Str(Audited)) copied from ann/lib/Audited#
+  annotation ann/base/Marker# instance 0 (value = Str(D)) site Class
+  annotation ann/base/Local# instance 1 (value = Str(D)) site Class
+  annotation ann/base/Marker# instance 4 (value = Str(Audited)) copied from ann/lib/Audited# site Class
   constructor `<init>`(). index 0 primary
     clause plain
   method m(). m index 0 returns java/lang/String#
     modifiers override
-    annotation ann/base/Marker# instance 2 (value = Str(D.m))
+    annotation ann/base/Marker# instance 2 (value = Str(D.m)) site Method
     overrides [ann/app/C#m()., ann/base/Right#m()., ann/base/Left#m()., ann/base/Root#m().]
     clause plain
       parameter q: scala/Int# class #1
-        annotation ann/base/Named# instance 3 (value = Str(D.m.q))
+        annotation ann/base/Named# instance 3 (value = Str(D.m.q)) site Parameter
 class ann/app/Person# (485 bytes encoded)
   fullName ann.app.Person; binaryName ann.app.Person; kind Class; runtimeClass #0
   classes #0 _root_.ann.app.Person, #1 _root_.java.lang.String
@@ -137,15 +137,15 @@ class ann/app/Person# (485 bytes encoded)
   base java/lang/Object#
   base scala/Matchable#
   base scala/Any#
-  annotation ann/base/Marker# instance 0 (value = Str(Person))
+  annotation ann/base/Marker# instance 0 (value = Str(Person)) site Class
   modifiers case
   constructor `<init>`(). index 0 primary
     clause plain
       parameter name: java/lang/String# class #1
-        annotation ann/base/Marker# instance 1 (value = Str(Person.name))
+        annotation ann/base/Marker# instance 1 (value = Str(Person.name)) site ConstructorParameter
   property name. name Val: java/lang/String# class #1 get 0 set - update 0
     field constructorParameter 0
-    annotation ann/base/Marker# instance 2 (value = Str(Person.name))
+    annotation ann/base/Marker# instance 2 (value = Str(Person.name)) site ConstructorParameter
     overrides [ann/base/HasName#name().]
 class ann/app/Plain# (213 bytes encoded)
   fullName ann.app.Plain; binaryName ann.app.Plain; kind Class; runtimeClass #0
@@ -170,12 +170,12 @@ class ann/app/PlainAudited# (504 bytes encoded)
   base java/lang/Object#
   base scala/Matchable#
   base scala/Any#
-  annotation ann/base/Marker# instance 0 (value = Str(Audited)) copied from ann/lib/Audited#
+  annotation ann/base/Marker# instance 0 (value = Str(Audited)) copied from ann/lib/Audited# site Class
   constructor `<init>`(). index 0 primary
     clause plain
   method audit(). audit index 0 returns java/lang/String#
     overrides [ann/lib/Audited#audit().]
-    annotation ann/base/Marker# instance 1 (value = Str(Audited.audit)) copied from ann/lib/Audited#audit().
+    annotation ann/base/Marker# instance 1 (value = Str(Audited.audit)) copied from ann/lib/Audited#audit(). site Method
     clause plain
       parameter who: java/lang/String# class #1
-        annotation ann/base/Named# instance 2 (value = Str(Audited.audit.who)) copied from ann/lib/Audited#audit().
+        annotation ann/base/Named# instance 2 (value = Str(Audited.audit.who)) copied from ann/lib/Audited#audit(). site Parameter

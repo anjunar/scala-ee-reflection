@@ -1,0 +1,153 @@
+The committed golden oracles of the existing fixtures, master (00a4d67) against the branch: generated sources and decoded
+models (ap0GoldenUpdate after milestones 1 to 4 and 5). Sources change only where a new record says something; every
+decoded model gains ' site <S>' on its annotation lines.
+
+== git diff --stat
+ ap0/annotations/app-metadata/model.txt             | 38 ++++++-------
+ ap0/annotations/base-metadata/model.txt            | 66 +++++++++++-----------
+ .../main/scala/ann/base/Local$$Reflection.scala    |  2 +-
+ .../main/scala/ann/base/Marker$$Reflection.scala   |  2 +-
+ ap0/app-metadata/model.txt                         |  2 +-
+ ap0/domain-metadata/model.txt                      |  6 +-
+ .../scala/com/acme/domain/Entity$$Reflection.scala |  2 +-
+ ap0/phase1-metadata/model.txt                      | 32 +++++++----
+ .../generated/com_anjunar_ap0_phase1/Module.scala  |  2 +-
+ .../src/main/scala/p1/Column$$Reflection.scala     |  2 +-
+ .../src/main/scala/p1/Counters$$Reflection.scala   |  8 ++-
+ .../src/main/scala/p1/Stored$$Reflection.scala     |  2 +-
+ ap0/synthetic-edge-metadata/model.txt              |  4 +-
+ 13 files changed, 91 insertions(+), 77 deletions(-)
+
+== model.txt: changed lines other than annotation lines gaining ' site <S>' (and ' targets [...]')
+-class ann/base/Local# (387 bytes encoded)
++class ann/base/Local# (397 bytes encoded)
+-      parameter value: java/lang/String# class #1 default
++      parameter value: java/lang/String# class #1 default = Str()
+-class ann/base/Marker# (330 bytes encoded)
++class ann/base/Marker# (340 bytes encoded)
+-      parameter value: java/lang/String# class #1 default
++      parameter value: java/lang/String# class #1 default = Str()
+-class com/acme/domain/Entity# (351 bytes encoded)
++class com/acme/domain/Entity# (361 bytes encoded)
+-      parameter table: java/lang/String# class #1 default
++      parameter table: java/lang/String# class #1 default = Str()
+-index (4307 bytes encoded)
++index (4560 bytes encoded)
++  metaAnnotations scala/annotation/static# carrier 16 [scala/annotation/meta/field#, scala/annotation/meta/getter#, scala/annotation/meta/beanGetter#, scala/annotation/meta/beanSetter#, scala/annotation/meta/param#, scala/annotation/meta/setter#]
+-class p1/Column# (309 bytes encoded)
++class p1/Column# (319 bytes encoded)
+-      parameter name: java/lang/String# class #1 default
++      parameter name: java/lang/String# class #1 default = Str()
+-class p1/Counters. (287 bytes encoded)
++class p1/Counters. (659 bytes encoded)
++  carriedMetaAnnotations
+-class p1/Stored# (586 bytes encoded)
++class p1/Stored# (621 bytes encoded)
+
+== model.txt: annotation lines changed: 65
+
+== generated sources (*.scala), full diff (long lines cut at 2,000 characters)
+diff --git a/ap0/annotations/base-metadata/src/main/scala/ann/base/Local$$Reflection.scala b/ap0/annotations/base-metadata/src/main/scala/ann/base/Local$$Reflection.scala
+index 11acd93..b8ac9a2 100644
+--- a/ap0/annotations/base-metadata/src/main/scala/ann/base/Local$$Reflection.scala
++++ b/ap0/annotations/base-metadata/src/main/scala/ann/base/Local$$Reflection.scala
+@@ -5,7 +5,7 @@ package ann.base
+ final class `Local$$Reflection` extends _root_.com.anjunar.scalaee.reflection.spi.ClassMetadata:
+ 
+   override def encoded: _root_.scala.Array[_root_.java.lang.String] =
+-    _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc ann/base/Local# ann.base.Local ann.base.Local Class 0\nC scala/annotation/Annotation#\nC scala/annotation/StaticAnnotation#\nC ~\nC java/lang/Object#\nC scala/Matchable#\nC scala/Any#\nC java/lang/String#\np 0 1\nb 2 1 0 3 4 5\na com/anjunar/scalaee/reflection/annotation/notInherited# 0\nx m final\nk ~`<init>`(). 0 1\nl p\nq value 6 1\nx f 0 0\nv ~value. value Val 6 1 0 -\nz DD92C866\n")
++    _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc ann/base/Local# ann.base.Local ann.base.Local Class 0\nC scala/annotation/Annotation#\nC scala/annotation/StaticAnnotation#\nC ~\nC java/lang/Object#\nC scala/Matchable#\nC scala/Any#\nC java/lang/String#\np 0 1\nb 2 1 0 3 4 5\na com/anjunar/scalaee/reflection/annotation/notInherited# 0\nx m final\nk ~`<init>`(). 0 1\nl p\nq value 6 1\nx f 0 0\nx w 0 s %\nv ~value. value Val 6 1 0 -\nz 502DE9D9\n")
+ 
+   override def classes: _root_.scala.Array[_root_.java.lang.Class[?]] =
+     _root_.scala.Array[_root_.java.lang.Class[?]](_root_.scala.Predef.classOf[_root_.ann.base.Local], _root_.scala.Predef.classOf[_root_.java.lang.String])
+diff --git a/ap0/annotations/base-metadata/src/main/scala/ann/base/Marker$$Reflection.scala b/ap0/annotations/base-metadata/src/main/scala/ann/base/Marker$$Reflection.scala
+index f8e4d75..603e40c 100644
+--- a/ap0/annotations/base-metadata/src/main/scala/ann/base/Marker$$Reflection.scala
++++ b/ap0/annotations/base-metadata/src/main/scala/ann/base/Marker$$Reflection.scala
+@@ -5,7 +5,7 @@ package ann.base
+ final class `Marker$$Reflection` extends _root_.com.anjunar.scalaee.reflection.spi.ClassMetadata:
+ 
+   override def encoded: _root_.scala.Array[_root_.java.lang.String] =
+-    _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc ann/base/Marker# ann.base.Marker ann.base.Marker Class 0\nC scala/annotation/Annotation#\nC scala/annotation/StaticAnnotation#\nC ~\nC java/lang/Object#\nC scala/Matchable#\nC scala/Any#\nC java/lang/String#\np 0 1\nb 2 1 0 3 4 5\nx m final\nk ~`<init>`(). 0 1\nl p\nq value 6 1\nx f 0 0\nv ~value. value Val 6 1 0 -\nz 416381CB\n")
++    _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc ann/base/Marker# ann.base.Marker ann.base.Marker Class 0\nC scala/annotation/Annotation#\nC scala/annotation/StaticAnnotation#\nC ~\nC java/lang/Object#\nC scala/Matchable#\nC scala/Any#\nC java/lang/String#\np 0 1\nb 2 1 0 3 4 5\nx m final\nk ~`<init>`(). 0 1\nl p\nq value 6 1\nx f 0 0\nx w 0 s %\nv ~value. value Val 6 1 0 -\nz 3365E8FE\n")
+ 
+   override def classes: _root_.scala.Array[_root_.java.lang.Class[?]] =
+     _root_.scala.Array[_root_.java.lang.Class[?]](_root_.scala.Predef.classOf[_root_.ann.base.Marker], _root_.scala.Predef.classOf[_root_.java.lang.String])
+diff --git a/ap0/domain-metadata/src/main/scala/com/acme/domain/Entity$$Reflection.scala b/ap0/domain-metadata/src/main/scala/com/acme/domain/Entity$$Reflection.scala
+index 50b7b7b..4391340 100644
+--- a/ap0/domain-metadata/src/main/scala/com/acme/domain/Entity$$Reflection.scala
++++ b/ap0/domain-metadata/src/main/scala/com/acme/domain/Entity$$Reflection.scala
+@@ -5,7 +5,7 @@ package com.acme.domain
+ final class `Entity$$Reflection` extends _root_.com.anjunar.scalaee.reflection.spi.ClassMetadata:
+ 
+   override def encoded: _root_.scala.Array[_root_.java.lang.String] =
+-    _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc com/acme/domain/Entity# com.acme.domain.Entity com.acme.domain.Entity Class 0\nC scala/annotation/Annotation#\nC scala/annotation/StaticAnnotation#\nC ~\nC java/lang/Object#\nC scala/Matchable#\nC scala/Any#\nC java/lang/String#\np 0 1\nb 2 1 0 3 4 5\nx m final\nk ~`<init>`(). 0 1\nl p\nq table 6 1\nx f 0 0\nv ~table. table Val 6 1 0 -\nz C053EB15\n")
++    _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc com/acme/domain/Entity# com.acme.domain.Entity com.acme.domain.Entity Class 0\nC scala/annotation/Annotation#\nC scala/annotation/StaticAnnotation#\nC ~\nC java/lang/Object#\nC scala/Matchable#\nC scala/Any#\nC java/lang/String#\np 0 1\nb 2 1 0 3 4 5\nx m final\nk ~`<init>`(). 0 1\nl p\nq table 6 1\nx f 0 0\nx w 0 s %\nv ~table. table Val 6 1 0 -\nz 8ED485C8\n")
+ 
+   override def classes: _root_.scala.Array[_root_.java.lang.Class[?]] =
+     _root_.scala.Array[_root_.java.lang.Class[?]](_root_.scala.Predef.classOf[_root_.com.acme.domain.Entity], _root_.scala.Predef.classOf[_root_.java.lang.String])
+diff --git a/ap0/phase1-metadata/src/main/scala/com/anjunar/scalaee/reflection/generated/com_anjunar_ap0_phase1/Module.scala b/ap0/phase1-metadata/src/main/scala/com/anjunar/scalaee/reflection/generated/com_anjunar_ap0_phase1/Module.scala
+index 38e4d18..20af242 100644
+--- a/ap0/phase1-metadata/src/main/scala/com/anjunar/scalaee/reflection/generated/com_anjunar_ap0_phase1/Module.scala
++++ b/ap0/phase1-metadata/src/main/scala/com/anjunar/scalaee/reflection/generated/com_anjunar_ap0_phase1/Module.scala
+@@ -9,7 +9,7 @@ final class Module extends _root_.com.anjunar.scalaee.reflection.spi.MetadataMod
+   override def abiVersion: _root_.scala.Int = 3
+ 
+   override def index: _root_.scala.Array[_root_.java.lang.String] =
+-    _root_.scala.Array[_root_.java.lang.String]("anjunar-index 2\ns p1/Account#\ns java/lang/Object#\ns scala/Matchable#\ns scala/Any#\ns p1/Add#\ns java/io/Serializable#\ns scala/Product#\ns scala/Equals#\ns p1/Expr#\ns p1/Aliases.\ns p1/Animal#\ns p1/Annotated#\ns p1/Note#\ns p1/Box#\ns p1/Catalog.\ns p1/Catalog.Entry#\ns p1/Catalog.Holder#\ns p1/Catalog.Limits.\ns p1/Catalog.Limits.Deep#\ns p1/Catalog.Visitor#\ns p1/Column#\ns scala/annotation/StaticAnnotation#\ns scala/annotation/Annotation#\ns p1/Corners#\ns p1/Counter#\ns p1/Counters#\ns p1/Counters.\ns p1/Defaults#\ns p1/Defaults.\ns p1/Dog#\ns p1/Dog.\ns p1/Exposes#\ns p1/Exprs.\ns p1/Factory.\ns p1/Guarded#\ns p1/IntBox#\ns p1/Stamped#\ns p1/Layered#\ns p1/Layer1#\ns p1/Layer0#\ns p1/Lazy#\ns p1/Measures#\ns p1/Meter#\ns scala/AnyVal#\ns p1/Names#\ns p1/Sink#\ns p1/Store#\ns p1/Source#\ns p1/Num#\ns p1/Overloads#\ns p1/Pair#\ns p1/Person#\ns p1/Plain#\ns p1/Planet#\ns scala/reflect/Enum#\ns p1/Point#\ns com/anjunar/scalaee/reflection/annotation/arrays#\ns p1/Probe#\ns p1/Probing#\ns p1/Props#\ns p1/Props.\ns p1/Raised#\ns p1/Savings#\ns p1/Sealed#\ns p1/Sealed.\ns scala/deriving/Mirror.Product#\ns scala/deriving/Mirror#\ns p1/Shape#\ns p1/Shaped#\ns p1/Shelf#\ns p1/Signal#\ns p1/Signal.Blink#\ns p1/Signal.Custom#\ns p1/Singletons#\ns p1/Square#\ns p1/Stored#\ns p1/Tagged#\ns p1/Texts.\ns p1/Version#\ns scala/math/Ordered#\ns java/lang/Comparable#\ns p1/Window#\ns p1/Zero.\ns scala/deriving/Mirror.Singleton#\ns p1/hidden/Gate.\ns p1/hidden/Tokens.\ne Class 0 p1.Account p1.Account 0 1 2 3\ne Class 4 p1.Add p1.Add 0 5 6 7 8 1 2 3\ne Object 9 p1.Aliases p1.Aliases$ 0 1 2 3\ne Trait 10 p1.Animal p1.Animal 0 1 2 3\ne Class 11 p1.Annotated p1.Annotated 1 12 1 2 3\ne Class 13 p1.Box p1.Box 0 1 2 3\ne Object 14 p1.Catalog p1.Catalog$ 0 1 2 3\ne Class 15 p1.Catalog.Entry p1.Catalog$Entry 0 5 6 7 1 2 3\ne Class 16 p1.Catalog.Holder p1.Catalog$Holder 0 1 2 3\ne Object 17 p1.Catalog.Limits p1.Catalog$Limits$ 0 1 2 3\ne
++    _root_.scala.Array[_root_.java.lang.String]("anjunar-index 2\ns p1/Account#\ns java/lang/Object#\ns scala/Matchable#\ns scala/Any#\ns p1/Add#\ns java/io/Serializable#\ns scala/Product#\ns scala/Equals#\ns p1/Expr#\ns p1/Aliases.\ns p1/Animal#\ns p1/Annotated#\ns p1/Note#\ns p1/Box#\ns p1/Catalog.\ns p1/Catalog.Entry#\ns p1/Catalog.Holder#\ns p1/Catalog.Limits.\ns p1/Catalog.Limits.Deep#\ns p1/Catalog.Visitor#\ns p1/Column#\ns scala/annotation/StaticAnnotation#\ns scala/annotation/Annotation#\ns p1/Corners#\ns p1/Counter#\ns p1/Counters#\ns p1/Counters.\ns p1/Defaults#\ns p1/Defaults.\ns p1/Dog#\ns p1/Dog.\ns p1/Exposes#\ns p1/Exprs.\ns p1/Factory.\ns p1/Guarded#\ns p1/IntBox#\ns p1/Stamped#\ns p1/Layered#\ns p1/Layer1#\ns p1/Layer0#\ns p1/Lazy#\ns p1/Measures#\ns p1/Meter#\ns scala/AnyVal#\ns p1/Names#\ns p1/Sink#\ns p1/Store#\ns p1/Source#\ns p1/Num#\ns p1/Overloads#\ns p1/Pair#\ns p1/Person#\ns p1/Plain#\ns p1/Planet#\ns scala/reflect/Enum#\ns p1/Point#\ns com/anjunar/scalaee/reflection/annotation/arrays#\ns p1/Probe#\ns p1/Probing#\ns p1/Props#\ns p1/Props.\ns p1/Raised#\ns p1/Savings#\ns p1/Sealed#\ns p1/Sealed.\ns scala/deriving/Mirror.Product#\ns scala/deriving/Mirror#\ns p1/Shape#\ns p1/Shaped#\ns p1/Shelf#\ns p1/Signal#\ns p1/Signal.Blink#\ns p1/Signal.Custom#\ns p1/Singletons#\ns p1/Square#\ns p1/Stored#\ns p1/Tagged#\ns p1/Texts.\ns p1/Version#\ns scala/math/Ordered#\ns java/lang/Comparable#\ns p1/Window#\ns p1/Zero.\ns scala/deriving/Mirror.Singleton#\ns p1/hidden/Gate.\ns p1/hidden/Tokens.\ns scala/annotation/static#\ns scala/annotation/meta/field#\ns scala/annotation/meta/getter#\ns scala/annotation/meta/beanGetter#\ns scala/annotation/meta/beanSetter#\ns scala/annotation/meta/param#\ns scala/annotation/meta/setter#\nx m 86 16 87 88 89 90 91 92\ne Class 0 p1.Account p1.Account 0 1 2 3\ne Class 4 p1.Add p1.Add 0 5 6 7 8 1 2 3\ne Object 9 p1.Aliases p1.Aliases$ 0 1 2 3\ne Trait 10 p1.Animal p1.Animal 0 1 2 3\ne Class 11 p1.Annotated p1.Annotated 1 12
+ 
+   override def load(slot: _root_.scala.Int): _root_.com.anjunar.scalaee.reflection.spi.ClassMetadata =
+     (slot: @_root_.scala.annotation.switch) match
+diff --git a/ap0/phase1-metadata/src/main/scala/p1/Column$$Reflection.scala b/ap0/phase1-metadata/src/main/scala/p1/Column$$Reflection.scala
+index 1829342..0cdc94b 100644
+--- a/ap0/phase1-metadata/src/main/scala/p1/Column$$Reflection.scala
++++ b/ap0/phase1-metadata/src/main/scala/p1/Column$$Reflection.scala
+@@ -5,7 +5,7 @@ package p1
+ final class `Column$$Reflection` extends _root_.com.anjunar.scalaee.reflection.spi.ClassMetadata:
+ 
+   override def encoded: _root_.scala.Array[_root_.java.lang.String] =
+-    _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc p1/Column# p1.Column p1.Column Class 0\nC scala/annotation/Annotation#\nC scala/annotation/StaticAnnotation#\nC ~\nC java/lang/Object#\nC scala/Matchable#\nC scala/Any#\nC java/lang/String#\np 0 1\nb 2 1 0 3 4 5\nx m final\nk ~`<init>`(). 0 1\nl p\nq name 6 1\nx f 0 0\nv ~name. name Val 6 1 0 -\nz EDA2EC6B\n")
++    _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc p1/Column# p1.Column p1.Column Class 0\nC scala/annotation/Annotation#\nC scala/annotation/StaticAnnotation#\nC ~\nC java/lang/Object#\nC scala/Matchable#\nC scala/Any#\nC java/lang/String#\np 0 1\nb 2 1 0 3 4 5\nx m final\nk ~`<init>`(). 0 1\nl p\nq name 6 1\nx f 0 0\nx w 0 s %\nv ~name. name Val 6 1 0 -\nz 6DF2B3DE\n")
+ 
+   override def classes: _root_.scala.Array[_root_.java.lang.Class[?]] =
+     _root_.scala.Array[_root_.java.lang.Class[?]](_root_.scala.Predef.classOf[_root_.p1.Column], _root_.scala.Predef.classOf[_root_.java.lang.String])
+diff --git a/ap0/phase1-metadata/src/main/scala/p1/Counters$$Reflection.scala b/ap0/phase1-metadata/src/main/scala/p1/Counters$$Reflection.scala
+index e0d0c94..8e691f4 100644
+--- a/ap0/phase1-metadata/src/main/scala/p1/Counters$$Reflection.scala
++++ b/ap0/phase1-metadata/src/main/scala/p1/Counters$$Reflection.scala
+@@ -19,7 +19,7 @@ final class `Counters$$Reflection` extends _root_.com.anjunar.scalaee.reflection
+ final class `Counters$$$Reflection` extends _root_.com.anjunar.scalaee.reflection.spi.ClassMetadata:
+ 
+   override def encoded: _root_.scala.Array[_root_.java.lang.String] =
+-    _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc p1/Counters. p1.Counters p1.Counters$ Object 0\nC java/lang/Object#\nS ~\nC scala/Matchable#\nC scala/Any#\nC scala/Int#\nC scala/Long#\np 0\nb 1 0 2 3\nx m final\nv ~instances. instances Val 4 1 0 -\na scala/annotation/static# 0\nx l 1 0\nv ~created. created Val 5 2 1 -\nz D83E1D62\n")
++    _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc p1/Counters. p1.Counters p1.Counters$ Object 0\nC java/lang/Object#\nS ~\nC scala/Matchable#\nC scala/Any#\nC scala/Int#\nC scala/Long#\np 0\nb 1 0 2 3\nx m final\nx k scala/annotation/static# scala/annotation/meta/field# 1\nx k scala/annotation/static# scala/annotation/meta/getter# 2\nx k scala/annotation/static# scala/annotation/meta/beanGetter# 3\nx k scala/annotation/static# scala/annotation/meta/beanSetter# 4\nx k scala/annotation/static# scala/annotation/meta/param# 5\nx k scala/annotation/static# scala/annotation/meta/setter# 6\nv ~instances. instances Val 4 1 0 -\na scala/annotation/static# 0\nx l 1 0\nv ~created. created Val 5 2 1 -\nz A13742F4\n")
+ 
+   override def classes: _root_.scala.Array[_root_.java.lang.Class[?]] =
+     _root_.scala.Array[_root_.java.lang.Class[?]](_root_.scala.Predef.classOf[_root_.p1.Counters.type], _root_.scala.Predef.classOf[_root_.scala.Int], _root_.scala.Predef.classOf[_root_.scala.Long])
+@@ -35,6 +35,12 @@ final class `Counters$$$Reflection` extends _root_.com.anjunar.scalaee.reflectio
+   override def annotationInstance(index: _root_.scala.Int): _root_.scala.Any =
+     (index: @_root_.scala.annotation.switch) match
+       case 0 => new _root_.scala.annotation.static()
++      case 1 => new _root_.scala.annotation.meta.field()
++      case 2 => new _root_.scala.annotation.meta.getter()
++      case 3 => new _root_.scala.annotation.meta.beanGetter()
++      case 4 => new _root_.scala.annotation.meta.beanSetter()
++      case 5 => new _root_.scala.annotation.meta.param()
++      case 6 => new _root_.scala.annotation.meta.setter()
+       case _ => noSuchMember(index)
+ 
+   override def instance: _root_.scala.Any = _root_.p1.Counters
+diff --git a/ap0/phase1-metadata/src/main/scala/p1/Stored$$Reflection.scala b/ap0/phase1-metadata/src/main/scala/p1/Stored$$Reflection.scala
+index fc8b481..3bcf0eb 100644
+--- a/ap0/phase1-metadata/src/main/scala/p1/Stored$$Reflection.scala
++++ b/ap0/phase1-metadata/src/main/scala/p1/Stored$$Reflection.scala
+@@ -5,7 +5,7 @@ package p1
+ final class `Stored$$Reflection` extends _root_.com.anjunar.scalaee.reflection.spi.ClassMetadata:
+ 
+   override def encoded: _root_.scala.Array[_root_.java.lang.String] =
+-    _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc p1/Stored# p1.Stored p1.Stored Class 0\nC java/lang/Object#\nC ~\nC scala/Matchable#\nC scala/Any#\nC scala/Long#\nC java/lang/String#\nC scala/Int#\nK i 3\np 0\nb 1 0 2 3\nk ~`<init>`(). 0 1\nl p\nq id 4 1\na p1/Column# 0 name s id\nq code 5 2\nq plain 6 3\nv ~id. id Val 4 1 0 -\na p1/Column# 1 name s id\nv ~code. code Var 5 2 1 1\na p1/Column# 2 name s code\nx l 0 0\nv ~title. title Val 5 2 2 -\na p1/Column# 3 name s title\nv ~count. count Var 6 3 3 3\nv ~cached. cached LazyVal 5 2 4 -\nv ~limit. limit Val 7 3 5 -\nx r inline%20method\nx l -\nv ~computed(). computed Def 6 3 6 -\nz 3E609E94\n")
++    _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc p1/Stored# p1.Stored p1.Stored Class 0\nC java/lang/Object#\nC ~\nC scala/Matchable#\nC scala/Any#\nC scala/Long#\nC java/lang/String#\nC scala/Int#\nK i 3\np 0\nb 1 0 2 3\nk ~`<init>`(). 0 1\nl p\nq id 4 1\na p1/Column# 0 name s id\nq code 5 2\nq plain 6 3\nv ~id. id Val 4 1 0 -\na p1/Column# 1 name s id\nv ~code. code Var 5 2 1 1\na p1/Column# 2 name s code\nx l 0 0\nx t 0 scala/annotation/meta/field#\nv ~title. title Val 5 2 2 -\na p1/Column# 3 name s title\nv ~count. count Var 6 3 3 3\nv ~cached. cached LazyVal 5 2 4 -\nv ~limit. limit Val 7 3 5 -\nx r inline%20method\nx l -\nv ~computed(). computed Def 6 3 6 -\nz 49C4ECFE\n")
+ 
+   override def classes: _root_.scala.Array[_root_.java.lang.Class[?]] =
+     _root_.scala.Array[_root_.java.lang.Class[?]](_root_.scala.Predef.classOf[_root_.p1.Stored], _root_.scala.Predef.classOf[_root_.scala.Long], _root_.scala.Predef.classOf[_root_.java.lang.String], _root_.scala.Predef.classOf[_root_.scala.Int])

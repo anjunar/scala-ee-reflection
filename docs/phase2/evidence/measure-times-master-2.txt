@@ -1,0 +1,30 @@
+# measure-phase1.ps1 -Tag phase2-times-master-2, root C:\Users\Patrick\IdeaProjects\scala-ee-reflection\.claude\worktrees\phase2-snap-master, 2026-12-02T17:36:48, 28 logical CPUs, 3 runs per number
+# git: 00a4d67 Merge Q-1: packages com.anjunar.scalaee.reflection, artifacts scala-ee-reflection-*
+sbt server restarted; private action cache C:\Users\Patrick\AppData\Local\Temp\scala-ee-measure-phase2-times-master-2-20261202173648; SBT_OPTS -Dsbt.task.timings=true -Dsbt.task.timings.threshold=50
+machine load (start): CPU 14 %, 20 JVM/tool processes (see load-start.txt)
+warm-up build: client wall 37452 ms (not counted)
+clean build cold (discarded)  plain compile  34312 ms, generator task  13569 ms (generator 5053 ms, of which class-file check 0 ms; declaring outputs 8021 ms), second pass  34680 ms, (generator + second pass) / plain = 1,41; sbt total 89733 ms; client wall 90458 ms
+clean build run 1             plain compile  22211 ms, generator task  12334 ms (generator 4838 ms, of which class-file check 0 ms; declaring outputs 6953 ms), second pass  28716 ms, (generator + second pass) / plain = 1,85; sbt total 69137 ms; client wall 69767 ms
+clean build run 2             plain compile  24246 ms, generator task  16245 ms (generator 5054 ms, of which class-file check 0 ms; declaring outputs 10641 ms), second pass  27825 ms, (generator + second pass) / plain = 1,82; sbt total 74135 ms; client wall 74838 ms
+clean build run 3             plain compile  19587 ms, generator task  15337 ms (generator 5359 ms, of which class-file check 0 ms; declaring outputs 9450 ms), second pass  29901 ms, (generator + second pass) / plain = 2,31; sbt total 70540 ms; client wall 71101 ms
+CLEAN plain compile:            22211 ms (range 19587 to 24246; runs: 22211, 24246, 19587)
+CLEAN generator task:           15337 ms (range 12334 to 16245; runs: 12334, 16245, 15337)
+CLEAN generator itself:         5054 ms (range 4838 to 5359; runs: 4838, 5054, 5359)
+CLEAN of which class-file check: 0 ms (range 0 to 0; runs: 0, 0, 0)
+CLEAN declaring outputs (sbt):  9450 ms (range 6953 to 10641; runs: 6953, 10641, 9450)
+CLEAN second pass:              28716 ms (range 27825 to 29901; runs: 28716, 27825, 29901)
+CLEAN (generator + 2nd) / plain: 1,85 x (range 1,82 to 2,31; runs: 1,85, 1,82, 2,31)
+CLEAN sbt total:                70540 ms (range 69137 to 74135; runs: 69137, 74135, 70540)
+edit C0500 (add val p80840511 ) plain compile  1893 ms, generator  4106 ms (itself 3091 ms, class-file check 0 ms), second pass  2024 ms, generator + second pass  6130 ms; sbt total 13666 ms, client wall 13950 ms; files written 1; compiled classes: 1, reflect-classes: 1
+edit C0500 (add val p71041727 ) plain compile  1861 ms, generator  3769 ms (itself 2794 ms, class-file check 0 ms), second pass  2042 ms, generator + second pass  5811 ms; sbt total 13329 ms, client wall 13663 ms; files written 1; compiled classes: 1, reflect-classes: 1
+edit C0500 (add val p56950913 ) plain compile  1871 ms, generator  3870 ms (itself 2814 ms, class-file check 0 ms), second pass  2026 ms, generator + second pass  5896 ms; sbt total 13582 ms, client wall 13829 ms; files written 1; compiled classes: 1, reflect-classes: 1
+EDIT plain compile:             1871 ms (range 1861 to 1893; runs: 1893, 1861, 1871)
+EDIT generator:                 3870 ms (range 3769 to 4106; runs: 4106, 3769, 3870)
+EDIT generator itself:          2814 ms (range 2794 to 3091; runs: 3091, 2794, 2814)
+EDIT of which class-file check: 0 ms (range 0 to 0; runs: 0, 0, 0)
+EDIT second pass:               2026 ms (range 2024 to 2042; runs: 2024, 2042, 2026)
+EDIT generator + second pass:   5896 ms (range 5811 to 6130; runs: 6130, 5811, 5896)
+EDIT sbt total:                 13582 ms (range 13329 to 13666; runs: 13666, 13329, 13582)
+EDIT client wall:               13829 ms (range 13663 to 13950; runs: 13950, 13663, 13829)
+machine load (end): CPU 7 %, 21 JVM/tool processes (see load-end.txt)
+# done 2026-12-02T17:43:51
