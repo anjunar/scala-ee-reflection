@@ -61,6 +61,9 @@ object Report:
       annotations(2, spec.copiedAnnotations)
       spec.accessorLayout.foreach(l => line(2, "privateAccess " + l))
       if spec.newArray then line(2, "newArray")
+      if spec.modifiers != anjunar.reflection.Modifiers.Empty then
+        val m = spec.modifiers
+        line(2, "modifiers " + Seq(m.isAbstract -> "abstract", m.isFinal -> "final", m.isSealed -> "sealed", m.isCase -> "case", m.isOpen -> "open", m.isValueClass -> "value").collect { case (true, w) => w }.mkString(" "))
       spec.constructors.foreach { k =>
         line(2, "constructor " + rel(k.id) + " index " + idx(k.index) + (if k.primary then " primary" else "") + defaults(k.parameters, k.defaultsIndex) + vis(k.visibility) + why(k.notInvocable))
         annotations(4, k.annotations)
@@ -76,6 +79,9 @@ object Report:
       }
       spec.methods.foreach { m =>
         line(2, "method " + rel(m.id) + " " + m.name + " index " + idx(m.index) + " returns " + tpe(m.returnType) + defaults(m.parameters, m.defaultsIndex) + vis(m.visibility) + why(m.notInvocable))
+        if m.modifiers != anjunar.reflection.MethodModifiers.Empty then
+          val mm = m.modifiers
+          line(4, "modifiers " + Seq(mm.isAbstract -> "abstract", mm.isFinal -> "final", mm.isOverride -> "override", mm.isInline -> "inline", mm.isExtension -> "extension", mm.isInfix -> "infix").collect { case (true, w) => w }.mkString(" "))
         m.typeParameters.foreach(typeParameter(4, _))
         annotations(4, m.annotations)
         overrides(4, m.overrides)

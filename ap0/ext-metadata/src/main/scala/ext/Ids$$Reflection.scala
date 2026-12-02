@@ -5,7 +5,7 @@ package ext
 final class `Ids$$$Reflection` extends _root_.anjunar.reflection.spi.ClassMetadata:
 
   override def encoded: _root_.scala.Array[_root_.java.lang.String] =
-    _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc ext/Ids. ext.Ids ext.Ids$ Object 0\nC java/lang/Object#\nS ~\nC scala/Matchable#\nC scala/Any#\nS ~UserId.\nC scala/Long#\nO ~UserId#\np 0\nb 1 0 2 3\nv ~UserId. UserId LazyVal 4 1 0 -\nm ~raw(). raw - 5 parameter%20id:%20UserId%20is%20outside%20the%20renderable%20subset\nl p\nq id 6 2\nz 08695A44\n")
+    _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc ext/Ids. ext.Ids ext.Ids$ Object 0\nC java/lang/Object#\nS ~\nC scala/Matchable#\nC scala/Any#\nS ~UserId.\nC scala/Long#\nO ~UserId#\np 0\nb 1 0 2 3\nx m final\nv ~UserId. UserId LazyVal 4 1 0 -\nm ~raw(). raw - 5 parameter%20id:%20UserId%20is%20outside%20the%20renderable%20subset\nl p\nq id 6 2\nx m extension\nz 5CAFC9BB\n")
 
   override def classes: _root_.scala.Array[_root_.java.lang.Class[?]] =
     _root_.scala.Array[_root_.java.lang.Class[?]](_root_.scala.Predef.classOf[_root_.ext.Ids.type], _root_.scala.Predef.classOf[_root_.ext.Ids.UserId.type], _root_.scala.Predef.classOf[_root_.java.lang.Object])

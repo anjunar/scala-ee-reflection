@@ -115,3 +115,22 @@ class EntryPointCodecSuite extends munit.FunSuite:
     val body = text.linesWithSeparators.filterNot(l => l.startsWith("x r ") || l.startsWith("z ")).mkString
     assertEquals(decode(SpecCodec.seal(body)).properties.last.notReadable, None)
   }
+
+  test("x m: class and method modifiers round-trip; none set writes nothing; misplaced or unknown ones fail") {
+    val withModifiers = spec.copy(
+      modifiers = Modifiers(isAbstract = false, isFinal = true, isSealed = false, isCase = true, isOpen = false, isValueClass = false),
+      methods = spec.methods.map(_.copy(modifiers = MethodModifiers(false, true, true, false, true, true)))
+    )
+    val text = SpecCodec.encodeClass(withModifiers)
+    assertEquals(decode(text), withModifiers)
+    assert(text.linesIterator.contains("x m final case"), text)
+    assert(text.linesIterator.contains("x m final override extension infix"), text)
+    assert(!SpecCodec.encodeClass(spec).linesIterator.exists(_.startsWith("x m")))
+    val lines = text.linesWithSeparators.filterNot(_.startsWith("z ")).toVector
+    def broken(edit: Vector[String] => Vector[String], expected: String): Unit =
+      val e = intercept[MetadataAbiException](decode(SpecCodec.seal(edit(lines).mkString)))
+      assert(e.getMessage.contains(expected), e.getMessage)
+    broken(ls => ls.map(l => if l == "x m final case\n" then "x m final cased\n" else l), "unknown class modifier")
+    broken(ls => ls.map(l => if l == "x m final case\n" then "x m final final\n" else l), "twice")
+    broken(ls => ls.patch(ls.indexWhere(_.startsWith("v ")) + 1, Seq("x m final\n"), 0), "modifiers after a constructor or property")
+  }

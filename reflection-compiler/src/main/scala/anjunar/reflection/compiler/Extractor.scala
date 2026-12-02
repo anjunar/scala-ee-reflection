@@ -9,7 +9,7 @@ import scala.quoted.*
 import scala.tasty.inspector.*
 import scala.util.Using
 
-import anjunar.reflection.{AnnotationValue, ClassKind, IntegralWidth, PropertyKind, Type, Variance, Visibility}
+import anjunar.reflection.{AnnotationValue, ClassKind, IntegralWidth, MethodModifiers, Modifiers, PropertyKind, Type, Variance, Visibility}
 import anjunar.reflection.spi.{AnnotationSpec, ClassSpec, ClauseKind, ConstructorSpec, IndexEntry, MethodSpec, ParameterClause, ParameterSpec, PropertySpec, TypeParameterSpec}
 import anjunar.reflection.internal.quoted.{PrivateLayout, TypeConversion}
 
@@ -472,7 +472,16 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
         notInvocable = reason,
         overrides = overrides,
         copiedAnnotations = copies,
-        visibility = visibilityOf(d.symbol)
+        visibility = visibilityOf(d.symbol),
+        // 7.3: modifiers from the symbol's flags (milestone 3a).
+        modifiers = MethodModifiers(
+          isAbstract = d.symbol.flags.is(Flags.Deferred),
+          isFinal = d.symbol.flags.is(Flags.Final),
+          isOverride = d.symbol.flags.is(Flags.Override),
+          isInline = d.symbol.flags.is(Flags.Inline),
+          isExtension = d.symbol.flags.is(Flags.ExtensionMethod),
+          isInfix = d.symbol.flags.is(Flags.Infix)
+        )
       )
     }
 
@@ -493,7 +502,16 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
       accessorLayout = accessor.map(_._2),
       // 7.2, 10.1: array creation where needed. Here the opt-in; the generator adds the array element types of the
       // module's signatures once every class is extracted.
-      newArray = kind != ClassKind.Object && s.annotations.exists(_.tpe.typeSymbol.fullName == ArraysDirective)
+      newArray = kind != ClassKind.Object && s.annotations.exists(_.tpe.typeSymbol.fullName == ArraysDirective),
+      // 7.2: modifiers from the flags; a trait is abstract, a value class extends AnyVal (milestone 3a).
+      modifiers = Modifiers(
+        isAbstract = f.is(Flags.Abstract) || f.is(Flags.Trait),
+        isFinal = f.is(Flags.Final),
+        isSealed = f.is(Flags.Sealed),
+        isCase = f.is(Flags.Case),
+        isOpen = f.is(Flags.Open),
+        isValueClass = kind == ClassKind.Class && bases.exists(_.fullName == "scala.AnyVal")
+      )
     )
     val entry = IndexEntry(classId, fullName, binaryName, kind, annotations.map(_.annotationType), baseIds, classCopies.map(_.annotationType))
     val companionPath = if companion.isNoSymbol then None else Renderer.path(id(companion))

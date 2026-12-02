@@ -12,7 +12,7 @@ index (545 bytes encoded)
   slot 3 com/acme/domain/UserRepository# Class com.acme.domain.UserRepository com.acme.domain.UserRepository
     annotations []
     baseClasses [com/acme/domain/Repository#, java/lang/Object#, scala/Matchable#, scala/Any#]
-class com/acme/domain/Entity# (341 bytes encoded)
+class com/acme/domain/Entity# (351 bytes encoded)
   fullName com.acme.domain.Entity; binaryName com.acme.domain.Entity; kind Class; runtimeClass #0
   classes #0 _root_.com.acme.domain.Entity, #1 _root_.java.lang.String
   parent scala/annotation/Annotation#
@@ -23,11 +23,12 @@ class com/acme/domain/Entity# (341 bytes encoded)
   base java/lang/Object#
   base scala/Matchable#
   base scala/Any#
+  modifiers final
   constructor `<init>`(). index 0 primary withDefaults 0
     clause plain
       parameter table: java/lang/String# class #1 default
   property table. table Val: java/lang/String# class #1 get 0 set -
-class com/acme/domain/Repository# (308 bytes encoded)
+class com/acme/domain/Repository# (321 bytes encoded)
   fullName com.acme.domain.Repository; binaryName com.acme.domain.Repository; kind Trait; runtimeClass #0
   classes #0 _root_.com.acme.domain.Repository[?], #1 _root_.java.util.UUID
   typeParameter T Invariant >: scala/Nothing# <: scala/Any#
@@ -36,6 +37,7 @@ class com/acme/domain/Repository# (308 bytes encoded)
   base java/lang/Object#
   base scala/Matchable#
   base scala/Any#
+  modifiers abstract
   method findById(). findById index 0 returns scala/Option#[com/acme/domain/Repository#{0}]
     clause plain
       parameter id: java/util/UUID# class #1

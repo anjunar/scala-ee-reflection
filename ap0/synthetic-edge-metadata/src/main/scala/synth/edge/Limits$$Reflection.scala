@@ -5,7 +5,7 @@ package synth.edge
 final class `Limits$$$Reflection` extends _root_.anjunar.reflection.spi.ClassMetadata:
 
   override def encoded: _root_.scala.Array[_root_.java.lang.String] =
-    _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc synth/edge/Limits. synth.edge.Limits synth.edge.Limits$ Object 0\nC java/lang/Object#\nS ~\nC scala/Matchable#\nC scala/Any#\nK i 10\nC scala/Int#\np 0\nb 1 0 2 3\nv ~Max. Max Val 4 1 0 -\nv ~computed(). computed Def 5 1 1 -\nz 39F0AD45\n")
+    _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc synth/edge/Limits. synth.edge.Limits synth.edge.Limits$ Object 0\nC java/lang/Object#\nS ~\nC scala/Matchable#\nC scala/Any#\nK i 10\nC scala/Int#\np 0\nb 1 0 2 3\nx m final\nv ~Max. Max Val 4 1 0 -\nv ~computed(). computed Def 5 1 1 -\nz 2BA77BD4\n")
 
   override def classes: _root_.scala.Array[_root_.java.lang.Class[?]] =
     _root_.scala.Array[_root_.java.lang.Class[?]](_root_.scala.Predef.classOf[_root_.synth.edge.Limits.type], _root_.scala.Predef.classOf[_root_.scala.Int])

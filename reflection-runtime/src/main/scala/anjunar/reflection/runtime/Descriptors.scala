@@ -92,6 +92,12 @@ private[runtime] class ClassDescriptorImpl[T](val registry: Registry, val slot: 
   final def binaryName: String     = slot.entry.binaryName
   final def packageName: String    = id.packageName
   final def kind: ClassKind        = slot.entry.kind
+  final def modifiers: Modifiers   = state.spec.modifiers
+
+  /** The described object `p/C.` of a class `p/C#` (7.4 "Companion objects"); none for an object. */
+  def companion: Option[ObjectDescriptor[?]] =
+    if kind == ClassKind.Object then None
+    else registry.bySymbol(SymbolId(id.value.stripSuffix("#") + ".")).collect { case o: ObjectDescriptor[?] => o }
   final def runtimeClass: Class[T] = state.runtimeClass.asInstanceOf[Class[T]]
 
   final def declaredAnnotations: Seq[Annotation] = state.annotations
@@ -168,6 +174,7 @@ private[runtime] final class ObjectDescriptorImpl[T](registry: Registry, slot: S
     extends ClassDescriptorImpl[T](registry, slot),
       ObjectDescriptor[T]:
   def instance: T = state.metadata.instance.asInstanceOf[T]
+  def companionClass: Option[ClassDescriptor[?]] = registry.bySymbol(SymbolId(id.value.stripSuffix(".") + "#"))
 
 private[runtime] final class TypeParameterImpl(owner: SymbolId, val index: Int, spec: TypeParameterSpec) extends TypeParameter:
   def name: String       = spec.name
@@ -321,6 +328,19 @@ private[runtime] final class ParameterImpl(
 /** The parameters of a constructor or method, flattened over its clauses, with their run-time classes resolved and
   * their position (clause, index within the clause) recorded for the override chain (8.7).
   */
+/** The parameter lists of an executable (7.3), the flattened parameters grouped by clause. */
+private def parameterListsOf(clauses: Seq[ParameterClause], params: Vector[ParameterImpl]): Seq[ParameterList] =
+  clauses.indices.map { c =>
+    val kind = clauses(c).kind match
+      case ClauseKind.Plain    => ParameterListKind.Regular
+      case ClauseKind.Using    => ParameterListKind.Using
+      case ClauseKind.Implicit => ParameterListKind.Implicit
+    ParameterList(kind, params.filter(_.clause == c))
+  }.toVector
+
+private def invocabilityOf(index: Int, reason: Option[String]): Invocability =
+  if index >= 0 then Invocability.Invocable else Invocability.NotInvocable(reason.getOrElse("no reason recorded"))
+
 private def parametersOf(
     clauses: Seq[ParameterClause],
     metadata: ClassMetadata,
@@ -616,6 +636,9 @@ private[runtime] final class ConstructorImpl[T](owner: ClassDescriptorImpl[T], s
   def isPrimary: Boolean                 = spec.primary
   private val params                     = parametersOf(spec.clauses, metadata, classes, id, owner.registry, Nil)
   def parameters: Seq[Parameter]         = params
+  def parameterLists: Seq[ParameterList] = parameterListsOf(spec.clauses, params)
+  def typeParameters: Seq[TypeParameter] = Vector.empty
+  def invocability: Invocability         = invocabilityOf(spec.index, spec.notInvocable)
   val declaredAnnotations: Seq[Annotation] = AnnotationImpl.declared(spec.annotations, metadata, id)
   /** Constructors have no override relation: the effective view is the declared one (8.7). */
   def annotations: Seq[Annotation]         = declaredAnnotations
@@ -662,6 +685,11 @@ private[runtime] final class MethodImpl[T](owner: ClassDescriptorImpl[T], spec: 
   def returnType: Type                   = spec.returnType
   private val params                     = parametersOf(spec.clauses, metadata, classes, id, owner.registry, spec.overrides)
   def parameters: Seq[Parameter]         = params
+  def parameterLists: Seq[ParameterList] = parameterListsOf(spec.clauses, params)
+  val typeParameters: Seq[TypeParameter] = Vector.tabulate(spec.typeParameters.length)(i => new TypeParameterImpl(id, i, spec.typeParameters(i)))
+  def invocability: Invocability         = invocabilityOf(spec.index, spec.notInvocable)
+  def modifiers: MethodModifiers         = spec.modifiers
+  def overridden: Seq[Method[?]]         = spec.overrides.flatMap(ref => Inheritance.member(owner.registry, ref).toList).collect { case m: Method[?] => m }
   val declaredAnnotationImpls: Vector[AnnotationImpl] = AnnotationImpl.declared(spec.annotations, metadata, id)
   def declaredAnnotations: Seq[Annotation]           = declaredAnnotationImpls
   private val copies                                 = AnnotationImpl.copied(spec.copiedAnnotations, metadata)

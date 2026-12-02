@@ -1,6 +1,6 @@
 package anjunar.reflection.spi
 
-import anjunar.reflection.{AnnotationValue, ClassKind, PropertyKind, Type, Variance, Visibility}
+import anjunar.reflection.{AnnotationValue, ClassKind, MethodModifiers, Modifiers, PropertyKind, Type, Variance, Visibility}
 
 /** The specification model of one described class (architecture document 4.2 item 3, 10.9, ADR-024).
   *
@@ -58,7 +58,8 @@ final case class ClassSpec(
     methods: Seq[MethodSpec],
     copiedAnnotations: Seq[AnnotationSpec] = Nil,
     accessorLayout: Option[String] = None,
-    newArray: Boolean = false
+    newArray: Boolean = false,
+    modifiers: Modifiers = Modifiers.Empty
 )
 
 /** A type parameter of a class or of a method. Method type parameters are always `Invariant`.
@@ -127,7 +128,8 @@ final case class MethodSpec(
     overrides: Seq[String] = Nil,
     copiedAnnotations: Seq[AnnotationSpec] = Nil,
     visibility: Visibility = Visibility.Public,
-    defaultsIndex: Int = -1
+    defaultsIndex: Int = -1,
+    modifiers: MethodModifiers = MethodModifiers.Empty
 ):
   /** Parameters of all clauses, flattened: the order in which dispatch arguments are passed. */
   def parameters: Seq[ParameterSpec] = ParameterClause.flatten(clauses)

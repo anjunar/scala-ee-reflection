@@ -83,6 +83,7 @@ class Annotated
 /** A class without public constructor arguments for the not-invocable case of an abstract class. */
 abstract class Shape:
   def area: Double
+  def scale(factor: Double): Shape
 
 /** The allocation test of the descriptor layer (docs/phase1/completion.md, milestone 9): a property, a writable
   * property and methods with 0, 1 and 4 arguments whose results need no allocation (small `Int`s come from the cache).
@@ -100,3 +101,19 @@ class Corners:
   def scaled: Int ?=> Int                       = summon[Int] * 2
   def :\(x: Int): Int                           = x + 1
   def withImplicit(a: Int)(implicit b: Int): Int = a * b
+
+/** Milestone 3a: class and method modifiers, parameter lists, companion links, invocability, override chains. */
+sealed trait Animal:
+  def name: String
+  def describe(prefix: String): String = prefix + " animal " + name
+  infix def meets(other: Animal): String = name + " meets " + other.name
+
+open class Dog(val name: String) extends Animal:
+  override def describe(prefix: String): String = prefix + " dog " + name
+  final def bark(times: Int)(using loud: Boolean): String = (if loud then "WOOF" else "woof") * times
+
+object Dog:
+  def of(name: String): Dog = new Dog(name)
+  extension (d: Dog) def wag: String = d.name + " wags"
+
+final class Meter(val value: Double) extends AnyVal

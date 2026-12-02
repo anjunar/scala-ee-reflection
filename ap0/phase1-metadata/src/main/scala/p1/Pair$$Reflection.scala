@@ -5,7 +5,7 @@ package p1
 final class `Pair$$Reflection` extends _root_.anjunar.reflection.spi.ClassMetadata:
 
   override def encoded: _root_.scala.Array[_root_.java.lang.String] =
-    _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc p1/Pair# p1.Pair p1.Pair Class 0\nC scala/Nothing#\nC scala/Any#\nC java/lang/Object#\nC scala/Product#\nC java/io/Serializable#\nC ~\nP ~ 0\nA 5 6\nC scala/Equals#\nC scala/Matchable#\ng A = 0 1\np 2 3 4\nb 7 4 3 8 2 9 1\nx y\nk ~`<init>`(). 0 1\nl p\nq left 6 1\nq right 6 1\nv ~left. left Val 6 1 0 -\nx u 0\nv ~right. right Val 6 1 1 -\nx u 1\nz F807B4CF\n")
+    _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc p1/Pair# p1.Pair p1.Pair Class 0\nC scala/Nothing#\nC scala/Any#\nC java/lang/Object#\nC scala/Product#\nC java/io/Serializable#\nC ~\nP ~ 0\nA 5 6\nC scala/Equals#\nC scala/Matchable#\ng A = 0 1\np 2 3 4\nb 7 4 3 8 2 9 1\nx y\nx m final case\nk ~`<init>`(). 0 1\nl p\nq left 6 1\nq right 6 1\nv ~left. left Val 6 1 0 -\nx u 0\nv ~right. right Val 6 1 1 -\nx u 1\nz 91958742\n")
 
   override def classes: _root_.scala.Array[_root_.java.lang.Class[?]] =
     _root_.scala.Array[_root_.java.lang.Class[?]](_root_.scala.Predef.classOf[_root_.p1.Pair[?]], _root_.scala.Predef.classOf[_root_.java.lang.Object])

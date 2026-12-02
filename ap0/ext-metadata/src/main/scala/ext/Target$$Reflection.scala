@@ -5,7 +5,7 @@ package ext
 final class `Target$$Reflection` extends _root_.anjunar.reflection.spi.ClassMetadata:
 
   override def encoded: _root_.scala.Array[_root_.java.lang.String] =
-    _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc ext/Target# ext.Target ext.Target Class 0\nC java/lang/Object#\nC ~\nC scala/Matchable#\nC scala/Any#\nC scala/Int#\nC java/lang/String#\np 0\nb 1 0 2 3\nk ~`<init>`(). 0 1\nl p\nq seed 4 1\nq name 5 2\nv ~seed. seed Val 4 1 0 -\nv ~name. name Var 5 2 1 1\nm ~zero(). zero 0 4\nl p\nm ~one(). one 1 4\nl p\nq a 4 1\nm ~four(). four 2 4\nl p\nq a 4 1\nq b 4 1\nq c 4 1\nq d 4 1\nz 3FC05B9E\n")
+    _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc ext/Target# ext.Target ext.Target Class 0\nC java/lang/Object#\nC ~\nC scala/Matchable#\nC scala/Any#\nC scala/Int#\nC java/lang/String#\np 0\nb 1 0 2 3\nx m final\nk ~`<init>`(). 0 1\nl p\nq seed 4 1\nq name 5 2\nv ~seed. seed Val 4 1 0 -\nv ~name. name Var 5 2 1 1\nm ~zero(). zero 0 4\nl p\nm ~one(). one 1 4\nl p\nq a 4 1\nm ~four(). four 2 4\nl p\nq a 4 1\nq b 4 1\nq c 4 1\nq d 4 1\nz 72F5AC2F\n")
 
   override def classes: _root_.scala.Array[_root_.java.lang.Class[?]] =
     _root_.scala.Array[_root_.java.lang.Class[?]](_root_.scala.Predef.classOf[_root_.ext.Target], _root_.scala.Predef.classOf[_root_.scala.Int], _root_.scala.Predef.classOf[_root_.java.lang.String])

@@ -50,7 +50,7 @@ final class `Vault$$Reflection` extends _root_.anjunar.reflection.spi.ClassMetad
 final class `Vault$$$Reflection` extends _root_.anjunar.reflection.spi.ClassMetadata:
 
   override def encoded: _root_.scala.Array[_root_.java.lang.String] =
-    _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc ext/Vault. ext.Vault ext.Vault$ Object 0\nC java/lang/Object#\nS ~\nC scala/Matchable#\nC scala/Any#\nC ext/Vault#\nC java/lang/String#\np 0\nb 1 0 2 3\nm ~open(). open 0 4\nl p\nq owner 5 1\nz 8484B871\n")
+    _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc ext/Vault. ext.Vault ext.Vault$ Object 0\nC java/lang/Object#\nS ~\nC scala/Matchable#\nC scala/Any#\nC ext/Vault#\nC java/lang/String#\np 0\nb 1 0 2 3\nx m final\nm ~open(). open 0 4\nl p\nq owner 5 1\nz D38A7540\n")
 
   override def classes: _root_.scala.Array[_root_.java.lang.Class[?]] =
     _root_.scala.Array[_root_.java.lang.Class[?]](_root_.scala.Predef.classOf[_root_.ext.Vault.type], _root_.scala.Predef.classOf[_root_.java.lang.String])

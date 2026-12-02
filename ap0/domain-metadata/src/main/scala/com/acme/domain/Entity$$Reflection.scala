@@ -5,7 +5,7 @@ package com.acme.domain
 final class `Entity$$Reflection` extends _root_.anjunar.reflection.spi.ClassMetadata:
 
   override def encoded: _root_.scala.Array[_root_.java.lang.String] =
-    _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc com/acme/domain/Entity# com.acme.domain.Entity com.acme.domain.Entity Class 0\nC scala/annotation/Annotation#\nC scala/annotation/StaticAnnotation#\nC ~\nC java/lang/Object#\nC scala/Matchable#\nC scala/Any#\nC java/lang/String#\np 0 1\nb 2 1 0 3 4 5\nk ~`<init>`(). 0 1\nl p\nq table 6 1\nx f 0 0\nv ~table. table Val 6 1 0 -\nz 31420504\n")
+    _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc com/acme/domain/Entity# com.acme.domain.Entity com.acme.domain.Entity Class 0\nC scala/annotation/Annotation#\nC scala/annotation/StaticAnnotation#\nC ~\nC java/lang/Object#\nC scala/Matchable#\nC scala/Any#\nC java/lang/String#\np 0 1\nb 2 1 0 3 4 5\nx m final\nk ~`<init>`(). 0 1\nl p\nq table 6 1\nx f 0 0\nv ~table. table Val 6 1 0 -\nz C053EB15\n")
 
   override def classes: _root_.scala.Array[_root_.java.lang.Class[?]] =
     _root_.scala.Array[_root_.java.lang.Class[?]](_root_.scala.Predef.classOf[_root_.com.acme.domain.Entity], _root_.scala.Predef.classOf[_root_.java.lang.String])

@@ -23,6 +23,14 @@ trait ClassDescriptor[T] extends AnnotatedElement:
 
   def kind: ClassKind
 
+  /** Modifiers of the declaration (7.2): abstract (also every trait), final, sealed, case, open, value class. */
+  def modifiers: Modifiers
+
+  /** The companion object of a class, trait or enum, if it is described (7.4 "Companion objects"). Compiler-synthesised
+    * companions are not described.
+    */
+  def companion: Option[ObjectDescriptor[?]]
+
   def runtimeClass: Class[T]
 
   def typeParameters: Seq[TypeParameter]
@@ -81,6 +89,36 @@ trait ObjectDescriptor[T] extends ClassDescriptor[T]:
 
   /** The singleton; initialised on first call, never during registry assembly (13.1 rule 6). */
   def instance: T
+
+  /** The class, trait or enum this object is the companion of, if it is described. */
+  def companionClass: Option[ClassDescriptor[?]]
+
+/** Modifiers of a described class (7.2). A trait is abstract. */
+final case class Modifiers(isAbstract: Boolean, isFinal: Boolean, isSealed: Boolean, isCase: Boolean, isOpen: Boolean, isValueClass: Boolean)
+
+object Modifiers:
+  val Empty: Modifiers = Modifiers(false, false, false, false, false, false)
+
+/** Modifiers of a described method (7.3): `isAbstract` for a method without body (`deferred`). */
+final case class MethodModifiers(isAbstract: Boolean, isFinal: Boolean, isOverride: Boolean, isInline: Boolean, isExtension: Boolean, isInfix: Boolean)
+
+object MethodModifiers:
+  val Empty: MethodModifiers = MethodModifiers(false, false, false, false, false, false)
+
+/** Kind of a parameter list (7.3, 7.4 "Contextual parameters"). */
+enum ParameterListKind:
+  case Regular, Using, Implicit
+
+/** One parameter list of a constructor or method, in declaration order (7.4 "Multiple parameter lists"). Invocation takes
+  * the flattened parameters ([[Executable.parameters]]); `using` and implicit lists are passed explicitly.
+  */
+final case class ParameterList(kind: ParameterListKind, parameters: Seq[Parameter])
+
+/** Whether a constructor or method can be called through its descriptor (7.3, 10.3). */
+enum Invocability:
+  case Invocable
+  /** The reason the build recorded; calls raise `NotInvocableException` with it. */
+  case NotInvocable(reason: String)
 
 /** Type parameter of a described class. Higher-kinded parameters are not part of AP0. */
 trait TypeParameter:
@@ -153,6 +191,15 @@ trait Executable extends Member:
   /** Parameters, flattened over parameter lists. */
   def parameters: Seq[Parameter]
 
+  /** The parameter lists in declaration order, with their kinds (7.3). */
+  def parameterLists: Seq[ParameterList]
+
+  /** The executable's own type parameters (a method's; none for a constructor, which uses the class's). */
+  def typeParameters: Seq[TypeParameter]
+
+  /** Whether the build generated a dispatch case (7.3, 10.3). */
+  def invocability: Invocability
+
 trait Constructor[T] extends Executable:
 
   def isPrimary: Boolean
@@ -168,6 +215,12 @@ trait Constructor[T] extends Executable:
 trait Method[T] extends Executable:
 
   def returnType: Type
+
+  /** Modifiers of the method (7.3): abstract, final, override, inline, extension, infix. */
+  def modifiers: MethodModifiers
+
+  /** The described methods this one overrides, nearest first (the compiler's override chain, 8.7). */
+  def overridden: Seq[Method[?]]
 
   /** Validates target, count and run-time classes of the arguments (10.3) and calls the method.
     * Exceptions thrown by the method propagate unchanged (ADR-014). `Unit` methods return `()`.

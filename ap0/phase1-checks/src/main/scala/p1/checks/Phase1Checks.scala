@@ -20,6 +20,7 @@ object Phase1Checks:
     byName()
     overloads()
     errors()
+    structure()
     println(s"Summary: $passed passed, $failed failed")
     if failed > 0 then System.exit(1)
 
@@ -257,6 +258,63 @@ object Phase1Checks:
       val implied = c.methodsNamed("withImplicit").head.invoke(target, 6, 7)
       expect(op == 42 && implied == 42, s"$op $implied")
       fails[NotInvocableException](scaled.get(target)) + s" | :\\ -> $op | withImplicit -> $implied"
+    }
+
+  // ---------------------------------------------------------------------------------------------------------------
+  // Milestone 3a: modifiers, parameter lists, companions, invocability, override chains (7.2, 7.3, 7.4)
+
+  private def structure(): Unit =
+    def mods(m: Modifiers): String =
+      Seq(m.isAbstract -> "abstract", m.isFinal -> "final", m.isSealed -> "sealed", m.isCase -> "case", m.isOpen -> "open", m.isValueClass -> "value")
+        .collect { case (true, w) => w }.mkString("[", " ", "]")
+    def mmods(m: MethodModifiers): String =
+      Seq(m.isAbstract -> "abstract", m.isFinal -> "final", m.isOverride -> "override", m.isInline -> "inline", m.isExtension -> "extension", m.isInfix -> "infix")
+        .collect { case (true, w) => w }.mkString("[", " ", "]")
+    check(27, "class modifiers: sealed trait, open class, value class, final case class, abstract class") {
+      val result = Seq(Reflection.of[Animal], Reflection.of[Dog], Reflection.of[Meter], Reflection.of[Point], Reflection.of[Shape])
+        .map(d => d.name + mods(d.modifiers)).mkString(" ")
+      expect(result == "Animal[abstract sealed] Dog[open] Meter[final value] Point[final case] Shape[abstract]", result)
+      result
+    }
+    check(28, "method modifiers: override, final, infix, extension, inline, abstract") {
+      val dog    = Reflection.of[Dog]
+      val animal = Reflection.of[Animal]
+      val dogObj = Reflection.registry.findObject("p1.Dog").get
+      val result = Seq(
+        "Dog.describe" + mmods(dog.methodsNamed("describe").head.modifiers),
+        "Dog.bark" + mmods(dog.methodsNamed("bark").head.modifiers),
+        "Animal.meets" + mmods(animal.methodsNamed("meets").head.modifiers),
+        "Dog$.wag" + mmods(dogObj.methodsNamed("wag").head.modifiers),
+        "Overloads.twice" + mmods(Reflection.of[Overloads].methodsNamed("twice").head.modifiers),
+        "Shape.scale" + mmods(Reflection.of[Shape].methodsNamed("scale").head.modifiers)
+      ).mkString(" ")
+      expect(result == "Dog.describe[override] Dog.bark[final] Animal.meets[infix] Dog$.wag[extension] Overloads.twice[inline] Shape.scale[abstract]", result)
+      result
+    }
+    check(29, "parameter lists keep the structure; the call takes the flattened arguments; an extension method's receiver is the first parameter") {
+      val dog   = Reflection.of[Dog]
+      val bark  = dog.methodsNamed("bark").head
+      val lists = bark.parameterLists.map(l => l.kind.toString + l.parameters.map(_.name).mkString("(", ",", ")")).mkString
+      val rex   = new Dog("rex")
+      val woof  = bark.invoke(rex, 2, true)
+      val dogObj = Reflection.registry.findObject("p1.Dog").get.asInstanceOf[ObjectDescriptor[Any]]
+      val wag   = dogObj.methodsNamed("wag").head.invoke(dogObj.instance, rex)
+      expect(lists == "Regular(times)Using(loud)" && woof == "WOOFWOOF" && wag == "rex wags", s"$lists $woof $wag")
+      s"$lists -> $woof; wag(rex) -> $wag"
+    }
+    check(30, "companion links: class to object and back; a class without described companion has none") {
+      val dog    = Reflection.of[Dog]
+      val dogObj = Reflection.registry.findObject("p1.Dog").get
+      expect(dog.companion.contains(dogObj) && dogObj.companionClass.contains(dog) && Reflection.of[Window].companion.isEmpty, "links")
+      s"${dog.companion.map(_.id.value)} ${dogObj.companionClass.map(_.id.value)} ${Reflection.of[Window].companion}"
+    }
+    check(31, "invocability and override chain: abstract class constructor, invocable method, overridden member of a described ancestor") {
+      val shapeK  = Reflection.of[Shape].primaryConstructor.get.invocability
+      val dogK    = Reflection.of[Dog].primaryConstructor.get.invocability
+      val over    = Reflection.of[Dog].methodsNamed("describe").head.overridden.map(_.toString)
+      val generic = Reflection.of[Defaults].methodsNamed("pick").head.typeParameters.map(tp => tp.name + "<:" + tp.upperBound.show)
+      expect(shapeK == Invocability.NotInvocable("abstract class") && dogK == Invocability.Invocable && over == Seq("p1.Animal.describe(prefix: String)"), s"$shapeK $dogK $over")
+      s"$shapeK $dogK overridden=$over typeParameters(pick)=$generic"
     }
 
   // ---------------------------------------------------------------------------------------------------------------

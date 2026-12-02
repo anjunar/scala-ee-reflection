@@ -121,6 +121,9 @@ import anjunar.reflection.*
   *                                                                 case: the member's own index, or `-` for none
   * x u nat:index                                                   the preceding property is updatable through `copy`;
   *                                                                 its update index (its own position)
+  * x m word*                                                      modifiers of the class (abstract final sealed case open
+  *                                                                 value; before the first member) or of the preceding
+  *                                                                 method (abstract final override inline extension infix)
   * x r str:reason                                                  the generated class has no getter case for the
   *                                                                 preceding property (milestone 8): why
   * }}}
@@ -185,6 +188,8 @@ object SpecCodec:
     spec.copiedAnnotations.foreach(a => copied(w, 'c', a, types))
     if spec.newArray then
       w.tag('x'); w.word("y"); w.end()
+    words(w, Seq(spec.modifiers.isAbstract -> "abstract", spec.modifiers.isFinal -> "final", spec.modifiers.isSealed -> "sealed",
+      spec.modifiers.isCase -> "case", spec.modifiers.isOpen -> "open", spec.modifiers.isValueClass -> "value"))
     spec.constructors.foreach { k =>
       w.tag('k'); w.sym(k.id); w.idx(k.index); w.word(if k.primary then "1" else "0"); reason(w, k.id, k.index, k.notInvocable); w.end()
       k.annotations.foreach(a => annotation(w, a, types))
@@ -214,8 +219,18 @@ object SpecCodec:
       inheritance(w, m.overrides, m.copiedAnnotations, m.clauses, types)
       visibility(w, m.visibility)
       defaults(w, m.id, m.index, m.defaultsIndex, m.parameters)
+      words(w, Seq(m.modifiers.isAbstract -> "abstract", m.modifiers.isFinal -> "final", m.modifiers.isOverride -> "override",
+        m.modifiers.isInline -> "inline", m.modifiers.isExtension -> "extension", m.modifiers.isInfix -> "infix"))
     }
     w.result
+
+  /** `x m word*`: the modifiers that are set, of the class (before the first member) or of the preceding method; nothing
+    * when none is set (milestone 3a).
+    */
+  private def words(w: Writer, flags: Seq[(Boolean, String)]): Unit =
+    val set = flags.collect { case (true, word) => word }
+    if set.nonEmpty then
+      w.tag('x'); w.word("m"); set.foreach(w.word); w.end()
 
   /** `x f`: the parameters of the preceding constructor or method that have a default, by flattened position, and the
     * index of its `…WithDefaults` case (10.1, 10.3): its own index, or `-` where the generated class has none.
@@ -599,6 +614,8 @@ object SpecCodec:
     var defaultsSet   = false
     var updaterSet    = false
     var newArray      = false
+    var classModifiersSet = false
+    var classModifiers    = Modifiers.Empty
     var accessorLayout: Option[String] = None
     while !r.atEnd do
       r.peek match
@@ -740,6 +757,25 @@ object SpecCodec:
                 if defaultsIndex >= 0 && defaultsIndex != m.index then r.fail("defaults index " + defaultsIndex + " is not the method's index " + m.index)
                 methods(methods.length - 1) = m.copy(clauses = withDefaults(r, m.clauses, positions), defaultsIndex = defaultsIndex)
               r.end()
+            case "m" =>
+              val set = mutable.LinkedHashSet.empty[String]
+              while r.more do
+                val word = r.word()
+                if !set.add(word) then r.fail("modifier '" + word + "' twice")
+              if set.isEmpty then r.fail("a modifiers record without a modifier")
+              last match
+                case ' ' =>
+                  if classModifiersSet then r.fail("a second modifiers record for the class")
+                  classModifiersSet = true
+                  set.foreach(w => if !Set("abstract", "final", "sealed", "case", "open", "value")(w) then r.fail("unknown class modifier '" + w + "'"))
+                  classModifiers = Modifiers(set("abstract"), set("final"), set("sealed"), set("case"), set("open"), set("value"))
+                case 'm' =>
+                  val m = methods.last
+                  if m.modifiers != MethodModifiers.Empty then r.fail("a second modifiers record for one method")
+                  set.foreach(w => if !Set("abstract", "final", "override", "inline", "extension", "infix")(w) then r.fail("unknown method modifier '" + w + "'"))
+                  methods(methods.length - 1) = m.copy(modifiers = MethodModifiers(set("abstract"), set("final"), set("override"), set("inline"), set("extension"), set("infix")))
+                case _ => r.fail("modifiers after a constructor or property")
+              r.end()
             case "r" =>
               if last != 'v' then r.fail("a reason for an unreadable property without a preceding property")
               val p = properties.last
@@ -761,7 +797,7 @@ object SpecCodec:
         case 0   => r.fail("unexpected end of text")
         case t   => r.fail("unexpected record '" + t + "' (expected a constructor 'k', property 'v' or method 'm')")
     ClassSpec(id, fullName, binaryName, kind, runtimeClass, classTypeParameters.result(), parents.result(), bases.result(),
-      classAnnotations.result(), constructors.toVector, properties.toVector, methods.toVector, classCopies.result(), accessorLayout, newArray)
+      classAnnotations.result(), constructors.toVector, properties.toVector, methods.toVector, classCopies.result(), accessorLayout, newArray, classModifiers)
 
   /** `clauses` with `hasDefault` set on the parameters at the given flattened positions (ascending). */
   private def withDefaults(r: Reader, clauses: Seq[ParameterClause], positions: collection.Seq[Int]): Vector[ParameterClause] =

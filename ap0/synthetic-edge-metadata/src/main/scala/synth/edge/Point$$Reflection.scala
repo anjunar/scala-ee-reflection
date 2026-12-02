@@ -5,7 +5,7 @@ package synth.edge
 final class `Point$$Reflection` extends _root_.anjunar.reflection.spi.ClassMetadata:
 
   override def encoded: _root_.scala.Array[_root_.java.lang.String] =
-    _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc synth/edge/Point# synth.edge.Point synth.edge.Point Class 0\nC java/lang/Object#\nC scala/Product#\nC java/io/Serializable#\nC ~\nC scala/Equals#\nC scala/Matchable#\nC scala/Any#\nC scala/Int#\np 0 1 2\nb 3 2 1 4 0 5 6\nk ~`<init>`(). 0 1\nl p\nq x 7 1\nq y 7 1\nv ~x. x Val 7 1 0 -\nx u 0\nv ~y. y Val 7 1 1 -\nx u 1\nz EB6010CA\n")
+    _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc synth/edge/Point# synth.edge.Point synth.edge.Point Class 0\nC java/lang/Object#\nC scala/Product#\nC java/io/Serializable#\nC ~\nC scala/Equals#\nC scala/Matchable#\nC scala/Any#\nC scala/Int#\np 0 1 2\nb 3 2 1 4 0 5 6\nx m case\nk ~`<init>`(). 0 1\nl p\nq x 7 1\nq y 7 1\nv ~x. x Val 7 1 0 -\nx u 0\nv ~y. y Val 7 1 1 -\nx u 1\nz 97348933\n")
 
   override def classes: _root_.scala.Array[_root_.java.lang.Class[?]] =
     _root_.scala.Array[_root_.java.lang.Class[?]](_root_.scala.Predef.classOf[_root_.synth.edge.Point], _root_.scala.Predef.classOf[_root_.scala.Int])

@@ -55,7 +55,7 @@ final class `Defaults$$Reflection` extends _root_.anjunar.reflection.spi.ClassMe
 final class `Defaults$$$Reflection` extends _root_.anjunar.reflection.spi.ClassMetadata:
 
   override def encoded: _root_.scala.Array[_root_.java.lang.String] =
-    _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc p1/Defaults. p1.Defaults p1.Defaults$ Object 0\nC java/lang/Object#\nS ~\nC scala/Matchable#\nC scala/Any#\nC scala/Int#\nC p1/Defaults#\nC java/lang/String#\np 0\nb 1 0 2 3\nm ~next(). next 0 4\nl p\nm ~make(). make 1 5\nl p\nq base 4 1\nq label 6 2\nx f 1 0 1\nz A5FD1C89\n")
+    _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc p1/Defaults. p1.Defaults p1.Defaults$ Object 0\nC java/lang/Object#\nS ~\nC scala/Matchable#\nC scala/Any#\nC scala/Int#\nC p1/Defaults#\nC java/lang/String#\np 0\nb 1 0 2 3\nx m final\nm ~next(). next 0 4\nl p\nm ~make(). make 1 5\nl p\nq base 4 1\nq label 6 2\nx f 1 0 1\nz A43F6F1A\n")
 
   override def classes: _root_.scala.Array[_root_.java.lang.Class[?]] =
     _root_.scala.Array[_root_.java.lang.Class[?]](_root_.scala.Predef.classOf[_root_.p1.Defaults.type], _root_.scala.Predef.classOf[_root_.scala.Int], _root_.scala.Predef.classOf[_root_.java.lang.String])
