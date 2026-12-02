@@ -6,7 +6,7 @@
 | Scope | Phase 1 of `docs/ARCHITECTURE.md` section 19 ("Then:" list), in ten milestones: the remaining SPI entry points (1), by-name parameters (2), the member categories of 7.4 and the phase-1 rows of 6.10 (3, in five parts), the error model of 7.5 (4), registry determinism, concurrency and ABI compatibility (5), the 1,000-member class and the 10,000-class module (6), error isolation (7), the corpus run (8), the allocation test (9), CI (10) |
 | Environment | Windows 11 Pro, 28 logical CPUs, 32 GiB; Oracle GraalVM 25.3.4.1 (JDK 25.0.4.1), sbt 2.1.2, Scala 3.9.0 |
 | Branch | `claude/phase1-completion-070ade`, cut from `master` at `421bbd9`; commits in section 11 |
-| Status | All ten milestones built and committed; the final corpus run found three generator defects, fixed in two corrections. Final state `fa91f86`: every check of this repository green on Windows, JVM and native image (section 4); budgets in section 3. CI changed, not run on GitHub (nothing pushed). |
+| Status | All ten milestones built and committed; the final corpus run found three generator defects, fixed in two corrections. Final state of phase 1 `fa91f86`: every check of this repository green on Windows, JVM and native image (section 4); budgets in section 3. Second round (section 13): `master` merged, one ABI version (3) per generator release, verified at `7d958ce`/`1a8036d`. CI not run on GitHub from this branch (nothing pushed). |
 
 Marks: **[V]** verified in this work, with the evidence file named; **[D]** taken from documentation or an earlier report of
 this repository (named); **[A]** assumed. Evidence is in [`completion-evidence/`](completion-evidence/) (`README.txt`
@@ -71,7 +71,8 @@ by-name parameter with a default gets an anonymous `Function0` that runs the def
 the parameter. Checks 13 to 17.
 
 ABI: generated classes with a by-name case reference `spi.ByNameCall`, which a runtime of ABI 2 or 3 lacks; such a module
-declares **ABI 4** and the runtime accepts 2 to 4 (correction `78494dc`). A module declares the lowest version its code
+declares **ABI 4** and the runtime accepts 2 to 4 (correction `78494dc`); superseded in the second round by Q-23, every
+module declares ABI 3 (section 13). A module declared the lowest version its code
 needs (section 5). Format unchanged.
 
 ### 2.3 Milestone 3: the categories of 7.4 and the phase-1 rows of 6.10 (`d5997e1` to `fa91f86`)
@@ -237,6 +238,9 @@ fixtures. Every comparison between JVM and native image is identical.
 
 ## 5. ABI and format
 
+*Second round:* the content-dependent `abiVersion` below is superseded by Q-23: every module of this generator declares
+ABI 3 and the runtime accepts exactly 3 (section 13). The `x` records and their compatibility rules are unchanged.
+
 | Addition | Where | `abiVersion` | Format |
 |---|---|---|---|
 | `update`, `constructWithDefaults`, `invokeWithDefaults`, `newArray` | `ClassMetadata`, defaults that throw | unchanged | `x f`, `x u`, `x y` |
@@ -353,7 +357,7 @@ Deviations from the architecture document (draft 0.8) or the brief, each with a 
 
 | | Source | What was built | Proposed correction |
 |---|---|---|---|
-| D1 | 5.4, 10.1: one `abiVersion` per generator | A module declares the lowest ABI its code needs: 4 with a by-name case, 3 with a private accessor, 2 otherwise (2.2, 5). The parent session accepted it "for now" | State the rule in 5.4: the version describes what the generated code references, not the generator; new SPI methods with defaults do not raise it |
+| D1 | 5.4, 10.1: one `abiVersion` per generator | **Superseded by Q-23 (section 13): every module declares ABI 3.** Before: A module declares the lowest ABI its code needs: 4 with a by-name case, 3 with a private accessor, 2 otherwise (2.2, 5). The parent session accepted it "for now" | State the rule in 5.4: the version describes what the generated code references, not the generator; new SPI methods with defaults do not raise it |
 | D2 | 7.2, 10.1: `newArray` for every class | Only for array element types of the module's own signatures and for `@arrays`; `NotInvocableException` otherwise; cross-module limit (5) | Adopt the rule and the directive in 7.2; list the cross-module limit and the missing build setting under 9.1's scope settings |
 | D3 | 7.2: `companion` only | `ObjectDescriptor.companionClass` added for the other direction | Add it to 7.2 |
 | D4 | 7.3: `declaringClass` | For a member flattened from an ancestor without descriptor it is the first described subclass (the ancestor has no descriptor); `isInherited` is `true` | Say so in 7.3 |
@@ -398,6 +402,10 @@ Deviations from the architecture document (draft 0.8) or the brief, each with a 
    described bases, instead of copying them into every subclass; measure native growth on such a module first.
 
 ## 10. Continuous integration
+
+*Second round:* `master` fixed both findings below in PR #1 (run 46812879857, green on Linux and Windows), with
+`scripts/SbtClient.ps1` and `-Batch`; the merge keeps that mechanism and drops this branch's `1e22182` and
+`scripts/sbt-call.ps1` (section 13).
 
 **The run this work started from** (run 46784417140, `master` at `421bbd9`, read with `gh`, `ci-run-46784417140.txt`) **[V]**:
 
@@ -449,7 +457,11 @@ In order, on `claude/phase1-completion-070ade` from `421bbd9`:
 | `338e73a` | 3e, addition: repeated parameters and a value class |
 | `e81f082` | 3, correction: two generator defects the final corpus run found |
 | `fa91f86` | 3b, correction: an override in an intermediate ancestor hides the flattened member |
-| the commit that adds this file | This report and its evidence |
+| `bb553fc` | This report and its evidence |
+| `0db0158` | Second round: merge of `master` (6a49d3c, PR #1) |
+| `7d958ce` | Second round: Q-23, every module declares ABI 3 |
+| `1a8036d` | Second round: the ABI script's argument-file escaping restored |
+| the commit that adds section 13 | Second round: section 13 and its evidence |
 
 ## 12. How to reproduce
 
@@ -460,20 +472,23 @@ scripts/verify-static.ps1 -Evidence <dir> -FreshCache
 ```
 
 ```powershell
-scripts/verify-incremental.ps1 -FreshCache -Evidence <dir>
+scripts/verify-incremental.ps1 -FreshCache -Batch -Evidence <dir>
 ```
 
 ```powershell
-$env:SCALA_EE_SBT_ONESHOT = 'true'; scripts/verify-annotations-incremental.ps1 -Evidence <dir>
+scripts/verify-annotations-incremental.ps1 -Batch -Evidence <dir>
 ```
 
 ```powershell
-scripts/verify-private-incremental.ps1 -Evidence <dir>
+scripts/verify-private-incremental.ps1 -Batch -Evidence <dir>
 ```
 
 ```powershell
-scripts/verify-abi-compat.ps1 -Evidence <dir>
+scripts/verify-abi-compat.ps1 -Batch -Evidence <dir>
 ```
+
+`-Batch` (since the merge of `master`, section 13) runs every sbt call as one `sbt --server -batch` process, as CI does;
+without it the scripts use the thin client against one server.
 
 ```powershell
 sbt --client "ap0LargeModule/largeCheck; ap0LargeClass/largeCheck; ap0Corpus/corpusRun"
@@ -485,3 +500,57 @@ scripts/measure-phase1.ps1 -Tag final -Root <snapshot> -Parts clean,edit,static,
 
 The worst-case native measurement applies `completion-evidence/worst-case-synth-main.patch.txt` to a snapshot first.
 The final runs used detached worktrees of the commit measured, so that work could continue in this one.
+
+## 13. Second round (2026-12-02): merge of `master`, Q-23, Q-26
+
+The parent session passed on three decisions the owner took on 2026-12-02, with the instruction to apply them here, not
+to push and not to merge into `master`.
+
+**Merge of `master` (`0db0158`, a merge commit).** `master` was `6a49d3c`: PR #1 (`claude/ci-scenario-steps`), green on
+Linux and Windows in run 46812879857. It points `JAVA_HOME` and `PATH` back at GraalVM after the scala-cli setup, runs
+the two scenario scripts with `-Batch` (one `sbt --server -batch` process per call through the new
+`scripts/SbtClient.ps1`, a time limit per call, the exit code as the verdict) and raises the job limit. It overlapped
+with this branch in `.github/workflows/ci.yml` and the two scenario scripts. Resolved toward `master`'s mechanism:
+
+* The scenario scripts are `master`'s. Dropped from this branch: the step-level `JAVA_HOME` and the stale-pair run's
+  preference for `JAVA_HOME` (`1e22182`), which duplicated `master`'s fix, and the one-shot switch
+  `scripts/sbt-call.ps1` with `SCALA_EE_SBT_ONESHOT` (`370611b`), which duplicated `-Batch`.
+* This branch's other scripts take `-Batch` the same way: `verify-incremental.ps1` (through `sbtc.ps1`, which now calls
+  `Invoke-SbtCommands`) and `verify-abi-compat.ps1`. This also removes, from them, the Linux defect PR #1 describes (a
+  filter that dropped every line ending in the escape sequence `ESC[0J`).
+* Workflow: `master`'s checks job with this branch's phase-1 steps (phase-1 checks, concurrency, allocation as the CI
+  gate of Q-14, isolation), limit 130 minutes (`master`: 120; the three phase-1 native images add about ten); the
+  incremental scenarios and the ABI run moved into a new job `scenarios` (Linux and Windows, `-Batch`, 60 and 40 minutes
+  per step), so that they run beside the checks job instead of lengthening it; the `size-and-corpus` job unchanged.
+
+**Q-23: one ABI version per generator release (`7d958ce`).** Every module this generator emits declares ABI 3
+(`spi.Abi.Version`); the runtime accepts exactly 3 until 1.0 (`RegistryAssembly.MinAbi = MaxAbi = Abi.Version`). A
+module of another version is rejected at start-up with the existing message, which names the module and the supported
+range ("was generated for ABI 2; this runtime supports ABI 3 to 3"). The rule of milestone 2 (D1: 2, 3 or 4 by content)
+and the constants `Abi.WithoutPrivateAccess`, `PrivateAccess` and `ByName` are gone; the oracles changed only in the
+ABI number of every generated file's header and module class. `scripts/verify-abi-compat.ps1` now checks: (A1) this
+runtime accepts this build's synthetic module as ABI 3, (A2) it rejects the ABI 2 synthetic module of `591cabe` with
+that message, (B) the runtime of `591cabe` rejects this build's ext, phase-1 and domain modules, all ABI 3, with its
+message ("supports ABI 2 to 2"). The comparison of call and dump lines over the old module is gone: the old module no
+longer runs on this runtime.
+
+**Q-26: `Member.isAccessible`.** It is not in the API or the code (D9 noted that the exception that went with it cannot
+be raised); nothing to drop.
+
+**Verification** (a detached worktree of `7d958ce`, fresh caches; `round2-driver.txt`) **[V]**:
+
+| Run | Result | Evidence |
+|---|---|---|
+| Static checks (`verify-static.ps1`): unit tests, golden test, scans, agent trace, conformance and registry dumps JVM against native image, differential calls, no-module, extension and annotation checks, phase-1 checks, concurrency, allocation, isolation | all 16 steps pass, JVM and native image identical; against the final run of `fa91f86` only the ABI number of the modules changed (2 or 4 to 3) and timings | `round2-static-summary.txt` |
+| `verify-annotations-incremental.ps1 -Batch` | 5 of 5 pass; sources, generated and compiled files and views restored | `round2-annotations-batch.txt` |
+| `verify-private-incremental.ps1 -Batch` | p1, p2, s1, s2 pass | `round2-private-batch.txt` |
+| `verify-incremental.ps1 -FreshCache -Batch` | 23 of 24 pass; s4b, the known stale-TASTy case of R20, fails as before (48 `sbt --server -batch` processes, 8 minutes) | `round2-incremental-batch.txt` |
+| `verify-abi-compat.ps1 -Batch` | on `7d958ce` all five checks failed: rewriting the script had dropped one backslash of the escaping of the Java argument files, so java found no main class; fixed in `1a8036d`, after which A1, A2 and B (ext, phase-1, domain) pass | `round2-abi-compat-7d958ce-failed.txt`, `round2-abi-compat-summary.txt` |
+
+`1a8036d` changes only the script, so the other runs stand for it. I amended that fix commit once, a minute after
+making it and before anything else, to include a second line with the same lost backslash (the jar-name pattern); no
+other commit was rewritten. Nothing was pushed or merged.
+
+**Effect on the rest of this report.** D1 and the ABI column of section 5 describe the rule of milestone 2, now
+superseded; section 10's two fixes are superseded by `master`'s; the budgets (section 3) are unaffected, since a module's
+ABI number is one integer literal. Section 4's runs were made before this round.

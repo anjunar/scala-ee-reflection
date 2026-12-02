@@ -43,3 +43,12 @@ Earlier runs of this work:
   m10-abi-compat-summary.txt          verify-abi-compat.ps1 on 370611b (failed: section 8, D15)
   m10-findings.txt                    the differing call line, and the order and outcome of that run's stages
   ci-run-46784417140.txt              the CI run on master 421bbd9: jobs, steps, the JDK 17 lines of the failed step
+
+Second round (section 13 of the report; detached worktree of 7d958ce, the ABI run repeated on 1a8036d):
+  round2-driver.txt                   the stages of the run
+  round2-static-summary.txt           verify-static.ps1, compared with the final run of fa91f86
+  round2-annotations-batch.txt        verify-annotations-incremental.ps1 -Batch
+  round2-private-batch.txt            verify-private-incremental.ps1 -Batch
+  round2-incremental-batch.txt        verify-incremental.ps1 -FreshCache -Batch
+  round2-abi-compat-7d958ce-failed.txt  verify-abi-compat.ps1 -Batch on 7d958ce (the escaping defect)
+  round2-abi-compat-summary.txt       verify-abi-compat.ps1 -Batch on 1a8036d (Q-23: A1, A2, B)
