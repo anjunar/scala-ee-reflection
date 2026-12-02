@@ -12,19 +12,21 @@
 #      start-up with the ABI message naming the module and the supported range; the domain module (ABI 2, with the
 #      `x f`, `x u` and `x y` records of milestone 1) must be accepted, and the old codec must read every specification.
 #
-# Each build runs in its own sbt server with a private, empty action cache. -Old is a checkout of -OldCommit; without it
-# a detached worktree is created next to the temporary directory and removed at the end.
+# Each build runs with a private, empty action cache. -Old is a checkout of -OldCommit; without it a detached worktree is
+# created next to the temporary directory and removed at the end. -Batch runs every sbt call as one sbt process, as CI
+# does; without it the thin client talks to one server per build (scripts/SbtClient.ps1).
 #
-# Usage (PowerShell; the thin client does not work from Git Bash on this machine):
-#   scripts/verify-abi-compat.ps1 -Evidence <dir> [-Root <checkout>] [-OldCommit 591cabe] [-Old <checkout>]
+# Usage (PowerShell): scripts/verify-abi-compat.ps1 -Evidence <dir> [-Root <checkout>] [-OldCommit 591cabe] [-Old <checkout>] [-Batch]
 param(
   [Parameter(Mandatory)][string]$Evidence,
   [string]$Root = (Split-Path -Parent $PSScriptRoot),
   [string]$OldCommit = '591cabe',
-  [string]$Old = ''
+  [string]$Old = '',
+  [switch]$Batch
 )
 
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'SbtClient.ps1')
 $Root = (Resolve-Path $Root).Path
 New-Item -ItemType Directory -Force $Evidence | Out-Null
 $Evidence = (Resolve-Path $Evidence).Path
@@ -37,15 +39,15 @@ $Sep = [IO.Path]::PathSeparator
 function Add-Line([string]$Line) { Add-Content -Encoding utf8 $Summary $Line; Write-Host $Line }
 function Result([bool]$Ok, [string]$Text) { if (-not $Ok) { $script:Failures++ }; Add-Line ("{0} {1}" -f $(if ($Ok) { 'PASS' } else { 'FAIL' }), $Text) }
 
+# sbt in $Dir with the private cache, through the thin client or with -Batch (scripts/SbtClient.ps1); throws on failure.
 function Invoke-Sbt([string]$Dir, [string]$Log, [string]$Commands) {
   Push-Location $Dir
-  try {
-    $out = @(& "$PSScriptRoot/sbt-call.ps1" $Commands 2>&1 | ForEach-Object { "$_" } |
-      Where-Object { $_ -notmatch '^WARNING' -and $_ -notmatch 'jsonRpcNotify' -and $_.Trim() -ne '' -and $_ -notmatch '\[0J$' })
-    $out | Set-Content -Encoding utf8 (Join-Path $Evidence "abi-$Log.txt")
-    $text = $out -join "`n"
-    if ($text -match '\[error\] \(' -or $text -match 'failed to connect to server') { throw "sbt failed: $Log (see abi-$Log.txt)" }
-  } finally { Pop-Location }
+  try { $null = Invoke-SbtCommands -Commands $Commands -Batch:$Batch -LogFile (Join-Path $Evidence "abi-$Log.txt") -TimeoutMinutes 30 }
+  finally { Pop-Location }
+}
+
+function Stop-Server([string]$Dir, [string]$Log) {
+  if (-not $Batch) { Push-Location $Dir; try { Stop-SbtServer (Join-Path $Evidence "abi-$Log.txt") } finally { Pop-Location } }
 }
 
 # The class path of a JVM run of the build: Ap0.runJvm writes it into an argument file ("-cp", "<entries>", main).
@@ -78,7 +80,7 @@ try {
   # ---- Builds ------------------------------------------------------------------------------------------------------
   $env:SBT_LOCAL_CACHE = Join-Path ([IO.Path]::GetTempPath()) ('scala-ee-abi-old-cache-' + (Get-Date -Format 'yyyyMMddHHmmss'))
   Invoke-Sbt $Old 'old-build' 'ap0SyntheticDiff/memoryRun'
-  Push-Location $Old; & "$PSScriptRoot/sbt-call.ps1" shutdown 2>&1 | Out-Null; Pop-Location
+  Stop-Server $Old 'old-shutdown'
   $env:SBT_LOCAL_CACHE = Join-Path ([IO.Path]::GetTempPath()) ('scala-ee-abi-new-cache-' + (Get-Date -Format 'yyyyMMddHHmmss'))
   Invoke-Sbt $Root 'new-build' 'ap0SyntheticDiff/memoryRun; ap0Ext/package; ap0Phase1/package; ap0Domain/package'
 
@@ -130,7 +132,7 @@ try {
   }
 }
 finally {
-  Push-Location $Root; & "$PSScriptRoot/sbt-call.ps1" shutdown 2>&1 | Out-Null; Pop-Location
+  Stop-Server $Root 'new-shutdown'
   $env:SBT_LOCAL_CACHE = $savedCache
   if ($created) { git -C $Root worktree remove --force $Old 2>&1 | Out-Null }
 }

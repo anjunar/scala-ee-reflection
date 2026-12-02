@@ -17,10 +17,13 @@
 # sbt 2 restores outputs of input states it has built before from its action cache, so the scenarios run on a server
 # started with a private, empty cache (SBT_LOCAL_CACHE). The source is restored at the end, also when a step fails.
 #
-# Usage (PowerShell, from the checkout to verify):  scripts/verify-private-incremental.ps1 -Evidence <dir>
-param([Parameter(Mandatory)][string]$Evidence)
+# Usage (PowerShell, from the checkout to verify):  scripts/verify-private-incremental.ps1 -Evidence <dir> [-Batch]
+# -Batch runs every sbt call as one sbt process (`sbt --server -batch`), as CI does; without it the thin client talks to
+# one server (scripts/SbtClient.ps1).
+param([Parameter(Mandatory)][string]$Evidence, [switch]$Batch)
 
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'SbtClient.ps1')
 $Root = Split-Path -Parent $PSScriptRoot
 Set-Location $Root
 New-Item -ItemType Directory -Force $Evidence | Out-Null
@@ -39,15 +42,9 @@ $Stale = Join-Path $Evidence 'stale'
 function Add-Line([string]$Line) { Add-Content -Encoding utf8 $Summary $Line; Write-Host $Line }
 function Set-Fixture([string]$Text) { [IO.File]::WriteAllText($Fixture, $Text, $Utf8) }
 
+# sbt with the private cache, through the thin client or with -Batch; output in pa-<log>.txt (scripts/SbtClient.ps1).
 function Invoke-Sbt([string]$Log, [string]$Commands) {
-  $sw = [Diagnostics.Stopwatch]::StartNew()
-  $out = @(& "$PSScriptRoot/sbt-call.ps1" $Commands 2>&1 | ForEach-Object { "$_" } |
-    Where-Object { $_ -notmatch '^WARNING' -and $_ -notmatch 'jsonRpcNotify' -and $_.Trim() -ne '' -and $_ -notmatch '\[0J$' })
-  $sw.Stop()
-  ($out + "client wall time: $([math]::Round($sw.Elapsed.TotalSeconds, 2)) s") | Set-Content -Encoding utf8 (Join-Path $Evidence "pa-$Log.txt")
-  $text = $out -join "`n"
-  if ($text -match '\[error\] \(' -or $text -match 'failed to connect to server') { throw "sbt failed: $Log (see pa-$Log.txt)" }
-  return $text
+  return (Invoke-SbtCommands -Commands $Commands -Batch:$Batch -LogFile (Join-Path $Evidence "pa-$Log.txt")) -join "`n"
 }
 
 function Save-Snapshot([string]$Name) {
@@ -104,7 +101,7 @@ function Invoke-Scenario([string]$Id, [string]$Title, [string]$Source, [string]$
     $(if ($ExpectGenerated) { " | regenerated metadata describes '$ExpectGenerated': $genOk" } else { '' }), $(if ($delta.Count -eq 0) { 'identical' } else { "$($delta.Count) files differ" }))
 }
 
-& "$PSScriptRoot/sbt-call.ps1" shutdown 2>&1 | Out-Null
+if (-not $Batch) { Stop-SbtServer (Join-Path $Evidence 'pa-shutdown-before.txt') }
 $env:SBT_LOCAL_CACHE = Join-Path ([IO.Path]::GetTempPath()) ('scala-ee-private-incremental-' + (Get-Date -Format 'yyyyMMddHHmmss'))
 Add-Line "# verify-private-incremental.ps1, $(Get-Date -Format s), git $(git -C $Root rev-parse --short HEAD); sbt server with a private, empty action cache: $env:SBT_LOCAL_CACHE"
 try {
@@ -131,8 +128,8 @@ try {
   $argLines[1] = '"' + $staleDir + [IO.Path]::PathSeparator + $argLines[1].Substring(1)
   $staleArgs = Join-Path $Evidence 'stale-run.args'
   $argLines | Set-Content -Encoding utf8 $staleArgs
-  # JAVA_HOME first: the JDK the build runs on (on CI, scala-cli-setup puts a JDK 17 of its own on the PATH).
-  $java = if ($env:JAVA_HOME) { Join-Path $env:JAVA_HOME 'bin/java' } else { (Get-Command java -ErrorAction SilentlyContinue).Source }
+  $java = (Get-Command java -ErrorAction SilentlyContinue).Source
+  if (-not $java) { $java = Join-Path $env:JAVA_HOME 'bin/java' }
   $run = @(& $java "@$staleArgs" 2>&1 | ForEach-Object { "$_" })
   $run | Set-Content -Encoding utf8 (Join-Path $Evidence 'pa-s1-stale-run.txt')
   $orderLines = @($run | Where-Object { $_.Contains('OrderRecord') -and $_ -match '^\[(ran|refused|FAIL)\]' })
@@ -153,8 +150,18 @@ try {
   Add-Line ('s2  {0} a stale pair at compile time (the generated source of the baseline, the classes of p2): compilation failed with the layout message: {1}' -f $(if ($s2) { 'PASS' } else { 'FAIL' }), $s2)
 }
 finally {
-  Set-Fixture $Original
-  Invoke-Sbt '99-restored' 'ap0ExtApp/extChecksJvm' | Out-Null
-  Add-Line "restored: $(Get-Line @(Get-Content $Checks) $B)"
-  & "$PSScriptRoot/sbt-call.ps1" shutdown 2>&1 | Out-Null
+  try {
+    Set-Fixture $Original
+    Invoke-Sbt '99-restored' 'ap0ExtApp/extChecksJvm' | Out-Null
+    Add-Line "restored: $(Get-Line @(Get-Content $Checks) $B)"
+  }
+  finally {
+    if (-not $Batch) { Stop-SbtServer (Join-Path $Evidence 'pa-shutdown-after.txt') }
+  }
 }
+
+# The exit code is the verdict, so that CI fails on a failed scenario and not on the exit code of the last native call
+# (s2's scala-cli compilation fails on purpose).
+$failed = @(Get-Content $Summary | Where-Object { $_ -match '^\S+\s+FAIL ' })
+if ($failed.Count -gt 0) { Write-Host "$($failed.Count) scenario(s) failed"; exit 1 }
+exit 0

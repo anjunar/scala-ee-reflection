@@ -11,10 +11,13 @@
 # sbt 2 restores the outputs of input states it has built before from its action cache, so the scenarios run on a
 # server started with a private, empty cache (SBT_LOCAL_CACHE), and every scenario reaches a state never built before.
 #
-# Usage (PowerShell, from the checkout to verify):  scripts/verify-annotations-incremental.ps1 -Evidence <dir>
-param([Parameter(Mandatory)][string]$Evidence)
+# Usage (PowerShell, from the checkout to verify):  scripts/verify-annotations-incremental.ps1 -Evidence <dir> [-Batch]
+# -Batch runs every sbt call as one sbt process (`sbt --server -batch`), as CI does; without it the thin client talks to
+# one server (scripts/SbtClient.ps1).
+param([Parameter(Mandatory)][string]$Evidence, [switch]$Batch)
 
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'SbtClient.ps1')
 $Root = Split-Path -Parent $PSScriptRoot
 Set-Location $Root
 New-Item -ItemType Directory -Force $Evidence | Out-Null
@@ -32,15 +35,9 @@ function Add-Line([string]$Line) { Add-Content -Encoding utf8 $Summary $Line; Wr
 function Set-Source([string]$File, [string]$Text) { [IO.File]::WriteAllText($File, $Text, $Utf8) }
 function Restore-Sources { foreach ($k in $Original.Keys) { Set-Source $k $Original[$k] } }
 
+# sbt with the private cache, through the thin client or with -Batch; output in ann-<log>.txt (scripts/SbtClient.ps1).
 function Invoke-Sbt([string]$Log, [string]$Commands) {
-  $sw = [Diagnostics.Stopwatch]::StartNew()
-  $out = @(& "$PSScriptRoot/sbt-call.ps1" $Commands 2>&1 | ForEach-Object { "$_" } |
-    Where-Object { $_ -notmatch '^WARNING' -and $_ -notmatch 'jsonRpcNotify' -and $_.Trim() -ne '' -and $_ -notmatch '\[0J$' })
-  $sw.Stop()
-  ($out + "client wall time: $([math]::Round($sw.Elapsed.TotalSeconds, 2)) s") | Set-Content -Encoding utf8 (Join-Path $Evidence "ann-$Log.txt")
-  $text = $out -join "`n"
-  if ($text -match '\[error\] \(' -or $text -match 'failed to connect to server') { throw "sbt failed: $Log (see ann-$Log.txt)" }
-  return $text
+  return (Invoke-SbtCommands -Commands $Commands -Batch:$Batch -LogFile (Join-Path $Evidence "ann-$Log.txt")) -join "`n"
 }
 
 # SHA-256 (16 hex digits) of every compiled or generated file of the annotation modules.
@@ -97,7 +94,7 @@ function Invoke-Scenario([string]$Id, [string]$Title, [scriptblock]$Edit, [strin
     $Id, $(if ($pass) { 'PASS' } else { 'FAIL' }), $Title, $(if ($gen) { $gen } else { 'none' }), $(if ($compiled) { $compiled } else { 'none' }), $seen.Count, $Expect.Count, $sameViews, $(if ($delta.Count -eq 0) { 'identical' } else { "$($delta.Count) differ" }))
 }
 
-& "$PSScriptRoot/sbt-call.ps1" shutdown 2>&1 | Out-Null
+if (-not $Batch) { Stop-SbtServer (Join-Path $Evidence 'ann-shutdown-before.txt') }
 $env:SBT_LOCAL_CACHE = Join-Path ([IO.Path]::GetTempPath()) ('scala-ee-ann-incremental-' + (Get-Date -Format 'yyyyMMddHHmmss'))
 Add-Line "# verify-annotations-incremental.ps1, $(Get-Date -Format s), git $(git -C $Root rev-parse --short HEAD); sbt server with a private, empty action cache: $env:SBT_LOCAL_CACHE"
 try {
@@ -127,11 +124,20 @@ try {
   } @('C [@Marker(C), @Marker(Repo)<ann/base/Repo#')
 }
 finally {
-  Restore-Sources
-  Invoke-Sbt '99-restored' 'ap0AnnChecks/annotationViews' | Out-Null
-  Read-Views | Set-Content -Encoding utf8 (Join-Path $Evidence 'ann-99-views-restored.txt')
-  Save-Snapshot '99-restored'
-  $back = Compare-Snapshot '00-baseline' '99-restored'
-  Add-Line "restored: generated and compiled files equal the baseline: $($back.Count -eq 0); views equal the baseline: $((Get-Content (Join-Path $Evidence 'ann-00-views-baseline.txt') -Raw) -eq (Get-Content (Join-Path $Evidence 'ann-99-views-restored.txt') -Raw))"
-  & "$PSScriptRoot/sbt-call.ps1" shutdown 2>&1 | Out-Null
+  try {
+    Restore-Sources
+    Invoke-Sbt '99-restored' 'ap0AnnChecks/annotationViews' | Out-Null
+    Read-Views | Set-Content -Encoding utf8 (Join-Path $Evidence 'ann-99-views-restored.txt')
+    Save-Snapshot '99-restored'
+    $back = Compare-Snapshot '00-baseline' '99-restored'
+    Add-Line "restored: generated and compiled files equal the baseline: $($back.Count -eq 0); views equal the baseline: $((Get-Content (Join-Path $Evidence 'ann-00-views-baseline.txt') -Raw) -eq (Get-Content (Join-Path $Evidence 'ann-99-views-restored.txt') -Raw))"
+  }
+  finally {
+    if (-not $Batch) { Stop-SbtServer (Join-Path $Evidence 'ann-shutdown-after.txt') }
+  }
 }
+
+# The exit code is the verdict, so that CI fails on a failed scenario and not on the exit code of the last native call.
+$failed = @(Get-Content $Summary | Where-Object { $_ -match '^\S+\s+FAIL ' -or $_ -match 'baseline: False' })
+if ($failed.Count -gt 0) { Write-Host "$($failed.Count) line(s) of the summary report a failure"; exit 1 }
+exit 0

@@ -1,4 +1,4 @@
-# Continuous integration of the AP0 checks on ABI 2 (docs/phase1/abi2.md, section 9; architecture document 14.2, 19).
+# Continuous integration of the AP0 and phase-1 checks (docs/phase1/abi2.md, section 9; docs/phase1/completion.md; 14.2, 19).
 # Linux and Windows, GraalVM for JDK 25 with native-image, sbt 2.1.2 (project/build.properties). Each check is one
 # one-shot sbt invocation (`sbt --server -batch`, no thin client), so that a failing step names the failing check.
 # Action versions and inputs as documented on 2026-12-01: actions/checkout v7, graalvm/setup-graalvm v1, sbt/setup-sbt
@@ -21,22 +21,18 @@ jobs:
       matrix:
         os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 150
+    # About 30 minutes before the scenario steps, which have 40 minutes each, and about 10 more for the phase-1 checks
+    # (three native images). The incremental scenarios and the ABI run are a job of their own (scenarios).
+    timeout-minutes: 130
     env:
       # The synthetic module (1,005 sources) and the in-process generator run inside sbt.
       SBT_OPTS: -Xmx4g -Xss4M
-      # The scenario scripts use one-shot sbt calls on Windows: the thin client hung there in run 46784417140
-      # (scripts/sbt-call.ps1).
-      SCALA_EE_SBT_ONESHOT: ${{ matrix.os == 'windows-latest' }}
     defaults:
       run:
         shell: bash
     steps:
       - name: Check out
         uses: actions/checkout@v7
-        with:
-          # The ABI compatibility step builds commit 591cabe from a worktree.
-          fetch-depth: 0
 
       - name: GraalVM for JDK 25 with native-image
         uses: graalvm/setup-graalvm@v1
@@ -108,8 +104,10 @@ jobs:
       - name: Effective annotations - conformance on the JVM and in a native image, result lines compared
         run: sbt --server -batch ap0AnnChecks/annotationChecks
 
-      # Phase 1 (docs/phase1/completion.md). The new steps stand before scala-cli-setup, which changes JAVA_HOME.
-      - name: Phase 1 - update, defaults, arrays, by-name parameters, overload selection, error model (JVM and native image)
+      # Phase 1 (docs/phase1/completion.md): update, defaults, arrays, by-name parameters, overload selection, the error
+      # model, inherited members, nested classes, enum cases; concurrent first access; allocation per call (the CI gate of
+      # the invocation budgets, Q-14); error isolation (R4).
+      - name: Phase 1 - descriptors, members and the error model (JVM and native image)
         run: sbt --server -batch ap0Phase1Checks/phase1Checks
 
       - name: Phase 1 - concurrent first access from 32 threads, phase-1 and synthetic modules (JVM and native image)
@@ -121,41 +119,42 @@ jobs:
       - name: Phase 1 - error isolation per class in the generator (R4)
         run: sbt --server -batch ap0IsolationCheck
 
-      # 14.3: the incremental scenarios of the fixture (s4b, the stale-TASTy case of R20, is the one known failure).
-      - name: Incremental scenarios (14.3)
-        shell: pwsh
-        timeout-minutes: 30
-        run: scripts/verify-incremental.ps1 -FreshCache -Evidence target/evidence/incremental
-
-      # 5.4: the synthetic module of the ABI 2 generator of 591cabe on this runtime; this build's ABI 3 and 4 modules
-      # rejected by 591cabe's runtime with the ABI message (needs the history: fetch-depth 0).
-      - name: ABI compatibility with 591cabe
-        shell: pwsh
-        timeout-minutes: 30
-        run: scripts/verify-abi-compat.ps1 -Evidence target/evidence/abi-compat
-
       # R23/Q-20: an annotation on an ancestor in another module changes; the dependent module's effective views must
-      # follow after an incremental build and equal a clean build. PowerShell 7 on both runners; sbt through
-      # scripts/sbt-call.ps1 (thin client on Linux, one-shot calls on Windows).
+      # follow after an incremental build and equal a clean build. PowerShell 7 on both runners. -Batch: every sbt call
+      # is one sbt process, as in every other step, not the thin client (scripts/SbtClient.ps1): on the Windows runner
+      # the thin client never got its server started (runs 46784417140 and 46802675209), and on Linux one of its calls
+      # did not end. Each call has a limit of 15 minutes in the script and the step one of 40, so that a hang ends with
+      # its output instead of using up the job.
       - name: Effective annotations - incremental scenarios across modules
+        id: annotation-scenarios
+        timeout-minutes: 40
         shell: pwsh
-        timeout-minutes: 30
-        run: scripts/verify-annotations-incremental.ps1 -Evidence target/evidence/annotations-incremental
+        run: scripts/verify-annotations-incremental.ps1 -Batch -Evidence target/evidence/annotations-incremental
 
       # ADR-027: a private member changes (rename, insert); then a stale pair of metadata class and accessor must fail
       # with the layout message at run time and at compile time, never return a value. Needs scala-cli for the second.
-      - name: scala-cli (compiles a stale generated source in the next step)
+      # These steps also run when the annotation scenarios failed, so that one run reports both.
+      - name: scala-cli (compiles a stale generated source in the private-access scenarios)
+        if: ${{ !cancelled() && (success() || contains(fromJSON('["failure", "cancelled"]'), steps.annotation-scenarios.outcome)) }}
         uses: VirtusLab/scala-cli-setup@v1
 
-      # scala-cli-setup points JAVA_HOME at a JDK 17 of its own (run 46784417140): a fresh sbt server on it cannot compile
-      # project/ClassFileReferences.java (java.lang.classfile, JDK 24 and later). The build and the stale-pair run need
-      # the GraalVM of the setup step.
-      - name: Private access - incremental scenarios and stale pairs
+      # The scala-cli setup installs a JDK 17 of its own and points JAVA_HOME at it. In run 46784417140 the private-access
+      # scenarios then started sbt on it, and the build definition, which uses java.lang.classfile (JDK 24 and later),
+      # did not compile. Point JAVA_HOME and PATH back at GraalVM for JDK 25 for every later step.
+      - name: GraalVM for JDK 25 back on JAVA_HOME and PATH
+        if: ${{ !cancelled() && (success() || contains(fromJSON('["failure", "cancelled"]'), steps.annotation-scenarios.outcome)) }}
         shell: pwsh
-        timeout-minutes: 30
-        env:
-          JAVA_HOME: ${{ env.GRAALVM_HOME }}
-        run: scripts/verify-private-incremental.ps1 -Evidence target/evidence/private-incremental
+        run: |
+          "JAVA_HOME=$env:GRAALVM_HOME" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          Join-Path $env:GRAALVM_HOME 'bin' | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
+
+      - name: Private access - incremental scenarios and stale pairs
+        if: ${{ !cancelled() && (success() || contains(fromJSON('["failure", "cancelled"]'), steps.annotation-scenarios.outcome)) }}
+        timeout-minutes: 40
+        shell: pwsh
+        run: |
+          java -version
+          scripts/verify-private-incremental.ps1 -Batch -Evidence target/evidence/private-incremental
 
       - name: Upload the check reports
         if: always()
@@ -178,6 +177,64 @@ jobs:
             target/out/jvm/scala-3.9.0/ap0-phase1-checks/ap0/phase1/*.txt
             target/out/jvm/scala-3.9.0/ap0-synthetic-diff/ap0/concurrency/*.txt
             target/evidence/
+          if-no-files-found: warn
+          retention-days: 14
+
+  # The incremental scenarios of 14.3 and the ABI compatibility run (docs/phase1/completion.md, milestones 5 and 10):
+  # JVM only, long, and independent of the checks job, so they run beside it. -Batch as in the scenario steps of the
+  # checks job: every sbt call is one sbt process (scripts/SbtClient.ps1), with a time limit per call.
+  scenarios:
+    name: incremental and ABI scenarios (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 120
+    env:
+      SBT_OPTS: -Xmx4g -Xss4M
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+        with:
+          # The ABI compatibility step builds commit 591cabe from a worktree.
+          fetch-depth: 0
+
+      - name: GraalVM for JDK 25
+        uses: graalvm/setup-graalvm@v1
+        with:
+          java-version: '25'
+          distribution: 'graalvm'
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          cache: 'sbt'
+
+      - name: sbt launcher
+        uses: sbt/setup-sbt@v1
+        with:
+          sbt-runner-version: 2.1.2
+          disk-cache: false
+
+      # 14.3: the incremental scenarios of the fixture; s4b, the stale-TASTy case of R20, is the one known failure.
+      - name: Incremental scenarios (14.3)
+        id: incremental
+        timeout-minutes: 60
+        shell: pwsh
+        run: scripts/verify-incremental.ps1 -FreshCache -Batch -Evidence target/evidence/incremental
+
+      # Q-23: one ABI version per generator release. The ABI 2 module of 591cabe's generator is rejected by this runtime,
+      # and 591cabe's runtime rejects this build's modules, each with the message that names the module and the range.
+      - name: ABI compatibility with 591cabe
+        if: ${{ !cancelled() && (success() || contains(fromJSON('["failure", "cancelled"]'), steps.incremental.outcome)) }}
+        timeout-minutes: 40
+        shell: pwsh
+        run: scripts/verify-abi-compat.ps1 -Batch -Evidence target/evidence/abi-compat
+
+      - name: Upload the scenario reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: scenario-reports-${{ matrix.os }}
+          path: target/evidence/
           if-no-files-found: warn
           retention-days: 14
 

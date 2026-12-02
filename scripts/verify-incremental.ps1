@@ -10,8 +10,10 @@
 # of a scenario state a real incremental compilation, -FreshCache restarts the sbt server with an empty, private action
 # cache (SBT_LOCAL_CACHE); states that return to an earlier one (s1c, s2r, ...) are then still served from that cache.
 #
-# Usage (PowerShell, project root):  scripts/verify-incremental.ps1 [-FreshCache] [-Only s1a,s2,...]
-param([string[]]$Only = @(), [switch]$FreshCache, [string]$Evidence = '', [string[]]$Known = @('s4b'))
+# Usage (PowerShell, project root):  scripts/verify-incremental.ps1 [-FreshCache] [-Only s1a,s2,...] [-Batch]
+# -Batch runs every sbt call as one sbt process (`sbt --server -batch`), as CI does; the action cache and Zinc's analysis
+# are on disk, so the incremental builds are the same. Without it the thin client talks to one server (scripts/SbtClient.ps1).
+param([string[]]$Only = @(), [switch]$FreshCache, [string]$Evidence = '', [string[]]$Known = @('s4b'), [switch]$Batch)
 
 $ErrorActionPreference = 'Stop'
 $Root = Split-Path -Parent $PSScriptRoot
@@ -37,10 +39,10 @@ function Restore-Fixture {
 }
 
 function Invoke-Sbt([string]$Log, [string]$Commands) {
-  $out = & "$PSScriptRoot/sbtc.ps1" $Log $Commands -Evidence $Ev
+  $out = & "$PSScriptRoot/sbtc.ps1" $Log $Commands -Evidence $Ev -Batch:$Batch
   $text = $out -join "`n"
-  $out | Where-Object { $_ -match 'reflectionGenerate|compiling|\[error\]|client wall' } | ForEach-Object { "    $_" } | Out-Host
-  if ($text -match '\[error\] .*(Compilation failed|failed)') { throw "sbt failed: $Log" }
+  $out | Where-Object { $_ -match 'reflectionGenerate|compiling|\[error\]|exit code|did not return|wall time' } | ForEach-Object { "    $_" } | Out-Host
+  if ($text -match '\[error\] .*(Compilation failed|failed)' -or $text -match 'did not return within') { throw "sbt failed: $Log" }
   return $text
 }
 
@@ -120,7 +122,7 @@ function Invoke-Scenario([string]$Id, [string]$Title, [scriptblock]$Edit, [strin
 }
 
 if ($FreshCache) {
-  & "$PSScriptRoot/sbt-call.ps1" shutdown 2>&1 | Out-Null
+  if (-not $Batch) { . (Join-Path $PSScriptRoot 'SbtClient.ps1'); Stop-SbtServer (Join-Path $Ev 'inc-shutdown-before.txt') }
   $cache = Join-Path ([IO.Path]::GetTempPath()) ("anjunar-ap0-action-cache-" + (Get-Date -Format "yyyyMMddHHmmss"))
   $env:SBT_LOCAL_CACHE = $cache
   Write-Host "sbt server restarted with an empty action cache: $cache"
