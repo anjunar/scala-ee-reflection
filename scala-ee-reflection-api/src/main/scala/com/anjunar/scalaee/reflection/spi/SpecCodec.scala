@@ -210,6 +210,9 @@ import com.anjunar.scalaee.reflection.*
   *                                                             base class symbols to the end of the record
   * x c nat*                                                    annotation symbols copied into the preceding entry's
   *                                                             class from base classes without descriptor (extension)
+  * x a str:fingerprint                                         the preceding entry's class is adopted, not the
+  *                                                             module's own, with its structural fingerprint (9.6;
+  *                                                             extension of the phase-3 follow-up, after `x c`)
   * x m nat:type nat:carrier nat*                               an annotation class without descriptor, the slot whose
   *                                                             specification carries its meta-annotations (`x k`) and
   *                                                             their annotation classes (extension of phase 2; before
@@ -583,6 +586,11 @@ object SpecCodec:
       w.end()
       if e.copiedAnnotations.nonEmpty then
         w.tag('x'); w.word("c"); e.copiedAnnotations.foreach(a => w.nat(symbols(a))); w.end()
+      // x a: an adopted class and its structural fingerprint (9.6; phase 3 follow-up).
+      if e.adopted then
+        if e.fingerprint.isEmpty then throw new IllegalArgumentException("adopted entry " + e.id + " without a fingerprint")
+        w.tag('x'); w.word("a"); w.str(e.fingerprint); w.end()
+      else if e.fingerprint.nonEmpty then throw new IllegalArgumentException("fingerprint of " + e.id + ", which is not adopted")
     }
     w.result
 
@@ -1350,6 +1358,7 @@ object SpecCodec:
     val metas        = Vector.newBuilder[MetaAnnotationEntry]
     var seenEntry    = false
     var copiesSet    = false
+    var adoptedSet   = false
     while !r.atEnd do
       r.peek match
         case 's' =>
@@ -1360,6 +1369,7 @@ object SpecCodec:
         case 'e' =>
           seenEntry = true
           copiesSet = false
+          adoptedSet = false
           r.record()
           val kind       = classKind(r, r.word())
           val id         = symbol()
@@ -1394,6 +1404,14 @@ object SpecCodec:
               if copiesSet then r.fail("a second list of copied annotation classes for one entry")
               copiesSet = true
               entries(entries.length - 1) = entries.last.copy(copiedAnnotations = symbolList())
+              r.end()
+            case "a" =>
+              if !seenEntry then r.fail("an adopted class without a preceding entry")
+              if adoptedSet then r.fail("a second adoption record for one entry")
+              adoptedSet = true
+              val fingerprint = r.str()
+              if fingerprint.isEmpty then r.fail("an adoption record without a fingerprint")
+              entries(entries.length - 1) = entries.last.copy(adopted = true, fingerprint = fingerprint)
               r.end()
             case "m" =>
               if seenEntry then r.fail("meta-annotations after the first entry")

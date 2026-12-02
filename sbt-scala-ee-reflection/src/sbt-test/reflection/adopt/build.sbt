@@ -1,8 +1,7 @@
 // Phase 3, milestone 4 (9.1, 9.6, 12.2): adopted dependency classes. lib has no plugin; app adopts lib.money.* and
 // describes those classes in its own metadata module; a class whose own module has a manifest is not adopted (the owning
-// module wins at build time, R123). Two modules that adopt the same class are, at run time, a RegistryConflictException
-// naming both: the run-time rules of 9.6 (owning over adopted, equal fingerprints, a warning outside strict mode) are not
-// built (docs/phase3/report.md).
+// module wins at build time, R123). Two modules that adopt the same version of a class describe it with the same
+// structural fingerprint; at run time the first of them in id order describes it (9.6, phase 3 follow-up).
 ThisBuild / scalaVersion := "3.9.0"
 ThisBuild / organization := "com.example"
 

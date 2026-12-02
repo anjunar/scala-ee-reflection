@@ -174,21 +174,27 @@ object Generator:
     // Encode, and prove the round trip before anything is written.
     val encoded = mutable.HashMap.empty[String, Vector[String]]
     var bytes   = 0L
+    // 9.6 (phase 3 follow-up): an adopted class's index entry says so and carries the fingerprint of its encoded
+    // specification, by which the registry resolves two modules that adopted the same class.
+    val adoptedTasty = adopted.files.map(f => relativeName(f.toAbsolutePath.normalize)).toSet
+    val fingerprints = mutable.HashMap.empty[String, String]
     classes.foreach { c =>
       val text = SpecCodec.encodeClass(c.spec)
       val back = SpecCodec.decodeClass(Array(text), new TypeFactory, c.classTokens.size, c.id)
       if back != c.spec then throw new GeneratorException("round trip of the encoded specification of " + c.id + " changed the model: " + difference(c.spec, back))
       encoded(c.id) = SpecCodec.chunks(text, opts.layout.chunkSize)
       bytes += text.length
+      if adoptedTasty(c.tasty) then fingerprints(c.id) = fingerprint(text)
     }
+    val entries = classes.map(c => fingerprints.get(c.id).fold(c.entry)(f => c.entry.copy(adopted = true, fingerprint = f)))
     val notInherited = extractor.notInherited.toList
     // 8.5, phase 2: annotation classes without descriptor, with the slot of the class that carries their meta-annotations.
     val metaEntries = extractor.metaAnnotations.toList.flatMap { (tpe, carrier, metas) =>
       val slot = classes.indexWhere(_.id == carrier)
       if slot < 0 then None else Some(com.anjunar.scalaee.reflection.spi.MetaAnnotationEntry(tpe, slot, metas))
     }.sortBy(_.annotationType)
-    val indexText = SpecCodec.encodeIndex(classes.map(_.entry), notInherited, metaEntries)
-    if SpecCodec.decodeModuleIndex(Array(indexText), opts.moduleId) != com.anjunar.scalaee.reflection.spi.ModuleIndex(classes.map(_.entry).toVector, notInherited, metaEntries) then
+    val indexText = SpecCodec.encodeIndex(entries, notInherited, metaEntries)
+    if SpecCodec.decodeModuleIndex(Array(indexText), opts.moduleId) != com.anjunar.scalaee.reflection.spi.ModuleIndex(entries.toVector, notInherited, metaEntries) then
       throw new GeneratorException("round trip of the encoded module index changed it")
     val indexChunks = SpecCodec.chunks(indexText, opts.layout.chunkSize)
     bytes += indexText.length
@@ -465,6 +471,19 @@ object Generator:
     * R102; a malformed `@reflect` annotation class, R115) fails the generator, and with it the build, after the
     * diagnostics are written; nothing else is written.
     */
+  /** Structural fingerprint of an adopted class (9.6): 16 lower-case hex digits of the 64-bit FNV-1a hash of its
+    * encoded specification, which holds its members, signatures, annotations and kind; two modules that adopted the
+    * same version of a class with the same generator have the same text.
+    */
+  private[compiler] def fingerprint(encodedSpec: String): String =
+    var h = 0xcbf29ce484222325L
+    var i = 0
+    while i < encodedSpec.length do
+      h ^= encodedSpec.charAt(i).toLong
+      h *= 0x100000001b3L
+      i += 1
+    String.format(java.util.Locale.ROOT, "%016x", java.lang.Long.valueOf(h))
+
   /** R111 for a TASTy file the generator cannot read (R4: its classes are left out, the rest is described). Owner's
     * decision on Q-17 (2026-12-02): for a file of the module's own class directory it is an error, which fails the run
     * after the output is written ([[Main]]), so that the build stops instead of running with a registry that lacks the

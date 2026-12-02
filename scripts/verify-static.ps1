@@ -149,6 +149,11 @@ try {
       Invoke-Sbt 'no-module-lookup' 'noModuleLookup' | Out-Null
       Copy-Result 'scala-ee-reflection/ap0/no-module-lookup/no-module.txt' 'no-module-lookup.txt'
     }
+    # Phase 3 follow-up (9.6): duplicate descriptors at run time, JVM and native image.
+    if (Test-Path (Join-Path $Root 'ap0/duplicates')) {
+      Invoke-Sbt 'duplicates' 'ap0DupConflict/duplicateChecks' | Out-Null
+      Copy-Result 'ap0-dup-conflict/ap0/duplicates/duplicates.txt' 'duplicates.txt'
+    }
     if ((Test-Path (Join-Path $Root 'ap0/link-check')) -and $Skip -notcontains 'link') {
       # Scala Native needs clang: LLVM_BIN for a shell started before LLVM was installed (docs/platforms/spike.md, 2).
       if (-not $env:LLVM_BIN -and (Test-Path 'C:/Program Files/LLVM/bin/clang.exe')) { $env:LLVM_BIN = 'C:/Program Files/LLVM/bin' }

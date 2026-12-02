@@ -34,10 +34,25 @@ object Reflection:
   */
 private[reflection] object ProviderHolder:
 
-  val registry: ClassRegistry = load()
+  // A registry error (no provider, a module of another ABI, a conflict of 9.6) is kept and thrown on every access as it
+  // is, instead of failing this object's initialisation, which would wrap it in ExceptionInInitializerError and turn the
+  // next access into NoClassDefFoundError (phase 3 follow-up).
+  private val loaded: AnyRef =
+    try load()
+    catch case e: ReflectionException => e
+
+  def registry: ClassRegistry = loaded match
+    case r: ClassRegistry       => r
+    case e: ReflectionException => throw e
+    case other                  => throw new IllegalStateException(String.valueOf(other))
 
   private def load(): ClassRegistry =
-    val providers: Vector[ReflectionProvider] = Discovery.reflectionProviders()
+    val providers: Vector[ReflectionProvider] =
+      try Discovery.reflectionProviders()
+      catch
+        // The runtime's provider assembles the registry when it is instantiated; on the JVM ServiceLoader wraps what it
+        // throws in a ServiceConfigurationError (an Error), whose cause is the registry's own exception.
+        case e: Error if e.getCause.isInstanceOf[ReflectionException] => throw e.getCause
     if providers.isEmpty then
       throw new ReflectionException(
         "No com.anjunar.scalaee.reflection.spi.ReflectionProvider found: scala-ee-reflection-runtime must be on the run-time classpath"

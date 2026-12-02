@@ -104,6 +104,11 @@ jobs:
       - name: No-module lookup names the plugin (JVM and native image)
         run: sbt --server -batch noModuleLookup
 
+      # Phase 3 follow-up (9.6): duplicate descriptors at run time: owning over adopted, equal fingerprints, different
+      # fingerprints with a warning and in strict mode as a RegistryConflictException; JVM and native image.
+      - name: Duplicate descriptors (9.6, JVM and native image)
+        run: sbt --server -batch ap0DupConflict/duplicateChecks
+
       # The extension corpus: categories the dispatchers refuse (reported, not failed), persistence scenario (a), and
       # private access through `derives PrivateAccess` (ADR-027): private constructors, vars, a private val read and never
       # written, a protected member, a private method, a generic class with the val form, scenario (b). The native

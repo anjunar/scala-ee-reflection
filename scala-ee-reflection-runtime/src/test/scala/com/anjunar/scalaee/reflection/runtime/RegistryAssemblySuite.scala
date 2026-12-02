@@ -149,3 +149,68 @@ class RegistryAssemblySuite extends munit.FunSuite:
     assertEquals(reference(5), "find p.Mid Some(p/Mid#)")
     assertEquals(reference(6), "findObject p.Mid Some(p/Mid.)")
   }
+
+  // -----------------------------------------------------------------------------------------------------------------
+  // 9.6, duplicates (phase 3 follow-up): owning over adopted; adopted by fingerprint; strict mode.
+
+  private def shared(adopted: Boolean, fingerprint: String = "") =
+    IndexEntry("lib/Shared#", "lib.Shared", "lib.Shared", ClassKind.Class, Nil, Seq("java/lang/Object#"), Nil, adopted, if adopted then fingerprint else "")
+  private def own(id: String) =
+    IndexEntry(id, id.stripSuffix("#").replace('/', '.'), id.stripSuffix("#").replace('/', '.'), ClassKind.Class, Nil, Seq("java/lang/Object#"))
+
+  /** Which module each class's descriptor comes from. */
+  private def owners(r: Registry): Map[String, String] = r.modules.flatMap(m => m.classes.map(c => c.value -> m.id)).toMap
+
+  test("9.6: the owning module's descriptor wins over adopted ones, whatever the id order, without a warning") {
+    val warnings = Vector.newBuilder[String]
+    val a = new IndexOnly("a_adopter", Seq(shared(adopted = true, "1111111111111111"), own("a/A#")))
+    val z = new IndexOnly("z_owner", Seq(shared(adopted = false)))
+    val m = new IndexOnly("m_adopter", Seq(shared(adopted = true, "2222222222222222")))
+    val r = RegistryAssembly.assemble(Vector(a, z, m), strict = true, warnings += _)
+    assertEquals(owners(r), Map("lib/Shared#" -> "z_owner", "a/A#" -> "a_adopter"))
+    assertEquals(r.classes.map(_.id.value), Seq("a/A#", "lib/Shared#"))
+    assertEquals(warnings.result(), Vector.empty)
+  }
+
+  test("9.6: among adopted descriptors with the same fingerprint the first module in id order wins, without a warning") {
+    val warnings = Vector.newBuilder[String]
+    val one = new IndexOnly("m_one", Seq(shared(adopted = true, "abcdef0123456789")))
+    val two = new IndexOnly("m_two", Seq(shared(adopted = true, "abcdef0123456789"), own("b/B#")))
+    for order <- Vector(one, two).permutations do
+      val r = RegistryAssembly.assemble(order, strict = true, warnings += _)
+      assertEquals(owners(r), Map("lib/Shared#" -> "m_one", "b/B#" -> "m_two"))
+    assertEquals(warnings.result(), Vector.empty)
+  }
+
+  test("9.6: adopted descriptors with different fingerprints: a warning and the first in id order, or in strict mode a conflict") {
+    val one = new IndexOnly("m_one", Seq(shared(adopted = true, "1111111111111111")))
+    val two = new IndexOnly("m_two", Seq(shared(adopted = true, "2222222222222222")))
+    val warnings = Vector.newBuilder[String]
+    val r = RegistryAssembly.assemble(Vector(two, one), strict = false, warnings += _)
+    assertEquals(owners(r), Map("lib/Shared#" -> "m_one"))
+    val w = warnings.result()
+    assertEquals(w.size, 1)
+    assert(w(0).contains("lib/Shared# is adopted by modules 'm_one' (fingerprint 1111111111111111), 'm_two' (fingerprint 2222222222222222)"), w(0))
+    assert(w(0).contains("The descriptor of module 'm_one'") && w(0).contains("-Dcom.anjunar.scalaee.reflection.strict=true"), w(0))
+    val e = intercept[RegistryConflictException](RegistryAssembly.assemble(Vector(one, two), strict = true, _ => fail("no warning in strict mode")))
+    assert(e.getMessage.contains("'m_one' (fingerprint 1111111111111111), 'm_two' (fingerprint 2222222222222222)") && e.getMessage.contains("Strict mode"), e.getMessage)
+  }
+
+  test("9.6: two owning modules are a conflict, also next to an adopted descriptor") {
+    val adopter = new IndexOnly("a_adopter", Seq(shared(adopted = true, "1111111111111111")))
+    val e = intercept[RegistryConflictException](
+      RegistryAssembly.assemble(Vector(adopter, new IndexOnly("m_owner", Seq(shared(adopted = false))), new IndexOnly("z_owner", Seq(shared(adopted = false)))), strict = false, _ => ())
+    )
+    assertEquals(e.getMessage, "lib/Shared# is described by module 'm_owner' and by module 'z_owner'")
+  }
+
+  test("9.6: the system property com.anjunar.scalaee.reflection.strict switches strict mode on") {
+    val one = new IndexOnly("m_one", Seq(shared(adopted = true, "1111111111111111")))
+    val two = new IndexOnly("m_two", Seq(shared(adopted = true, "2222222222222222")))
+    val before = System.getProperty(RegistryAssembly.StrictProperty)
+    try
+      System.setProperty(RegistryAssembly.StrictProperty, "true")
+      intercept[RegistryConflictException](RegistryAssembly.assemble(Vector(one, two)))
+    finally
+      if before == null then System.clearProperty(RegistryAssembly.StrictProperty) else System.setProperty(RegistryAssembly.StrictProperty, before)
+  }
