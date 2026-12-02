@@ -24,6 +24,7 @@ object Phase2Checks:
     instances()
     metaAnnotations()
     javaClasses()
+    overloads()
 
     println(s"Summary: $passed passed, $failed failed")
     if failed > 0 then System.exit(1)
@@ -364,6 +365,34 @@ object Phase2Checks:
         " SpecialBean " + Reflection.of[SpecialBean].annotations.size
       same(got, "Bean 0 greet 0,0 SpecialBean 0")
       got
+    }
+
+  // ---------------------------------------------------------------------------------------------------------------
+  // Overloaded annotation constructors (report addendum: the corpus run's `@specialized` on type parameters)
+
+  private def overloads(): Unit =
+    check(25, "overloaded annotation constructors: a typed instance only where generated code selects the constructor written; data by its parameter names") {
+      val o = Reflection.of[Overloads[?]]
+      def described(a: Annotation): String =
+        short(a.annotationType) + structural(a) + (a.instance match
+          case Some(i: Over)  => " instance " + i.group
+          case Some(i: Twin)  => " instance " + i.n
+          case Some(i: Holds) => " instance " + i.inner.group
+          case Some(_: scala.specialized) => " instance"
+          case Some(i)        => " instance " + i
+          case None           => " none")
+      def props = (1 to 9).map(i => "o" + i).map(m => m + " " + o.property(m).getOrElse(throw new AssertionError("no " + m)).declaredAnnotations.map(described).mkString(", "))
+      val classTp  = o.typeParameters.head.declaredAnnotations.map(described).mkString(", ")
+      val methodTp = o.methodsNamed("m").head.typeParameters.head.declaredAnnotations.map(described).mkString(", ")
+      val noArgs   = o.methodsNamed("n").head.typeParameters.head.declaredAnnotations.map(described).mkString(", ")
+      val got = props.mkString("; ") + "; A " + classTp + "; T " + methodTp + "; U " + noArgs
+      same(got,
+        "o1 Over#(group=\"g\") instance g; o2 Over#(parts=Arr(1:Int,2:Int)) none; o3 Over#() instance none; o4 Twin#(n=3:Int) instance 3; " +
+          "o5 Twin#(n=\"abc\") none; o6 Wide#(x=\"w\") none; o7 Curried#(a=1:Int,b=2:Int) none; " +
+          "o8 Holds#(inner=@Over#(parts=Arr(1:Int,2:Int))) none; o9 Holds#(inner=@Over#(group=\"h\")) instance h; " +
+          "A specialized#(types=Arr(enum(scala/Int.,Int),enum(scala/Long.,Long))) none, Over#(parts=Arr(1:Int,2:Int)) none; " +
+          "T specialized#(types=Arr(enum(scala/Int.,Int))) none; U specialized#() instance")
+      got + "; " + fails[AnnotationInstanceUnavailable](o.property("o2").get.annotation[Over])
     }
 
   // ---------------------------------------------------------------------------------------------------------------

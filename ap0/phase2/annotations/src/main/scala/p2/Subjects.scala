@@ -53,6 +53,22 @@ class Args:
   @java.lang.Deprecated def a15: Int = 0
   def a16(@java.lang.Deprecated @Tag("p") x: Int): Int = x
 
+/** Overloaded annotation constructors (addendum): a typed instance only where the generated `new A(name = value)` selects
+  * the constructor the use site called; `@specialized` on type parameters as in the standard library (the corpus run).
+  */
+class Overloads[@specialized(Int, Long) @Over(1, 2) A]:
+  @Over("g") def o1: Int = 0
+  @Over(1, 2) def o2: Int = 0
+  @Over() def o3: Int = 0
+  @Twin(3) def o4: Int = 0
+  @Twin("abc") def o5: Int = 0
+  @Wide("w": Any) def o6: Int = 0
+  @Curried(1)(2) def o7: Int = 0
+  @Holds(new Over(1, 2)) def o8: Int = 0
+  @Holds(new Over("h")) def o9: Int = 0
+  def m[@specialized(Int) T](x: T): T = x
+  def n[@specialized U](x: U): U = x
+
 // Stereotypes (8.5, 9.4).
 @Service("orders") class OrderService
 @Repository class OrderRepository
