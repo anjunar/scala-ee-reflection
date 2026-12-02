@@ -1,4 +1,5 @@
-# Continuous integration of the AP0 and phase-1 checks (docs/phase1/abi2.md, section 9; docs/phase1/completion.md; 14.2, 19).
+# Continuous integration of the AP0, phase-1 and phase-1b checks (docs/phase1/abi2.md, section 9; docs/phase1/completion.md;
+# docs/phase1/phase1b.md; 14.2, 19). The job scala-next runs the static checks with the current Scala Next release.
 # Linux and Windows, GraalVM for JDK 25 with native-image, sbt 2.1.2 (project/build.properties). Each check is one
 # one-shot sbt invocation (`sbt --server -batch`, no thin client), so that a failing step names the failing check.
 # Action versions and inputs as documented on 2026-12-01: actions/checkout v7, graalvm/setup-graalvm v1, sbt/setup-sbt
@@ -106,8 +107,10 @@ jobs:
 
       # Phase 1 (docs/phase1/completion.md): update, defaults, arrays, by-name parameters, overload selection, the error
       # model, inherited members, nested classes, enum cases; concurrent first access; allocation per call (the CI gate of
-      # the invocation budgets, Q-14); error isolation (R4).
-      - name: Phase 1 - descriptors, members and the error model (JVM and native image)
+      # the invocation budgets, Q-14); error isolation (R4). Phase 1b (docs/phase1/phase1b.md): checks 47 to 51 of the
+      # same main (fields, constructor parameters, typed properties, sealed children, trait descriptors), the field lists
+      # of the concurrency check, the codec suite of x l, x p and x h and the error-model suite in the unit tests.
+      - name: Phase 1 and 1b - descriptors, members, fields and the error model (JVM and native image)
         run: sbt --server -batch ap0Phase1Checks/phase1Checks
 
       - name: Phase 1 - concurrent first access from 32 threads, phase-1 and synthetic modules (JVM and native image)
@@ -273,6 +276,16 @@ jobs:
       - name: Corpus run - the generator over the Scala 3 standard library, scala3-compiler and scalatest-core
         run: sbt --server -batch ap0Corpus/corpusRun
 
+      # Phase 1b (docs/phase1/phase1b.md, milestone 3): the realistic module of Q-34, 1,088 classes with 17,659 members:
+      # the sizes of its classes, and its registry dump through every member of the API of phase 1b, the JVM and the
+      # native image compared byte for byte. The native size measurement itself is in the phase report, not in CI.
+      - name: Native toolchain
+        run: sudo apt-get update && sudo apt-get install -y build-essential zlib1g-dev
+
+      - name: Phase 1b - realistic module, class sizes and registry dump (JVM and native image)
+        timeout-minutes: 40
+        run: sbt --server -batch ap0Realistic/largeCheck ap0Realistic/registryDumpNative
+
       - name: Upload the reports
         if: always()
         uses: actions/upload-artifact@v7
@@ -283,5 +296,96 @@ jobs:
             target/out/jvm/scala-3.9.0/ap0-corpus/ap0/corpus/corpus.txt
             target/out/jvm/scala-3.9.0/ap0-corpus/ap0/corpus/*/diagnostics.txt
             target/out/jvm/scala-3.9.0/ap0-corpus/ap0/corpus/*/compile-output.txt
+            target/out/jvm/scala-3.9.0/ap0-realistic/ap0/stats/*.txt
+            target/out/jvm/scala-3.9.0/ap0-realistic/ap0/dump-native/*.txt
+          if-no-files-found: warn
+          retention-days: 14
+
+  # The Scala Next axis of 14.2 and section 19 (docs/phase1/phase1b.md, milestone 4): the whole build, framework,
+  # generator and fixtures, with the current Scala Next release, the generator on the TASTy Inspector of that version
+  # (build.sbt reads SCALA_EE_SCALA_VERSION). The static checks of the checks job: unit tests, golden test (the oracles
+  # are those of 3.9.0, byte for byte), the 1,000-member class, forbidden-API scans, agent trace, and every conformance
+  # suite on the JVM and in a native image with the lines compared. Linux only; the incremental scenarios stay on 3.9.
+  scala-next:
+    name: Scala Next 3.10.1 (ubuntu-latest)
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    env:
+      SBT_OPTS: -Xmx4g -Xss4M
+      SCALA_EE_SCALA_VERSION: '3.10.1'
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+
+      - name: GraalVM for JDK 25 with native-image
+        uses: graalvm/setup-graalvm@v1
+        with:
+          java-version: '25'
+          distribution: 'graalvm'
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          cache: 'sbt'
+
+      - name: sbt launcher
+        uses: sbt/setup-sbt@v1
+        with:
+          sbt-runner-version: 2.1.2
+          disk-cache: false
+
+      - name: Native toolchain
+        run: sudo apt-get update && sudo apt-get install -y build-essential zlib1g-dev
+
+      - name: Compile everything with Scala 3.10.1 and run the unit tests
+        timeout-minutes: 20
+        run: sbt --server -batch compile ap0Synthetic/compile reflectionApi/test reflectionRuntime/test
+
+      - name: Golden test against the oracles of 3.9.0
+        timeout-minutes: 15
+        run: sbt --server -batch ap0GoldenTest
+
+      - name: Size limits - a class with 1,000 members, JVM
+        timeout-minutes: 10
+        run: sbt --server -batch ap0LargeClass/largeCheck
+
+      - name: Forbidden-API scans and agent trace
+        timeout-minutes: 15
+        run: sbt --server -batch forbiddenApiCheck ap0Synthetic/forbiddenApiCheck ap0Native/agentTrace
+
+      - name: Conformance and fixture registry dump (JVM and native image)
+        timeout-minutes: 15
+        run: sbt --server -batch ap0Native/nativeCompare ap0Native/registryDump
+
+      - name: Synthetic module - registry dump and calls over every member (JVM and native image), no-module check
+        timeout-minutes: 30
+        run: sbt --server -batch ap0Synthetic/registryDumpNative ap0SyntheticDiff/differentialCalls ap0Synthetic/noModuleCheck
+
+      - name: Extension corpus, private access and effective annotations (JVM and native image)
+        timeout-minutes: 20
+        run: sbt --server -batch ap0ExtApp/extChecks ap0AnnChecks/annotationChecks
+
+      - name: Phase 1 and 1b checks, concurrent first access, allocation, error isolation
+        timeout-minutes: 30
+        run: sbt --server -batch ap0Phase1Checks/phase1Checks ap0Phase1Checks/concurrencyCheck ap0SyntheticDiff/concurrencyCheck ap0Phase1Checks/allocationCheck ap0IsolationCheck
+
+      - name: Upload the check reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: scala-next-reports
+          path: |
+            target/out/jvm/scala-3.10.1/scala-ee-reflection/ap0/
+            target/out/jvm/scala-3.10.1/ap0-native/ap0/*.txt
+            target/out/jvm/scala-3.10.1/ap0-native/ap0/agent/
+            target/out/jvm/scala-3.10.1/ap0-native/ap0/dump/*.txt
+            target/out/jvm/scala-3.10.1/ap0-synthetic/ap0/dump-native/*.txt
+            target/out/jvm/scala-3.10.1/ap0-synthetic/ap0/no-module/*.txt
+            target/out/jvm/scala-3.10.1/ap0-synthetic-diff/ap0/calls/calls-*.txt
+            target/out/jvm/scala-3.10.1/ap0-ext-app/ap0/ext/*.txt
+            target/out/jvm/scala-3.10.1/ap0-large-class/ap0/large/*.txt
+            target/out/jvm/scala-3.10.1/ap0-ann-checks/ap0/annotations/*.txt
+            target/out/jvm/scala-3.10.1/ap0-phase1-checks/ap0/phase1/*.txt
+            target/out/jvm/scala-3.10.1/ap0-synthetic-diff/ap0/concurrency/*.txt
           if-no-files-found: warn
           retention-days: 14
