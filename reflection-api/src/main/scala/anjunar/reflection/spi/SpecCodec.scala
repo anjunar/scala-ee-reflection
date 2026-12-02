@@ -121,6 +121,9 @@ import anjunar.reflection.*
   *                                                                 case: the member's own index, or `-` for none
   * x u nat:index                                                   the preceding property is updatable through `copy`;
   *                                                                 its update index (its own position)
+  * x i sym:ancestor                                                the preceding property or method is a member of this
+  *                                                                 ancestor without descriptor, flattened into the class
+  *                                                                 (7.4, ADR-012; milestone 3b)
   * x m word*                                                      modifiers of the class (abstract final sealed case open
   *                                                                 value; before the first member) or of the preceding
   *                                                                 method (abstract final override inline extension infix)
@@ -210,6 +213,7 @@ object SpecCodec:
         if p.setter >= 0 || p.updater >= 0 then throw new IllegalArgumentException(p.id + ": an unreadable property is neither writable nor updatable")
         w.tag('x'); w.word("r"); w.str(r); w.end()
       }
+      p.inheritedFrom.foreach { a => w.tag('x'); w.word("i"); w.sym(a); w.end() }
     }
     spec.methods.foreach { m =>
       w.tag('m'); w.sym(m.id); w.str(m.name); w.idx(m.index); w.nat(types(m.returnType)); reason(w, m.id, m.index, m.notInvocable); w.end()
@@ -221,6 +225,7 @@ object SpecCodec:
       defaults(w, m.id, m.index, m.defaultsIndex, m.parameters)
       words(w, Seq(m.modifiers.isAbstract -> "abstract", m.modifiers.isFinal -> "final", m.modifiers.isOverride -> "override",
         m.modifiers.isInline -> "inline", m.modifiers.isExtension -> "extension", m.modifiers.isInfix -> "infix"))
+      m.inheritedFrom.foreach { a => w.tag('x'); w.word("i"); w.sym(a); w.end() }
     }
     w.result
 
@@ -775,6 +780,19 @@ object SpecCodec:
                   set.foreach(w => if !Set("abstract", "final", "override", "inline", "extension", "infix")(w) then r.fail("unknown method modifier '" + w + "'"))
                   methods(methods.length - 1) = m.copy(modifiers = MethodModifiers(set("abstract"), set("final"), set("override"), set("inline"), set("extension"), set("infix")))
                 case _ => r.fail("modifiers after a constructor or property")
+              r.end()
+            case "i" =>
+              val ancestor = r.sym()
+              last match
+                case 'v' =>
+                  val p = properties.last
+                  if p.inheritedFrom.isDefined then r.fail("a second ancestor for one property")
+                  properties(properties.length - 1) = p.copy(inheritedFrom = Some(ancestor))
+                case 'm' =>
+                  val m = methods.last
+                  if m.inheritedFrom.isDefined then r.fail("a second ancestor for one method")
+                  methods(methods.length - 1) = m.copy(inheritedFrom = Some(ancestor))
+                case _ => r.fail("an ancestor without a preceding property or method")
               r.end()
             case "r" =>
               if last != 'v' then r.fail("a reason for an unreadable property without a preceding property")

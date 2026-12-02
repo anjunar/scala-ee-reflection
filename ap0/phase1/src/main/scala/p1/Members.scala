@@ -117,3 +117,24 @@ object Dog:
   extension (d: Dog) def wag: String = d.name + " wags"
 
 final class Meter(val value: Double) extends AnyVal
+
+/** Milestone 3b: inherited members (7.4, ADR-012). `Stamped` has no descriptor (qualified private), so its members are
+  * flattened into the first described subclass; `Box` is described, so `IntBox` inherits its members through `Box`'s
+  * descriptor, with `A` as seen from `IntBox`; `Version` flattens the library trait `Ordered`, whose `compare` it
+  * overrides.
+  */
+private[p1] trait Stamped:
+  def stamp: String                   = "v1"
+  var revision: Int                   = 0
+  def stamped(prefix: String): String = prefix + stamp
+
+class Box[A](val value: A):
+  def put(a: A): Box[A] = new Box(a)
+  def show: String      = "Box(" + value + ")"
+
+class IntBox(v: Int) extends Box[Int](v), Stamped:
+  override def show: String = "IntBox(" + value + ")"
+  def doubled: Int          = value * 2
+
+final class Version(val major: Int) extends Ordered[Version]:
+  def compare(that: Version): Int = Integer.compare(major, that.major)

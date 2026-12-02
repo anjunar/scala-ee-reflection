@@ -143,16 +143,40 @@ private[runtime] class ClassDescriptorImpl[T](val registry: Registry, val slot: 
 
   final def constructors: Seq[Constructor[T]]         = state.constructors
   final def primaryConstructor: Option[Constructor[T]] = state.constructors.find(_.isPrimary)
-  final def properties: Seq[Property[T, ?]]            = state.properties
-  final def property(name: String): Option[Property[T, ?]] = state.propertyByName.get(name)
-  final def methods: Seq[Method[T]]                    = state.methods
-  final def methodsNamed(name: String): Seq[Method[T]] = state.methods.filter(_.name == name)
+  final def properties: Seq[Property[T, ?]]            = members.properties
+  final def property(name: String): Option[Property[T, ?]] = members.propertyByName.get(name)
+  final def methods: Seq[Method[T]]                    = members.methods
+  final def methodsNamed(name: String): Seq[Method[T]] = members.methods.filter(_.name == name)
 
   final def method(name: String, parameterTypes: Type*): Option[Method[T]] =
-    state.methods.find(m => m.name == name && m.parameters.map(_.tpe) == parameterTypes)
+    members.methods.find(m => m.name == name && m.parameters.map(_.tpe) == parameterTypes)
 
   final def resolveMethod(name: String, arguments: Seq[Any]): Method[T] =
-    Overloads.resolve(this, name, state.methods.filter(_.name == name), arguments)
+    Overloads.resolve(this, name, members.methods.filter(_.name == name), arguments)
+
+  /** 7.2 `declared`: the members the class's own specification records (its own and those flattened into it). */
+  final val declared: DeclaredMembers[T] = new DeclaredMembers[T]:
+    def constructors: Seq[Constructor[T]]             = state.constructors
+    def properties: Seq[Property[T, ?]]               = state.properties
+    def property(name: String): Option[Property[T, ?]] = state.propertyByName.get(name)
+    def methods: Seq[Method[T]]                       = state.methods
+    def methodsNamed(name: String): Seq[Method[T]]    = state.methods.filter(_.name == name)
+    override def toString: String                     = s"DeclaredMembers($fullName)"
+
+  /** Declared and inherited members (7.4, ADR-012), assembled on first use under the descriptor's lock, so that every
+    * caller sees the same member objects (7.7). The lock order follows the linearisation (a class assembles from its
+    * bases' declared members, never the other way), so two descriptors cannot wait for each other.
+    */
+  @volatile private var all: InheritedMembers.All[T] = null
+
+  private def members: InheritedMembers.All[T] =
+    val a = all
+    if a ne null then a
+    else
+      this.synchronized {
+        if all eq null then all = InheritedMembers.assemble(this)
+        all
+      }
 
   final def isInstance(value: Any): Boolean = value != null && runtimeClass.isInstance(value)
 
@@ -243,6 +267,8 @@ private[runtime] trait InheritingMember extends Member:
   def declaredAnnotationImpls: Vector[AnnotationImpl]
   /** Parameter `index` of clause `clause`, for methods; `None` for properties or where there is none. */
   def parameterAt(clause: Int, index: Int): Option[ParameterImpl]
+  /** The `SymbolId`s of the members it overrides, as recorded (8.7). */
+  def overrideRefs: Seq[String]
 
 /** The effective views of members and parameters (8.7): declared, then those of every overridden member in the order
   * of the override chain, read from the overridden member's descriptor where its owner has one, otherwise taken from the
@@ -560,6 +586,9 @@ private[runtime] final class PropertyImpl[T](owner: ClassDescriptorImpl[T], spec
   val id: SymbolId                       = SymbolId(spec.id)
   def name: String                       = spec.name
   def declaringClass: ClassDescriptor[?] = owner
+  /** A member flattened from an ancestor without descriptor is inherited; the class's own are not (7.4). */
+  def isInherited: Boolean               = spec.inheritedFrom.isDefined
+  def overrideRefs: Seq[String]          = spec.overrides
   def visibility: Visibility             = spec.visibility
   def tpe: Type                          = spec.tpe
   val runtimeClass: Class[?]             = classes(spec.runtimeClass)
@@ -632,6 +661,7 @@ private[runtime] final class ConstructorImpl[T](owner: ClassDescriptorImpl[T], s
   val id: SymbolId                       = SymbolId(spec.id)
   def name: String                       = "<init>"
   def declaringClass: ClassDescriptor[?] = owner
+  def isInherited: Boolean               = false
   def visibility: Visibility             = spec.visibility
   def isPrimary: Boolean                 = spec.primary
   private val params                     = parametersOf(spec.clauses, metadata, classes, id, owner.registry, Nil)
@@ -681,6 +711,9 @@ private[runtime] final class MethodImpl[T](owner: ClassDescriptorImpl[T], spec: 
   val id: SymbolId                       = SymbolId(spec.id)
   def name: String                       = spec.name
   def declaringClass: ClassDescriptor[?] = owner
+  /** A member flattened from an ancestor without descriptor is inherited; the class's own are not (7.4). */
+  def isInherited: Boolean               = spec.inheritedFrom.isDefined
+  def overrideRefs: Seq[String]          = spec.overrides
   def visibility: Visibility             = spec.visibility
   def returnType: Type                   = spec.returnType
   private val params                     = parametersOf(spec.clauses, metadata, classes, id, owner.registry, spec.overrides)
@@ -737,6 +770,142 @@ private[runtime] final class MethodImpl[T](owner: ClassDescriptorImpl[T], spec: 
       metadata.invokeWithDefaults(defaultsIndex, target.asInstanceOf[AnyRef], values, omitted)
 
   override def toString: String = signature(owner, spec.name, params)
+
+/** Inherited members (7.4, ADR-012; milestone 3b). A class's specification records its declared members and those it
+  * flattened from ancestors without descriptor; the members of described base classes are taken from their descriptors,
+  * in linearisation order, with types as seen from the class (the base type's arguments substituted for the base
+  * class's type parameters). A base member is left out when a member already collected overrides it (by the recorded
+  * override references), has its id (a member flattened into two described bases), or has its name (properties) or its
+  * name and parameter types as seen from the class (methods). Private members of a base class are not inherited.
+  */
+private[runtime] object InheritedMembers:
+
+  final class All[T](val properties: Vector[Property[T, ?]], val methods: Vector[Method[T]]):
+    val propertyByName: Map[String, Property[T, ?]] = properties.reverseIterator.map(p => p.name -> p).toMap
+
+  def assemble[T](c: ClassDescriptorImpl[T]): All[T] =
+    val s = c.state
+    val described = s.baseTypes.iterator.drop(1).flatMap { bt =>
+      bt.classSymbol.flatMap(c.registry.bySymbol) match
+        case Some(d: ClassDescriptorImpl[?]) => Iterator.single((bt, d))
+        case _                               => Iterator.empty
+    }.toVector
+    if described.isEmpty then new All(s.properties, s.methods)
+    else
+      val hidden     = scala.collection.mutable.HashSet.empty[String]
+      val names      = scala.collection.mutable.HashSet.empty[String]
+      val signatures = scala.collection.mutable.HashSet.empty[(String, Seq[Type])]
+      def note(m: Member): Unit =
+        hidden += m.id.value
+        m match
+          case i: InheritingMember => hidden ++= i.overrideRefs
+          case _                   => ()
+      s.properties.foreach { p => note(p); names += p.name }
+      s.methods.foreach { m => note(m); signatures += (m.name -> m.parameters.map(_.tpe)) }
+      val props = Vector.newBuilder[Property[T, ?]]
+      val meths = Vector.newBuilder[Method[T]]
+      props ++= s.properties
+      meths ++= s.methods
+      described.foreach { (bt, d) =>
+        val args                = bt.typeArguments
+        def seen(t: Type): Type = if args.isEmpty then t else t.substitute(d.id, args)
+        d.state.properties.foreach { p0 =>
+          val p = p0.asInstanceOf[PropertyImpl[Any]]
+          if p.visibility != Visibility.Private && !hidden(p.id.value) && !names(p.name) then
+            note(p)
+            names += p.name
+            props += new InheritedProperty[T](c, p, seen(p.tpe))
+        }
+        d.state.methods.foreach { m0 =>
+          val m      = m0.asInstanceOf[MethodImpl[Any]]
+          val params = if args.isEmpty then m.parameters.toVector else m.parameters.iterator.map(p => new InheritedParameter(p, seen(p.tpe))).toVector
+          val key    = m.name -> params.map(_.tpe)
+          if m.visibility != Visibility.Private && !hidden(m.id.value) && !signatures(key) then
+            note(m)
+            signatures += key
+            meths += new InheritedMethod[T](c, m, params, seen(m.returnType))
+        }
+      }
+      new All(props.result(), meths.result())
+
+  /** The target check of an inherited member: an instance of the class asked, with its message. */
+  def target(owner: ClassDescriptorImpl[?], where: => String, target: Any): Unit =
+    if (target == null) || !owner.runtimeClass.isInstance(target) then Validation.target(owner, where, target)
+
+/** A property of a described base class as seen from a subclass: its type with the base type's arguments; access, checks
+  * and annotations are the base property's.
+  */
+private[runtime] final class InheritedProperty[T](owner: ClassDescriptorImpl[T], base: PropertyImpl[Any], val tpe: Type)
+    extends Property[T, Any],
+      AnnotationSupport:
+  def id: SymbolId                         = base.id
+  def name: String                         = base.name
+  def declaringClass: ClassDescriptor[?]   = base.declaringClass
+  def isInherited: Boolean                 = true
+  def visibility: Visibility               = base.visibility
+  def runtimeClass: Class[?]               = base.runtimeClass
+  def kind: PropertyKind                   = base.kind
+  def isWritable: Boolean                  = base.isWritable
+  def isReadable: Boolean                  = base.isReadable
+  def isUpdatable: Boolean                 = base.isUpdatable
+  def declaredAnnotations: Seq[Annotation] = base.declaredAnnotations
+  def annotations: Seq[Annotation]         = base.annotations
+  private def where: String                = s"property ${owner.fullName}.$name"
+
+  def get(target: T): Any =
+    InheritedMembers.target(owner, where, target)
+    base.get(target)
+  def set(target: T, value: Any): Unit = setAny(target, value)
+  def setAny(target: T, value: Any): Unit =
+    InheritedMembers.target(owner, where, target)
+    base.setAny(target, value)
+  def updated(target: T, value: Any): T = updatedAny(target, value)
+  def updatedAny(target: T, value: Any): T =
+    InheritedMembers.target(owner, where, target)
+    base.updatedAny(target, value).asInstanceOf[T]
+
+  override def toString: String = s"$where: ${tpe.show} (inherited from ${base.declaringClass.fullName})"
+
+/** A parameter of an inherited method, with its type as seen from the subclass. */
+private[runtime] final class InheritedParameter(base: Parameter, val tpe: Type) extends Parameter, AnnotationSupport:
+  def name: String                         = base.name
+  def index: Int                           = base.index
+  def runtimeClass: Class[?]               = base.runtimeClass
+  def hasDefault: Boolean                  = base.hasDefault
+  def isByName: Boolean                    = base.isByName
+  def isRepeated: Boolean                  = base.isRepeated
+  def declaredAnnotations: Seq[Annotation] = base.declaredAnnotations
+  def annotations: Seq[Annotation]         = base.annotations
+  override def toString: String            = s"$name: ${tpe.show}"
+
+/** A method of a described base class as seen from a subclass, as [[InheritedProperty]]. */
+private[runtime] final class InheritedMethod[T](owner: ClassDescriptorImpl[T], base: MethodImpl[Any], params: Vector[Parameter], val returnType: Type)
+    extends Method[T],
+      AnnotationSupport:
+  def id: SymbolId                         = base.id
+  def name: String                         = base.name
+  def declaringClass: ClassDescriptor[?]   = base.declaringClass
+  def isInherited: Boolean                 = true
+  def visibility: Visibility               = base.visibility
+  def parameters: Seq[Parameter]           = params
+  def parameterLists: Seq[ParameterList]   = base.parameterLists.map(l => ParameterList(l.kind, l.parameters.map(p => params(p.index))))
+  def typeParameters: Seq[TypeParameter]   = base.typeParameters
+  def invocability: Invocability           = base.invocability
+  def modifiers: MethodModifiers           = base.modifiers
+  def overridden: Seq[Method[?]]           = base.overridden
+  def declaredAnnotations: Seq[Annotation] = base.declaredAnnotations
+  def annotations: Seq[Annotation]         = base.annotations
+  private def where: String                = s"${owner.fullName}.$name"
+
+  def invoke(target: T, args: Any*): Any =
+    InheritedMembers.target(owner, where, target)
+    base.invoke(target, args*)
+  def invokeWith(target: T, args: Arguments): Any =
+    InheritedMembers.target(owner, where, target)
+    base.invokeWith(target, args)
+
+  override def toString: String =
+    s"$where${params.map(_.toString).mkString("(", ", ", ")")} (inherited from ${base.declaringClass.fullName})"
 
 /** Argument validation before dispatch (10.3, ADR-014). The members decide with their precomputed checks and call these
   * methods only when a check fails: they repeat the checks of draft 0.7 in its order and throw its exceptions with its

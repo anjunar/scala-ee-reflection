@@ -68,7 +68,25 @@ object Calls:
   def sampleFor(registry: ClassRegistry, c: Class[?]): Any = sample(registry, c, 0)
 
   /** One argument per parameter, from its run-time class; `depth` limits instances of described classes. */
-  private def arguments(registry: ClassRegistry, ps: Seq[Parameter], depth: Int): Seq[Any] = ps.map(p => sample(registry, p.runtimeClass, depth))
+  private def arguments(registry: ClassRegistry, ps: Seq[Parameter], depth: Int): Seq[Any] =
+    ps.map(p => if p.isByName then byName(p.tpe) else sample(registry, p.runtimeClass, depth))
+
+  /** A by-name parameter takes a `Function0` (10.3, milestone 2): one that returns a sample of the parameter's type, so
+    * that the callee's read succeeds alike on the JVM and in a native image (a `null` function fails with a
+    * `NullPointerException` whose message only the JVM fills in).
+    */
+  private def byName(t: Type): Function0[Any] =
+    val value: Any = t match
+      case Type.ByName(u) =>
+        u.classSymbol.map(_.value) match
+          case Some("scala/Int#")                                  => 3
+          case Some("scala/Long#")                                 => 5L
+          case Some("scala/Double#")                               => 1.5d
+          case Some("scala/Boolean#")                              => true
+          case Some("java/lang/String#") | Some("scala/Predef.String#") => "s"
+          case _                                                   => null
+      case _ => null
+    () => value
 
   private def sample(registry: ClassRegistry, c: Class[?], depth: Int): Any =
     if c == java.lang.Integer.TYPE then 3

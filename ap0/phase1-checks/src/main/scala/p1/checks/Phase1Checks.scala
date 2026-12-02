@@ -21,6 +21,7 @@ object Phase1Checks:
     overloads()
     errors()
     structure()
+    inheritance()
     println(s"Summary: $passed passed, $failed failed")
     if failed > 0 then System.exit(1)
 
@@ -315,6 +316,55 @@ object Phase1Checks:
       val generic = Reflection.of[Defaults].methodsNamed("pick").head.typeParameters.map(tp => tp.name + "<:" + tp.upperBound.show)
       expect(shapeK == Invocability.NotInvocable("abstract class") && dogK == Invocability.Invocable && over == Seq("p1.Animal.describe(prefix: String)"), s"$shapeK $dogK $over")
       s"$shapeK $dogK overridden=$over typeParameters(pick)=$generic"
+    }
+
+  // ---------------------------------------------------------------------------------------------------------------
+  // Milestone 3b: inherited members (7.4, ADR-012)
+
+  private def inheritance(): Unit =
+    def origin(m: Member): String = if m.isInherited then "<" + m.declaringClass.name else ""
+    check(32, "inherited members of a described base class, with types as seen from the subclass; overridden ones left out") {
+      val box   = Reflection.of[IntBox]
+      val props = box.properties.map(p => p.name + ":" + p.tpe.show + origin(p)).mkString(" ")
+      val meths = box.methods.map(m => m.name + m.parameters.map(_.tpe.show).mkString("(", ",", ")") + ":" + m.returnType.show + origin(m)).mkString(" ")
+      val ib    = new IntBox(3)
+      val put   = box.methodsNamed("put").head.invoke(ib, 4).asInstanceOf[Box[Int]].show
+      val value = prop(box, "value").get(ib)
+      expect(
+        props == "show:String doubled:Int stamp:String<IntBox revision:Int<IntBox value:Int<Box" &&
+          meths == "stamped(String):String<IntBox put(Int):Box[Int]<Box" && put == "Box(4)" && value == 3,
+        s"$props | $meths | $put | $value"
+      )
+      s"$props | $meths | put(4) -> $put, value -> $value"
+    }
+    check(33, "members of an ancestor without descriptor are flattened into the first described subclass: declared view, writable var") {
+      val box      = Reflection.of[IntBox]
+      val declared = box.declared.properties.map(_.name) ++ box.declared.methods.map(_.name)
+      val ib       = new IntBox(5)
+      val revision = prop(box, "revision")
+      revision.set(ib, 7)
+      val stamped = box.methodsNamed("stamped").head.invoke(ib, "rev ")
+      val wrong   = fails[ArgumentTypeException](box.methodsNamed("put").head.asInstanceOf[Method[Any]].invoke(new Box(1), 2))
+      expect(declared == Seq("show", "doubled", "stamp", "revision", "stamped") && ib.revision == 7 && stamped == "rev v1", s"$declared ${ib.revision} $stamped")
+      s"declared=${declared.mkString(",")} revision=${revision.get(ib)} stamped -> $stamped; put on a Box: $wrong"
+    }
+    check(34, "a library trait flattened: Ordered's comparisons on Version, its compare overridden") {
+      val version = Reflection.of[Version]
+      val names   = version.methods.map(m => m.name + origin(m)).mkString(" ")
+      val less    = version.resolveMethod("<", Seq(new Version(2))).invoke(new Version(1), new Version(2))
+      val cmp     = version.methodsNamed("compareTo").head.invoke(new Version(3), new Version(2))
+      expect(names == "compare <<Version ><Version <=<Version >=<Version compareTo<Version" && less == true && cmp == 1, s"$names $less $cmp")
+      s"$names; 1 < 2 -> $less; compareTo(3, 2) -> $cmp"
+    }
+    check(35, "a described ancestor's member reached through the subclass: declaringClass, invocation, resolveMethod") {
+      val dog   = Reflection.of[Dog]
+      val meets = dog.methodsNamed("meets").head
+      val rex   = new Dog("rex")
+      val r     = meets.invoke(rex, new Dog("fido"))
+      val res   = dog.resolveMethod("meets", Seq(rex)) eq meets
+      val same  = dog.methods eq dog.methods
+      expect(meets.isInherited && meets.declaringClass == Reflection.of[Animal] && r == "rex meets fido" && res && same, s"$meets $r $res $same")
+      s"$meets -> $r; resolveMethod finds it: $res; cached: $same"
     }
 
   // ---------------------------------------------------------------------------------------------------------------

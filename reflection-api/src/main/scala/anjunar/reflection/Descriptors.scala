@@ -1,10 +1,10 @@
 package anjunar.reflection
 
-/** Description of a class, trait or object declaration (architecture document 7.2), AP0 subset.
+/** Description of a class, trait or object declaration (architecture document 7.2), phase-1 subset.
   *
-  * Members are those declared by the class itself (ADR-012); inherited-member resolution is not part of AP0.
-  * Left out for AP0 (17.7): modifiers, visibility, fields, nested and companion links, sealed children, enums,
-  * proxies, `declared`, `resolveMethod`, `newArray`.
+  * Members are those declared by the class itself, with those of ancestors without descriptor flattened into it, then
+  * those inherited from described base classes, resolved at run time through the stored base types and cached (7.4,
+  * ADR-012). Not yet part of the API (docs/phase1/completion.md): fields, sealed children, proxies.
   */
 trait ClassDescriptor[T] extends AnnotatedElement:
 
@@ -55,13 +55,23 @@ trait ClassDescriptor[T] extends AnnotatedElement:
 
   def primaryConstructor: Option[Constructor[T]]
 
+  /** Properties declared by the class (including those of ancestors without descriptor, flattened into it), then those
+    * inherited from described base classes in linearisation order, with types as seen from this class; members that
+    * are overridden are left out (7.4, ADR-012). Members of `Any`, `AnyRef`, `Object` and `Product` are excluded.
+    */
   def properties: Seq[Property[T, ?]]
 
   def property(name: String): Option[Property[T, ?]]
 
+  /** Methods, as [[properties]]: declared (with the flattened ones), then inherited, overridden ones left out. */
   def methods: Seq[Method[T]]
 
   def methodsNamed(name: String): Seq[Method[T]]
+
+  /** The same queries restricted to members declared by this class: its own and those flattened into it from
+    * ancestors without descriptor (7.2 `declared`).
+    */
+  def declared: DeclaredMembers[T]
 
   /** Static selection of an overload by parameter types (10.4). */
   def method(name: String, parameterTypes: Type*): Option[Method[T]]
@@ -132,7 +142,13 @@ trait TypeParameter:
 trait Member extends AnnotatedElement:
   def id: SymbolId
   def name: String
+  /** The described class that declares the member: for an inherited one the base class, for one flattened from an
+    * ancestor without descriptor the first described subclass (the ancestor has no descriptor to name).
+    */
   def declaringClass: ClassDescriptor[?]
+
+  /** `true` for members inherited from a base class: from a described one, or flattened from one without descriptor (7.4). */
+  def isInherited: Boolean
 
   /** `Public` for every member of a class without private access; `Private` or `Protected` for the members a class
     * that derives [[PrivateAccess]] lets the generated metadata reach (ADR-027). Operations on them go through the
@@ -287,3 +303,11 @@ object Arguments:
 
   /** Positional values, then values by name. */
   def of(positional: Seq[Any], named: Seq[(String, Any)]): Arguments = new Arguments(positional.toVector, named.toVector)
+
+/** The members a class declares itself, including those flattened into it from ancestors without descriptor (7.2). */
+trait DeclaredMembers[T]:
+  def constructors: Seq[Constructor[T]]
+  def properties: Seq[Property[T, ?]]
+  def property(name: String): Option[Property[T, ?]]
+  def methods: Seq[Method[T]]
+  def methodsNamed(name: String): Seq[Method[T]]

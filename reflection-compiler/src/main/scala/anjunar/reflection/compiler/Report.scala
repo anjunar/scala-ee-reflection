@@ -72,13 +72,13 @@ object Report:
       spec.properties.foreach { p =>
         line(2, "property " + rel(p.id) + " " + p.name + " " + p.kind + ": " + tpe(p.tpe) + " class " + cls(p.runtimeClass) +
           " get " + idx(p.getter) + " set " + idx(p.setter) + (if p.updater >= 0 then " update " + p.updater else "") + vis(p.visibility) +
-          p.notReadable.fold("")(r => " (not readable: " + r + ")"))
+          p.notReadable.fold("")(r => " (not readable: " + r + ")") + p.inheritedFrom.fold("")(b => " flattened from " + b))
         annotations(4, p.annotations)
         overrides(4, p.overrides)
         annotations(4, p.copiedAnnotations)
       }
       spec.methods.foreach { m =>
-        line(2, "method " + rel(m.id) + " " + m.name + " index " + idx(m.index) + " returns " + tpe(m.returnType) + defaults(m.parameters, m.defaultsIndex) + vis(m.visibility) + why(m.notInvocable))
+        line(2, "method " + rel(m.id) + " " + m.name + " index " + idx(m.index) + " returns " + tpe(m.returnType) + defaults(m.parameters, m.defaultsIndex) + vis(m.visibility) + why(m.notInvocable) + m.inheritedFrom.fold("")(b => " flattened from " + b))
         if m.modifiers != anjunar.reflection.MethodModifiers.Empty then
           val mm = m.modifiers
           line(4, "modifiers " + Seq(mm.isAbstract -> "abstract", mm.isFinal -> "final", mm.isOverride -> "override", mm.isInline -> "inline", mm.isExtension -> "extension", mm.isInfix -> "infix").collect { case (true, w) => w }.mkString(" "))

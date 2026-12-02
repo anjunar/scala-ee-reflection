@@ -134,3 +134,25 @@ class EntryPointCodecSuite extends munit.FunSuite:
     broken(ls => ls.map(l => if l == "x m final case\n" then "x m final final\n" else l), "twice")
     broken(ls => ls.patch(ls.indexWhere(_.startsWith("v ")) + 1, Seq("x m final\n"), 0), "modifiers after a constructor or property")
   }
+
+  test("x i: members flattened from an ancestor without descriptor round-trip; a reader without the record sees declared members") {
+    val Anc = "com/acme/Stamped#"
+    val flattened = spec.copy(
+      properties = spec.properties :+ PropertySpec(Anc + "stamp().", "stamp", PropertyKind.Def, Str, 2, 2, -1, Nil, inheritedFrom = Some(Anc)),
+      methods = spec.methods :+ MethodSpec(Anc + "stamped().", "stamped", 2, Nil, Seq(ParameterClause(ClauseKind.Plain, Seq(p("prefix", Str, 2)))), Str, Nil, inheritedFrom = Some(Anc))
+    )
+    val text = SpecCodec.encodeClass(flattened)
+    assertEquals(decode(text), flattened)
+    assertEquals(text.linesIterator.count(_ == "x i " + Anc), 2, text)
+    val body = text.linesWithSeparators.filterNot(l => l.startsWith("x i ") || l.startsWith("z ")).mkString
+    val stripped = decode(SpecCodec.seal(body))
+    assertEquals(stripped.properties.last.inheritedFrom, None)
+    assertEquals(stripped.methods.last.inheritedFrom, None)
+    val lines = text.linesWithSeparators.filterNot(_.startsWith("z ")).toVector
+    def broken(edit: Vector[String] => Vector[String], expected: String): Unit =
+      val e = intercept[MetadataAbiException](decode(SpecCodec.seal(edit(lines).mkString)))
+      assert(e.getMessage.contains(expected), e.getMessage)
+    val first = lines.indexWhere(_ == "x i " + Anc + "\n")
+    broken(ls => ls.patch(first, Seq("x i " + Anc + "\n", "x i " + Anc + "\n"), 1), "a second ancestor for one property")
+    broken(ls => ls.patch(ls.indexWhere(_.startsWith("k ")), Seq("x i " + Anc + "\n"), 0), "an ancestor without a preceding property or method")
+  }

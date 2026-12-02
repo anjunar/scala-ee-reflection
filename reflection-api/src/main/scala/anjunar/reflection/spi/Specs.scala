@@ -115,6 +115,8 @@ final case class ConstructorSpec(
   * @param copiedAnnotations annotations of overridden members whose owner has no descriptor, copied at build time, each
   *                       with `source` naming the overridden member, in the order of `overrides`. Encoded as `x d`.
   * @param defaultsIndex  dispatch index for [[ClassMetadata.invokeWithDefaults]], as for constructors (`x f`)
+  * @param inheritedFrom  the `SymbolId` of the ancestor without descriptor that declares the method, which the generator
+  *                       flattened into this, its first described subclass (7.4, ADR-012; milestone 3b); encoded `x i`
   */
 final case class MethodSpec(
     id: String,
@@ -129,7 +131,8 @@ final case class MethodSpec(
     copiedAnnotations: Seq[AnnotationSpec] = Nil,
     visibility: Visibility = Visibility.Public,
     defaultsIndex: Int = -1,
-    modifiers: MethodModifiers = MethodModifiers.Empty
+    modifiers: MethodModifiers = MethodModifiers.Empty,
+    inheritedFrom: Option[String] = None
 ):
   /** Parameters of all clauses, flattened: the order in which dispatch arguments are passed. */
   def parameters: Seq[ParameterSpec] = ParameterClause.flatten(clauses)
@@ -201,7 +204,8 @@ final case class PropertySpec(
     copiedAnnotations: Seq[AnnotationSpec] = Nil,
     visibility: Visibility = Visibility.Public,
     updater: Int = -1,
-    notReadable: Option[String] = None
+    notReadable: Option[String] = None,
+    inheritedFrom: Option[String] = None
 )
 
 /** One annotation occurrence.

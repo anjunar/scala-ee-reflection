@@ -485,6 +485,11 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
       )
     }
 
+    // 7.4, ADR-012: members of ancestors without descriptor, flattened into the first described subclass (milestone 3b).
+    val (flatProps, flatMethods) =
+      if kind == ClassKind.Object && f.is(Flags.Synthetic) then (Nil, Nil)
+      else flattened(s, bases, classEnv, tokens, tasty, propertySpecs.size, methodSpecs.size, positions, defaults)
+
     val spec = ClassSpec(
       id = classId,
       fullName = fullName,
@@ -496,8 +501,8 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
       baseTypes = baseTypes,
       annotations = annotations,
       constructors = constructors,
-      properties = propertySpecs,
-      methods = methodSpecs,
+      properties = propertySpecs ++ flatProps,
+      methods = methodSpecs ++ flatMethods,
       copiedAnnotations = classCopies,
       accessorLayout = accessor.map(_._2),
       // 7.2, 10.1: array creation where needed. Here the opt-in; the generator adds the array element types of the
@@ -616,6 +621,154 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
     private val positions = scala.collection.mutable.LinkedHashMap.empty[String, Int]
     def apply(literal: String): Int = positions.getOrElseUpdate(literal, positions.size)
     def result: Vector[String] = positions.keys.toVector
+
+  /** Ancestors whose members are never flattened (7.4: members of `Any`, `AnyRef`, `Object` and `Product` are excluded;
+    * likewise the other universal traits of case classes and enums). Java-defined ancestors wait for phase 2.
+    */
+  private val NotFlattened = Set(
+    "scala.Any", "scala.AnyRef", "java.lang.Object", "scala.Matchable", "scala.Product", "scala.Equals", "java.io.Serializable",
+    "scala.Serializable", "scala.AnyVal", "scala.reflect.Enum", "scala.runtime.EnumValue", "java.lang.Enum", "java.lang.Record"
+  )
+
+  /** The members of the ancestors of `cls` that have no descriptor, flattened into `cls` (7.4, ADR-012; milestone 3b): an
+    * ancestor is flattened into `cls` unless a described base class of `cls` has it among its own base classes (then it
+    * is flattened into that one, or described). Its public members that `cls` does not override, with types as seen
+    * from `cls` (`memberType` of `cls`'s this-type), get positions after the declared ones; their id is the ancestor's
+    * member id and `inheritedFrom` names the ancestor.
+    */
+  private def flattened(
+      cls: Symbol,
+      bases: List[Symbol],
+      env: Renderer.Env,
+      tokens: ClassTokens,
+      tasty: String,
+      firstProperty: Int,
+      firstMethod: Int,
+      positions: mutable.Builder[(String, String), Map[String, String]],
+      defaults: mutable.Builder[(String, Either[String, Map[Int, String]]), Map[String, Either[String, Map[Int, String]]]]
+  ): (List[PropertySpec], List[MethodSpec]) =
+    val ancestors = bases.drop(1)
+    val described = ancestors.filter(hasDescriptor)
+    val flatten = ancestors.filter { b =>
+      !hasDescriptor(b) && !NotFlattened(b.fullName) && !b.flags.is(Flags.JavaDefined) &&
+        !described.exists(d => d.typeRef.baseClasses.contains(b))
+    }
+    if flatten.isEmpty then (Nil, Nil)
+    else
+      val self  = This(cls).tpe
+      val props = ArrayBuffer.empty[PropertySpec]
+      val meths = ArrayBuffer.empty[MethodSpec]
+      val seen  = mutable.HashSet.empty[String]
+      flatten.foreach { b =>
+        b.declarations.filter(m => m.isTerm && !m.isClassConstructor && describable(m) && !m.name.endsWith("_=")).foreach { m =>
+          val overriding = m.overridingSymbol(cls)
+          val hidden     = !overriding.isNoSymbol && overriding != m
+          val mid        = id(m)
+          if !hidden && seen.add(m.name + "/" + mid) then
+            try
+              positions += mid -> position(m, tasty)
+              val (refs, copies, _) = inheritance(m, None, tasty)
+              val memberType = self.memberType(m) match
+                case ByNameType(u) => u
+                case other         => other
+              val restricted = isExperimental(m) || mentionsExperimental(memberType)
+              val isProperty = m.isValDef || (m.isDefDef && m.paramSymss.isEmpty)
+              if isProperty then
+                val tpe     = toType(memberType)
+                val i       = firstProperty + props.size
+                val mutable = m.flags.is(Flags.Mutable)
+                props += PropertySpec(
+                  id = mid,
+                  name = m.name,
+                  kind = if mutable then PropertyKind.Var else if m.flags.is(Flags.Lazy) then PropertyKind.LazyVal else if m.isValDef then PropertyKind.Val else PropertyKind.Def,
+                  tpe = tpe,
+                  runtimeClass = tokens(if restricted then Renderer.ObjectClass else Renderer.erasure(tokenType(memberType), env).getOrElse(Renderer.ObjectClass)),
+                  getter = i,
+                  setter = if mutable && !restricted then i else -1,
+                  annotations = annotationsOf(List(m), tasty),
+                  overrides = refs,
+                  copiedAnnotations = copies,
+                  notReadable =
+                    if m.flags.is(Flags.Inline) then Some("inline method")
+                    else if restricted then Some("it is or uses an experimental or compile-time-only definition")
+                    else None,
+                  inheritedFrom = Some(id(b))
+                )
+              else
+                // The signature as seen from `cls`: type parameters, clauses with their kinds, result.
+                val typeParams = ArrayBuffer.empty[TypeParameterSpec]
+                val clauses    = ArrayBuffer.empty[ParameterClause]
+                var t          = memberType
+                var syms       = m.paramSymss
+                var generic    = false
+                var done       = false
+                while !done do
+                  t match
+                    case pt: PolyType =>
+                      generic = true
+                      typeParams ++= pt.paramNames.zip(pt.paramBounds).map((n, bd) => TypeParameterSpec(n, Variance.Invariant, toType(bd.low), toType(bd.hi)))
+                      t = pt.resType
+                      syms = syms.drop(1)
+                    case mt: MethodType =>
+                      val ps   = syms.headOption.getOrElse(Nil)
+                      val kind =
+                        if ps.exists(_.flags.is(Flags.Given)) then ClauseKind.Using
+                        else if ps.exists(_.flags.is(Flags.Implicit)) then ClauseKind.Implicit
+                        else ClauseKind.Plain
+                      clauses += ParameterClause(
+                        kind,
+                        mt.paramNames.zip(mt.paramTypes).zipWithIndex.map { case ((n, pt0), k) =>
+                          val ptpe = toType(pt0)
+                          val sym  = ps.lift(k)
+                          ParameterSpec(
+                            n,
+                            ptpe,
+                            tokens(if mentionsExperimental(pt0) then Renderer.ObjectClass else Renderer.erasure(tokenType(pt0), env).getOrElse(Renderer.ObjectClass)),
+                            sym.fold(List.empty[AnnotationSpec])(s => annotationsOf(List(s), tasty)),
+                            Nil,
+                            hasDefault = sym.exists(_.flags.is(Flags.HasDefault))
+                          )
+                        }
+                      )
+                      t = mt.resType
+                      syms = syms.drop(1)
+                    case _ => done = true
+                val i = firstMethod + meths.size
+                val reason =
+                  if m.flags.is(Flags.Inline) then Some("inline method")
+                  else if restricted then Some("it is or uses an experimental or compile-time-only definition")
+                  else if generic then Some("generic member of an ancestor without descriptor (type parameters as seen from the subclass are not rendered)")
+                  else None
+                if clauses.exists(_.parameters.exists(_.hasDefault)) then defaults += mid -> Left("member of an ancestor without descriptor (its default getters are not called)")
+                meths += MethodSpec(
+                  id = mid,
+                  name = m.name,
+                  index = if reason.isDefined then -1 else i,
+                  typeParameters = typeParams.toList,
+                  clauses = clauses.toList,
+                  returnType = toType(t),
+                  annotations = annotationsOf(List(m), tasty),
+                  notInvocable = reason,
+                  overrides = refs,
+                  copiedAnnotations = copies,
+                  modifiers = MethodModifiers(
+                    isAbstract = m.flags.is(Flags.Deferred),
+                    isFinal = m.flags.is(Flags.Final),
+                    isOverride = m.flags.is(Flags.Override),
+                    isInline = m.flags.is(Flags.Inline),
+                    isExtension = m.flags.is(Flags.ExtensionMethod),
+                    isInfix = m.flags.is(Flags.Infix)
+                  ),
+                  inheritedFrom = Some(id(b))
+                )
+            catch
+              case e: VirtualMachineError => throw e
+              case e: Throwable =>
+                report(Diagnostic.Unreadable, "warning", m, tasty,
+                  "member " + mid + " of " + b.fullName + " is not flattened into " + cls.fullName + ": " + describeError(e))
+        }
+      }
+      (props.toList, meths.toList)
 
   /** Public, written by the user, not a compiler artefact (default getters and other `$` names). */
   private def describable(s: Symbol): Boolean =

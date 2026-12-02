@@ -97,6 +97,25 @@ enum Type:
     case Opaque(_, args)  => args
     case _                => Seq.empty
 
+  /** This type with every `Param(owner, i)` replaced by `arguments(i)` (6.8 `substitute`; docs/phase1/completion.md,
+    * milestone 3b: member types of a base class as seen from a subclass). Parameters of other owners stay.
+    */
+  def substitute(owner: SymbolId, arguments: Seq[Type]): Type =
+    def go(t: Type): Type = t match
+      case Param(o, i) if o == owner && i < arguments.length => arguments(i)
+      case Applied(c, as)       => Applied(go(c), as.map(go))
+      case Wildcard(lo, hi)     => Wildcard(go(lo), go(hi))
+      case Union(ms)            => Type.union(ms.map(go))
+      case Intersection(ms)     => Type.intersection(ms.map(go))
+      case Opaque(s, as)        => Opaque(s, as.map(go))
+      case Member(p, n)         => Member(go(p), n)
+      case Lambda(ps, body)     => Lambda(ps, go(body))
+      case ByName(u)            => ByName(go(u))
+      case Repeated(e)          => Repeated(go(e))
+      case Annotated(u, as)     => Annotated(go(u), as)
+      case other                => other
+    if arguments.isEmpty then this else go(this)
+
 object Type:
 
   val AnySymbol: SymbolId     = SymbolId("scala/Any#")
