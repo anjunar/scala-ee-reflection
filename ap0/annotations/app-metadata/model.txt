@@ -19,7 +19,7 @@ index (700 bytes encoded)
     annotations []
     baseClasses [ann/lib/Audited#, java/lang/Object#, scala/Matchable#, scala/Any#]
     copiedAnnotations [ann/base/Marker#]
-class ann/app/C# (1409 bytes encoded)
+class ann/app/C# (1405 bytes encoded)
   fullName ann.app.C; binaryName ann.app.C; kind Class; runtimeClass #0
   classes #0 _root_.ann.app.C, #1 _root_.java.lang.String, #2 _root_.scala.Int, #3 _root_.scala.DummyImplicit, #4 _root_.java.lang.Object
   parent ann/base/Base#
@@ -39,7 +39,6 @@ class ann/app/C# (1409 bytes encoded)
   base scala/Any#
   annotation ann/base/Marker# instance 0 (value = Str(C))
   annotation ann/base/Marker# instance 5 (value = Str(Audited)) copied from ann/lib/Audited#
-  newArray
   constructor `<init>`(). index 0 primary
     clause plain
   property prop. prop Val: java/lang/String# class #1 get 0 set -
@@ -88,7 +87,7 @@ class ann/app/C# (1409 bytes encoded)
     annotation ann/base/Marker# instance 3 (value = Str(C.rep2))
     annotation ann/base/Named# instance 4 (value = Str(C.rep3))
     clause plain
-class ann/app/D# (626 bytes encoded)
+class ann/app/D# (622 bytes encoded)
   fullName ann.app.D; binaryName ann.app.D; kind Class; runtimeClass #0
   classes #0 _root_.ann.app.D, #1 _root_.scala.Int
   parent ann/app/C#
@@ -106,7 +105,6 @@ class ann/app/D# (626 bytes encoded)
   annotation ann/base/Marker# instance 0 (value = Str(D))
   annotation ann/base/Local# instance 1 (value = Str(D))
   annotation ann/base/Marker# instance 4 (value = Str(Audited)) copied from ann/lib/Audited#
-  newArray
   constructor `<init>`(). index 0 primary
     clause plain
   method m(). m index 0 returns java/lang/String#
@@ -115,7 +113,7 @@ class ann/app/D# (626 bytes encoded)
     clause plain
       parameter q: scala/Int# class #1
         annotation ann/base/Named# instance 3 (value = Str(D.m.q))
-class ann/app/Person# (480 bytes encoded)
+class ann/app/Person# (476 bytes encoded)
   fullName ann.app.Person; binaryName ann.app.Person; kind Class; runtimeClass #0
   classes #0 _root_.ann.app.Person, #1 _root_.java.lang.String
   parent java/lang/Object#
@@ -131,7 +129,6 @@ class ann/app/Person# (480 bytes encoded)
   base scala/Matchable#
   base scala/Any#
   annotation ann/base/Marker# instance 0 (value = Str(Person))
-  newArray
   constructor `<init>`(). index 0 primary
     clause plain
       parameter name: java/lang/String# class #1
@@ -139,7 +136,7 @@ class ann/app/Person# (480 bytes encoded)
   property name. name Val: java/lang/String# class #1 get 0 set - update 0
     annotation ann/base/Marker# instance 2 (value = Str(Person.name))
     overrides [ann/base/HasName#name().]
-class ann/app/Plain# (217 bytes encoded)
+class ann/app/Plain# (213 bytes encoded)
   fullName ann.app.Plain; binaryName ann.app.Plain; kind Class; runtimeClass #0
   classes #0 _root_.ann.app.Plain
   parent java/lang/Object#
@@ -150,10 +147,9 @@ class ann/app/Plain# (217 bytes encoded)
   base java/lang/Object#
   base scala/Matchable#
   base scala/Any#
-  newArray
   constructor `<init>`(). index 0 primary
     clause plain
-class ann/app/PlainAudited# (508 bytes encoded)
+class ann/app/PlainAudited# (504 bytes encoded)
   fullName ann.app.PlainAudited; binaryName ann.app.PlainAudited; kind Class; runtimeClass #0
   classes #0 _root_.ann.app.PlainAudited, #1 _root_.java.lang.String
   parent java/lang/Object#
@@ -164,7 +160,6 @@ class ann/app/PlainAudited# (508 bytes encoded)
   base scala/Matchable#
   base scala/Any#
   annotation ann/base/Marker# instance 0 (value = Str(Audited)) copied from ann/lib/Audited#
-  newArray
   constructor `<init>`(). index 0 primary
     clause plain
   method audit(). audit index 0 returns java/lang/String#

@@ -360,7 +360,9 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
       methods = methodSpecs,
       copiedAnnotations = classCopies,
       accessorLayout = accessor.map(_._2),
-      newArray = kind != ClassKind.Object
+      // 7.2, 10.1: array creation where needed. Here the opt-in; the generator adds the array element types of the
+      // module's signatures once every class is extracted.
+      newArray = kind != ClassKind.Object && s.annotations.exists(_.tpe.typeSymbol.fullName == ArraysDirective)
     )
     val entry = IndexEntry(classId, fullName, binaryName, kind, annotations.map(_.annotationType), baseIds, classCopies.map(_.annotationType))
     val companionPath = if companion.isNoSymbol then None else Renderer.path(id(companion))
@@ -445,6 +447,8 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
       }
 
   private val PrivateAccessClass = "anjunar.reflection.PrivateAccess"
+
+  private val ArraysDirective = "anjunar.reflection.annotation.arrays"
 
   /** A property as found in the class body, before setters are paired with parameterless defs. */
   private final case class RawProperty(symbol: Symbol, name: String, kind: PropertyKind, tpe: Type, writable: Boolean)

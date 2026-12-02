@@ -5,7 +5,7 @@ package ann.app
 final class `D$$Reflection` extends _root_.anjunar.reflection.spi.ClassMetadata:
 
   override def encoded: _root_.scala.Array[_root_.java.lang.String] =
-    _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc ann/app/D# ann.app.D ann.app.D Class 0\nC ann/app/C#\nC ~\nC ann/lib/Audited#\nC ann/base/Repo#\nC java/lang/String#\nA 3 4\nC ann/base/Right#\nC ann/base/Left#\nC ann/base/Root#\nC ann/base/Base#\nC java/lang/Object#\nC scala/Matchable#\nC scala/Any#\nC scala/Int#\np 0\nb 1 0 2 5 6 7 8 9 10 11 12\na ann/base/Marker# 0 value s D\na ann/base/Local# 1 value s D\nx c ann/lib/Audited# ann/base/Marker# 4 value s Audited\nx y\nk ~`<init>`(). 0 1\nl p\nm ~m(). m 0 4\na ann/base/Marker# 2 value s D.m\nl p\nq q 13 1\na ann/base/Named# 3 value s D.m.q\nx o ann/app/C#m(). ann/base/Right#m(). ann/base/Left#m(). ann/base/Root#m().\nz 14B28B10\n")
+    _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc ann/app/D# ann.app.D ann.app.D Class 0\nC ann/app/C#\nC ~\nC ann/lib/Audited#\nC ann/base/Repo#\nC java/lang/String#\nA 3 4\nC ann/base/Right#\nC ann/base/Left#\nC ann/base/Root#\nC ann/base/Base#\nC java/lang/Object#\nC scala/Matchable#\nC scala/Any#\nC scala/Int#\np 0\nb 1 0 2 5 6 7 8 9 10 11 12\na ann/base/Marker# 0 value s D\na ann/base/Local# 1 value s D\nx c ann/lib/Audited# ann/base/Marker# 4 value s Audited\nk ~`<init>`(). 0 1\nl p\nm ~m(). m 0 4\na ann/base/Marker# 2 value s D.m\nl p\nq q 13 1\na ann/base/Named# 3 value s D.m.q\nx o ann/app/C#m(). ann/base/Right#m(). ann/base/Left#m(). ann/base/Root#m().\nz A7401277\n")
 
   override def classes: _root_.scala.Array[_root_.java.lang.Class[?]] =
     _root_.scala.Array[_root_.java.lang.Class[?]](_root_.scala.Predef.classOf[_root_.ann.app.D], _root_.scala.Predef.classOf[_root_.scala.Int])
@@ -30,5 +30,3 @@ final class `D$$Reflection` extends _root_.anjunar.reflection.spi.ClassMetadata:
       case 3 => new _root_.ann.base.Named(value = "D.m.q")
       case 4 => new _root_.ann.base.Marker(value = "Audited")
       case _ => noSuchMember(index)
-
-  override def newArray(length: _root_.scala.Int): _root_.scala.Array[?] = new _root_.scala.Array[_root_.ann.app.D](length)

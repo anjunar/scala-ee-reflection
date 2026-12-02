@@ -6,10 +6,14 @@ package p1
   */
 
 /** Immutable objects (7.4): every constructor property is updatable through `copy`. */
+@anjunar.reflection.annotation.arrays
 final case class Point(x: Int, y: Int, label: String = "origin")
 
 /** A generic case class: `copy` is called at the upper bound of its type parameter. */
 final case class Pair[A](left: A, right: A)
+
+/** Pair is the element type of a nested array in a described signature: it gets array creation without opting in. */
+class Shelf(val rows: Array[Array[Pair[Int]]])
 
 /** `copy` has two parameter clauses: no property is updatable. */
 final case class Tagged(name: String)(val tag: Int)

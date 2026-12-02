@@ -28,7 +28,7 @@ index (831 bytes encoded)
   slot 8 ann/base/Root# Trait ann.base.Root ann.base.Root
     annotations [ann/base/Marker#]
     baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
-class ann/base/Base# (643 bytes encoded)
+class ann/base/Base# (639 bytes encoded)
   fullName ann.base.Base; binaryName ann.base.Base; kind Class; runtimeClass #0
   classes #0 _root_.ann.base.Base, #1 _root_.java.lang.String, #2 _root_.scala.Int
   parent java/lang/Object#
@@ -38,7 +38,6 @@ class ann/base/Base# (643 bytes encoded)
   base scala/Any#
   annotation ann/base/Marker# instance 0 (value = Str(Base))
   annotation ann/base/Local# instance 1 (value = Str(Base))
-  newArray
   constructor `<init>`(). index - primary (not invocable: abstract class)
     clause plain
   property prop(). prop Def: java/lang/String# class #1 get 0 set -
@@ -55,7 +54,7 @@ class ann/base/Base# (643 bytes encoded)
     clause plain
       parameter b: scala/Int# class #2
         annotation ann/base/Named# instance 7 (value = Str(Base.curried.b))
-class ann/base/HasName# (289 bytes encoded)
+class ann/base/HasName# (285 bytes encoded)
   fullName ann.base.HasName; binaryName ann.base.HasName; kind Trait; runtimeClass #0
   classes #0 _root_.ann.base.HasName, #1 _root_.java.lang.String
   parent java/lang/Object#
@@ -64,10 +63,9 @@ class ann/base/HasName# (289 bytes encoded)
   base scala/Matchable#
   base scala/Any#
   annotation ann/base/Marker# instance 0 (value = Str(HasName))
-  newArray
   property name(). name Def: java/lang/String# class #1 get 0 set -
     annotation ann/base/Marker# instance 1 (value = Str(HasName.name))
-class ann/base/Left# (363 bytes encoded)
+class ann/base/Left# (359 bytes encoded)
   fullName ann.base.Left; binaryName ann.base.Left; kind Trait; runtimeClass #0
   classes #0 _root_.ann.base.Left, #1 _root_.scala.Int
   parent java/lang/Object#
@@ -78,14 +76,13 @@ class ann/base/Left# (363 bytes encoded)
   base scala/Matchable#
   base scala/Any#
   annotation ann/base/Marker# instance 0 (value = Str(Left))
-  newArray
   method m(). m index 0 returns java/lang/String#
     annotation ann/base/Marker# instance 1 (value = Str(Left.m))
     overrides [ann/base/Root#m().]
     clause plain
       parameter l: scala/Int# class #1
         annotation ann/base/Named# instance 2 (value = Str(Left.m.l))
-class ann/base/Local# (369 bytes encoded)
+class ann/base/Local# (365 bytes encoded)
   fullName ann.base.Local; binaryName ann.base.Local; kind Class; runtimeClass #0
   classes #0 _root_.ann.base.Local, #1 _root_.java.lang.String
   parent scala/annotation/Annotation#
@@ -97,12 +94,11 @@ class ann/base/Local# (369 bytes encoded)
   base scala/Matchable#
   base scala/Any#
   annotation anjunar/reflection/annotation/notInherited# instance 0 ()
-  newArray
   constructor `<init>`(). index 0 primary withDefaults 0
     clause plain
       parameter value: java/lang/String# class #1 default
   property value. value Val: java/lang/String# class #1 get 0 set -
-class ann/base/Marker# (324 bytes encoded)
+class ann/base/Marker# (320 bytes encoded)
   fullName ann.base.Marker; binaryName ann.base.Marker; kind Class; runtimeClass #0
   classes #0 _root_.ann.base.Marker, #1 _root_.java.lang.String
   parent scala/annotation/Annotation#
@@ -113,12 +109,11 @@ class ann/base/Marker# (324 bytes encoded)
   base java/lang/Object#
   base scala/Matchable#
   base scala/Any#
-  newArray
   constructor `<init>`(). index 0 primary withDefaults 0
     clause plain
       parameter value: java/lang/String# class #1 default
   property value. value Val: java/lang/String# class #1 get 0 set -
-class ann/base/Named# (313 bytes encoded)
+class ann/base/Named# (309 bytes encoded)
   fullName ann.base.Named; binaryName ann.base.Named; kind Class; runtimeClass #0
   classes #0 _root_.ann.base.Named, #1 _root_.java.lang.String
   parent scala/annotation/Annotation#
@@ -129,12 +124,11 @@ class ann/base/Named# (313 bytes encoded)
   base java/lang/Object#
   base scala/Matchable#
   base scala/Any#
-  newArray
   constructor `<init>`(). index 0 primary
     clause plain
       parameter value: java/lang/String# class #1
   property value. value Val: java/lang/String# class #1 get 0 set -
-class ann/base/Repo# (558 bytes encoded)
+class ann/base/Repo# (554 bytes encoded)
   fullName ann.base.Repo; binaryName ann.base.Repo; kind Trait; runtimeClass #0
   classes #0 _root_.ann.base.Repo[?], #1 _root_.java.lang.Object, #2 _root_.scala.DummyImplicit
   typeParameter T Invariant >: scala/Nothing# <: scala/Any#
@@ -144,7 +138,6 @@ class ann/base/Repo# (558 bytes encoded)
   base scala/Matchable#
   base scala/Any#
   annotation ann/base/Marker# instance 0 (value = Str(Repo))
-  newArray
   method save(). save index 0 returns java/lang/String#
     annotation ann/base/Marker# instance 1 (value = Str(Repo.save))
     clause plain
@@ -159,7 +152,7 @@ class ann/base/Repo# (558 bytes encoded)
     clause plain
       parameter x: ann/base/Repo#id().{0} class #1
         annotation ann/base/Named# instance 5 (value = Str(Repo.id.x))
-class ann/base/Right# (472 bytes encoded)
+class ann/base/Right# (468 bytes encoded)
   fullName ann.base.Right; binaryName ann.base.Right; kind Trait; runtimeClass #0
   classes #0 _root_.ann.base.Right, #1 _root_.scala.Int
   parent java/lang/Object#
@@ -170,7 +163,6 @@ class ann/base/Right# (472 bytes encoded)
   base scala/Matchable#
   base scala/Any#
   annotation ann/base/Marker# instance 0 (value = Str(Right))
-  newArray
   method m(). m index 0 returns java/lang/String#
     annotation ann/base/Marker# instance 1 (value = Str(Right.m))
     overrides [ann/base/Root#m().]
@@ -182,7 +174,7 @@ class ann/base/Right# (472 bytes encoded)
     overrides [ann/base/Root#over().]
     clause plain
       parameter i: scala/Int# class #1
-class ann/base/Root# (476 bytes encoded)
+class ann/base/Root# (472 bytes encoded)
   fullName ann.base.Root; binaryName ann.base.Root; kind Trait; runtimeClass #0
   classes #0 _root_.ann.base.Root, #1 _root_.scala.Int, #2 _root_.java.lang.String
   parent java/lang/Object#
@@ -191,7 +183,6 @@ class ann/base/Root# (476 bytes encoded)
   base scala/Matchable#
   base scala/Any#
   annotation ann/base/Marker# instance 0 (value = Str(Root))
-  newArray
   method m(). m index 0 returns java/lang/String#
     annotation ann/base/Marker# instance 1 (value = Str(Root.m))
     clause plain

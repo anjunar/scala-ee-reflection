@@ -5,7 +5,7 @@ package p1
 final class `Sealed$$Reflection` extends _root_.anjunar.reflection.spi.ClassMetadata:
 
   override def encoded: _root_.scala.Array[_root_.java.lang.String] =
-    _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc p1/Sealed# p1.Sealed p1.Sealed Class 0\nC java/lang/Object#\nC scala/Product#\nC java/io/Serializable#\nC ~\nC scala/Equals#\nC scala/Matchable#\nC scala/Any#\nC scala/Int#\np 0 1 2\nb 3 2 1 4 0 5 6\nx y\nv ~code. code Val 7 1 0 -\nz 463B1B00\n")
+    _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc p1/Sealed# p1.Sealed p1.Sealed Class 0\nC java/lang/Object#\nC scala/Product#\nC java/io/Serializable#\nC ~\nC scala/Equals#\nC scala/Matchable#\nC scala/Any#\nC scala/Int#\np 0 1 2\nb 3 2 1 4 0 5 6\nv ~code. code Val 7 1 0 -\nz DF793E67\n")
 
   override def classes: _root_.scala.Array[_root_.java.lang.Class[?]] =
     _root_.scala.Array[_root_.java.lang.Class[?]](_root_.scala.Predef.classOf[_root_.p1.Sealed], _root_.scala.Predef.classOf[_root_.scala.Int])
@@ -16,8 +16,6 @@ final class `Sealed$$Reflection` extends _root_.anjunar.reflection.spi.ClassMeta
       case 0 => t.code
       case _ => noSuchMember(index)
     ): _root_.scala.Any
-
-  override def newArray(length: _root_.scala.Int): _root_.scala.Array[?] = new _root_.scala.Array[_root_.p1.Sealed](length)
 
 
 final class `Sealed$$$Reflection` extends _root_.anjunar.reflection.spi.ClassMetadata:

@@ -5,7 +5,7 @@ package ann.base
 final class `Marker$$Reflection` extends _root_.anjunar.reflection.spi.ClassMetadata:
 
   override def encoded: _root_.scala.Array[_root_.java.lang.String] =
-    _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc ann/base/Marker# ann.base.Marker ann.base.Marker Class 0\nC scala/annotation/Annotation#\nC scala/annotation/StaticAnnotation#\nC ~\nC java/lang/Object#\nC scala/Matchable#\nC scala/Any#\nC java/lang/String#\np 0 1\nb 2 1 0 3 4 5\nx y\nk ~`<init>`(). 0 1\nl p\nq value 6 1\nx f 0 0\nv ~value. value Val 6 1 0 -\nz 09975901\n")
+    _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc ann/base/Marker# ann.base.Marker ann.base.Marker Class 0\nC scala/annotation/Annotation#\nC scala/annotation/StaticAnnotation#\nC ~\nC java/lang/Object#\nC scala/Matchable#\nC scala/Any#\nC java/lang/String#\np 0 1\nb 2 1 0 3 4 5\nk ~`<init>`(). 0 1\nl p\nq value 6 1\nx f 0 0\nv ~value. value Val 6 1 0 -\nz 90F896FA\n")
 
   override def classes: _root_.scala.Array[_root_.java.lang.Class[?]] =
     _root_.scala.Array[_root_.java.lang.Class[?]](_root_.scala.Predef.classOf[_root_.ann.base.Marker], _root_.scala.Predef.classOf[_root_.java.lang.String])
@@ -26,5 +26,3 @@ final class `Marker$$Reflection` extends _root_.anjunar.reflection.spi.ClassMeta
     (index: @_root_.scala.annotation.switch) match
       case 0 => { if ((defaults & 0x1L) != 0L) args(0) = _root_.anjunar.reflection.spi.DefaultArguments.get(_root_.ann.base.Marker, "$lessinit$greater$default$1"); new _root_.ann.base.Marker(args(0).asInstanceOf[_root_.java.lang.String]) }
       case _ => noSuchMember(index)
-
-  override def newArray(length: _root_.scala.Int): _root_.scala.Array[?] = new _root_.scala.Array[_root_.ann.base.Marker](length)

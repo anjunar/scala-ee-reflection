@@ -5,7 +5,7 @@ package p1
 final class `Overloads$$Reflection` extends _root_.anjunar.reflection.spi.ClassMetadata:
 
   override def encoded: _root_.scala.Array[_root_.java.lang.String] =
-    _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc p1/Overloads# p1.Overloads p1.Overloads Class 0\nC java/lang/Object#\nC ~\nC scala/Matchable#\nC scala/Any#\nC scala/Int#\nC java/lang/String#\nC java/lang/CharSequence#\np 0\nb 1 0 2 3\nx y\nk ~`<init>`(). 0 1\nl p\nv ~constant. constant Val 4 1 0 -\nm ~pick(). pick 0 5\nl p\nq x 4 1\nm ~pick(+1). pick 1 5\nl p\nq x 5 2\nm ~pick(+2). pick 2 5\nl p\nq x 6 3\nm ~pick(+3). pick 3 5\nl p\nq x 3 4\nm ~pair(). pair 4 5\nl p\nq a 0 4\nq b 5 2\nm ~pair(+1). pair 5 5\nl p\nq a 5 2\nq b 0 4\nm ~twice(). twice - 4 inline%20method\nl p\nq x 4 1\nz A3197C32\n")
+    _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc p1/Overloads# p1.Overloads p1.Overloads Class 0\nC java/lang/Object#\nC ~\nC scala/Matchable#\nC scala/Any#\nC scala/Int#\nC java/lang/String#\nC java/lang/CharSequence#\np 0\nb 1 0 2 3\nk ~`<init>`(). 0 1\nl p\nv ~constant. constant Val 4 1 0 -\nm ~pick(). pick 0 5\nl p\nq x 4 1\nm ~pick(+1). pick 1 5\nl p\nq x 5 2\nm ~pick(+2). pick 2 5\nl p\nq x 6 3\nm ~pick(+3). pick 3 5\nl p\nq x 3 4\nm ~pair(). pair 4 5\nl p\nq a 0 4\nq b 5 2\nm ~pair(+1). pair 5 5\nl p\nq a 5 2\nq b 0 4\nm ~twice(). twice - 4 inline%20method\nl p\nq x 4 1\nz 67FF35AB\n")
 
   override def classes: _root_.scala.Array[_root_.java.lang.Class[?]] =
     _root_.scala.Array[_root_.java.lang.Class[?]](_root_.scala.Predef.classOf[_root_.p1.Overloads], _root_.scala.Predef.classOf[_root_.scala.Int], _root_.scala.Predef.classOf[_root_.java.lang.String], _root_.scala.Predef.classOf[_root_.java.lang.CharSequence], _root_.scala.Predef.classOf[_root_.java.lang.Object])
@@ -33,5 +33,3 @@ final class `Overloads$$Reflection` extends _root_.anjunar.reflection.spi.ClassM
       case 5 => t.pair(args(0).asInstanceOf[_root_.java.lang.String], args(1).asInstanceOf[_root_.java.lang.Object])
       case _ => noSuchMember(index)
     ): _root_.scala.Any
-
-  override def newArray(length: _root_.scala.Int): _root_.scala.Array[?] = new _root_.scala.Array[_root_.p1.Overloads](length)

@@ -155,7 +155,10 @@ private[runtime] class ClassDescriptorImpl[T](val registry: Registry, val slot: 
     if !s.spec.newArray then
       throw new NotInvocableException(
         s"$fullName.newArray is not available: " +
-          (if kind == ClassKind.Object then "objects have no array creation" else "its module was generated without array creation")
+          (if kind == ClassKind.Object then "objects have no array creation"
+           else
+             "array creation is generated only for classes that are the element type of an array in a described signature of " +
+               "their own module, and for classes annotated with @anjunar.reflection.annotation.arrays (7.2)")
       )
     s.metadata.newArray(length).asInstanceOf[Array[T]]
 

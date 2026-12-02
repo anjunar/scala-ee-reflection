@@ -12,7 +12,7 @@ index (545 bytes encoded)
   slot 3 com/acme/domain/UserRepository# Class com.acme.domain.UserRepository com.acme.domain.UserRepository
     annotations []
     baseClasses [com/acme/domain/Repository#, java/lang/Object#, scala/Matchable#, scala/Any#]
-class com/acme/domain/Entity# (345 bytes encoded)
+class com/acme/domain/Entity# (341 bytes encoded)
   fullName com.acme.domain.Entity; binaryName com.acme.domain.Entity; kind Class; runtimeClass #0
   classes #0 _root_.com.acme.domain.Entity, #1 _root_.java.lang.String
   parent scala/annotation/Annotation#
@@ -23,12 +23,11 @@ class com/acme/domain/Entity# (345 bytes encoded)
   base java/lang/Object#
   base scala/Matchable#
   base scala/Any#
-  newArray
   constructor `<init>`(). index 0 primary withDefaults 0
     clause plain
       parameter table: java/lang/String# class #1 default
   property table. table Val: java/lang/String# class #1 get 0 set -
-class com/acme/domain/Repository# (312 bytes encoded)
+class com/acme/domain/Repository# (308 bytes encoded)
   fullName com.acme.domain.Repository; binaryName com.acme.domain.Repository; kind Trait; runtimeClass #0
   classes #0 _root_.com.acme.domain.Repository[?], #1 _root_.java.util.UUID
   typeParameter T Invariant >: scala/Nothing# <: scala/Any#
@@ -37,11 +36,10 @@ class com/acme/domain/Repository# (312 bytes encoded)
   base java/lang/Object#
   base scala/Matchable#
   base scala/Any#
-  newArray
   method findById(). findById index 0 returns scala/Option#[com/acme/domain/Repository#{0}]
     clause plain
       parameter id: java/util/UUID# class #1
-class com/acme/domain/User# (583 bytes encoded)
+class com/acme/domain/User# (579 bytes encoded)
   fullName com.acme.domain.User; binaryName com.acme.domain.User; kind Class; runtimeClass #0
   classes #0 _root_.com.acme.domain.User, #1 _root_.java.util.UUID, #2 _root_.java.lang.String, #3 _root_.scala.collection.immutable.Map[?, ?], #4 _root_.scala.Int
   parent java/lang/Object#
@@ -50,7 +48,6 @@ class com/acme/domain/User# (583 bytes encoded)
   base scala/Matchable#
   base scala/Any#
   annotation com/acme/domain/Entity# instance 0 (table = Str(users))
-  newArray
   constructor `<init>`(). index 0 primary
     clause plain
       parameter id: java/util/UUID# class #1
@@ -65,7 +62,7 @@ class com/acme/domain/User# (583 bytes encoded)
   method greet(+1). greet index 1 returns java/lang/String#
     clause plain
       parameter times: scala/Int# class #4
-class com/acme/domain/UserRepository# (291 bytes encoded)
+class com/acme/domain/UserRepository# (287 bytes encoded)
   fullName com.acme.domain.UserRepository; binaryName com.acme.domain.UserRepository; kind Class; runtimeClass #0
   classes #0 _root_.com.acme.domain.UserRepository
   parent java/lang/Object#
@@ -75,6 +72,5 @@ class com/acme/domain/UserRepository# (291 bytes encoded)
   base java/lang/Object#
   base scala/Matchable#
   base scala/Any#
-  newArray
   constructor `<init>`(). index 0 primary
     clause plain

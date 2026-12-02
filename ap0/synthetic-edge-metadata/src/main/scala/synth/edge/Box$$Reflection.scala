@@ -5,7 +5,7 @@ package synth.edge
 final class `Box$$Reflection` extends _root_.anjunar.reflection.spi.ClassMetadata:
 
   override def encoded: _root_.scala.Array[_root_.java.lang.String] =
-    _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc synth/edge/Box# synth.edge.Box synth.edge.Box Class 0\nC scala/Nothing#\nC java/lang/Object#\nC ~\nP ~ 0\nA 2 3\nC scala/Matchable#\nC scala/Any#\ng T = 0 1\np 1\nb 4 1 5 6\nx y\nk ~`<init>`(). 0 1\nl p\nq value 3 1\nv ~value. value Val 3 1 0 -\nm ~replace(). replace 0 4\nl p\nq other 3 1\nz BDDC6E95\n")
+    _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc synth/edge/Box# synth.edge.Box synth.edge.Box Class 0\nC scala/Nothing#\nC java/lang/Object#\nC ~\nP ~ 0\nA 2 3\nC scala/Matchable#\nC scala/Any#\ng T = 0 1\np 1\nb 4 1 5 6\nk ~`<init>`(). 0 1\nl p\nq value 3 1\nv ~value. value Val 3 1 0 -\nm ~replace(). replace 0 4\nl p\nq other 3 1\nz 512122CE\n")
 
   override def classes: _root_.scala.Array[_root_.java.lang.Class[?]] =
     _root_.scala.Array[_root_.java.lang.Class[?]](_root_.scala.Predef.classOf[_root_.synth.edge.Box[?]], _root_.scala.Predef.classOf[_root_.java.lang.Object])
@@ -28,5 +28,3 @@ final class `Box$$Reflection` extends _root_.anjunar.reflection.spi.ClassMetadat
       case 0 => t.replace(args(0).asInstanceOf[_root_.java.lang.Object])
       case _ => noSuchMember(index)
     ): _root_.scala.Any
-
-  override def newArray(length: _root_.scala.Int): _root_.scala.Array[?] = new _root_.scala.Array[_root_.synth.edge.Box[?]](length)

@@ -5,7 +5,7 @@ package ann.base
 final class `Named$$Reflection` extends _root_.anjunar.reflection.spi.ClassMetadata:
 
   override def encoded: _root_.scala.Array[_root_.java.lang.String] =
-    _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc ann/base/Named# ann.base.Named ann.base.Named Class 0\nC scala/annotation/Annotation#\nC scala/annotation/StaticAnnotation#\nC ~\nC java/lang/Object#\nC scala/Matchable#\nC scala/Any#\nC java/lang/String#\np 0 1\nb 2 1 0 3 4 5\nx y\nk ~`<init>`(). 0 1\nl p\nq value 6 1\nv ~value. value Val 6 1 0 -\nz 7FB3D4BA\n")
+    _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc ann/base/Named# ann.base.Named ann.base.Named Class 0\nC scala/annotation/Annotation#\nC scala/annotation/StaticAnnotation#\nC ~\nC java/lang/Object#\nC scala/Matchable#\nC scala/Any#\nC java/lang/String#\np 0 1\nb 2 1 0 3 4 5\nk ~`<init>`(). 0 1\nl p\nq value 6 1\nv ~value. value Val 6 1 0 -\nz 5F36B633\n")
 
   override def classes: _root_.scala.Array[_root_.java.lang.Class[?]] =
     _root_.scala.Array[_root_.java.lang.Class[?]](_root_.scala.Predef.classOf[_root_.ann.base.Named], _root_.scala.Predef.classOf[_root_.java.lang.String])
@@ -21,5 +21,3 @@ final class `Named$$Reflection` extends _root_.anjunar.reflection.spi.ClassMetad
       case 0 => t.value
       case _ => noSuchMember(index)
     ): _root_.scala.Any
-
-  override def newArray(length: _root_.scala.Int): _root_.scala.Array[?] = new _root_.scala.Array[_root_.ann.base.Named](length)

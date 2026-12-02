@@ -131,7 +131,7 @@ object Phase1Checks:
   // Milestone 1: array creation (7.2, 10.1)
 
   private def arrays(): Unit =
-    check(11, "newArray: a typed array of the described class, also for a generic class and a trait-free class") {
+    check(11, "newArray: by opt-in (@arrays on Point) and for an array element type of a signature (Pair in Shelf)") {
       val points = Reflection.of[Point].newArray(3)
       val pairs  = Reflection.of[Pair[?]].newArray(2)
       points(0) = Point(1, 1)
@@ -139,8 +139,11 @@ object Phase1Checks:
       expect(pairs.getClass.getComponentType eq classOf[Pair[?]], pairs.getClass.getName)
       s"${points.getClass.getSimpleName} ${points.length} ${pairs.getClass.getSimpleName} ${pairs.length}"
     }
-    check(12, "newArray: an object has none") {
-      fails[NotInvocableException](Reflection.registry.findObject("p1.Defaults").get.newArray(1))
+    check(12, "newArray: an object has none; a class neither used in an array signature nor opted in has none") {
+      Seq(
+        fails[NotInvocableException](Reflection.registry.findObject("p1.Defaults").get.newArray(1)),
+        fails[NotInvocableException](Reflection.of[Window].newArray(1))
+      ).mkString(" | ")
     }
 
   // ---------------------------------------------------------------------------------------------------------------

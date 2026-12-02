@@ -5,7 +5,7 @@ package synth.edge
 final class `Shape$$Reflection` extends _root_.anjunar.reflection.spi.ClassMetadata:
 
   override def encoded: _root_.scala.Array[_root_.java.lang.String] =
-    _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc synth/edge/Shape# synth.edge.Shape synth.edge.Shape Trait 0\nC java/lang/Object#\nC ~\nC scala/Matchable#\nC scala/Any#\nC scala/Double#\np 0\nb 1 0 2 3\nx y\nv ~area(). area Def 4 1 0 -\nz 8858D071\n")
+    _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc synth/edge/Shape# synth.edge.Shape synth.edge.Shape Trait 0\nC java/lang/Object#\nC ~\nC scala/Matchable#\nC scala/Any#\nC scala/Double#\np 0\nb 1 0 2 3\nv ~area(). area Def 4 1 0 -\nz AC7C3798\n")
 
   override def classes: _root_.scala.Array[_root_.java.lang.Class[?]] =
     _root_.scala.Array[_root_.java.lang.Class[?]](_root_.scala.Predef.classOf[_root_.synth.edge.Shape], _root_.scala.Predef.classOf[_root_.scala.Double])
@@ -16,5 +16,3 @@ final class `Shape$$Reflection` extends _root_.anjunar.reflection.spi.ClassMetad
       case 0 => t.area
       case _ => noSuchMember(index)
     ): _root_.scala.Any
-
-  override def newArray(length: _root_.scala.Int): _root_.scala.Array[?] = new _root_.scala.Array[_root_.synth.edge.Shape](length)

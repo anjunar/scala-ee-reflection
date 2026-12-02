@@ -5,7 +5,7 @@ package ext
 final class `Ranking$$Reflection` extends _root_.anjunar.reflection.spi.ClassMetadata:
 
   override def encoded: _root_.scala.Array[_root_.java.lang.String] =
-    _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc ext/Ranking# ext.Ranking ext.Ranking Class 0\nC java/lang/Object#\nC ~\nC scala/Matchable#\nC scala/Any#\nP ~max(). 0\nC scala/Nothing#\nC java/lang/Comparable#\nA 6 4\nC scala/Int#\nX type%20lambda%20[_$1%20>:%20scala.Nothing%20<:%20scala.Any]%20=>>%20scala.collection.Iterable[_%20>:%20scala.Nothing%20<:%20scala.Any]\nP ~sizeOf(). 0\nA 10 8\np 0\nb 1 0 2 3\nx y\nk ~`<init>`(). 0 1\nl p\nm ~max(). max - 4 type%20parameter%20bound%20Comparable[max()#0]%20is%20outside%20the%20renderable%20subset\ng A = 5 7\nl p\nq a 4 1\nq b 4 1\nm ~sizeOf(). sizeOf - 8 type%20parameter%20bound%20<unsupported:%20type%20lambda%20[_$1%20>:%20scala.Nothing%20<:%20scala.Any]%20=>>%20scala.collection.Iterable[_%20>:%20scala.Nothing%20<:%20scala.Any]>%20is%20outside%20the%20renderable%20subset\ng F = 5 9\nl p\nq items 11 2\nz B87CFF60\n")
+    _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc ext/Ranking# ext.Ranking ext.Ranking Class 0\nC java/lang/Object#\nC ~\nC scala/Matchable#\nC scala/Any#\nP ~max(). 0\nC scala/Nothing#\nC java/lang/Comparable#\nA 6 4\nC scala/Int#\nX type%20lambda%20[_$1%20>:%20scala.Nothing%20<:%20scala.Any]%20=>>%20scala.collection.Iterable[_%20>:%20scala.Nothing%20<:%20scala.Any]\nP ~sizeOf(). 0\nA 10 8\np 0\nb 1 0 2 3\nk ~`<init>`(). 0 1\nl p\nm ~max(). max - 4 type%20parameter%20bound%20Comparable[max()#0]%20is%20outside%20the%20renderable%20subset\ng A = 5 7\nl p\nq a 4 1\nq b 4 1\nm ~sizeOf(). sizeOf - 8 type%20parameter%20bound%20<unsupported:%20type%20lambda%20[_$1%20>:%20scala.Nothing%20<:%20scala.Any]%20=>>%20scala.collection.Iterable[_%20>:%20scala.Nothing%20<:%20scala.Any]>%20is%20outside%20the%20renderable%20subset\ng F = 5 9\nl p\nq items 11 2\nz E283A347\n")
 
   override def classes: _root_.scala.Array[_root_.java.lang.Class[?]] =
     _root_.scala.Array[_root_.java.lang.Class[?]](_root_.scala.Predef.classOf[_root_.ext.Ranking], _root_.scala.Predef.classOf[_root_.java.lang.Comparable[?]], _root_.scala.Predef.classOf[_root_.java.lang.Object])
@@ -14,5 +14,3 @@ final class `Ranking$$Reflection` extends _root_.anjunar.reflection.spi.ClassMet
     (index: @_root_.scala.annotation.switch) match
       case 0 => new _root_.ext.Ranking()
       case _ => noSuchMember(index)
-
-  override def newArray(length: _root_.scala.Int): _root_.scala.Array[?] = new _root_.scala.Array[_root_.ext.Ranking](length)

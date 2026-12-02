@@ -22,7 +22,7 @@
   slot 11 synth/edge/Template# Class synth.edge.Template synth.edge.Template
     annotations []
     baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
-class synth/edge/Box# (300 bytes encoded)
+class synth/edge/Box# (296 bytes encoded)
   fullName synth.edge.Box; binaryName synth.edge.Box; kind Class; runtimeClass #0
   classes #0 _root_.synth.edge.Box[?], #1 _root_.java.lang.Object
   typeParameter T Invariant >: scala/Nothing# <: java/lang/Object#
@@ -31,7 +31,6 @@ class synth/edge/Box# (300 bytes encoded)
   base java/lang/Object#
   base scala/Matchable#
   base scala/Any#
-  newArray
   constructor `<init>`(). index 0 primary
     clause plain
       parameter value: synth/edge/Box#{0} class #1
@@ -39,7 +38,7 @@ class synth/edge/Box# (300 bytes encoded)
   method replace(). replace index 0 returns synth/edge/Box#[synth/edge/Box#{0}]
     clause plain
       parameter other: synth/edge/Box#{0} class #1
-class synth/edge/Color# (290 bytes encoded)
+class synth/edge/Color# (286 bytes encoded)
   fullName synth.edge.Color; binaryName synth.edge.Color; kind Enum; runtimeClass #0
   classes #0 _root_.synth.edge.Color
   parent java/lang/Object#
@@ -52,10 +51,9 @@ class synth/edge/Color# (290 bytes encoded)
   base java/lang/Object#
   base scala/Matchable#
   base scala/Any#
-  newArray
   constructor `<init>`(). index - primary (not invocable: abstract class)
     clause plain
-class synth/edge/Edge# (1501 bytes encoded)
+class synth/edge/Edge# (1497 bytes encoded)
   fullName synth.edge.Edge; binaryName synth.edge.Edge; kind Class; runtimeClass #0
   classes #0 _root_.synth.edge.Edge, #1 _root_.scala.collection.immutable.List[?], #2 _root_.scala.Int, #3 _root_.java.lang.Object, #4 _root_.java.lang.Comparable[?], #5 _root_.scala.collection.immutable.Seq[?], #6 _root_.scala.Function0[?], #7 _root_.scala.Array[_root_.scala.Int], #8 _root_.scala.Array[_root_.java.lang.String]
   parent java/lang/Object#
@@ -64,7 +62,6 @@ class synth/edge/Edge# (1501 bytes encoded)
   base scala/Matchable#
   base scala/Any#
   annotation synth/base/Tag# instance 0 (name = Str(edge), weight = Integral(10,Int))
-  newArray
   constructor `<init>`(). index 0 primary
     clause plain
       parameter shapes: scala/collection/immutable/List#[synth/edge/Shape#] class #1
@@ -123,7 +120,7 @@ class synth/edge/Limits. (243 bytes encoded)
   base scala/Any#
   property Max. Max Val: const:10 class #1 get 0 set -
   property computed(). computed Def: scala/Int# class #1 get 1 set -
-class synth/edge/Point# (333 bytes encoded)
+class synth/edge/Point# (329 bytes encoded)
   fullName synth.edge.Point; binaryName synth.edge.Point; kind Class; runtimeClass #0
   classes #0 _root_.synth.edge.Point, #1 _root_.scala.Int
   parent java/lang/Object#
@@ -136,14 +133,13 @@ class synth/edge/Point# (333 bytes encoded)
   base java/lang/Object#
   base scala/Matchable#
   base scala/Any#
-  newArray
   constructor `<init>`(). index 0 primary
     clause plain
       parameter x: scala/Int# class #1
       parameter y: scala/Int# class #1
   property x. x Val: scala/Int# class #1 get 0 set - update 0
   property y. y Val: scala/Int# class #1 get 1 set - update 1
-class synth/edge/Ranked# (501 bytes encoded)
+class synth/edge/Ranked# (497 bytes encoded)
   fullName synth.edge.Ranked; binaryName synth.edge.Ranked; kind Class; runtimeClass #0
   classes #0 _root_.synth.edge.Ranked[?], #1 _root_.java.lang.Comparable[?]
   typeParameter T Invariant >: scala/Nothing# <: java/lang/Comparable#[synth/edge/Ranked#{0}]
@@ -152,7 +148,6 @@ class synth/edge/Ranked# (501 bytes encoded)
   base java/lang/Object#
   base scala/Matchable#
   base scala/Any#
-  newArray
   constructor `<init>`(). index - primary (not invocable: type parameter T has a bound outside the renderable subset)
     clause plain
       parameter item: synth/edge/Ranked#{0} class #1
@@ -160,7 +155,7 @@ class synth/edge/Ranked# (501 bytes encoded)
   method better(). better index - returns scala/Boolean# (not invocable: parameter other: Ranked#0 is outside the renderable subset)
     clause plain
       parameter other: synth/edge/Ranked#{0} class #1
-class synth/edge/Shape# (206 bytes encoded)
+class synth/edge/Shape# (202 bytes encoded)
   fullName synth.edge.Shape; binaryName synth.edge.Shape; kind Trait; runtimeClass #0
   classes #0 _root_.synth.edge.Shape, #1 _root_.scala.Double
   parent java/lang/Object#
@@ -168,9 +163,8 @@ class synth/edge/Shape# (206 bytes encoded)
   base java/lang/Object#
   base scala/Matchable#
   base scala/Any#
-  newArray
   property area(). area Def: scala/Double# class #1 get 0 set -
-class synth/edge/Template# (300 bytes encoded)
+class synth/edge/Template# (296 bytes encoded)
   fullName synth.edge.Template; binaryName synth.edge.Template; kind Class; runtimeClass #0
   classes #0 _root_.synth.edge.Template, #1 _root_.java.lang.String
   parent java/lang/Object#
@@ -178,7 +172,6 @@ class synth/edge/Template# (300 bytes encoded)
   base java/lang/Object#
   base scala/Matchable#
   base scala/Any#
-  newArray
   constructor `<init>`(). index - primary (not invocable: abstract class)
     clause plain
       parameter name: java/lang/String# class #1

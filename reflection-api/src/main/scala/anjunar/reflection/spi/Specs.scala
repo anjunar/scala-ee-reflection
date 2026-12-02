@@ -39,8 +39,9 @@ import anjunar.reflection.{AnnotationValue, ClassKind, PropertyKind, Type, Varia
   *                       build time with `source` naming the base class, in linearisation order and source order
   *                       within one base class; annotations whose class carries `@notInherited` are not copied.
   *                       Encoded as `x c` records (an addition within format 2).
-  * @param newArray       whether the metadata class implements [[ClassMetadata.newArray]] (7.2): for classes, traits and
-  *                       enums, not for objects. Encoded as an `x y` record (an addition within format 2).
+  * @param newArray       whether the metadata class implements [[ClassMetadata.newArray]] (7.2): for a class, trait or enum
+  *                       that is the element type of an array in a described signature of its module, or carries
+  *                       `@anjunar.reflection.annotation.arrays`; never for objects. Encoded as `x y` (format 2).
   */
 final case class ClassSpec(
     id: String,

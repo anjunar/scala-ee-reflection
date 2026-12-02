@@ -5,7 +5,7 @@ package ext
 final class `Box$$Reflection` extends _root_.anjunar.reflection.spi.ClassMetadata:
 
   override def encoded: _root_.scala.Array[_root_.java.lang.String] =
-    _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc ext/Box# ext.Box ext.Box Class 0\nC scala/Nothing#\nC scala/Any#\nC java/lang/Object#\nC ~\nP ~ 0\nA 3 4\nC scala/Matchable#\ng A = 0 1\np 2\nb 5 2 6 1\nx a c0%20private%20<init>[A](A):%20ext.Box[A];%20p0%20private%20value:%20ext.Box#A%20rw;%20m0%20private%20swap(ext.Box#A):%20ext.Box#A\nx y\nk ~`<init>`(). 0 1\nl p\nq value 4 1\nx v private\nv ~value. value Var 4 1 0 0\nx v private\nv ~peek(). peek Def 4 1 1 -\nm ~swap(). swap 0 4\nl p\nq next 4 1\nx v private\nz 5D28B609\n")
+    _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc ext/Box# ext.Box ext.Box Class 0\nC scala/Nothing#\nC scala/Any#\nC java/lang/Object#\nC ~\nP ~ 0\nA 3 4\nC scala/Matchable#\ng A = 0 1\np 2\nb 5 2 6 1\nx a c0%20private%20<init>[A](A):%20ext.Box[A];%20p0%20private%20value:%20ext.Box#A%20rw;%20m0%20private%20swap(ext.Box#A):%20ext.Box#A\nk ~`<init>`(). 0 1\nl p\nq value 4 1\nx v private\nv ~value. value Var 4 1 0 0\nx v private\nv ~peek(). peek Def 4 1 1 -\nm ~swap(). swap 0 4\nl p\nq next 4 1\nx v private\nz CF9AEE70\n")
 
   override def classes: _root_.scala.Array[_root_.java.lang.Class[?]] =
     _root_.scala.Array[_root_.java.lang.Class[?]](_root_.scala.Predef.classOf[_root_.ext.Box[?]], _root_.scala.Predef.classOf[_root_.java.lang.Object])
@@ -41,8 +41,6 @@ final class `Box$$Reflection` extends _root_.anjunar.reflection.spi.ClassMetadat
       case 0 => access.invoke(0, t, args)
       case _ => noSuchMember(index)
     ): _root_.scala.Any
-
-  override def newArray(length: _root_.scala.Int): _root_.scala.Array[?] = new _root_.scala.Array[_root_.ext.Box[?]](length)
 
 
 final class `Box$$$Reflection` extends _root_.anjunar.reflection.spi.ClassMetadata:

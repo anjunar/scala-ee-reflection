@@ -5,7 +5,7 @@ package p1
 final class `Defaults$$Reflection` extends _root_.anjunar.reflection.spi.ClassMetadata:
 
   override def encoded: _root_.scala.Array[_root_.java.lang.String] =
-    _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc p1/Defaults# p1.Defaults p1.Defaults Class 0\nC java/lang/Object#\nC ~\nC scala/Matchable#\nC scala/Any#\nC scala/Int#\nC java/lang/String#\nP ~pick(). 0\nC scala/Nothing#\nC scala/collection/immutable/List#\nA 8 6\np 0\nb 1 0 2 3\nx y\nk ~`<init>`(). 0 1\nl p\nq base 4 1\nq label 5 2\nx f 0 0 1\nv ~base. base Val 4 1 0 -\nv ~label. label Val 5 2 1 -\nm ~greet(). greet 0 5\nl p\nq prefix 5 2\nq times 4 1\nx f 0 0 1\nm ~scaled(). scaled 1 4\nl p\nq a 4 1\nl p\nq b 4 1\nq c 4 1\nx f 1 1 2\nm ~pick(). pick 2 6\ng A = 7 3\nl p\nq items 9 3\nq index 4 1\nx f 2 1\nm ~contextual(). contextual 3 4\nl p\nq a 4 1\nl u\nq scale 4 1\nx f 3 1\nm ~counted(). counted 4 4\nl p\nq n 4 1\nx f 4 0\nm ~plain(). plain 5 4\nl p\nq x 4 1\nz D68C9DDE\n")
+    _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc p1/Defaults# p1.Defaults p1.Defaults Class 0\nC java/lang/Object#\nC ~\nC scala/Matchable#\nC scala/Any#\nC scala/Int#\nC java/lang/String#\nP ~pick(). 0\nC scala/Nothing#\nC scala/collection/immutable/List#\nA 8 6\np 0\nb 1 0 2 3\nk ~`<init>`(). 0 1\nl p\nq base 4 1\nq label 5 2\nx f 0 0 1\nv ~base. base Val 4 1 0 -\nv ~label. label Val 5 2 1 -\nm ~greet(). greet 0 5\nl p\nq prefix 5 2\nq times 4 1\nx f 0 0 1\nm ~scaled(). scaled 1 4\nl p\nq a 4 1\nl p\nq b 4 1\nq c 4 1\nx f 1 1 2\nm ~pick(). pick 2 6\ng A = 7 3\nl p\nq items 9 3\nq index 4 1\nx f 2 1\nm ~contextual(). contextual 3 4\nl p\nq a 4 1\nl u\nq scale 4 1\nx f 3 1\nm ~counted(). counted 4 4\nl p\nq n 4 1\nx f 4 0\nm ~plain(). plain 5 4\nl p\nq x 4 1\nz 28AE6257\n")
 
   override def classes: _root_.scala.Array[_root_.java.lang.Class[?]] =
     _root_.scala.Array[_root_.java.lang.Class[?]](_root_.scala.Predef.classOf[_root_.p1.Defaults], _root_.scala.Predef.classOf[_root_.scala.Int], _root_.scala.Predef.classOf[_root_.java.lang.String], _root_.scala.Predef.classOf[_root_.scala.collection.immutable.List[?]])
@@ -50,8 +50,6 @@ final class `Defaults$$Reflection` extends _root_.anjunar.reflection.spi.ClassMe
       case 4 => { if ((defaults & 0x1L) != 0L) args(0) = _root_.anjunar.reflection.spi.DefaultArguments.get(t, "counted$default$1"); t.counted(args(0).asInstanceOf[_root_.scala.Int]) }
       case _ => noSuchMember(index)
     ): _root_.scala.Any
-
-  override def newArray(length: _root_.scala.Int): _root_.scala.Array[?] = new _root_.scala.Array[_root_.p1.Defaults](length)
 
 
 final class `Defaults$$$Reflection` extends _root_.anjunar.reflection.spi.ClassMetadata:

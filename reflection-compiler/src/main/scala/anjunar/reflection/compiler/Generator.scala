@@ -76,7 +76,13 @@ object Generator:
         )
 
     val diagnostics = mutable.ArrayBuffer.from(extractor.diagnostics)
-    val classes     = extractor.classes.toList.map(validate(_, diagnostics)).sortBy(_.id)
+    val validated   = extractor.classes.toList.map(validate(_, diagnostics)).sortBy(_.id)
+    // 7.2, 10.1: array creation for the classes that are array element types in the module's described signatures,
+    // besides those that opt in with @arrays (the extractor's part). Objects never.
+    val elements = arrayElements(validated)
+    val classes = validated.map { c =>
+      if !c.spec.newArray && !c.isObject && elements(c.id) then c.copy(spec = c.spec.copy(newArray = true)) else c
+    }
     duplicates(classes)
 
     // Encode, and prove the round trip before anything is written.
@@ -126,6 +132,35 @@ object Generator:
       replace(f, Report.render(opts.moduleId, Emitter.abiVersion(classes), decodedIndex, decoded, indexText.length).getBytes(UTF_8))
     }
     Result(classes.size, written, unchanged, deleted, sortedDiagnostics, (System.nanoTime() - start) / 1000000L, bytes)
+
+  /** The `SymbolId`s that occur as the element type of an array (`scala/Array#`) in a property, parameter or result type
+    * of a described member of the module, at any depth (`Array[Array[C]]`, `List[Array[C]]`).
+    */
+  private def arrayElements(classes: Seq[Described]): Set[String] =
+    val found = mutable.HashSet.empty[String]
+    def visit(t: Type): Unit = t match
+      case Type.Applied(Type.Class(s), Seq(e)) if s.value == "scala/Array#" =>
+        e match
+          case Type.Class(c)                  => found += c.value
+          case Type.Applied(Type.Class(c), _) => found += c.value
+          case _                              => ()
+        visit(e)
+      case Type.Applied(c, args)  => visit(c); args.foreach(visit)
+      case Type.Wildcard(lo, hi)  => visit(lo); visit(hi)
+      case Type.Union(ms)         => ms.foreach(visit)
+      case Type.Intersection(ms)  => ms.foreach(visit)
+      case Type.ByName(u)         => visit(u)
+      case Type.Repeated(e)       => visit(e)
+      case Type.Annotated(u, _)   => visit(u)
+      case Type.Opaque(_, args)   => args.foreach(visit)
+      case Type.Lambda(_, body)   => visit(body)
+      case _                      => ()
+    classes.foreach { c =>
+      c.spec.properties.foreach(p => visit(p.tpe))
+      c.spec.constructors.foreach(k => k.parameters.foreach(p => visit(p.tpe)))
+      c.spec.methods.foreach { m => visit(m.returnType); m.parameters.foreach(p => visit(p.tpe)) }
+    }
+    found.toSet
 
   /** The first field in which two models differ, for the round-trip error. */
   private def difference(expected: ClassSpec, actual: ClassSpec): String =

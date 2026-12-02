@@ -5,7 +5,7 @@ package p1
 final class `Point$$Reflection` extends _root_.anjunar.reflection.spi.ClassMetadata:
 
   override def encoded: _root_.scala.Array[_root_.java.lang.String] =
-    _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc p1/Point# p1.Point p1.Point Class 0\nC java/lang/Object#\nC scala/Product#\nC java/io/Serializable#\nC ~\nC scala/Equals#\nC scala/Matchable#\nC scala/Any#\nC scala/Int#\nC java/lang/String#\np 0 1 2\nb 3 2 1 4 0 5 6\nx y\nk ~`<init>`(). 0 1\nl p\nq x 7 1\nq y 7 1\nq label 8 2\nx f 0 2\nv ~x. x Val 7 1 0 -\nx u 0\nv ~y. y Val 7 1 1 -\nx u 1\nv ~label. label Val 8 2 2 -\nx u 2\nz FE403065\n")
+    _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc p1/Point# p1.Point p1.Point Class 0\nC java/lang/Object#\nC scala/Product#\nC java/io/Serializable#\nC ~\nC scala/Equals#\nC scala/Matchable#\nC scala/Any#\nC scala/Int#\nC java/lang/String#\np 0 1 2\nb 3 2 1 4 0 5 6\na anjunar/reflection/annotation/arrays# 0\nx y\nk ~`<init>`(). 0 1\nl p\nq x 7 1\nq y 7 1\nq label 8 2\nx f 0 2\nv ~x. x Val 7 1 0 -\nx u 0\nv ~y. y Val 7 1 1 -\nx u 1\nv ~label. label Val 8 2 2 -\nx u 2\nz 2BDB1931\n")
 
   override def classes: _root_.scala.Array[_root_.java.lang.Class[?]] =
     _root_.scala.Array[_root_.java.lang.Class[?]](_root_.scala.Predef.classOf[_root_.p1.Point], _root_.scala.Predef.classOf[_root_.scala.Int], _root_.scala.Predef.classOf[_root_.java.lang.String])
@@ -36,6 +36,11 @@ final class `Point$$Reflection` extends _root_.anjunar.reflection.spi.ClassMetad
   override def constructWithDefaults(index: _root_.scala.Int, args: _root_.scala.Array[_root_.scala.Any], defaults: _root_.scala.Long): _root_.scala.Any =
     (index: @_root_.scala.annotation.switch) match
       case 0 => { if ((defaults & 0x4L) != 0L) args(2) = _root_.anjunar.reflection.spi.DefaultArguments.get(_root_.p1.Point, "$lessinit$greater$default$3"); new _root_.p1.Point(args(0).asInstanceOf[_root_.scala.Int], args(1).asInstanceOf[_root_.scala.Int], args(2).asInstanceOf[_root_.java.lang.String]) }
+      case _ => noSuchMember(index)
+
+  override def annotationInstance(index: _root_.scala.Int): _root_.scala.Any =
+    (index: @_root_.scala.annotation.switch) match
+      case 0 => new _root_.anjunar.reflection.annotation.arrays()
       case _ => noSuchMember(index)
 
   override def newArray(length: _root_.scala.Int): _root_.scala.Array[?] = new _root_.scala.Array[_root_.p1.Point](length)

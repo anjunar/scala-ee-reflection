@@ -5,7 +5,7 @@ package ann.base
 final class `Repo$$Reflection` extends _root_.anjunar.reflection.spi.ClassMetadata:
 
   override def encoded: _root_.scala.Array[_root_.java.lang.String] =
-    _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc ann/base/Repo# ann.base.Repo ann.base.Repo Trait 0\nC scala/Nothing#\nC scala/Any#\nC java/lang/Object#\nC ~\nP ~ 0\nA 3 4\nC scala/Matchable#\nC java/lang/String#\nC scala/DummyImplicit#\nP ~id(). 0\ng T = 0 1\np 2\nb 5 2 6 1\na ann/base/Marker# 0 value s Repo\nx y\nm ~save(). save 0 7\na ann/base/Marker# 1 value s Repo.save\nl p\nq t 4 1\na ann/base/Named# 2 value s Repo.save.t\nl u\nq ev 8 2\na ann/base/Named# 3 value s Repo.save.ev\nm ~id(). id 1 9\ng X = 0 1\na ann/base/Marker# 4 value s Repo.id\nl p\nq x 9 1\na ann/base/Named# 5 value s Repo.id.x\nz 23A5DEA5\n")
+    _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc ann/base/Repo# ann.base.Repo ann.base.Repo Trait 0\nC scala/Nothing#\nC scala/Any#\nC java/lang/Object#\nC ~\nP ~ 0\nA 3 4\nC scala/Matchable#\nC java/lang/String#\nC scala/DummyImplicit#\nP ~id(). 0\ng T = 0 1\np 2\nb 5 2 6 1\na ann/base/Marker# 0 value s Repo\nm ~save(). save 0 7\na ann/base/Marker# 1 value s Repo.save\nl p\nq t 4 1\na ann/base/Named# 2 value s Repo.save.t\nl u\nq ev 8 2\na ann/base/Named# 3 value s Repo.save.ev\nm ~id(). id 1 9\ng X = 0 1\na ann/base/Marker# 4 value s Repo.id\nl p\nq x 9 1\na ann/base/Named# 5 value s Repo.id.x\nz 32EBB80C\n")
 
   override def classes: _root_.scala.Array[_root_.java.lang.Class[?]] =
     _root_.scala.Array[_root_.java.lang.Class[?]](_root_.scala.Predef.classOf[_root_.ann.base.Repo[?]], _root_.scala.Predef.classOf[_root_.java.lang.Object], _root_.scala.Predef.classOf[_root_.scala.DummyImplicit])
@@ -27,5 +27,3 @@ final class `Repo$$Reflection` extends _root_.anjunar.reflection.spi.ClassMetada
       case 4 => new _root_.ann.base.Marker(value = "Repo.id")
       case 5 => new _root_.ann.base.Named(value = "Repo.id.x")
       case _ => noSuchMember(index)
-
-  override def newArray(length: _root_.scala.Int): _root_.scala.Array[?] = new _root_.scala.Array[_root_.ann.base.Repo[?]](length)

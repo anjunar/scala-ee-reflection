@@ -5,7 +5,7 @@ package p1
 final class `Annotated$$Reflection` extends _root_.anjunar.reflection.spi.ClassMetadata:
 
   override def encoded: _root_.scala.Array[_root_.java.lang.String] =
-    _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc p1/Annotated# p1.Annotated p1.Annotated Class 0\nC java/lang/Object#\nC ~\nC scala/Matchable#\nC scala/Any#\np 0\nb 1 0 2 3\na p1/Note# - text u p1.Texts.computed\nx y\nk ~`<init>`(). 0 1\nl p\nz 240E035D\n")
+    _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc p1/Annotated# p1.Annotated p1.Annotated Class 0\nC java/lang/Object#\nC ~\nC scala/Matchable#\nC scala/Any#\np 0\nb 1 0 2 3\na p1/Note# - text u p1.Texts.computed\nk ~`<init>`(). 0 1\nl p\nz D6B8FD56\n")
 
   override def classes: _root_.scala.Array[_root_.java.lang.Class[?]] =
     _root_.scala.Array[_root_.java.lang.Class[?]](_root_.scala.Predef.classOf[_root_.p1.Annotated])
@@ -14,5 +14,3 @@ final class `Annotated$$Reflection` extends _root_.anjunar.reflection.spi.ClassM
     (index: @_root_.scala.annotation.switch) match
       case 0 => new _root_.p1.Annotated()
       case _ => noSuchMember(index)
-
-  override def newArray(length: _root_.scala.Int): _root_.scala.Array[?] = new _root_.scala.Array[_root_.p1.Annotated](length)

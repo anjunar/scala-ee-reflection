@@ -5,7 +5,7 @@ package p1
 final class `Shape$$Reflection` extends _root_.anjunar.reflection.spi.ClassMetadata:
 
   override def encoded: _root_.scala.Array[_root_.java.lang.String] =
-    _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc p1/Shape# p1.Shape p1.Shape Class 0\nC java/lang/Object#\nC ~\nC scala/Matchable#\nC scala/Any#\nC scala/Double#\np 0\nb 1 0 2 3\nx y\nk ~`<init>`(). - 1 abstract%20class\nl p\nv ~area(). area Def 4 1 0 -\nz 3B262F4D\n")
+    _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc p1/Shape# p1.Shape p1.Shape Class 0\nC java/lang/Object#\nC ~\nC scala/Matchable#\nC scala/Any#\nC scala/Double#\np 0\nb 1 0 2 3\nk ~`<init>`(). - 1 abstract%20class\nl p\nv ~area(). area Def 4 1 0 -\nz F3028EF4\n")
 
   override def classes: _root_.scala.Array[_root_.java.lang.Class[?]] =
     _root_.scala.Array[_root_.java.lang.Class[?]](_root_.scala.Predef.classOf[_root_.p1.Shape], _root_.scala.Predef.classOf[_root_.scala.Double])
@@ -16,5 +16,3 @@ final class `Shape$$Reflection` extends _root_.anjunar.reflection.spi.ClassMetad
       case 0 => t.area
       case _ => noSuchMember(index)
     ): _root_.scala.Any
-
-  override def newArray(length: _root_.scala.Int): _root_.scala.Array[?] = new _root_.scala.Array[_root_.p1.Shape](length)

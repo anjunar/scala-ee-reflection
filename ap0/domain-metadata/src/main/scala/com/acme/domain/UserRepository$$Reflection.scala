@@ -5,7 +5,7 @@ package com.acme.domain
 final class `UserRepository$$Reflection` extends _root_.anjunar.reflection.spi.ClassMetadata:
 
   override def encoded: _root_.scala.Array[_root_.java.lang.String] =
-    _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc com/acme/domain/UserRepository# com.acme.domain.UserRepository com.acme.domain.UserRepository Class 0\nC java/lang/Object#\nC com/acme/domain/Repository#\nC com/acme/domain/User#\nA 1 2\nC ~\nC scala/Matchable#\nC scala/Any#\np 0 3\nb 4 3 0 5 6\nx y\nk ~`<init>`(). 0 1\nl p\nz AF213927\n")
+    _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc com/acme/domain/UserRepository# com.acme.domain.UserRepository com.acme.domain.UserRepository Class 0\nC java/lang/Object#\nC com/acme/domain/Repository#\nC com/acme/domain/User#\nA 1 2\nC ~\nC scala/Matchable#\nC scala/Any#\np 0 3\nb 4 3 0 5 6\nk ~`<init>`(). 0 1\nl p\nz 0F92A820\n")
 
   override def classes: _root_.scala.Array[_root_.java.lang.Class[?]] =
     _root_.scala.Array[_root_.java.lang.Class[?]](_root_.scala.Predef.classOf[_root_.com.acme.domain.UserRepository])
@@ -14,5 +14,3 @@ final class `UserRepository$$Reflection` extends _root_.anjunar.reflection.spi.C
     (index: @_root_.scala.annotation.switch) match
       case 0 => new _root_.com.acme.domain.UserRepository()
       case _ => noSuchMember(index)
-
-  override def newArray(length: _root_.scala.Int): _root_.scala.Array[?] = new _root_.scala.Array[_root_.com.acme.domain.UserRepository](length)

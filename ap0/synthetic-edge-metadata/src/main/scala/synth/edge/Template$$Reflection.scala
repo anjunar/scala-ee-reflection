@@ -5,7 +5,7 @@ package synth.edge
 final class `Template$$Reflection` extends _root_.anjunar.reflection.spi.ClassMetadata:
 
   override def encoded: _root_.scala.Array[_root_.java.lang.String] =
-    _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc synth/edge/Template# synth.edge.Template synth.edge.Template Class 0\nC java/lang/Object#\nC ~\nC scala/Matchable#\nC scala/Any#\nC java/lang/String#\np 0\nb 1 0 2 3\nx y\nk ~`<init>`(). - 1 abstract%20class\nl p\nq name 4 1\nv ~name. name Val 4 1 0 -\nv ~render(). render Def 4 1 1 -\nz 7CDCFEA3\n")
+    _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc synth/edge/Template# synth.edge.Template synth.edge.Template Class 0\nC java/lang/Object#\nC ~\nC scala/Matchable#\nC scala/Any#\nC java/lang/String#\np 0\nb 1 0 2 3\nk ~`<init>`(). - 1 abstract%20class\nl p\nq name 4 1\nv ~name. name Val 4 1 0 -\nv ~render(). render Def 4 1 1 -\nz B9D7035C\n")
 
   override def classes: _root_.scala.Array[_root_.java.lang.Class[?]] =
     _root_.scala.Array[_root_.java.lang.Class[?]](_root_.scala.Predef.classOf[_root_.synth.edge.Template], _root_.scala.Predef.classOf[_root_.java.lang.String])
@@ -17,5 +17,3 @@ final class `Template$$Reflection` extends _root_.anjunar.reflection.spi.ClassMe
       case 1 => t.render
       case _ => noSuchMember(index)
     ): _root_.scala.Any
-
-  override def newArray(length: _root_.scala.Int): _root_.scala.Array[?] = new _root_.scala.Array[_root_.synth.edge.Template](length)
