@@ -104,6 +104,9 @@ class ProxyRuntimeSuite extends munit.FunSuite:
     assertEquals(factory.shapes.map(_.toString), Seq("ProxyShape(0, [" + classOf[Greeter].getName + "])"))
     val greeter = registry.bySymbol(SymbolId(GreeterT)).get
     assertEquals(factory.shapeOf(greeter).map(_.id), Some(0))
+    assertEquals(factory.shapeFor(Seq(greeter, greeter)).map(_.id), Some(0))
+    assertEquals(factory.shapeFor(Seq(registry.bySymbol(SymbolId(MetersT)).get)), None)
+    assertEquals(factory.shapeFor(Nil), None)
     assertEquals(factory.proxyability(registry.bySymbol(SymbolId(MetersT)).get).left.map(_.contains("implements no proxyable trait")), Left(true))
     val target = new Friendly("Hello")
     val p      = factory.newProxy(factory.shapes.head, TargetSource.fixed(target), _ => Nil).asInstanceOf[Greeter]

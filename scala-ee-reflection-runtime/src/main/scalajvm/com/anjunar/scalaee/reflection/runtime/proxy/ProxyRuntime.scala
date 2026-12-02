@@ -120,6 +120,7 @@ private[runtime] final class JvmProxyFactory(registry: Registry, data: ProxyShap
   def shapes: Seq[ProxyShape]                                           = data.shapes
   def shapeOf(cls: ClassDescriptor[?]): Option[ProxyShape]              = data.shapeOf(cls)
   def proxyability(cls: ClassDescriptor[?]): Either[String, ProxyShape] = data.proxyability(cls)
+  def shapeFor(interfaces: Seq[ClassDescriptor[?]]): Option[ProxyShape]  = data.shapeFor(interfaces)
 
   def newProxy(shape: ProxyShape, source: TargetSource[AnyRef], interceptors: Member => Seq[Interceptor], objectMethods: ObjectMethods): AnyRef =
     if source == null then throw new IllegalArgumentException("source is null")

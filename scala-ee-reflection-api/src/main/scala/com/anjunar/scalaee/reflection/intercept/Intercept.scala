@@ -127,6 +127,11 @@ trait ProxyFactory:
     */
   def proxyability(cls: ClassDescriptor[?]): Either[String, ProxyShape]
 
+  /** The registered shape of an interface set, in any order (CDI requirements RR-1, RR-4): the interfaces are
+    * canonicalised (11.4) and looked up. `None` if the combination is not registered; nothing is created.
+    */
+  def shapeFor(interfaces: Seq[ClassDescriptor[?]]): Option[ProxyShape]
+
   /** A contextual proxy (11.2): every call resolves its target through `source`, once, and runs the interceptors that
     * `interceptors` gives for the called member. `interceptors` is evaluated once per member and proxy, not on every call.
     *

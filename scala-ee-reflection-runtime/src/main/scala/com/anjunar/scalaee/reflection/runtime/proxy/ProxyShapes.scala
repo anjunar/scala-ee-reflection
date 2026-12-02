@@ -112,6 +112,10 @@ private[runtime] final class ProxyShapes(registry: Registry, moduleShapes: Vecto
 
   def shapeOf(cls: ClassDescriptor[?]): Option[ProxyShape] = proxyability(cls).toOption
 
+  def shapeFor(interfaces: Seq[ClassDescriptor[?]]): Option[ProxyShape] =
+    if interfaces == null || interfaces.isEmpty || interfaces.contains(null) then None
+    else byKey.get(interfaces.map(_.binaryName).distinct.sorted.mkString(",")).map(_.shape)
+
   def proxyability(cls: ClassDescriptor[?]): Either[String, ProxyShape] =
     if cls == null then Left("no class (null)")
     else if isInterface(cls) && notProxyable(cls).isDefined then Left(notProxyable(cls).get)
@@ -132,6 +136,7 @@ private[runtime] final class ListingProxyFactory(data: ProxyShapes) extends Prox
   def shapes: Seq[ProxyShape]                                         = data.shapes
   def shapeOf(cls: ClassDescriptor[?]): Option[ProxyShape]            = data.shapeOf(cls)
   def proxyability(cls: ClassDescriptor[?]): Either[String, ProxyShape] = data.proxyability(cls)
+  def shapeFor(interfaces: Seq[ClassDescriptor[?]]): Option[ProxyShape]   = data.shapeFor(interfaces)
 
   private def unsupported(shape: ProxyShape): Nothing =
     val e = data.registered(shape)

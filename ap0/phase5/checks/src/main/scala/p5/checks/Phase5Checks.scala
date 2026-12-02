@@ -478,6 +478,8 @@ object Checks:
       same(app.asInstanceOf[Auditable].find(3), "app 3", "Auditable.find")
       val declared = factory.shapes.find(_.interfaces.map(_.binaryName) == Seq("com.acme.proxy.Greeter", "p5.lib.Clock")).getOrElse(throw new AssertionError("[Greeter, Clock] of reflectionProxyShapes not registered"))
       same(factory.shapeOf(descriptor("p5.app.ClockGreeter")).map(_.id), Some(declared.id), "shapeOf(ClockGreeter) is the shape reflectionProxyShapes declares")
+      same(factory.shapeFor(Seq(descriptor("p5.lib.Clock"), descriptor("com.acme.proxy.Greeter"))).map(_.id), Some(declared.id), "shapeFor(Clock, Greeter): the interface set in another order is the registered shape (RR-1, RR-4)")
+      same(factory.shapeFor(Seq(descriptor("p5.lib.Clock"))), None, "shapeFor(Clock): not registered")
       val cg = factory.newProxy(declared, TargetSource.fixed(new ClockGreeter), noInterceptors)
       same(cg.asInstanceOf[Greeter].greet("x"), "tick x", "Greeter.greet")
       same(cg.asInstanceOf[Clock].now(), 7L, "Clock.now")
