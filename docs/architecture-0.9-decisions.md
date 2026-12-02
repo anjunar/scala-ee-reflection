@@ -5,7 +5,7 @@ Date 2026-12-02. Companion to `docs/ARCHITECTURE.md`, draft 0.9, revision 6.
 ## Revision 6: summary
 
 Revision 6 folds in phase 2 (`docs/phase2/report.md`, evidence in `docs/phase2/evidence/`, merged into `master` as
-`7a682cf`; evidence E-40) and applies the owner's decisions of 2026-12-02 on its proposals P1 to P7, all accepted as
+`7a682cf`; evidence E-40) and applies the owner's decisions of 2026-12-02 on its proposals P1 to P8 (P8 from the addendum, section 17), all accepted as
 proposed (below, after revision 2's questions). Revision 5, the rename of Q-1 and the decision on Q-35, was made by its
 own work and is recorded in `docs/rename-q1.md`; this file did not change with it. Appendix C of the architecture
 document lists the changes by section. Phase 3 is still on its own branch; its sections are left for a later revision.
@@ -24,13 +24,20 @@ document lists the changes by section. Phase 3 is still on its own branch; its s
   P7 in 14.1. D13 (`ClassKind.JavaAnnotation`, never produced) is stated in 7.2 and its removal opened as Q-36; the
   report's open issue on deprecation warnings in generated code is opened as Q-37. D14 concerns the commits only.
 * **Decisions.** P1 to P5 are recorded where they belong (8.1, 8.3, 8.5, 9.2, 7.4); P6 and P7 are phase-3
-  deliverables in 18. 16.4 lists all seven.
+  deliverables in 18; P8, from the addendum, is recorded in 8.1 as decided and not yet built. 16.4 lists all eight.
 * **CI.** The first run of the phase-2 workflow, run 46933626640 on `7a682cf`, failed: `checks`, `scenarios` and
   `scala-next` passed on Linux and Windows with the phase-2 steps, but the corpus run in `size-and-corpus` failed,
-  because twelve generated sources of scala-library do not compile (E134), all in classes with `@specialized` type
-  parameters, whose annotations phase 2 extracts for the first time; that this is the cause is an assumption. Phase 2's
-  verification did not run the corpus. The run is not cited as evidence; the document states the failure in 1, 14.2, 18
-  and 19, where the corpus criterion of phase 1 is open again.
+  because twelve generated sources of scala-library did not compile (E134), all in classes with `@specialized` type
+  parameters, whose annotations phase 2 extracts for the first time. Phase 2's verification had not run the corpus.
+  The run is not cited as evidence; the document states the failure in 1, 14.2, 18 and 19, where the corpus criterion
+  of phase 1 is open again.
+* **Addendum.** The phase-2 fix (`1e49e68`, report section 17, merged into `master` as `e1b6f6c`) confirms the cause:
+  `@specialized(Int, Long)` calls a secondary constructor, and the generated instance named its arguments after the
+  primary one. Argument names now follow the constructor the occurrence calls, and a typed instance is generated only
+  where the generated call selects that constructor; otherwise the occurrence keeps its structural data and gets R102
+  (architecture 8.1, 8.2, 8.6, 12). The corpus run passes locally. No CI run on `e1b6f6c` had finished, or was listed,
+  when the addendum was written, so the corpus criterion of phase 1 stays open, with the local evidence of section 17.
+  P8 is decided and recorded in 8.1 as not yet built (below).
 
 ## Revision 4: summary
 
@@ -299,7 +306,7 @@ weighs less. *What it changes:* one row of 14.4, and whether phase 2 must stay w
 
 ## Decisions on the proposals of phase 2 (revision 6)
 
-The phase-2 report put seven proposals to the owner (`docs/phase2/report.md`, section 12; E-40). Each was accepted as
+The phase-2 report put seven proposals to the owner (`docs/phase2/report.md`, section 12; E-40), and an eighth, P8, in its addendum (section 17). Each was accepted as
 proposed on 2026-12-02; the decision leads each paragraph.
 
 **P1 — A stable object as an annotation argument.** **Decided on 2026-12-02:** a stable object stays encoded as an
@@ -338,3 +345,13 @@ what is not under the class directory.
 **P7 — The phase-2 golden test and scans.** **Decided on 2026-12-02:** they join the root's lists; phase 3 implements
 it (architecture 14.1, 18). *The question:* the phase-2 fixtures have their own golden test, scan and negative check in
 a separate block at the end of `build.sbt`, so that the root's lists stayed untouched for phase 3 (D15).
+
+**P8 — The defaults of an occurrence written through a secondary constructor.** **Decided on 2026-12-02:** every
+annotation occurrence records which constructor it calls, as an extension record that a reader of format 2 skips; the
+runtime then fills `values` with the defaults of that constructor, not the primary one's. It is built with the next
+change of the annotation records, not now (architecture 8.1). *The question* (section 17 of the phase-2 report, after
+the fix of the corpus regression): the runtime fills `values` with the defaults of the primary constructor also for an
+occurrence written through a secondary constructor, whose parameters are different ones, so its `values` show those
+defaults beside the secondary constructor's arguments. *Alternative named by the report:* merge defaults only when
+every explicit name is a parameter of the primary constructor; cheap, but wrong for overloads that share names. The
+fixtures do not have this case, and the corpus was not searched for it.
