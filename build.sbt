@@ -1311,6 +1311,12 @@ lazy val ap0Phase5Checks = project
       val converter = fileConverter.value
       val cp        = (Runtime / fullClasspath).value.map(entry => converter.toPath(entry.data).toFile)
       Phase5.agentTrace(cp, target.value / "ap0" / "phase5", phase5Shapes, streams.value.log)
+    },
+    // A measurement, not part of the checks (14.4 "Proxy overhead"; docs/phase5/report.md, 8).
+    Phase5.callOverhead := {
+      val converter = fileConverter.value
+      val cp        = (Runtime / fullClasspath).value.map(entry => converter.toPath(entry.data).toFile)
+      Phase5.callOverheadRun(cp, target.value / "ap0" / "phase5-call-overhead", streams.value.log)
     }
   )
 

@@ -25,6 +25,7 @@ object Phase5 {
 
   @transient val phase5Native = taskKey[Unit]("Phase 5, check 9: images A (call sites only), B (JSON only), C (neither); JVM and native lines compared")
   @transient val phase5Agent  = taskKey[Unit]("Phase 5, 13.5: the conformance suite under native-image-agent records only proxy shapes and ServiceLoader resources")
+  @transient val callOverhead = taskKey[Unit]("Phase 5, 14.4 'Proxy overhead': the loop harness CallOverhead on HotSpot (Graal JIT, C2) and in a native image")
 
   val Main        = "p5.checks.Phase5Checks"
   val DynamicMain = "p5.checks.Phase5DynamicMain"
@@ -155,5 +156,22 @@ object Phase5 {
     IO.write(dir / "agent-check.txt", report.mkString("", "\n", "\n"))
     report.foreach(l => log.info("[agent] " + l))
     if (!ok) sys.error("agent trace of the phase-5 suite recorded more than the proxy shapes and ServiceLoader resources; see " + (dir / "agent-check.txt"))
+  }
+
+  /** 14.4 "Proxy overhead", 11.8: `p5.checks.CallOverhead` in a fresh JVM with the Graal JIT (Oracle GraalVM's default),
+    * in one with C2 (`-XX:-UseJVMCICompiler`), and in a native image built with the generated registrations only. The
+    * program's lines of each, in `call-overhead.txt`. A measurement, not a check: run it with nothing else building.
+    */
+  def callOverheadRun(cp: Seq[File], out: File, log: Logger): Unit = {
+    val main   = "p5.checks.CallOverhead"
+    val graal  = Ap0.runJvm(cp, out, log, main, "call-overhead-graal")
+    val c2     = Ap0.runJvm(cp, out, log, main, "call-overhead-c2", jvmOptions = Seq("-XX:-UseJVMCICompiler"))
+    val image  = Ap0.buildNative(cp, out, log, main, "call-overhead")
+    val native = Ap0.runNative(image, out, log, "call-overhead-native")
+    val runs   = Seq("HotSpot, Graal JIT" -> graal, "HotSpot, C2" -> c2, "native image" -> native)
+    val text   = runs.flatMap { case (what, r) => ("# " + what + ", exit code " + r.exitCode) +: r.stdout }
+    IO.write(out / "call-overhead.txt", text.mkString("", "\n", "\n"))
+    text.foreach(l => log.info("[call-overhead] " + l))
+    if (runs.exists(_._2.exitCode != 0)) sys.error("CallOverhead failed; see " + out)
   }
 }
