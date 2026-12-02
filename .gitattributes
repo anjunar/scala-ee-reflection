@@ -6,4 +6,5 @@ ap0/synthetic-edge-metadata/** text eol=lf
 ap0/annotations/base-metadata/** text eol=lf
 ap0/annotations/app-metadata/** text eol=lf
 ap0/ext-metadata/** text eol=lf
+ap0/phase1-metadata/** text eol=lf
 *.sh text eol=lf
