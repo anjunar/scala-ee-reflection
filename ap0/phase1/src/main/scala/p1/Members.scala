@@ -53,3 +53,29 @@ class Lazy(init: => Int):
   def never(x: => Int): Int = 0
   /** A by-name parameter with a default: the default runs whenever the method reads the parameter. */
   def orDefault(x: => Int = Defaults.next()): Int = x + x
+
+/** Dynamic overload selection (10.4) and the error model (7.5): overloads whose parameter classes are related by
+  * subclassing, a pair that no argument list makes unambiguous, an inline method, a read-only property.
+  */
+class Overloads:
+  def pick(x: Int): String          = "Int"
+  def pick(x: String): String       = "String"
+  def pick(x: CharSequence): String = "CharSequence"
+  def pick(x: Any): String          = "Any"
+  def pair(a: AnyRef, b: String): String = "AnyRef,String"
+  def pair(a: String, b: AnyRef): String = "String,AnyRef"
+  inline def twice(x: Int): Int = x * 2
+  val constant: Int = 1
+
+/** An annotation whose argument is outside the supported subset (8.6): structural value only, no typed instance. */
+final class Note(val text: String) extends scala.annotation.StaticAnnotation
+
+object Texts:
+  def computed: String = "computed"
+
+@Note(Texts.computed)
+class Annotated
+
+/** A class without public constructor arguments for the not-invocable case of an abstract class. */
+abstract class Shape:
+  def area: Double

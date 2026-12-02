@@ -18,6 +18,8 @@ object Phase1Checks:
     defaults()
     arrays()
     byName()
+    overloads()
+    errors()
     println(s"Summary: $passed passed, $failed failed")
     if failed > 0 then System.exit(1)
 
@@ -181,6 +183,67 @@ object Phase1Checks:
       val after  = Defaults.next()
       expect(after - before == 3 && result == (before + 1) + (before + 2), s"before=$before result=$result after=$after")
       "evaluated twice"
+    }
+
+  // ---------------------------------------------------------------------------------------------------------------
+  // Milestone 4: dynamic overload selection (10.4)
+
+  private def overloads(): Unit =
+    val o      = Reflection.of[Overloads]
+    val target = new Overloads
+    def selected(name: String, args: Any*): String =
+      val m = o.resolveMethod(name, args)
+      m.toString + " -> " + m.invoke(target, args*)
+    check(18, "resolveMethod: one candidate, the most specific of several (subclasses, boxes), null for references") {
+      val results = Seq(selected("pick", 1), selected("pick", "s"), selected("pick", new java.lang.StringBuilder("b")), selected("pick", 1.5), selected("pick", null))
+      expect(results.map(_.split(" -> ").last) == Seq("Int", "String", "CharSequence", "Any", "String"), results.mkString(" | "))
+      results.mkString(" | ")
+    }
+    check(19, "resolveMethod: ambiguous candidates are listed (AmbiguousOverloadException)") {
+      fails[AmbiguousOverloadException](o.resolveMethod("pair", Seq("a", "b")))
+    }
+    check(20, "resolveMethod: no method of that name, or no overload accepts the arguments (MemberNotFoundException)") {
+      Seq(
+        fails[MemberNotFoundException](o.resolveMethod("nope", Seq(1))),
+        fails[MemberNotFoundException](o.resolveMethod("pair", Seq(1, 2)))
+      ).mkString(" | ")
+    }
+
+  // ---------------------------------------------------------------------------------------------------------------
+  // Milestone 4: every error of 7.5 that a described class can raise, with its message. MetadataAbiException and
+  // RegistryConflictException need a broken class path; they are raised by RegistryAssemblySuite,
+  // PrivateAccessLayoutSuite and the ABI compatibility run of milestone 5. InaccessibleMemberException is never raised:
+  // every described member is accessible (non-public members are described only with the author's accessor, ADR-027).
+  // The proxy exceptions belong to phase 5.
+
+  private def errors(): Unit =
+    val o      = Reflection.of[Overloads]
+    val target = new Overloads
+    check(21, "UnknownTypeException: a type no module describes; the message names the modules and the plugin") {
+      fails[UnknownTypeException](Reflection.of[java.util.UUID])
+    }
+    check(22, "ReadOnlyPropertyException: set on a val") {
+      fails[ReadOnlyPropertyException](prop(o, "constant").setAny(target, 2))
+    }
+    check(23, "ArgumentCountException and ArgumentTypeException: count, class, null for a primitive, target") {
+      val pickInt = o.method("pick", Reflection.typeOf[Int]).get
+      Seq(
+        fails[ArgumentCountException](pickInt.invoke(target, 1, 2)),
+        fails[ArgumentTypeException](pickInt.invoke(target, "x")),
+        fails[ArgumentTypeException](pickInt.invoke(target, null)),
+        fails[ArgumentTypeException](pickInt.asInstanceOf[Method[Any]].invoke("not a target", 1))
+      ).mkString(" | ")
+    }
+    check(24, "NotInvocableException carries the reason recorded at build time: inline method, abstract class") {
+      Seq(
+        fails[NotInvocableException](o.methodsNamed("twice").head.invoke(target, 2)),
+        fails[NotInvocableException](Reflection.of[Shape].primaryConstructor.get.newInstance())
+      ).mkString(" | ")
+    }
+    check(25, "AnnotationInstanceUnavailable: the annotation is present, its argument outside the subset") {
+      val a = Reflection.of[Annotated]
+      expect(a.isAnnotated[Note], "not annotated")
+      a.findAnnotation[Note].get.values.toString + " " + fails[AnnotationInstanceUnavailable](a.annotation[Note])
     }
 
   // ---------------------------------------------------------------------------------------------------------------

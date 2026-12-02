@@ -101,3 +101,10 @@ class RegistryAssemblySuite extends munit.FunSuite:
     intercept[RegistryConflictException](RegistryAssembly.assemble(Vector(new TestModule("a", 2), new TestModule("a", 2))))
     intercept[RegistryConflictException](RegistryAssembly.assemble(Vector(new TestModule("a", 2), new TestModule("b", 2))))
   }
+
+  test("UnknownTypeException names the plugin; on an empty registry it says that no module was found (9.4, R12)") {
+    val empty = intercept[UnknownTypeException](RegistryAssembly.assemble(Vector.empty).resolve[java.util.UUID])
+    assert(empty.getMessage.contains("no metadata module was found") && empty.getMessage.contains("ReflectionPlugin"), empty.getMessage)
+    val some = intercept[UnknownTypeException](RegistryAssembly.assemble(Vector(new TestModule("com_acme_one", 2))).resolve[java.util.UUID])
+    assert(some.getMessage.contains("modules: com_acme_one") && some.getMessage.contains("ReflectionPlugin"), some.getMessage)
+  }

@@ -76,9 +76,17 @@ private[runtime] final class Registry(moduleList: Vector[MetadataModule], slots:
     bySymbolId.get(symbol.value) match
       case Some(slot) => descriptor(slot).asInstanceOf[ClassDescriptor[T]]
       case None =>
+        // 9.4 and R12: name what to check. The scope settings of 9.1 (reflectionInclude, reflectionExclude,
+        // reflectionAdopt) arrive with the published plugin in phase 3; today the plugin describes every public class
+        // of the module it is enabled on.
         throw new UnknownTypeException(
-          s"${token.tpe.show} (${symbol.value}) is not registered; modules: ${moduleInfos.map(_.id).mkString(", ")}. " +
-            "The module that declares it must be built with reflection metadata."
+          if moduleInfos.isEmpty then
+            s"${token.tpe.show} (${symbol.value}) is not registered: no metadata module was found on the class path. " +
+              "Build the module that declares it with the reflection plugin (ReflectionPlugin) and put its classes on the run-time class path."
+          else
+            s"${token.tpe.show} (${symbol.value}) is not registered; modules: ${moduleInfos.map(_.id).mkString(", ")}. " +
+              "The module that declares it must be built with the reflection plugin (ReflectionPlugin); only public classes, traits, " +
+              "objects and enums are described, not local or anonymous classes, nor the wrappers of top-level definitions (7.4)."
         )
 
   def forClass[T](cls: Class[T]): Option[ClassDescriptor[T]] =

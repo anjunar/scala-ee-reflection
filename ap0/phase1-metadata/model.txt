@@ -1,32 +1,59 @@
-# Decoded model of module com_anjunar_ap0_phase1 (ABI 2, format 2): 9 classes
-index (689 bytes encoded)
-  slot 0 p1/Defaults# Class p1.Defaults p1.Defaults
+# Decoded model of module com_anjunar_ap0_phase1 (ABI 2, format 2): 14 classes
+index (1042 bytes encoded)
+  slot 0 p1/Annotated# Class p1.Annotated p1.Annotated
+    annotations [p1/Note#]
+    baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
+  slot 1 p1/Defaults# Class p1.Defaults p1.Defaults
     annotations []
     baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
-  slot 1 p1/Defaults. Object p1.Defaults p1.Defaults$
+  slot 2 p1/Defaults. Object p1.Defaults p1.Defaults$
     annotations []
     baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
-  slot 2 p1/Lazy# Class p1.Lazy p1.Lazy
+  slot 3 p1/Lazy# Class p1.Lazy p1.Lazy
     annotations []
     baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
-  slot 3 p1/Pair# Class p1.Pair p1.Pair
+  slot 4 p1/Note# Class p1.Note p1.Note
+    annotations []
+    baseClasses [scala/annotation/StaticAnnotation#, scala/annotation/Annotation#, java/lang/Object#, scala/Matchable#, scala/Any#]
+  slot 5 p1/Overloads# Class p1.Overloads p1.Overloads
+    annotations []
+    baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
+  slot 6 p1/Pair# Class p1.Pair p1.Pair
     annotations []
     baseClasses [java/io/Serializable#, scala/Product#, scala/Equals#, java/lang/Object#, scala/Matchable#, scala/Any#]
-  slot 4 p1/Point# Class p1.Point p1.Point
+  slot 7 p1/Point# Class p1.Point p1.Point
     annotations []
     baseClasses [java/io/Serializable#, scala/Product#, scala/Equals#, java/lang/Object#, scala/Matchable#, scala/Any#]
-  slot 5 p1/Sealed# Class p1.Sealed p1.Sealed
+  slot 8 p1/Sealed# Class p1.Sealed p1.Sealed
     annotations []
     baseClasses [java/io/Serializable#, scala/Product#, scala/Equals#, java/lang/Object#, scala/Matchable#, scala/Any#]
-  slot 6 p1/Sealed. Object p1.Sealed p1.Sealed$
+  slot 9 p1/Sealed. Object p1.Sealed p1.Sealed$
     annotations []
     baseClasses [scala/deriving/Mirror.Product#, scala/deriving/Mirror#, java/lang/Object#, scala/Matchable#, scala/Any#]
-  slot 7 p1/Tagged# Class p1.Tagged p1.Tagged
-    annotations []
-    baseClasses [java/io/Serializable#, scala/Product#, scala/Equals#, java/lang/Object#, scala/Matchable#, scala/Any#]
-  slot 8 p1/Window# Class p1.Window p1.Window
+  slot 10 p1/Shape# Class p1.Shape p1.Shape
     annotations []
     baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
+  slot 11 p1/Tagged# Class p1.Tagged p1.Tagged
+    annotations []
+    baseClasses [java/io/Serializable#, scala/Product#, scala/Equals#, java/lang/Object#, scala/Matchable#, scala/Any#]
+  slot 12 p1/Texts. Object p1.Texts p1.Texts$
+    annotations []
+    baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
+  slot 13 p1/Window# Class p1.Window p1.Window
+    annotations []
+    baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
+class p1/Annotated# (211 bytes encoded)
+  fullName p1.Annotated; binaryName p1.Annotated; kind Class; runtimeClass #0
+  classes #0 _root_.p1.Annotated
+  parent java/lang/Object#
+  base p1/Annotated#
+  base java/lang/Object#
+  base scala/Matchable#
+  base scala/Any#
+  annotation p1/Note# instance - (text = Unevaluated(p1.Texts.computed))
+  newArray
+  constructor `<init>`(). index 0 primary
+    clause plain
 class p1/Defaults# (702 bytes encoded)
   fullName p1.Defaults; binaryName p1.Defaults; kind Class; runtimeClass #0
   classes #0 _root_.p1.Defaults, #1 _root_.scala.Int, #2 _root_.java.lang.String, #3 _root_.scala.collection.immutable.List[?]
@@ -113,6 +140,57 @@ class p1/Lazy# (469 bytes encoded)
   method orDefault(). orDefault index 4 returns scala/Int# withDefaults 4
     clause plain
       parameter x: =>scala/Int# class #1 default
+class p1/Note# (289 bytes encoded)
+  fullName p1.Note; binaryName p1.Note; kind Class; runtimeClass #0
+  classes #0 _root_.p1.Note, #1 _root_.java.lang.String
+  parent scala/annotation/Annotation#
+  parent scala/annotation/StaticAnnotation#
+  base p1/Note#
+  base scala/annotation/StaticAnnotation#
+  base scala/annotation/Annotation#
+  base java/lang/Object#
+  base scala/Matchable#
+  base scala/Any#
+  newArray
+  constructor `<init>`(). index 0 primary
+    clause plain
+      parameter text: java/lang/String# class #1
+  property text. text Val: java/lang/String# class #1 get 0 set -
+class p1/Overloads# (532 bytes encoded)
+  fullName p1.Overloads; binaryName p1.Overloads; kind Class; runtimeClass #0
+  classes #0 _root_.p1.Overloads, #1 _root_.scala.Int, #2 _root_.java.lang.String, #3 _root_.java.lang.CharSequence, #4 _root_.java.lang.Object
+  parent java/lang/Object#
+  base p1/Overloads#
+  base java/lang/Object#
+  base scala/Matchable#
+  base scala/Any#
+  newArray
+  constructor `<init>`(). index 0 primary
+    clause plain
+  property constant. constant Val: scala/Int# class #1 get 0 set -
+  method pick(). pick index 0 returns java/lang/String#
+    clause plain
+      parameter x: scala/Int# class #1
+  method pick(+1). pick index 1 returns java/lang/String#
+    clause plain
+      parameter x: java/lang/String# class #2
+  method pick(+2). pick index 2 returns java/lang/String#
+    clause plain
+      parameter x: java/lang/CharSequence# class #3
+  method pick(+3). pick index 3 returns java/lang/String#
+    clause plain
+      parameter x: scala/Any# class #4
+  method pair(). pair index 4 returns java/lang/String#
+    clause plain
+      parameter a: java/lang/Object# class #4
+      parameter b: java/lang/String# class #2
+  method pair(+1). pair index 5 returns java/lang/String#
+    clause plain
+      parameter a: java/lang/String# class #2
+      parameter b: java/lang/Object# class #4
+  method twice(). twice index - returns scala/Int# (not invocable: inline method)
+    clause plain
+      parameter x: scala/Int# class #1
 class p1/Pair# (353 bytes encoded)
   fullName p1.Pair; binaryName p1.Pair; kind Class; runtimeClass #0
   classes #0 _root_.p1.Pair[?], #1 _root_.java.lang.Object
@@ -185,6 +263,18 @@ class p1/Sealed. (260 bytes encoded)
   method of(). of index 0 returns p1/Sealed#
     clause plain
       parameter code: scala/Int# class #1
+class p1/Shape# (222 bytes encoded)
+  fullName p1.Shape; binaryName p1.Shape; kind Class; runtimeClass #0
+  classes #0 _root_.p1.Shape, #1 _root_.scala.Double
+  parent java/lang/Object#
+  base p1/Shape#
+  base java/lang/Object#
+  base scala/Matchable#
+  base scala/Any#
+  newArray
+  constructor `<init>`(). index - primary (not invocable: abstract class)
+    clause plain
+  property area(). area Def: scala/Double# class #1 get 0 set -
 class p1/Tagged# (339 bytes encoded)
   fullName p1.Tagged; binaryName p1.Tagged; kind Class; runtimeClass #0
   classes #0 _root_.p1.Tagged, #1 _root_.java.lang.String, #2 _root_.scala.Int
@@ -206,6 +296,15 @@ class p1/Tagged# (339 bytes encoded)
       parameter tag: scala/Int# class #2
   property name. name Val: java/lang/String# class #1 get 0 set -
   property tag. tag Val: scala/Int# class #2 get 1 set -
+class p1/Texts. (192 bytes encoded)
+  fullName p1.Texts; binaryName p1.Texts$; kind Object; runtimeClass #0
+  classes #0 _root_.p1.Texts.type, #1 _root_.java.lang.String
+  parent java/lang/Object#
+  base p1/Texts.type
+  base java/lang/Object#
+  base scala/Matchable#
+  base scala/Any#
+  property computed(). computed Def: java/lang/String# class #1 get 0 set -
 class p1/Window# (332 bytes encoded)
   fullName p1.Window; binaryName p1.Window; kind Class; runtimeClass #0
   classes #0 _root_.p1.Window, #1 _root_.scala.Int

@@ -58,6 +58,16 @@ trait ClassDescriptor[T] extends AnnotatedElement:
   /** Static selection of an overload by parameter types (10.4). */
   def method(name: String, parameterTypes: Type*): Option[Method[T]]
 
+  /** Dynamic selection of an overload by the run-time classes of `arguments` (10.4): the methods named `name` whose arity
+    * matches and whose parameters accept the arguments (10.3: `null` for reference types, primitives through their boxes,
+    * no widening). One candidate is selected; of several, the one whose parameter classes are all subclasses of every
+    * other candidate's, if there is exactly one. No implicit conversions, no numeric widening, no given resolution, no
+    * Scala overloading rules.
+    * @throws MemberNotFoundException if no method of that name accepts the arguments (the message lists the overloads)
+    * @throws AmbiguousOverloadException if no candidate is most specific (the message lists the candidates)
+    */
+  def resolveMethod(name: String, arguments: Seq[Any]): Method[T]
+
   def isInstance(value: Any): Boolean
 
   /** A new `Array[T]` of `length` elements (`null` or the zero value), created by generated code without

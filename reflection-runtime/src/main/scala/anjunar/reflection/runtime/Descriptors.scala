@@ -145,6 +145,9 @@ private[runtime] class ClassDescriptorImpl[T](val registry: Registry, val slot: 
   final def method(name: String, parameterTypes: Type*): Option[Method[T]] =
     state.methods.find(m => m.name == name && m.parameters.map(_.tpe) == parameterTypes)
 
+  final def resolveMethod(name: String, arguments: Seq[Any]): Method[T] =
+    Overloads.resolve(this, name, state.methods.filter(_.name == name), arguments)
+
   final def isInstance(value: Any): Boolean = value != null && runtimeClass.isInstance(value)
 
   final def newArray(length: Int): Array[T] =
@@ -415,6 +418,36 @@ private[runtime] final class ArgumentChecks(parameters: Vector[ParameterImpl]):
           if (c ne null) && !c.isInstance(v) then return i
       i += 1
     -1
+
+/** Dynamic overload selection (10.4). */
+private[runtime] object Overloads:
+
+  def resolve[T](owner: ClassDescriptor[T], name: String, overloads: Seq[Method[T]], arguments: Seq[Any]): Method[T] =
+    val args = arguments.toVector
+    def accepts(m: Method[T]): Boolean =
+      m.parameters.length == args.length && m.parameters.indices.forall(i => ValueCheck(m.parameters(i).runtimeClass).accepts(args(i)))
+    val candidates = overloads.filter(accepts)
+    if candidates.isEmpty then
+      throw new MemberNotFoundException(
+        if overloads.isEmpty then s"${owner.fullName} has no method named '$name'"
+        else s"${owner.fullName}.$name: no overload accepts ${describe(args)}; overloads: ${overloads.mkString("; ")}"
+      )
+    else if candidates.size == 1 then candidates.head
+    else
+      // Most specific: every parameter class is a subclass of the other candidate's at the same position (boxes for
+      // primitives); exactly one such candidate is selected.
+      def classes(m: Method[T]): Seq[Class[?]] = m.parameters.map(p => Primitives.boxed(p.runtimeClass))
+      def atLeastAsSpecific(a: Method[T], b: Method[T]): Boolean =
+        classes(a).zip(classes(b)).forall((ca, cb) => cb.isAssignableFrom(ca))
+      val most = candidates.filter(c => candidates.forall(o => (o eq c) || atLeastAsSpecific(c, o)))
+      if most.size == 1 then most.head
+      else
+        throw new AmbiguousOverloadException(
+          s"${owner.fullName}.${candidates.head.name}: ${candidates.size} overloads accept ${describe(args)} and none is most specific; candidates: ${candidates.mkString("; ")}"
+        )
+
+  private def describe(args: Vector[Any]): String =
+    args.map(a => if a == null then "null" else a.asInstanceOf[AnyRef].getClass.getName).mkString("(", ", ", ")")
 
 /** Positional and named arguments ([[anjunar.reflection.Arguments]], 7.3) resolved against a parameter list: one value
   * per parameter in a fresh array, and the bit mask of the parameters that take their defaults (10.3).
