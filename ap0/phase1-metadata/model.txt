@@ -1,5 +1,5 @@
-# Decoded model of module com_anjunar_ap0_phase1 (ABI 4, format 2): 44 classes
-index (2992 bytes encoded)
+# Decoded model of module com_anjunar_ap0_phase1 (ABI 4, format 2): 45 classes
+index (3050 bytes encoded)
   slot 0 p1/Aliases. Object p1.Aliases p1.Aliases$
     annotations []
     baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
@@ -60,76 +60,79 @@ index (2992 bytes encoded)
   slot 19 p1/Lazy# Class p1.Lazy p1.Lazy
     annotations []
     baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
-  slot 20 p1/Meter# Class p1.Meter p1.Meter
+  slot 20 p1/Measures# Class p1.Measures p1.Measures
+    annotations []
+    baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
+  slot 21 p1/Meter# Class p1.Meter p1.Meter
     annotations []
     baseClasses [scala/AnyVal#, scala/Matchable#, scala/Any#]
-  slot 21 p1/Names# Class p1.Names p1.Names
+  slot 22 p1/Names# Class p1.Names p1.Names
     annotations []
     baseClasses [p1/Sink#, p1/Store#, p1/Source#, java/lang/Object#, scala/Matchable#, scala/Any#]
-  slot 22 p1/Note# Class p1.Note p1.Note
+  slot 23 p1/Note# Class p1.Note p1.Note
     annotations []
     baseClasses [scala/annotation/StaticAnnotation#, scala/annotation/Annotation#, java/lang/Object#, scala/Matchable#, scala/Any#]
-  slot 23 p1/Overloads# Class p1.Overloads p1.Overloads
+  slot 24 p1/Overloads# Class p1.Overloads p1.Overloads
     annotations []
     baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
-  slot 24 p1/Pair# Class p1.Pair p1.Pair
+  slot 25 p1/Pair# Class p1.Pair p1.Pair
     annotations []
     baseClasses [java/io/Serializable#, scala/Product#, scala/Equals#, java/lang/Object#, scala/Matchable#, scala/Any#]
-  slot 25 p1/Person# Class p1.Person p1.Person
+  slot 26 p1/Person# Class p1.Person p1.Person
     annotations []
     baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
-  slot 26 p1/Planet# Enum p1.Planet p1.Planet
+  slot 27 p1/Planet# Enum p1.Planet p1.Planet
     annotations []
     baseClasses [scala/reflect/Enum#, java/io/Serializable#, scala/Product#, scala/Equals#, java/lang/Object#, scala/Matchable#, scala/Any#]
-  slot 27 p1/Point# Class p1.Point p1.Point
+  slot 28 p1/Point# Class p1.Point p1.Point
     annotations [anjunar/reflection/annotation/arrays#]
     baseClasses [java/io/Serializable#, scala/Product#, scala/Equals#, java/lang/Object#, scala/Matchable#, scala/Any#]
-  slot 28 p1/Props# Class p1.Props p1.Props
+  slot 29 p1/Props# Class p1.Props p1.Props
     annotations []
     baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
-  slot 29 p1/Props. Object p1.Props p1.Props$
+  slot 30 p1/Props. Object p1.Props p1.Props$
     annotations []
     baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
-  slot 30 p1/Sealed# Class p1.Sealed p1.Sealed
+  slot 31 p1/Sealed# Class p1.Sealed p1.Sealed
     annotations []
     baseClasses [java/io/Serializable#, scala/Product#, scala/Equals#, java/lang/Object#, scala/Matchable#, scala/Any#]
-  slot 31 p1/Sealed. Object p1.Sealed p1.Sealed$
+  slot 32 p1/Sealed. Object p1.Sealed p1.Sealed$
     annotations []
     baseClasses [scala/deriving/Mirror.Product#, scala/deriving/Mirror#, java/lang/Object#, scala/Matchable#, scala/Any#]
-  slot 32 p1/Shape# Class p1.Shape p1.Shape
+  slot 33 p1/Shape# Class p1.Shape p1.Shape
     annotations []
     baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
-  slot 33 p1/Shelf# Class p1.Shelf p1.Shelf
+  slot 34 p1/Shelf# Class p1.Shelf p1.Shelf
     annotations []
     baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
-  slot 34 p1/Signal# Enum p1.Signal p1.Signal
+  slot 35 p1/Signal# Enum p1.Signal p1.Signal
     annotations []
     baseClasses [scala/reflect/Enum#, java/io/Serializable#, scala/Product#, scala/Equals#, java/lang/Object#, scala/Matchable#, scala/Any#]
-  slot 35 p1/Signal.Blink# EnumCase p1.Signal.Blink p1.Signal$Blink
+  slot 36 p1/Signal.Blink# EnumCase p1.Signal.Blink p1.Signal$Blink
     annotations []
     baseClasses [p1/Signal#, scala/reflect/Enum#, java/io/Serializable#, scala/Product#, scala/Equals#, java/lang/Object#, scala/Matchable#, scala/Any#]
-  slot 36 p1/Signal.Custom# EnumCase p1.Signal.Custom p1.Signal$Custom
+  slot 37 p1/Signal.Custom# EnumCase p1.Signal.Custom p1.Signal$Custom
     annotations []
     baseClasses [p1/Signal#, scala/reflect/Enum#, java/io/Serializable#, scala/Product#, scala/Equals#, java/lang/Object#, scala/Matchable#, scala/Any#]
-  slot 37 p1/Sink# Trait p1.Sink p1.Sink
+  slot 38 p1/Sink# Trait p1.Sink p1.Sink
     annotations []
     baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
-  slot 38 p1/Source# Trait p1.Source p1.Source
+  slot 39 p1/Source# Trait p1.Source p1.Source
     annotations []
     baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
-  slot 39 p1/Store# Class p1.Store p1.Store
+  slot 40 p1/Store# Class p1.Store p1.Store
     annotations []
     baseClasses [p1/Source#, java/lang/Object#, scala/Matchable#, scala/Any#]
-  slot 40 p1/Tagged# Class p1.Tagged p1.Tagged
+  slot 41 p1/Tagged# Class p1.Tagged p1.Tagged
     annotations []
     baseClasses [java/io/Serializable#, scala/Product#, scala/Equals#, java/lang/Object#, scala/Matchable#, scala/Any#]
-  slot 41 p1/Texts. Object p1.Texts p1.Texts$
+  slot 42 p1/Texts. Object p1.Texts p1.Texts$
     annotations []
     baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
-  slot 42 p1/Version# Class p1.Version p1.Version
+  slot 43 p1/Version# Class p1.Version p1.Version
     annotations []
     baseClasses [scala/math/Ordered#, java/lang/Comparable#, java/lang/Object#, scala/Matchable#, scala/Any#]
-  slot 43 p1/Window# Class p1.Window p1.Window
+  slot 44 p1/Window# Class p1.Window p1.Window
     annotations []
     baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
 class p1/Aliases. (152 bytes encoded)
@@ -484,6 +487,28 @@ class p1/Lazy# (465 bytes encoded)
   method orDefault(). orDefault index 4 returns scala/Int# withDefaults 4
     clause plain
       parameter x: =>scala/Int# class #1 default
+class p1/Measures# (374 bytes encoded)
+  fullName p1.Measures; binaryName p1.Measures; kind Class; runtimeClass #0
+  classes #0 _root_.p1.Measures, #1 _root_.p1.Meter, #2 _root_.scala.collection.immutable.Seq[?], #3 _root_.java.lang.String
+  parent java/lang/Object#
+  base p1/Measures#
+  base java/lang/Object#
+  base scala/Matchable#
+  base scala/Any#
+  constructor `<init>`(). index 0 primary
+    clause plain
+  property unit. unit Val: p1/Meter# class #1 get 0 set -
+  method total(). total index 0 returns scala/Int#
+    clause plain
+      parameter xs: scala/Int#* class #2
+  method joined(). joined index 1 returns java/lang/String#
+    clause plain
+      parameter sep: java/lang/String# class #3
+      parameter parts: java/lang/String#* class #2
+  method longer(). longer index 2 returns p1/Meter#
+    clause plain
+      parameter a: p1/Meter# class #1
+      parameter b: p1/Meter# class #1
 class p1/Meter# (225 bytes encoded)
   fullName p1.Meter; binaryName p1.Meter; kind Class; runtimeClass #0
   classes #0 _root_.p1.Meter, #1 _root_.scala.Double

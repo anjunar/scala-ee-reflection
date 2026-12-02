@@ -513,6 +513,21 @@ object Phase1Checks:
         fails[MemberNotFoundException](box.resolveMethod("nope", Seq.empty))
       ).mkString(" | ")
     }
+    check(44, "repeated parameters take one Seq; a value class as parameter, result and property type") {
+      val m      = Reflection.of[Measures]
+      val target = new Measures
+      val total  = m.methodsNamed("total").head
+      val sum    = total.invoke(target, Seq(1, 2, 3))
+      val joined = m.methodsNamed("joined").head.invoke(target, "-", Seq("a", "b"))
+      val longer = m.methodsNamed("longer").head
+      val won    = longer.invoke(target, new Meter(1.0), new Meter(2.5)).asInstanceOf[Meter].value
+      val unit   = prop(m, "unit").get(target).asInstanceOf[Meter].value
+      val shapes = s"xs: ${total.parameters.head.tpe.show} repeated=${total.parameters.head.isRepeated} class ${total.parameters.head.runtimeClass.getName}; " +
+        s"a: ${longer.parameters.head.tpe.show} class ${longer.parameters.head.runtimeClass.getName}"
+      val wrong  = fails[ArgumentTypeException](longer.invoke(target, 1.0, new Meter(2.0)))
+      expect(sum == 6 && joined == "a-b" && won == 2.5 && unit == 1.0 && total.parameters.head.isRepeated, s"$sum $joined $won $unit")
+      s"$shapes; total(Seq(1, 2, 3)) -> $sum; joined(-, Seq(a, b)) -> $joined; longer -> Meter($won); unit -> Meter($unit); a Double for a Meter: $wrong"
+    }
 
   // ---------------------------------------------------------------------------------------------------------------
 

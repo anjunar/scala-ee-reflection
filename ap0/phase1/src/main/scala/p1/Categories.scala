@@ -61,3 +61,10 @@ class Guarded:
   private def secret: Int   = 2
   private[p1] def packaged: Int = 3
   def visible: Int          = inner + secret + packaged
+
+/** Repeated parameters (one `Seq` argument, 10.3) and a value class as parameter, result and property type. */
+class Measures:
+  def total(xs: Int*): Int                        = xs.sum
+  def joined(sep: String, parts: String*): String = parts.mkString(sep)
+  def longer(a: Meter, b: Meter): Meter           = if a.value >= b.value then a else b
+  val unit: Meter                                 = new Meter(1.0)
