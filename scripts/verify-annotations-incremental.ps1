@@ -11,8 +11,10 @@
 # sbt 2 restores the outputs of input states it has built before from its action cache, so the scenarios run on a
 # server started with a private, empty cache (SBT_LOCAL_CACHE), and every scenario reaches a state never built before.
 #
-# Usage (PowerShell, from the checkout to verify):  scripts/verify-annotations-incremental.ps1 -Evidence <dir>
-param([Parameter(Mandatory)][string]$Evidence)
+# Usage (PowerShell, from the checkout to verify):  scripts/verify-annotations-incremental.ps1 -Evidence <dir> [-Batch]
+# -Batch runs every sbt call as one sbt process (`sbt --server -batch`), as CI does; without it the thin client talks to
+# one server (scripts/SbtClient.ps1).
+param([Parameter(Mandatory)][string]$Evidence, [switch]$Batch)
 
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'SbtClient.ps1')
@@ -33,9 +35,9 @@ function Add-Line([string]$Line) { Add-Content -Encoding utf8 $Summary $Line; Wr
 function Set-Source([string]$File, [string]$Text) { [IO.File]::WriteAllText($File, $Text, $Utf8) }
 function Restore-Sources { foreach ($k in $Original.Keys) { Set-Source $k $Original[$k] } }
 
-# The thin client against the server started with the private cache; output in ann-<log>.txt (scripts/SbtClient.ps1).
+# sbt with the private cache, through the thin client or with -Batch; output in ann-<log>.txt (scripts/SbtClient.ps1).
 function Invoke-Sbt([string]$Log, [string]$Commands) {
-  return (Invoke-SbtClient -Commands $Commands -LogFile (Join-Path $Evidence "ann-$Log.txt")) -join "`n"
+  return (Invoke-SbtCommands -Commands $Commands -Batch:$Batch -LogFile (Join-Path $Evidence "ann-$Log.txt")) -join "`n"
 }
 
 # SHA-256 (16 hex digits) of every compiled or generated file of the annotation modules.
@@ -92,7 +94,7 @@ function Invoke-Scenario([string]$Id, [string]$Title, [scriptblock]$Edit, [strin
     $Id, $(if ($pass) { 'PASS' } else { 'FAIL' }), $Title, $(if ($gen) { $gen } else { 'none' }), $(if ($compiled) { $compiled } else { 'none' }), $seen.Count, $Expect.Count, $sameViews, $(if ($delta.Count -eq 0) { 'identical' } else { "$($delta.Count) differ" }))
 }
 
-Stop-SbtServer (Join-Path $Evidence 'ann-shutdown-before.txt')
+if (-not $Batch) { Stop-SbtServer (Join-Path $Evidence 'ann-shutdown-before.txt') }
 $env:SBT_LOCAL_CACHE = Join-Path ([IO.Path]::GetTempPath()) ('scala-ee-ann-incremental-' + (Get-Date -Format 'yyyyMMddHHmmss'))
 Add-Line "# verify-annotations-incremental.ps1, $(Get-Date -Format s), git $(git -C $Root rev-parse --short HEAD); sbt server with a private, empty action cache: $env:SBT_LOCAL_CACHE"
 try {
@@ -131,7 +133,7 @@ finally {
     Add-Line "restored: generated and compiled files equal the baseline: $($back.Count -eq 0); views equal the baseline: $((Get-Content (Join-Path $Evidence 'ann-00-views-baseline.txt') -Raw) -eq (Get-Content (Join-Path $Evidence 'ann-99-views-restored.txt') -Raw))"
   }
   finally {
-    Stop-SbtServer (Join-Path $Evidence 'ann-shutdown-after.txt')
+    if (-not $Batch) { Stop-SbtServer (Join-Path $Evidence 'ann-shutdown-after.txt') }
   }
 }
 

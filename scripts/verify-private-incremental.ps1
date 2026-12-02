@@ -17,8 +17,10 @@
 # sbt 2 restores outputs of input states it has built before from its action cache, so the scenarios run on a server
 # started with a private, empty cache (SBT_LOCAL_CACHE). The source is restored at the end, also when a step fails.
 #
-# Usage (PowerShell, from the checkout to verify):  scripts/verify-private-incremental.ps1 -Evidence <dir>
-param([Parameter(Mandatory)][string]$Evidence)
+# Usage (PowerShell, from the checkout to verify):  scripts/verify-private-incremental.ps1 -Evidence <dir> [-Batch]
+# -Batch runs every sbt call as one sbt process (`sbt --server -batch`), as CI does; without it the thin client talks to
+# one server (scripts/SbtClient.ps1).
+param([Parameter(Mandatory)][string]$Evidence, [switch]$Batch)
 
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'SbtClient.ps1')
@@ -40,9 +42,9 @@ $Stale = Join-Path $Evidence 'stale'
 function Add-Line([string]$Line) { Add-Content -Encoding utf8 $Summary $Line; Write-Host $Line }
 function Set-Fixture([string]$Text) { [IO.File]::WriteAllText($Fixture, $Text, $Utf8) }
 
-# The thin client against the server started with the private cache; output in pa-<log>.txt (scripts/SbtClient.ps1).
+# sbt with the private cache, through the thin client or with -Batch; output in pa-<log>.txt (scripts/SbtClient.ps1).
 function Invoke-Sbt([string]$Log, [string]$Commands) {
-  return (Invoke-SbtClient -Commands $Commands -LogFile (Join-Path $Evidence "pa-$Log.txt")) -join "`n"
+  return (Invoke-SbtCommands -Commands $Commands -Batch:$Batch -LogFile (Join-Path $Evidence "pa-$Log.txt")) -join "`n"
 }
 
 function Save-Snapshot([string]$Name) {
@@ -99,7 +101,7 @@ function Invoke-Scenario([string]$Id, [string]$Title, [string]$Source, [string]$
     $(if ($ExpectGenerated) { " | regenerated metadata describes '$ExpectGenerated': $genOk" } else { '' }), $(if ($delta.Count -eq 0) { 'identical' } else { "$($delta.Count) files differ" }))
 }
 
-Stop-SbtServer (Join-Path $Evidence 'pa-shutdown-before.txt')
+if (-not $Batch) { Stop-SbtServer (Join-Path $Evidence 'pa-shutdown-before.txt') }
 $env:SBT_LOCAL_CACHE = Join-Path ([IO.Path]::GetTempPath()) ('scala-ee-private-incremental-' + (Get-Date -Format 'yyyyMMddHHmmss'))
 Add-Line "# verify-private-incremental.ps1, $(Get-Date -Format s), git $(git -C $Root rev-parse --short HEAD); sbt server with a private, empty action cache: $env:SBT_LOCAL_CACHE"
 try {
@@ -154,7 +156,7 @@ finally {
     Add-Line "restored: $(Get-Line @(Get-Content $Checks) $B)"
   }
   finally {
-    Stop-SbtServer (Join-Path $Evidence 'pa-shutdown-after.txt')
+    if (-not $Batch) { Stop-SbtServer (Join-Path $Evidence 'pa-shutdown-after.txt') }
   }
 }
 

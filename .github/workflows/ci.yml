@@ -21,7 +21,8 @@ jobs:
       matrix:
         os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 90
+    # About 30 minutes before the scenario steps, which have 40 minutes each.
+    timeout-minutes: 120
     env:
       # The synthetic module (1,005 sources) and the in-process generator run inside sbt.
       SBT_OPTS: -Xmx4g -Xss4M
@@ -103,15 +104,16 @@ jobs:
         run: sbt --server -batch ap0AnnChecks/annotationChecks
 
       # R23/Q-20: an annotation on an ancestor in another module changes; the dependent module's effective views must
-      # follow after an incremental build and equal a clean build. Uses the thin client through scripts/SbtClient.ps1
-      # (PowerShell 7 on both runners). Each sbt call has a limit of 15 minutes in the script, the step one of 30, so
-      # that a hang ends with its output instead of using up the job (run 46784417140 hung here on Windows for 69
-      # minutes).
+      # follow after an incremental build and equal a clean build. PowerShell 7 on both runners. -Batch: every sbt call
+      # is one sbt process, as in every other step, not the thin client (scripts/SbtClient.ps1): on the Windows runner
+      # the thin client never got its server started (runs 46784417140 and 46802675209), and on Linux one of its calls
+      # did not end. Each call has a limit of 15 minutes in the script and the step one of 40, so that a hang ends with
+      # its output instead of using up the job.
       - name: Effective annotations - incremental scenarios across modules
         id: annotation-scenarios
-        timeout-minutes: 30
+        timeout-minutes: 40
         shell: pwsh
-        run: scripts/verify-annotations-incremental.ps1 -Evidence target/evidence/annotations-incremental
+        run: scripts/verify-annotations-incremental.ps1 -Batch -Evidence target/evidence/annotations-incremental
 
       # ADR-027: a private member changes (rename, insert); then a stale pair of metadata class and accessor must fail
       # with the layout message at run time and at compile time, never return a value. Needs scala-cli for the second.
@@ -132,11 +134,11 @@ jobs:
 
       - name: Private access - incremental scenarios and stale pairs
         if: ${{ !cancelled() && (success() || contains(fromJSON('["failure", "cancelled"]'), steps.annotation-scenarios.outcome)) }}
-        timeout-minutes: 30
+        timeout-minutes: 40
         shell: pwsh
         run: |
           java -version
-          scripts/verify-private-incremental.ps1 -Evidence target/evidence/private-incremental
+          scripts/verify-private-incremental.ps1 -Batch -Evidence target/evidence/private-incremental
 
       - name: Upload the check reports
         if: always()
