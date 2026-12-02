@@ -17,6 +17,9 @@ $Root = Split-Path -Parent $PSScriptRoot
 . (Join-Path $PSScriptRoot 'SbtClient.ps1')
 $Ev = if ($Evidence) { $Evidence } else { Join-Path $Root 'target/evidence/sample' }
 New-Item -ItemType Directory -Force $Ev | Out-Null
+# Absolute: the script changes into a temporary copy of the build, where a relative -Evidence path would point (CI
+# passes one; the first CI run of phase 3, 46961188734, failed on it).
+$Ev = (Resolve-Path -LiteralPath $Ev).Path
 
 Set-Location $Root
 if (-not $SkipPublish) {
