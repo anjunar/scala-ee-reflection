@@ -120,16 +120,18 @@ function Invoke-Scenario([string]$Id, [string]$Title, [scriptblock]$Edit, [strin
   $eq.Lines | Set-Content -Encoding utf8 (Join-Path $Ev "inc-$Id-vs-clean.txt")
   $changed = ($delta.Lines | Where-Object { $_ -match 'src_managed|resource_managed' } | ForEach-Object { ($_ -split '\s+', 2)[0] + ' ' + [IO.Path]::GetFileName(($_ -split '\s+', 2)[1]) }) -join ', '
   $pass = ($eq.Lines.Count -eq 0) -and (-not $incError)
-  # Scenario 9 of 14.3 (s4b; R20, Q-17), phase 3: the defined behaviour. Zinc does not recompile the classes that use an
-  # annotation whose constructor changed, so their TASTy is stale and an incremental build cannot equal a clean one.
-  # Defined: the incremental build reports every stale TASTy file it cannot read as R111 with the repair (a clean build
-  # of the module), describes nothing from it, and the repair, the clean build compared below, gives the clean result.
+  # Scenario 9 of 14.3 (s4b; R20), defined by the owner's decision on Q-17 (2026-12-02). Zinc does not recompile the
+  # classes that use an annotation whose constructor changed, so their TASTy is stale and an incremental build cannot
+  # equal a clean one. Defined: a plain `compile` fails; it names every stale TASTy file of the module as an R111 error
+  # with the repair (a clean build of the module); the generator still describes the rest and nothing from a stale file
+  # (R4); and the repair, the clean build compared below, gives the clean result.
   if ($Id -eq 's4b') {
-    $reported = ($inc -match 'warning R111 [^\r\n]*User\.tasty') -and ($inc -match 'a clean build of the module repairs it')
+    $failed   = [bool]$incError
+    $reported = ($inc -match 'error R111 [^\r\n]*User\.tasty') -and ($inc -match 'a clean build of the module repairs it')
     # The state after the incremental build, from its snapshot (the clean build above has regenerated it since).
     $staleDescribed = @(Get-Content (Join-Path $Ev "snap-$Id-incremental.txt") | Where-Object { $_ -match 'ap0-domain/src_managed/reflect/com/acme/domain/User\$\$Reflection\.scala$' }).Count -gt 0
-    $defined = $reported -and (-not $staleDescribed) -and (-not $incError)
-    Write-Result $Id $defined "$Title | scenario 9 (R20): defined behaviour: R111 for the stale User.tasty with the repair: $reported; a stale User described: $staleDescribed | generator: $gen | incremental vs clean: $($eq.Lines.Count) differences, repaired by the clean build | expected: $Expect"
+    $defined = $failed -and $reported -and (-not $staleDescribed)
+    Write-Result $Id $defined "$Title | scenario 9 (R20, Q-17): plain compile failed: $failed; R111 error for the stale User.tasty with the repair: $reported; a stale User described: $staleDescribed | generator: $gen | incremental vs clean: $($eq.Lines.Count) differences, repaired by the clean build | expected: $Expect"
     return
   }
   $failure = if ($incError) { " | INCREMENTAL BUILD FAILED: $incError" } else { '' }
@@ -194,7 +196,7 @@ try {
   Invoke-Scenario 's4b' 'upstream change seen by downstream generated code: Entity gets a second parameter' {
     Restore-Fixture
     Write-Source 'Entity.scala' $Fixture['Entity.scala'].Replace('val table: String = ""', 'val table: String = "", val schema: String = ""')
-  } 'clean build: Entity$$Reflection.scala changes, no warning. Incremental: expected to FAIL (finding F1): Zinc recompiles only Entity.scala, User.tasty keeps an annotation tree for the old constructor, the inspector rejects it'
+  } 'clean build: Entity$$Reflection.scala changes, no warning. Incremental (R20, finding F1): Zinc recompiles only Entity.scala, User.tasty keeps an annotation tree for the old constructor, the inspector rejects it; compile fails with R111 and the repair (Q-17)'
   Invoke-Scenario 's4r' 'restore Entity' { Restore-Fixture } 'back to the baseline'
 
   # Phase 3: scenario 4 in an upstream module (14.3, never run before): a class of ap0-app extends a class of ap0-domain,
@@ -248,7 +250,8 @@ finally {
 }
 
 # Exit code (docs/phase1/completion.md, milestone 10, for CI): 1 if a scenario fails that is not a known failure. Since
-# phase 3 there is none: s4b, the stale-TASTy case of R20, passes when it shows its defined behaviour (Q-17).
+# phase 3 there is none: s4b, the stale-TASTy case of R20, passes when it shows its defined behaviour (Q-17: compile fails
+# with R111 and the repair).
 $failedIds = @(Get-Content $Summary | Where-Object { $_ -match '^(\S+)\s+FAIL' } | ForEach-Object { ($_ -split '\s+')[0] })
 $unexpected = @($failedIds | Where-Object { $Known -notcontains $_ })
 Write-Host "failed scenarios: $(if ($failedIds.Count -eq 0) { 'none' } else { $failedIds -join ', ' }); unexpected: $(if ($unexpected.Count -eq 0) { 'none' } else { $unexpected -join ', ' })"

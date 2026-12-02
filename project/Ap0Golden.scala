@@ -99,7 +99,7 @@ object Ap0Golden {
     tree(m.oracle).filter { case (k, _) => k.startsWith("src/main/") || k == "model.txt" }
 
   /** Runs the generator's command line into `dir` and returns its files plus `model.txt`. */
-  private def runOnce(m: Module, generatorClasspath: Seq[Path], dir: Path, report: scala.collection.mutable.Builder[String, Seq[String]], i: Int): Map[String, Array[Byte]] = {
+  private def runOnce(m: Module, generatorClasspath: Seq[Path], dir: Path, report: scala.collection.mutable.Builder[String, Seq[String]], i: Int, expectUnreadable: Boolean = false): Map[String, Array[Byte]] = {
     IO.delete(dir.toFile)
     val args = Seq(
       "--classes", m.classDirectory.toString,
@@ -113,7 +113,11 @@ object Ap0Golden {
     val t0     = System.nanoTime()
     val output = GeneratorRunner.runForked(generatorClasspath, args)
     val ms     = (System.nanoTime() - t0) / 1000000
-    if (output.startsWith("error")) sys.error(s"generator failed for ${m.label}: $output")
+    // Q-17 (decided 2026-12-02): an unreadable TASTy file of the module fails the run after its output is written.
+    if (expectUnreadable) {
+      if (!(output.startsWith("error") && output.contains("TASTy file(s) of the module cannot be read")))
+        sys.error(s"generator for ${m.label} did not fail on the unreadable TASTy file (Q-17): $output")
+    } else if (output.startsWith("error")) sys.error(s"generator failed for ${m.label}: $output")
     report += s"${m.label}: command-line run $i: ${output.linesIterator.next()} (forked JVM, $ms ms)"
     val diagnostics = Files.readAllLines(dir.resolve("diagnostics.txt"), UTF_8).asScala
     report += s"${m.label}: diagnostics: ${if (diagnostics.isEmpty) "none" else diagnostics.mkString("; ")}"
@@ -150,8 +154,9 @@ object Ap0Golden {
 
   /** Error isolation per class (R4; docs/phase1/completion.md, milestone 7). A copy of the module's class directory is
     * broken in two ways: `brokenTasty` gets bytes that are no TASTy, and the class files and TASTy of `removed` are
-    * deleted, so that classes referring to it meet a missing symbol. The generator's command line must succeed, report
-    * R111 for what it cannot read, and describe every other class exactly as the oracle does.
+    * deleted, so that classes referring to it meet a missing symbol. The generator must report the broken file as an
+    * R111 error and fail (Q-17, decided 2026-12-02), after describing every other class exactly as the oracle does and
+    * writing its output; classes it cannot read for other reasons are R111 warnings.
     */
   def isolation(m: Module, generatorClasspath: Seq[Path], brokenTasty: String, removed: String, out: File, log: Logger): Unit = {
     val root    = out.toPath
@@ -164,7 +169,7 @@ object Ap0Golden {
     val broken = m.copy(classDirectory = classes)
     val report = Seq.newBuilder[String]
     report += s"Error isolation (R4): ${m.label} with $brokenTasty overwritten and ${removedFiles.mkString(", ")} deleted"
-    val files = runOnce(broken, generatorClasspath, root.resolve("run"), report, 1)
+    val files = runOnce(broken, generatorClasspath, root.resolve("run"), report, 1, expectUnreadable = true)
     val diagnostics = Files.readAllLines(root.resolve("run").resolve("diagnostics.txt"), UTF_8).asScala.toVector
     val r111        = diagnostics.filter(_.contains(" R111 "))
     r111.foreach(d => report += "  " + d)
@@ -177,7 +182,7 @@ object Ap0Golden {
     val differing   = expected.keys.filter(k => !files.get(k).exists(java.util.Arrays.equals(_, expected(k)))).toSeq.sorted
     report += s"  metadata classes as in the oracle: $same of ${expected.size}${if (differing.isEmpty) "" else "; differing: " + differing.mkString(", ")}"
     report += s"  ${brokenTasty} described: ${files.keys.exists(_.endsWith("/" + brokenStem.split('/').last + "$$Reflection.scala"))}"
-    val brokenReported = r111.exists(_.contains(brokenTasty))
+    val brokenReported = r111.exists(d => d.startsWith("error R111") && d.contains(brokenTasty))
     val ok = brokenReported && !files.keys.exists(_.endsWith("/" + brokenStem.split('/').last + "$$Reflection.scala"))
     // Classes that refer to the removed class may be described (without what they cannot resolve) or reported; both are
     // isolation. What matters: no other class is lost.

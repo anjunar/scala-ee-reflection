@@ -38,14 +38,17 @@ final case class Options(
     archive: Option[Path] = None,
     strict: Boolean = false,
     selection: Selection = Selection.All,
-    adopt: List[String] = Nil
+    adopt: List[String] = Nil,
+    // Q-17: whether an unreadable TASTy file of the class directory is an error (the default) or, for a class directory
+    // that holds library classes, as in the corpus run, a warning like an adopted file's.
+    ownUnreadableIsError: Boolean = true
 )
 
 final case class Result(classes: Int, written: Int, unchanged: Int, deleted: Int, diagnostics: List[Diagnostic], millis: Long, encodedBytes: Long):
   def summary: String =
     val warnings = diagnostics.count(_.severity == "warning")
     "classes=" + classes + " written=" + written + " unchanged=" + unchanged + " deleted=" + deleted +
-      " warnings=" + warnings + " infos=" + (diagnostics.size - warnings) + " encoded-bytes=" + encodedBytes + " generator-ms=" + millis
+      " warnings=" + warnings + " infos=" + diagnostics.count(_.severity == "info") + " encoded-bytes=" + encodedBytes + " generator-ms=" + millis
 
 /** The pipeline of section 4.1: discover, extract, model, validate, emit; then write the output deterministically.
   *
@@ -114,12 +117,12 @@ object Generator:
     // as R111 and left out, and the other files are inspected together once more. Classes whose extraction fails are
     // isolated inside the run (Extractor.describeAll).
     def inspect(files: List[Path]): (Boolean, Extractor, Option[String]) =
-      val ex = new Extractor(classDir, opts.classpath, javaClasses, opts.selection, adoptRoot)
+      val ex = new Extractor(classDir, opts.classpath, javaClasses, opts.selection, adoptRoot, opts.ownUnreadableIsError)
       try (TastyInspector.inspectAllTastyFiles(files.map(_.toString), Nil, classDir.toString :: opts.classpath)(ex), ex, None)
       catch
         case e: VirtualMachineError => throw e
         case e: Throwable           => (false, ex, Some(e.getClass.getName + ": " + String.valueOf(e.getMessage).linesIterator.take(2).mkString(" ")))
-    val (firstOk, firstExtractor, firstError) = if tastyFiles.isEmpty then (true, new Extractor(classDir, opts.classpath, javaClasses, opts.selection, adoptRoot), None) else inspect(tastyFiles)
+    val (firstOk, firstExtractor, firstError) = if tastyFiles.isEmpty then (true, new Extractor(classDir, opts.classpath, javaClasses, opts.selection, adoptRoot, opts.ownUnreadableIsError), None) else inspect(tastyFiles)
     val unreadable = mutable.ArrayBuffer.empty[Diagnostic]
     val extractor =
       if firstOk then firstExtractor
@@ -133,7 +136,7 @@ object Generator:
         val (l, r) = tastyFiles.splitAt(tastyFiles.size / 2)
         val bad    = if tastyFiles.size == 1 then tastyFiles else failing(l) ++ failing(r)
         val good   = tastyFiles.filterNot(bad.contains)
-        val (ok, ex, error) = if good.isEmpty then (bad.nonEmpty, new Extractor(classDir, opts.classpath, javaClasses, opts.selection, adoptRoot), None) else inspect(good)
+        val (ok, ex, error) = if good.isEmpty then (bad.nonEmpty, new Extractor(classDir, opts.classpath, javaClasses, opts.selection, adoptRoot, opts.ownUnreadableIsError), None) else inspect(good)
         if bad.isEmpty || !ok then
           throw new GeneratorException(
             "the TASTy inspector reported errors (printed above)" + (firstError.orElse(error).fold("")(" and threw " + _)) +
@@ -142,11 +145,7 @@ object Generator:
               "recompile the classes that use the annotation (docs/ap0/report.md, finding F1); a clean build of the module repairs it."
           )
         bad.foreach { f =>
-          unreadable += Diagnostic(
-            Diagnostic.Unreadable, "warning", relativeName(f),
-            "the classes of this TASTy file are not described: the TASTy inspector cannot read it (its errors are printed above). " +
-              "If an annotation class it uses changed, a clean build of the module repairs it (docs/ap0/report.md, finding F1)."
-          )
+          unreadable += Generator.unreadable(f.startsWith(classDir) && opts.ownUnreadableIsError, relativeName(f), "the TASTy inspector cannot read it (its errors are printed above)")
         }
         ex
     carrier.foreach { f =>
@@ -178,21 +177,27 @@ object Generator:
     // Encode, and prove the round trip before anything is written.
     val encoded = mutable.HashMap.empty[String, Vector[String]]
     var bytes   = 0L
+    // 9.6 (phase 3 follow-up): an adopted class's index entry says so and carries the fingerprint of its encoded
+    // specification, by which the registry resolves two modules that adopted the same class.
+    val adoptedTasty = adopted.files.map(f => relativeName(f.toAbsolutePath.normalize)).toSet
+    val fingerprints = mutable.HashMap.empty[String, String]
     classes.foreach { c =>
       val text = SpecCodec.encodeClass(c.spec)
       val back = SpecCodec.decodeClass(Array(text), new TypeFactory, c.classTokens.size, c.id)
       if back != c.spec then throw new GeneratorException("round trip of the encoded specification of " + c.id + " changed the model: " + difference(c.spec, back))
       encoded(c.id) = SpecCodec.chunks(text, opts.layout.chunkSize)
       bytes += text.length
+      if adoptedTasty(c.tasty) then fingerprints(c.id) = fingerprint(text)
     }
+    val entries = classes.map(c => fingerprints.get(c.id).fold(c.entry)(f => c.entry.copy(adopted = true, fingerprint = f)))
     val notInherited = extractor.notInherited.toList
     // 8.5, phase 2: annotation classes without descriptor, with the slot of the class that carries their meta-annotations.
     val metaEntries = extractor.metaAnnotations.toList.flatMap { (tpe, carrier, metas) =>
       val slot = classes.indexWhere(_.id == carrier)
       if slot < 0 then None else Some(com.anjunar.scalaee.reflection.spi.MetaAnnotationEntry(tpe, slot, metas))
     }.sortBy(_.annotationType)
-    val indexText = SpecCodec.encodeIndex(classes.map(_.entry), notInherited, metaEntries)
-    if SpecCodec.decodeModuleIndex(Array(indexText), opts.moduleId) != com.anjunar.scalaee.reflection.spi.ModuleIndex(classes.map(_.entry).toVector, notInherited, metaEntries) then
+    val indexText = SpecCodec.encodeIndex(entries, notInherited, metaEntries)
+    if SpecCodec.decodeModuleIndex(Array(indexText), opts.moduleId) != com.anjunar.scalaee.reflection.spi.ModuleIndex(entries.toVector, notInherited, metaEntries) then
       throw new GeneratorException("round trip of the encoded module index changed it")
     val indexChunks = SpecCodec.chunks(indexText, opts.layout.chunkSize)
     bytes += indexText.length
@@ -469,8 +474,44 @@ object Generator:
     * R102; a malformed `@reflect` annotation class, R115) fails the generator, and with it the build, after the
     * diagnostics are written; nothing else is written.
     */
+  /** Structural fingerprint of an adopted class (9.6): 16 lower-case hex digits of the 64-bit FNV-1a hash of its
+    * encoded specification, which holds its members, signatures, annotations and kind; two modules that adopted the
+    * same version of a class with the same generator have the same text.
+    */
+  private[compiler] def fingerprint(encodedSpec: String): String =
+    var h = 0xcbf29ce484222325L
+    var i = 0
+    while i < encodedSpec.length do
+      h ^= encodedSpec.charAt(i).toLong
+      h *= 0x100000001b3L
+      i += 1
+    String.format(java.util.Locale.ROOT, "%016x", java.lang.Long.valueOf(h))
+
+  /** R111 for a TASTy file the generator cannot read (R4: its classes are left out, the rest is described). Owner's
+    * decision on Q-17 (2026-12-02): for a file of the module's own class directory it is an error, which fails the run
+    * after the output is written ([[Main]]), so that the build stops instead of running with a registry that lacks the
+    * file's classes; the usual cause is R20, a file that incremental compilation left stale, and the repair is a clean
+    * build of the module. For an adopted class's file, a library's, it stays a warning.
+    */
+  private[compiler] def unreadable(own: Boolean, position: String, why: String): Diagnostic =
+    if own then
+      Diagnostic(
+        Diagnostic.Unreadable, "error", position,
+        "the classes of this TASTy file of the module are not described: " + why + ". If an annotation class it uses " +
+          "changed, incremental compilation left it stale (R20): a clean build of the module repairs it (sbt: clean, then compile)."
+      )
+    else
+      Diagnostic(
+        Diagnostic.Unreadable, "warning", position,
+        "the classes of this TASTy file are not described: " + why + ". If an annotation class it uses changed, a clean " +
+          "build of the module repairs it (docs/ap0/report.md, finding F1)."
+      )
+
+  /** Errors that stop the run before anything is written: those of annotation classes marked `@reflect` and their use
+    * (8.2, 8.6). R111 errors do not: the run describes the rest and writes its output (R4), and fails afterwards.
+    */
   private def failOnErrors(diagnostics: List[Diagnostic], opts: Options): Unit =
-    val errors = diagnostics.distinct.filter(_.severity == "error").sortBy(d => (d.position, d.code, d.message))
+    val errors = diagnostics.distinct.filter(d => d.severity == "error" && d.code != Diagnostic.Unreadable).sortBy(d => (d.position, d.code, d.message))
     if errors.nonEmpty then
       opts.diagnostics.foreach { f =>
         val all = diagnostics.distinct.sortBy(d => (d.position, d.code, d.message))

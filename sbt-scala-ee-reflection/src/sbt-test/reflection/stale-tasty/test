@@ -1,0 +1,17 @@
+# A clean build describes Entity and User.
+> compile
+> checkRepaired
+
+# Entity gets a second parameter. Zinc recompiles Entity.scala only; User.tasty keeps an annotation tree for the old
+# constructor, which the TASTy inspector rejects (R20, finding F1 of docs/ap0/report.md).
+$ copy-file changes/Entity.scala app/src/main/scala/app/Entity.scala
+
+# Q-17: a plain compile fails. The generator reports User.tasty as an R111 error with the repair and describes the rest.
+-> compile
+> checkStale
+-> app/Compile/packageBin
+
+# The repair the error names: a clean build of the module.
+> app/clean
+> compile
+> checkRepaired

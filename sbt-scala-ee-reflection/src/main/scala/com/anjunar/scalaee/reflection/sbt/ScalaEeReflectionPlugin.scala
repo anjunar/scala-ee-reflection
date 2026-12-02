@@ -19,9 +19,11 @@ import xsbti.HashedVirtualFileRef
   *
   * One "pass" per base configuration:
   * {{{
-  *   Compile / compile ─▶ Reflect / reflectionGenerate ─▶ Reflect / compile ─▶ Compile / packageBin / mappings
-  *   Test / compile    ─▶ ReflectTest / reflectionGenerate ─▶ ReflectTest / compile ─▶ Test / packageBin / mappings
+  *   Compile / reflectionBaseCompile ─▶ Reflect / reflectionGenerate ─▶ Reflect / compile ─▶ Compile / products
+  *   Test / reflectionBaseCompile    ─▶ ReflectTest / reflectionGenerate ─▶ ReflectTest / compile ─▶ Test / products
   * }}}
+  * `Compile / compile` is `Compile / reflectionBaseCompile` (sbt's compilation) followed by `Reflect / compile`, so a
+  * plain `compile` fails when generation or the second pass fails (Q-17).
   * With `exportJars := true` (the sbt 2 default) the JARs built from those mappings are what the exported products,
   * the Runtime and Test classpaths and downstream projects see.
   *
@@ -124,6 +126,11 @@ object ScalaEeReflectionPlugin extends AutoPlugin:
   @deprecated("use GeneratorRunner.MainClass", "phase 3")
   val MainClass = GeneratorRunner.MainClass
 
+  /** sbt's own compilation of a base configuration (`Defaults.compileTask`: Zinc, then the stored analysis), under a key
+    * of its own. The pass depends on it, and the base configuration's `compile` is this plus the pass (Q-17).
+    */
+  val reflectionBaseCompile = taskKey[xsbti.compile.CompileAnalysis]("sbt's compilation of the base configuration, without generation and the second pass.")
+
   /** Module id (architecture document 9.2): `<organization>_<module name>`, lower-cased, every character outside
     * `[a-z0-9_]` replaced by `_`; the test configuration appends `_test`. The generator rejects an id that is not a
     * valid package segment (`[a-z][a-z0-9_]*`) instead of repairing it here.
@@ -224,13 +231,33 @@ object ScalaEeReflectionPlugin extends AutoPlugin:
   /** All settings of one pass: `cfg` compiles what the generator emits for the classes of `base`. */
   private def pass(base: Configuration, cfg: Configuration): Seq[Setting[?]] =
     inConfig(cfg)(Defaults.configSettings ++ passSettings(base)) ++ Seq(
+      // Q-17 (decided 2026-12-02): `compile` of the base configuration is sbt's compilation followed by generation and
+      // this pass, and fails when they fail, so that an unreadable TASTy file of the module (R111) or an error in
+      // generated code stops a plain `compile` too. Up to phase 3 the pass was triggered by `compile`, and sbt does not
+      // fail a command for a failed triggered task (docs/phase3/report.md, 11, item 3). The pass depends on
+      // `reflectionBaseCompile`, never on `compile`, which would be a cycle.
+      base / compile := Def.uncached {
+        val analysis = (base / reflectionBaseCompile).value
+        val _        = (cfg / compile).value
+        analysis
+      }
+    ) ++ inConfig(base)(Seq(reflectionBaseCompile := Def.uncached(Defaults.compileTask.value))) ++ Seq(
       // The products of the pass (its class directory and resources) are products of the base configuration. sbt derives
       // from them the mappings of its JAR (packageBin, packageInternal), which with exportJars := true (the sbt 2 default)
       // is what the exported products, the Runtime and Test classpaths and downstream projects see, and, with exportJars :=
       // false, the exported directories themselves (A-18; phase 3, milestone 5). Up to phase 1 the pass appended its JAR
       // mappings instead, which a directory-based classpath never saw.
-      base / products := Def.uncached((base / products).value ++ (cfg / products).value)
+      base / products := Def.uncached((base / products).value ++ (cfg / products).value),
+      // Q-18 (decided 2026-12-02): the TASTy files of the generated `$$Reflection` classes stay out of the JAR
+      // (packageBin, and packageInternal, which takes these mappings). Nothing reads them: no code refers to generated
+      // classes, and downstream generators read build manifests (9.2). `Module.tasty` stays: the module list of a
+      // Scala.js or Scala Native program refers to the module class (9.3). With exportJars := false the class directory
+      // keeps them.
+      base / packageBin / mappings := Def.uncached((base / packageBin / mappings).value.filterNot((_, path) => isGeneratedTasty(path)))
     )
+
+  /** The TASTy file of a generated metadata class (`p/C$$Reflection.tasty`), which the JAR leaves out (Q-18). */
+  private[sbt] def isGeneratedTasty(path: String): Boolean = path.endsWith("$$Reflection.tasty")
 
   private[sbt] def generatorArgs(classDir: Path, deps: Seq[Path], srcOut: Path, resOut: Path, moduleId: String, diagnostics: Option[Path], options: Seq[String] = Nil): Vector[String] =
     Vector(
@@ -301,7 +328,7 @@ object ScalaEeReflectionPlugin extends AutoPlugin:
         .mkString(";")
     },
     reflectionClassDirectory := Def.uncached {
-      val _ = (base / compile).value
+      val _ = (base / reflectionBaseCompile).value
       val c = fileConverter.value
       (c.toVirtualFile((base / classDirectory).value.toPath): HashedVirtualFileRef)
     },
@@ -386,9 +413,6 @@ object ScalaEeReflectionPlugin extends AutoPlugin:
       val own          = internalDependencyClasspath.value ++ externalDependencyClasspath.value
       (classDir ++ baseDeps ++ own).distinctBy(_.data.id)
     },
-    // `compile` of the base configuration also runs generation and this pass, so that errors in generated code
-    // surface on `compile` and not only on `package`, `run` or `test`.
-    compile := Def.uncached(compile.triggeredBy(base / compile).value),
     reflectionBench := {
       val s        = streams.value
       val c        = fileConverter.value

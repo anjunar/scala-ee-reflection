@@ -24,6 +24,7 @@ import java.nio.file.Paths
   *       [--include <globs>]      comma-separated globs over full class names (reflectionInclude)
   *       [--exclude <globs>]      comma-separated globs over full class names (reflectionExclude)
   *       [--adopt <globs>]        dependency classes to describe in this module, globs over full names (9.1 reflectionAdopt)
+  *       [--own-unreadable error|warning]  an unreadable TASTy file of --classes: an error (default, Q-17) or a warning (library classes, corpus run)
   * }}}
   *
   * A second mode writes the module list of a linked program (9.3, [[ModuleListGenerator]]) from the build manifests of
@@ -57,7 +58,14 @@ object Main:
         val result  = Generator.generate(options)
         val lines   = (result.summary :: result.diagnostics.map(_.render)).mkString("\n")
         val warnings = result.diagnostics.count(_.severity == "warning")
-        if options.strict && warnings > 0 then
+        // Q-17 (decided 2026-12-02): unreadable TASTy files of the module's own class directory (R111 errors). The run
+        // has described the rest and written its output (R4); it fails so that the build stops.
+        val errors = result.diagnostics.filter(_.severity == "error")
+        if errors.nonEmpty then
+          "1|error: " + errors.size + " TASTy file(s) of the module cannot be read, so their classes are not described; " +
+            "a clean build of the module repairs a file that incremental compilation left stale (R20). " + result.summary + "\n" +
+            result.diagnostics.map(_.render).mkString("\n")
+        else if options.strict && warnings > 0 then
           "1|error: strict mode (reflectionStrict): " + warnings + " warnings; " + result.summary + "\n" + result.diagnostics.map(_.render).mkString("\n")
         else "0|" + lines
     catch
@@ -81,7 +89,7 @@ object Main:
       case List(k, v) if k.startsWith("--") => k.drop(2) -> v
       case other                           => throw new GeneratorException("bad option: " + other.mkString(" "))
     }.toMap
-    val known = Set("classes", "classpath", "sources-out", "resources-out", "module-id", "diagnostics", "report", "chunk-size", "dispatch-range", "load-range", "archive", "strict", "scope", "include", "exclude", "adopt")
+    val known = Set("classes", "classpath", "sources-out", "resources-out", "module-id", "diagnostics", "report", "chunk-size", "dispatch-range", "load-range", "archive", "strict", "scope", "include", "exclude", "adopt", "own-unreadable")
     map.keys.find(k => !known(k)).foreach(k => throw new GeneratorException("unknown option --" + k))
     def required(k: String) = map.getOrElse(k, throw new GeneratorException("missing option --" + k))
     Options(
@@ -104,7 +112,8 @@ object Main:
         include = map.get("include").map(Selection.globs).getOrElse(Nil),
         exclude = map.get("exclude").map(Selection.globs).getOrElse(Nil)
       ),
-      adopt = map.get("adopt").map(Selection.globs).getOrElse(Nil)
+      adopt = map.get("adopt").map(Selection.globs).getOrElse(Nil),
+      ownUnreadableIsError = choice(map, "own-unreadable", "error" -> true, "warning" -> false)
     )
 
   /** The value of an option that takes one of a few words; the first is the default. */

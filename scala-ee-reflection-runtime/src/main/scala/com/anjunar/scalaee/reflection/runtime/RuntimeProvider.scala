@@ -59,8 +59,20 @@ private[runtime] object RegistryAssembly:
     // ordering and duplicate check below.
     assemble(Discovery.metadataModules())
 
+  /** System property that makes adopted duplicates with different fingerprints an error (9.6): `true` for strict mode.
+    * Read once, when the registry is assembled.
+    */
+  final val StrictProperty = "com.anjunar.scalaee.reflection.strict"
+
+  private def strictMode: Boolean = "true".equalsIgnoreCase(System.getProperty(StrictProperty))
+
+  private def warnOnStandardError(message: String): Unit = System.err.println("[scala-ee-reflection] warning RegistryConflict: " + message)
+
   /** Assembly from given modules; the ServiceLoader-free part, also used by tests. */
-  def assemble(found: Vector[MetadataModule]): Registry =
+  def assemble(found: Vector[MetadataModule]): Registry = assemble(found, strictMode, warnOnStandardError)
+
+  /** Assembly with an explicit strict mode and a sink for the warnings of 9.6. */
+  def assemble(found: Vector[MetadataModule], strict: Boolean, warn: String => Unit): Registry =
     val modules = found.sortBy(_.id)
 
     // The ABI version is the first and only thing read from a module before it is accepted: the members of a module
@@ -91,12 +103,38 @@ private[runtime] object RegistryAssembly:
         s += 1
       // Phase 2: an annotation class without descriptor and the slot of this module that carries its meta-annotations.
       index.metaAnnotations.foreach(e => metaEntries += ((e, slots(first + e.carrier))))
+    // A stable sort: the descriptors of one class stay in module id order.
     val sorted = slots.sortBy(_.entry.id).toVector
-    var k      = 1
+    val kept   = Vector.newBuilder[Slot]
+    var k      = 0
     while k < sorted.size do
-      if sorted(k).entry.id == sorted(k - 1).entry.id then
-        throw new RegistryConflictException(
-          s"${sorted(k).entry.id} is described by module '${sorted(k - 1).module.id}' and by module '${sorted(k).module.id}'"
+      var end = k + 1
+      while end < sorted.size && sorted(end).entry.id == sorted(k).entry.id do end += 1
+      kept += (if end == k + 1 then sorted(k) else resolve(sorted.slice(k, end), strict, warn))
+      k = end
+    new Registry(modules, kept.result(), notInherited.toSet, metaEntries.toVector)
+
+  /** One class described by more than one module (9.6), its descriptors in module id order. The owning module's
+    * descriptor wins over adopted ones; two owning modules are a conflict. Among adopted descriptors with the same
+    * structural fingerprint the first module in id order wins; different fingerprints mean the modules adopted different
+    * versions of the class: a warning, the first in id order winning, or in strict mode a `RegistryConflictException`.
+    * A losing descriptor's slot is dropped; its module's other classes stay.
+    */
+  private def resolve(group: Vector[Slot], strict: Boolean, warn: String => Unit): Slot =
+    val id     = group.head.entry.id
+    val owning = group.filter(!_.entry.adopted)
+    if owning.size > 1 then
+      throw new RegistryConflictException(s"$id is described by module '${owning(0).module.id}' and by module '${owning(1).module.id}'")
+    else if owning.size == 1 then owning.head
+    else
+      val first = group.head
+      if group.forall(_.entry.fingerprint == first.entry.fingerprint) then first
+      else
+        val modules = group.map(s => "'" + s.module.id + "' (fingerprint " + s.entry.fingerprint + ")").mkString(", ")
+        val message = s"$id is adopted by modules $modules: they adopted different versions of the class (9.6)."
+        if strict then throw new RegistryConflictException(message + s" Strict mode ($StrictProperty=true) makes this an error.")
+        warn(
+          message + s" The descriptor of module '${first.module.id}', the first in id order, is used; which of the generated " +
+            s"classes of that name the class loader loads is not defined. Align the versions, or set -D$StrictProperty=true to fail."
         )
-      k += 1
-    new Registry(modules, sorted, notInherited.toSet, metaEntries.toVector)
+        first

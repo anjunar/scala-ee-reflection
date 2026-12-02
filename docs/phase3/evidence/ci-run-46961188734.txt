@@ -1,0 +1,59 @@
+The first CI run with phase 3's jobs: run 46961188734 on master 72d36b5 (push), read with gh run view on 2026-12-02
+
+status completed, conclusion failure, 2026-12-02T20:15:03Z to 2026-12-02T20:51:20Z
+success	size limits and corpus (ubuntu-latest)	2026-12-02T20:15:07Z to 2026-12-02T20:26:46Z
+success	link check, Scala.js and Scala Native (ubuntu-latest)	2026-12-02T20:15:06Z to 2026-12-02T20:16:40Z
+failure	sbt plugin, scripted tests and sample (ubuntu-latest)	2026-12-02T20:15:07Z to 2026-12-02T20:19:40Z
+success	incremental and ABI scenarios (ubuntu-latest)	2026-12-02T20:15:07Z to 2026-12-02T20:36:57Z
+failure	sbt plugin, scripted tests and sample (windows-latest)	2026-12-02T20:15:06Z to 2026-12-02T20:21:51Z
+success	incremental and ABI scenarios (windows-latest)	2026-12-02T20:15:06Z to 2026-12-02T20:37:12Z
+success	Scala Next 3.10.1 (ubuntu-latest)	2026-12-02T20:15:07Z to 2026-12-02T20:38:39Z
+success	checks (windows-latest)	2026-12-02T20:15:06Z to 2026-12-02T20:51:02Z
+success	checks (ubuntu-latest)	2026-12-02T20:15:06Z to 2026-12-02T20:46:43Z
+success	generated files identical on Linux and Windows	2026-12-02T20:51:05Z to 2026-12-02T20:51:19Z
+
+Steps of the failed jobs that did not succeed:
+sbt plugin, scripted tests and sample (ubuntu-latest): step 6 External sample build samples/hello with the published plugin
+sbt plugin, scripted tests and sample (windows-latest): step 6 External sample build samples/hello with the published plugin
+
+The failing step's output, Linux (job 143749372433):
+##[group]Run scripts/verify-sample.ps1 -Evidence target/evidence/sample
+scripts/verify-sample.ps1 -Evidence target/evidence/sample
+##[endgroup]
+Set-Content: /home/runner/work/scala-ee-reflection/scala-ee-reflection/scripts/SbtClient.ps1:61
+Line |
+  61 |  … w.Elapsed.TotalSeconds, 2)) s") | Set-Content -Encoding utf8 $LogFile
+     |                                      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | Could not find a part of the path
+     | '/tmp/scala-ee-sample-d080e59e/target/evidence/sample/sample-run.txt'.
+##[error]Process completed with exit code 1.
+
+The scripted tests of that job, Linux:
+[info] + reflection/adopt 
+[info] + reflection/annotation-hash 
+[info] + reflection/basic 
+[info] + reflection/cache 
+[info] + reflection/export-jars-false 
+[info] + reflection/publish 
+[info] + reflection/scope-annotated 
+[info] + reflection/three-levels 
+
+The determinism job of that run (generated-digest.ps1 -Compare, Linux against Windows):
+identical: 1150 generated sources, 18 generated resources, 1266 class files of the second pass
+differences in generated sources or resources: 0; all differences: 16
+differs: class ap0-ann-base/reflect-classes/ann/base/Local$$Reflection.class
+differs: class ap0-ann-base/reflect-classes/ann/base/Marker$$Reflection.class
+differs: class ap0-domain/reflect-classes/com/acme/domain/Entity$$Reflection.class
+differs: class ap0-phase1/reflect-classes/p1/Column$$Reflection.class
+differs: class ap0-phase1/reflect-classes/p1/Defaults$$Reflection.class
+differs: class ap0-phase1/reflect-classes/p1/Lazy$$Reflection.class
+differs: class ap0-phase1/reflect-classes/p1/Point$$Reflection.class
+differs: class ap0-phase1/reflect-classes/p1/Signal$Blink$$Reflection.class
+differs: class ap0-phase1/reflect-classes/p1/Window$$Reflection.class
+differs: class ap0-phase2/reflect-classes/p2/Arrays$$Reflection.class
+differs: class ap0-phase2/reflect-classes/p2/Calc$$Reflection.class
+differs: class ap0-phase2/reflect-classes/p2/Cls$$Reflection.class
+differs: class ap0-phase2/reflect-classes/p2/Column$$Reflection.class
+differs: class ap0-phase2/reflect-classes/p2/Entity$$Reflection.class
+differs: class ap0-phase2/reflect-classes/p2/Service$$Reflection.class
+differs: class ap0-synthetic/reflect-classes/synth/base/Tag$$Reflection.class

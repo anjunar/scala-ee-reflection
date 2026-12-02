@@ -1,0 +1,34 @@
+ap0DupConflict/duplicateChecks on claude/phase3-followup (9.6 at run time), Windows 11, Scala 3.9.0, GraalVM 25.3, 2026-12-02
+
+Duplicates at run time (9.6), JVM and native image
+PASS  app: the owner describes dup.lib.Shared
+PASS  app: a describes dup.lib.Common (first in id order, equal fingerprints)
+PASS  app: b describes neither
+PASS  app: no warning
+PASS  app: calls through the winning descriptors
+PASS  conflict: exit code 0 everywhere
+PASS  conflict: without strict mode the registry starts and a describes dup.lib.Common, twice
+PASS  conflict: without strict mode one warning on standard error naming both modules
+PASS  conflict: in strict mode a RegistryConflictException on both accesses, no warning
+PASS  conflict: JVM and native image print the same lines
+app (JVM):
+  module com_anjunar_ap0_dup_a: dup/a/Uses#, dup/lib/Common#
+  module com_anjunar_ap0_dup_b: dup/b/Uses#
+  module com_anjunar_ap0_dup_owner: dup/lib/Shared#
+  dup.lib.Shared: properties value,twice; twice 42
+  dup.lib.Common: methods greet; greet hello ada
+  # exit code 0
+conflict-jvm: exit 0
+  first access: registry started; dup.lib.Common described by com_anjunar_ap0_dup_a
+  second access: registry started; dup.lib.Common described by com_anjunar_ap0_dup_a
+  stderr: [scala-ee-reflection] warning RegistryConflict: dup/lib/Common# is adopted by modules 'com_anjunar_ap0_dup_a' (fingerprint 26e37b44fd6f11f9), 'com_anjunar_ap0_dup_c' (fingerprint 0e70e5ea69ce6eb7): they adopted different versions of the class (9.6). The descriptor of module 'com_anjunar_ap0_dup_a', the first in id order, is used; which of the generated classes of that name the class loader loads is not defined. Align the versions, or set -Dcom.anjunar.scalaee.reflection.strict=true to fail.
+conflict-native: exit 0
+  first access: registry started; dup.lib.Common described by com_anjunar_ap0_dup_a
+  second access: registry started; dup.lib.Common described by com_anjunar_ap0_dup_a
+  stderr: [scala-ee-reflection] warning RegistryConflict: dup/lib/Common# is adopted by modules 'com_anjunar_ap0_dup_a' (fingerprint 26e37b44fd6f11f9), 'com_anjunar_ap0_dup_c' (fingerprint 0e70e5ea69ce6eb7): they adopted different versions of the class (9.6). The descriptor of module 'com_anjunar_ap0_dup_a', the first in id order, is used; which of the generated classes of that name the class loader loads is not defined. Align the versions, or set -Dcom.anjunar.scalaee.reflection.strict=true to fail.
+conflict-jvm-strict: exit 0
+  first access: RegistryConflictException: dup/lib/Common# is adopted by modules 'com_anjunar_ap0_dup_a' (fingerprint 26e37b44fd6f11f9), 'com_anjunar_ap0_dup_c' (fingerprint 0e70e5ea69ce6eb7): they adopted different versions of the class (9.6). Strict mode (com.anjunar.scalaee.reflection.strict=true) makes this an error.
+  second access: RegistryConflictException: dup/lib/Common# is adopted by modules 'com_anjunar_ap0_dup_a' (fingerprint 26e37b44fd6f11f9), 'com_anjunar_ap0_dup_c' (fingerprint 0e70e5ea69ce6eb7): they adopted different versions of the class (9.6). Strict mode (com.anjunar.scalaee.reflection.strict=true) makes this an error.
+conflict-native-strict: exit 0
+  first access: RegistryConflictException: dup/lib/Common# is adopted by modules 'com_anjunar_ap0_dup_a' (fingerprint 26e37b44fd6f11f9), 'com_anjunar_ap0_dup_c' (fingerprint 0e70e5ea69ce6eb7): they adopted different versions of the class (9.6). Strict mode (com.anjunar.scalaee.reflection.strict=true) makes this an error.
+  second access: RegistryConflictException: dup/lib/Common# is adopted by modules 'com_anjunar_ap0_dup_a' (fingerprint 26e37b44fd6f11f9), 'com_anjunar_ap0_dup_c' (fingerprint 0e70e5ea69ce6eb7): they adopted different versions of the class (9.6). Strict mode (com.anjunar.scalaee.reflection.strict=true) makes this an error.

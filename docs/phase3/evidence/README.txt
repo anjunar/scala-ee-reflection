@@ -30,3 +30,10 @@ final-checks-merged.txt        on da3e157: verify-static.ps1, phase 2's checks a
                                realistic archive against 5794494, result files compared with the run on d150d58
 scripted-final.txt             sbtScalaEeReflection/scripted on da3e157
 scenarios-final.txt            the three scenario scripts on da3e157
+
+Follow-up after the merge into master (report section 16), branch claude/phase3-followup:
+q18-after.txt                  JAR sizes without the $$Reflection TASTy files (Q-18), same measure as q18-sizes.txt
+followup-duplicates.txt        ap0DupConflict/duplicateChecks: 9.6 at run time, JVM and native image
+ci-run-46961188734.txt         the first CI run with phase 3's jobs (master 72d36b5): jobs, the failing step, determinism
+followup-checks.txt            the checks of the follow-up: static set, phase-2 checks, realistic dump, corpus run,
+                               scripted tests, scenarios, BSP probe, sample

@@ -1,0 +1,6 @@
+Q-18 as decided (2026-12-02): the $$Reflection TASTy files left out of the JAR, Module.tasty kept. Built on claude/phase3-followup.
+Compressed sizes of JAR entries (unzip -v), the same measure as q18-sizes.txt:
+ap0-domain/packageBin JAR: compressed total 12495; generated TASTy 0 files 0 bytes; Module.tasty 1507 bytes
+  file size 17405 bytes
+ap0-synthetic/packageBin JAR: compressed total 5886716; generated TASTy 0 files 0 bytes; Module.tasty 34631 bytes
+  file size 6346078 bytes

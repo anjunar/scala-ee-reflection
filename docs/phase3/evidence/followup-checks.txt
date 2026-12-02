@@ -1,0 +1,177 @@
+Checks of the phase-3 follow-up, Windows 11, Scala 3.9.0, 2026-12-02.
+
+1. scripts/verify-static.ps1 -FreshCache on 7a1e668 (the final commit), thin client, SBT_OPTS -Xmx6g -Xss4M:
+STEP unit           ok     in 13 s: scalaEeReflectionApi/test; scalaEeReflectionRuntime/test; scalaEeReflectionCompiler/test
+STEP golden         ok     in 46 s: ap0GoldenTest
+STEP scan           ok     in 12 s: forbiddenApiCheck; ap0Synthetic/forbiddenApiCheck
+STEP large          ok     in 3 s: ap0LargeClass/largeCheck
+STEP agent          ok     in 6 s: ap0Native/agentTrace
+STEP conformance    ok     in 25 s: all ap0Native/nativeCompare ap0Native/registryDump
+STEP synthetic      ok     in 34 s: ap0Synthetic/registryDumpNative
+STEP calls          ok     in 34 s: ap0SyntheticDiff/differentialCalls
+STEP no-module      ok     in 24 s: ap0Synthetic/noModuleCheck
+STEP ext            ok     in 22 s: ap0ExtApp/extChecks
+STEP annotations    ok     in 27 s: ap0AnnChecks/annotationChecks
+STEP phase1         ok     in 25 s: ap0Phase1Checks/phase1Checks
+STEP concurrency    ok     in 70 s: ap0Phase1Checks/concurrencyCheck; ap0SyntheticDiff/concurrencyCheck
+STEP allocation     ok     in 6 s: ap0Phase1Checks/allocationCheck
+STEP isolation      ok     in 11 s: ap0IsolationCheck
+STEP no-module-lookup ok     in 40 s: noModuleLookup
+STEP duplicates     ok     in 80 s: ap0DupConflict/duplicateChecks
+STEP link-check     ok     in 14 s: linkCheck
+RESULT agent-reachability-metadata.json.txt              10 lines  sha256 1AD5A20675DD7407
+RESULT allocation.txt                                    22 lines  sha256 6EFD796C80785318
+RESULT annotation-checks-jvm.txt                         15 lines  sha256 043C0025015A9DAC
+RESULT annotation-checks-native.txt                      15 lines  sha256 F1ACAD032EC51418
+RESULT concurrency-phase1-jvm.txt                        10 lines  sha256 E238099EA04BAC75
+RESULT concurrency-phase1-native.txt                     10 lines  sha256 0B147B97B8AEDD53
+RESULT concurrency-synthetic-jvm.txt                     10 lines  sha256 92682893721D9BBE
+RESULT concurrency-synthetic-native.txt                  10 lines  sha256 5925BB355AC9FD57
+RESULT conformance-compare.txt                            2 lines  sha256 8D11383DD15381C0
+RESULT conformance-jvm.txt                               12 lines  sha256 26ED2A18E0FAC92B
+RESULT conformance-native.txt                            12 lines  sha256 26ED2A18E0FAC92B
+RESULT duplicates.txt                                    32 lines  sha256 5C71B8102C389408
+RESULT ext-checks-jvm.txt                                19 lines  sha256 CD22CC1D48F50E4C
+RESULT ext-checks-native.txt                             19 lines  sha256 B88243F4C1A24E56
+RESULT fixture-registry-dump-jvm.txt                    192 lines  sha256 30570656652A411D
+RESULT fixture-registry-dump-native.txt                 192 lines  sha256 30570656652A411D
+RESULT forbidden-api-scan-synthetic.txt                   3 lines  sha256 8C52FEBE8444D9CB
+RESULT forbidden-api-scan.txt                            28 lines  sha256 907FF58BD037CBC6
+RESULT golden-test.txt                                   74 lines  sha256 0518F7D7994280E9
+RESULT isolation.txt                                      8 lines  sha256 A5F2875A6FA62FA3
+RESULT large-class.txt                                    3 lines  sha256 48808317E2C90C4D
+RESULT link-check.txt                                     7 lines  sha256 2BF0D4F70873E805
+RESULT no-module-lookup.txt                               5 lines  sha256 90A76B3027F2E068
+RESULT no-module.txt                                      5 lines  sha256 CB67F649180F9D1A
+RESULT phase1-checks-jvm.txt                             54 lines  sha256 1FCDFD73F2D4BEC9
+RESULT phase1-checks-native.txt                          54 lines  sha256 663A5C69E368CAEE
+RESULT synthetic-calls-jvm.txt                        21248 lines  sha256 F99A9D7BC81D8A02
+RESULT synthetic-calls-native.txt                     21248 lines  sha256 F99A9D7BC81D8A02
+RESULT synthetic-registry-dump-jvm.txt                87622 lines  sha256 4A929EE1805EDD40
+RESULT synthetic-registry-dump-native.txt             87622 lines  sha256 4A929EE1805EDD40
+# done 2026-12-02T22:26:46; failed steps: none
+exit 0
+
+2. ap0Corpus/corpusRun on 7a1e668 (sbt --server -batch, -Xmx6g -Xss4M):
+scala-library: scala-library.jar, 941 TASTy files
+  generator: exit 0 in 10305 ms: classes=1537 written=721 unchanged=0 deleted=0 warnings=728 infos=313 encoded-bytes=1990402 generator-ms=10048
+  compile: exit 0 in 22203 ms; 719 generated sources, 1677 class files, 0 errors
+scala3-compiler: scala3-compiler_3-3.9.0.jar, 1148 TASTy files
+  generator: exit 0 in 13885 ms: classes=2786 written=1093 unchanged=0 deleted=0 warnings=650 infos=1218 encoded-bytes=3570211 generator-ms=13646
+  compile: exit 0 in 29639 ms; 1091 generated sources, 2959 class files, 0 errors
+scalatest-core: scalatest-core_3-3.2.20.jar, 500 TASTy files
+  generator: exit 0 in 14651 ms: classes=387 written=290 unchanged=0 deleted=0 warnings=264 infos=100 encoded-bytes=1516973 generator-ms=14428
+         4  R111 not described: could not be read
+  compile: exit 0 in 12548 ms; 288 generated sources, 419 class files, 0 errors
+result: PASS
+corpus exit 0
+
+3. On c64b1db: ap0Phase2Negative/phase2NegativeCheck; ap0Phase2Checks/phase2Checks; ap0Phase2Checks/phase2RegistryDump; ap0Realistic/largeCheck; ap0Realistic/registryDumpNative:
+[phase2-negative] result: PASS
+[success] elapsed time: 5 s, cache 96%, 29 disk cache hits, 1 onsite task
+[success] p2.checks.Phase2Checks: JVM and native result lines identical (27 lines)
+[success] elapsed time: 28 s, cache 77%, 38 disk cache hits, 11 onsite tasks
+[phase2-dump-jvm stderr] # registry dump: 1913 lines, class section digest 489c41ba, full digest 4ad8346b, C:\Users\Patrick\IdeaProjects\scala-ee-reflection\.claude\worktrees\phase3-8eaccc\target\out\
+[phase2-dump-native stderr] # registry dump: 1913 lines, class section digest 489c41ba, full digest 4ad8346b, C:\Users\Patrick\IdeaProjects\scala-ee-reflection\.claude\worktrees\phase3-8eaccc\target\o
+[dump] JVM and native registry dumps identical: true
+[success] elapsed time: 24 s, cache 97%, 48 disk cache hits, 1 onsite task
+[success] elapsed time: 29 s, cache 80%, 24 disk cache hits, 6 onsite tasks
+[realistic-dump-jvm stderr] # registry dump: 94171 lines, class section digest 04cc4b28, full digest 92192c59, C:\Users\Patrick\IdeaProjects\scala-ee-reflection\.claude\worktrees\phase3-8eaccc\target\
+[realistic-dump-native stderr] # registry dump: 94171 lines, class section digest 04cc4b28, full digest 92192c59, C:\Users\Patrick\IdeaProjects\scala-ee-reflection\.claude\worktrees\phase3-8eaccc\targ
+[dump] JVM and native registry dumps identical: true
+[success] elapsed time: 68 s (0:01:08.0), cache 84%, 27 disk cache hits, 5 onsite tasks, 2 errors
+phase2 exit 0
+
+4. On c64b1db, in a detached snapshot: sbtScalaEeReflection/scripted (sbt --server -batch, private action cache):
+[info] + reflection/adopt 
+[info] + reflection/annotation-hash 
+[info] + reflection/basic 
+[info] + reflection/cache 
+[info] + reflection/export-jars-false 
+[info] + reflection/publish 
+[info] + reflection/scope-annotated 
+[info] + reflection/stale-tasty 
+[info] + reflection/three-levels 
+[success] elapsed time: 290 s (0:04:50.0), cache 17%, 7 disk cache hits, 34 onsite tasks
+
+5. On c64b1db, in the same snapshot: verify-incremental.ps1 -FreshCache -Batch, verify-annotations-incremental.ps1 -Batch, verify-private-incremental.ps1 -Batch, verify-bsp.ps1 -SkipPublish:
+start 2026-12-02T21:51:57 c64b1db CI: verify-sample.ps1 resolves -Evidence before it changes into the sample's copy
+scripted exit 0 2026-12-02T21:57:35
+==> s8    PASS  no-op compile: generator ran: False, compiler ran: False, files changed or touched: 0 of 42
+==> s8r   PASS  clean + compile without input changes: generator ran: True; generated sources, resources and all class files byte-identical: True (42 files)
+==> s1a   PASS  add a property to User (var email) | generator: com_anjunar_ap0_domain written=1 deleted=0, com_anjunar_ap0_app written=0 deleted=0 | compiled: ap0Domain/classes: 1, ap0Domain/reflect-classes: 1, ap0App/classes: 1 | generated files changed: CHANGED User$$Reflection.scala | incremental vs clean: identical (42 file
+==> s1b   PASS  rename the property (email -> mail) | generator: com_anjunar_ap0_domain written=1 deleted=0, com_anjunar_ap0_app written=0 deleted=0 | compiled: ap0Domain/classes: 1, ap0Domain/reflect-classes: 1, ap0App/classes: 1 | generated files changed: CHANGED User$$Reflection.scala | incremental vs clean: identical (42 fil
+==> s1c   PASS  remove the property | generator:  | compiled:  | generated files changed: CHANGED User$$Reflection.scala | incremental vs clean: identical (42 files) | expected: User$$Reflection.scala back to the baseline
+==> s2    PASS  add a method overload greet(String, Int) | generator: com_anjunar_ap0_domain written=1 deleted=0, com_anjunar_ap0_app written=0 deleted=0 | compiled: ap0Domain/classes: 1, ap0Domain/reflect-classes: 1, ap0App/classes: 1 | generated files changed: CHANGED User$$Reflection.scala | incremental vs clean: identical (4
+==> s2r   PASS  remove the overload | generator:  | compiled:  | generated files changed: CHANGED User$$Reflection.scala | incremental vs clean: identical (42 files) | expected: back to the baseline
+==> s3a   PASS  change an annotation argument (users -> people) | generator: com_anjunar_ap0_domain written=1 deleted=0, com_anjunar_ap0_app written=0 deleted=0 | compiled: ap0Domain/classes: 1, ap0Domain/classes: 1, ap0Domain/reflect-classes: 1, ap0App/classes: 2, ap0App/reflect-classes: 1 | generated files changed: CHANGED Use
+==> s3b   PASS  add an annotation (@Entity on UserRepository) | generator: com_anjunar_ap0_domain written=3 deleted=0, com_anjunar_ap0_app written=0 deleted=0 | compiled: ap0Domain/classes: 2, ap0Domain/reflect-classes: 5, ap0App/classes: 2, ap0App/reflect-classes: 1 | generated files changed: CHANGED User$$Reflection.scala, CHA
+==> s3r   PASS  restore annotations | generator:  | compiled:  | generated files changed: CHANGED UserRepository$$Reflection.scala, CHANGED Module.scala | incremental vs clean: identical (42 files) | expected: back to the baseline
+==> s4a   PASS  add a member to a supertype in the same module (Repository.count) | generator: com_anjunar_ap0_domain written=1 deleted=0, com_anjunar_ap0_app written=0 deleted=0 | compiled: ap0Domain/classes: 1, ap0Domain/classes: 1, ap0Domain/reflect-classes: 1, ap0App/classes: 1 | generated files changed: CHANGED Repository$$
+==> s4b   PASS  upstream change seen by downstream generated code: Entity gets a second parameter | scenario 9 (R20, Q-17): plain compile failed: True; R111 error for the stale User.tasty with the repair: True; a stale User described: False | generator:  | incremental vs clean: 16 differences, repaired by the clean build | expec
+==> s4r   PASS  restore Entity | generator:  | compiled:  | generated files changed: CHANGED Entity$$Reflection.scala | incremental vs clean: identical (42 files) | expected: back to the baseline
+==> s4c   PASS  a class of the app module extends a class of the domain module (AdminRepository) | generator: com_anjunar_ap0_app written=3 deleted=0 | compiled: ap0App/classes: 1, ap0App/reflect-classes: 2 | generated files changed: CHANGED com_anjunar_ap0_app.manifest, ADDED AdminRepository$$Reflection.scala, CHANGED Module.sc
+==> s4d   PASS  add a member to the upstream superclass (UserRepository.size in ap0-domain) | generator: com_anjunar_ap0_domain written=1 deleted=0, com_anjunar_ap0_app written=0 deleted=0 | compiled: ap0Domain/classes: 1, ap0Domain/reflect-classes: 1, ap0App/classes: 3 | generated files changed: CHANGED UserRepository$$Reflecti
+==> s4e   PASS  restore the domain and remove the subclass | generator:  | compiled:  | generated files changed: CHANGED com_anjunar_ap0_app.manifest, REMOVED AdminRepository$$Reflection.scala, CHANGED Module.scala, CHANGED UserRepository$$Reflection.scala | incremental vs clean: identical (42 files) | expected: back to the base
+==> s5a   PASS  introduce a type alias for the tags type | generator: com_anjunar_ap0_domain written=0 deleted=0, com_anjunar_ap0_app written=0 deleted=0 | compiled: ap0Domain/classes: 2 | generated files changed: none | incremental vs clean: identical (45 files) | expected: generated text unchanged (aliases are dealiased); Alia
+==> s5b   PASS  change the alias (List -> Vector) | generator: com_anjunar_ap0_domain written=1 deleted=0, com_anjunar_ap0_app written=0 deleted=0 | compiled: ap0Domain/classes: 1, ap0Domain/classes: 1, ap0Domain/reflect-classes: 1, ap0App/classes: 1 | generated files changed: CHANGED User$$Reflection.scala | incremental vs clea
+==> s5r   PASS  remove the alias | generator:  | compiled:  | generated files changed: CHANGED User$$Reflection.scala | incremental vs clean: identical (42 files) | expected: back to the baseline
+==> s6a   PASS  add a value class Score and a property User.score | generator: com_anjunar_ap0_domain written=4 deleted=0, com_anjunar_ap0_app written=0 deleted=0 | compiled: ap0Domain/classes: 2, ap0Domain/reflect-classes: 3, ap0App/classes: 1 | generated files changed: CHANGED com_anjunar_ap0_domain.manifest, ADDED Score$$Refl
+==> s6b   PASS  turn the value class into an ordinary class | generator: com_anjunar_ap0_domain written=2 deleted=0, com_anjunar_ap0_app written=0 deleted=0 | compiled: ap0Domain/classes: 1, ap0Domain/classes: 1, ap0Domain/reflect-classes: 3 | generated files changed: CHANGED Score$$Reflection.scala, CHANGED Module.scala | incre
+==> s6r   PASS  remove Score | generator:  | compiled:  | generated files changed: CHANGED com_anjunar_ap0_domain.manifest, REMOVED Score$$Reflection.scala, CHANGED User$$Reflection.scala, CHANGED Module.scala | incremental vs clean: identical (42 files) | expected: back to the baseline
+==> s7a   PASS  add a class (Address) | generator: com_anjunar_ap0_domain written=3 deleted=0, com_anjunar_ap0_app written=0 deleted=0 | compiled: ap0Domain/classes: 1, ap0Domain/reflect-classes: 2 | generated files changed: CHANGED com_anjunar_ap0_domain.manifest, ADDED Address$$Reflection.scala, CHANGED Module.scala | incremen
+==> s7b   PASS  delete the class | generator:  | compiled:  | generated files changed: CHANGED com_anjunar_ap0_domain.manifest, REMOVED Address$$Reflection.scala, CHANGED Module.scala | incremental vs clean: identical (42 files) | expected: Address$$Reflection.scala deleted; Module.scala back to the baseline
+==> s7c   PASS  add two classes (Address, Phone) | generator: com_anjunar_ap0_domain written=4 deleted=0, com_anjunar_ap0_app written=0 deleted=0 | compiled: ap0Domain/classes: 2, ap0Domain/reflect-classes: 3 | generated files changed: CHANGED com_anjunar_ap0_domain.manifest, ADDED Address$$Reflection.scala, ADDED Phone$$Reflect
+==> s7d   PASS  delete Address, keep Phone (a state not built before) | generator: com_anjunar_ap0_domain written=2 deleted=1, com_anjunar_ap0_app written=0 deleted=0 | compiled: ap0Domain/reflect-classes: 1 | generated files changed: CHANGED com_anjunar_ap0_domain.manifest, REMOVED Address$$Reflection.scala, CHANGED Module.scal
+==> s7r   PASS  delete Phone | generator:  | compiled:  | generated files changed: CHANGED com_anjunar_ap0_domain.manifest, REMOVED Phone$$Reflection.scala, CHANGED Module.scala | incremental vs clean: identical (42 files) | expected: back to the baseline
+failed scenarios: none; unexpected: none
+incremental exit 0 2026-12-02T22:09:44
+a1   PASS change an annotation argument on a described ancestor in another module (Root.m, base) | generators: ap0_ann_base written=1, ap0_ann_app written=0 | compiled: ap0AnnBase/classes: 1, ap0AnnBase/reflect-classes: 3, ap0AnnApp/classes: 1, ap0AnnApp/reflect-classes: 2, ap0AnnChecks/classes: 1 | edit visible after the increm
+a2   PASS add an annotation to a described ancestor in another module (Root, base) | generators: ap0_ann_base written=2, ap0_ann_app written=0 | compiled: ap0AnnBase/classes: 1, ap0AnnBase/reflect-classes: 4, ap0AnnApp/classes: 1, ap0AnnApp/reflect-classes: 2, ap0AnnChecks/classes: 1 | edit visible after the incremental build: 1
+b1   PASS change annotation arguments on an ancestor without descriptor in another module (Audited, lib) | generators: ap0_ann_app written=4 | compiled: ap0AnnLib/classes: 1, ap0AnnApp/classes: 1, ap0AnnApp/reflect-classes: 3, ap0AnnChecks/classes: 1 | edit visible after the incremental build: 2 of 2 expected texts | views incre
+b2   PASS add an annotation to a member of the ancestor without descriptor (Audited.audit, lib) | generators: ap0_ann_app written=4 | compiled: ap0AnnLib/classes: 1, ap0AnnApp/classes: 1, ap0AnnApp/reflect-classes: 3, ap0AnnChecks/classes: 1 | edit visible after the incremental build: 1 of 1 expected texts | views incremental = 
+b3   PASS remove the class annotation from the ancestor without descriptor (Audited, lib) | generators: ap0_ann_app written=5 | compiled: ap0AnnLib/classes: 1, ap0AnnApp/classes: 1, ap0AnnApp/reflect-classes: 6, ap0AnnChecks/classes: 1 | edit visible after the incremental build: 1 of 1 expected texts | views incremental = clean:
+annotations exit 0 2026-12-02T22:13:08
+p1  PASS rename a private var of OrderRecord (customer -> client) | generator wrote 1 file(s); compiled: ap0Ext/classes: 1, ap0Ext/reflect-classes: 1 | scenario (b) after the incremental build: [refused] (b) hydrate 1000 OrderRecord rows through the private constructor and private var fields: not described: ext.OrderRecord has n
+p2  PASS insert a private var between two others (archived after paid) | generator wrote 1 file(s); compiled: ap0Ext/classes: 1, ap0Ext/reflect-classes: 1 | scenario (b) after the incremental build: same results as before the edit | incremental = clean: identical
+s1  PASS a stale pair at run time (the metadata class of the baseline, the companion of p2): 1 OrderRecord check(s), 1 failed with the layout message, 0 returned a value | [FAIL]    (b) hydrate 1000 OrderRecord rows through the private constructor and private var fields: com.anjunar.scalaee.reflection.MetadataAbiException: stale
+s2  PASS a stale pair at compile time (the generated source of the baseline, the classes of p2): compilation failed with the layout message: True
+private exit 0 2026-12-02T22:14:27
+bsp exit 0 2026-12-02T22:14:51
+done 2026-12-02T22:14:51
+   BSP probe summary:
+   # verify-bsp.ps1, 2026-12-02T22:14:51: samples/hello copied to C:\Users\Patrick\AppData\Local\Temp\scala-ee-bsp-e7133e90; probe exit code 0
+   server: sbt 2.1.2
+   build targets: 3
+     file:/C:/Users/Patrick/AppData/Local/Temp/scala-ee-bsp-e7133e90/#hello/Compile
+     file:/C:/Users/Patrick/AppData/Local/Temp/scala-ee-bsp-e7133e90/#hello/Test
+     file:/C:/Users/Patrick/AppData/Local/Temp/scala-ee-bsp-e7133e90/#hello-build
+   a target of a hidden configuration (reflect, reflect-test, reflect-tool, reflect-link): false
+   generated metadata sources (src_managed/reflect) among the targets' sources before compile: false
+   compile status: 1 (1 = ok)
+   task notifications of the generator or the second pass during compile: true
+   generated metadata sources among the targets' sources after compile: false
+   generated resources (resource_managed/reflect) among the targets' resources: false
+
+6. scripts/verify-sample.ps1 -Evidence target/evidence/sample (the relative path CI passes), with the script of c64b1db:
+   # verify-sample.ps1, 2026-12-02T21:50:50: samples/hello, copied to C:\Users\Patrick\AppData\Local\Temp\scala-ee-sample-d69f2d44
+   plugins.sbt: addSbtPlugin("com.anjunar" % "sbt-scala-ee-reflection" % sys.props.getOrElse("plugin.version", "0.1.0-SNAPSHOT"))
+   build.sbt:   lazy val hello = project.in(file(".")).enablePlugins(ScalaEeReflectionPlugin)
+   [info] reflectionGenerate[hello_hello]: classes=2 written=5 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=783 generator-ms=1435 in 1564 ms (class loader, new, layout ${OUT}/jvm/scala-3.9.0
+   [info] reflectionGenerate[hello_hello]: declared the output archive (3089 bytes) in 7 ms; body 1577 ms
+   text = Hello
+   greet = Hi, world!
+   PASS: every expected line printed
+
+7. On 7a1e668, after the corpus and isolation fix (scalaEeReflectionCompiler/test; ap0IsolationCheck; ap0GoldenTest):
+passed: total 1, failed 0, errors 0, passed 1, cached 0
+passed: total 1, failed 0, errors 0, passed 1, cached 0
+[isolation] Error isolation (R4): ap0-phase1 with p1/Overloads.tasty overwritten and p1/Texts$.class, p1/Texts.class, p1/Texts.tasty deleted
+[isolation] ap0-phase1: command-line run 1: error: exit 1: error: 1 TASTy file(s) of the module cannot be read, so their classes are not described; a clean build of the module repairs a file that incremental compilation left stale (R20). classes=63 written=54 
+[isolation] ap0-phase1: diagnostics: warning R112 ap0/phase1/src/main/scala/p1/Categories.scala:78:7: property p1/Exposes#leaked(). is not readable: it is or uses an experimental, compile-time-only or inaccessible definition; warning R101 ap0/phase1/src/main/s
+[isolation]   warning R111 ap0/phase1/src/main/scala/p1/Members.scala:81:7: class p1.Annotated is not described: the generator could not read it: java.lang.AssertionError: NoDenotation.owner
+[isolation]   error R111 p1/Overloads.tasty: the classes of this TASTy file of the module are not described: the TASTy inspector cannot read it (its errors are printed above). If an annotation class it uses changed, incremental compilation left it stale (R20):
+[isolation]   metadata classes as in the oracle: 51 of 52; differing: src/main/scala/p1/Annotated$$Reflection.scala
+[isolation]   p1/Overloads.tasty described: false
+[isolation] result: PASS (broken file reported: true; other classes lost or changed without a report: none)
+[golden] result: PASS

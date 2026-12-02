@@ -307,6 +307,12 @@ final case class AnnotationSpec(
   * @param copiedAnnotations `SymbolId`s of the annotation classes copied from base classes without descriptor
   *                    ([[ClassSpec.copiedAnnotations]]), one per occurrence, so that `annotatedWith` (9.4) needs no
   *                    class specification. Encoded as an `x c` record after the entry.
+  * @param adopted     the class is a dependency class that this module adopted (9.1, `reflectionAdopt`), not one of
+  *                    its own; the registry prefers the owning module's descriptor and resolves adopted duplicates by
+  *                    `fingerprint` (9.6). Encoded, with the fingerprint, as an `x a` record after the entry.
+  * @param fingerprint structural fingerprint of an adopted class: 16 lower-case hex digits of a 64-bit hash of its
+  *                    encoded class specification, equal for two modules that adopted the same version of the class
+  *                    with the same generator; empty for a class of the module's own
   */
 final case class IndexEntry(
     id: String,
@@ -315,7 +321,9 @@ final case class IndexEntry(
     kind: ClassKind,
     annotations: Seq[String],
     baseClasses: Seq[String],
-    copiedAnnotations: Seq[String] = Nil
+    copiedAnnotations: Seq[String] = Nil,
+    adopted: Boolean = false,
+    fingerprint: String = ""
 )
 
 /** A decoded module index: the entries in slot order, and the annotation classes used in the module's specifications

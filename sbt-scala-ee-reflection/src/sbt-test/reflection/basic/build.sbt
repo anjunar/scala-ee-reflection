@@ -10,7 +10,8 @@ lazy val app = project
   .enablePlugins(ScalaEeReflectionPlugin)
   .settings(run / fork := true)
 
-// The JAR of lib holds the generated classes, the service file and the build manifest next to the classes.
+// The JAR of lib holds the generated classes, the service file and the build manifest next to the classes; of the
+// generated classes' TASTy only the module class's (Q-18), the application's own TASTy all.
 TaskKey[Unit]("checkJar") := {
   val jar     = (lib / Compile / packageBin).value
   val entries = sbt.io.IO.withTemporaryDirectory { dir =>
@@ -23,8 +24,17 @@ TaskKey[Unit]("checkJar") := {
     "lib/Circle$$Reflection.class",
     "lib/Shape$$Reflection.class",
     "com/anjunar/scalaee/reflection/generated/com_example_lib/Module.class",
-    "META-INF/services/com.anjunar.scalaee.reflection.spi.MetadataModule"
+    "com/anjunar/scalaee/reflection/generated/com_example_lib/Module.tasty",
+    "lib/Shape.tasty",
+    "lib/Circle.tasty",
+    "META-INF/services/com.anjunar.scalaee.reflection.spi.MetadataModule",
+    "META-INF/com/anjunar/scalaee/reflection/com_example_lib.manifest"
   )
-  val missing = expected.filterNot(entries.contains)
+  val missing   = expected.filterNot(entries.contains)
+  val forbidden = entries.filter(_.endsWith("$$Reflection.tasty"))
   if missing.nonEmpty then sys.error("missing in " + jar + ": " + missing.mkString(", ") + "; entries: " + entries.mkString(", "))
+  if forbidden.nonEmpty then sys.error("generated TASTy in " + jar + " (Q-18): " + forbidden.mkString(", "))
+  // The class directory keeps them (exportJars := false sees them there).
+  val classDir = (lib / Reflect / classDirectory).value
+  if !(classDir / "lib" / "Circle$$Reflection.tasty").exists then sys.error("Circle$$Reflection.tasty missing in " + classDir)
 }
