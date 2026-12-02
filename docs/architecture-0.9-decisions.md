@@ -1,8 +1,47 @@
-# Architecture draft 0.9: open decisions for the project owner
+# Architecture draft 0.9: decisions for the project owner
 
-Date 2026-12-02. Companion to `docs/ARCHITECTURE.md`, draft 0.9.
+Date 2026-12-02. Companion to `docs/ARCHITECTURE.md`, draft 0.9, revision 2.
 
-## Summary of the revision
+## Revision 2: summary
+
+Revision 2 applies the owner's decisions of 2026-12-02 on Q-14 and Q-21 to Q-29 (below, each with its decision) and
+folds in the completion of phase 1 (`docs/phase1/completion.md` on branch `claude/phase1-completion-070ade`, evidence
+E-34) and the CI fix of pull request #1 (E-35). Appendix C of the architecture document lists every change by section.
+
+**What changed.**
+
+* **ADR-028** records Q-23 and Q-28: one ABI version per generator release (ABI 3, the runtime accepts exactly 3 until
+  1.0) and the frozen SPI shape; 5.4, 9.3 and 10.1 follow it. The other decisions are applied where 16.4 names them:
+  the invocation budgets and the re-based build budgets (14.4), the argument array (7.3, 10.3), no `isAccessible`
+  (7.3), no setter chains (8.7), manifest hashes (8.7, 18), the link check (13.7, 18).
+* **Phase 1's completion:** the SPI listing of 10.1 with `update`, `…WithDefaults`, `newArray`, `enumCase`,
+  `ByNameCall` and `DefaultArguments`; the `newArray` rule with `@arrays` and the enum and companion API (7.2); inherited,
+  flattened and protected members, nested objects and enum cases (7.4); the error model (7.5); queries and concurrency
+  (9.4, 9.7); size limits (10.7); extension records (10.9); diagnostics R109 to R114 (12.5); error isolation and s4b
+  (12.3, R20); CI, scenarios and budgets as measured (14); every phase-1 criterion of 19 marked met with E-34, or open.
+* **Registers:** R1, R2, R4, R7, R9, R13, R20, R21, R23 and R25 revised; seven verified capabilities added; A-16
+  revised, A-21 resolved; Q-14 and Q-21 to Q-29 closed with the decisions; Q-30 to Q-34 opened for the completion's
+  proposals (below).
+
+**Found while revising, for the owner or the next session.**
+
+* **The code does not follow ADR-028 yet.** Phase 1's completion declares ABI 2, 3 or 4 by content (4 for a module with a
+  by-name case) and its runtime accepts 2 to 4; under the decision every module declares 3 and the runtime accepts exactly
+  3. Its ABI compatibility script, which expects an ABI 2 module of an earlier build to be accepted, changes with it.
+  The architecture document states the decision and says where the code still differs (5.4, 10.1).
+* **Two CI fixes for the same two failures.** Pull request #1, merged into `master` as `6a49d3c`, resets `JAVA_HOME`
+  after the scala-cli setup and runs both scenario scripts with `-Batch` through `scripts/SbtClient.ps1` (E-35, green on
+  both systems). The phase-1 completion branch has its own fix: `JAVA_HOME` set in the step, and
+  `scripts/sbt-call.ps1` with `SCALA_EE_SBT_ONESHOT=true` on Windows only, keeping the thin client on Linux, where one of
+  its calls once did not end (run 46802675209, before E-35). Merging that branch must reconcile the two; until a CI run with the
+  completion's steps passes, the document keeps those steps "not run".
+* **The clean-build ratio under the new definition** is not in the completion report; the document computes it from
+  the report's evidence (`final-measure.txt`): (generator's own time + second pass) / plain compilation, median 1.53,
+  range 1.37 to 1.61 over five runs.
+* **"4.5 KB"** is read as 4,500 bytes, as the reports read "12 KB" as 12,000; the class file then meets it with a margin
+  of 19 bytes.
+
+## Revision 1: summary
 
 Draft 0.9 folds the eight reports of phase 1 and AP0-R into sections 1 to 19, on their evidence (E-24 to E-31), and
 two CI runs on GitHub (E-32, E-33). Accepted ADRs keep their content; ADR-005 to ADR-008, ADR-018, ADR-019 and
@@ -59,13 +98,13 @@ added; the evidence kinds `rec` and `ci` defined.
 * **No contradiction between reports** needed an open question of its own: where the document and a report disagreed,
   the later report's evidence decided the fact, and every proposal is an open question below.
 
-## Decisions
+## Decisions of revision 1, taken on 2026-12-02
 
-Each decision is an open question in 16.4 of the architecture document, with the report that proposes it and the
-evidence. The recommendation is the report's, not a decision of this draft. "Needed by" is when the work that follows
-depends on the answer.
+Each question was put to the owner with the report that proposes it and the evidence; the owner's decision now leads
+each paragraph, and the proposal follows as it was put. The decisions are recorded in 16.4 of the architecture
+document and applied in the sections named.
 
-**Q-14 — Invocation budgets.** *Needed by the end of phase 1.* The first invocation benchmarks exist (14.4; E-29,
+**Q-14 — Invocation budgets.** **Decided on 2026-12-02:** adopted as proposed; the allocation budget is gated in every CI run by the allocation test of the phase-1 completion; the time budgets are checked in each phase report until a quiet runner exists; no nightly job for now (architecture 14.4). *The proposal:* The first invocation benchmarks exist (14.4; E-29,
 `docs/phase1/spi-finalisation.md` section 8). Proposed for the static backend, warm, single-threaded, at a monomorphic
 call site: the public API at most 10 ns above the SPI on HotSpot and in a native image; at most the direct call plus
 15 ns on HotSpot; no allocation by the descriptor layer beyond the caller's varargs array and the result; through the
@@ -75,7 +114,7 @@ and 2.6 ns, so the budgets leave about a factor of two. *Recommendation:* adopt 
 CI run and the time budgets in a nightly run on a quiet runner. *What it changes:* 14.4 gains the table as budgets, Q-14
 closes, and CI gains an allocation gate and a nightly job.
 
-**Q-21 — The class-file budget.** *Needed by the end of phase 1.* The budget of at most 3 KB per generated class is
+**Q-21 — The class-file budget.** **Decided on 2026-12-02:** re-based on 4.5 KB per generated class; met with 4,481 bytes (14.4). *The proposal:* The budget of at most 3 KB per generated class is
 missed: 4,478 bytes per class with the module class (E-24, E-29, E-31). What remains is the constant pool of the dispatch
 code (2.1 KB), the encoded specification (0.95 KB) and debug attributes that Scala 3.9 cannot switch off (0.5 KB). Even
 every reduction considered would leave about 4 KB. *Recommendation* (E-24, E-29): re-base the budget on the measured 4.3
@@ -83,7 +122,7 @@ to 4.5 KB. *Alternative:* a module-wide type and symbol table in the index, esti
 not tried. *What it changes:* re-basing changes one row of 14.4 and the first-step acceptance criterion of 19 is met; the
 alternative changes the encoded format (10.9) and needs a measurement first.
 
-**Q-22 — How the clean-build budget is judged.** *Needed by phase 3.* Generator plus second pass may cost at most twice
+**Q-22 — How the clean-build budget is judged.** **Decided on 2026-12-02:** on the generator's own time plus the second pass (1.53 at the end of phase 1); storing the generated sources in sbt's action cache becomes a phase-3 goal, not part of the budget; reports give task time and own time separately (12.1, 14.4). *The proposal:* Generator plus second pass may cost at most twice
 plain compilation. Measured: 2.21 with the generator's sbt task, 1.59 with the generator's own time (E-31). The
 difference is sbt storing the 1,014 generated sources in its action cache synchronously, about 9.7 s per clean build on
 Windows (E-24). *Recommendation* (E-24): count it as build-integration cost that phase 3 owns, and report the
@@ -91,14 +130,14 @@ generator's own time and the task time separately. *To decide:* which of the two
 whether phase 3 must bring the task time under it. *What it changes:* the verdict of one row of 14.4 and the phase-3
 acceptance criterion on build overhead.
 
-**Q-23 — A content-dependent ABI version.** *Needed before the first published artifact.* A module that contains a
+**Q-23 — A content-dependent ABI version.** **Decided on 2026-12-02, against the recommendation:** one ABI version per generator release; every module of the current generator declares ABI 3; the runtime accepts exactly 3 until 1.0 (ADR-028, 5.4, 10.1). *The proposal:* A module that contains a
 class with a private accessor declares ABI 3; every other module declares 2; the runtime accepts 2 to 3 (5.4; E-31).
 ABI 3 exists because a runtime of ABI 2 would skip the new records and dispatch private members as public ones without
 the layout check. *Recommendation* (E-31): keep the version content-dependent and record it in 5.4 and 10.1, which
 draft 0.9 does as the current state. *Alternative:* one version for every module of a generator release; an ABI 2
 runtime would then reject modules it could read. *What it changes:* if kept, nothing; otherwise the generator and 5.4.
 
-**Q-24 — Stale copies of annotations across versions (R23).** *Needed by phase 3.* Within an sbt build, copies of an
+**Q-24 — Stale copies of annotations across versions (R23).** **Decided on 2026-12-02:** build-manifest hashes of copied annotations, compared by downstream generators, in phase 3 (8.7, 18). *The proposal:* Within an sbt build, copies of an
 ancestor's annotations follow every change, because the generator's cache key covers the dependency classpath (Q-20,
 closed by E-31). A copy can still go stale when the run-time class path holds another version of the ancestor than the
 one the module was generated against, for example after dependency eviction; the run time cannot see it.
@@ -107,32 +146,32 @@ downstream generator that sees the ancestor on its own class path compare it and
 since forbidding them would drop the annotations of every library trait. *What it changes:* the manifest format and
 the plugin work of phase 3; R23 would then be mitigated.
 
-**Q-25 — The caller's argument array.** *Needed by the end of phase 1.* For speed, the array of a varargs call reaches
+**Q-25 — The caller's argument array.** **Decided on 2026-12-02:** not copied; the rule is documented (7.3, 10.3). *The question:* For speed, the array of a varargs call reaches
 the dispatcher without a copy (10.3; E-29). A caller that passes its own `Array[Any]` with `arr*` and changes it from
 another thread during the call can make the dispatcher see a value that validation never saw. E-29 leaves the choice to
 the architecture document. *Options:* accept and document it, which is the current code; or copy on every call, which
 costs what the descriptor layer's rework removed. *What it changes:* a sentence in 7.3 and 10.3, or a copy in the
 runtime and a few nanoseconds per call.
 
-**Q-26 — `Member.isAccessible`.** *Needed by phase 2.* It is in the API of 7.3 but not implemented: non-public members
+**Q-26 — `Member.isAccessible`.** **Decided on 2026-12-02:** dropped (7.3). *The question:* It is in the API of 7.3 but not implemented: non-public members
 are described only through the class author's accessor, so every described member is accessible (E-31).
 *Recommendation* (E-31): document it as `true` for every described member, or drop it. *Third option:* describe
 non-public members of classes without an accessor as metadata only, as draft 0.8 allowed, which gives `isAccessible` a
 meaning and makes private members visible to frameworks that only read metadata. *What it changes:* 7.3, 7.4 and the
 generator's selection of members.
 
-**Q-27 — Setter override chains in the effective view.** *Needed by phase 2.* The effective view of a property follows
+**Q-27 — Setter override chains in the effective view.** **Decided on 2026-12-02:** not followed for now; setters dropped from the property row of 8.7, to be revisited when a framework needs them. *The question:* The effective view of a property follows
 overridden getters only; an annotation written on a trait `var` sits on its getter (8.7; E-31). *Recommendation*
 (E-31): either add setter chains to the property row of 8.7 or drop setters from it. *What it changes:* 8.7 and, if
 added, the generator's override references for setters.
 
-**Q-28 — Freezing the SPI shape now.** *Needed by the end of phase 1.* E-29 recommends freezing the SPI as it is:
+**Q-28 — Freezing the SPI shape now.** **Decided on 2026-12-02:** frozen now; only additive changes from here on; a change to the dispatch contract needs a new ABI version, also before 1.0 (ADR-028, 10.1). *The proposal:* E-29 recommends freezing the SPI as it is:
 dispatch on `AnyRef`, separate dispatch methods, `ModuleList`, with `update`, `…WithDefaults`, `newArray` and
 `ByNameCall` added under the same conventions. The roadmap freezes API and ABI only in phase 6 (18). *What it changes:*
 if adopted, later changes to the dispatch contract need a new ABI version even before 1.0; phases 2 to 5 would add to the
 SPI only additively.
 
-**Q-29 — A link check against JVM-only APIs.** *Needed by phase 3.* A compile-only check cannot find JVM-only APIs in
+**Q-29 — A link check against JVM-only APIs.** **Decided on 2026-12-02:** built with phase 3's plugin extraction (13.7, 18). *The proposal:* A compile-only check cannot find JVM-only APIs in
 the shared code, because Scala.js and Scala Native compile against the JDK's classes; only linking a program that
 reaches the whole API finds them (13.7; E-26, E-29). The check would build `reflection-api` and `reflection-runtime` as
 a `projectMatrix` for the JVM, Scala.js and Scala Native, link one program with `fastLinkJS` and `nativeLink`, and run in
@@ -144,3 +183,40 @@ build definition, CI, and the roadmap of phase 3.
 growth on a variant of the synthetic module in which a share of the classes override annotated members and derive
 `PrivateAccess`, since the margin to the native budget is about 0.3 KB per class. *What it changes:* one measurement
 programme before phase 6.
+
+## Open questions raised by the phase-1 completion (revision 2)
+
+Each is an open question in 16.4 of the architecture document. The recommendation is the completion report's
+(`docs/phase1/completion.md`, E-34), not a decision of this draft.
+
+**Q-30 — `InaccessibleMemberException`.** *Needed by phase 2.* Since ADR-027 no member is described without its
+accessor, so the exception cannot be raised (7.5; E-34, deviation D9). *Recommendation:* remove it from 7.5, or keep it
+for the Java members of phase 2 with a note. *What it changes:* the error model of 7.5 and one exception class.
+
+**Q-31 — Members of ancestors without descriptor.** *Needed by phase 4.* They are flattened into every first described
+subclass (7.4, ADR-012). Generic ones are described but not invocable, their defaults are not filled (R109), and a
+flattened method overloaded with a method of another owner with as many parameters is not invocable, because the
+dispatch call could be ambiguous. Flattening the standard library's collection members tripled the encoded
+specifications of scalatest-core, from 0.47 to 1.51 MB (E-34, D5, D17, open issues 3 and 8). *Recommendations,* each to
+be measured on the corpus first: let the default-getter macro select inherited getters and render generic signatures
+as seen from the subclass; dispatch flattened members through an ascription to the declaring ancestor, or keep the
+conservative overload rule and state it; describe large library ancestors once, as skeleton types whose members are
+resolved like those of described bases, instead of copying them. *What it changes:* 7.4, the generator, and the size
+of generated code for classes that extend library traits.
+
+**Q-32 — `newArray` across modules.** *Needed by phase 3.* A class that occurs as an array element only in another
+module's signatures gets array creation only with `@arrays` (7.2; E-34, D2). *Alternative named by the report:* a build
+setting listing such classes, read by the generator of the module that declares them; the report finds it not trivial.
+*What it changes:* 9.1's settings and the plugin.
+
+**Q-33 — Phases for what phase 1 left out.** *Needed before phase 2.* Not built: `fields` and `Field`,
+`sealedChildren`, `TraitDescriptor`, `Property.constructorParameter`, `typed[W]` (7.2, 7.3); `metaAnnotatedWith`,
+`typeInfo` and conformance-based `subtypesOf` (9.4) (E-34, D13, D14). The report sketches the queries: a
+meta-annotation closure built at assembly, a `TypeInfo` for opaque types and aliases, the subtype test of 6.8 for the
+filter. *What it changes:* the deliverables of phases 2 to 4 in section 18.
+
+**Q-34 — The native size budget.** *Needed before phase 2.* 11,839 bytes per class against 12,000, 11,879 in the worst
+case: a margin of 121 to 161 bytes. Phase 1's growth came from runtime code that metadata makes reachable, not from
+generated code (14.4, E-34). *Recommendation:* re-base it together with the class-file budget before phase 2 adds Java
+members, or measure growth on a module whose classes are larger than the synthetic ones, where the fixed runtime share
+weighs less. *What it changes:* one row of 14.4, and whether phase 2 must stay within today's margin.
