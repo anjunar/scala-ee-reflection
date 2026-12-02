@@ -285,8 +285,11 @@ object Emitter:
             p.tpe match
               // 10.5 (phase 5): an array whose element type is a type parameter erases to Object, and may be a primitive
               // array (`int[]`); a cast to `Array[Any]` would check `Object[]` and reject it. The generic helper
-              // `genericArray` compiles to no cast at all.
-              case Type.Applied(Type.Class(a), Seq(element)) if a.value == "scala/Array#" && Renderer.erasure(p.tpe, env).contains(Renderer.ObjectClass) =>
+              // `genericArray` compiles to no cast at all. A wildcard element (`Array[?]`, `Array[? <: B]`) cannot be its
+              // type argument; the cast to the wildcard array type erases to no check either (corpus run, scala-library).
+              case Type.Applied(Type.Class(a), Seq(element))
+                  if a.value == "scala/Array#" && Renderer.erasure(p.tpe, env).contains(Renderer.ObjectClass) &&
+                    !Renderer.source(element, env).exists(_.startsWith("?")) =>
                 sb ++= "genericArray[" ++= Renderer.source(element, env).get ++= "](args(" ++= i.toString ++= "))"
               case _ =>
                 sb ++= "args(" ++= i.toString ++= ").asInstanceOf[" ++= Renderer.source(p.tpe, env).get ++= "]"
