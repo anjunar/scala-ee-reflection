@@ -84,6 +84,13 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
         if index >= 0 then Type.Param(symbolId(owner.owner), index) else super.abstractType(tpe, symbol)
       else super.abstractType(tpe, symbol)
 
+    /** The poly type of the generic member being flattened and its id (milestone 3b): its parameters are the member's. */
+    var polyOwner: Option[(TypeRepr, String)] = None
+    override protected def paramRef(binder: TypeRepr, index: Int, tpe: TypeRepr): Type =
+      polyOwner match
+        case Some((pt, owner)) if pt.asInstanceOf[AnyRef] eq binder.asInstanceOf[AnyRef] => Type.Param(anjunar.reflection.SymbolId(owner), index)
+        case _ => super.paramRef(binder, index, tpe)
+
   private def toType(t: TypeRepr): Type = conversion.toType(t)
   private def id(s: Symbol): String     = conversion.symbolId(s).value
 
@@ -767,6 +774,7 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
                   t match
                     case pt: PolyType =>
                       generic = true
+                      conversion.polyOwner = Some((pt, mid))
                       typeParams ++= pt.paramNames.zip(pt.paramBounds).map((n, bd) => TypeParameterSpec(n, Variance.Invariant, toType(bd.low), toType(bd.hi)))
                       t = pt.resType
                       syms = syms.drop(1)
@@ -798,7 +806,7 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
                 val reason =
                   if m.flags.is(Flags.Inline) then Some("inline method")
                   else if restricted then Some("it is or uses an experimental or compile-time-only definition")
-                  else if generic then Some("generic member of an ancestor without descriptor (type parameters as seen from the subclass are not rendered)")
+                  else if generic then Some("generic member of an ancestor without descriptor: described, not invoked in phase 1")
                   else None
                 if clauses.exists(_.parameters.exists(_.hasDefault)) then defaults += mid -> Left("member of an ancestor without descriptor (its default getters are not called)")
                 meths += MethodSpec(
@@ -827,6 +835,7 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
               case e: Throwable =>
                 report(Diagnostic.Unreadable, "warning", m, tasty,
                   "member " + mid + " of " + b.fullName + " is not flattened into " + cls.fullName + ": " + describeError(e))
+            finally conversion.polyOwner = None
         }
       }
       (props.toList, meths.toList)

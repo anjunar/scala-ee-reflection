@@ -24,6 +24,7 @@ object Phase1Checks:
     inheritance()
     nestedClasses()
     enumCases()
+    categories()
     println(s"Summary: $passed passed, $failed failed")
     if failed > 0 then System.exit(1)
 
@@ -334,7 +335,7 @@ object Phase1Checks:
       val value = prop(box, "value").get(ib)
       expect(
         props == "show:String doubled:Int stamp:String<IntBox revision:Int<IntBox value:Int<Box" &&
-          meths == "stamped(String):String<IntBox put(Int):Box[Int]<Box" && put == "Box(4)" && value == 3,
+          meths == "stamped(String):String<IntBox tagged(tagged()#0):String<IntBox put(Int):Box[Int]<Box" && put == "Box(4)" && value == 3,
         s"$props | $meths | $put | $value"
       )
       s"$props | $meths | put(4) -> $put, value -> $value"
@@ -347,7 +348,7 @@ object Phase1Checks:
       revision.set(ib, 7)
       val stamped = box.methodsNamed("stamped").head.invoke(ib, "rev ")
       val wrong   = fails[ArgumentTypeException](box.methodsNamed("put").head.asInstanceOf[Method[Any]].invoke(new Box(1), 2))
-      expect(declared == Seq("show", "doubled", "stamp", "revision", "stamped") && ib.revision == 7 && stamped == "rev v1", s"$declared ${ib.revision} $stamped")
+      expect(declared == Seq("show", "doubled", "stamp", "revision", "stamped", "tagged") && ib.revision == 7 && stamped == "rev v1", s"$declared ${ib.revision} $stamped")
       s"declared=${declared.mkString(",")} revision=${revision.get(ib)} stamped -> $stamped; put on a Box: $wrong"
     }
     check(34, "a library trait flattened: Ordered's comparisons on Version, its compare overridden") {
@@ -445,6 +446,72 @@ object Phase1Checks:
         s"$made $twice $bumped $names $mass $heavy"
       )
       s"$names; new(1, 2, 3) -> $made; Blink() with defaults -> $twice; updated(g = 9) -> $bumped; Planet.Earth.mass -> $mass; heavier(Mercury) -> $heavy"
+    }
+
+  // ---------------------------------------------------------------------------------------------------------------
+  // Milestone 3e: the remaining categories of 7.4 and phase-1 rows of 6.10, and the errors that depend on milestone 3
+
+  private def categories(): Unit =
+    check(40, "properties of every kind: constructor val and var, val, var, lazy val, def, def with a name_= setter") {
+      val props  = Reflection.of[Props]
+      val target = new Props(1, 2)
+      val kinds  = props.properties.map(p => p.name + ":" + p.kind + (if p.isWritable then "/w" else "")).mkString(" ")
+      prop(props, "mutable").set(target, 5)
+      prop(props, "counter").set(target, 7)
+      prop(props, "paired").set(target, 9)
+      val before = Props.initialised
+      val once   = Seq(prop(props, "once").get(target), prop(props, "once").get(target))
+      val values = Seq("fixed", "mutable", "stored", "counter", "derived", "paired").map(n => n + "=" + prop(props, n).get(target)).mkString(" ")
+      expect(
+        kinds == "fixed:Val mutable:Var/w stored:Val counter:Var/w once:LazyVal derived:Def paired:Def/w" &&
+          values == "fixed=1 mutable=5 stored=s counter=7 derived=6 paired=9" && once == Seq(42, 42) && Props.initialised == before + 1,
+        s"$kinds | $values | $once ${Props.initialised - before}"
+      )
+      s"$kinds | after set: $values | lazy val read twice: $once, initialised ${Props.initialised - before} time(s)"
+    }
+    check(41, "type parameters with variance and bounds, base types with arguments, a generic method at its upper bound") {
+      def tps(d: ClassDescriptor[?]) = d.typeParameters.map(tp => s"${tp.variance} ${tp.name} <: ${tp.upperBound.show}").mkString(",")
+      val names  = Reflection.of[Names]
+      val source = Reflection.of[Source[?]]
+      val base   = names.baseType(source).map(_.show)
+      val args   = names.typeArgumentsOf[Store[?]].map(_.map(_.show))
+      val first  = names.property("first").map(p => p.name + ": " + p.tpe.show + " from " + p.declaringClass.name)
+      val n      = new Names
+      val longest = names.methodsNamed("longest").head
+      val result = longest.invoke(n, List("a", "abc", "ab"))
+      val bound  = longest.typeParameters.map(tp => tp.name + " <: " + tp.upperBound.show)
+      names.methodsNamed("put").head.invoke(n, "x")
+      expect(
+        tps(source) == "Covariant A <: Any" && tps(Reflection.of[Sink[?]]) == "Contravariant A <: Any" &&
+          tps(Reflection.of[Store[?]]) == "Invariant A <: CharSequence" && base.contains("Source[String]") &&
+          args.contains(Seq("String")) && first.contains("first: String from Store") && result == 3 && n.last == "x" &&
+          names.isSubclassOf(source) && names.baseType(Reflection.of[Props]).isEmpty,
+        s"${tps(source)} $base $args $first $result"
+      )
+      s"Source[${tps(source)}] Sink[${tps(Reflection.of[Sink[?]])}] Store[${tps(Reflection.of[Store[?]])}]; Names.baseType(Source) = $base; " +
+        s"typeArgumentsOf[Store] = $args; $first; longest$bound(List(a, abc, ab)) -> $result"
+    }
+    check(42, "type aliases dealiased; not described: top-level wrapper, local and anonymous classes, non-public members") {
+      val person  = Reflection.of[Person]
+      val types   = person.properties.map(p => p.name + ": " + p.tpe.show).mkString(", ")
+      val all     = Reflection.registry.classes.map(_.binaryName)
+      val wrapper = all.filter(_.contains("$package"))
+      val local   = all.filter(n => n.contains("Local") || n.contains("$anon"))
+      val guarded = Reflection.of[Guarded]
+      val members = (guarded.properties.map(_.name) ++ guarded.methods.map(_.name)).mkString(",")
+      expect(types == "name: String, scores: Map[String, List[Int]]" && wrapper.isEmpty && local.isEmpty && members == "visible", s"$types $wrapper $local $members")
+      s"Person: $types; wrappers described: ${wrapper.size}; local or anonymous classes described: ${local.size}; Guarded members: $members"
+    }
+    check(43, "errors that depend on milestone 3: inner class, newArray of a nested class, read-only inherited val, generic flattened member, enum constructor") {
+      val box = Reflection.of[IntBox]
+      Seq(
+        fails[UnknownTypeException](Reflection.of[Catalog.Holder#Inner]),
+        fails[NotInvocableException](Reflection.of[Catalog.Entry].newArray(1)),
+        fails[ReadOnlyPropertyException](prop(box, "value").setAny(new IntBox(1), 2)),
+        fails[NotInvocableException](box.methodsNamed("tagged").head.invoke(new IntBox(1), "t")),
+        fails[NotInvocableException](Reflection.of[Signal].primaryConstructor.get.newInstance()),
+        fails[MemberNotFoundException](box.resolveMethod("nope", Seq.empty))
+      ).mkString(" | ")
     }
 
   // ---------------------------------------------------------------------------------------------------------------

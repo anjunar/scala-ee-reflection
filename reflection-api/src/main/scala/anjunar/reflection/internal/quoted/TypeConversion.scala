@@ -37,6 +37,12 @@ class TypeConversion[Q <: Quotes](val quotes: Q):
   protected def abstractType(tpe: TypeRepr, symbol: Symbol): RType =
     typeParamRef(symbol).getOrElse(RType.Unsupported(s"abstract type ${tpe.show}"))
 
+  /** Called for a reference to a parameter of a method or poly type that is not a symbol: the generator maps the type
+    * parameters of a member seen through `memberType` (milestone 3b) to the member's own; unsupported otherwise.
+    */
+  protected def paramRef(binder: TypeRepr, index: Int, tpe: TypeRepr): RType =
+    RType.Unsupported(s"type form not handled: ${tpe.show}")
+
   final def toType(tpe: TypeRepr): RType = tpe match
     case at: AnnotatedType =>
       val underlying = at.underlying
@@ -72,6 +78,7 @@ class TypeConversion[Q <: Quotes](val quotes: Q):
     case _: Refinement    => RType.Unsupported(s"refinement ${tpe.show}")
     case _: MatchType     => RType.Unsupported(s"match type ${tpe.show}")
     case _: RecursiveType => RType.Unsupported(s"recursive type ${tpe.show}")
+    case pr: ParamRef     => paramRef(pr.binder, pr.paramNum, tpe)
     case _                => RType.Unsupported(s"type form not handled: ${tpe.show}")
 
   /** A type argument: wildcards are allowed here and nowhere else. */

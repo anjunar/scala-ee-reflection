@@ -1,0 +1,63 @@
+package p1
+
+/** Milestone 3e: the categories of 7.4 and the phase-1 rows of 6.10 that the other fixtures of this module do not
+  * cover. The checks are 40 to 43 in `ap0/phase1-checks`; the generated code is pinned by the golden oracle.
+  */
+
+/** Read-only and writable properties (7.4): constructor `val` and `var`, `val`, `var`, `lazy val`, a parameterless
+  * `def`, and a `def` with a matching `name_=` setter.
+  */
+class Props(val fixed: Int, var mutable: Int):
+  val stored: String = "s"
+  var counter: Int   = 0
+  lazy val once: Int =
+    Props.initialised += 1
+    42
+  def derived: Int = fixed + mutable
+  private var hidden = 0
+  def paired: Int = hidden
+  def paired_=(v: Int): Unit = hidden = v
+
+object Props:
+  var initialised: Int = 0
+
+/** Generic type parameters, bounds and variance (6.10); base types with arguments (`baseType`, `typeArgumentsOf`);
+  * a generic method invoked with its type parameter at the upper bound (10.5).
+  */
+trait Source[+A]:
+  def next: A
+
+trait Sink[-A]:
+  def put(a: A): Unit
+
+class Store[A <: CharSequence](val first: A) extends Source[A]:
+  def next: A = first
+  def longest[B <: CharSequence](items: List[B]): Int = items.map(_.length).max
+
+class Names extends Store[String]("n"), Sink[String]:
+  var last: String = ""
+  def put(a: String): Unit = last = a
+
+/** Type aliases are dealiased (6.10). */
+object Aliases:
+  type Name   = String
+  type Scores = Map[String, List[Int]]
+
+class Person(val name: Aliases.Name, val scores: Aliases.Scores)
+
+/** Top-level definitions: their wrapper `Categories$package` is not described (7.4). */
+def helper: Int = 1
+
+/** Local and anonymous classes are not described (7.4). */
+object Factory:
+  def local(): AnyRef =
+    class Local
+    new Local
+  def anonymous(): Runnable = new Runnable { def run(): Unit = () }
+
+/** Only public members are described (7.4, ADR-008; private access through `derives PrivateAccess` is ADR-027). */
+class Guarded:
+  protected def inner: Int  = 1
+  private def secret: Int   = 2
+  private[p1] def packaged: Int = 3
+  def visible: Int          = inner + secret + packaged

@@ -127,6 +127,7 @@ private[p1] trait Stamped:
   def stamp: String                   = "v1"
   var revision: Int                   = 0
   def stamped(prefix: String): String = prefix + stamp
+  def tagged[T](t: T): String         = stamp + t
 
 class Box[A](val value: A):
   def put(a: A): Box[A] = new Box(a)

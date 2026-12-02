@@ -150,6 +150,8 @@ private[runtime] class ClassDescriptorImpl[T](val registry: Registry, val slot: 
 
   final def isSubclassOf(other: ClassDescriptor[?]): Boolean = state.baseTypes.exists(_.classSymbol.contains(other.id))
 
+  final def baseType(base: ClassDescriptor[?]): Option[Type] = state.baseTypes.find(_.classSymbol.contains(base.id))
+
   final def constructors: Seq[Constructor[T]]         = state.constructors
   final def primaryConstructor: Option[Constructor[T]] = state.constructors.find(_.isPrimary)
   final def properties: Seq[Property[T, ?]]            = members.properties

@@ -59,6 +59,11 @@ trait ClassDescriptor[T] extends AnnotatedElement:
     */
   def typeArgumentsOf[B](using TypeToken[B]): Option[Seq[Type]]
 
+  /** The base type for `base`'s class as seen from this class (7.2, 6.10 "Inheritance hierarchies"): `Source[String]`
+    * for `Names extends Store[String]` and `Source`. `None` if `base` is not a base class.
+    */
+  def baseType(base: ClassDescriptor[?]): Option[Type]
+
   def isSubclassOf(other: ClassDescriptor[?]): Boolean
 
   def constructors: Seq[Constructor[T]]

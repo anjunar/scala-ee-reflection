@@ -94,7 +94,8 @@ private[runtime] final class Registry(moduleList: Vector[MetadataModule], slots:
           else
             s"${token.tpe.show} (${symbol.value}) is not registered; modules: ${moduleInfos.map(_.id).mkString(", ")}. " +
               "The module that declares it must be built with the reflection plugin (ReflectionPlugin); only public classes, traits, " +
-              "objects and enums are described, not local or anonymous classes, nor the wrappers of top-level definitions (7.4)."
+              "objects and enums, top-level or nested in objects, are described, not inner classes of class instances, local or " +
+              "anonymous classes, nor the wrappers of top-level definitions (7.4)."
         )
 
   def forClass[T](cls: Class[T]): Option[ClassDescriptor[T]] =
