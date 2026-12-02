@@ -42,3 +42,16 @@ final class Stereotype extends StaticAnnotation
 @Service("repositories") final class Repository extends StaticAnnotation
 @CycleB final class CycleA extends StaticAnnotation
 @CycleA final class CycleB extends StaticAnnotation
+
+// Overloaded constructors (docs/phase2/report.md, addendum): `scala.specialized` takes a group in its primary
+// constructor and is written through a secondary one (`@specialized(Int, Long)`). A typed instance is generated only for
+// a call of the primary constructor that its named arguments select unambiguously; the rest is reported (R102).
+final class Over(val group: String) extends StaticAnnotation:
+  def this(parts: Int*) = this(parts.mkString("+"))
+  def this() = this("none")
+final class Twin(val n: Int) extends StaticAnnotation:
+  def this(n: String) = this(n.length)
+final class Wide(val x: Any) extends StaticAnnotation:
+  def this(x: String) = this(("s:" + x): Any)
+final class Curried(val a: Int)(val b: Int) extends StaticAnnotation
+final class Holds(val inner: Over) extends StaticAnnotation

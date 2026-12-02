@@ -1,0 +1,75 @@
+Report addendum (section 17): the generator of 7a682cf (before the fix) on ap0/phase2/annotations with the new fixture
+class p2.Overloads (Subjects.scala) and its annotation classes (Annotations.scala); 2026-12-02, Windows 11, Scala 3.9.0,
+sbt --server -batch "ap0Phase2/Reflect/compile". The generated code fails with the corpus run's error (E134 for
+@specialized on a type parameter) and two more forms (E007 for a constructor with two parameter lists; an E134 for
+a nested annotation). @Wide("w": Any) compiled, but its typed instance called the other constructor.
+
+[info] reflectionGenerate[com_anjunar_ap0_phase2]: classes=40 written=7 unchanged=33 deleted=0 warnings=2 infos=2 encoded-bytes=19431 generator-ms=2289
+[warn] [reflection] warning R102 ap0/phase2/annotations/src/main/scala/p2/Subjects.scala:47:3: @p2.Calc on p2.Args.a10: no typed instance, argument outside the supported subset: p2.Limits.NotConstant
+[warn] [reflection] warning R102 ap0/phase2/annotations/src/main/scala/p2/Subjects.scala:48:3: @p2.Dyn on p2.Args.a11: no typed instance, argument outside the supported subset: java.lang.System.getProperty("user.dir")
+[error] -- [E134] Type Error: target\out\jvm\scala-3.9.0\ap0-phase2\src_managed\reflect\p2\Overloads$$Reflection.scala:43:20 
+[error] 43 |      case 1 => new _root_.p2.Over(group = _root_.scala.Array(1, 2))
+[error]    |                    ^^^^^^^^^^^^^^
+[error]    |None of the overloaded alternatives of constructor Over in class Over with types
+[error]    | (): p2.Over
+[error]    | (parts: Int*): p2.Over
+[error]    | (group: String): p2.Over
+[error]    |match arguments (Array[Int])
+[error] -- [E007] Type Mismatch Error: target\out\jvm\scala-3.9.0\ap0-phase2\src_managed\reflect\p2\Overloads$$Reflection.scala:48:38 
+[error] 48 |      case 6 => new _root_.p2.Curried(a = 1, b = 2)
+[error]    |                                      ^^^^^^^^^^^^
+[error]    |                                      Found:    (a : Int, b : Int)
+[error]    |                                      Required: Int
+[error]    |
+[error]    | longer explanation available when compiling with `-explain`
+[error] -- [E134] Type Error: target\out\jvm\scala-3.9.0\ap0-phase2\src_managed\reflect\p2\Overloads$$Reflection.scala:49:48 
+[error] 49 |      case 7 => new _root_.p2.Holds(inner = new _root_.p2.Over(group = _root_.scala.Array(1, 2)))
+[error]    |                                                ^^^^^^^^^^^^^^
+[error]    |None of the overloaded alternatives of constructor Over in class Over with types
+[error]    | (): p2.Over
+[error]    | (parts: Int*): p2.Over
+[error]    | (group: String): p2.Over
+[error]    |match arguments (Array[Int])
+[error] -- [E134] Type Error: target\out\jvm\scala-3.9.0\ap0-phase2\src_managed\reflect\p2\Overloads$$Reflection.scala:51:20 
+[error] 51 |      case 9 => new _root_.scala.specialized(group = _root_.scala.Array(_root_.scala.Int, _root_.scala.Long))
+[error]    |                    ^^^^^^^^^^^^^^^^^^^^^^^^
+[error]    |None of the overloaded alternatives of constructor specialized in class specialized with types
+[error]    | (): specialized
+[error]    | (types: Specializable*): specialized
+[error]    | (group: Specializable.SpecializedGroup): specialized
+[error]    |match arguments (Array[Specializable])
+[error] -- [E134] Type Error: target\out\jvm\scala-3.9.0\ap0-phase2\src_managed\reflect\p2\Overloads$$Reflection.scala:52:21 
+[error] 52 |      case 10 => new _root_.p2.Over(group = _root_.scala.Array(1, 2))
+[error]    |                     ^^^^^^^^^^^^^^
+[error]    |None of the overloaded alternatives of constructor Over in class Over with types
+[error]    | (): p2.Over
+[error]    | (parts: Int*): p2.Over
+[error]    | (group: String): p2.Over
+[error]    |match arguments (Array[Int])
+[error] -- [E134] Type Error: target\out\jvm\scala-3.9.0\ap0-phase2\src_managed\reflect\p2\Overloads$$Reflection.scala:53:21 
+[error] 53 |      case 11 => new _root_.scala.specialized(group = _root_.scala.Array(_root_.scala.Int))
+[error]    |                     ^^^^^^^^^^^^^^^^^^^^^^^^
+[error]    |None of the overloaded alternatives of constructor specialized in class specialized with types
+[error]    | (): specialized
+[error]    | (types: Specializable*): specialized
+[error]    | (group: Specializable.SpecializedGroup): specialized
+[error]    |match arguments (Array[Int.type])
+[error] 6 errors found
+[error] (ap0Phase2 / Reflect / compileIncremental) Compilation failed
+exit 1
+
+The silent case, with scala-cli (Scala 3.9.0): what the generator of 7a682cf writes for @Wide("w": Any), new Wide(x = "w"),
+selects the other constructor this(x: String):
+
+  //> using scala 3.9.0
+  import scala.annotation.StaticAnnotation
+  final class Wide(val x: Any) extends StaticAnnotation:
+    def this(x: String) = this(("s:" + x): Any)
+  @main def run(): Unit =
+    // what generated code before the fix wrote for @Wide("w": Any)
+    println("new Wide(x = \"w\").x = " + new Wide(x = "w").x)
+    println("use site Wide(\"w\": Any).x = " + new Wide("w": Any).x)
+
+  output:
+  new Wide(x = "w").x = s:w
+  use site Wide("w": Any).x = w

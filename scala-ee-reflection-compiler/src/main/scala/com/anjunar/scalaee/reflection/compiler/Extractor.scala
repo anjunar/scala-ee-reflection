@@ -1525,11 +1525,15 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
     noteVarargs(cls)
     blockers.clear()
     val (typeArgs, args, bindings) = callParts(term)
-    val named       = explicitArguments(cls, args, bindings)
+    val ctor        = calledConstructor(term)
+    val named       = explicitArguments(cls, ctor, args, bindings)
     val values      = named.map(_._2)
     val unevaluated = values.flatMap(unevaluatedIn)
+    // Generated code writes `new A(name = value, ...)` (Renderer.instance); where that would not call the constructor
+    // the use site called, or would not compile, the occurrence gets no typed instance (reported, not emitted).
+    val obstacle = if instantiableClass(cls) then renderingObstacle(cls, ctor, named) else None
     val instantiable =
-      typeArgs.isEmpty && instantiableClass(cls) && unevaluated.isEmpty && blockers.isEmpty &&
+      typeArgs.isEmpty && instantiableClass(cls) && unevaluated.isEmpty && blockers.isEmpty && obstacle.isEmpty &&
         Renderer.instance(id(cls), named.map(_._1), values, currentVarargs).isDefined
     if !instantiable then
       // 8.6, R102: an argument outside the subset is a warning, an error for an annotation class marked @reflect (8.2).
@@ -1537,10 +1541,13 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
       val why =
         if unevaluated.nonEmpty then "argument outside the supported subset: " + unevaluated.mkString(", ")
         else if blockers.nonEmpty then blockers.mkString("; ")
+        else if obstacle.isDefined then obstacle.get
         else "annotation class cannot be instantiated from generated code"
       val where = termPosition(term).getOrElse(position(owner, tasty))
+      // A method's type parameter has the full name `p.C._$T`; name it by its method, `p.C.m.T`.
+      val ownerName = if owner.isTypeParam && !owner.owner.isClassDef then owner.owner.fullName + "." + owner.name else owner.fullName
       out.diagnostics += Diagnostic(Diagnostic.AnnotationNotEvaluable, severity, where,
-        "@" + cls.fullName + " on " + owner.fullName + ": no typed instance, " + why + (if severity == "error" then " (the annotation class is marked @reflect, 8.6)" else ""))
+        "@" + cls.fullName + " on " + ownerName + ": no typed instance, " + why + (if severity == "error" then " (the annotation class is marked @reflect, 8.6)" else ""))
     // The instance index is provisional (0: an instance can be generated); validation numbers the instances (10.1).
     AnnotationSpec(id(cls), named.map(_._1), values, if instantiable then 0 else -1)
 
@@ -1549,8 +1556,10 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
     * binds out-of-order named arguments of a nested annotation (docs/ap0r/prestudy.md 8, item 4); they were not
     * written, so they are not part of the occurrence, and the typed instance gets the default from the compiler again.
     */
-  private def explicitArguments(cls: Symbol, args: List[Term], bindings: Map[Symbol, Term]): List[(String, AnnotationValue)] =
-    val paramNames = constructorParameters(cls).map(_.name)
+  private def explicitArguments(cls: Symbol, ctor: Option[Symbol], args: List[Term], bindings: Map[Symbol, Term]): List[(String, AnnotationValue)] =
+    // The names are the parameters of the constructor the use site called: `@specialized(Int, Long)` calls the
+    // secondary `this(types: Specializable*)`, not the primary `(group: SpecializedGroup)` (addendum of the report).
+    val paramNames = ctor.fold(constructorParameters(cls))(c => termParamss(c).flatten).map(_.name)
     args.zipWithIndex.flatMap { (a, i) =>
       a match
         case NamedArg(n, v) => if isDefault(v, bindings) then None else Some(n -> value(v, bindings))
@@ -1597,6 +1606,82 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
     case Select(q, _)       => newTypeTree(q)
     case New(tpt)           => Some(tpt)
     case _                  => None
+
+  /** The constructor an annotation construction calls: the symbol of the `<init>` selected on `new C`. */
+  private def calledConstructor(t: Term): Option[Symbol] = t match
+    case Block(_, e)                => calledConstructor(e)
+    case Inlined(_, Nil, e)         => calledConstructor(e)
+    case Typed(e, _)                => calledConstructor(e)
+    case Apply(fn, _)               => calledConstructor(fn)
+    case TypeApply(fn, _)           => calledConstructor(fn)
+    case s @ Select(New(_), _)      => Some(s.symbol).filter(c => c.exists && c.isClassConstructor)
+    case _                          => None
+
+  /** Why the typed instance `new C(name = value, ...)` that generated code would write (Renderer.instance: one list of
+    * named arguments, the explicit ones) would not call `ctor`, the constructor the use site called, or would not
+    * compile; `None` if it selects `ctor` and no other constructor. Overload resolution is the compiler's: the generator
+    * decides by parameter names and, for literal values, by the types a literal can take, and gives up otherwise. A call
+    * with arguments is generated through the primary constructor only; a call without arguments through any.
+    */
+  private def renderingObstacle(cls: Symbol, ctor: Option[Symbol], named: List[(String, AnnotationValue)]): Option[String] =
+    val primary = cls.primaryConstructor
+    def which(c: Symbol) = (if c == primary then "the primary constructor " else "the secondary constructor ") + constructorShape(c)
+    ctor match
+      case None => Some("the constructor the annotation calls is not known")
+      case Some(c) if termParamss(c).size != 1 => Some(which(c) + " has more than one parameter list")
+      // Without explicit arguments `new A()` is what the use site wrote, so it selects the same constructor
+      // (`@specialized`, `@unused`: their `this()` is secondary).
+      case Some(c) if named.isEmpty => if isPublic(c) then None else Some(which(c) + " cannot be called from generated code")
+      case Some(c) if c != primary =>
+        Some("written through a secondary constructor " + constructorShape(c) +
+          " (typed instances are generated for calls of the primary constructor and calls without arguments)")
+      case Some(c) =>
+        cls.declarations.find(o => o.isClassConstructor && o != c && accepts(cls, o, named)).map(o =>
+          "another constructor " + constructorShape(o) + " accepts the same named arguments, so generated code could not select " +
+            constructorShape(c) + " unambiguously")
+
+  /** `(a)(b, c)`: the parameter names of a constructor by clause, for a diagnostic. */
+  private def constructorShape(c: Symbol): String =
+    val clauses = termParamss(c)
+    if clauses.isEmpty then "()" else clauses.map(_.map(_.name).mkString("(", ", ", ")")).mkString
+
+  /** Constructor `o` of `cls` could be selected by `new C(name = value, ...)`: its first parameter list has every name,
+    * each value may conform to its parameter, and its other parameters have defaults or are repeated.
+    */
+  private def accepts(cls: Symbol, o: Symbol, named: List[(String, AnnotationValue)]): Boolean =
+    val tpe = cls.typeRef.memberType(o) match
+      case pt: PolyType => pt.resType
+      case t            => t
+    tpe match
+      case mt: MethodType =>
+        val params = mt.paramNames.zip(mt.paramTypes)
+        val syms   = termParamss(o).headOption.getOrElse(Nil)
+        def hasDefault(n: String) = syms.exists(s => s.name == n && s.flags.is(Flags.HasDefault))
+        named.forall((n, v) => params.exists((pn, pt) => pn == n && mayConform(v, pt))) &&
+          params.forall((pn, pt) => named.exists(_._1 == pn) || hasDefault(pn) || pt.typeSymbol == defn.RepeatedParamClass)
+      case _ => named.isEmpty
+
+  /** A value written as a literal in generated code may be typed as `p`: `false` only where `p` is a type a literal of
+    * another kind can never take (String, Boolean, the numeric types with their widening and constant narrowing,
+    * `Class`, `scala.Symbol`); any other parameter type may take it through a conversion, so it counts as a candidate.
+    */
+  private def mayConform(v: AnnotationValue, p: TypeRepr): Boolean =
+    val s       = p.dealias.typeSymbol
+    val numeric = Set(defn.ByteClass, defn.ShortClass, defn.CharClass, defn.IntClass, defn.LongClass, defn.FloatClass, defn.DoubleClass)
+    val closed  = numeric ++ Set(defn.StringClass, defn.BooleanClass, defn.ClassClass, Symbol.requiredClass("scala.Symbol"))
+    if !closed(s) then true
+    else
+      v match
+        case AnnotationValue.Str(_)  => s == defn.StringClass
+        case AnnotationValue.Bool(_) => s == defn.BooleanClass
+        case AnnotationValue.Integral(_, w) =>
+          w match
+            case IntegralWidth.Long => s == defn.LongClass || s == defn.FloatClass || s == defn.DoubleClass
+            case IntegralWidth.Char => numeric(s) && s != defn.ByteClass && s != defn.ShortClass
+            case _                  => numeric(s) // rendered as an Int literal: narrowed to Byte, Short, Char where it fits
+        case AnnotationValue.Floating(_, isFloat) => s == defn.DoubleClass || (isFloat && s == defn.FloatClass)
+        case AnnotationValue.ClassRef(_)          => s == defn.ClassClass
+        case _                                    => false
 
   /** Scala's target meta-annotations on the annotation type of an occurrence, in source order (8.4, A-8): the tree is
     * `new (C @field @getter)(...)`, its type `AnnotatedType(AnnotatedType(C, field), getter)` (seen in this work).
@@ -1657,7 +1742,9 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
     if !instantiableClass(cls) then blockers += "nested @" + cls.fullName + " cannot be instantiated from generated code"
     val (targs, args, b) = callParts(t)
     if targs.nonEmpty then blockers += "nested @" + cls.fullName + " has type arguments"
-    val named = explicitArguments(cls, args, b ++ bindings)
+    val ctor  = calledConstructor(t)
+    val named = explicitArguments(cls, ctor, args, b ++ bindings)
+    if instantiableClass(cls) then renderingObstacle(cls, ctor, named).foreach(why => blockers += "nested @" + cls.fullName + ": " + why)
     AnnotationValue.Nested(com.anjunar.scalaee.reflection.AnnotationData(com.anjunar.scalaee.reflection.SymbolId(id(cls)), named.map(_._1), named.map(_._2)))
 
   /** A reference to an enum case or a stable object (8.6): `EnumCase(enum class, case)` for a case of a Scala 3 enum or
