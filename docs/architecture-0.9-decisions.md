@@ -1,6 +1,36 @@
 # Architecture draft 0.9: decisions for the project owner
 
-Date 2026-12-02. Companion to `docs/ARCHITECTURE.md`, draft 0.9, revision 6.
+Date 2026-12-02. Companion to `docs/ARCHITECTURE.md`, draft 0.9, revision 7.
+
+## Revision 7: summary
+
+Revision 7 folds in phase 3 (`docs/phase3/report.md`, evidence in `docs/phase3/evidence/`, merged into `master` as
+`72d36b5`; evidence E-42) and applies the owner's decisions of 2026-12-02 on Q-3, Q-13, Q-17 and Q-18 (below, after the
+decisions on the proposals of phase 2). Appendix C of the architecture document lists the changes by section.
+
+* **Phase 3, as built.** The plugin `sbt-scala-ee-reflection` as its own module with eight scripted tests and a sample
+  build (5.1, 12.2); the generated output stored as one archive, with the finding that the clean build did not get
+  faster on Windows, because most of the store's time was the first read of the new files, now paid by `managedSources`
+  (12.1, 14.4); build manifests with hashes of copied annotations, which replace the `$$Reflection` probe (8.7, 9.1,
+  9.2, R23); the module list of linked programs (9.3) and the link check (13.7); every scenario of 14.3, scenario 9 with
+  a defined behaviour; scopes, adoption and `reflectionReport` (9.1, 12.2); `exportJars := false`, publishing, a second
+  cache store and BSP (12.1, 12.4; A-18 resolved, A-11 narrowed); R120 to R123 (12.5); P6 and P7 of phase 2. The
+  phase-3 criteria of 19 are marked; phase 2's edit-cycle budget is met by phase 3's "before" measurement.
+* **Deviations.** The fourteen of the report's section 11 are folded in where they correct the document: 12.1 (the
+  archive, packaging through products, the triggered task that does not fail `compile`), 9.1 and 9.2 (the manifest
+  rule and format), 9.3 and 13.7 (the module list and the platform variants of `Discovery`), 9.6 (the run-time rules
+  not built), 12.2 (the plugin's keys), 12.4 (BSP), 12.5 (diagnostics), 5.1 (the plugin's artifact), 9.1
+  (`@unreflected` on classes only), 14.3 (scenario 9), and 14.4 (the clean-build reading).
+* **Not decided, opened as questions.** R115 limited to annotation classes, so that `@reflect` on another class is a
+  discovery root, built in the merge and awaiting the owner's confirmation (Q-38); a parallel first read of the
+  generated sources (Q-39); the realistic module's native figure as the median of three builds (Q-40); whether "one line
+  of configuration" asks for a triggered plugin (Q-41).
+* **In progress.** The run-time duplicate rules of 9.6 and the decisions on Q-17 and Q-18 are being built as a
+  follow-up of phase 3; the document records them as decided and in progress, not as built.
+* **CI.** The first run with phase 3's jobs, run 46961188734 on `72d36b5`, failed: every job passed, `link-check` and
+  `determinism` included, except `plugin`, whose scripted tests passed on Linux and Windows and whose sample step failed
+  on both when `scripts/SbtClient.ps1` could not write its log under the sample's temporary copy. It is not cited as
+  evidence; phase 3 counts as not verified on Linux until a run passes.
 
 ## Revision 6: summary
 
@@ -356,3 +386,41 @@ occurrence written through a secondary constructor, whose parameters are differe
 defaults beside the secondary constructor's arguments. *Alternative named by the report:* merge defaults only when
 every explicit name is a parameter of the primary constructor; cheap, but wrong for overloads that share names. The
 fixtures do not have this case, and the corpus was not searched for it.
+
+## Decisions on the questions of phase 3 (revision 7)
+
+The phase-3 report gave evidence and a proposal for each of Q-3, Q-13, Q-17 and Q-18 (`docs/phase3/report.md`, section
+10; E-42). The owner decided them on 2026-12-02; the decision leads each paragraph.
+
+**Q-3 — Support for sbt 1.x.** **Decided on 2026-12-02:** no sbt 1 support in 1.0. The generator's command line is the
+integration point for other build tools; a thin sbt 1 plugin comes only on demand (architecture 5.5, 12.4, 16.6).
+*The question:* sbt 1 has no action cache of the kind the plugin uses throughout (the cached generator task, the declared
+archive, uncached inputs, the `platform` key), and the plugin is Scala 3 source of sbt 2's metabuild, while an sbt 1
+plugin is compiled with Scala 2.12. *The report's estimate:* a second plugin source tree of about 500 lines with its own
+scripted tests, two to three days, and every later change to the wiring made twice.
+
+**Q-13 — Partial extraction.** **Decided on 2026-12-02:** no partial extraction in 1.0; revisit when a measured module's
+edit cycle approaches the budget, with the conditions of section 10.2 of the phase-3 report (architecture 12.3, R1).
+*The question:* the probe gave 69 ms for one TASTy file and 2,127 ms for all 1,012 of the synthetic module, so an edit
+would save at most about 0.6 to 1.3 s of its 2.29 s edit cycle, against a budget of 4 s; a correct partial run must
+also find the subclasses of a changed class, the array element types its signatures name, every class when the
+dependency classpath or the selection changed, and the classes whose TASTy Zinc left stale. *The conditions:* keep the
+previous run's model next to the archive; re-extract the recompiled classes, their subclasses in the module and the
+array element types their signatures name; fall back to a full run whenever the dependency classpath or the selection
+changed or a TASTy file is unreadable; accept it only if the scenarios of 14.3 still give incremental equal to clean.
+
+**Q-17 — Mitigation for R20.** **Decided on 2026-12-02:** an unreadable TASTy file in the module's own class directory is
+an error of the generator task by default, which stops the build; R111 stays a warning for library classes; the
+generator still describes the rest (R4); an upstream report to Zinc is the owner's to file. Being built as a follow-up
+of phase 3 (architecture 12.3, 14.3, R20). *The question:* under sbt 2 automatic recompilation is not possible from a
+plugin, because the action cache restores the stale output until `clean`; degradation per annotation is not possible,
+because the inspector rejects the whole file and every file that refers to its classes; a diagnostic alone, the state
+of phase 3, lets a plain `compile` pass with classes missing from the registry, and `run`, `test` and `package` then
+work with a registry that lacks them.
+
+**Q-18 — TASTy of generated classes in the JAR.** **Decided on 2026-12-02:** the `$$Reflection` TASTy files are left out
+of the JAR; `Module.tasty` stays. Being built as a follow-up of phase 3 (architecture 12.1). *The question:* they are the
+largest part of a described module's JAR, 37 to 46 % compressed, and nothing reads them at run time or when downstream
+modules compile; tools that scan TASTy do, and the first run of the adoption test adopted a `$$Reflection` class because
+a glob matched it. `Module.tasty` stays, because the Scala 3 compiler needs it to compile the module list of Scala.js
+and Scala Native.
