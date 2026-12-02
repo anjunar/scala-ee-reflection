@@ -1,0 +1,150 @@
+package com.anjunar.scalaee.reflection.intercept
+
+import com.anjunar.scalaee.reflection.{ClassDescriptor, Member}
+
+/** The run-time API of proxies and interception (architecture document 11.6; phase 5). Platform-neutral: these types
+  * name no `java.lang.reflect` type, so they link on Scala.js and Scala Native, where proxies cannot be created
+  * (11.1, 13.7) and [[ProxyFactory.newProxy]] fails. Reflection contains no scope, transaction or security semantics
+  * (G9): it provides the mechanism, downstream frameworks decide bindings, ordering and lifetimes (11.7).
+  */
+
+/** Supplies the target of a contextual proxy (11.2). Called once per invocation, before the interceptor chain, also when
+  * an interceptor proceeds more than once; the target stays bound to that invocation. A source that returns `null` or an
+  * object that does not implement the called member's trait raises `ArgumentTypeException` before the chain runs.
+  */
+trait TargetSource[+T]:
+  def target(): T
+
+object TargetSource:
+
+  /** A source that always returns `value`: a proxy with a fixed target, for interception without contextual
+    * resolution.
+    */
+  def fixed[T](value: T): TargetSource[T] = new Fixed(value)
+
+  private final class Fixed[T](value: T) extends TargetSource[T]:
+    def target(): T                = value
+    override def toString: String = "TargetSource.fixed(" + String.valueOf(value) + ")"
+
+/** One invocation as an interceptor sees it (11.6). A plain value, not bound to a thread: [[proceed]] may be called from
+  * any thread, not at all, once or several times (A-15).
+  */
+trait InvocationContext:
+
+  /** The target resolved for this invocation. */
+  def target: Any
+
+  /** The called member, as a descriptor of the trait that declares it: a `Method`, or a `Property` for a trait's `val`,
+    * `var` and parameterless `def`. For a method that several traits of one shape declare, the declaration the merge
+    * rule of 11.3 chose: a framework that binds interceptors by annotation considers every declaration.
+    */
+  def member: Member
+
+  /** The arguments in descriptor representation (10.3): a value-class argument is its boxed instance, a by-name argument
+    * its `Function0`, a repeated argument one `Seq`. Empty for a property read, the new value for a property write.
+    */
+  def parameters: Seq[Any]
+
+  /** Continues with the next interceptor, or calls the member on the target through the generated dispatcher, and
+    * returns its result in descriptor representation.
+    */
+  def proceed(): Any
+
+  /** Like [[proceed]], with replaced arguments, validated like any invocation (10.3): their number and run-time classes
+    * against the member's parameters (`ArgumentCountException`, `ArgumentTypeException`). The rest of the chain and the
+    * member see the replacement.
+    */
+  def proceedWith(parameters: Seq[Any]): Any
+
+  /** Attributes shared by every interceptor of this invocation. Thread-safe; created on first use. */
+  def attributes: scala.collection.concurrent.Map[String, Any]
+
+/** Code that runs around the invocation of a proxied member (11.6). Interceptors run in the order of the sequence the
+  * caller of [[ProxyFactory.newProxy]] supplies; exceptions propagate unchanged through the chain, subject to the JDK's
+  * rule for undeclared checked exceptions (11.5).
+  */
+trait Interceptor:
+  def aroundInvoke(context: InvocationContext): Any
+
+/** Answers every call of a target-less proxy (11.1, 11.6): abstract and concrete trait members alike, since a proxy
+  * cannot execute a trait's own body (11.5, Q-16). `arguments` are in descriptor representation, as for
+  * [[InvocationContext.parameters]]; the result is returned in descriptor representation too.
+  */
+trait ProxyHandler:
+  def invoke(proxy: AnyRef, member: Member, arguments: Seq[Any]): Any
+
+/** What `equals`, `hashCode` and `toString` do on a proxy (11.2). `getClass`, `wait` and `notify` are final and never
+  * proxied.
+  */
+enum ObjectMethods:
+
+  /** `equals` and `hashCode` by proxy identity, `toString` descriptive (`Proxy[a.B, c.D]@<identity hash>`); neither the
+    * target source nor the interceptors run. The default.
+    */
+  case Identity
+
+  /** All three delegated to the target, resolved through the target source; interceptors do not run. */
+  case Target
+
+  /** `equals` and `hashCode` by proxy identity, `toString` delegated to the target: what CDI defines for a client proxy
+    * (CDI requirement RR-18; an addition to 11.6, docs/phase5/report.md).
+    */
+  case TargetToString
+
+/** A registered proxy shape (11.4): the ordered interfaces of one JDK proxy class, in canonical order (by JVM binary
+  * name). `id` is the shape's position in [[ProxyFactory.shapes]]; a shape built by a caller (to ask for a combination)
+  * may carry any id, the factory canonicalises its interfaces and looks the combination up.
+  */
+final class ProxyShape(val id: Int, val interfaces: Seq[ClassDescriptor[?]]):
+  override def toString: String =
+    val b = new java.lang.StringBuilder("ProxyShape(").append(id).append(", [")
+    var i = 0
+    while i < interfaces.size do
+      if i > 0 then b.append(", ")
+      b.append(interfaces(i).binaryName)
+      i += 1
+    b.append("])").toString
+
+/** Creates proxies of registered shapes (11.4, 11.6): `registry.proxies`. Closed world on every platform: a shape that
+  * no module registered raises `UnregisteredProxyShapeException` before the JDK is asked, on the JVM as in a native
+  * image. On Scala.js and Scala Native the shapes are listed and looked up, and `newProxy` and `newTargetless` raise
+  * `UnsupportedOperationException`: those platforms have no JDK proxies (11.1, 13.7).
+  */
+trait ProxyFactory:
+
+  /** Every registered shape of the registry's modules, in module id order, each module's in its order; a combination
+    * that two modules register is listed once.
+    */
+  def shapes: Seq[ProxyShape]
+
+  /** The registered shape of a class: the minimal set of proxyable traits and Java interfaces it implements, in
+    * canonical order (11.4); of a trait or Java interface: itself. `None` if that set is empty or not registered.
+    */
+  def shapeOf(cls: ClassDescriptor[?]): Option[ProxyShape]
+
+  /** As [[shapeOf]], with the reason when there is no shape (CDI requirement RR-4): a trait that is not proxyable
+    * (11.4), a class without proxyable trait, or a combination no module registered.
+    */
+  def proxyability(cls: ClassDescriptor[?]): Either[String, ProxyShape]
+
+  /** A contextual proxy (11.2): every call resolves its target through `source`, once, and runs the interceptors that
+    * `interceptors` gives for the called member. `interceptors` is evaluated once per member and proxy, not on every call.
+    *
+    * @throws UnregisteredProxyShapeException if `shape`'s interfaces are not a registered combination
+    */
+  def newProxy(
+      shape: ProxyShape,
+      source: TargetSource[AnyRef],
+      interceptors: Member => Seq[Interceptor],
+      objectMethods: ObjectMethods = ObjectMethods.Identity
+  ): AnyRef
+
+  /** A target-less proxy (11.1): `handler` answers every call but those of `equals`, `hashCode` and `toString`, which
+    * use proxy identity.
+    *
+    * @throws UnregisteredProxyShapeException if `shape`'s interfaces are not a registered combination
+    */
+  def newTargetless(shape: ProxyShape, handler: ProxyHandler): AnyRef
+
+  /** Exact: `true` only for a proxy whose handler is this framework's. */
+  def isProxy(value: Any): Boolean

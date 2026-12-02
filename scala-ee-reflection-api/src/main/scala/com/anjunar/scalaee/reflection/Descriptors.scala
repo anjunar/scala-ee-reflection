@@ -125,6 +125,12 @@ trait ClassDescriptor[T] extends AnnotatedElement:
     */
   def newArray(length: Int): Array[T]
 
+  /** The registered proxy shape of the class (7.2, 11.4; phase 5): `registry.proxies.shapeOf(this)`. For a class the
+    * minimal set of proxyable traits and Java interfaces it implements, for a trait itself; `None` without a registered
+    * shape (`registry.proxies.proxyability` says why).
+    */
+  def proxyShape: Option[com.anjunar.scalaee.reflection.intercept.ProxyShape]
+
 /** Description of a trait (7.2; phase 1b): the descriptor of every class of kind `Trait`. */
 trait TraitDescriptor[T] extends ClassDescriptor[T]
 

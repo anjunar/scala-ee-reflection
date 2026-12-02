@@ -1,0 +1,4 @@
+# Anchor only (phase 5, like the MetadataModule anchor of docs/ap0/report.md, finding F10): never instantiated, skipped by
+# the registry. It keeps this resource registered in native images built with --exact-reachability-metadata when no module
+# on the classpath has proxy shapes. Every module with proxy shapes adds its own entry in its own JAR.
+com.anjunar.scalaee.reflection.runtime.proxy.NoProxyModuleAnchor

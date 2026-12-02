@@ -5,7 +5,8 @@ import java.util.concurrent.atomic.AtomicReferenceArray
 import scala.collection.mutable
 
 import com.anjunar.scalaee.reflection.*
-import com.anjunar.scalaee.reflection.spi.{MetaAnnotationEntry, MetadataModule}
+import com.anjunar.scalaee.reflection.intercept.ProxyFactory
+import com.anjunar.scalaee.reflection.spi.{MetaAnnotationEntry, MetadataModule, ProxyShapeSpec}
 
 /** The immutable registry (9.3, 9.4, 9.7). Index maps are filled in the constructor and never changed afterwards;
   * they are published through the final fields of this instance. Descriptors are created on first access to their slot;
@@ -15,7 +16,8 @@ private[runtime] final class Registry(
     moduleList: Vector[MetadataModule],
     slots: Vector[Slot],
     notInherited: Set[String] = Set.empty,
-    metaEntries: Vector[(MetaAnnotationEntry, Slot)] = Vector.empty
+    metaEntries: Vector[(MetaAnnotationEntry, Slot)] = Vector.empty,
+    moduleShapes: Vector[(MetadataModule, Seq[ProxyShapeSpec])] = Vector.empty
 ) extends ClassRegistry:
 
   val types: InterningTypeFactory = new InterningTypeFactory
@@ -255,3 +257,21 @@ private[runtime] final class Registry(
   def packageOf(name: String): Seq[ClassDescriptor[?]] = descriptorsOf(byPackage.get(name))
 
   def modules: Seq[ModuleInfo] = moduleInfos
+
+  /** The proxy factory (11.6; phase 5), created on first use and published through a volatile field (7.7): the shapes
+    * of every module from their indexes, and on the JVM the modules' call sites, found then (ProxyPlatform). A program
+    * that never asks for it pays nothing at registry assembly.
+    */
+  @volatile private var proxyFactory: ProxyFactory = null
+
+  def proxies: ProxyFactory =
+    val existing = proxyFactory
+    if existing ne null then existing
+    else
+      this.synchronized {
+        if proxyFactory eq null then proxyFactory = proxy.ProxyPlatform.factory(this, new proxy.ProxyShapes(this, moduleShapes))
+        proxyFactory
+      }
+
+  /** The shapes of every module (phase 5), for the proxy factory and its tests. */
+  private[runtime] def proxyShapeSpecs: Vector[(MetadataModule, Seq[ProxyShapeSpec])] = moduleShapes

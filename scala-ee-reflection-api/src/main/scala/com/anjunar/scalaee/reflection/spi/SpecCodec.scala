@@ -199,6 +199,22 @@ import com.anjunar.scalaee.reflection.*
   * annotations, defaults and meta-annotations of annotation classes without descriptor as absent, and a Java statics
   * companion as an object; nothing it dispatches changes, so neither the format version nor `abiVersion` changes.
   *
+  * =Extension records of format 2: proxy key tables (11.3; phase 5)=
+  *
+  * {{{
+  * x b str*                                                        the JVM methods of the preceding property or method of
+  *                                                                 a proxyable trait or Java interface, each as name and
+  *                                                                 method descriptor (`find(JZ)Ljava/lang/String;`): its
+  *                                                                 own erased signature first, then those of the
+  *                                                                 members it overrides; the key of 11.3 is the part up
+  *                                                                 to `)`, distinct per member. For a property the keys
+  *                                                                 without parameter read it, those with one write it
+  *                                                                 (after every other record of the member)
+  * }}}
+  *
+  * A reader without it sees no keys; it reads and dispatches everything as before, so neither the format version nor
+  * `abiVersion` changes.
+  *
   * =Module index=
   *
   * {{{
@@ -217,6 +233,13 @@ import com.anjunar.scalaee.reflection.*
   *                                                             specification carries its meta-annotations (`x k`) and
   *                                                             their annotation classes (extension of phase 2; before
   *                                                             the first entry)
+  * x s nat*                                                    a proxy shape the module registers: its interfaces in
+  *                                                             canonical order (extension of phase 5, 11.4; before the
+  *                                                             first entry); shape n is the n-th such record
+  * x p                                                         the preceding entry's trait or Java interface is
+  *                                                             proxyable (extension of phase 5, after `x a`)
+  * x q str:reason                                              the preceding entry's trait or Java interface is not
+  *                                                             proxyable, and why (extension of phase 5, after `x a`)
   * }}}
   *
   * =Chunks=
@@ -327,6 +350,7 @@ object SpecCodec:
         if differs then
           w.tag('x'); w.word("s"); p.annotations.foreach(a => w.word(a.site.toString)); w.end()
       targets(w, p.annotations, -1, -1)
+      proxyKeys(w, p.id, p.proxyKeys)
     }
     spec.methods.foreach { m =>
       w.tag('m'); w.sym(m.id); w.str(m.name); w.idx(m.index); w.nat(types(m.returnType)); reason(w, m.id, m.index, m.notInvocable); w.end()
@@ -342,6 +366,7 @@ object SpecCodec:
       targets(w, m.annotations, -1, -1)
       parameterTargets(w, m.clauses)
       typeParameterAnnotations(w, m.typeParameters, types)
+      proxyKeys(w, m.id, m.proxyKeys)
     }
     w.result
 
@@ -546,6 +571,19 @@ object SpecCodec:
         i += 1
       c += 1
 
+  /** `x b`: the JVM keys of a member of a proxyable trait (11.3; phase 5), after every other record of the member. */
+  private def proxyKeys(w: Writer, id: String, keys: Seq[String]): Unit =
+    if keys.nonEmpty then
+      keys.foreach(k => if !wellFormedKey(k) then throw new IllegalArgumentException(id + ": malformed proxy key '" + k + "'"))
+      if keys.map(k => k.substring(0, k.indexOf(')') + 1)).distinct.size != keys.size then throw new IllegalArgumentException(id + ": two descriptors of one proxy key " + keys.mkString(" "))
+      w.tag('x'); w.word("b"); keys.foreach(w.str); w.end()
+
+  /** A JVM method descriptor with its name: `name(params)return`, a name before `(` and a return descriptor after `)`. */
+  private def wellFormedKey(k: String): Boolean =
+    val open  = k.indexOf('(')
+    val close = k.indexOf(')')
+    open > 0 && close > open && close < k.length - 1 && k.indexOf('(', open + 1) < 0 && k.indexOf(')', close + 1) < 0
+
   /** `x v`: the visibility of the preceding member, for a private or protected one (ADR-027). */
   private def visibility(w: Writer, v: Visibility): Unit = v match
     case Visibility.Public    => ()
@@ -560,7 +598,12 @@ object SpecCodec:
   /** The encoded module index of `entries`, in slot order; `notInherited` lists the annotation classes marked
     * `@notInherited` that the module's specifications use (8.7).
     */
-  def encodeIndex(entries: Seq[IndexEntry], notInherited: Seq[String] = Nil, metaAnnotations: Seq[MetaAnnotationEntry] = Nil): String =
+  def encodeIndex(
+      entries: Seq[IndexEntry],
+      notInherited: Seq[String] = Nil,
+      metaAnnotations: Seq[MetaAnnotationEntry] = Nil,
+      proxyShapes: Seq[ProxyShapeSpec] = Nil
+  ): String =
     val symbols = mutable.LinkedHashMap.empty[String, Int]
     def symbol(s: String): Unit = if !symbols.contains(s) then symbols(s) = symbols.size
     entries.foreach { e =>
@@ -568,6 +611,7 @@ object SpecCodec:
     }
     notInherited.foreach(symbol)
     metaAnnotations.foreach { m => symbol(m.annotationType); m.metaTypes.foreach(symbol) }
+    proxyShapes.foreach(_.interfaces.foreach(symbol))
     val w = new Writer("")
     w.header(IndexHeader)
     symbols.keys.foreach { s => w.tag('s'); w.str(s); w.end() }
@@ -578,6 +622,12 @@ object SpecCodec:
     metaAnnotations.foreach { m =>
       if m.carrier < 0 || m.carrier >= entries.size then throw new IllegalArgumentException("meta-annotations of " + m.annotationType + ": no slot " + m.carrier)
       w.tag('x'); w.word("m"); w.nat(symbols(m.annotationType)); w.nat(m.carrier); m.metaTypes.foreach(t => w.nat(symbols(t))); w.end()
+    }
+    // x s: the proxy shapes the module registers, interfaces in canonical order (phase 5).
+    proxyShapes.foreach { s =>
+      if s.interfaces.isEmpty then throw new IllegalArgumentException("a proxy shape without interfaces")
+      if s.interfaces.distinct.size != s.interfaces.size then throw new IllegalArgumentException("a proxy shape names an interface twice: " + s.interfaces.mkString(", "))
+      w.tag('x'); w.word("s"); s.interfaces.foreach(i => w.nat(symbols(i))); w.end()
     }
     entries.foreach { e =>
       w.tag('e'); w.word(e.kind.toString); w.nat(symbols(e.id)); w.str(e.fullName); w.str(e.binaryName); w.nat(e.annotations.size)
@@ -591,6 +641,14 @@ object SpecCodec:
         if e.fingerprint.isEmpty then throw new IllegalArgumentException("adopted entry " + e.id + " without a fingerprint")
         w.tag('x'); w.word("a"); w.str(e.fingerprint); w.end()
       else if e.fingerprint.nonEmpty then throw new IllegalArgumentException("fingerprint of " + e.id + ", which is not adopted")
+      // x p, x q: a proxyable trait, or why a trait is not (phase 5).
+      if e.proxyable then
+        if e.notProxyable.isDefined then throw new IllegalArgumentException(e.id + " is proxyable and not proxyable")
+        w.tag('x'); w.word("p"); w.end()
+      e.notProxyable.foreach { reason =>
+        if reason.isEmpty then throw new IllegalArgumentException(e.id + ": not proxyable without a reason")
+        w.tag('x'); w.word("q"); w.str(reason); w.end()
+      }
     }
     w.result
 
@@ -1260,6 +1318,29 @@ object SpecCodec:
               if n >= primary.length then r.fail("constructor parameter " + n + " beyond the " + primary.length + " parameters of the primary constructor")
               properties(i) = properties(i).copy(constructorParameter = n)
               r.end()
+            // ---- Phase 5 (11.3) ----
+            case "b" =>
+              val keys = Vector.newBuilder[String]
+              var n    = 0
+              while r.more do
+                val k = r.str()
+                if !wellFormedKey(k) then r.fail("malformed proxy key '" + k + "'")
+                keys += k
+                n += 1
+              if n == 0 then r.fail("a proxy key record without keys")
+              val list = keys.result()
+              if list.map(k => k.substring(0, k.indexOf(')') + 1)).distinct.size != list.size then r.fail("duplicate proxy keys")
+              last match
+                case 'v' =>
+                  val p = properties.last
+                  if p.proxyKeys.nonEmpty then r.fail("a second proxy key record for one property")
+                  properties(properties.length - 1) = p.copy(proxyKeys = list)
+                case 'm' =>
+                  val m = methods.last
+                  if m.proxyKeys.nonEmpty then r.fail("a second proxy key record for one method")
+                  methods(methods.length - 1) = m.copy(proxyKeys = list)
+                case _ => r.fail("proxy keys without a preceding property or method")
+              r.end()
             case _ => r.skip() // an extension this reader does not know
         case 0   => r.fail("unexpected end of text")
         case t   => r.fail("unexpected record '" + t + "' (expected a constructor 'k', property 'v' or method 'm')")
@@ -1356,6 +1437,7 @@ object SpecCodec:
     val entries      = mutable.ArrayBuffer.empty[IndexEntry]
     var notInherited = Vector.empty[String]
     val metas        = Vector.newBuilder[MetaAnnotationEntry]
+    val shapes       = Vector.newBuilder[ProxyShapeSpec]
     var seenEntry    = false
     var copiesSet    = false
     var adoptedSet   = false
@@ -1419,11 +1501,33 @@ object SpecCodec:
               val carrier = r.nat()
               metas += MetaAnnotationEntry(tpe, carrier, symbolList())
               r.end()
+            // ---- Phase 5 (11.4) ----
+            case "s" =>
+              if seenEntry then r.fail("a proxy shape after the first entry")
+              val interfaces = symbolList()
+              if interfaces.isEmpty then r.fail("a proxy shape without interfaces")
+              if interfaces.distinct.size != interfaces.size then r.fail("a proxy shape names an interface twice")
+              shapes += ProxyShapeSpec(interfaces)
+              r.end()
+            case "p" =>
+              if !seenEntry then r.fail("a proxyable flag without a preceding entry")
+              val e = entries.last
+              if e.proxyable || e.notProxyable.isDefined then r.fail("a second proxyability record for one entry")
+              entries(entries.length - 1) = e.copy(proxyable = true)
+              r.end()
+            case "q" =>
+              if !seenEntry then r.fail("a reason against proxying without a preceding entry")
+              val e = entries.last
+              if e.proxyable || e.notProxyable.isDefined then r.fail("a second proxyability record for one entry")
+              val reason = r.str()
+              if reason.isEmpty then r.fail("an empty reason against proxying")
+              entries(entries.length - 1) = e.copy(notProxyable = Some(reason))
+              r.end()
             case _ => r.skip() // an extension this reader does not know
         case t   => r.fail("unexpected record '" + t + "' (expected a symbol 's' or an entry 'e')")
     val metaList = metas.result()
     metaList.foreach(m => if m.carrier >= entries.size then r.fail("meta-annotations of " + m.annotationType + " carried by slot " + m.carrier + " of " + entries.size))
-    ModuleIndex(entries.toVector, notInherited, metaList)
+    ModuleIndex(entries.toVector, notInherited, metaList, shapes.result())
 
   private def join(chunks: Array[String]): String =
     if chunks == null then throw new MetadataAbiException("encoded text is missing (null)")

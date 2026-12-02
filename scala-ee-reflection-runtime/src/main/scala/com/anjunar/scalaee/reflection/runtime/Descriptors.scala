@@ -261,6 +261,9 @@ private[runtime] class ClassDescriptorImpl[T](val registry: Registry, val slot: 
 
   final def isInstance(value: Any): Boolean = value != null && runtimeClass.isInstance(value)
 
+  /** 7.2, 11.4 (phase 5): from the module indexes, through the registry's proxy factory. */
+  final def proxyShape: Option[com.anjunar.scalaee.reflection.intercept.ProxyShape] = registry.proxies.shapeOf(this)
+
   final def newArray(length: Int): Array[T] =
     val s = state
     if !s.spec.newArray then

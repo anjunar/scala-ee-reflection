@@ -110,5 +110,11 @@ trait ClassRegistry:
   /** The metadata modules the platform's discovery found (on the JVM through `ServiceLoader`), ordered by id. */
   def modules: Seq[ModuleInfo]
 
+  /** The proxy factory of 11.6 over the proxy shapes the modules registered (phase 5). Created on first use; on the
+    * JVM it then finds each module's proxy creation call sites. On Scala.js and Scala Native it lists and looks up
+    * shapes but creates no proxies (11.1, 13.7).
+    */
+  def proxies: com.anjunar.scalaee.reflection.intercept.ProxyFactory
+
 /** A metadata module as seen by the registry. */
 final case class ModuleInfo(id: String, abiVersion: Int, classes: Seq[SymbolId])
