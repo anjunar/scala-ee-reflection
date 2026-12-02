@@ -1,0 +1,1913 @@
+module com_anjunar_ap0_phase2 abi=3 classes=p2/Args#,p2/Arrays#,p2/Calc#,p2/Cls#,p2/Column#,p2/Curried#,p2/CycleA#,p2/CycleB#,p2/Cyclic#,p2/Direct#,p2/Dyn#,p2/Entity#,p2/Holder#,p2/Holds#,p2/Lax.,p2/Level#,p2/Limits.,p2/Lvl#,p2/Many#,p2/Mode#,p2/Mode.,p2/Mode.Strict.,p2/Note#,p2/Notes#,p2/Obj#,p2/OrderRepository#,p2/OrderService#,p2/Over#,p2/Overloads#,p2/Prims#,p2/Repository#,p2/Service#,p2/Shape#,p2/Stereotype#,p2/Tag#,p2/Timed#,p2/Twin#,p2/Unmarked#,p2/UsesLib#,p2/Wide#
+module com_anjunar_ap0_phase2_java abi=3 classes=p2j/Bean#,p2j/Bean.,p2j/Bean.Nested#,p2j/Box#,p2j/Color#,p2j/Color.,p2j/Point#,p2j/Point.,p2j/ScalaBean#,p2j/Shape#,p2j/Shape.,p2j/Shapes.,p2j/SpecialBean#,p2j/Square#
+classes 54
+class p2/Args#
+  name=Args fullName=p2.Args binaryName=p2.Args package=p2 kind=Class object=false toString=ClassDescriptor(p2.Args)
+  runtimeClass=p2.Args isInstance(null)=false
+  find=Some(p2/Args#) findObject=None bySymbol=Some(p2/Args#) forClass=Some(p2/Args#) same=true
+  tpe Class(p2/Args#)
+  trait=false sealedChildren=[]
+  superType Class(java/lang/Object#)
+  baseType Class(p2/Args#)
+  baseType Class(java/lang/Object#)
+  baseType Class(scala/Matchable#)
+  baseType Class(scala/Any#)
+  typeArgumentsOf p2/Args# = Some(List())
+  typeArgumentsOf java/lang/Object# = Some(List())
+  typeArgumentsOf scala/Matchable# = Some(List())
+  typeArgumentsOf scala/Any# = Some(List())
+  primaryConstructor=Some(p2/Args#`<init>`().)
+  constructor p2/Args#`<init>`(). name=<init> primary=true declaringClass=p2/Args# toString=p2.Args.<init>()
+    probe throws ArgumentCountException: p2.Args.<init>(): expected 0 argument(s), got 1
+  property p2/Args#a0(). name=a0 kind=Def tpe=Class(scala/Int#) runtimeClass=int writable=false declaringClass=p2/Args# toString=property p2.Args.a0: Int lookup=true
+    constructorParameter=None typed=true
+    probe set throws ReadOnlyPropertyException: property p2.Args.a0 is read-only
+    annotation p2/Column# values=[length=Integral(255,Int), name=Str(col), nullable=Bool(true)] explicit=[] instance=ok Some(p2.Column) source=p2/Args#a0(). inherited=false site=Getter meta=[com/anjunar/scalaee/reflection/annotation/reflect#]
+  property p2/Args#a1(). name=a1 kind=Def tpe=Class(scala/Int#) runtimeClass=int writable=false declaringClass=p2/Args# toString=property p2.Args.a1: Int lookup=true
+    constructorParameter=None typed=true
+    probe set throws ReadOnlyPropertyException: property p2.Args.a1 is read-only
+    annotation p2/Column# values=[length=Integral(10,Int), name=Str(col), nullable=Bool(true)] explicit=[length] instance=ok Some(p2.Column) source=p2/Args#a1(). inherited=false site=Getter meta=[com/anjunar/scalaee/reflection/annotation/reflect#]
+  property p2/Args#a1b(). name=a1b kind=Def tpe=Class(scala/Int#) runtimeClass=int writable=false declaringClass=p2/Args# toString=property p2.Args.a1b: Int lookup=true
+    constructorParameter=None typed=true
+    probe set throws ReadOnlyPropertyException: property p2.Args.a1b is read-only
+    annotation p2/Column# values=[length=Integral(255,Int), name=Str(nm), nullable=Bool(false)] explicit=[name,nullable] instance=ok Some(p2.Column) source=p2/Args#a1b(). inherited=false site=Getter meta=[com/anjunar/scalaee/reflection/annotation/reflect#]
+  property p2/Args#a2(). name=a2 kind=Def tpe=Class(scala/Int#) runtimeClass=int writable=false declaringClass=p2/Args# toString=property p2.Args.a2: Int lookup=true
+    constructorParameter=None typed=true
+    probe set throws ReadOnlyPropertyException: property p2.Args.a2 is read-only
+    annotation p2/Many# values=[values=Arr(Vector(Str(x), Str(y)))] explicit=[values] instance=ok Some(p2.Many) source=p2/Args#a2(). inherited=false site=Getter meta=[]
+  property p2/Args#a2b(). name=a2b kind=Def tpe=Class(scala/Int#) runtimeClass=int writable=false declaringClass=p2/Args# toString=property p2.Args.a2b: Int lookup=true
+    constructorParameter=None typed=true
+    probe set throws ReadOnlyPropertyException: property p2.Args.a2b is read-only
+    annotation p2/Many# values=[values=Arr(Vector())] explicit=[values] instance=ok Some(p2.Many) source=p2/Args#a2b(). inherited=false site=Getter meta=[]
+  property p2/Args#a3(). name=a3 kind=Def tpe=Class(scala/Int#) runtimeClass=int writable=false declaringClass=p2/Args# toString=property p2.Args.a3: Int lookup=true
+    constructorParameter=None typed=true
+    probe set throws ReadOnlyPropertyException: property p2.Args.a3 is read-only
+    annotation p2/Arrays# values=[ints=Arr(Vector(Integral(1,Int), Integral(2,Int), Integral(3,Int))), names=Arr(Vector(Str(p), Str(q)))] explicit=[ints,names] instance=ok Some(p2.Arrays) source=p2/Args#a3(). inherited=false site=Getter meta=[]
+  property p2/Args#a3b(). name=a3b kind=Def tpe=Class(scala/Int#) runtimeClass=int writable=false declaringClass=p2/Args# toString=property p2.Args.a3b: Int lookup=true
+    constructorParameter=None typed=true
+    probe set throws ReadOnlyPropertyException: property p2.Args.a3b is read-only
+    annotation p2/Arrays# values=[ints=Arr(Vector()), names=Arr(Vector())] explicit=[ints] instance=ok Some(p2.Arrays) source=p2/Args#a3b(). inherited=false site=Getter meta=[]
+  property p2/Args#a4(). name=a4 kind=Def tpe=Class(scala/Int#) runtimeClass=int writable=false declaringClass=p2/Args# toString=property p2.Args.a4: Int lookup=true
+    constructorParameter=None typed=true
+    probe set throws ReadOnlyPropertyException: property p2.Args.a4 is read-only
+    annotation p2/Lvl# values=[level=EnumCase(p2/Level#,High)] explicit=[level] instance=ok Some(p2.Lvl) source=p2/Args#a4(). inherited=false site=Getter meta=[]
+  property p2/Args#a4b(). name=a4b kind=Def tpe=Class(scala/Int#) runtimeClass=int writable=false declaringClass=p2/Args# toString=property p2.Args.a4b: Int lookup=true
+    constructorParameter=None typed=true
+    probe set throws ReadOnlyPropertyException: property p2.Args.a4b is read-only
+    annotation p2/Lvl# values=[level=EnumCase(p2/Level#,Low)] explicit=[] instance=ok Some(p2.Lvl) source=p2/Args#a4b(). inherited=false site=Getter meta=[]
+  property p2/Args#a5(). name=a5 kind=Def tpe=Class(scala/Int#) runtimeClass=int writable=false declaringClass=p2/Args# toString=property p2.Args.a5: Int lookup=true
+    constructorParameter=None typed=true
+    probe set throws ReadOnlyPropertyException: property p2.Args.a5 is read-only
+    annotation p2/Obj# values=[mode=EnumCase(p2/Mode.Strict.,Strict)] explicit=[mode] instance=ok Some(p2.Obj) source=p2/Args#a5(). inherited=false site=Getter meta=[]
+  property p2/Args#a5b(). name=a5b kind=Def tpe=Class(scala/Int#) runtimeClass=int writable=false declaringClass=p2/Args# toString=property p2.Args.a5b: Int lookup=true
+    constructorParameter=None typed=true
+    probe set throws ReadOnlyPropertyException: property p2.Args.a5b is read-only
+    annotation p2/Obj# values=[mode=EnumCase(p2/Lax.,Lax)] explicit=[mode] instance=ok Some(p2.Obj) source=p2/Args#a5b(). inherited=false site=Getter meta=[]
+  property p2/Args#a6(). name=a6 kind=Def tpe=Class(scala/Int#) runtimeClass=int writable=false declaringClass=p2/Args# toString=property p2.Args.a6: Int lookup=true
+    constructorParameter=None typed=true
+    probe set throws ReadOnlyPropertyException: property p2.Args.a6 is read-only
+    annotation p2/Note# values=[entity=Nested(AnnotationData(p2/Entity#,Vector(weight, level),Vector(Integral(3,Int), EnumCase(p2/Level#,High)))), text=Str(n)] explicit=[entity,text] instance=ok Some(p2.Note) source=p2/Args#a6(). inherited=false site=Getter meta=[]
+  property p2/Args#a6b(). name=a6b kind=Def tpe=Class(scala/Int#) runtimeClass=int writable=false declaringClass=p2/Args# toString=property p2.Args.a6b: Int lookup=true
+    constructorParameter=None typed=true
+    probe set throws ReadOnlyPropertyException: property p2.Args.a6b is read-only
+    annotation p2/Note# values=[entity=Nested(AnnotationData(p2/Entity#,Vector(name),Vector(Str(z)))), text=Str(n2)] explicit=[entity,text] instance=ok Some(p2.Note) source=p2/Args#a6b(). inherited=false site=Getter meta=[]
+  property p2/Args#a7(). name=a7 kind=Def tpe=Class(scala/Int#) runtimeClass=int writable=false declaringClass=p2/Args# toString=property p2.Args.a7: Int lookup=true
+    constructorParameter=None typed=true
+    probe set throws ReadOnlyPropertyException: property p2.Args.a7 is read-only
+    annotation p2/Notes# values=[entities=Arr(Vector(Nested(AnnotationData(p2/Entity#,Vector(weight),Vector(Integral(1,Int)))), Nested(AnnotationData(p2/Entity#,Vector(weight, level),Vector(Integral(2,Int), EnumCase(p2/Level#,High))))))] explicit=[entities] instance=ok Some(p2.Notes) source=p2/Args#a7(). inherited=false site=Getter meta=[]
+  property p2/Args#a8(). name=a8 kind=Def tpe=Class(scala/Int#) runtimeClass=int writable=false declaringClass=p2/Args# toString=property p2.Args.a8: Int lookup=true
+    constructorParameter=None typed=true
+    probe set throws ReadOnlyPropertyException: property p2.Args.a8 is read-only
+    annotation p2/Cls# values=[c=ClassRef(Applied(Class(scala/collection/immutable/List#),ArraySeq(Class(scala/Int#))))] explicit=[c] instance=ok Some(p2.Cls) source=p2/Args#a8(). inherited=false site=Getter meta=[]
+  property p2/Args#a8b(). name=a8b kind=Def tpe=Class(scala/Int#) runtimeClass=int writable=false declaringClass=p2/Args# toString=property p2.Args.a8b: Int lookup=true
+    constructorParameter=None typed=true
+    probe set throws ReadOnlyPropertyException: property p2.Args.a8b is read-only
+    annotation p2/Cls# values=[c=ClassRef(Class(java/lang/String#))] explicit=[] instance=ok Some(p2.Cls) source=p2/Args#a8b(). inherited=false site=Getter meta=[]
+  property p2/Args#a9(). name=a9 kind=Def tpe=Class(scala/Int#) runtimeClass=int writable=false declaringClass=p2/Args# toString=property p2.Args.a9: Int lookup=true
+    constructorParameter=None typed=true
+    probe set throws ReadOnlyPropertyException: property p2.Args.a9 is read-only
+    annotation p2/Calc# values=[n=Integral(10,Int)] explicit=[n] instance=ok Some(p2.Calc) source=p2/Args#a9(). inherited=false site=Getter meta=[]
+  property p2/Args#a10(). name=a10 kind=Def tpe=Class(scala/Int#) runtimeClass=int writable=false declaringClass=p2/Args# toString=property p2.Args.a10: Int lookup=true
+    constructorParameter=None typed=true
+    probe set throws ReadOnlyPropertyException: property p2.Args.a10 is read-only
+    annotation p2/Calc# values=[n=Unevaluated(p2.Limits.NotConstant)] explicit=[n] instance=ok None source=p2/Args#a10(). inherited=false site=Getter meta=[]
+  property p2/Args#a11(). name=a11 kind=Def tpe=Class(scala/Int#) runtimeClass=int writable=false declaringClass=p2/Args# toString=property p2.Args.a11: Int lookup=true
+    constructorParameter=None typed=true
+    probe set throws ReadOnlyPropertyException: property p2.Args.a11 is read-only
+    annotation p2/Dyn# values=[s=Unevaluated(java.lang.System.getProperty("user.dir"))] explicit=[s] instance=ok None source=p2/Args#a11(). inherited=false site=Getter meta=[]
+  property p2/Args#a12(). name=a12 kind=Def tpe=Class(scala/Int#) runtimeClass=int writable=false declaringClass=p2/Args# toString=property p2.Args.a12: Int lookup=true
+    constructorParameter=None typed=true
+    probe set throws ReadOnlyPropertyException: property p2.Args.a12 is read-only
+    annotation p2/Timed# values=[unit=EnumCase(java/util/concurrent/TimeUnit#,SECONDS)] explicit=[unit] instance=ok Some(p2.Timed) source=p2/Args#a12(). inherited=false site=Getter meta=[]
+  property p2/Args#a13(). name=a13 kind=Def tpe=Class(scala/Int#) runtimeClass=int writable=false declaringClass=p2/Args# toString=property p2.Args.a13: Int lookup=true
+    constructorParameter=None typed=true
+    probe set throws ReadOnlyPropertyException: property p2.Args.a13 is read-only
+    annotation p2/Prims# values=[b=Integral(1,Byte), c=Integral(99,Char), d=Floating(2.5,false), f=Floating(1.5,true), l=Integral(3,Long), s=Integral(2,Short), z=Bool(true)] explicit=[b,c,d,f,l,s,z] instance=ok Some(p2.Prims) source=p2/Args#a13(). inherited=false site=Getter meta=[]
+  property p2/Args#repeated(). name=repeated kind=Def tpe=Class(scala/Int#) runtimeClass=int writable=false declaringClass=p2/Args# toString=property p2.Args.repeated: Int lookup=true
+    constructorParameter=None typed=true
+    probe set throws ReadOnlyPropertyException: property p2.Args.repeated is read-only
+    annotation p2/Tag# values=[value=Str(r1)] explicit=[value] instance=ok Some(p2.Tag) source=p2/Args#repeated(). inherited=false site=Getter meta=[]
+    annotation p2/Tag# values=[value=Str(r2)] explicit=[value] instance=ok Some(p2.Tag) source=p2/Args#repeated(). inherited=false site=Getter meta=[]
+    annotation p2/Lvl# values=[level=EnumCase(p2/Level#,High)] explicit=[level] instance=ok Some(p2.Lvl) source=p2/Args#repeated(). inherited=false site=Getter meta=[]
+    annotation p2/Tag# values=[value=Str(r3)] explicit=[value] instance=ok Some(p2.Tag) source=p2/Args#repeated(). inherited=false site=Getter meta=[]
+  property p2/Args#a14(). name=a14 kind=Def tpe=Class(scala/Int#) runtimeClass=int writable=false declaringClass=p2/Args# toString=property p2.Args.a14: Int lookup=true
+    constructorParameter=None typed=true
+    probe set throws ReadOnlyPropertyException: property p2.Args.a14 is read-only
+    annotation scala/deprecated# values=[message=Str(old), since=Str(1)] explicit=[message,since] instance=ok Some(scala.deprecated) source=p2/Args#a14(). inherited=false site=Getter meta=[scala/annotation/meta/getter#,scala/annotation/meta/setter#,scala/annotation/meta/beanGetter#,scala/annotation/meta/beanSetter#,scala/annotation/meta/field#,scala/deprecatedInheritance#]
+  property p2/Args#a15(). name=a15 kind=Def tpe=Class(scala/Int#) runtimeClass=int writable=false declaringClass=p2/Args# toString=property p2.Args.a15: Int lookup=true
+    constructorParameter=None typed=true
+    probe set throws ReadOnlyPropertyException: property p2.Args.a15 is read-only
+  fields=0 declared=0
+  method p2/Args#a16(). name=a16 returnType=Class(scala/Int#) declaringClass=p2/Args# toString=p2.Args.a16(x: Int) lookup=Some(p2/Args#a16().) overloads=1
+    probe throws ArgumentTypeException: p2.Args.a16(x: Int): target is null
+    parameter 0 x tpe=Class(scala/Int#) runtimeClass=int toString=x: Int
+      annotation p2/Tag# values=[value=Str(p)] explicit=[value] instance=ok Some(p2.Tag) source=p2/Args#a16(). inherited=false site=Parameter meta=[]
+class p2/Arrays#
+  name=Arrays fullName=p2.Arrays binaryName=p2.Arrays package=p2 kind=Class object=false toString=ClassDescriptor(p2.Arrays)
+  runtimeClass=p2.Arrays isInstance(null)=false
+  find=Some(p2/Arrays#) findObject=None bySymbol=Some(p2/Arrays#) forClass=Some(p2/Arrays#) same=true
+  tpe Class(p2/Arrays#)
+  trait=false sealedChildren=[]
+  superType Class(scala/annotation/Annotation#)
+  superType Class(scala/annotation/StaticAnnotation#)
+  baseType Class(p2/Arrays#)
+  baseType Class(scala/annotation/StaticAnnotation#)
+  baseType Class(scala/annotation/Annotation#)
+  baseType Class(java/lang/Object#)
+  baseType Class(scala/Matchable#)
+  baseType Class(scala/Any#)
+  typeArgumentsOf p2/Arrays# = Some(List())
+  typeArgumentsOf scala/annotation/StaticAnnotation# = Some(List())
+  typeArgumentsOf scala/annotation/Annotation# = Some(List())
+  typeArgumentsOf java/lang/Object# = Some(List())
+  typeArgumentsOf scala/Matchable# = Some(List())
+  typeArgumentsOf scala/Any# = Some(List())
+  primaryConstructor=Some(p2/Arrays#`<init>`().)
+  constructor p2/Arrays#`<init>`(). name=<init> primary=true declaringClass=p2/Arrays# toString=p2.Arrays.<init>(ints: Array[Int], names: Array[String])
+    probe throws ArgumentCountException: p2.Arrays.<init>(ints: Array[Int], names: Array[String]): expected 2 argument(s), got 3
+    parameter 0 ints tpe=Applied(Class(scala/Array#),ArraySeq(Class(scala/Int#))) runtimeClass=[I toString=ints: Array[Int]
+    parameter 1 names tpe=Applied(Class(scala/Array#),ArraySeq(Class(java/lang/String#))) runtimeClass=[Ljava.lang.String; toString=names: Array[String]
+  property p2/Arrays#ints. name=ints kind=Val tpe=Applied(Class(scala/Array#),ArraySeq(Class(scala/Int#))) runtimeClass=[I writable=false declaringClass=p2/Arrays# toString=property p2.Arrays.ints: Array[Int] lookup=true
+    constructorParameter=Some(0 ints) typed=true
+    probe set throws ReadOnlyPropertyException: property p2.Arrays.ints is read-only
+  property p2/Arrays#names. name=names kind=Val tpe=Applied(Class(scala/Array#),ArraySeq(Class(java/lang/String#))) runtimeClass=[Ljava.lang.String; writable=false declaringClass=p2/Arrays# toString=property p2.Arrays.names: Array[String] lookup=true
+    constructorParameter=Some(1 names) typed=true
+    probe set throws ReadOnlyPropertyException: property p2.Arrays.names is read-only
+  fields=2 declared=2
+  field p2/Arrays#ints. name=ints tpe=Applied(Class(scala/Array#),ArraySeq(Class(scala/Int#))) mutable=false lazy=false static=false inherited=false visibility=Public declaringClass=p2/Arrays# toString=field p2.Arrays.ints: Array[Int]
+  field p2/Arrays#names. name=names tpe=Applied(Class(scala/Array#),ArraySeq(Class(java/lang/String#))) mutable=false lazy=false static=false inherited=false visibility=Public declaringClass=p2/Arrays# toString=field p2.Arrays.names: Array[String]
+class p2/Calc#
+  name=Calc fullName=p2.Calc binaryName=p2.Calc package=p2 kind=Class object=false toString=ClassDescriptor(p2.Calc)
+  runtimeClass=p2.Calc isInstance(null)=false
+  find=Some(p2/Calc#) findObject=None bySymbol=Some(p2/Calc#) forClass=Some(p2/Calc#) same=true
+  tpe Class(p2/Calc#)
+  trait=false sealedChildren=[]
+  superType Class(scala/annotation/Annotation#)
+  superType Class(scala/annotation/StaticAnnotation#)
+  baseType Class(p2/Calc#)
+  baseType Class(scala/annotation/StaticAnnotation#)
+  baseType Class(scala/annotation/Annotation#)
+  baseType Class(java/lang/Object#)
+  baseType Class(scala/Matchable#)
+  baseType Class(scala/Any#)
+  typeArgumentsOf p2/Calc# = Some(List())
+  typeArgumentsOf scala/annotation/StaticAnnotation# = Some(List())
+  typeArgumentsOf scala/annotation/Annotation# = Some(List())
+  typeArgumentsOf java/lang/Object# = Some(List())
+  typeArgumentsOf scala/Matchable# = Some(List())
+  typeArgumentsOf scala/Any# = Some(List())
+  primaryConstructor=Some(p2/Calc#`<init>`().)
+  constructor p2/Calc#`<init>`(). name=<init> primary=true declaringClass=p2/Calc# toString=p2.Calc.<init>(n: Int)
+    probe throws ArgumentCountException: p2.Calc.<init>(n: Int): expected 1 argument(s), got 2
+    parameter 0 n tpe=Class(scala/Int#) runtimeClass=int toString=n: Int
+  property p2/Calc#n. name=n kind=Val tpe=Class(scala/Int#) runtimeClass=int writable=false declaringClass=p2/Calc# toString=property p2.Calc.n: Int lookup=true
+    constructorParameter=Some(0 n) typed=true
+    probe set throws ReadOnlyPropertyException: property p2.Calc.n is read-only
+  fields=1 declared=1
+  field p2/Calc#n. name=n tpe=Class(scala/Int#) mutable=false lazy=false static=false inherited=false visibility=Public declaringClass=p2/Calc# toString=field p2.Calc.n: Int
+class p2/Cls#
+  name=Cls fullName=p2.Cls binaryName=p2.Cls package=p2 kind=Class object=false toString=ClassDescriptor(p2.Cls)
+  runtimeClass=p2.Cls isInstance(null)=false
+  find=Some(p2/Cls#) findObject=None bySymbol=Some(p2/Cls#) forClass=Some(p2/Cls#) same=true
+  tpe Class(p2/Cls#)
+  trait=false sealedChildren=[]
+  superType Class(scala/annotation/Annotation#)
+  superType Class(scala/annotation/StaticAnnotation#)
+  baseType Class(p2/Cls#)
+  baseType Class(scala/annotation/StaticAnnotation#)
+  baseType Class(scala/annotation/Annotation#)
+  baseType Class(java/lang/Object#)
+  baseType Class(scala/Matchable#)
+  baseType Class(scala/Any#)
+  typeArgumentsOf p2/Cls# = Some(List())
+  typeArgumentsOf scala/annotation/StaticAnnotation# = Some(List())
+  typeArgumentsOf scala/annotation/Annotation# = Some(List())
+  typeArgumentsOf java/lang/Object# = Some(List())
+  typeArgumentsOf scala/Matchable# = Some(List())
+  typeArgumentsOf scala/Any# = Some(List())
+  primaryConstructor=Some(p2/Cls#`<init>`().)
+  constructor p2/Cls#`<init>`(). name=<init> primary=true declaringClass=p2/Cls# toString=p2.Cls.<init>(c: Class[?])
+    probe throws ArgumentCountException: p2.Cls.<init>(c: Class[?]): expected 1 argument(s), got 2
+    parameter 0 c tpe=Applied(Class(java/lang/Class#),ArraySeq(Wildcard(Class(scala/Nothing#),Class(scala/Any#)))) runtimeClass=java.lang.Class toString=c: Class[?]
+  property p2/Cls#c. name=c kind=Val tpe=Applied(Class(java/lang/Class#),ArraySeq(Wildcard(Class(scala/Nothing#),Class(scala/Any#)))) runtimeClass=java.lang.Class writable=false declaringClass=p2/Cls# toString=property p2.Cls.c: Class[?] lookup=true
+    constructorParameter=Some(0 c) typed=true
+    probe set throws ReadOnlyPropertyException: property p2.Cls.c is read-only
+  fields=1 declared=1
+  field p2/Cls#c. name=c tpe=Applied(Class(java/lang/Class#),ArraySeq(Wildcard(Class(scala/Nothing#),Class(scala/Any#)))) mutable=false lazy=false static=false inherited=false visibility=Public declaringClass=p2/Cls# toString=field p2.Cls.c: Class[?]
+class p2/Column#
+  name=Column fullName=p2.Column binaryName=p2.Column package=p2 kind=Class object=false toString=ClassDescriptor(p2.Column)
+  runtimeClass=p2.Column isInstance(null)=false
+  find=Some(p2/Column#) findObject=None bySymbol=Some(p2/Column#) forClass=Some(p2/Column#) same=true
+  tpe Class(p2/Column#)
+  trait=false sealedChildren=[]
+  superType Class(scala/annotation/Annotation#)
+  superType Class(scala/annotation/StaticAnnotation#)
+  baseType Class(p2/Column#)
+  baseType Class(scala/annotation/StaticAnnotation#)
+  baseType Class(scala/annotation/Annotation#)
+  baseType Class(java/lang/Object#)
+  baseType Class(scala/Matchable#)
+  baseType Class(scala/Any#)
+  typeArgumentsOf p2/Column# = Some(List())
+  typeArgumentsOf scala/annotation/StaticAnnotation# = Some(List())
+  typeArgumentsOf scala/annotation/Annotation# = Some(List())
+  typeArgumentsOf java/lang/Object# = Some(List())
+  typeArgumentsOf scala/Matchable# = Some(List())
+  typeArgumentsOf scala/Any# = Some(List())
+  annotation com/anjunar/scalaee/reflection/annotation/reflect# values=[] explicit=[] instance=ok Some(com.anjunar.scalaee.reflection.annotation.reflect) source=p2/Column# inherited=false site=Class meta=[]
+  primaryConstructor=Some(p2/Column#`<init>`().)
+  constructor p2/Column#`<init>`(). name=<init> primary=true declaringClass=p2/Column# toString=p2.Column.<init>(name: String, length: Int, nullable: Boolean)
+    probe throws ArgumentCountException: p2.Column.<init>(name: String, length: Int, nullable: Boolean): expected 3 argument(s), got 4
+    parameter 0 name tpe=Class(java/lang/String#) runtimeClass=java.lang.String toString=name: String
+    parameter 1 length tpe=Class(scala/Int#) runtimeClass=int toString=length: Int
+    parameter 2 nullable tpe=Class(scala/Boolean#) runtimeClass=boolean toString=nullable: Boolean
+  property p2/Column#name. name=name kind=Val tpe=Class(java/lang/String#) runtimeClass=java.lang.String writable=false declaringClass=p2/Column# toString=property p2.Column.name: String lookup=true
+    constructorParameter=Some(0 name) typed=true
+    probe set throws ReadOnlyPropertyException: property p2.Column.name is read-only
+  property p2/Column#length. name=length kind=Val tpe=Class(scala/Int#) runtimeClass=int writable=false declaringClass=p2/Column# toString=property p2.Column.length: Int lookup=true
+    constructorParameter=Some(1 length) typed=true
+    probe set throws ReadOnlyPropertyException: property p2.Column.length is read-only
+  property p2/Column#nullable. name=nullable kind=Val tpe=Class(scala/Boolean#) runtimeClass=boolean writable=false declaringClass=p2/Column# toString=property p2.Column.nullable: Boolean lookup=true
+    constructorParameter=Some(2 nullable) typed=true
+    probe set throws ReadOnlyPropertyException: property p2.Column.nullable is read-only
+  fields=3 declared=3
+  field p2/Column#name. name=name tpe=Class(java/lang/String#) mutable=false lazy=false static=false inherited=false visibility=Public declaringClass=p2/Column# toString=field p2.Column.name: String
+  field p2/Column#length. name=length tpe=Class(scala/Int#) mutable=false lazy=false static=false inherited=false visibility=Public declaringClass=p2/Column# toString=field p2.Column.length: Int
+  field p2/Column#nullable. name=nullable tpe=Class(scala/Boolean#) mutable=false lazy=false static=false inherited=false visibility=Public declaringClass=p2/Column# toString=field p2.Column.nullable: Boolean
+class p2/Curried#
+  name=Curried fullName=p2.Curried binaryName=p2.Curried package=p2 kind=Class object=false toString=ClassDescriptor(p2.Curried)
+  runtimeClass=p2.Curried isInstance(null)=false
+  find=Some(p2/Curried#) findObject=None bySymbol=Some(p2/Curried#) forClass=Some(p2/Curried#) same=true
+  tpe Class(p2/Curried#)
+  trait=false sealedChildren=[]
+  superType Class(scala/annotation/Annotation#)
+  superType Class(scala/annotation/StaticAnnotation#)
+  baseType Class(p2/Curried#)
+  baseType Class(scala/annotation/StaticAnnotation#)
+  baseType Class(scala/annotation/Annotation#)
+  baseType Class(java/lang/Object#)
+  baseType Class(scala/Matchable#)
+  baseType Class(scala/Any#)
+  typeArgumentsOf p2/Curried# = Some(List())
+  typeArgumentsOf scala/annotation/StaticAnnotation# = Some(List())
+  typeArgumentsOf scala/annotation/Annotation# = Some(List())
+  typeArgumentsOf java/lang/Object# = Some(List())
+  typeArgumentsOf scala/Matchable# = Some(List())
+  typeArgumentsOf scala/Any# = Some(List())
+  primaryConstructor=Some(p2/Curried#`<init>`().)
+  constructor p2/Curried#`<init>`(). name=<init> primary=true declaringClass=p2/Curried# toString=p2.Curried.<init>(a: Int, b: Int)
+    probe throws ArgumentCountException: p2.Curried.<init>(a: Int, b: Int): expected 2 argument(s), got 3
+    parameter 0 a tpe=Class(scala/Int#) runtimeClass=int toString=a: Int
+    parameter 1 b tpe=Class(scala/Int#) runtimeClass=int toString=b: Int
+  property p2/Curried#a. name=a kind=Val tpe=Class(scala/Int#) runtimeClass=int writable=false declaringClass=p2/Curried# toString=property p2.Curried.a: Int lookup=true
+    constructorParameter=Some(0 a) typed=true
+    probe set throws ReadOnlyPropertyException: property p2.Curried.a is read-only
+  property p2/Curried#b. name=b kind=Val tpe=Class(scala/Int#) runtimeClass=int writable=false declaringClass=p2/Curried# toString=property p2.Curried.b: Int lookup=true
+    constructorParameter=Some(1 b) typed=true
+    probe set throws ReadOnlyPropertyException: property p2.Curried.b is read-only
+  fields=2 declared=2
+  field p2/Curried#a. name=a tpe=Class(scala/Int#) mutable=false lazy=false static=false inherited=false visibility=Public declaringClass=p2/Curried# toString=field p2.Curried.a: Int
+  field p2/Curried#b. name=b tpe=Class(scala/Int#) mutable=false lazy=false static=false inherited=false visibility=Public declaringClass=p2/Curried# toString=field p2.Curried.b: Int
+class p2/CycleA#
+  name=CycleA fullName=p2.CycleA binaryName=p2.CycleA package=p2 kind=Class object=false toString=ClassDescriptor(p2.CycleA)
+  runtimeClass=p2.CycleA isInstance(null)=false
+  find=Some(p2/CycleA#) findObject=None bySymbol=Some(p2/CycleA#) forClass=Some(p2/CycleA#) same=true
+  tpe Class(p2/CycleA#)
+  trait=false sealedChildren=[]
+  superType Class(scala/annotation/Annotation#)
+  superType Class(scala/annotation/StaticAnnotation#)
+  baseType Class(p2/CycleA#)
+  baseType Class(scala/annotation/StaticAnnotation#)
+  baseType Class(scala/annotation/Annotation#)
+  baseType Class(java/lang/Object#)
+  baseType Class(scala/Matchable#)
+  baseType Class(scala/Any#)
+  typeArgumentsOf p2/CycleA# = Some(List())
+  typeArgumentsOf scala/annotation/StaticAnnotation# = Some(List())
+  typeArgumentsOf scala/annotation/Annotation# = Some(List())
+  typeArgumentsOf java/lang/Object# = Some(List())
+  typeArgumentsOf scala/Matchable# = Some(List())
+  typeArgumentsOf scala/Any# = Some(List())
+  annotation p2/CycleB# values=[] explicit=[] instance=ok Some(p2.CycleB) source=p2/CycleA# inherited=false site=Class meta=[p2/CycleA#]
+  primaryConstructor=Some(p2/CycleA#`<init>`().)
+  constructor p2/CycleA#`<init>`(). name=<init> primary=true declaringClass=p2/CycleA# toString=p2.CycleA.<init>()
+    probe throws ArgumentCountException: p2.CycleA.<init>(): expected 0 argument(s), got 1
+  fields=0 declared=0
+class p2/CycleB#
+  name=CycleB fullName=p2.CycleB binaryName=p2.CycleB package=p2 kind=Class object=false toString=ClassDescriptor(p2.CycleB)
+  runtimeClass=p2.CycleB isInstance(null)=false
+  find=Some(p2/CycleB#) findObject=None bySymbol=Some(p2/CycleB#) forClass=Some(p2/CycleB#) same=true
+  tpe Class(p2/CycleB#)
+  trait=false sealedChildren=[]
+  superType Class(scala/annotation/Annotation#)
+  superType Class(scala/annotation/StaticAnnotation#)
+  baseType Class(p2/CycleB#)
+  baseType Class(scala/annotation/StaticAnnotation#)
+  baseType Class(scala/annotation/Annotation#)
+  baseType Class(java/lang/Object#)
+  baseType Class(scala/Matchable#)
+  baseType Class(scala/Any#)
+  typeArgumentsOf p2/CycleB# = Some(List())
+  typeArgumentsOf scala/annotation/StaticAnnotation# = Some(List())
+  typeArgumentsOf scala/annotation/Annotation# = Some(List())
+  typeArgumentsOf java/lang/Object# = Some(List())
+  typeArgumentsOf scala/Matchable# = Some(List())
+  typeArgumentsOf scala/Any# = Some(List())
+  annotation p2/CycleA# values=[] explicit=[] instance=ok Some(p2.CycleA) source=p2/CycleB# inherited=false site=Class meta=[p2/CycleB#]
+  primaryConstructor=Some(p2/CycleB#`<init>`().)
+  constructor p2/CycleB#`<init>`(). name=<init> primary=true declaringClass=p2/CycleB# toString=p2.CycleB.<init>()
+    probe throws ArgumentCountException: p2.CycleB.<init>(): expected 0 argument(s), got 1
+  fields=0 declared=0
+class p2/Cyclic#
+  name=Cyclic fullName=p2.Cyclic binaryName=p2.Cyclic package=p2 kind=Class object=false toString=ClassDescriptor(p2.Cyclic)
+  runtimeClass=p2.Cyclic isInstance(null)=false
+  find=Some(p2/Cyclic#) findObject=None bySymbol=Some(p2/Cyclic#) forClass=Some(p2/Cyclic#) same=true
+  tpe Class(p2/Cyclic#)
+  trait=false sealedChildren=[]
+  superType Class(java/lang/Object#)
+  baseType Class(p2/Cyclic#)
+  baseType Class(java/lang/Object#)
+  baseType Class(scala/Matchable#)
+  baseType Class(scala/Any#)
+  typeArgumentsOf p2/Cyclic# = Some(List())
+  typeArgumentsOf java/lang/Object# = Some(List())
+  typeArgumentsOf scala/Matchable# = Some(List())
+  typeArgumentsOf scala/Any# = Some(List())
+  annotation p2/CycleA# values=[] explicit=[] instance=ok Some(p2.CycleA) source=p2/Cyclic# inherited=false site=Class meta=[p2/CycleB#]
+  primaryConstructor=Some(p2/Cyclic#`<init>`().)
+  constructor p2/Cyclic#`<init>`(). name=<init> primary=true declaringClass=p2/Cyclic# toString=p2.Cyclic.<init>()
+    probe throws ArgumentCountException: p2.Cyclic.<init>(): expected 0 argument(s), got 1
+  fields=0 declared=0
+class p2/Direct#
+  name=Direct fullName=p2.Direct binaryName=p2.Direct package=p2 kind=Class object=false toString=ClassDescriptor(p2.Direct)
+  runtimeClass=p2.Direct isInstance(null)=false
+  find=Some(p2/Direct#) findObject=None bySymbol=Some(p2/Direct#) forClass=Some(p2/Direct#) same=true
+  tpe Class(p2/Direct#)
+  trait=false sealedChildren=[]
+  superType Class(java/lang/Object#)
+  baseType Class(p2/Direct#)
+  baseType Class(java/lang/Object#)
+  baseType Class(scala/Matchable#)
+  baseType Class(scala/Any#)
+  typeArgumentsOf p2/Direct# = Some(List())
+  typeArgumentsOf java/lang/Object# = Some(List())
+  typeArgumentsOf scala/Matchable# = Some(List())
+  typeArgumentsOf scala/Any# = Some(List())
+  annotation p2/Stereotype# values=[] explicit=[] instance=ok Some(p2.Stereotype) source=p2/Direct# inherited=false site=Class meta=[]
+  primaryConstructor=Some(p2/Direct#`<init>`().)
+  constructor p2/Direct#`<init>`(). name=<init> primary=true declaringClass=p2/Direct# toString=p2.Direct.<init>()
+    probe throws ArgumentCountException: p2.Direct.<init>(): expected 0 argument(s), got 1
+  fields=0 declared=0
+class p2/Dyn#
+  name=Dyn fullName=p2.Dyn binaryName=p2.Dyn package=p2 kind=Class object=false toString=ClassDescriptor(p2.Dyn)
+  runtimeClass=p2.Dyn isInstance(null)=false
+  find=Some(p2/Dyn#) findObject=None bySymbol=Some(p2/Dyn#) forClass=Some(p2/Dyn#) same=true
+  tpe Class(p2/Dyn#)
+  trait=false sealedChildren=[]
+  superType Class(scala/annotation/Annotation#)
+  superType Class(scala/annotation/StaticAnnotation#)
+  baseType Class(p2/Dyn#)
+  baseType Class(scala/annotation/StaticAnnotation#)
+  baseType Class(scala/annotation/Annotation#)
+  baseType Class(java/lang/Object#)
+  baseType Class(scala/Matchable#)
+  baseType Class(scala/Any#)
+  typeArgumentsOf p2/Dyn# = Some(List())
+  typeArgumentsOf scala/annotation/StaticAnnotation# = Some(List())
+  typeArgumentsOf scala/annotation/Annotation# = Some(List())
+  typeArgumentsOf java/lang/Object# = Some(List())
+  typeArgumentsOf scala/Matchable# = Some(List())
+  typeArgumentsOf scala/Any# = Some(List())
+  primaryConstructor=Some(p2/Dyn#`<init>`().)
+  constructor p2/Dyn#`<init>`(). name=<init> primary=true declaringClass=p2/Dyn# toString=p2.Dyn.<init>(s: String)
+    probe throws ArgumentCountException: p2.Dyn.<init>(s: String): expected 1 argument(s), got 2
+    parameter 0 s tpe=Class(java/lang/String#) runtimeClass=java.lang.String toString=s: String
+  property p2/Dyn#s. name=s kind=Val tpe=Class(java/lang/String#) runtimeClass=java.lang.String writable=false declaringClass=p2/Dyn# toString=property p2.Dyn.s: String lookup=true
+    constructorParameter=Some(0 s) typed=true
+    probe set throws ReadOnlyPropertyException: property p2.Dyn.s is read-only
+  fields=1 declared=1
+  field p2/Dyn#s. name=s tpe=Class(java/lang/String#) mutable=false lazy=false static=false inherited=false visibility=Public declaringClass=p2/Dyn# toString=field p2.Dyn.s: String
+class p2/Entity#
+  name=Entity fullName=p2.Entity binaryName=p2.Entity package=p2 kind=Class object=false toString=ClassDescriptor(p2.Entity)
+  runtimeClass=p2.Entity isInstance(null)=false
+  find=Some(p2/Entity#) findObject=None bySymbol=Some(p2/Entity#) forClass=Some(p2/Entity#) same=true
+  tpe Class(p2/Entity#)
+  trait=false sealedChildren=[]
+  superType Class(scala/annotation/Annotation#)
+  superType Class(scala/annotation/StaticAnnotation#)
+  baseType Class(p2/Entity#)
+  baseType Class(scala/annotation/StaticAnnotation#)
+  baseType Class(scala/annotation/Annotation#)
+  baseType Class(java/lang/Object#)
+  baseType Class(scala/Matchable#)
+  baseType Class(scala/Any#)
+  typeArgumentsOf p2/Entity# = Some(List())
+  typeArgumentsOf scala/annotation/StaticAnnotation# = Some(List())
+  typeArgumentsOf scala/annotation/Annotation# = Some(List())
+  typeArgumentsOf java/lang/Object# = Some(List())
+  typeArgumentsOf scala/Matchable# = Some(List())
+  typeArgumentsOf scala/Any# = Some(List())
+  primaryConstructor=Some(p2/Entity#`<init>`().)
+  constructor p2/Entity#`<init>`(). name=<init> primary=true declaringClass=p2/Entity# toString=p2.Entity.<init>(weight: Int, level: Level, name: String)
+    probe throws ArgumentCountException: p2.Entity.<init>(weight: Int, level: Level, name: String): expected 3 argument(s), got 4
+    parameter 0 weight tpe=Class(scala/Int#) runtimeClass=int toString=weight: Int
+    parameter 1 level tpe=Class(p2/Level#) runtimeClass=p2.Level toString=level: Level
+    parameter 2 name tpe=Class(java/lang/String#) runtimeClass=java.lang.String toString=name: String
+  property p2/Entity#weight. name=weight kind=Val tpe=Class(scala/Int#) runtimeClass=int writable=false declaringClass=p2/Entity# toString=property p2.Entity.weight: Int lookup=true
+    constructorParameter=Some(0 weight) typed=true
+    probe set throws ReadOnlyPropertyException: property p2.Entity.weight is read-only
+  property p2/Entity#level. name=level kind=Val tpe=Class(p2/Level#) runtimeClass=p2.Level writable=false declaringClass=p2/Entity# toString=property p2.Entity.level: Level lookup=true
+    constructorParameter=Some(1 level) typed=true
+    probe set throws ReadOnlyPropertyException: property p2.Entity.level is read-only
+  property p2/Entity#name. name=name kind=Val tpe=Class(java/lang/String#) runtimeClass=java.lang.String writable=false declaringClass=p2/Entity# toString=property p2.Entity.name: String lookup=true
+    constructorParameter=Some(2 name) typed=true
+    probe set throws ReadOnlyPropertyException: property p2.Entity.name is read-only
+  fields=3 declared=3
+  field p2/Entity#weight. name=weight tpe=Class(scala/Int#) mutable=false lazy=false static=false inherited=false visibility=Public declaringClass=p2/Entity# toString=field p2.Entity.weight: Int
+  field p2/Entity#level. name=level tpe=Class(p2/Level#) mutable=false lazy=false static=false inherited=false visibility=Public declaringClass=p2/Entity# toString=field p2.Entity.level: Level
+  field p2/Entity#name. name=name tpe=Class(java/lang/String#) mutable=false lazy=false static=false inherited=false visibility=Public declaringClass=p2/Entity# toString=field p2.Entity.name: String
+class p2/Holder#
+  name=Holder fullName=p2.Holder binaryName=p2.Holder package=p2 kind=Class object=false toString=ClassDescriptor(p2.Holder)
+  runtimeClass=p2.Holder isInstance(null)=false
+  find=Some(p2/Holder#) findObject=None bySymbol=Some(p2/Holder#) forClass=Some(p2/Holder#) same=true
+  tpe Applied(Class(p2/Holder#),ArraySeq(Param(p2/Holder#,0)))
+  trait=false sealedChildren=[]
+  typeParameter 0 A Invariant lower=Class(scala/Nothing#) upper=Class(scala/Any#) ref=Param(p2/Holder#,0)
+    annotation p2/Tag# values=[value=Str(class-tparam)] explicit=[value] instance=ok Some(p2.Tag) source=p2/Holder# inherited=false site=TypeParameter meta=[]
+  superType Class(java/lang/Object#)
+  baseType Applied(Class(p2/Holder#),ArraySeq(Param(p2/Holder#,0)))
+  baseType Class(java/lang/Object#)
+  baseType Class(scala/Matchable#)
+  baseType Class(scala/Any#)
+  typeArgumentsOf p2/Holder# = Some(ArraySeq(Param(p2/Holder#,0)))
+  typeArgumentsOf java/lang/Object# = Some(List())
+  typeArgumentsOf scala/Matchable# = Some(List())
+  typeArgumentsOf scala/Any# = Some(List())
+  primaryConstructor=Some(p2/Holder#`<init>`().)
+  constructor p2/Holder#`<init>`(). name=<init> primary=true declaringClass=p2/Holder# toString=p2.Holder.<init>(a: Int, b: Int, c: Int, d: Int, e: Int, f: Int, h: Int)
+    probe throws ArgumentCountException: p2.Holder.<init>(a: Int, b: Int, c: Int, d: Int, e: Int, f: Int, h: Int): expected 7 argument(s), got 8
+    parameter 0 a tpe=Class(scala/Int#) runtimeClass=int toString=a: Int
+      annotation p2/Tag# values=[value=Str(ctor-plain)] explicit=[value] instance=ok Some(p2.Tag) source=p2/Holder#`<init>`(). inherited=false site=ConstructorParameter meta=[]
+    parameter 1 b tpe=Class(scala/Int#) runtimeClass=int toString=b: Int
+    parameter 2 c tpe=Class(scala/Int#) runtimeClass=int toString=c: Int
+    parameter 3 d tpe=Class(scala/Int#) runtimeClass=int toString=d: Int
+      annotation p2/Tag# values=[value=Str(ctor-param)] explicit=[value] instance=ok Some(p2.Tag) source=p2/Holder#`<init>`(). inherited=false site=ConstructorParameter targets=[scala/annotation/meta/param#] meta=[]
+    parameter 4 e tpe=Class(scala/Int#) runtimeClass=int toString=e: Int
+    parameter 5 f tpe=Class(scala/Int#) runtimeClass=int toString=f: Int
+    parameter 6 h tpe=Class(scala/Int#) runtimeClass=int toString=h: Int
+      annotation p2/Tag# values=[value=Str(plain-param)] explicit=[value] instance=ok Some(p2.Tag) source=p2/Holder#`<init>`(). inherited=false site=ConstructorParameter meta=[]
+  constructor p2/Holder#`<init>`(+1). name=<init> primary=false declaringClass=p2/Holder# toString=p2.Holder.<init>(x: Int)
+    probe throws ArgumentCountException: p2.Holder.<init>(x: Int): expected 1 argument(s), got 2
+    annotation p2/Tag# values=[value=Str(ctor2)] explicit=[value] instance=ok Some(p2.Tag) source=p2/Holder#`<init>`(+1). inherited=false site=Constructor meta=[]
+    parameter 0 x tpe=Class(scala/Int#) runtimeClass=int toString=x: Int
+  property p2/Holder#a. name=a kind=Val tpe=Class(scala/Int#) runtimeClass=int writable=false declaringClass=p2/Holder# toString=property p2.Holder.a: Int lookup=true
+    constructorParameter=Some(0 a) typed=true
+    probe set throws ReadOnlyPropertyException: property p2.Holder.a is read-only
+    annotation p2/Tag# values=[value=Str(ctor-plain)] explicit=[value] instance=ok Some(p2.Tag) source=p2/Holder#a. inherited=false site=ConstructorParameter meta=[]
+  property p2/Holder#b. name=b kind=Val tpe=Class(scala/Int#) runtimeClass=int writable=false declaringClass=p2/Holder# toString=property p2.Holder.b: Int lookup=true
+    constructorParameter=Some(1 b) typed=true
+    probe set throws ReadOnlyPropertyException: property p2.Holder.b is read-only
+    annotation p2/Tag# values=[value=Str(ctor-field)] explicit=[value] instance=ok Some(p2.Tag) source=p2/Holder#b. inherited=false site=Field targets=[scala/annotation/meta/field#] meta=[]
+  property p2/Holder#c. name=c kind=Val tpe=Class(scala/Int#) runtimeClass=int writable=false declaringClass=p2/Holder# toString=property p2.Holder.c: Int lookup=true
+    constructorParameter=Some(2 c) typed=true
+    probe set throws ReadOnlyPropertyException: property p2.Holder.c is read-only
+    annotation p2/Tag# values=[value=Str(ctor-getter)] explicit=[value] instance=ok Some(p2.Tag) source=p2/Holder#c. inherited=false site=Getter targets=[scala/annotation/meta/getter#] meta=[]
+  property p2/Holder#d. name=d kind=Val tpe=Class(scala/Int#) runtimeClass=int writable=false declaringClass=p2/Holder# toString=property p2.Holder.d: Int lookup=true
+    constructorParameter=Some(3 d) typed=true
+    probe set throws ReadOnlyPropertyException: property p2.Holder.d is read-only
+    annotation p2/Tag# values=[value=Str(ctor-param)] explicit=[value] instance=ok Some(p2.Tag) source=p2/Holder#d. inherited=false site=ConstructorParameter targets=[scala/annotation/meta/param#] meta=[]
+  property p2/Holder#e. name=e kind=Val tpe=Class(scala/Int#) runtimeClass=int writable=false declaringClass=p2/Holder# toString=property p2.Holder.e: Int lookup=true
+    constructorParameter=Some(4 e) typed=true
+    probe set throws ReadOnlyPropertyException: property p2.Holder.e is read-only
+    annotation p2/Tag# values=[value=Str(ctor-field-getter)] explicit=[value] instance=ok Some(p2.Tag) source=p2/Holder#e. inherited=false site=Field targets=[scala/annotation/meta/field#,scala/annotation/meta/getter#] meta=[]
+  property p2/Holder#f. name=f kind=Var tpe=Class(scala/Int#) runtimeClass=int writable=true declaringClass=p2/Holder# toString=property p2.Holder.f: Int lookup=true
+    constructorParameter=Some(5 f) typed=true
+    probe set throws ArgumentTypeException: property p2.Holder.f: target is null
+    annotation p2/Tag# values=[value=Str(ctor-setter)] explicit=[value] instance=ok Some(p2.Tag) source=p2/Holder#f. inherited=false site=Setter targets=[scala/annotation/meta/setter#] meta=[]
+  property p2/Holder#i. name=i kind=Val tpe=Class(scala/Int#) runtimeClass=int writable=false declaringClass=p2/Holder# toString=property p2.Holder.i: Int lookup=true
+    constructorParameter=None typed=true
+    probe set throws ReadOnlyPropertyException: property p2.Holder.i is read-only
+    annotation p2/Tag# values=[value=Str(body-plain)] explicit=[value] instance=ok Some(p2.Tag) source=p2/Holder#i. inherited=false site=Field meta=[]
+  property p2/Holder#k. name=k kind=Val tpe=Class(scala/Int#) runtimeClass=int writable=false declaringClass=p2/Holder# toString=property p2.Holder.k: Int lookup=true
+    constructorParameter=None typed=true
+    probe set throws ReadOnlyPropertyException: property p2.Holder.k is read-only
+    annotation p2/Tag# values=[value=Str(body-getter)] explicit=[value] instance=ok Some(p2.Tag) source=p2/Holder#k. inherited=false site=Getter targets=[scala/annotation/meta/getter#] meta=[]
+  property p2/Holder#l. name=l kind=Var tpe=Class(scala/Int#) runtimeClass=int writable=true declaringClass=p2/Holder# toString=property p2.Holder.l: Int lookup=true
+    constructorParameter=None typed=true
+    probe set throws ArgumentTypeException: property p2.Holder.l: target is null
+    annotation p2/Tag# values=[value=Str(body-setter)] explicit=[value] instance=ok Some(p2.Tag) source=p2/Holder#l. inherited=false site=Setter targets=[scala/annotation/meta/setter#] meta=[]
+  property p2/Holder#m. name=m kind=Var tpe=Class(scala/Int#) runtimeClass=int writable=true declaringClass=p2/Holder# toString=property p2.Holder.m: Int lookup=true
+    constructorParameter=None typed=true
+    probe set throws ArgumentTypeException: property p2.Holder.m: target is null
+    annotation p2/Tag# values=[value=Str(body-var)] explicit=[value] instance=ok Some(p2.Tag) source=p2/Holder#m. inherited=false site=Field meta=[]
+  property p2/Holder#o. name=o kind=LazyVal tpe=Class(scala/Int#) runtimeClass=int writable=false declaringClass=p2/Holder# toString=property p2.Holder.o: Int lookup=true
+    constructorParameter=None typed=true
+    probe set throws ReadOnlyPropertyException: property p2.Holder.o is read-only
+    annotation p2/Tag# values=[value=Str(lazy)] explicit=[value] instance=ok Some(p2.Tag) source=p2/Holder#o. inherited=false site=Field meta=[]
+  property p2/Holder#n(). name=n kind=Def tpe=Class(scala/Int#) runtimeClass=int writable=true declaringClass=p2/Holder# toString=property p2.Holder.n: Int lookup=true
+    constructorParameter=None typed=true
+    probe set throws ArgumentTypeException: property p2.Holder.n: target is null
+    annotation p2/Tag# values=[value=Str(def)] explicit=[value] instance=ok Some(p2.Tag) source=p2/Holder#n(). inherited=false site=Getter meta=[]
+    annotation p2/Tag# values=[value=Str(setter-def)] explicit=[value] instance=ok Some(p2.Tag) source=p2/Holder#n(). inherited=false site=Setter meta=[]
+  fields=11 declared=11
+  field p2/Holder#a. name=a tpe=Class(scala/Int#) mutable=false lazy=false static=false inherited=false visibility=Public declaringClass=p2/Holder# toString=field p2.Holder.a: Int
+  field p2/Holder#b. name=b tpe=Class(scala/Int#) mutable=false lazy=false static=false inherited=false visibility=Public declaringClass=p2/Holder# toString=field p2.Holder.b: Int
+    annotation p2/Tag# values=[value=Str(ctor-field)] explicit=[value] instance=ok Some(p2.Tag) source=p2/Holder#b. inherited=false site=Field targets=[scala/annotation/meta/field#] meta=[]
+  field p2/Holder#c. name=c tpe=Class(scala/Int#) mutable=false lazy=false static=false inherited=false visibility=Public declaringClass=p2/Holder# toString=field p2.Holder.c: Int
+  field p2/Holder#d. name=d tpe=Class(scala/Int#) mutable=false lazy=false static=false inherited=false visibility=Public declaringClass=p2/Holder# toString=field p2.Holder.d: Int
+  field p2/Holder#e. name=e tpe=Class(scala/Int#) mutable=false lazy=false static=false inherited=false visibility=Public declaringClass=p2/Holder# toString=field p2.Holder.e: Int
+    annotation p2/Tag# values=[value=Str(ctor-field-getter)] explicit=[value] instance=ok Some(p2.Tag) source=p2/Holder#e. inherited=false site=Field targets=[scala/annotation/meta/field#,scala/annotation/meta/getter#] meta=[]
+  field p2/Holder#f. name=f tpe=Class(scala/Int#) mutable=true lazy=false static=false inherited=false visibility=Public declaringClass=p2/Holder# toString=field p2.Holder.f: Int
+  field p2/Holder#i. name=i tpe=Class(scala/Int#) mutable=false lazy=false static=false inherited=false visibility=Public declaringClass=p2/Holder# toString=field p2.Holder.i: Int
+    annotation p2/Tag# values=[value=Str(body-plain)] explicit=[value] instance=ok Some(p2.Tag) source=p2/Holder#i. inherited=false site=Field meta=[]
+  field p2/Holder#k. name=k tpe=Class(scala/Int#) mutable=false lazy=false static=false inherited=false visibility=Public declaringClass=p2/Holder# toString=field p2.Holder.k: Int
+  field p2/Holder#l. name=l tpe=Class(scala/Int#) mutable=true lazy=false static=false inherited=false visibility=Public declaringClass=p2/Holder# toString=field p2.Holder.l: Int
+  field p2/Holder#m. name=m tpe=Class(scala/Int#) mutable=true lazy=false static=false inherited=false visibility=Public declaringClass=p2/Holder# toString=field p2.Holder.m: Int
+    annotation p2/Tag# values=[value=Str(body-var)] explicit=[value] instance=ok Some(p2.Tag) source=p2/Holder#m. inherited=false site=Field meta=[]
+  field p2/Holder#o. name=o tpe=Class(scala/Int#) mutable=false lazy=true static=false inherited=false visibility=Public declaringClass=p2/Holder# toString=field p2.Holder.o: Int
+    annotation p2/Tag# values=[value=Str(lazy)] explicit=[value] instance=ok Some(p2.Tag) source=p2/Holder#o. inherited=false site=Field meta=[]
+  method p2/Holder#method(). name=method returnType=Param(p2/Holder#method().,0) declaringClass=p2/Holder# toString=p2.Holder.method(x: method()#0) lookup=Some(p2/Holder#method().) overloads=1
+    probe throws ArgumentTypeException: p2.Holder.method(x: method()#0): target is null
+    annotation p2/Tag# values=[value=Str(method)] explicit=[value] instance=ok Some(p2.Tag) source=p2/Holder#method(). inherited=false site=Method meta=[]
+    typeParameter T annotation p2/Tag# values=[value=Str(method-tparam)] explicit=[value] instance=ok Some(p2.Tag) source=p2/Holder#method(). inherited=false site=TypeParameter meta=[]
+    parameter 0 x tpe=Param(p2/Holder#method().,0) runtimeClass=java.lang.Object toString=x: method()#0
+      annotation p2/Tag# values=[value=Str(mparam)] explicit=[value] instance=ok Some(p2.Tag) source=p2/Holder#method(). inherited=false site=Parameter meta=[]
+class p2/Holds#
+  name=Holds fullName=p2.Holds binaryName=p2.Holds package=p2 kind=Class object=false toString=ClassDescriptor(p2.Holds)
+  runtimeClass=p2.Holds isInstance(null)=false
+  find=Some(p2/Holds#) findObject=None bySymbol=Some(p2/Holds#) forClass=Some(p2/Holds#) same=true
+  tpe Class(p2/Holds#)
+  trait=false sealedChildren=[]
+  superType Class(scala/annotation/Annotation#)
+  superType Class(scala/annotation/StaticAnnotation#)
+  baseType Class(p2/Holds#)
+  baseType Class(scala/annotation/StaticAnnotation#)
+  baseType Class(scala/annotation/Annotation#)
+  baseType Class(java/lang/Object#)
+  baseType Class(scala/Matchable#)
+  baseType Class(scala/Any#)
+  typeArgumentsOf p2/Holds# = Some(List())
+  typeArgumentsOf scala/annotation/StaticAnnotation# = Some(List())
+  typeArgumentsOf scala/annotation/Annotation# = Some(List())
+  typeArgumentsOf java/lang/Object# = Some(List())
+  typeArgumentsOf scala/Matchable# = Some(List())
+  typeArgumentsOf scala/Any# = Some(List())
+  primaryConstructor=Some(p2/Holds#`<init>`().)
+  constructor p2/Holds#`<init>`(). name=<init> primary=true declaringClass=p2/Holds# toString=p2.Holds.<init>(inner: Over)
+    probe throws ArgumentCountException: p2.Holds.<init>(inner: Over): expected 1 argument(s), got 2
+    parameter 0 inner tpe=Class(p2/Over#) runtimeClass=p2.Over toString=inner: Over
+  property p2/Holds#inner. name=inner kind=Val tpe=Class(p2/Over#) runtimeClass=p2.Over writable=false declaringClass=p2/Holds# toString=property p2.Holds.inner: Over lookup=true
+    constructorParameter=Some(0 inner) typed=true
+    probe set throws ReadOnlyPropertyException: property p2.Holds.inner is read-only
+  fields=1 declared=1
+  field p2/Holds#inner. name=inner tpe=Class(p2/Over#) mutable=false lazy=false static=false inherited=false visibility=Public declaringClass=p2/Holds# toString=field p2.Holds.inner: Over
+class p2/Lax.
+  name=Lax fullName=p2.Lax binaryName=p2.Lax$ package=p2 kind=Object object=true toString=ClassDescriptor(p2.Lax)
+  runtimeClass=p2.Lax$ isInstance(null)=false
+  find=Some(p2/Lax.) findObject=Some(p2/Lax.) bySymbol=Some(p2/Lax.) forClass=Some(p2/Lax.) same=true
+  tpe Singleton(p2/Lax.)
+  trait=false sealedChildren=[]
+  superType Class(java/lang/Object#)
+  superType Class(p2/Mode#)
+  superType Class(scala/Product#)
+  superType Class(java/io/Serializable#)
+  superType Class(scala/deriving/Mirror.Singleton#)
+  baseType Singleton(p2/Lax.)
+  baseType Class(scala/deriving/Mirror.Singleton#)
+  baseType Class(scala/deriving/Mirror.Product#)
+  baseType Class(scala/deriving/Mirror#)
+  baseType Class(java/io/Serializable#)
+  baseType Class(scala/Product#)
+  baseType Class(scala/Equals#)
+  baseType Class(p2/Mode#)
+  baseType Class(java/lang/Object#)
+  baseType Class(scala/Matchable#)
+  baseType Class(scala/Any#)
+  typeArgumentsOf p2/Lax. = Some(List())
+  typeArgumentsOf scala/deriving/Mirror.Singleton# = Some(List())
+  typeArgumentsOf scala/deriving/Mirror.Product# = Some(List())
+  typeArgumentsOf scala/deriving/Mirror# = Some(List())
+  typeArgumentsOf java/io/Serializable# = Some(List())
+  typeArgumentsOf scala/Product# = Some(List())
+  typeArgumentsOf scala/Equals# = Some(List())
+  typeArgumentsOf p2/Mode# = Some(List())
+  typeArgumentsOf java/lang/Object# = Some(List())
+  typeArgumentsOf scala/Matchable# = Some(List())
+  typeArgumentsOf scala/Any# = Some(List())
+  instance ok p2.Lax$
+  primaryConstructor=None
+  fields=0 declared=0
+  method scala/deriving/Mirror.Singleton#fromProduct(). name=fromProduct returnType=Singleton(p2/Lax.) declaringClass=p2/Lax. toString=p2.Lax.fromProduct(p: Product) lookup=Some(scala/deriving/Mirror.Singleton#fromProduct().) overloads=1
+    probe throws ArgumentTypeException: p2.Lax.fromProduct(p: Product): target is null
+    parameter 0 p tpe=Class(scala/Product#) runtimeClass=scala.Product toString=p: Product
+class p2/Level#
+  name=Level fullName=p2.Level binaryName=p2.Level package=p2 kind=Enum object=false toString=ClassDescriptor(p2.Level)
+  runtimeClass=p2.Level isInstance(null)=false
+  find=Some(p2/Level#) findObject=None bySymbol=Some(p2/Level#) forClass=Some(p2/Level#) same=true
+  tpe Class(p2/Level#)
+  trait=false sealedChildren=[]
+  superType Class(java/lang/Object#)
+  superType Class(scala/reflect/Enum#)
+  baseType Class(p2/Level#)
+  baseType Class(scala/reflect/Enum#)
+  baseType Class(java/io/Serializable#)
+  baseType Class(scala/Product#)
+  baseType Class(scala/Equals#)
+  baseType Class(java/lang/Object#)
+  baseType Class(scala/Matchable#)
+  baseType Class(scala/Any#)
+  typeArgumentsOf p2/Level# = Some(List())
+  typeArgumentsOf scala/reflect/Enum# = Some(List())
+  typeArgumentsOf java/io/Serializable# = Some(List())
+  typeArgumentsOf scala/Product# = Some(List())
+  typeArgumentsOf scala/Equals# = Some(List())
+  typeArgumentsOf java/lang/Object# = Some(List())
+  typeArgumentsOf scala/Matchable# = Some(List())
+  typeArgumentsOf scala/Any# = Some(List())
+  primaryConstructor=Some(p2/Level#`<init>`().)
+  constructor p2/Level#`<init>`(). name=<init> primary=true declaringClass=p2/Level# toString=p2.Level.<init>()
+    probe throws NotInvocableException: p2.Level.<init>() is not invocable: abstract class
+  fields=0 declared=0
+class p2/Limits.
+  name=Limits fullName=p2.Limits binaryName=p2.Limits$ package=p2 kind=Object object=true toString=ClassDescriptor(p2.Limits)
+  runtimeClass=p2.Limits$ isInstance(null)=false
+  find=Some(p2/Limits.) findObject=Some(p2/Limits.) bySymbol=Some(p2/Limits.) forClass=Some(p2/Limits.) same=true
+  tpe Singleton(p2/Limits.)
+  trait=false sealedChildren=[]
+  superType Class(java/lang/Object#)
+  baseType Singleton(p2/Limits.)
+  baseType Class(java/lang/Object#)
+  baseType Class(scala/Matchable#)
+  baseType Class(scala/Any#)
+  typeArgumentsOf p2/Limits. = Some(List())
+  typeArgumentsOf java/lang/Object# = Some(List())
+  typeArgumentsOf scala/Matchable# = Some(List())
+  typeArgumentsOf scala/Any# = Some(List())
+  instance ok p2.Limits$
+  primaryConstructor=None
+  property p2/Limits.Max. name=Max kind=Val tpe=Constant(10,Int) runtimeClass=int writable=false declaringClass=p2/Limits. toString=property p2.Limits.Max: 10 lookup=true
+    constructorParameter=None typed=true
+    probe set throws ReadOnlyPropertyException: property p2.Limits.Max is read-only
+  property p2/Limits.NotConstant. name=NotConstant kind=Val tpe=Class(scala/Int#) runtimeClass=int writable=false declaringClass=p2/Limits. toString=property p2.Limits.NotConstant: Int lookup=true
+    constructorParameter=None typed=true
+    probe set throws ReadOnlyPropertyException: property p2.Limits.NotConstant is read-only
+  fields=2 declared=2
+  field p2/Limits.Max. name=Max tpe=Constant(10,Int) mutable=false lazy=false static=false inherited=false visibility=Public declaringClass=p2/Limits. toString=field p2.Limits.Max: 10
+  field p2/Limits.NotConstant. name=NotConstant tpe=Class(scala/Int#) mutable=false lazy=false static=false inherited=false visibility=Public declaringClass=p2/Limits. toString=field p2.Limits.NotConstant: Int
+class p2/Lvl#
+  name=Lvl fullName=p2.Lvl binaryName=p2.Lvl package=p2 kind=Class object=false toString=ClassDescriptor(p2.Lvl)
+  runtimeClass=p2.Lvl isInstance(null)=false
+  find=Some(p2/Lvl#) findObject=None bySymbol=Some(p2/Lvl#) forClass=Some(p2/Lvl#) same=true
+  tpe Class(p2/Lvl#)
+  trait=false sealedChildren=[]
+  superType Class(scala/annotation/Annotation#)
+  superType Class(scala/annotation/StaticAnnotation#)
+  baseType Class(p2/Lvl#)
+  baseType Class(scala/annotation/StaticAnnotation#)
+  baseType Class(scala/annotation/Annotation#)
+  baseType Class(java/lang/Object#)
+  baseType Class(scala/Matchable#)
+  baseType Class(scala/Any#)
+  typeArgumentsOf p2/Lvl# = Some(List())
+  typeArgumentsOf scala/annotation/StaticAnnotation# = Some(List())
+  typeArgumentsOf scala/annotation/Annotation# = Some(List())
+  typeArgumentsOf java/lang/Object# = Some(List())
+  typeArgumentsOf scala/Matchable# = Some(List())
+  typeArgumentsOf scala/Any# = Some(List())
+  primaryConstructor=Some(p2/Lvl#`<init>`().)
+  constructor p2/Lvl#`<init>`(). name=<init> primary=true declaringClass=p2/Lvl# toString=p2.Lvl.<init>(level: Level)
+    probe throws ArgumentCountException: p2.Lvl.<init>(level: Level): expected 1 argument(s), got 2
+    parameter 0 level tpe=Class(p2/Level#) runtimeClass=p2.Level toString=level: Level
+  property p2/Lvl#level. name=level kind=Val tpe=Class(p2/Level#) runtimeClass=p2.Level writable=false declaringClass=p2/Lvl# toString=property p2.Lvl.level: Level lookup=true
+    constructorParameter=Some(0 level) typed=true
+    probe set throws ReadOnlyPropertyException: property p2.Lvl.level is read-only
+  fields=1 declared=1
+  field p2/Lvl#level. name=level tpe=Class(p2/Level#) mutable=false lazy=false static=false inherited=false visibility=Public declaringClass=p2/Lvl# toString=field p2.Lvl.level: Level
+class p2/Many#
+  name=Many fullName=p2.Many binaryName=p2.Many package=p2 kind=Class object=false toString=ClassDescriptor(p2.Many)
+  runtimeClass=p2.Many isInstance(null)=false
+  find=Some(p2/Many#) findObject=None bySymbol=Some(p2/Many#) forClass=Some(p2/Many#) same=true
+  tpe Class(p2/Many#)
+  trait=false sealedChildren=[]
+  superType Class(scala/annotation/Annotation#)
+  superType Class(scala/annotation/StaticAnnotation#)
+  baseType Class(p2/Many#)
+  baseType Class(scala/annotation/StaticAnnotation#)
+  baseType Class(scala/annotation/Annotation#)
+  baseType Class(java/lang/Object#)
+  baseType Class(scala/Matchable#)
+  baseType Class(scala/Any#)
+  typeArgumentsOf p2/Many# = Some(List())
+  typeArgumentsOf scala/annotation/StaticAnnotation# = Some(List())
+  typeArgumentsOf scala/annotation/Annotation# = Some(List())
+  typeArgumentsOf java/lang/Object# = Some(List())
+  typeArgumentsOf scala/Matchable# = Some(List())
+  typeArgumentsOf scala/Any# = Some(List())
+  primaryConstructor=Some(p2/Many#`<init>`().)
+  constructor p2/Many#`<init>`(). name=<init> primary=true declaringClass=p2/Many# toString=p2.Many.<init>(values: String*)
+    probe throws ArgumentCountException: p2.Many.<init>(values: String*): expected 1 argument(s), got 2
+    parameter 0 values tpe=Repeated(Class(java/lang/String#)) runtimeClass=scala.collection.immutable.Seq toString=values: String*
+  property p2/Many#values. name=values kind=Val tpe=Repeated(Class(java/lang/String#)) runtimeClass=scala.collection.immutable.Seq writable=false declaringClass=p2/Many# toString=property p2.Many.values: String* lookup=true
+    constructorParameter=Some(0 values) typed=true
+    probe set throws ReadOnlyPropertyException: property p2.Many.values is read-only
+  fields=1 declared=1
+  field p2/Many#values. name=values tpe=Repeated(Class(java/lang/String#)) mutable=false lazy=false static=false inherited=false visibility=Public declaringClass=p2/Many# toString=field p2.Many.values: String*
+class p2/Mode#
+  name=Mode fullName=p2.Mode binaryName=p2.Mode package=p2 kind=Trait object=false toString=ClassDescriptor(p2.Mode)
+  runtimeClass=p2.Mode isInstance(null)=false
+  find=Some(p2/Mode#) findObject=Some(p2/Mode.) bySymbol=Some(p2/Mode#) forClass=Some(p2/Mode#) same=true
+  tpe Class(p2/Mode#)
+  trait=true sealedChildren=[p2/Mode.Strict.,p2/Lax.]
+  superType Class(java/lang/Object#)
+  baseType Class(p2/Mode#)
+  baseType Class(java/lang/Object#)
+  baseType Class(scala/Matchable#)
+  baseType Class(scala/Any#)
+  typeArgumentsOf p2/Mode# = Some(List())
+  typeArgumentsOf java/lang/Object# = Some(List())
+  typeArgumentsOf scala/Matchable# = Some(List())
+  typeArgumentsOf scala/Any# = Some(List())
+  primaryConstructor=None
+  fields=0 declared=0
+class p2/Mode.
+  name=Mode fullName=p2.Mode binaryName=p2.Mode$ package=p2 kind=Object object=true toString=ClassDescriptor(p2.Mode)
+  runtimeClass=p2.Mode$ isInstance(null)=false
+  find=Some(p2/Mode#) findObject=Some(p2/Mode.) bySymbol=Some(p2/Mode.) forClass=Some(p2/Mode.) same=true
+  tpe Singleton(p2/Mode.)
+  trait=false sealedChildren=[]
+  superType Class(java/lang/Object#)
+  superType Class(scala/deriving/Mirror.Sum#)
+  baseType Singleton(p2/Mode.)
+  baseType Class(scala/deriving/Mirror.Sum#)
+  baseType Class(scala/deriving/Mirror#)
+  baseType Class(java/lang/Object#)
+  baseType Class(scala/Matchable#)
+  baseType Class(scala/Any#)
+  typeArgumentsOf p2/Mode. = Some(List())
+  typeArgumentsOf scala/deriving/Mirror.Sum# = Some(List())
+  typeArgumentsOf scala/deriving/Mirror# = Some(List())
+  typeArgumentsOf java/lang/Object# = Some(List())
+  typeArgumentsOf scala/Matchable# = Some(List())
+  typeArgumentsOf scala/Any# = Some(List())
+  instance ok p2.Mode$
+  primaryConstructor=None
+  fields=0 declared=0
+class p2/Mode.Strict.
+  name=Strict fullName=p2.Mode.Strict binaryName=p2.Mode$Strict$ package=p2 kind=Object object=true toString=ClassDescriptor(p2.Mode.Strict)
+  runtimeClass=p2.Mode$Strict$ isInstance(null)=false
+  find=Some(p2/Mode.Strict.) findObject=Some(p2/Mode.Strict.) bySymbol=Some(p2/Mode.Strict.) forClass=Some(p2/Mode.Strict.) same=true
+  tpe Singleton(p2/Mode.Strict.)
+  trait=false sealedChildren=[]
+  superType Class(java/lang/Object#)
+  superType Class(p2/Mode#)
+  superType Class(scala/Product#)
+  superType Class(java/io/Serializable#)
+  superType Class(scala/deriving/Mirror.Singleton#)
+  baseType Singleton(p2/Mode.Strict.)
+  baseType Class(scala/deriving/Mirror.Singleton#)
+  baseType Class(scala/deriving/Mirror.Product#)
+  baseType Class(scala/deriving/Mirror#)
+  baseType Class(java/io/Serializable#)
+  baseType Class(scala/Product#)
+  baseType Class(scala/Equals#)
+  baseType Class(p2/Mode#)
+  baseType Class(java/lang/Object#)
+  baseType Class(scala/Matchable#)
+  baseType Class(scala/Any#)
+  typeArgumentsOf p2/Mode.Strict. = Some(List())
+  typeArgumentsOf scala/deriving/Mirror.Singleton# = Some(List())
+  typeArgumentsOf scala/deriving/Mirror.Product# = Some(List())
+  typeArgumentsOf scala/deriving/Mirror# = Some(List())
+  typeArgumentsOf java/io/Serializable# = Some(List())
+  typeArgumentsOf scala/Product# = Some(List())
+  typeArgumentsOf scala/Equals# = Some(List())
+  typeArgumentsOf p2/Mode# = Some(List())
+  typeArgumentsOf java/lang/Object# = Some(List())
+  typeArgumentsOf scala/Matchable# = Some(List())
+  typeArgumentsOf scala/Any# = Some(List())
+  instance ok p2.Mode$Strict$
+  primaryConstructor=None
+  fields=0 declared=0
+  method scala/deriving/Mirror.Singleton#fromProduct(). name=fromProduct returnType=Singleton(p2/Mode.Strict.) declaringClass=p2/Mode.Strict. toString=p2.Mode.Strict.fromProduct(p: Product) lookup=Some(scala/deriving/Mirror.Singleton#fromProduct().) overloads=1
+    probe throws ArgumentTypeException: p2.Mode.Strict.fromProduct(p: Product): target is null
+    parameter 0 p tpe=Class(scala/Product#) runtimeClass=scala.Product toString=p: Product
+class p2/Note#
+  name=Note fullName=p2.Note binaryName=p2.Note package=p2 kind=Class object=false toString=ClassDescriptor(p2.Note)
+  runtimeClass=p2.Note isInstance(null)=false
+  find=Some(p2/Note#) findObject=None bySymbol=Some(p2/Note#) forClass=Some(p2/Note#) same=true
+  tpe Class(p2/Note#)
+  trait=false sealedChildren=[]
+  superType Class(scala/annotation/Annotation#)
+  superType Class(scala/annotation/StaticAnnotation#)
+  baseType Class(p2/Note#)
+  baseType Class(scala/annotation/StaticAnnotation#)
+  baseType Class(scala/annotation/Annotation#)
+  baseType Class(java/lang/Object#)
+  baseType Class(scala/Matchable#)
+  baseType Class(scala/Any#)
+  typeArgumentsOf p2/Note# = Some(List())
+  typeArgumentsOf scala/annotation/StaticAnnotation# = Some(List())
+  typeArgumentsOf scala/annotation/Annotation# = Some(List())
+  typeArgumentsOf java/lang/Object# = Some(List())
+  typeArgumentsOf scala/Matchable# = Some(List())
+  typeArgumentsOf scala/Any# = Some(List())
+  primaryConstructor=Some(p2/Note#`<init>`().)
+  constructor p2/Note#`<init>`(). name=<init> primary=true declaringClass=p2/Note# toString=p2.Note.<init>(text: String, entity: Entity)
+    probe throws ArgumentCountException: p2.Note.<init>(text: String, entity: Entity): expected 2 argument(s), got 3
+    parameter 0 text tpe=Class(java/lang/String#) runtimeClass=java.lang.String toString=text: String
+    parameter 1 entity tpe=Class(p2/Entity#) runtimeClass=p2.Entity toString=entity: Entity
+  property p2/Note#text. name=text kind=Val tpe=Class(java/lang/String#) runtimeClass=java.lang.String writable=false declaringClass=p2/Note# toString=property p2.Note.text: String lookup=true
+    constructorParameter=Some(0 text) typed=true
+    probe set throws ReadOnlyPropertyException: property p2.Note.text is read-only
+  property p2/Note#entity. name=entity kind=Val tpe=Class(p2/Entity#) runtimeClass=p2.Entity writable=false declaringClass=p2/Note# toString=property p2.Note.entity: Entity lookup=true
+    constructorParameter=Some(1 entity) typed=true
+    probe set throws ReadOnlyPropertyException: property p2.Note.entity is read-only
+  fields=2 declared=2
+  field p2/Note#text. name=text tpe=Class(java/lang/String#) mutable=false lazy=false static=false inherited=false visibility=Public declaringClass=p2/Note# toString=field p2.Note.text: String
+  field p2/Note#entity. name=entity tpe=Class(p2/Entity#) mutable=false lazy=false static=false inherited=false visibility=Public declaringClass=p2/Note# toString=field p2.Note.entity: Entity
+class p2/Notes#
+  name=Notes fullName=p2.Notes binaryName=p2.Notes package=p2 kind=Class object=false toString=ClassDescriptor(p2.Notes)
+  runtimeClass=p2.Notes isInstance(null)=false
+  find=Some(p2/Notes#) findObject=None bySymbol=Some(p2/Notes#) forClass=Some(p2/Notes#) same=true
+  tpe Class(p2/Notes#)
+  trait=false sealedChildren=[]
+  superType Class(scala/annotation/Annotation#)
+  superType Class(scala/annotation/StaticAnnotation#)
+  baseType Class(p2/Notes#)
+  baseType Class(scala/annotation/StaticAnnotation#)
+  baseType Class(scala/annotation/Annotation#)
+  baseType Class(java/lang/Object#)
+  baseType Class(scala/Matchable#)
+  baseType Class(scala/Any#)
+  typeArgumentsOf p2/Notes# = Some(List())
+  typeArgumentsOf scala/annotation/StaticAnnotation# = Some(List())
+  typeArgumentsOf scala/annotation/Annotation# = Some(List())
+  typeArgumentsOf java/lang/Object# = Some(List())
+  typeArgumentsOf scala/Matchable# = Some(List())
+  typeArgumentsOf scala/Any# = Some(List())
+  primaryConstructor=Some(p2/Notes#`<init>`().)
+  constructor p2/Notes#`<init>`(). name=<init> primary=true declaringClass=p2/Notes# toString=p2.Notes.<init>(entities: Array[Entity])
+    probe throws ArgumentCountException: p2.Notes.<init>(entities: Array[Entity]): expected 1 argument(s), got 2
+    parameter 0 entities tpe=Applied(Class(scala/Array#),ArraySeq(Class(p2/Entity#))) runtimeClass=[Lp2.Entity; toString=entities: Array[Entity]
+  property p2/Notes#entities. name=entities kind=Val tpe=Applied(Class(scala/Array#),ArraySeq(Class(p2/Entity#))) runtimeClass=[Lp2.Entity; writable=false declaringClass=p2/Notes# toString=property p2.Notes.entities: Array[Entity] lookup=true
+    constructorParameter=Some(0 entities) typed=true
+    probe set throws ReadOnlyPropertyException: property p2.Notes.entities is read-only
+  fields=1 declared=1
+  field p2/Notes#entities. name=entities tpe=Applied(Class(scala/Array#),ArraySeq(Class(p2/Entity#))) mutable=false lazy=false static=false inherited=false visibility=Public declaringClass=p2/Notes# toString=field p2.Notes.entities: Array[Entity]
+class p2/Obj#
+  name=Obj fullName=p2.Obj binaryName=p2.Obj package=p2 kind=Class object=false toString=ClassDescriptor(p2.Obj)
+  runtimeClass=p2.Obj isInstance(null)=false
+  find=Some(p2/Obj#) findObject=None bySymbol=Some(p2/Obj#) forClass=Some(p2/Obj#) same=true
+  tpe Class(p2/Obj#)
+  trait=false sealedChildren=[]
+  superType Class(scala/annotation/Annotation#)
+  superType Class(scala/annotation/StaticAnnotation#)
+  baseType Class(p2/Obj#)
+  baseType Class(scala/annotation/StaticAnnotation#)
+  baseType Class(scala/annotation/Annotation#)
+  baseType Class(java/lang/Object#)
+  baseType Class(scala/Matchable#)
+  baseType Class(scala/Any#)
+  typeArgumentsOf p2/Obj# = Some(List())
+  typeArgumentsOf scala/annotation/StaticAnnotation# = Some(List())
+  typeArgumentsOf scala/annotation/Annotation# = Some(List())
+  typeArgumentsOf java/lang/Object# = Some(List())
+  typeArgumentsOf scala/Matchable# = Some(List())
+  typeArgumentsOf scala/Any# = Some(List())
+  primaryConstructor=Some(p2/Obj#`<init>`().)
+  constructor p2/Obj#`<init>`(). name=<init> primary=true declaringClass=p2/Obj# toString=p2.Obj.<init>(mode: Mode)
+    probe throws ArgumentCountException: p2.Obj.<init>(mode: Mode): expected 1 argument(s), got 2
+    parameter 0 mode tpe=Class(p2/Mode#) runtimeClass=p2.Mode toString=mode: Mode
+  property p2/Obj#mode. name=mode kind=Val tpe=Class(p2/Mode#) runtimeClass=p2.Mode writable=false declaringClass=p2/Obj# toString=property p2.Obj.mode: Mode lookup=true
+    constructorParameter=Some(0 mode) typed=true
+    probe set throws ReadOnlyPropertyException: property p2.Obj.mode is read-only
+  fields=1 declared=1
+  field p2/Obj#mode. name=mode tpe=Class(p2/Mode#) mutable=false lazy=false static=false inherited=false visibility=Public declaringClass=p2/Obj# toString=field p2.Obj.mode: Mode
+class p2/OrderRepository#
+  name=OrderRepository fullName=p2.OrderRepository binaryName=p2.OrderRepository package=p2 kind=Class object=false toString=ClassDescriptor(p2.OrderRepository)
+  runtimeClass=p2.OrderRepository isInstance(null)=false
+  find=Some(p2/OrderRepository#) findObject=None bySymbol=Some(p2/OrderRepository#) forClass=Some(p2/OrderRepository#) same=true
+  tpe Class(p2/OrderRepository#)
+  trait=false sealedChildren=[]
+  superType Class(java/lang/Object#)
+  baseType Class(p2/OrderRepository#)
+  baseType Class(java/lang/Object#)
+  baseType Class(scala/Matchable#)
+  baseType Class(scala/Any#)
+  typeArgumentsOf p2/OrderRepository# = Some(List())
+  typeArgumentsOf java/lang/Object# = Some(List())
+  typeArgumentsOf scala/Matchable# = Some(List())
+  typeArgumentsOf scala/Any# = Some(List())
+  annotation p2/Repository# values=[] explicit=[] instance=ok Some(p2.Repository) source=p2/OrderRepository# inherited=false site=Class meta=[p2/Service#]
+  primaryConstructor=Some(p2/OrderRepository#`<init>`().)
+  constructor p2/OrderRepository#`<init>`(). name=<init> primary=true declaringClass=p2/OrderRepository# toString=p2.OrderRepository.<init>()
+    probe throws ArgumentCountException: p2.OrderRepository.<init>(): expected 0 argument(s), got 1
+  fields=0 declared=0
+class p2/OrderService#
+  name=OrderService fullName=p2.OrderService binaryName=p2.OrderService package=p2 kind=Class object=false toString=ClassDescriptor(p2.OrderService)
+  runtimeClass=p2.OrderService isInstance(null)=false
+  find=Some(p2/OrderService#) findObject=None bySymbol=Some(p2/OrderService#) forClass=Some(p2/OrderService#) same=true
+  tpe Class(p2/OrderService#)
+  trait=false sealedChildren=[]
+  superType Class(java/lang/Object#)
+  baseType Class(p2/OrderService#)
+  baseType Class(java/lang/Object#)
+  baseType Class(scala/Matchable#)
+  baseType Class(scala/Any#)
+  typeArgumentsOf p2/OrderService# = Some(List())
+  typeArgumentsOf java/lang/Object# = Some(List())
+  typeArgumentsOf scala/Matchable# = Some(List())
+  typeArgumentsOf scala/Any# = Some(List())
+  annotation p2/Service# values=[name=Str(orders)] explicit=[name] instance=ok Some(p2.Service) source=p2/OrderService# inherited=false site=Class meta=[p2/Stereotype#]
+  primaryConstructor=Some(p2/OrderService#`<init>`().)
+  constructor p2/OrderService#`<init>`(). name=<init> primary=true declaringClass=p2/OrderService# toString=p2.OrderService.<init>()
+    probe throws ArgumentCountException: p2.OrderService.<init>(): expected 0 argument(s), got 1
+  fields=0 declared=0
+class p2/Over#
+  name=Over fullName=p2.Over binaryName=p2.Over package=p2 kind=Class object=false toString=ClassDescriptor(p2.Over)
+  runtimeClass=p2.Over isInstance(null)=false
+  find=Some(p2/Over#) findObject=None bySymbol=Some(p2/Over#) forClass=Some(p2/Over#) same=true
+  tpe Class(p2/Over#)
+  trait=false sealedChildren=[]
+  superType Class(scala/annotation/Annotation#)
+  superType Class(scala/annotation/StaticAnnotation#)
+  baseType Class(p2/Over#)
+  baseType Class(scala/annotation/StaticAnnotation#)
+  baseType Class(scala/annotation/Annotation#)
+  baseType Class(java/lang/Object#)
+  baseType Class(scala/Matchable#)
+  baseType Class(scala/Any#)
+  typeArgumentsOf p2/Over# = Some(List())
+  typeArgumentsOf scala/annotation/StaticAnnotation# = Some(List())
+  typeArgumentsOf scala/annotation/Annotation# = Some(List())
+  typeArgumentsOf java/lang/Object# = Some(List())
+  typeArgumentsOf scala/Matchable# = Some(List())
+  typeArgumentsOf scala/Any# = Some(List())
+  primaryConstructor=Some(p2/Over#`<init>`().)
+  constructor p2/Over#`<init>`(). name=<init> primary=true declaringClass=p2/Over# toString=p2.Over.<init>(group: String)
+    probe throws ArgumentCountException: p2.Over.<init>(group: String): expected 1 argument(s), got 2
+    parameter 0 group tpe=Class(java/lang/String#) runtimeClass=java.lang.String toString=group: String
+  constructor p2/Over#`<init>`(+1). name=<init> primary=false declaringClass=p2/Over# toString=p2.Over.<init>(parts: Int*)
+    probe throws ArgumentCountException: p2.Over.<init>(parts: Int*): expected 1 argument(s), got 2
+    parameter 0 parts tpe=Repeated(Class(scala/Int#)) runtimeClass=scala.collection.immutable.Seq toString=parts: Int*
+  constructor p2/Over#`<init>`(+2). name=<init> primary=false declaringClass=p2/Over# toString=p2.Over.<init>()
+    probe throws ArgumentCountException: p2.Over.<init>(): expected 0 argument(s), got 1
+  property p2/Over#group. name=group kind=Val tpe=Class(java/lang/String#) runtimeClass=java.lang.String writable=false declaringClass=p2/Over# toString=property p2.Over.group: String lookup=true
+    constructorParameter=Some(0 group) typed=true
+    probe set throws ReadOnlyPropertyException: property p2.Over.group is read-only
+  fields=1 declared=1
+  field p2/Over#group. name=group tpe=Class(java/lang/String#) mutable=false lazy=false static=false inherited=false visibility=Public declaringClass=p2/Over# toString=field p2.Over.group: String
+class p2/Overloads#
+  name=Overloads fullName=p2.Overloads binaryName=p2.Overloads package=p2 kind=Class object=false toString=ClassDescriptor(p2.Overloads)
+  runtimeClass=p2.Overloads isInstance(null)=false
+  find=Some(p2/Overloads#) findObject=None bySymbol=Some(p2/Overloads#) forClass=Some(p2/Overloads#) same=true
+  tpe Applied(Class(p2/Overloads#),ArraySeq(Param(p2/Overloads#,0)))
+  trait=false sealedChildren=[]
+  typeParameter 0 A Invariant lower=Class(scala/Nothing#) upper=Class(scala/Any#) ref=Param(p2/Overloads#,0)
+    annotation scala/specialized# values=[types=Arr(Vector(EnumCase(scala/Int.,Int), EnumCase(scala/Long.,Long)))] explicit=[types] instance=ok None source=p2/Overloads# inherited=false site=TypeParameter meta=[]
+    annotation p2/Over# values=[parts=Arr(Vector(Integral(1,Int), Integral(2,Int)))] explicit=[parts] instance=ok None source=p2/Overloads# inherited=false site=TypeParameter meta=[]
+  superType Class(java/lang/Object#)
+  baseType Applied(Class(p2/Overloads#),ArraySeq(Param(p2/Overloads#,0)))
+  baseType Class(java/lang/Object#)
+  baseType Class(scala/Matchable#)
+  baseType Class(scala/Any#)
+  typeArgumentsOf p2/Overloads# = Some(ArraySeq(Param(p2/Overloads#,0)))
+  typeArgumentsOf java/lang/Object# = Some(List())
+  typeArgumentsOf scala/Matchable# = Some(List())
+  typeArgumentsOf scala/Any# = Some(List())
+  primaryConstructor=Some(p2/Overloads#`<init>`().)
+  constructor p2/Overloads#`<init>`(). name=<init> primary=true declaringClass=p2/Overloads# toString=p2.Overloads.<init>()
+    probe throws ArgumentCountException: p2.Overloads.<init>(): expected 0 argument(s), got 1
+  property p2/Overloads#o1(). name=o1 kind=Def tpe=Class(scala/Int#) runtimeClass=int writable=false declaringClass=p2/Overloads# toString=property p2.Overloads.o1: Int lookup=true
+    constructorParameter=None typed=true
+    probe set throws ReadOnlyPropertyException: property p2.Overloads.o1 is read-only
+    annotation p2/Over# values=[group=Str(g)] explicit=[group] instance=ok Some(p2.Over) source=p2/Overloads#o1(). inherited=false site=Getter meta=[]
+  property p2/Overloads#o2(). name=o2 kind=Def tpe=Class(scala/Int#) runtimeClass=int writable=false declaringClass=p2/Overloads# toString=property p2.Overloads.o2: Int lookup=true
+    constructorParameter=None typed=true
+    probe set throws ReadOnlyPropertyException: property p2.Overloads.o2 is read-only
+    annotation p2/Over# values=[parts=Arr(Vector(Integral(1,Int), Integral(2,Int)))] explicit=[parts] instance=ok None source=p2/Overloads#o2(). inherited=false site=Getter meta=[]
+  property p2/Overloads#o3(). name=o3 kind=Def tpe=Class(scala/Int#) runtimeClass=int writable=false declaringClass=p2/Overloads# toString=property p2.Overloads.o3: Int lookup=true
+    constructorParameter=None typed=true
+    probe set throws ReadOnlyPropertyException: property p2.Overloads.o3 is read-only
+    annotation p2/Over# values=[] explicit=[] instance=ok Some(p2.Over) source=p2/Overloads#o3(). inherited=false site=Getter meta=[]
+  property p2/Overloads#o4(). name=o4 kind=Def tpe=Class(scala/Int#) runtimeClass=int writable=false declaringClass=p2/Overloads# toString=property p2.Overloads.o4: Int lookup=true
+    constructorParameter=None typed=true
+    probe set throws ReadOnlyPropertyException: property p2.Overloads.o4 is read-only
+    annotation p2/Twin# values=[n=Integral(3,Int)] explicit=[n] instance=ok Some(p2.Twin) source=p2/Overloads#o4(). inherited=false site=Getter meta=[]
+  property p2/Overloads#o5(). name=o5 kind=Def tpe=Class(scala/Int#) runtimeClass=int writable=false declaringClass=p2/Overloads# toString=property p2.Overloads.o5: Int lookup=true
+    constructorParameter=None typed=true
+    probe set throws ReadOnlyPropertyException: property p2.Overloads.o5 is read-only
+    annotation p2/Twin# values=[n=Str(abc)] explicit=[n] instance=ok None source=p2/Overloads#o5(). inherited=false site=Getter meta=[]
+  property p2/Overloads#o6(). name=o6 kind=Def tpe=Class(scala/Int#) runtimeClass=int writable=false declaringClass=p2/Overloads# toString=property p2.Overloads.o6: Int lookup=true
+    constructorParameter=None typed=true
+    probe set throws ReadOnlyPropertyException: property p2.Overloads.o6 is read-only
+    annotation p2/Wide# values=[x=Str(w)] explicit=[x] instance=ok None source=p2/Overloads#o6(). inherited=false site=Getter meta=[]
+  property p2/Overloads#o7(). name=o7 kind=Def tpe=Class(scala/Int#) runtimeClass=int writable=false declaringClass=p2/Overloads# toString=property p2.Overloads.o7: Int lookup=true
+    constructorParameter=None typed=true
+    probe set throws ReadOnlyPropertyException: property p2.Overloads.o7 is read-only
+    annotation p2/Curried# values=[a=Integral(1,Int), b=Integral(2,Int)] explicit=[a,b] instance=ok None source=p2/Overloads#o7(). inherited=false site=Getter meta=[]
+  property p2/Overloads#o8(). name=o8 kind=Def tpe=Class(scala/Int#) runtimeClass=int writable=false declaringClass=p2/Overloads# toString=property p2.Overloads.o8: Int lookup=true
+    constructorParameter=None typed=true
+    probe set throws ReadOnlyPropertyException: property p2.Overloads.o8 is read-only
+    annotation p2/Holds# values=[inner=Nested(AnnotationData(p2/Over#,Vector(parts),Vector(Arr(Vector(Integral(1,Int), Integral(2,Int))))))] explicit=[inner] instance=ok None source=p2/Overloads#o8(). inherited=false site=Getter meta=[]
+  property p2/Overloads#o9(). name=o9 kind=Def tpe=Class(scala/Int#) runtimeClass=int writable=false declaringClass=p2/Overloads# toString=property p2.Overloads.o9: Int lookup=true
+    constructorParameter=None typed=true
+    probe set throws ReadOnlyPropertyException: property p2.Overloads.o9 is read-only
+    annotation p2/Holds# values=[inner=Nested(AnnotationData(p2/Over#,Vector(group),Vector(Str(h))))] explicit=[inner] instance=ok Some(p2.Holds) source=p2/Overloads#o9(). inherited=false site=Getter meta=[]
+  fields=0 declared=0
+  method p2/Overloads#m(). name=m returnType=Param(p2/Overloads#m().,0) declaringClass=p2/Overloads# toString=p2.Overloads.m(x: m()#0) lookup=Some(p2/Overloads#m().) overloads=1
+    probe throws ArgumentTypeException: p2.Overloads.m(x: m()#0): target is null
+    typeParameter T annotation scala/specialized# values=[types=Arr(Vector(EnumCase(scala/Int.,Int)))] explicit=[types] instance=ok None source=p2/Overloads#m(). inherited=false site=TypeParameter meta=[]
+    parameter 0 x tpe=Param(p2/Overloads#m().,0) runtimeClass=java.lang.Object toString=x: m()#0
+  method p2/Overloads#n(). name=n returnType=Param(p2/Overloads#n().,0) declaringClass=p2/Overloads# toString=p2.Overloads.n(x: n()#0) lookup=Some(p2/Overloads#n().) overloads=1
+    probe throws ArgumentTypeException: p2.Overloads.n(x: n()#0): target is null
+    typeParameter U annotation scala/specialized# values=[] explicit=[] instance=ok Some(scala.specialized) source=p2/Overloads#n(). inherited=false site=TypeParameter meta=[]
+    parameter 0 x tpe=Param(p2/Overloads#n().,0) runtimeClass=java.lang.Object toString=x: n()#0
+class p2/Prims#
+  name=Prims fullName=p2.Prims binaryName=p2.Prims package=p2 kind=Class object=false toString=ClassDescriptor(p2.Prims)
+  runtimeClass=p2.Prims isInstance(null)=false
+  find=Some(p2/Prims#) findObject=None bySymbol=Some(p2/Prims#) forClass=Some(p2/Prims#) same=true
+  tpe Class(p2/Prims#)
+  trait=false sealedChildren=[]
+  superType Class(scala/annotation/Annotation#)
+  superType Class(scala/annotation/StaticAnnotation#)
+  baseType Class(p2/Prims#)
+  baseType Class(scala/annotation/StaticAnnotation#)
+  baseType Class(scala/annotation/Annotation#)
+  baseType Class(java/lang/Object#)
+  baseType Class(scala/Matchable#)
+  baseType Class(scala/Any#)
+  typeArgumentsOf p2/Prims# = Some(List())
+  typeArgumentsOf scala/annotation/StaticAnnotation# = Some(List())
+  typeArgumentsOf scala/annotation/Annotation# = Some(List())
+  typeArgumentsOf java/lang/Object# = Some(List())
+  typeArgumentsOf scala/Matchable# = Some(List())
+  typeArgumentsOf scala/Any# = Some(List())
+  primaryConstructor=Some(p2/Prims#`<init>`().)
+  constructor p2/Prims#`<init>`(). name=<init> primary=true declaringClass=p2/Prims# toString=p2.Prims.<init>(c: Char, b: Byte, s: Short, l: Long, f: Float, d: Double, z: Boolean)
+    probe throws ArgumentCountException: p2.Prims.<init>(c: Char, b: Byte, s: Short, l: Long, f: Float, d: Double, z: Boolean): expected 7 argument(s), got 8
+    parameter 0 c tpe=Class(scala/Char#) runtimeClass=char toString=c: Char
+    parameter 1 b tpe=Class(scala/Byte#) runtimeClass=byte toString=b: Byte
+    parameter 2 s tpe=Class(scala/Short#) runtimeClass=short toString=s: Short
+    parameter 3 l tpe=Class(scala/Long#) runtimeClass=long toString=l: Long
+    parameter 4 f tpe=Class(scala/Float#) runtimeClass=float toString=f: Float
+    parameter 5 d tpe=Class(scala/Double#) runtimeClass=double toString=d: Double
+    parameter 6 z tpe=Class(scala/Boolean#) runtimeClass=boolean toString=z: Boolean
+  property p2/Prims#c. name=c kind=Val tpe=Class(scala/Char#) runtimeClass=char writable=false declaringClass=p2/Prims# toString=property p2.Prims.c: Char lookup=true
+    constructorParameter=Some(0 c) typed=true
+    probe set throws ReadOnlyPropertyException: property p2.Prims.c is read-only
+  property p2/Prims#b. name=b kind=Val tpe=Class(scala/Byte#) runtimeClass=byte writable=false declaringClass=p2/Prims# toString=property p2.Prims.b: Byte lookup=true
+    constructorParameter=Some(1 b) typed=true
+    probe set throws ReadOnlyPropertyException: property p2.Prims.b is read-only
+  property p2/Prims#s. name=s kind=Val tpe=Class(scala/Short#) runtimeClass=short writable=false declaringClass=p2/Prims# toString=property p2.Prims.s: Short lookup=true
+    constructorParameter=Some(2 s) typed=true
+    probe set throws ReadOnlyPropertyException: property p2.Prims.s is read-only
+  property p2/Prims#l. name=l kind=Val tpe=Class(scala/Long#) runtimeClass=long writable=false declaringClass=p2/Prims# toString=property p2.Prims.l: Long lookup=true
+    constructorParameter=Some(3 l) typed=true
+    probe set throws ReadOnlyPropertyException: property p2.Prims.l is read-only
+  property p2/Prims#f. name=f kind=Val tpe=Class(scala/Float#) runtimeClass=float writable=false declaringClass=p2/Prims# toString=property p2.Prims.f: Float lookup=true
+    constructorParameter=Some(4 f) typed=true
+    probe set throws ReadOnlyPropertyException: property p2.Prims.f is read-only
+  property p2/Prims#d. name=d kind=Val tpe=Class(scala/Double#) runtimeClass=double writable=false declaringClass=p2/Prims# toString=property p2.Prims.d: Double lookup=true
+    constructorParameter=Some(5 d) typed=true
+    probe set throws ReadOnlyPropertyException: property p2.Prims.d is read-only
+  property p2/Prims#z. name=z kind=Val tpe=Class(scala/Boolean#) runtimeClass=boolean writable=false declaringClass=p2/Prims# toString=property p2.Prims.z: Boolean lookup=true
+    constructorParameter=Some(6 z) typed=true
+    probe set throws ReadOnlyPropertyException: property p2.Prims.z is read-only
+  fields=7 declared=7
+  field p2/Prims#c. name=c tpe=Class(scala/Char#) mutable=false lazy=false static=false inherited=false visibility=Public declaringClass=p2/Prims# toString=field p2.Prims.c: Char
+  field p2/Prims#b. name=b tpe=Class(scala/Byte#) mutable=false lazy=false static=false inherited=false visibility=Public declaringClass=p2/Prims# toString=field p2.Prims.b: Byte
+  field p2/Prims#s. name=s tpe=Class(scala/Short#) mutable=false lazy=false static=false inherited=false visibility=Public declaringClass=p2/Prims# toString=field p2.Prims.s: Short
+  field p2/Prims#l. name=l tpe=Class(scala/Long#) mutable=false lazy=false static=false inherited=false visibility=Public declaringClass=p2/Prims# toString=field p2.Prims.l: Long
+  field p2/Prims#f. name=f tpe=Class(scala/Float#) mutable=false lazy=false static=false inherited=false visibility=Public declaringClass=p2/Prims# toString=field p2.Prims.f: Float
+  field p2/Prims#d. name=d tpe=Class(scala/Double#) mutable=false lazy=false static=false inherited=false visibility=Public declaringClass=p2/Prims# toString=field p2.Prims.d: Double
+  field p2/Prims#z. name=z tpe=Class(scala/Boolean#) mutable=false lazy=false static=false inherited=false visibility=Public declaringClass=p2/Prims# toString=field p2.Prims.z: Boolean
+class p2/Repository#
+  name=Repository fullName=p2.Repository binaryName=p2.Repository package=p2 kind=Class object=false toString=ClassDescriptor(p2.Repository)
+  runtimeClass=p2.Repository isInstance(null)=false
+  find=Some(p2/Repository#) findObject=None bySymbol=Some(p2/Repository#) forClass=Some(p2/Repository#) same=true
+  tpe Class(p2/Repository#)
+  trait=false sealedChildren=[]
+  superType Class(scala/annotation/Annotation#)
+  superType Class(scala/annotation/StaticAnnotation#)
+  baseType Class(p2/Repository#)
+  baseType Class(scala/annotation/StaticAnnotation#)
+  baseType Class(scala/annotation/Annotation#)
+  baseType Class(java/lang/Object#)
+  baseType Class(scala/Matchable#)
+  baseType Class(scala/Any#)
+  typeArgumentsOf p2/Repository# = Some(List())
+  typeArgumentsOf scala/annotation/StaticAnnotation# = Some(List())
+  typeArgumentsOf scala/annotation/Annotation# = Some(List())
+  typeArgumentsOf java/lang/Object# = Some(List())
+  typeArgumentsOf scala/Matchable# = Some(List())
+  typeArgumentsOf scala/Any# = Some(List())
+  annotation p2/Service# values=[name=Str(repositories)] explicit=[name] instance=ok Some(p2.Service) source=p2/Repository# inherited=false site=Class meta=[p2/Stereotype#]
+  primaryConstructor=Some(p2/Repository#`<init>`().)
+  constructor p2/Repository#`<init>`(). name=<init> primary=true declaringClass=p2/Repository# toString=p2.Repository.<init>()
+    probe throws ArgumentCountException: p2.Repository.<init>(): expected 0 argument(s), got 1
+  fields=0 declared=0
+class p2/Service#
+  name=Service fullName=p2.Service binaryName=p2.Service package=p2 kind=Class object=false toString=ClassDescriptor(p2.Service)
+  runtimeClass=p2.Service isInstance(null)=false
+  find=Some(p2/Service#) findObject=None bySymbol=Some(p2/Service#) forClass=Some(p2/Service#) same=true
+  tpe Class(p2/Service#)
+  trait=false sealedChildren=[]
+  superType Class(scala/annotation/Annotation#)
+  superType Class(scala/annotation/StaticAnnotation#)
+  baseType Class(p2/Service#)
+  baseType Class(scala/annotation/StaticAnnotation#)
+  baseType Class(scala/annotation/Annotation#)
+  baseType Class(java/lang/Object#)
+  baseType Class(scala/Matchable#)
+  baseType Class(scala/Any#)
+  typeArgumentsOf p2/Service# = Some(List())
+  typeArgumentsOf scala/annotation/StaticAnnotation# = Some(List())
+  typeArgumentsOf scala/annotation/Annotation# = Some(List())
+  typeArgumentsOf java/lang/Object# = Some(List())
+  typeArgumentsOf scala/Matchable# = Some(List())
+  typeArgumentsOf scala/Any# = Some(List())
+  annotation p2/Stereotype# values=[] explicit=[] instance=ok Some(p2.Stereotype) source=p2/Service# inherited=false site=Class meta=[]
+  primaryConstructor=Some(p2/Service#`<init>`().)
+  constructor p2/Service#`<init>`(). name=<init> primary=true declaringClass=p2/Service# toString=p2.Service.<init>(name: String)
+    probe throws ArgumentCountException: p2.Service.<init>(name: String): expected 1 argument(s), got 2
+    parameter 0 name tpe=Class(java/lang/String#) runtimeClass=java.lang.String toString=name: String
+  property p2/Service#name. name=name kind=Val tpe=Class(java/lang/String#) runtimeClass=java.lang.String writable=false declaringClass=p2/Service# toString=property p2.Service.name: String lookup=true
+    constructorParameter=Some(0 name) typed=true
+    probe set throws ReadOnlyPropertyException: property p2.Service.name is read-only
+  fields=1 declared=1
+  field p2/Service#name. name=name tpe=Class(java/lang/String#) mutable=false lazy=false static=false inherited=false visibility=Public declaringClass=p2/Service# toString=field p2.Service.name: String
+class p2/Shape#
+  name=Shape fullName=p2.Shape binaryName=p2.Shape package=p2 kind=Trait object=false toString=ClassDescriptor(p2.Shape)
+  runtimeClass=p2.Shape isInstance(null)=false
+  find=Some(p2/Shape#) findObject=None bySymbol=Some(p2/Shape#) forClass=Some(p2/Shape#) same=true
+  tpe Class(p2/Shape#)
+  trait=true sealedChildren=[]
+  superType Class(java/lang/Object#)
+  baseType Class(p2/Shape#)
+  baseType Class(java/lang/Object#)
+  baseType Class(scala/Matchable#)
+  baseType Class(scala/Any#)
+  typeArgumentsOf p2/Shape# = Some(List())
+  typeArgumentsOf java/lang/Object# = Some(List())
+  typeArgumentsOf scala/Matchable# = Some(List())
+  typeArgumentsOf scala/Any# = Some(List())
+  primaryConstructor=None
+  property p2/Shape#area. name=area kind=Val tpe=Class(scala/Double#) runtimeClass=double writable=false declaringClass=p2/Shape# toString=property p2.Shape.area: Double lookup=true
+    constructorParameter=None typed=true
+    probe set throws ReadOnlyPropertyException: property p2.Shape.area is read-only
+    annotation p2/Tag# values=[value=Str(abstract-val)] explicit=[value] instance=ok Some(p2.Tag) source=p2/Shape#area. inherited=false site=Getter meta=[]
+  fields=0 declared=0
+class p2/Stereotype#
+  name=Stereotype fullName=p2.Stereotype binaryName=p2.Stereotype package=p2 kind=Class object=false toString=ClassDescriptor(p2.Stereotype)
+  runtimeClass=p2.Stereotype isInstance(null)=false
+  find=Some(p2/Stereotype#) findObject=None bySymbol=Some(p2/Stereotype#) forClass=Some(p2/Stereotype#) same=true
+  tpe Class(p2/Stereotype#)
+  trait=false sealedChildren=[]
+  superType Class(scala/annotation/Annotation#)
+  superType Class(scala/annotation/StaticAnnotation#)
+  baseType Class(p2/Stereotype#)
+  baseType Class(scala/annotation/StaticAnnotation#)
+  baseType Class(scala/annotation/Annotation#)
+  baseType Class(java/lang/Object#)
+  baseType Class(scala/Matchable#)
+  baseType Class(scala/Any#)
+  typeArgumentsOf p2/Stereotype# = Some(List())
+  typeArgumentsOf scala/annotation/StaticAnnotation# = Some(List())
+  typeArgumentsOf scala/annotation/Annotation# = Some(List())
+  typeArgumentsOf java/lang/Object# = Some(List())
+  typeArgumentsOf scala/Matchable# = Some(List())
+  typeArgumentsOf scala/Any# = Some(List())
+  primaryConstructor=Some(p2/Stereotype#`<init>`().)
+  constructor p2/Stereotype#`<init>`(). name=<init> primary=true declaringClass=p2/Stereotype# toString=p2.Stereotype.<init>()
+    probe throws ArgumentCountException: p2.Stereotype.<init>(): expected 0 argument(s), got 1
+  fields=0 declared=0
+class p2/Tag#
+  name=Tag fullName=p2.Tag binaryName=p2.Tag package=p2 kind=Class object=false toString=ClassDescriptor(p2.Tag)
+  runtimeClass=p2.Tag isInstance(null)=false
+  find=Some(p2/Tag#) findObject=None bySymbol=Some(p2/Tag#) forClass=Some(p2/Tag#) same=true
+  tpe Class(p2/Tag#)
+  trait=false sealedChildren=[]
+  superType Class(scala/annotation/Annotation#)
+  superType Class(scala/annotation/StaticAnnotation#)
+  baseType Class(p2/Tag#)
+  baseType Class(scala/annotation/StaticAnnotation#)
+  baseType Class(scala/annotation/Annotation#)
+  baseType Class(java/lang/Object#)
+  baseType Class(scala/Matchable#)
+  baseType Class(scala/Any#)
+  typeArgumentsOf p2/Tag# = Some(List())
+  typeArgumentsOf scala/annotation/StaticAnnotation# = Some(List())
+  typeArgumentsOf scala/annotation/Annotation# = Some(List())
+  typeArgumentsOf java/lang/Object# = Some(List())
+  typeArgumentsOf scala/Matchable# = Some(List())
+  typeArgumentsOf scala/Any# = Some(List())
+  primaryConstructor=Some(p2/Tag#`<init>`().)
+  constructor p2/Tag#`<init>`(). name=<init> primary=true declaringClass=p2/Tag# toString=p2.Tag.<init>(value: String)
+    probe throws ArgumentCountException: p2.Tag.<init>(value: String): expected 1 argument(s), got 2
+    parameter 0 value tpe=Class(java/lang/String#) runtimeClass=java.lang.String toString=value: String
+  property p2/Tag#value. name=value kind=Val tpe=Class(java/lang/String#) runtimeClass=java.lang.String writable=false declaringClass=p2/Tag# toString=property p2.Tag.value: String lookup=true
+    constructorParameter=Some(0 value) typed=true
+    probe set throws ReadOnlyPropertyException: property p2.Tag.value is read-only
+  fields=1 declared=1
+  field p2/Tag#value. name=value tpe=Class(java/lang/String#) mutable=false lazy=false static=false inherited=false visibility=Public declaringClass=p2/Tag# toString=field p2.Tag.value: String
+class p2/Timed#
+  name=Timed fullName=p2.Timed binaryName=p2.Timed package=p2 kind=Class object=false toString=ClassDescriptor(p2.Timed)
+  runtimeClass=p2.Timed isInstance(null)=false
+  find=Some(p2/Timed#) findObject=None bySymbol=Some(p2/Timed#) forClass=Some(p2/Timed#) same=true
+  tpe Class(p2/Timed#)
+  trait=false sealedChildren=[]
+  superType Class(scala/annotation/Annotation#)
+  superType Class(scala/annotation/StaticAnnotation#)
+  baseType Class(p2/Timed#)
+  baseType Class(scala/annotation/StaticAnnotation#)
+  baseType Class(scala/annotation/Annotation#)
+  baseType Class(java/lang/Object#)
+  baseType Class(scala/Matchable#)
+  baseType Class(scala/Any#)
+  typeArgumentsOf p2/Timed# = Some(List())
+  typeArgumentsOf scala/annotation/StaticAnnotation# = Some(List())
+  typeArgumentsOf scala/annotation/Annotation# = Some(List())
+  typeArgumentsOf java/lang/Object# = Some(List())
+  typeArgumentsOf scala/Matchable# = Some(List())
+  typeArgumentsOf scala/Any# = Some(List())
+  primaryConstructor=Some(p2/Timed#`<init>`().)
+  constructor p2/Timed#`<init>`(). name=<init> primary=true declaringClass=p2/Timed# toString=p2.Timed.<init>(unit: TimeUnit)
+    probe throws ArgumentCountException: p2.Timed.<init>(unit: TimeUnit): expected 1 argument(s), got 2
+    parameter 0 unit tpe=Class(java/util/concurrent/TimeUnit#) runtimeClass=java.util.concurrent.TimeUnit toString=unit: TimeUnit
+  property p2/Timed#unit. name=unit kind=Val tpe=Class(java/util/concurrent/TimeUnit#) runtimeClass=java.util.concurrent.TimeUnit writable=false declaringClass=p2/Timed# toString=property p2.Timed.unit: TimeUnit lookup=true
+    constructorParameter=Some(0 unit) typed=true
+    probe set throws ReadOnlyPropertyException: property p2.Timed.unit is read-only
+  fields=1 declared=1
+  field p2/Timed#unit. name=unit tpe=Class(java/util/concurrent/TimeUnit#) mutable=false lazy=false static=false inherited=false visibility=Public declaringClass=p2/Timed# toString=field p2.Timed.unit: TimeUnit
+class p2/Twin#
+  name=Twin fullName=p2.Twin binaryName=p2.Twin package=p2 kind=Class object=false toString=ClassDescriptor(p2.Twin)
+  runtimeClass=p2.Twin isInstance(null)=false
+  find=Some(p2/Twin#) findObject=None bySymbol=Some(p2/Twin#) forClass=Some(p2/Twin#) same=true
+  tpe Class(p2/Twin#)
+  trait=false sealedChildren=[]
+  superType Class(scala/annotation/Annotation#)
+  superType Class(scala/annotation/StaticAnnotation#)
+  baseType Class(p2/Twin#)
+  baseType Class(scala/annotation/StaticAnnotation#)
+  baseType Class(scala/annotation/Annotation#)
+  baseType Class(java/lang/Object#)
+  baseType Class(scala/Matchable#)
+  baseType Class(scala/Any#)
+  typeArgumentsOf p2/Twin# = Some(List())
+  typeArgumentsOf scala/annotation/StaticAnnotation# = Some(List())
+  typeArgumentsOf scala/annotation/Annotation# = Some(List())
+  typeArgumentsOf java/lang/Object# = Some(List())
+  typeArgumentsOf scala/Matchable# = Some(List())
+  typeArgumentsOf scala/Any# = Some(List())
+  primaryConstructor=Some(p2/Twin#`<init>`().)
+  constructor p2/Twin#`<init>`(). name=<init> primary=true declaringClass=p2/Twin# toString=p2.Twin.<init>(n: Int)
+    probe throws ArgumentCountException: p2.Twin.<init>(n: Int): expected 1 argument(s), got 2
+    parameter 0 n tpe=Class(scala/Int#) runtimeClass=int toString=n: Int
+  constructor p2/Twin#`<init>`(+1). name=<init> primary=false declaringClass=p2/Twin# toString=p2.Twin.<init>(n: String)
+    probe throws ArgumentCountException: p2.Twin.<init>(n: String): expected 1 argument(s), got 2
+    parameter 0 n tpe=Class(java/lang/String#) runtimeClass=java.lang.String toString=n: String
+  property p2/Twin#n. name=n kind=Val tpe=Class(scala/Int#) runtimeClass=int writable=false declaringClass=p2/Twin# toString=property p2.Twin.n: Int lookup=true
+    constructorParameter=Some(0 n) typed=true
+    probe set throws ReadOnlyPropertyException: property p2.Twin.n is read-only
+  fields=1 declared=1
+  field p2/Twin#n. name=n tpe=Class(scala/Int#) mutable=false lazy=false static=false inherited=false visibility=Public declaringClass=p2/Twin# toString=field p2.Twin.n: Int
+class p2/Unmarked#
+  name=Unmarked fullName=p2.Unmarked binaryName=p2.Unmarked package=p2 kind=Class object=false toString=ClassDescriptor(p2.Unmarked)
+  runtimeClass=p2.Unmarked isInstance(null)=false
+  find=Some(p2/Unmarked#) findObject=None bySymbol=Some(p2/Unmarked#) forClass=Some(p2/Unmarked#) same=true
+  tpe Class(p2/Unmarked#)
+  trait=false sealedChildren=[]
+  superType Class(java/lang/Object#)
+  baseType Class(p2/Unmarked#)
+  baseType Class(java/lang/Object#)
+  baseType Class(scala/Matchable#)
+  baseType Class(scala/Any#)
+  typeArgumentsOf p2/Unmarked# = Some(List())
+  typeArgumentsOf java/lang/Object# = Some(List())
+  typeArgumentsOf scala/Matchable# = Some(List())
+  typeArgumentsOf scala/Any# = Some(List())
+  primaryConstructor=Some(p2/Unmarked#`<init>`().)
+  constructor p2/Unmarked#`<init>`(). name=<init> primary=true declaringClass=p2/Unmarked# toString=p2.Unmarked.<init>()
+    probe throws ArgumentCountException: p2.Unmarked.<init>(): expected 0 argument(s), got 1
+  fields=0 declared=0
+class p2/UsesLib#
+  name=UsesLib fullName=p2.UsesLib binaryName=p2.UsesLib package=p2 kind=Class object=false toString=ClassDescriptor(p2.UsesLib)
+  runtimeClass=p2.UsesLib isInstance(null)=false
+  find=Some(p2/UsesLib#) findObject=None bySymbol=Some(p2/UsesLib#) forClass=Some(p2/UsesLib#) same=true
+  tpe Class(p2/UsesLib#)
+  trait=false sealedChildren=[]
+  superType Class(java/lang/Object#)
+  baseType Class(p2/UsesLib#)
+  baseType Class(java/lang/Object#)
+  baseType Class(scala/Matchable#)
+  baseType Class(scala/Any#)
+  typeArgumentsOf p2/UsesLib# = Some(List())
+  typeArgumentsOf java/lang/Object# = Some(List())
+  typeArgumentsOf scala/Matchable# = Some(List())
+  typeArgumentsOf scala/Any# = Some(List())
+  annotation p2lib/LibMarker# values=[v=Str(y)] explicit=[v] instance=ok Some(p2lib.LibMarker) source=p2/UsesLib# inherited=false site=Class meta=[p2lib/LibRole#]
+  primaryConstructor=Some(p2/UsesLib#`<init>`().)
+  constructor p2/UsesLib#`<init>`(). name=<init> primary=true declaringClass=p2/UsesLib# toString=p2.UsesLib.<init>()
+    probe throws ArgumentCountException: p2.UsesLib.<init>(): expected 0 argument(s), got 1
+  fields=0 declared=0
+class p2/Wide#
+  name=Wide fullName=p2.Wide binaryName=p2.Wide package=p2 kind=Class object=false toString=ClassDescriptor(p2.Wide)
+  runtimeClass=p2.Wide isInstance(null)=false
+  find=Some(p2/Wide#) findObject=None bySymbol=Some(p2/Wide#) forClass=Some(p2/Wide#) same=true
+  tpe Class(p2/Wide#)
+  trait=false sealedChildren=[]
+  superType Class(scala/annotation/Annotation#)
+  superType Class(scala/annotation/StaticAnnotation#)
+  baseType Class(p2/Wide#)
+  baseType Class(scala/annotation/StaticAnnotation#)
+  baseType Class(scala/annotation/Annotation#)
+  baseType Class(java/lang/Object#)
+  baseType Class(scala/Matchable#)
+  baseType Class(scala/Any#)
+  typeArgumentsOf p2/Wide# = Some(List())
+  typeArgumentsOf scala/annotation/StaticAnnotation# = Some(List())
+  typeArgumentsOf scala/annotation/Annotation# = Some(List())
+  typeArgumentsOf java/lang/Object# = Some(List())
+  typeArgumentsOf scala/Matchable# = Some(List())
+  typeArgumentsOf scala/Any# = Some(List())
+  primaryConstructor=Some(p2/Wide#`<init>`().)
+  constructor p2/Wide#`<init>`(). name=<init> primary=true declaringClass=p2/Wide# toString=p2.Wide.<init>(x: Any)
+    probe throws ArgumentCountException: p2.Wide.<init>(x: Any): expected 1 argument(s), got 2
+    parameter 0 x tpe=Class(scala/Any#) runtimeClass=java.lang.Object toString=x: Any
+  constructor p2/Wide#`<init>`(+1). name=<init> primary=false declaringClass=p2/Wide# toString=p2.Wide.<init>(x: String)
+    probe throws ArgumentCountException: p2.Wide.<init>(x: String): expected 1 argument(s), got 2
+    parameter 0 x tpe=Class(java/lang/String#) runtimeClass=java.lang.String toString=x: String
+  property p2/Wide#x. name=x kind=Val tpe=Class(scala/Any#) runtimeClass=java.lang.Object writable=false declaringClass=p2/Wide# toString=property p2.Wide.x: Any lookup=true
+    constructorParameter=Some(0 x) typed=true
+    probe set throws ReadOnlyPropertyException: property p2.Wide.x is read-only
+  fields=1 declared=1
+  field p2/Wide#x. name=x tpe=Class(scala/Any#) mutable=false lazy=false static=false inherited=false visibility=Public declaringClass=p2/Wide# toString=field p2.Wide.x: Any
+class p2j/Bean#
+  name=Bean fullName=p2j.Bean binaryName=p2j.Bean package=p2j kind=JavaClass object=false toString=ClassDescriptor(p2j.Bean)
+  runtimeClass=p2j.Bean isInstance(null)=false
+  find=Some(p2j/Bean#) findObject=Some(p2j/Bean.) bySymbol=Some(p2j/Bean#) forClass=Some(p2j/Bean#) same=true
+  tpe Class(p2j/Bean#)
+  trait=false sealedChildren=[]
+  superType Class(java/lang/Object#)
+  baseType Class(p2j/Bean#)
+  baseType Class(java/lang/Object#)
+  baseType Class(scala/Matchable#)
+  baseType Class(scala/Any#)
+  typeArgumentsOf p2j/Bean# = Some(List())
+  typeArgumentsOf java/lang/Object# = Some(List())
+  typeArgumentsOf scala/Matchable# = Some(List())
+  typeArgumentsOf scala/Any# = Some(List())
+  primaryConstructor=None
+  constructor p2j/Bean#`<init>`(). name=<init> primary=false declaringClass=p2j/Bean# toString=p2j.Bean.<init>()
+    probe throws ArgumentCountException: p2j.Bean.<init>(): expected 0 argument(s), got 1
+  constructor p2j/Bean#`<init>`(+1). name=<init> primary=false declaringClass=p2j/Bean# toString=p2j.Bean.<init>(name: String)
+    probe throws ArgumentCountException: p2j.Bean.<init>(name: String): expected 1 argument(s), got 2
+    parameter 0 name tpe=Class(java/lang/String#) runtimeClass=java.lang.String toString=name: String
+  constructor p2j/Bean#`<init>`(+2). name=<init> primary=false declaringClass=p2j/Bean# toString=p2j.Bean.<init>(name: String, active: Boolean)
+    probe throws ArgumentCountException: p2j.Bean.<init>(name: String, active: Boolean): expected 2 argument(s), got 3
+    parameter 0 name tpe=Class(java/lang/String#) runtimeClass=java.lang.String toString=name: String
+    parameter 1 active tpe=Class(scala/Boolean#) runtimeClass=boolean toString=active: Boolean
+  property p2j/Bean#getName(). name=name kind=JavaBean tpe=Class(java/lang/String#) runtimeClass=java.lang.String writable=true declaringClass=p2j/Bean# toString=property p2j.Bean.name: String lookup=true
+    constructorParameter=None typed=true
+    probe set throws ArgumentTypeException: property p2j.Bean.name: target is null
+  property p2j/Bean#isActive(). name=active kind=JavaBean tpe=Class(scala/Boolean#) runtimeClass=boolean writable=true declaringClass=p2j/Bean# toString=property p2j.Bean.active: Boolean lookup=true
+    constructorParameter=None typed=true
+    probe set throws ArgumentTypeException: property p2j.Bean.active: target is null
+  property p2j/Bean#getLength(). name=length kind=JavaBean tpe=Class(scala/Int#) runtimeClass=int writable=false declaringClass=p2j/Bean# toString=property p2j.Bean.length: Int lookup=true
+    constructorParameter=None typed=true
+    probe set throws ReadOnlyPropertyException: property p2j.Bean.length is read-only
+  property p2j/Bean#getURL(). name=URL kind=JavaBean tpe=Class(java/lang/String#) runtimeClass=java.lang.String writable=false declaringClass=p2j/Bean# toString=property p2j.Bean.URL: String lookup=true
+    constructorParameter=None typed=true
+    probe set throws ReadOnlyPropertyException: property p2j.Bean.URL is read-only
+  property p2j/Bean#label. name=label kind=JavaField tpe=Class(java/lang/String#) runtimeClass=java.lang.String writable=true declaringClass=p2j/Bean# toString=property p2j.Bean.label: String lookup=true
+    constructorParameter=None typed=true
+    probe set throws ArgumentTypeException: property p2j.Bean.label: target is null
+  property p2j/Bean#fixed. name=fixed kind=JavaField tpe=Class(scala/Int#) runtimeClass=int writable=false declaringClass=p2j/Bean# toString=property p2j.Bean.fixed: Int lookup=true
+    constructorParameter=None typed=true
+    probe set throws ReadOnlyPropertyException: property p2j.Bean.fixed is read-only
+  fields=2 declared=2
+  field p2j/Bean#label. name=label tpe=Class(java/lang/String#) mutable=true lazy=false static=false inherited=false visibility=Public declaringClass=p2j/Bean# toString=field p2j.Bean.label: String
+  field p2j/Bean#fixed. name=fixed tpe=Class(scala/Int#) mutable=false lazy=false static=false inherited=false visibility=Public declaringClass=p2j/Bean# toString=field p2j.Bean.fixed: Int
+  method p2j/Bean#greet(). name=greet returnType=Class(java/lang/String#) declaringClass=p2j/Bean# toString=p2j.Bean.greet(prefix: String, times: Int) lookup=Some(p2j/Bean#greet().) overloads=2
+    probe throws ArgumentTypeException: p2j.Bean.greet(prefix: String, times: Int): target is null
+    parameter 0 prefix tpe=Class(java/lang/String#) runtimeClass=java.lang.String toString=prefix: String
+    parameter 1 times tpe=Class(scala/Int#) runtimeClass=int toString=times: Int
+  method p2j/Bean#greet(+1). name=greet returnType=Class(java/lang/String#) declaringClass=p2j/Bean# toString=p2j.Bean.greet(prefix: String) lookup=Some(p2j/Bean#greet(+1).) overloads=2
+    probe throws ArgumentTypeException: p2j.Bean.greet(prefix: String): target is null
+    parameter 0 prefix tpe=Class(java/lang/String#) runtimeClass=java.lang.String toString=prefix: String
+  method p2j/Bean#join(). name=join returnType=Class(java/lang/String#) declaringClass=p2j/Bean# toString=p2j.Bean.join(parts: String*) lookup=Some(p2j/Bean#join().) overloads=1
+    probe throws ArgumentTypeException: p2j.Bean.join(parts: String*): target is null
+    parameter 0 parts tpe=Repeated(Class(java/lang/String#)) runtimeClass=scala.collection.immutable.Seq toString=parts: String*
+  method p2j/Bean#max(). name=max returnType=Param(p2j/Bean#max().,0) declaringClass=p2j/Bean# toString=p2j.Bean.max(x$0: max()#0, x$1: max()#0) lookup=Some(p2j/Bean#max().) overloads=1
+    probe throws NotInvocableException: p2j.Bean.max(x$0: max()#0, x$1: max()#0) is not invocable: type parameter bound Comparable[<unsupported: type form not handled: <<Internal compiler type LazyRef(...) does not have a corresponding reflect extractor> does not have a source representation>>] is outside the renderable subset
+    parameter 0 x$0 tpe=Param(p2j/Bean#max().,0) runtimeClass=java.lang.Comparable toString=x$0: max()#0
+    parameter 1 x$1 tpe=Param(p2j/Bean#max().,0) runtimeClass=java.lang.Comparable toString=x$1: max()#0
+  method p2j/Bean#twice(). name=twice returnType=Applied(Class(java/util/List#),ArraySeq(Param(p2j/Bean#twice().,0))) declaringClass=p2j/Bean# toString=p2j.Bean.twice(x$0: twice()#0) lookup=Some(p2j/Bean#twice().) overloads=1
+    probe throws ArgumentTypeException: p2j.Bean.twice(x$0: twice()#0): target is null
+    parameter 0 x$0 tpe=Param(p2j/Bean#twice().,0) runtimeClass=java.lang.Object toString=x$0: twice()#0
+  method p2j/Bean#fail(). name=fail returnType=Class(scala/Unit#) declaringClass=p2j/Bean# toString=p2j.Bean.fail(message: String) lookup=Some(p2j/Bean#fail().) overloads=1
+    probe throws ArgumentTypeException: p2j.Bean.fail(message: String): target is null
+    parameter 0 message tpe=Class(java/lang/String#) runtimeClass=java.lang.String toString=message: String
+class p2j/Bean.
+  name=Bean fullName=p2j.Bean binaryName=p2j.Bean$ package=p2j kind=Object object=true toString=ClassDescriptor(p2j.Bean)
+  runtimeClass=p2j.Bean isInstance(null)=false
+  find=Some(p2j/Bean#) findObject=Some(p2j/Bean.) bySymbol=Some(p2j/Bean.) forClass=Some(p2j/Bean#) same=true
+  tpe Singleton(p2j/Bean.)
+  trait=false sealedChildren=[]
+  instance ok com.anjunar.scalaee.reflection.runtime.JavaStatics$
+  primaryConstructor=None
+  property p2j/Bean.CONSTANT. name=CONSTANT kind=JavaField tpe=Class(java/lang/String#) runtimeClass=java.lang.String writable=false declaringClass=p2j/Bean. toString=property p2j.Bean.CONSTANT: String lookup=true
+    constructorParameter=None typed=true
+    probe set throws ReadOnlyPropertyException: property p2j.Bean.CONSTANT is read-only
+  property p2j/Bean.counter. name=counter kind=JavaField tpe=Class(scala/Int#) runtimeClass=int writable=true declaringClass=p2j/Bean. toString=property p2j.Bean.counter: Int lookup=true
+    constructorParameter=None typed=true
+    probe set throws ArgumentTypeException: property p2j.Bean.counter: target is null
+  fields=2 declared=2
+  field p2j/Bean.CONSTANT. name=CONSTANT tpe=Class(java/lang/String#) mutable=false lazy=false static=true inherited=false visibility=Public declaringClass=p2j/Bean. toString=field p2j.Bean.CONSTANT: String
+  field p2j/Bean.counter. name=counter tpe=Class(scala/Int#) mutable=true lazy=false static=true inherited=false visibility=Public declaringClass=p2j/Bean. toString=field p2j.Bean.counter: Int
+  method p2j/Bean.util(). name=util returnType=Class(java/lang/String#) declaringClass=p2j/Bean. toString=p2j.Bean.util(xs: List[String]) lookup=Some(p2j/Bean.util().) overloads=1
+    probe throws ArgumentTypeException: p2j.Bean.util(xs: List[String]): target is null
+    parameter 0 xs tpe=Applied(Class(java/util/List#),ArraySeq(Class(java/lang/String#))) runtimeClass=java.util.List toString=xs: List[String]
+  method p2j/Bean.next(). name=next returnType=Class(scala/Int#) declaringClass=p2j/Bean. toString=p2j.Bean.next() lookup=Some(p2j/Bean.next().) overloads=1
+    probe throws ArgumentTypeException: p2j.Bean.next(): target is null
+class p2j/Bean.Nested#
+  name=Nested fullName=p2j.Bean.Nested binaryName=p2j.Bean$Nested package=p2j kind=JavaClass object=false toString=ClassDescriptor(p2j.Bean.Nested)
+  runtimeClass=p2j.Bean$Nested isInstance(null)=false
+  find=Some(p2j/Bean.Nested#) findObject=None bySymbol=Some(p2j/Bean.Nested#) forClass=Some(p2j/Bean.Nested#) same=true
+  tpe Class(p2j/Bean.Nested#)
+  trait=false sealedChildren=[]
+  superType Class(java/lang/Object#)
+  baseType Class(p2j/Bean.Nested#)
+  baseType Class(java/lang/Object#)
+  baseType Class(scala/Matchable#)
+  baseType Class(scala/Any#)
+  typeArgumentsOf p2j/Bean.Nested# = Some(List())
+  typeArgumentsOf java/lang/Object# = Some(List())
+  typeArgumentsOf scala/Matchable# = Some(List())
+  typeArgumentsOf scala/Any# = Some(List())
+  primaryConstructor=None
+  constructor p2j/Bean.Nested#`<init>`(). name=<init> primary=false declaringClass=p2j/Bean.Nested# toString=p2j.Bean.Nested.<init>()
+    probe throws ArgumentCountException: p2j.Bean.Nested.<init>(): expected 0 argument(s), got 1
+  property p2j/Bean.Nested#getV(). name=v kind=JavaBean tpe=Class(scala/Int#) runtimeClass=int writable=false declaringClass=p2j/Bean.Nested# toString=property p2j.Bean.Nested.v: Int lookup=true
+    constructorParameter=None typed=true
+    probe set throws ReadOnlyPropertyException: property p2j.Bean.Nested.v is read-only
+  fields=0 declared=0
+class p2j/Box#
+  name=Box fullName=p2j.Box binaryName=p2j.Box package=p2j kind=JavaClass object=false toString=ClassDescriptor(p2j.Box)
+  runtimeClass=p2j.Box isInstance(null)=false
+  find=Some(p2j/Box#) findObject=None bySymbol=Some(p2j/Box#) forClass=Some(p2j/Box#) same=true
+  tpe Applied(Class(p2j/Box#),ArraySeq(Param(p2j/Box#,0)))
+  trait=false sealedChildren=[]
+  typeParameter 0 T Invariant lower=Class(scala/Nothing#) upper=Class(java/lang/Object#) ref=Param(p2j/Box#,0)
+  superType Class(java/lang/Object#)
+  baseType Applied(Class(p2j/Box#),ArraySeq(Param(p2j/Box#,0)))
+  baseType Class(java/lang/Object#)
+  baseType Class(scala/Matchable#)
+  baseType Class(scala/Any#)
+  typeArgumentsOf p2j/Box# = Some(ArraySeq(Param(p2j/Box#,0)))
+  typeArgumentsOf java/lang/Object# = Some(List())
+  typeArgumentsOf scala/Matchable# = Some(List())
+  typeArgumentsOf scala/Any# = Some(List())
+  primaryConstructor=None
+  constructor p2j/Box#`<init>`(). name=<init> primary=false declaringClass=p2j/Box# toString=p2j.Box.<init>(value: Box#0)
+    probe throws ArgumentCountException: p2j.Box.<init>(value: Box#0): expected 1 argument(s), got 2
+    parameter 0 value tpe=Param(p2j/Box#,0) runtimeClass=java.lang.Object toString=value: Box#0
+  property p2j/Box#getValue(). name=value kind=JavaBean tpe=Param(p2j/Box#,0) runtimeClass=java.lang.Object writable=true declaringClass=p2j/Box# toString=property p2j.Box.value: Box#0 lookup=true
+    constructorParameter=None typed=true
+    probe set throws ArgumentTypeException: property p2j.Box.value: target is null
+  fields=0 declared=0
+  method p2j/Box#map(). name=map returnType=Applied(Class(p2j/Box#),ArraySeq(Param(p2j/Box#map().,0))) declaringClass=p2j/Box# toString=p2j.Box.map(x$0: Function[? >: Box#0 <: Object, ? <: map()#0]) lookup=Some(p2j/Box#map().) overloads=1
+    probe throws ArgumentTypeException: p2j.Box.map(x$0: Function[? >: Box#0 <: Object, ? <: map()#0]): target is null
+    parameter 0 x$0 tpe=Applied(Class(java/util/function/Function#),ArraySeq(Wildcard(Param(p2j/Box#,0),Class(java/lang/Object#)), Wildcard(Class(scala/Nothing#),Param(p2j/Box#map().,0)))) runtimeClass=java.util.function.Function toString=x$0: Function[? >: Box#0 <: Object, ? <: map()#0]
+  method p2j/Box#toString(). name=toString returnType=Class(java/lang/String#) declaringClass=p2j/Box# toString=p2j.Box.toString() lookup=Some(p2j/Box#toString().) overloads=1
+    probe throws ArgumentTypeException: p2j.Box.toString(): target is null
+class p2j/Color#
+  name=Color fullName=p2j.Color binaryName=p2j.Color package=p2j kind=JavaEnum object=false toString=ClassDescriptor(p2j.Color)
+  runtimeClass=p2j.Color isInstance(null)=false
+  find=Some(p2j/Color#) findObject=Some(p2j/Color.) bySymbol=Some(p2j/Color#) forClass=Some(p2j/Color#) same=true
+  tpe Class(p2j/Color#)
+  trait=false sealedChildren=[]
+  superType Applied(Class(java/lang/Enum#),ArraySeq(Class(p2j/Color#)))
+  baseType Class(p2j/Color#)
+  baseType Applied(Class(java/lang/Enum#),ArraySeq(Class(p2j/Color#)))
+  baseType Class(java/io/Serializable#)
+  baseType Applied(Class(java/lang/Comparable#),ArraySeq(Class(p2j/Color#)))
+  baseType Class(java/lang/constant/Constable#)
+  baseType Class(java/lang/Object#)
+  baseType Class(scala/Matchable#)
+  baseType Class(scala/Any#)
+  typeArgumentsOf p2j/Color# = Some(List())
+  typeArgumentsOf java/lang/Enum# = Some(ArraySeq(Class(p2j/Color#)))
+  typeArgumentsOf java/io/Serializable# = Some(List())
+  typeArgumentsOf java/lang/Comparable# = Some(ArraySeq(Class(p2j/Color#)))
+  typeArgumentsOf java/lang/constant/Constable# = Some(List())
+  typeArgumentsOf java/lang/Object# = Some(List())
+  typeArgumentsOf scala/Matchable# = Some(List())
+  typeArgumentsOf scala/Any# = Some(List())
+  primaryConstructor=None
+  property p2j/Color#getCode(). name=code kind=JavaBean tpe=Class(java/lang/String#) runtimeClass=java.lang.String writable=false declaringClass=p2j/Color# toString=property p2j.Color.code: String lookup=true
+    constructorParameter=None typed=true
+    probe set throws ReadOnlyPropertyException: property p2j.Color.code is read-only
+  fields=0 declared=0
+class p2j/Color.
+  name=Color fullName=p2j.Color binaryName=p2j.Color$ package=p2j kind=Object object=true toString=ClassDescriptor(p2j.Color)
+  runtimeClass=p2j.Color isInstance(null)=false
+  find=Some(p2j/Color#) findObject=Some(p2j/Color.) bySymbol=Some(p2j/Color.) forClass=Some(p2j/Color#) same=true
+  tpe Singleton(p2j/Color.)
+  trait=false sealedChildren=[]
+  instance ok com.anjunar.scalaee.reflection.runtime.JavaStatics$
+  primaryConstructor=None
+  fields=0 declared=0
+  method p2j/Color.values(). name=values returnType=Applied(Class(scala/Array#),ArraySeq(Class(p2j/Color#))) declaringClass=p2j/Color. toString=p2j.Color.values() lookup=Some(p2j/Color.values().) overloads=1
+    probe throws ArgumentTypeException: p2j.Color.values(): target is null
+  method p2j/Color.valueOf(). name=valueOf returnType=Class(p2j/Color#) declaringClass=p2j/Color. toString=p2j.Color.valueOf(name: String) lookup=Some(p2j/Color.valueOf().) overloads=1
+    probe throws ArgumentTypeException: p2j.Color.valueOf(name: String): target is null
+    parameter 0 name tpe=Class(java/lang/String#) runtimeClass=java.lang.String toString=name: String
+  method p2j/Color.parse(). name=parse returnType=Class(p2j/Color#) declaringClass=p2j/Color. toString=p2j.Color.parse(code: String) lookup=Some(p2j/Color.parse().) overloads=1
+    probe throws ArgumentTypeException: p2j.Color.parse(code: String): target is null
+    parameter 0 code tpe=Class(java/lang/String#) runtimeClass=java.lang.String toString=code: String
+class p2j/Point#
+  name=Point fullName=p2j.Point binaryName=p2j.Point package=p2j kind=JavaRecord object=false toString=ClassDescriptor(p2j.Point)
+  runtimeClass=p2j.Point isInstance(null)=false
+  find=Some(p2j/Point#) findObject=Some(p2j/Point.) bySymbol=Some(p2j/Point#) forClass=Some(p2j/Point#) same=true
+  tpe Class(p2j/Point#)
+  trait=false sealedChildren=[]
+  superType Class(java/lang/Record#)
+  baseType Class(p2j/Point#)
+  baseType Class(java/lang/Record#)
+  baseType Class(java/lang/Object#)
+  baseType Class(scala/Matchable#)
+  baseType Class(scala/Any#)
+  typeArgumentsOf p2j/Point# = Some(List())
+  typeArgumentsOf java/lang/Record# = Some(List())
+  typeArgumentsOf java/lang/Object# = Some(List())
+  typeArgumentsOf scala/Matchable# = Some(List())
+  typeArgumentsOf scala/Any# = Some(List())
+  primaryConstructor=Some(p2j/Point#`<init>`().)
+  constructor p2j/Point#`<init>`(). name=<init> primary=true declaringClass=p2j/Point# toString=p2j.Point.<init>(x: Int, y: Int)
+    probe throws ArgumentCountException: p2j.Point.<init>(x: Int, y: Int): expected 2 argument(s), got 3
+    parameter 0 x tpe=Class(scala/Int#) runtimeClass=int toString=x: Int
+    parameter 1 y tpe=Class(scala/Int#) runtimeClass=int toString=y: Int
+  constructor p2j/Point#`<init>`(+1). name=<init> primary=false declaringClass=p2j/Point# toString=p2j.Point.<init>(both: Int)
+    probe throws ArgumentCountException: p2j.Point.<init>(both: Int): expected 1 argument(s), got 2
+    parameter 0 both tpe=Class(scala/Int#) runtimeClass=int toString=both: Int
+  property p2j/Point#x(). name=x kind=JavaRecordComponent tpe=Class(scala/Int#) runtimeClass=int writable=false declaringClass=p2j/Point# toString=property p2j.Point.x: Int lookup=true
+    constructorParameter=Some(0 x) typed=true
+    probe set throws ReadOnlyPropertyException: property p2j.Point.x is read-only
+  property p2j/Point#y(). name=y kind=JavaRecordComponent tpe=Class(scala/Int#) runtimeClass=int writable=false declaringClass=p2j/Point# toString=property p2j.Point.y: Int lookup=true
+    constructorParameter=Some(1 y) typed=true
+    probe set throws ReadOnlyPropertyException: property p2j.Point.y is read-only
+  fields=0 declared=0
+  method p2j/Point#sum(). name=sum returnType=Class(scala/Int#) declaringClass=p2j/Point# toString=p2j.Point.sum() lookup=Some(p2j/Point#sum().) overloads=1
+    probe throws ArgumentTypeException: p2j.Point.sum(): target is null
+class p2j/Point.
+  name=Point fullName=p2j.Point binaryName=p2j.Point$ package=p2j kind=Object object=true toString=ClassDescriptor(p2j.Point)
+  runtimeClass=p2j.Point isInstance(null)=false
+  find=Some(p2j/Point#) findObject=Some(p2j/Point.) bySymbol=Some(p2j/Point.) forClass=Some(p2j/Point#) same=true
+  tpe Singleton(p2j/Point.)
+  trait=false sealedChildren=[]
+  instance ok com.anjunar.scalaee.reflection.runtime.JavaStatics$
+  primaryConstructor=None
+  fields=0 declared=0
+  method p2j/Point.origin(). name=origin returnType=Class(p2j/Point#) declaringClass=p2j/Point. toString=p2j.Point.origin() lookup=Some(p2j/Point.origin().) overloads=1
+    probe throws ArgumentTypeException: p2j.Point.origin(): target is null
+class p2j/ScalaBean#
+  name=ScalaBean fullName=p2j.ScalaBean binaryName=p2j.ScalaBean package=p2j kind=Class object=false toString=ClassDescriptor(p2j.ScalaBean)
+  runtimeClass=p2j.ScalaBean isInstance(null)=false
+  find=Some(p2j/ScalaBean#) findObject=None bySymbol=Some(p2j/ScalaBean#) forClass=Some(p2j/ScalaBean#) same=true
+  tpe Class(p2j/ScalaBean#)
+  trait=false sealedChildren=[]
+  superType Class(p2j/Bean#)
+  baseType Class(p2j/ScalaBean#)
+  baseType Class(p2j/Bean#)
+  baseType Class(java/lang/Object#)
+  baseType Class(scala/Matchable#)
+  baseType Class(scala/Any#)
+  typeArgumentsOf p2j/ScalaBean# = Some(List())
+  typeArgumentsOf p2j/Bean# = Some(List())
+  typeArgumentsOf java/lang/Object# = Some(List())
+  typeArgumentsOf scala/Matchable# = Some(List())
+  typeArgumentsOf scala/Any# = Some(List())
+  primaryConstructor=Some(p2j/ScalaBean#`<init>`().)
+  constructor p2j/ScalaBean#`<init>`(). name=<init> primary=true declaringClass=p2j/ScalaBean# toString=p2j.ScalaBean.<init>(name: String)
+    probe throws ArgumentCountException: p2j.ScalaBean.<init>(name: String): expected 1 argument(s), got 2
+    parameter 0 name tpe=Class(java/lang/String#) runtimeClass=java.lang.String toString=name: String
+  property p2j/ScalaBean#shout(). name=shout kind=Def tpe=Class(java/lang/String#) runtimeClass=java.lang.String writable=false declaringClass=p2j/ScalaBean# toString=property p2j.ScalaBean.shout: String lookup=true
+    constructorParameter=None typed=true
+    probe set throws ReadOnlyPropertyException: property p2j.ScalaBean.shout is read-only
+  property p2j/Bean#getName(). name=name kind=JavaBean tpe=Class(java/lang/String#) runtimeClass=java.lang.String writable=true declaringClass=p2j/Bean# toString=property p2j.ScalaBean.name: String (inherited from p2j.Bean) lookup=true
+    constructorParameter=None typed=true
+    probe set throws ArgumentTypeException: property p2j.ScalaBean.name: target is null
+  property p2j/Bean#isActive(). name=active kind=JavaBean tpe=Class(scala/Boolean#) runtimeClass=boolean writable=true declaringClass=p2j/Bean# toString=property p2j.ScalaBean.active: Boolean (inherited from p2j.Bean) lookup=true
+    constructorParameter=None typed=true
+    probe set throws ArgumentTypeException: property p2j.ScalaBean.active: target is null
+  property p2j/Bean#getLength(). name=length kind=JavaBean tpe=Class(scala/Int#) runtimeClass=int writable=false declaringClass=p2j/Bean# toString=property p2j.ScalaBean.length: Int (inherited from p2j.Bean) lookup=true
+    constructorParameter=None typed=true
+    probe set throws ArgumentTypeException: property p2j.ScalaBean.length: target is null
+  property p2j/Bean#getURL(). name=URL kind=JavaBean tpe=Class(java/lang/String#) runtimeClass=java.lang.String writable=false declaringClass=p2j/Bean# toString=property p2j.ScalaBean.URL: String (inherited from p2j.Bean) lookup=true
+    constructorParameter=None typed=true
+    probe set throws ArgumentTypeException: property p2j.ScalaBean.URL: target is null
+  property p2j/Bean#label. name=label kind=JavaField tpe=Class(java/lang/String#) runtimeClass=java.lang.String writable=true declaringClass=p2j/Bean# toString=property p2j.ScalaBean.label: String (inherited from p2j.Bean) lookup=true
+    constructorParameter=None typed=true
+    probe set throws ArgumentTypeException: property p2j.ScalaBean.label: target is null
+  property p2j/Bean#fixed. name=fixed kind=JavaField tpe=Class(scala/Int#) runtimeClass=int writable=false declaringClass=p2j/Bean# toString=property p2j.ScalaBean.fixed: Int (inherited from p2j.Bean) lookup=true
+    constructorParameter=None typed=true
+    probe set throws ArgumentTypeException: property p2j.ScalaBean.fixed: target is null
+  fields=2 declared=0
+  field p2j/Bean#label. name=label tpe=Class(java/lang/String#) mutable=true lazy=false static=false inherited=true visibility=Public declaringClass=p2j/Bean# toString=field p2j.Bean.label: String (inherited)
+  field p2j/Bean#fixed. name=fixed tpe=Class(scala/Int#) mutable=false lazy=false static=false inherited=true visibility=Public declaringClass=p2j/Bean# toString=field p2j.Bean.fixed: Int (inherited)
+  method p2j/Bean#greet(). name=greet returnType=Class(java/lang/String#) declaringClass=p2j/Bean# toString=p2j.ScalaBean.greet(prefix: String, times: Int) (inherited from p2j.Bean) lookup=Some(p2j/Bean#greet().) overloads=2
+    probe throws ArgumentTypeException: p2j.ScalaBean.greet: target is null
+    parameter 0 prefix tpe=Class(java/lang/String#) runtimeClass=java.lang.String toString=prefix: String
+    parameter 1 times tpe=Class(scala/Int#) runtimeClass=int toString=times: Int
+  method p2j/Bean#greet(+1). name=greet returnType=Class(java/lang/String#) declaringClass=p2j/Bean# toString=p2j.ScalaBean.greet(prefix: String) (inherited from p2j.Bean) lookup=Some(p2j/Bean#greet(+1).) overloads=2
+    probe throws ArgumentTypeException: p2j.ScalaBean.greet: target is null
+    parameter 0 prefix tpe=Class(java/lang/String#) runtimeClass=java.lang.String toString=prefix: String
+  method p2j/Bean#join(). name=join returnType=Class(java/lang/String#) declaringClass=p2j/Bean# toString=p2j.ScalaBean.join(parts: String*) (inherited from p2j.Bean) lookup=Some(p2j/Bean#join().) overloads=1
+    probe throws ArgumentTypeException: p2j.ScalaBean.join: target is null
+    parameter 0 parts tpe=Repeated(Class(java/lang/String#)) runtimeClass=scala.collection.immutable.Seq toString=parts: String*
+  method p2j/Bean#max(). name=max returnType=Param(p2j/Bean#max().,0) declaringClass=p2j/Bean# toString=p2j.ScalaBean.max(x$0: max()#0, x$1: max()#0) (inherited from p2j.Bean) lookup=Some(p2j/Bean#max().) overloads=1
+    probe throws ArgumentTypeException: p2j.ScalaBean.max: target is null
+    parameter 0 x$0 tpe=Param(p2j/Bean#max().,0) runtimeClass=java.lang.Comparable toString=x$0: max()#0
+    parameter 1 x$1 tpe=Param(p2j/Bean#max().,0) runtimeClass=java.lang.Comparable toString=x$1: max()#0
+  method p2j/Bean#twice(). name=twice returnType=Applied(Class(java/util/List#),ArraySeq(Param(p2j/Bean#twice().,0))) declaringClass=p2j/Bean# toString=p2j.ScalaBean.twice(x$0: twice()#0) (inherited from p2j.Bean) lookup=Some(p2j/Bean#twice().) overloads=1
+    probe throws ArgumentTypeException: p2j.ScalaBean.twice: target is null
+    parameter 0 x$0 tpe=Param(p2j/Bean#twice().,0) runtimeClass=java.lang.Object toString=x$0: twice()#0
+  method p2j/Bean#fail(). name=fail returnType=Class(scala/Unit#) declaringClass=p2j/Bean# toString=p2j.ScalaBean.fail(message: String) (inherited from p2j.Bean) lookup=Some(p2j/Bean#fail().) overloads=1
+    probe throws ArgumentTypeException: p2j.ScalaBean.fail: target is null
+    parameter 0 message tpe=Class(java/lang/String#) runtimeClass=java.lang.String toString=message: String
+class p2j/Shape#
+  name=Shape fullName=p2j.Shape binaryName=p2j.Shape package=p2j kind=JavaInterface object=false toString=ClassDescriptor(p2j.Shape)
+  runtimeClass=p2j.Shape isInstance(null)=false
+  find=Some(p2j/Shape#) findObject=Some(p2j/Shape.) bySymbol=Some(p2j/Shape#) forClass=Some(p2j/Shape#) same=true
+  tpe Class(p2j/Shape#)
+  trait=false sealedChildren=[]
+  superType Class(java/lang/Object#)
+  baseType Class(p2j/Shape#)
+  baseType Class(java/lang/Object#)
+  baseType Class(scala/Matchable#)
+  baseType Class(scala/Any#)
+  typeArgumentsOf p2j/Shape# = Some(List())
+  typeArgumentsOf java/lang/Object# = Some(List())
+  typeArgumentsOf scala/Matchable# = Some(List())
+  typeArgumentsOf scala/Any# = Some(List())
+  primaryConstructor=None
+  fields=0 declared=0
+  method p2j/Shape#area(). name=area returnType=Class(scala/Double#) declaringClass=p2j/Shape# toString=p2j.Shape.area() lookup=Some(p2j/Shape#area().) overloads=1
+    probe throws ArgumentTypeException: p2j.Shape.area(): target is null
+  method p2j/Shape#describe(). name=describe returnType=Class(java/lang/String#) declaringClass=p2j/Shape# toString=p2j.Shape.describe() lookup=Some(p2j/Shape#describe().) overloads=1
+    probe throws ArgumentTypeException: p2j.Shape.describe(): target is null
+class p2j/Shape.
+  name=Shape fullName=p2j.Shape binaryName=p2j.Shape$ package=p2j kind=Object object=true toString=ClassDescriptor(p2j.Shape)
+  runtimeClass=p2j.Shape isInstance(null)=false
+  find=Some(p2j/Shape#) findObject=Some(p2j/Shape.) bySymbol=Some(p2j/Shape.) forClass=Some(p2j/Shape#) same=true
+  tpe Singleton(p2j/Shape.)
+  trait=false sealedChildren=[]
+  instance ok com.anjunar.scalaee.reflection.runtime.JavaStatics$
+  primaryConstructor=None
+  property p2j/Shape.KIND. name=KIND kind=JavaField tpe=Class(java/lang/String#) runtimeClass=java.lang.String writable=false declaringClass=p2j/Shape. toString=property p2j.Shape.KIND: String lookup=true
+    constructorParameter=None typed=true
+    probe set throws ReadOnlyPropertyException: property p2j.Shape.KIND is read-only
+  fields=1 declared=1
+  field p2j/Shape.KIND. name=KIND tpe=Class(java/lang/String#) mutable=false lazy=false static=true inherited=false visibility=Public declaringClass=p2j/Shape. toString=field p2j.Shape.KIND: String
+  method p2j/Shape.square(). name=square returnType=Class(p2j/Shape#) declaringClass=p2j/Shape. toString=p2j.Shape.square(side: Double) lookup=Some(p2j/Shape.square().) overloads=1
+    probe throws ArgumentTypeException: p2j.Shape.square(side: Double): target is null
+    parameter 0 side tpe=Class(scala/Double#) runtimeClass=double toString=side: Double
+class p2j/Shapes.
+  name=Shapes fullName=p2j.Shapes binaryName=p2j.Shapes$ package=p2j kind=Object object=true toString=ClassDescriptor(p2j.Shapes)
+  runtimeClass=p2j.Shapes$ isInstance(null)=false
+  find=Some(p2j/Shapes.) findObject=Some(p2j/Shapes.) bySymbol=Some(p2j/Shapes.) forClass=Some(p2j/Shapes.) same=true
+  tpe Singleton(p2j/Shapes.)
+  trait=false sealedChildren=[]
+  superType Class(java/lang/Object#)
+  baseType Singleton(p2j/Shapes.)
+  baseType Class(java/lang/Object#)
+  baseType Class(scala/Matchable#)
+  baseType Class(scala/Any#)
+  typeArgumentsOf p2j/Shapes. = Some(List())
+  typeArgumentsOf java/lang/Object# = Some(List())
+  typeArgumentsOf scala/Matchable# = Some(List())
+  typeArgumentsOf scala/Any# = Some(List())
+  instance ok p2j.Shapes$
+  primaryConstructor=None
+  property p2j/Shapes.favourite(). name=favourite kind=Def tpe=Class(p2j/Color#) runtimeClass=p2j.Color writable=false declaringClass=p2j/Shapes. toString=property p2j.Shapes.favourite: Color lookup=true
+    constructorParameter=None typed=true
+    probe set throws ReadOnlyPropertyException: property p2j.Shapes.favourite is read-only
+  fields=0 declared=0
+  method p2j/Shapes.total(). name=total returnType=Class(scala/Double#) declaringClass=p2j/Shapes. toString=p2j.Shapes.total(shapes: Seq[Shape]) lookup=Some(p2j/Shapes.total().) overloads=1
+    probe throws ArgumentTypeException: p2j.Shapes.total(shapes: Seq[Shape]): target is null
+    parameter 0 shapes tpe=Applied(Class(scala/collection/immutable/Seq#),ArraySeq(Class(p2j/Shape#))) runtimeClass=scala.collection.immutable.Seq toString=shapes: Seq[Shape]
+  method p2j/Shapes.at(). name=at returnType=Class(scala/Int#) declaringClass=p2j/Shapes. toString=p2j.Shapes.at(p: Point) lookup=Some(p2j/Shapes.at().) overloads=1
+    probe throws ArgumentTypeException: p2j.Shapes.at(p: Point): target is null
+    parameter 0 p tpe=Class(p2j/Point#) runtimeClass=p2j.Point toString=p: Point
+class p2j/SpecialBean#
+  name=SpecialBean fullName=p2j.SpecialBean binaryName=p2j.SpecialBean package=p2j kind=JavaClass object=false toString=ClassDescriptor(p2j.SpecialBean)
+  runtimeClass=p2j.SpecialBean isInstance(null)=false
+  find=Some(p2j/SpecialBean#) findObject=None bySymbol=Some(p2j/SpecialBean#) forClass=Some(p2j/SpecialBean#) same=true
+  tpe Class(p2j/SpecialBean#)
+  trait=false sealedChildren=[]
+  superType Class(p2j/Bean#)
+  baseType Class(p2j/SpecialBean#)
+  baseType Class(p2j/Bean#)
+  baseType Class(java/lang/Object#)
+  baseType Class(scala/Matchable#)
+  baseType Class(scala/Any#)
+  typeArgumentsOf p2j/SpecialBean# = Some(List())
+  typeArgumentsOf p2j/Bean# = Some(List())
+  typeArgumentsOf java/lang/Object# = Some(List())
+  typeArgumentsOf scala/Matchable# = Some(List())
+  typeArgumentsOf scala/Any# = Some(List())
+  primaryConstructor=None
+  constructor p2j/SpecialBean#`<init>`(). name=<init> primary=false declaringClass=p2j/SpecialBean# toString=p2j.SpecialBean.<init>(name: String)
+    probe throws ArgumentCountException: p2j.SpecialBean.<init>(name: String): expected 1 argument(s), got 2
+    parameter 0 name tpe=Class(java/lang/String#) runtimeClass=java.lang.String toString=name: String
+  property p2j/Bean#getName(). name=name kind=JavaBean tpe=Class(java/lang/String#) runtimeClass=java.lang.String writable=true declaringClass=p2j/Bean# toString=property p2j.SpecialBean.name: String (inherited from p2j.Bean) lookup=true
+    constructorParameter=None typed=true
+    probe set throws ArgumentTypeException: property p2j.SpecialBean.name: target is null
+  property p2j/Bean#isActive(). name=active kind=JavaBean tpe=Class(scala/Boolean#) runtimeClass=boolean writable=true declaringClass=p2j/Bean# toString=property p2j.SpecialBean.active: Boolean (inherited from p2j.Bean) lookup=true
+    constructorParameter=None typed=true
+    probe set throws ArgumentTypeException: property p2j.SpecialBean.active: target is null
+  property p2j/Bean#getLength(). name=length kind=JavaBean tpe=Class(scala/Int#) runtimeClass=int writable=false declaringClass=p2j/Bean# toString=property p2j.SpecialBean.length: Int (inherited from p2j.Bean) lookup=true
+    constructorParameter=None typed=true
+    probe set throws ArgumentTypeException: property p2j.SpecialBean.length: target is null
+  property p2j/Bean#getURL(). name=URL kind=JavaBean tpe=Class(java/lang/String#) runtimeClass=java.lang.String writable=false declaringClass=p2j/Bean# toString=property p2j.SpecialBean.URL: String (inherited from p2j.Bean) lookup=true
+    constructorParameter=None typed=true
+    probe set throws ArgumentTypeException: property p2j.SpecialBean.URL: target is null
+  property p2j/Bean#label. name=label kind=JavaField tpe=Class(java/lang/String#) runtimeClass=java.lang.String writable=true declaringClass=p2j/Bean# toString=property p2j.SpecialBean.label: String (inherited from p2j.Bean) lookup=true
+    constructorParameter=None typed=true
+    probe set throws ArgumentTypeException: property p2j.SpecialBean.label: target is null
+  property p2j/Bean#fixed. name=fixed kind=JavaField tpe=Class(scala/Int#) runtimeClass=int writable=false declaringClass=p2j/Bean# toString=property p2j.SpecialBean.fixed: Int (inherited from p2j.Bean) lookup=true
+    constructorParameter=None typed=true
+    probe set throws ArgumentTypeException: property p2j.SpecialBean.fixed: target is null
+  fields=2 declared=0
+  field p2j/Bean#label. name=label tpe=Class(java/lang/String#) mutable=true lazy=false static=false inherited=true visibility=Public declaringClass=p2j/Bean# toString=field p2j.Bean.label: String (inherited)
+  field p2j/Bean#fixed. name=fixed tpe=Class(scala/Int#) mutable=false lazy=false static=false inherited=true visibility=Public declaringClass=p2j/Bean# toString=field p2j.Bean.fixed: Int (inherited)
+  method p2j/SpecialBean#greet(). name=greet returnType=Class(java/lang/String#) declaringClass=p2j/SpecialBean# toString=p2j.SpecialBean.greet(prefix: String) lookup=Some(p2j/SpecialBean#greet().) overloads=2
+    probe throws ArgumentTypeException: p2j.SpecialBean.greet(prefix: String): target is null
+    parameter 0 prefix tpe=Class(java/lang/String#) runtimeClass=java.lang.String toString=prefix: String
+  method p2j/SpecialBean#extra(). name=extra returnType=Class(java/lang/String#) declaringClass=p2j/SpecialBean# toString=p2j.SpecialBean.extra() lookup=Some(p2j/SpecialBean#extra().) overloads=1
+    probe throws ArgumentTypeException: p2j.SpecialBean.extra(): target is null
+  method p2j/Bean#greet(). name=greet returnType=Class(java/lang/String#) declaringClass=p2j/Bean# toString=p2j.SpecialBean.greet(prefix: String, times: Int) (inherited from p2j.Bean) lookup=Some(p2j/Bean#greet().) overloads=2
+    probe throws ArgumentTypeException: p2j.SpecialBean.greet: target is null
+    parameter 0 prefix tpe=Class(java/lang/String#) runtimeClass=java.lang.String toString=prefix: String
+    parameter 1 times tpe=Class(scala/Int#) runtimeClass=int toString=times: Int
+  method p2j/Bean#join(). name=join returnType=Class(java/lang/String#) declaringClass=p2j/Bean# toString=p2j.SpecialBean.join(parts: String*) (inherited from p2j.Bean) lookup=Some(p2j/Bean#join().) overloads=1
+    probe throws ArgumentTypeException: p2j.SpecialBean.join: target is null
+    parameter 0 parts tpe=Repeated(Class(java/lang/String#)) runtimeClass=scala.collection.immutable.Seq toString=parts: String*
+  method p2j/Bean#max(). name=max returnType=Param(p2j/Bean#max().,0) declaringClass=p2j/Bean# toString=p2j.SpecialBean.max(x$0: max()#0, x$1: max()#0) (inherited from p2j.Bean) lookup=Some(p2j/Bean#max().) overloads=1
+    probe throws ArgumentTypeException: p2j.SpecialBean.max: target is null
+    parameter 0 x$0 tpe=Param(p2j/Bean#max().,0) runtimeClass=java.lang.Comparable toString=x$0: max()#0
+    parameter 1 x$1 tpe=Param(p2j/Bean#max().,0) runtimeClass=java.lang.Comparable toString=x$1: max()#0
+  method p2j/Bean#twice(). name=twice returnType=Applied(Class(java/util/List#),ArraySeq(Param(p2j/Bean#twice().,0))) declaringClass=p2j/Bean# toString=p2j.SpecialBean.twice(x$0: twice()#0) (inherited from p2j.Bean) lookup=Some(p2j/Bean#twice().) overloads=1
+    probe throws ArgumentTypeException: p2j.SpecialBean.twice: target is null
+    parameter 0 x$0 tpe=Param(p2j/Bean#twice().,0) runtimeClass=java.lang.Object toString=x$0: twice()#0
+  method p2j/Bean#fail(). name=fail returnType=Class(scala/Unit#) declaringClass=p2j/Bean# toString=p2j.SpecialBean.fail(message: String) (inherited from p2j.Bean) lookup=Some(p2j/Bean#fail().) overloads=1
+    probe throws ArgumentTypeException: p2j.SpecialBean.fail: target is null
+    parameter 0 message tpe=Class(java/lang/String#) runtimeClass=java.lang.String toString=message: String
+class p2j/Square#
+  name=Square fullName=p2j.Square binaryName=p2j.Square package=p2j kind=JavaClass object=false toString=ClassDescriptor(p2j.Square)
+  runtimeClass=p2j.Square isInstance(null)=false
+  find=Some(p2j/Square#) findObject=None bySymbol=Some(p2j/Square#) forClass=Some(p2j/Square#) same=true
+  tpe Class(p2j/Square#)
+  trait=false sealedChildren=[]
+  superType Class(java/lang/Object#)
+  superType Class(p2j/Shape#)
+  baseType Class(p2j/Square#)
+  baseType Class(p2j/Shape#)
+  baseType Class(java/lang/Object#)
+  baseType Class(scala/Matchable#)
+  baseType Class(scala/Any#)
+  typeArgumentsOf p2j/Square# = Some(List())
+  typeArgumentsOf p2j/Shape# = Some(List())
+  typeArgumentsOf java/lang/Object# = Some(List())
+  typeArgumentsOf scala/Matchable# = Some(List())
+  typeArgumentsOf scala/Any# = Some(List())
+  primaryConstructor=None
+  constructor p2j/Square#`<init>`(). name=<init> primary=false declaringClass=p2j/Square# toString=p2j.Square.<init>(side: Double)
+    probe throws ArgumentCountException: p2j.Square.<init>(side: Double): expected 1 argument(s), got 2
+    parameter 0 side tpe=Class(scala/Double#) runtimeClass=double toString=side: Double
+  property p2j/Square#getSide(). name=side kind=JavaBean tpe=Class(scala/Double#) runtimeClass=double writable=false declaringClass=p2j/Square# toString=property p2j.Square.side: Double lookup=true
+    constructorParameter=None typed=true
+    probe set throws ReadOnlyPropertyException: property p2j.Square.side is read-only
+  fields=0 declared=0
+  method p2j/Square#area(). name=area returnType=Class(scala/Double#) declaringClass=p2j/Square# toString=p2j.Square.area() lookup=Some(p2j/Square#area().) overloads=1
+    probe throws ArgumentTypeException: p2j.Square.area(): target is null
+  method p2j/Shape#describe(). name=describe returnType=Class(java/lang/String#) declaringClass=p2j/Shape# toString=p2j.Square.describe() (inherited from p2j.Shape) lookup=Some(p2j/Shape#describe().) overloads=1
+    probe throws ArgumentTypeException: p2j.Square.describe: target is null
+query annotatedWith com/anjunar/scalaee/reflection/annotation/reflect# = [p2/Column#]
+query declaredAnnotatedWith com/anjunar/scalaee/reflection/annotation/reflect# = [p2/Column#]
+query metaAnnotatedWith com/anjunar/scalaee/reflection/annotation/reflect# = [p2/Column#]
+query annotatedWith p2/CycleA# = [p2/CycleB#,p2/Cyclic#]
+query declaredAnnotatedWith p2/CycleA# = [p2/CycleB#,p2/Cyclic#]
+query metaAnnotatedWith p2/CycleA# = [p2/CycleA#,p2/CycleB#,p2/Cyclic#]
+query annotatedWith p2/CycleB# = [p2/CycleA#]
+query declaredAnnotatedWith p2/CycleB# = [p2/CycleA#]
+query metaAnnotatedWith p2/CycleB# = [p2/CycleA#,p2/CycleB#,p2/Cyclic#]
+query annotatedWith p2/Repository# = [p2/OrderRepository#]
+query declaredAnnotatedWith p2/Repository# = [p2/OrderRepository#]
+query metaAnnotatedWith p2/Repository# = [p2/OrderRepository#]
+query annotatedWith p2/Service# = [p2/OrderService#,p2/Repository#]
+query declaredAnnotatedWith p2/Service# = [p2/OrderService#,p2/Repository#]
+query metaAnnotatedWith p2/Service# = [p2/OrderRepository#,p2/OrderService#,p2/Repository#]
+query annotatedWith p2/Stereotype# = [p2/Direct#,p2/Service#]
+query declaredAnnotatedWith p2/Stereotype# = [p2/Direct#,p2/Service#]
+query metaAnnotatedWith p2/Stereotype# = [p2/Direct#,p2/OrderRepository#,p2/OrderService#,p2/Repository#,p2/Service#]
+query annotatedWith p2lib/LibMarker# = [p2/UsesLib#]
+query declaredAnnotatedWith p2lib/LibMarker# = [p2/UsesLib#]
+query metaAnnotatedWith p2lib/LibMarker# = [p2/UsesLib#]
+query subtypesOf java/io/Serializable# = [p2/Lax.,p2/Level#,p2/Mode.Strict.,p2j/Color#]
+query subtypesOf java/lang/Comparable# = [p2j/Color#]
+query subtypesOf java/lang/Enum# = [p2j/Color#]
+query subtypesOf java/lang/Object# = [p2/Args#,p2/Arrays#,p2/Calc#,p2/Cls#,p2/Column#,p2/Curried#,p2/CycleA#,p2/CycleB#,p2/Cyclic#,p2/Direct#,p2/Dyn#,p2/Entity#,p2/Holder#,p2/Holds#,p2/Lax.,p2/Level#,p2/Limits.,p2/Lvl#,p2/Many#,p2/Mode#,p2/Mode.,p2/Mode.Strict.,p2/Note#,p2/Notes#,p2/Obj#,p2/OrderRepository#,p2/OrderService#,p2/Over#,p2/Overloads#,p2/Prims#,p2/Repository#,p2/Service#,p2/Shape#,p2/Stereotype#,p2/Tag#,p2/Timed#,p2/Twin#,p2/Unmarked#,p2/UsesLib#,p2/Wide#,p2j/Bean#,p2j/Bean.Nested#,p2j/Box#,p2j/Color#,p2j/Point#,p2j/ScalaBean#,p2j/Shape#,p2j/Shapes.,p2j/SpecialBean#,p2j/Square#]
+query subtypesOf java/lang/Record# = [p2j/Point#]
+query subtypesOf java/lang/constant/Constable# = [p2j/Color#]
+query subtypesOf p2/Args# = []
+query subtypesOf p2/Arrays# = []
+query subtypesOf p2/Calc# = []
+query subtypesOf p2/Cls# = []
+query subtypesOf p2/Column# = []
+query subtypesOf p2/Curried# = []
+query subtypesOf p2/CycleA# = []
+query subtypesOf p2/CycleB# = []
+query subtypesOf p2/Cyclic# = []
+query subtypesOf p2/Direct# = []
+query subtypesOf p2/Dyn# = []
+query subtypesOf p2/Entity# = []
+query subtypesOf p2/Holder# = []
+query subtypesOf p2/Holds# = []
+query subtypesOf p2/Lax. = []
+query subtypesOf p2/Level# = []
+query subtypesOf p2/Limits. = []
+query subtypesOf p2/Lvl# = []
+query subtypesOf p2/Many# = []
+query subtypesOf p2/Mode# = [p2/Lax.,p2/Mode.Strict.]
+query subtypesOf p2/Mode. = []
+query subtypesOf p2/Mode.Strict. = []
+query subtypesOf p2/Note# = []
+query subtypesOf p2/Notes# = []
+query subtypesOf p2/Obj# = []
+query subtypesOf p2/OrderRepository# = []
+query subtypesOf p2/OrderService# = []
+query subtypesOf p2/Over# = []
+query subtypesOf p2/Overloads# = []
+query subtypesOf p2/Prims# = []
+query subtypesOf p2/Repository# = []
+query subtypesOf p2/Service# = []
+query subtypesOf p2/Shape# = []
+query subtypesOf p2/Stereotype# = []
+query subtypesOf p2/Tag# = []
+query subtypesOf p2/Timed# = []
+query subtypesOf p2/Twin# = []
+query subtypesOf p2/Unmarked# = []
+query subtypesOf p2/UsesLib# = []
+query subtypesOf p2/Wide# = []
+query subtypesOf p2j/Bean# = [p2j/ScalaBean#,p2j/SpecialBean#]
+query subtypesOf p2j/Bean.Nested# = []
+query subtypesOf p2j/Box# = []
+query subtypesOf p2j/Color# = []
+query subtypesOf p2j/Point# = []
+query subtypesOf p2j/ScalaBean# = []
+query subtypesOf p2j/Shape# = [p2j/Square#]
+query subtypesOf p2j/Shapes. = []
+query subtypesOf p2j/SpecialBean# = []
+query subtypesOf p2j/Square# = []
+query subtypesOf scala/Any# = [p2/Args#,p2/Arrays#,p2/Calc#,p2/Cls#,p2/Column#,p2/Curried#,p2/CycleA#,p2/CycleB#,p2/Cyclic#,p2/Direct#,p2/Dyn#,p2/Entity#,p2/Holder#,p2/Holds#,p2/Lax.,p2/Level#,p2/Limits.,p2/Lvl#,p2/Many#,p2/Mode#,p2/Mode.,p2/Mode.Strict.,p2/Note#,p2/Notes#,p2/Obj#,p2/OrderRepository#,p2/OrderService#,p2/Over#,p2/Overloads#,p2/Prims#,p2/Repository#,p2/Service#,p2/Shape#,p2/Stereotype#,p2/Tag#,p2/Timed#,p2/Twin#,p2/Unmarked#,p2/UsesLib#,p2/Wide#,p2j/Bean#,p2j/Bean.Nested#,p2j/Box#,p2j/Color#,p2j/Point#,p2j/ScalaBean#,p2j/Shape#,p2j/Shapes.,p2j/SpecialBean#,p2j/Square#]
+query subtypesOf scala/Equals# = [p2/Lax.,p2/Level#,p2/Mode.Strict.]
+query subtypesOf scala/Matchable# = [p2/Args#,p2/Arrays#,p2/Calc#,p2/Cls#,p2/Column#,p2/Curried#,p2/CycleA#,p2/CycleB#,p2/Cyclic#,p2/Direct#,p2/Dyn#,p2/Entity#,p2/Holder#,p2/Holds#,p2/Lax.,p2/Level#,p2/Limits.,p2/Lvl#,p2/Many#,p2/Mode#,p2/Mode.,p2/Mode.Strict.,p2/Note#,p2/Notes#,p2/Obj#,p2/OrderRepository#,p2/OrderService#,p2/Over#,p2/Overloads#,p2/Prims#,p2/Repository#,p2/Service#,p2/Shape#,p2/Stereotype#,p2/Tag#,p2/Timed#,p2/Twin#,p2/Unmarked#,p2/UsesLib#,p2/Wide#,p2j/Bean#,p2j/Bean.Nested#,p2j/Box#,p2j/Color#,p2j/Point#,p2j/ScalaBean#,p2j/Shape#,p2j/Shapes.,p2j/SpecialBean#,p2j/Square#]
+query subtypesOf scala/Product# = [p2/Lax.,p2/Level#,p2/Mode.Strict.]
+query subtypesOf scala/annotation/Annotation# = [p2/Arrays#,p2/Calc#,p2/Cls#,p2/Column#,p2/Curried#,p2/CycleA#,p2/CycleB#,p2/Dyn#,p2/Entity#,p2/Holds#,p2/Lvl#,p2/Many#,p2/Note#,p2/Notes#,p2/Obj#,p2/Over#,p2/Prims#,p2/Repository#,p2/Service#,p2/Stereotype#,p2/Tag#,p2/Timed#,p2/Twin#,p2/Wide#]
+query subtypesOf scala/annotation/StaticAnnotation# = [p2/Arrays#,p2/Calc#,p2/Cls#,p2/Column#,p2/Curried#,p2/CycleA#,p2/CycleB#,p2/Dyn#,p2/Entity#,p2/Holds#,p2/Lvl#,p2/Many#,p2/Note#,p2/Notes#,p2/Obj#,p2/Over#,p2/Prims#,p2/Repository#,p2/Service#,p2/Stereotype#,p2/Tag#,p2/Timed#,p2/Twin#,p2/Wide#]
+query subtypesOf scala/deriving/Mirror# = [p2/Lax.,p2/Mode.,p2/Mode.Strict.]
+query subtypesOf scala/deriving/Mirror.Product# = [p2/Lax.,p2/Mode.Strict.]
+query subtypesOf scala/deriving/Mirror.Singleton# = [p2/Lax.,p2/Mode.Strict.]
+query subtypesOf scala/deriving/Mirror.Sum# = [p2/Mode.]
+query subtypesOf scala/reflect/Enum# = [p2/Level#]
+query subtypesOf Applied(Class(java/lang/Comparable#),ArraySeq(Class(p2j/Color#))) = [p2j/Color#]
+query subtypesOf Applied(Class(java/lang/Enum#),ArraySeq(Class(p2j/Color#))) = [p2j/Color#]
+query subtypesOf Applied(Class(p2/Holder#),ArraySeq(Param(p2/Holder#,0))) = []
+query subtypesOf Applied(Class(p2/Overloads#),ArraySeq(Param(p2/Overloads#,0))) = []
+query subtypesOf Applied(Class(p2j/Box#),ArraySeq(Param(p2j/Box#,0))) = []
+query packageOf p2 = [p2/Args#,p2/Arrays#,p2/Calc#,p2/Cls#,p2/Column#,p2/Curried#,p2/CycleA#,p2/CycleB#,p2/Cyclic#,p2/Direct#,p2/Dyn#,p2/Entity#,p2/Holder#,p2/Holds#,p2/Lax.,p2/Level#,p2/Limits.,p2/Lvl#,p2/Many#,p2/Mode#,p2/Mode.,p2/Mode.Strict.,p2/Note#,p2/Notes#,p2/Obj#,p2/OrderRepository#,p2/OrderService#,p2/Over#,p2/Overloads#,p2/Prims#,p2/Repository#,p2/Service#,p2/Shape#,p2/Stereotype#,p2/Tag#,p2/Timed#,p2/Twin#,p2/Unmarked#,p2/UsesLib#,p2/Wide#]
+query packageOf p2j = [p2j/Bean#,p2j/Bean.,p2j/Bean.Nested#,p2j/Box#,p2j/Color#,p2j/Color.,p2j/Point#,p2j/Point.,p2j/ScalaBean#,p2j/Shape#,p2j/Shape.,p2j/Shapes.,p2j/SpecialBean#,p2j/Square#]
+query find(unknown) = None

@@ -6,7 +6,7 @@
 | Scope | Phase 2 of `docs/ARCHITECTURE.md` (18, 19): annotation sites and structural data (8.1, 8.4), arguments, defaults, nested, repeated and meta-annotations (8.5, 8.6), `@reflect` annotation classes (8.2), Java annotations in the report (ADR-022), Java classes, interfaces, enums and records as described types (7.4) |
 | Environment | Windows 11 Pro, 28 logical CPUs, 32 GiB; Oracle GraalVM 25.3.4.1 (JDK 25.0.4.1), sbt 2.1.2, Scala 3.9.0 (and 3.10.1 for the Next axis), scala-cli for the TASTy experiments |
 | Branch | `claude/phase2-2d6400`, cut from `master` at `00a4d67`; commits in section 15 |
-| Status | Milestones 1 to 5 done and verified on Windows, on the JVM and in a native image, with Scala 3.9.0 and 3.10.1; every existing check and scenario passes as on `master`; the budgets of 14.4 are met on sizes and bootstrap, the edit-cycle time could not be judged on the loaded machine (9.2). CI steps written, not run (not pushed). `master` has not moved since `00a4d67`, so no merge was needed |
+| Status | Milestones 1 to 5 done and verified on Windows, on the JVM and in a native image, with Scala 3.9.0 and 3.10.1; every existing check and scenario passes as on `master`; the budgets of 14.4 are met on sizes and bootstrap, the edit-cycle time could not be judged on the loaded machine (9.2). CI steps written, not run (not pushed). `master` has not moved since `00a4d67`, so no merge was needed. **Addendum (section 17):** after the merge, CI's corpus run found annotations the generated code could not construct (`@specialized` on type parameters); fixed in `1e49e68` |
 
 Marks: **[V]** verified in this work, with the evidence file named (in [`evidence/`](evidence/), `README.txt` lists
 every file); **[D]** taken from documentation or an earlier report of this repository (named); **[A]** assumed or
@@ -345,7 +345,9 @@ Not run: nothing was pushed (open issue 1).
 | `f5d7827` | The phase-2 oracles kept LF (`.gitattributes`) |
 | `61a2272` | Milestone 5: Java classes, interfaces, enums and records; fixture `ap0/phase2/java`; checks 16 to 24; the phase-2 registry dump |
 | `bba3af1` | Java classes of a module without Scala source reported (D11); CI steps; evidence of the static run |
-| (this commit) | This report, the evidence of the measurements, the Scala 3.10.1 run and the scenarios |
+| `4c1d335` | This report, the evidence of the measurements, the Scala 3.10.1 run and the scenarios |
+| `1e49e68` | After the merge (`7a682cf`): the fix of section 17, its fixture, check 25 and the overload part of the negative check |
+| (this commit) | The addendum (section 17) and the evidence of its static run |
 
 ## 16. How to reproduce
 
@@ -390,3 +392,97 @@ sbt --client "ap0Realistic/largeCheck; ap0Realistic/measureNative"
 The oracles of the phase-2 fixtures are rewritten with `ap0Phase2Checks/phase2GoldenUpdate`, those of the other
 fixtures with `ap0GoldenUpdate`; review the diff. The TASTy experiments of section 2 are scala-cli programs; their
 sources and output are in `evidence/tasty-experiments.txt`.
+
+## 17. Addendum: annotations that generated code cannot construct (2026-12-02, after the merge)
+
+After the merge into `master` (`7a682cf`), CI's corpus run failed (run 46933626640, job "size limits and corpus"). The
+generator ran over the Scala 3 standard library without error, but its generated code did not compile: 12 × E134 in the
+metadata classes of `Product1`, `Product2`, `Tuple1`, `Tuple2`, `Stepper`, `Range`, `Accumulator` and
+`NonLocalReturnControl`. The corpus run was not among the runs of section 10. It would have found the error.
+
+**Cause** **[V]**. All twelve errors come from `@specialized(...)` on type parameters, whose annotations phase 2 extracts for the first time
+(site `TypeParameter`). `@specialized(Int, Long)` calls the secondary constructor `this(types: Specializable*)` of
+`class specialized(group: SpecializedGroup)`. The extractor named the arguments after the parameters of the primary
+constructor and wrote `new scala.specialized(group = Array(Int, Long))`, which matches no constructor. The rule of 8.6
+(an occurrence that generated code cannot construct keeps its data, gets no typed instance and a warning) had no case
+for the constructor: the extractor assumed that every occurrence calls the primary constructor, with one parameter list.
+The new fixture shows two more forms of the same flaw (`addendum-before-fix.txt`):
+
+* a constructor with two parameter lists was written as one list (E007);
+* `@Wide("w": Any)`, where another constructor has a parameter of the same name, compiled but built a different instance:
+  `x = "s:w"` instead of `"w"`, checked with scala-cli.
+
+So the row "every unsupported construct introduced by the phase covered by a negative test" of section 1 was not met
+for this construct.
+
+**Fix** (`1e49e68`, `Extractor`) **[V]**:
+
+* The argument names of an occurrence are the parameters of the constructor that its `new` calls (the symbol of
+  `<init>`). `@specialized(Int, Long)` is now `specialized(types = Arr(Int, Long))`, also in the structural data.
+* A typed instance is generated only where `new A(name = value, …)` selects that same constructor. That is the case in two situations:
+  * a call of the primary constructor with one parameter list that no other constructor accepts. "Accepts" is judged
+    by parameter names and, for literal values, by the types a literal can take (String, Boolean, the numeric types,
+    `Class`, `scala.Symbol`); any other parameter type counts as a candidate;
+  * a call without arguments of any public constructor: `new A()` is what the use site wrote, so the compiler selects the
+    same constructor (`@specialized`, `@unused`).
+* Otherwise the occurrence keeps its structural data and gets no typed instance (`AnnotationInstanceUnavailable`), plus
+  an R102 warning that names the reason and the constructor. An occurrence that nests such an annotation loses its
+  instance too ("nested @…").
+* R102 names a method's type parameter as `p.C.m.T` (before: `p.C._$T`).
+* Format 2, ABI 3 and the SPI are unchanged. The generated code of every existing fixture is byte-identical (golden tests).
+
+**Negative test** **[V]**. The fixture class `p2.Overloads` in `ap0/phase2/annotations` uses these annotation classes:
+
+* `Over`: secondary constructors, one with varargs and one without parameters;
+* `Twin`: an overload with the same parameter name and another type;
+* `Wide`: an overload with the same parameter name and a wider type;
+* `Curried`: two parameter lists;
+* `Holds`: a nested `Over`;
+* `@specialized` with and without arguments, on class and method type parameters.
+
+With the generator of `7a682cf` the fixture's generated code fails to compile with the CI's error, so the phase-2 golden
+test, the checks and their CI steps would have failed. Two checks now cover it:
+
+* Check 25 (JVM and native image) requires the structural data under the called constructor's parameter names. It
+  requires instances for `@Over("g")`, `@Over()`, `@Twin(3)`, `@Holds(new Over("h"))` and the parameterless
+  `@specialized`, and no instance for the others.
+* `phase2NegativeCheck` also runs the generator over the fixture. It requires the eight R102 warnings and none for the
+  occurrences with an instance. The generated source must contain those instances and no `new` of the others
+  (`addendum-phase2-negative.txt`).
+
+**Corpus run** **[V]** (`addendum-corpus-run.txt`): PASS.
+
+* scala-library compiles (719 generated sources, 0 errors) with 137 R102 instead of 125. The twelve new ones are
+  exactly the occurrences of the CI log.
+* scala3-compiler and scalatest-core are unchanged (33 and 24 R102, 0 errors).
+* A first version of the fix generated instances for the primary constructor only. It also removed the instances of
+  3 × `@specialized` and 1 × `@unused` in scala-library, which compiled before. Calls without arguments now keep their
+  instance, so every user build that writes `@unused` gets no new warning.
+
+**Runs after the fix**, Windows, `1e49e68`, Scala 3.9.0 unless a row says otherwise:
+
+| Run | Result | Evidence |
+|---|---|---|
+| `ap0Corpus/corpusRun` (`sbt --server -batch`, `-Xmx6g -Xss4M` as in CI) | PASS, see above | `addendum-corpus-run.txt` |
+| Phase-2 golden test, negative check, forbidden-API scan (`sbt --server -batch`) | PASS; byte-identical to the rewritten oracles; 0 violations | `addendum-phase2-*.txt` |
+| `verify-static.ps1 -FreshCache` with the phase-2 checks and dump, compared with the result files of section 10 (thin client, which the script uses) | Every step ok, phase-2 checks 25 of 25 on the JVM and in a native image with identical lines. Every result file equals that of section 10 except for three expected changes: wall and generator times (golden test, isolation, conformance compare); check 25; and the phase-2 dumps, which grew by the new fixture classes, with JVM and native image identical. The realistic dump, an extra of section 10, was not run again | `addendum-static-*.txt` |
+| Scala 3.10.1 (`sbt --server -batch`): phase-2 golden test against the 3.9.0 oracles, checks (JVM), negative check, scan | PASS: byte-identical, 25 of 25, PASS, 0 violations | `addendum-3.10.1-phase2.txt` |
+
+The incremental scenarios were not run again. The fix changes what one occurrence generates, not what the build
+recompiles.
+
+**Remaining**, proposals for the owner:
+
+* The runtime fills `values` with the defaults of the primary constructor (8.1) also for an occurrence written through
+  a secondary constructor, whose parameters are different ones. Example: an annotation class with a descriptor, whose
+  primary constructor has defaults, used through a secondary constructor. Its `values` then show those defaults (`~name`)
+  beside the secondary constructor's arguments. There are two ways to fix this:
+  * The occurrence says which constructor it calls. This is a record a reader of format 2 skips, so it needs no format
+    change.
+  * The runtime merges defaults only when every explicit name is a parameter of the primary constructor. This is cheap,
+    but wrong for overloads that share names.
+
+  Proposal P8: the record, with the next change of the annotation records. It is not changed here; the fixtures do not
+  have this case, and the corpus was not searched for it.
+* The rule is conservative. Where the compiler would resolve an overload by types beyond the literal ones (a parameter
+  of a user type with a conversion), the generator gives up and reports R102. The corpus has no such case.

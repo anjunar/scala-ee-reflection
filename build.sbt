@@ -896,7 +896,7 @@ addCommandAlias("ap0IsolationCheck", "root/isolationCheck")
 @transient lazy val phase2Checks            = taskKey[Unit]("Phase 2: annotation model and Java classes on the JVM and in a native image, result lines compared")
 @transient lazy val phase2ChecksJvm         = taskKey[Unit]("Phase 2 checks on the JVM only")
 @transient lazy val phase2RegistryDump      = taskKey[Unit]("Phase 2: full registry dump of the phase-2 fixtures, JVM against native image")
-@transient lazy val phase2NegativeCheck     = taskKey[Unit]("Phase 2: the generator fails on @reflect violations with R115 and R102 errors and their positions")
+@transient lazy val phase2NegativeCheck     = taskKey[Unit]("Phase 2: the generator fails on @reflect violations with R115 and R102 errors and their positions; annotations it cannot render unambiguously get no typed instance")
 
 lazy val ap0Phase2Lib = project
   .in(file("ap0/phase2/lib"))
@@ -986,8 +986,44 @@ lazy val ap0Phase2Negative = project
       val javaClassCount  = "classes=([0-9]+)".r.findFirstMatchIn(javaOutput).map(_.group(1).toInt).getOrElse(0)
       val javaReported    = javaDiagnostics.find(d => d.startsWith("warning R116") && d.contains("the module has no Scala source"))
       val javaDescribed   = javaClassCount > 0 && javaReported.isEmpty && (out / "java-only" / "scala").exists
+      // Report addendum: an annotation written through a secondary constructor (`@specialized(Int, Long)` on a type
+      // parameter, as in the standard library), or one whose `new A(name = value)` would not select the constructor
+      // written, gets no typed instance and an R102 warning; the generator succeeds and writes no such `new`.
+      val _          = (ap0Phase2 / Compile / compile).value
+      val overloads  = out / "overloads"
+      val ovArgs = Seq(
+        "--classes", (ap0Phase2 / Compile / classDirectory).value.toString,
+        "--classpath", (ap0Phase2 / Reflect / reflectionDependencyClasspath).value.map(e => c.toPath(e).toString).mkString(java.io.File.pathSeparator),
+        "--sources-out", (overloads / "scala").toString,
+        "--resources-out", (overloads / "resources").toString,
+        "--module-id", "com_anjunar_ap0_phase2_overloads",
+        "--diagnostics", (overloads / "diagnostics.txt").toString
+      )
+      val ovOutput      = GeneratorRunner.runForked(goldenGenerator.value, ovArgs)
+      val ovDiagnostics = if ((overloads / "diagnostics.txt").exists) IO.readLines(overloads / "diagnostics.txt") else Nil
+      val throughSecondary = "written through a secondary constructor "
+      val secondary        = "no typed instance, " + throughSecondary
+      val ovExpected = Seq(
+        "@scala.specialized on p2.Overloads.A: " + secondary + "(types)",
+        "@p2.Over on p2.Overloads.A: " + secondary + "(parts)",
+        "@p2.Over on p2.Overloads.o2: " + secondary + "(parts)",
+        "@p2.Twin on p2.Overloads.o5: " + secondary + "(n)",
+        "@p2.Wide on p2.Overloads.o6: no typed instance, another constructor (x) accepts the same named arguments",
+        "@p2.Curried on p2.Overloads.o7: no typed instance, the primary constructor (a)(b) has more than one parameter list",
+        "@p2.Holds on p2.Overloads.o8: no typed instance, nested @p2.Over: " + throughSecondary + "(parts)",
+        "@scala.specialized on p2.Overloads.m.T: " + secondary + "(types)"
+      )
+      val ovFound      = ovExpected.map(f => (f, ovDiagnostics.find(d => d.startsWith("warning R102") && d.contains(f))))
+      val ovUnexpected = ovDiagnostics.filter(d => Seq("Overloads.o1:", "Overloads.o3:", "Overloads.o4:", "Overloads.o9:").exists(d.contains))
+      val ovSource     = overloads / "scala" / "p2" / "Overloads$$Reflection.scala"
+      val ovText       = if (ovSource.exists) IO.read(ovSource) else ""
+      val ovInstances  = Seq("new _root_.p2.Over(group = \"g\")", "new _root_.p2.Over()", "new _root_.p2.Twin(n = 3)",
+        "new _root_.p2.Holds(inner = new _root_.p2.Over(group = \"h\"))", "new _root_.scala.specialized()")
+      val ovWritten    = ovInstances.map(i => (i, ovText.contains(i)))
+      val ovForbidden  = Seq("specialized(group", "specialized(types", "new _root_.p2.Wide", "new _root_.p2.Curried", "parts = ").filter(ovText.contains)
+      val ovOk = !ovOutput.startsWith("error") && ovFound.forall(_._2.isDefined) && ovUnexpected.isEmpty && ovWritten.forall(_._2) && ovForbidden.isEmpty
       val ok = failed && noOutput && found.forall(_._3.isDefined) && !diagnostics.exists(d => d.startsWith("error") && d.contains("Uses.good")) &&
-        !javaOutput.startsWith("error") && javaDescribed
+        !javaOutput.startsWith("error") && javaDescribed && ovOk
       val report = Seq(
         "Phase 2 negative check (8.2, 8.6): the generator on the class directory of ap0/phase2/negative",
         "generator result: " + output.linesIterator.take(1).mkString,
@@ -998,7 +1034,15 @@ lazy val ap0Phase2Negative = project
           "Java classes of a module without Scala source (7.4, D11, P6): the class directory of ap0/phase2/java without its TASTy files",
           "generator result: " + javaOutput.linesIterator.take(1).mkString,
           (if (javaDescribed) "found    " else "MISSING  ") + "described through the carrier: " + javaClassCount + " classes, no R116" + javaReported.fold("")(" (reported: " + _ + ")")
-        ) ++ Seq("result: " + (if (ok) "PASS" else "FAIL"))
+        ) ++
+        Seq(
+          "Overloaded annotation constructors (report addendum): the generator on the class directory of ap0/phase2/annotations",
+          "generator result: " + ovOutput.linesIterator.take(1).mkString
+        ) ++ ovFound.map { case (f, d) => (if (d.isDefined) "found    " else "MISSING  ") + "warning R102 ... " + f + d.fold("")(" -> " + _) } ++
+        ovUnexpected.map("UNEXPECTED " + _) ++
+        ovWritten.map { case (i, w) => (if (w) "written  " else "MISSING  ") + i } ++
+        ovForbidden.map("FORBIDDEN written: " + _) ++
+        Seq("result: " + (if (ok) "PASS" else "FAIL"))
       IO.write(out / "phase2-negative.txt", report.mkString("", "\n", "\n"))
       report.foreach(l => log.info("[phase2-negative] " + l))
       if (!ok) sys.error("phase-2 negative check failed; see " + (out / "phase2-negative.txt"))
