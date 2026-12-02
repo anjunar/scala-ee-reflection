@@ -1,4 +1,4 @@
-# Decoded model of module com_anjunar_ap0_app (ABI 2, format 2): 2 classes
+# Decoded model of module com_anjunar_ap0_app (ABI 3, format 2): 2 classes
 index (298 bytes encoded)
   slot 0 com/acme/app/AuditEntry# Class com.acme.app.AuditEntry com.acme.app.AuditEntry
     annotations [com/acme/domain/Entity#]

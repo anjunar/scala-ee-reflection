@@ -1,4 +1,4 @@
-# Decoded model of module com_anjunar_ap0_ann_base (ABI 2, format 2): 9 classes
+# Decoded model of module com_anjunar_ap0_ann_base (ABI 3, format 2): 9 classes
 index (831 bytes encoded)
   notInherited [ann/base/Local#]
   slot 0 ann/base/Base# Class ann.base.Base ann.base.Base

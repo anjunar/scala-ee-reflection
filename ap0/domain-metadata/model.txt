@@ -1,4 +1,4 @@
-# Decoded model of module com_anjunar_ap0_domain (ABI 2, format 2): 4 classes
+# Decoded model of module com_anjunar_ap0_domain (ABI 3, format 2): 4 classes
 index (545 bytes encoded)
   slot 0 com/acme/domain/Entity# Class com.acme.domain.Entity com.acme.domain.Entity
     annotations []

@@ -1,16 +1,15 @@
 # ABI compatibility between generated code and runtimes of different builds (architecture document 5.4, 19 phase 1;
 # docs/phase1/completion.md, milestone 5).
 #
-#   A  old code on the new runtime: the synthetic module as the generator of -OldCommit (default 591cabe, ABI 2, before
-#      any phase-1 addition) emitted it, run with this checkout's api, runtime and programs. Two oracles of this build
-#      run over it (synth.diff.Calls: every member called through the public API; synth.Main --dump: the full registry
-#      dump), and their results are compared line by line with the same programs over this build's own synthetic
-#      module. Expected differences: only what this build's generator adds (members it made invocable, the module's
-#      ABI version).
-#   B  new code on an old runtime: this build's modules run with the api and runtime of -OldCommit, which supports ABI 2
-#      only. The ext module (private accessors, ABI 3) and the phase-1 module (by-name cases, ABI 4) must be rejected at
-#      start-up with the ABI message naming the module and the supported range; the domain module (ABI 2, with the
-#      `x f`, `x u` and `x y` records of milestone 1) must be accepted, and the old codec must read every specification.
+# One ABI version per generator release (Q-23, decided 2026-12-02): every module of this generator declares ABI 3, and
+# this runtime accepts exactly 3. AbiProbe.java assembles the registry on a given class path and prints whether it was
+# accepted or rejected, with the exception's message.
+#
+#   A  this runtime: this build's synthetic module (ABI 3) is accepted; the synthetic module as the generator of
+#      -OldCommit (default 591cabe, ABI 2, before any phase-1 addition) emitted it is rejected at start-up with the
+#      message that names the module and the supported range (3 to 3).
+#   B  new code on an old runtime: this build's ext, phase-1 and domain modules, all ABI 3, are rejected by the api and
+#      runtime of -OldCommit, which support ABI 2 only, with the same message.
 #
 # Each build runs with a private, empty action cache. -Old is a checkout of -OldCommit; without it a detached worktree is
 # created next to the temporary directory and removed at the end. -Batch runs every sbt call as one sbt process, as CI
@@ -35,7 +34,6 @@ Remove-Item -ErrorAction SilentlyContinue $Summary
 $script:Failures = 0
 $Java = if ($env:JAVA_HOME) { Join-Path $env:JAVA_HOME 'bin/java' } else { (Get-Command java).Source }
 $Sep = [IO.Path]::PathSeparator
-
 function Add-Line([string]$Line) { Add-Content -Encoding utf8 $Summary $Line; Write-Host $Line }
 function Result([bool]$Ok, [string]$Text) { if (-not $Ok) { $script:Failures++ }; Add-Line ("{0} {1}" -f $(if ($Ok) { 'PASS' } else { 'FAIL' }), $Text) }
 
@@ -52,20 +50,27 @@ function Stop-Server([string]$Dir, [string]$Log) {
 
 # The class path of a JVM run of the build: Ap0.runJvm writes it into an argument file ("-cp", "<entries>", main).
 function Get-Classpath([string]$ArgsFile) {
-  $lines = @(Get-Content $ArgsFile | ForEach-Object { $_.Trim('"').Replace('\\', '\') })
+  $lines = @(Get-Content $ArgsFile | ForEach-Object { $_.Trim('"').Replace('\', '\') })
   $i = [Array]::IndexOf($lines, '-cp')
   return @($lines[$i + 1] -split [regex]::Escape($Sep))
 }
 
 function Invoke-Java([string]$Label, [string[]]$Classpath, [string[]]$Arguments) {
   $argFile = Join-Path $Evidence "abi-$Label.args"
-  (@('-cp', ($Classpath -join $Sep)) + $Arguments | ForEach-Object { '"' + $_.Replace('\', '\\') + '"' }) | Set-Content -Encoding utf8 $argFile
+  (@('-cp', ($Classpath -join $Sep)) + $Arguments | ForEach-Object { '"' + $_.Replace('\', '\') + '"' }) | Set-Content -Encoding utf8 $argFile
   $out = @(& $Java "@$argFile" 2>&1 | ForEach-Object { "$_" })
   $out | Set-Content -Encoding utf8 (Join-Path $Evidence "abi-$Label-output.txt")
   return $out
 }
 
-Add-Line "# verify-abi-compat.ps1, $(Get-Date -Format s); new: $(git -C $Root rev-parse --short HEAD) ($Root); old: $OldCommit"
+# AbiProbe's first line: "accepted: modules ..." or "rejected: <exception>: <message>".
+function Test-Probe([string]$Label, [string[]]$Classpath, [string]$Expect, [string]$Pattern, [string]$Text) {
+  $out = @(Invoke-Java $Label $Classpath @((Join-Path $Root 'scripts/AbiProbe.java')))
+  $first = if ($out.Count -gt 0) { [string]$out[0] } else { '<no output>' }
+  Result ($first.StartsWith($Expect) -and $first -match $Pattern) "$Text`: $first"
+}
+
+Add-Line "# verify-abi-compat.ps1, $(Get-Date -Format s); new: $(git -C $Root rev-parse --short HEAD) ($Root); old: $OldCommit; sbt $(if ($Batch) { 'with -Batch' } else { 'through the thin client' })"
 $created = $false
 if (-not $Old) {
   $Old = Join-Path ([IO.Path]::GetTempPath()) ('scala-ee-abi-old-' + (Get-Date -Format 'yyyyMMddHHmmss'))
@@ -88,47 +93,25 @@ try {
   $newOut = Join-Path $Root 'target/out/jvm/scala-3.9.0'
   $oldCp  = Get-Classpath (Join-Path $oldOut 'ap0-synthetic-diff/ap0/memory/memory.args')
   $newCp  = Get-Classpath (Join-Path $newOut 'ap0-synthetic-diff/ap0/memory/memory.args')
-  $oldSynthetic = @($oldCp | Where-Object { $_ -match 'ap0-synthetic_3-[^\\/]*\.jar$' })[0]
-  $newSynthetic = @($newCp | Where-Object { $_ -match 'ap0-synthetic_3-[^\\/]*\.jar$' })[0]
+  $oldSynthetic = @($oldCp | Where-Object { $_ -match 'ap0-synthetic_3-[^\/]*\.jar$' })[0]
+  $newSynthetic = @($newCp | Where-Object { $_ -match 'ap0-synthetic_3-[^\/]*\.jar$' })[0]
   Add-Line "# old synthetic module: $oldSynthetic"
   Add-Line "# new synthetic module: $newSynthetic"
 
-  # ---- A: old generated code on the new runtime ----------------------------------------------------------------------
+  # ---- A: this runtime ------------------------------------------------------------------------------------------------
+  # Q-23: one ABI per generator release. This build's synthetic module declares ABI 3 and is accepted; the old
+  # generator's module declares ABI 2 and is rejected at start-up with the message that names it and the range.
+  Test-Probe 'a-new' $newCp 'accepted' 'ModuleInfo\(com_anjunar_ap0_synthetic,3,' 'A1 this runtime accepts this build''s synthetic module (ABI 3)'
   $mixedCp = @($newCp | ForEach-Object { if ($_ -eq $newSynthetic) { $oldSynthetic } else { $_ } })
-  foreach ($run in @(@('new', $newCp), @('old', $mixedCp))) {
-    $label, $cp = $run
-    Invoke-Java "a-calls-$label" $cp @('synth.diff.Calls', '--out', (Join-Path $Evidence "abi-a-calls-$label.txt")) | Out-Null
-    Invoke-Java "a-dump-$label" $cp @('synth.Main', '--dump', (Join-Path $Evidence "abi-a-dump-$label.txt")) | Out-Null
-  }
-  $abiLine = @(Invoke-Java 'a-abi' $mixedCp @((Join-Path $Root 'scripts/AbiProbe.java')))
-  Result ($abiLine[0] -match '^accepted: modules ModuleInfo\(com_anjunar_ap0_synthetic,2,') "A0 the new runtime accepts the old synthetic module as ABI 2: $($abiLine[0].Substring(0, [Math]::Min(120, $abiLine[0].Length)))"
-  foreach ($kind in 'calls', 'dump') {
-    $a = @(Get-Content (Join-Path $Evidence "abi-a-$kind-new.txt")); $b = @(Get-Content (Join-Path $Evidence "abi-a-$kind-old.txt"))
-    $d = @(Compare-Object $a $b -SyncWindow 0)
-    $d | ForEach-Object { "$($_.SideIndicator) $($_.InputObject)" } | Set-Content -Encoding utf8 (Join-Path $Evidence "abi-a-$kind-diff.txt")
-    # What the new generator changed on purpose: Edge.lazily is invocable since milestone 2 (by-name), and the module
-    # declares ABI 4 for it; its by-name parameter (a dump line that names the parameter, not the method) has the class
-    # token scala.Function0, where the old generator recorded the erasure of the value type. Everything else must be equal.
-    $unexpected = @($d | Where-Object { $_.InputObject -notmatch 'lazily' -and $_.InputObject -notmatch 'com_anjunar_ap0_synthetic' -and $_.InputObject -notmatch 'tpe=ByName\(' })
-    Result ($a.Count -gt 0 -and $unexpected.Count -eq 0) ("A {0}: {1} lines over the new module, {2} over the old one; {3} lines differ, {4} of them outside the expected (lazily, module ABI)" -f $kind, $a.Count, $b.Count, $d.Count, $unexpected.Count)
-    $unexpected | Select-Object -First 10 | ForEach-Object { Add-Line "  $($_.SideIndicator) $($_.InputObject)" }
-  }
+  Test-Probe 'a-old' $mixedCp 'rejected' "MetadataAbiException: Metadata module 'com_anjunar_ap0_synthetic' .*was generated for ABI 2; this runtime supports ABI 3 to 3" 'A2 this runtime rejects the old generator''s synthetic module (ABI 2)'
 
   # ---- B: new generated code on the old runtime ---------------------------------------------------------------------
-  # The old api and runtime, and the libraries (Scala) of the old run; without the old modules and programs.
+  # The old api and runtime (ABI 2 only), and the libraries (Scala) of the old run; without the old modules and programs.
   $oldBase = @($oldCp | Where-Object { $_ -notmatch 'ap0-' })
   Add-Line "# old runtime class path: $(($oldBase | ForEach-Object { Split-Path -Leaf $_ }) -join ', ')"
-  $cases = @(
-    @('ext', (Join-Path $newOut 'ap0-ext/ap0-ext_3-0.1.0-SNAPSHOT.jar'), 'rejected', "com_anjunar_ap0_ext.*ABI 3; this runtime supports ABI 2 to 2"),
-    @('phase1', (Join-Path $newOut 'ap0-phase1/ap0-phase1_3-0.1.0-SNAPSHOT.jar'), 'rejected', "com_anjunar_ap0_phase1.*ABI 4; this runtime supports ABI 2 to 2"),
-    @('domain', (Join-Path $newOut 'ap0-domain/ap0-domain_3-0.1.0-SNAPSHOT.jar'), 'accepted', 'com_anjunar_ap0_domain,2,')
-  )
-  foreach ($c in $cases) {
-    $name, $jar, $expect, $pattern = $c
-    $out = @(Invoke-Java "b-$name" (@($jar) + $oldBase) @((Join-Path $Root 'scripts/AbiProbe.java')))
-    $first = if ($out.Count -gt 0) { $out[0] } else { '<no output>' }
-    Result ($first.StartsWith($expect) -and $first -match $pattern) "B $name on the old runtime: $first"
-    if ($expect -eq 'accepted') { $out | Select-Object -Skip 1 | ForEach-Object { Add-Line "    $_" } }
+  foreach ($name in 'ext', 'phase1', 'domain') {
+    $jar = Join-Path $newOut "ap0-$name/ap0-$($name)_3-0.1.0-SNAPSHOT.jar"
+    Test-Probe "b-$name" (@($jar) + $oldBase) 'rejected' "MetadataAbiException: Metadata module 'com_anjunar_ap0_$name' .*was generated for ABI 3; this runtime supports ABI 2 to 2" "B $name on the old runtime"
   }
 }
 finally {
@@ -139,3 +122,4 @@ finally {
 
 Add-Line "# done $(Get-Date -Format s); failures: $script:Failures"
 if ($script:Failures -gt 0) { exit 1 }
+exit 0

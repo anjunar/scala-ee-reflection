@@ -44,12 +44,11 @@ private[runtime] final class InterningTypeFactory extends TypeFactory:
 
 private[runtime] object RegistryAssembly:
 
-  /** Range of generated-code ABI versions this runtime accepts (5.4). ABI 1, the AP0 layout, is not supported; ABI 3
-    * adds private access (ADR-027), ABI 4 the by-name dispatch through ByNameCall (docs/phase1/completion.md,
-    * milestone 2); ABI 2 and 3 modules run unchanged.
+  /** Range of generated-code ABI versions this runtime accepts (5.4): exactly the ABI of this generator release,
+    * [[Abi.Version]], until 1.0 (Q-23). Modules of ABI 1 (AP0) and ABI 2 (the earlier phase-1 builds) are rejected.
     */
-  final val MinAbi = 2
-  final val MaxAbi = 4
+  final val MinAbi = Abi.Version
+  final val MaxAbi = Abi.Version
 
   /** Registry assembly (9.3): find the modules, check their ABI, decode and merge their indexes. Loads no metadata
     * class and no application class.
