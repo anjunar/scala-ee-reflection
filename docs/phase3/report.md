@@ -20,8 +20,8 @@ a remote repository.
 
 | Criterion (section 19) | Result | Evidence |
 |---|---|---|
-| An external sample build consumes the published plugin with one line of configuration; sbt scripted tests cover it | **Met** **[V]**: `samples/hello` has one `addSbtPlugin` line and `enablePlugins(ScalaEeReflectionPlugin)` on its project, nothing else; copied to a fresh directory and built with a private action cache, it finds its module through `ServiceLoader`, constructs, reads, writes and invokes through generated code. Eight scripted tests cover the published plugin. Reading of "one line": see 11.1 | 2; `m1-sample.txt`, `scripted.txt` |
-| Every scenario of 14.3 passes, incremental equal to clean; scenario 9 has a defined and tested behaviour; Q-17 is decided | **Met for the scenarios** **[V]**: all 27 steps of scenarios 1 to 9 of the fixture (`verify-incremental.ps1 -FreshCache -Batch`), the five of scenario 10 and the four of scenario 11 pass, every incremental build equal to a clean one except scenario 9. Scenario 4 in an upstream module ran for the first time. **Scenario 9** has a defined behaviour, asserted by the script: every stale TASTy file is reported as R111 with the repair, nothing stale is described, a clean build of the module repairs it. **Q-17 is not decided**: deciding is the owner's; proposal in 10.3 | 5; `m4-incremental.txt`, `m4-annotations-incremental.txt`, `m4-private-incremental.txt` |
+| An external sample build consumes the published plugin with one line of configuration; sbt scripted tests cover it | **Met** **[V]**: `samples/hello` has one `addSbtPlugin` line and `enablePlugins(ScalaEeReflectionPlugin)` on its project, nothing else; copied to a fresh directory and built with a private action cache, it finds its module through `ServiceLoader`, constructs, reads, writes and invokes through generated code. Eight scripted tests cover the published plugin. Reading of "one line": see 11.1 | 2; `m1-sample.txt`, `scripted.txt`, `scripted-final.txt` |
+| Every scenario of 14.3 passes, incremental equal to clean; scenario 9 has a defined and tested behaviour; Q-17 is decided | **Met for the scenarios** **[V]**: all 27 steps of scenarios 1 to 9 of the fixture (`verify-incremental.ps1 -FreshCache -Batch`), the five of scenario 10 and the four of scenario 11 pass, every incremental build equal to a clean one except scenario 9. Scenario 4 in an upstream module ran for the first time. **Scenario 9** has a defined behaviour, asserted by the script: every stale TASTy file is reported as R111 with the repair, nothing stale is described, a clean build of the module repairs it. **Q-17 is not decided**: deciding is the owner's; proposal in 10.3 | 5; `m4-incremental.txt`, `m4-annotations-incremental.txt`, `m4-private-incremental.txt`; after the second merge `scenarios-final.txt` |
 | `exportJars := false`, publishing and a remote cache are covered by scripted tests (A-18) | **Met** **[V]** with one restriction: the remote cache is a second disk store in a directory of its own (`cacheStores`), restored with an empty local store; sbt's gRPC remote store was not tried | 6.1 to 6.3; scripted `export-jars-false`, `publish`, `cache` |
 | IDE behaviour is documented from a test with an IDE that imports the build through BSP (A-11) | **Met at the protocol level** **[V]**: sbt's BSP server, started from `.bsp/sbt.json` as an IDE starts it, lists no build target for the hidden configurations, lists the generated sources in no target, and its `buildTarget/compile` runs the generator and the second pass. An IDE itself (IntelliJ IDEA, Metals) was not driven | 6.4; `m5-bsp.txt` |
 | A three-level multi-module build and a build with adopted dependency classes pass the conformance suite; the duplicate rules of 9.6 are tested | **Three levels and adoption met on the JVM** **[V]** (scripted `three-levels`: seven checks, and an annotation change two modules up followed incrementally; scripted `adopt`). **Duplicate rules not met**: at build time a class that a manifest lists is not adopted (R123), tested; the run-time rules of 9.6 (owning over adopted, equal fingerprints, a warning outside strict mode) are not built: any class described twice stops the registry with `RegistryConflictException`, tested. What they would take: 12 | 5.3, 5.4; scripted `three-levels`, `adopt` |
@@ -31,10 +31,10 @@ a remote repository.
 | With no metadata module on the class path the registry is empty on both platforms, and a failed lookup says that no module was found and names the plugin | **Met** **[V]** on the JVM and in a native image (`noModuleLookup`, also in CI) | 7.3; `m6-no-module-lookup.txt` |
 | Build overhead is measured against the budget with the generated sources stored without the synchronous cache write (Q-22); Q-3, Q-13 and Q-18 are decided and recorded; the manifest carries hashes of copied annotations (Q-24) | **Measured** **[V]** (3.3, 9): the store is gone (9.4 s → 12 ms), the edit cycle 0.27 s faster; the clean build gains no measurable time on this machine, because most of the 9.4 s was the first read of the new files, now in `managedSources` (3.3); every budget of 14.4 met before and after; **manifest hashes met** **[V]** (4.2); **Q-3, Q-13, Q-18 not decided**: proposals with evidence in 10, for the owner | 3, 4, 9, 10 |
 | The link check for Scala.js and Scala Native runs in CI (13.7, Q-29) | **Built and run locally** **[V]**: one program linked with `fastLinkJS` and `nativeLink`, run on the JVM, Node.js and natively, 164 lines identical; CI job `link-check` added, **not run** (nothing pushed) | 8; `m7-link-check.txt` |
-| Every phase: the conformance suite green on the JVM and in a native image | **Met on Windows** **[V]** with Scala 3.9.0: every step of `verify-static.ps1` (unit tests of api, runtime and generator; golden test; scans; the 1,000-member class; agent trace; conformance and registry dumps of the fixture and the synthetic module; calls over every member; no-module checks; extension corpus; effective annotations; phase-1 checks; concurrency; allocation; isolation; link check) passes, JVM and native lines compared where the tasks compare them | `final-static.txt` |
+| Every phase: the conformance suite green on the JVM and in a native image | **Met on Windows** **[V]** with Scala 3.9.0: every step of `verify-static.ps1` (unit tests of api, runtime and generator; golden test; scans; the 1,000-member class; agent trace; conformance and registry dumps of the fixture and the synthetic module; calls over every member; no-module checks; extension corpus; effective annotations; phase-1 checks; concurrency; allocation; isolation; link check) passes, JVM and native lines compared where the tasks compare them | `final-static.txt`; after the second merge `final-checks-merged.txt`, `corpus-run.txt` |
 | Every phase: on Linux and Windows | **Not verified for phase 3**: CI is changed (jobs `plugin`, `link-check`, `determinism`, steps in `checks` and `scenarios`) and has not run | 11.4 |
 | Every phase: for Scala 3.9 LTS and the current Next release | **Met locally for the static checks** **[V]**: the whole static set with Scala 3.10.1 on the merged code, phase 2's checks included; not run with 3.10.1: the scripted tests, the scenarios, the link check (Scala.js and Scala Native for 3.10.1 not tried) | `final-static-3.10.1.txt` |
-| Every phase: no new forbidden-API finding | **Met** **[V]**: the scans of framework, fixture and synthetic generated classes pass; phase 3 adds no runtime or generated code except the Scala.js and Scala Native variants of `Discovery`, which the JVM scan does not see and the link check links | `final-static.txt` |
+| Every phase: no new forbidden-API finding | **Met** **[V]**: the scans of framework, fixture and synthetic generated classes pass; phase 3 adds no runtime or generated code except the Scala.js and Scala Native variants of `Discovery`, which the JVM scan does not see and the link check links | `final-static.txt`, `final-checks-merged.txt` |
 | Every phase: every unsupported construct of the phase covered by a negative test | **Met** **[V]**: an unreadable manifest (R121, unit test), a copied annotation from another version (R120, scripted), strict mode failing a run (scripted), a class not adopted because its module owns it (R123, scripted), a class adopted twice (scripted), classes outside the scope (R122, scripted), no metadata module (JVM and native image) | 4, 5, 7 |
 
 **Verdict.** The criteria of phase 3 are met on Windows with three exceptions: the run-time duplicate rules of 9.6 are
@@ -347,10 +347,10 @@ was found and names `sbt-scala-ee-reflection` and `enablePlugins(ScalaEeReflecti
 
 Method as in 14.4 and the phase-1b report: `scripts/measure-phase1.ps1` on detached snapshots in the scratchpad, one
 after the other with nothing else building on the machine: **before** is `master` at `7a682cf` (phase 2 merged, no phase
-3), **after** is this branch at `5794494` (phase 2 and phase 3; the corpus fix merged later changes only the extraction of
-annotations written through secondary constructors, which no measured module has **[V]**, 13). Each with a freshly
-started sbt server, a private, empty action cache,
-every measured state never built before (a random comment marker for a clean build, a random property for an edit), the
+3), **after** is this branch at `5794494` (phase 2 and phase 3; the corpus fix merged afterwards changes the extraction
+of annotations written through secondary constructors only, and the generated code of both measuring modules is the
+same with it: the golden test for the synthetic module, the realistic module's archive byte for byte **[V]**, 13). Each
+with a freshly started sbt server, a private, empty action cache, every measured state never built before (a random comment marker for a clean build, a random property for an edit), the
 median of five runs; the native part builds three executables of the same program and runs each five times. The
 machine load at the start of each run is in the evidence. Phase 3 changes no generated code (the golden oracles gained
 only the manifest) and of the runtime only the text of one exception; the native figures are expected unchanged **[A]**,
@@ -607,11 +607,41 @@ branch merged `master` (`fa1c635`, a merge commit) **[V]**:
   nothing. The phase-2 manifest oracle gains the six new fixture classes (`p2.Curried`, `Holds`, `Over`, `Overloads`,
   `Twin`, `Wide`); no other oracle changed, so the measured synthetic module's generated code is the same as at
   `5794494` **[V]**.
-* **Checks after the second merge** ⟨MERGE2⟩
+* **Checks after the second merge**, on `da3e157` **[V]**: the corpus run `ap0Corpus/corpusRun` (`sbt --server -batch`,
+  `-Xmx6g -Xss4M` as in CI) passes, all three JARs generated and compiled without error; scala-library's run writes 721
+  files where phase 2's wrote 720, the difference being the manifest (`corpus-run.txt`). Every step of
+  `verify-static.ps1 -FreshCache` with Scala 3.9.0, the link check included; every result file equal to that of the
+  run on `d150d58` except times, native executable sizes (8 to 16 KB) and the scan of phase 2's generated classes,
+  which counts the six new fixture classes. Phase 2's negative check (P6 expectation and the overloaded constructors),
+  its 25 checks on the JVM and in a native image with identical lines, and its registry dump, JVM and native image
+  identical. `ap0Realistic/largeCheck` and `registryDumpNative` (94,171 lines, identical), and the realistic module's
+  generated archive byte-identical to that of the measured `5794494` (`final-checks-merged.txt`). The eight scripted
+  tests (`scripted-final.txt`). The 27 steps of `verify-incremental.ps1`, the five annotation scenarios and the four
+  private-access scenarios (`scenarios-final.txt`). Not re-run after the second merge: the static set with Scala
+  3.10.1 (last run on `5794494`), the sample and the BSP probe (they do not depend on extraction).
 
 ## 14. Commits
 
-⟨COMMITS⟩
+On `claude/phase3-8eaccc`, first parent, oldest first:
+
+| Commit | What |
+|---|---|
+| `caa9815` | Milestones 1 and 2: `sbt-scala-ee-reflection` as its own module; generated sources stored as one archive |
+| `56b1f73` | The plugin's scripted tests stay LF in every working tree |
+| `28b5dc5` | Milestones 3 and 7: build manifests with copied-annotation hashes, module lists, link check |
+| `8d2fe19` | CI: jobs `plugin` (scripted tests and the sample, Linux and Windows) and `link-check` (Linux) |
+| `b9d64a1` | Milestone 5: `exportJars := false`, publishing, remote cache, BSP |
+| `562bd88` | Milestone 6: discovery scope, `@reflect`, `@unreflected`, `reflectionReport`, the no-module lookup |
+| `dbd1274` | Milestone 4: adopted classes, a three-level build, scenario 4 across modules, scenario 9 defined |
+| `0554100` | Unit tests of the generator's build pieces, Q-13 probe, check runners, determinism job |
+| `0d8ed65` | Report draft and evidence so far |
+| `fa1c635` | Merge `master` (phase 2, `7a682cf`) |
+| `d150d58` | `phase2NegativeCheck`: the Java-only copy drops the Scala classes' class files (P6 runs the inspector) |
+| `5794494` | Merge follow-up: R115 applies to annotation classes; `@reflect` on another class is a discovery root |
+| `e0a4f77` | Report and evidence after the merge with phase 2 |
+| `da3e157` | Merge `master` (phase 2's corpus fix, `e1b6f6c`) |
+| `b309169` | Budgets measured before and after, the clean build's first read, corpus run |
+| (this commit) | Checks after the second merge; report complete |
 
 ## 15. How to reproduce
 

@@ -25,3 +25,8 @@ realistic-measurements.txt     ap0Realistic/measureNative on the snapshot of 579
 realistic-measurements-2.txt   the same again (build 2 of the same code)
 realistic-measurements-before.txt  ap0Realistic/measureNative on the snapshot of 7a682cf
 m2-first-read-probe.txt        where the declare step's 9.4 s went: task timings before and after, file-system probe
+corpus-run.txt                 ap0Corpus/corpusRun on da3e157 (after the second merge of master)
+final-checks-merged.txt        on da3e157: verify-static.ps1, phase 2's checks and dump, the realistic dump, the
+                               realistic archive against 5794494, result files compared with the run on d150d58
+scripted-final.txt             sbtScalaEeReflection/scripted on da3e157
+scenarios-final.txt            the three scenario scripts on da3e157
