@@ -777,8 +777,13 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
       val seen  = mutable.HashSet.empty[String]
       flatten.foreach { b =>
         b.declarations.filter(m => m.isTerm && !m.isClassConstructor && !m.flags.is(Flags.Module) && describable(m) && !m.name.endsWith("_=")).foreach { m =>
-          val overriding = m.overridingSymbol(cls)
-          val hidden     = !overriding.isNoSymbol && overriding != m
+          // Scala's member lookup: `m` is the member of `cls` unless a class before `b` in the linearisation declares a
+          // matching member (`overridingSymbol` looks at one class's declarations only, so every earlier class is asked;
+          // final corpus run: `IterableOps#drop` hides `IterableOnceOps#drop`).
+          val hidden = bases.iterator.takeWhile(_ != b).exists { d =>
+            val o = m.overridingSymbol(d)
+            !o.isNoSymbol && o != m
+          }
           val mid        = id(m)
           if !hidden && seen.add(m.name + "/" + mid) then
             try

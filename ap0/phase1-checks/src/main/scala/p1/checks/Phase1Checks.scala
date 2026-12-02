@@ -539,6 +539,15 @@ object Phase1Checks:
       expect(!leaked.isReadable && plain == 1 && token.runtimeClass == classOf[Object] && value.toString == "secret" && kinds.size == 2, s"$kinds")
       s"leaked: ${fails[NotInvocableException](leaked.get(new Exposes))}; token class ${token.runtimeClass.getName} -> $value; Probe.exists: ${kinds.mkString("; ")}"
     }
+    check(46, "final corpus run: an override in an intermediate ancestor without descriptor hides the overridden member") {
+      val layered = Reflection.of[Layered]
+      val members = (layered.properties.map(p => p.name + "@" + p.id.value) ++ layered.methods.map(m => m.name + "@" + m.id.value)).mkString(" ")
+      val target  = new Layered
+      val level   = prop(layered, "level").get(target)
+      val shifted = layered.methodsNamed("shift").head.invoke(target, 1)
+      expect(members == "level@p1/Layer1#level(). bottom@p1/Layer0#bottom(). shift@p1/Layer1#shift()." && level == 1 && shifted == 2, members)
+      s"$members; level -> $level; shift(1) -> $shifted"
+    }
 
   // ---------------------------------------------------------------------------------------------------------------
 

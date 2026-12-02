@@ -87,3 +87,17 @@ class Probe extends Probing:
 /** A property whose type is the singleton type of a public value of an inaccessible class: its class token is `Object`. */
 class Singletons:
   def token: p1.hidden.Tokens.shared.type = p1.hidden.Tokens.shared
+
+/** Found by the final corpus run: an override in an intermediate ancestor without descriptor hides the overridden member
+  * (the class has one `level`, Layer1's), as Scala's member lookup does.
+  */
+private[p1] trait Layer0:
+  def level: Int     = 0
+  def bottom: String = "zero"
+  def shift(by: Int): Int = by
+
+private[p1] trait Layer1 extends Layer0:
+  override def level: Int = 1
+  override def shift(by: Int): Int = by + 1
+
+class Layered extends Layer1
