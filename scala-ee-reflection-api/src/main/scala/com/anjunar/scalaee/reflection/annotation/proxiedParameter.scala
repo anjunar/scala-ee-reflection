@@ -15,6 +15,12 @@ package com.anjunar.scalaee.reflection.annotation
   * final class AuditingRepository(@Delegate inner: Repository) extends Repository   // registers [Repository]
   * }}}
   *
-  * A parameter type without a proxyable trait is a build diagnostic (R137).
+  * A parameter type without a proxyable trait is a build diagnostic (R137): a warning, or an info with `optional = true`
+  * (phase 6a, Q-45; CDI requirement RR-21), where the downstream framework judges. A request is optional when every route
+  * from the annotation to `@proxiedParameter` says so. A class parameter type gets no delegating class proxy: a decorator's
+  * delegate is typed by the decorated types, which a delegate proxy implements as traits.
+  *
+  * @param optional whether a parameter type without proxy shape is left to the downstream framework (an info) rather than
+  *                 reported (a warning)
   */
-final class proxiedParameter extends scala.annotation.StaticAnnotation
+final class proxiedParameter(val optional: Boolean = false) extends scala.annotation.StaticAnnotation

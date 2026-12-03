@@ -77,3 +77,25 @@ class Store[T <: AnyRef](initial: T):
 class Announcer(seen: AnyRef => Unit):
   seen(this)
   def hello(): String = "hello"
+
+/** Phase 6a (CDI RR-30): a normal-scoped class, which requests the delegating form only: its delegating class proxy
+  * (S5), no intercepted subclass.
+  */
+@p5.lib.NormalScoped
+class Cart(who: String):
+  private val items = new java.util.ArrayList[String]()
+  def add(item: String): Int =
+    items.add(item)
+    items.size
+  def owner(): String = who
+
+/** Phase 6a (RR-30): an intercepted class, which requests the intercepted form only: its S4, no S5. */
+@p5.lib.Traced
+class Audit(prefix: String):
+  def record(event: String): String = prefix + event
+
+/** Phase 6a (RR-30): both forms, one through each annotation. */
+@p5.lib.NormalScoped
+@p5.lib.Traced
+class Both(n: Int):
+  def twice(): Int = n * 2

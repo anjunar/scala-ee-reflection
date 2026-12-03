@@ -285,3 +285,31 @@ abstract class OpenAbstract:
 @RequestScoped
 class ClosedCtor private (x: Int):
   def a(): Int = x
+
+// ---- Phase 6a ---------------------------------------------------------------------------------------------------------
+
+/** Q-45 (CDI RR-21): optional result and parameter requests: R136 and R137 as infos. */
+object NegOptionalProducers:
+  @p5.lib.OptionalProduced def optionalPlain: Plain = new Plain
+final class NegOptionalDecorator(@p5.lib.OptionalDelegate val plain: Plain)
+
+/** RR-30: the intercepted form only, of a final class: R130 names the intercepted subclass only. */
+@p5.lib.Traced
+final class TracedFinal:
+  def x(): Int = 1
+
+/** RR-30: the intercepted form only, of a class whose delegating class proxy would fail (a val): no R138, its S4. */
+@p5.lib.Traced
+class TracedOpen:
+  val v: Int = 1
+  def x(): Int = v
+
+/** RR-30: the intercepted form only on a trait that is not proxyable: nothing is registered for it, and no R131. */
+@p5.lib.Traced
+trait TracedTrait:
+  val v: Int
+
+/** RR-30: the delegating form only, optional, of a class whose S5 fails: R130 as an info that names S5 only. */
+@p5.lib.NormalScoped
+class ScopedVal:
+  val v: Int = 1

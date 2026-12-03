@@ -1558,7 +1558,14 @@ lazy val ap0Phase5Negative = project
         ("info R138", "neg.OpenFinalLogged carries @p5.lib.RequestScoped, @p5.lib.Logged (on neg.OpenFinalLogged.f), which requests a proxy, but it has no delegating class proxy (S5): its member neg.OpenFinalLogged.f is final"),
         ("warning R133", "neg.OpenFinalLogged.f carries @p5.lib.Logged, but its class proxies do not override it"),
         ("info R139", "neg.OpenAbstract carries @p5.lib.RequestScoped, which requests a proxy, but it has no intercepted subclass (S4): it is abstract"),
-        ("warning R130", "neg.ClosedCtor carries @p5.lib.RequestScoped, which requests a proxy, but it implements no proxyable trait or Java interface: a generated trait proxy needs one (11.5). It has no delegating class proxy (S5): its primary constructor is private, so no generated class can call it; and no intercepted subclass (S4): its primary constructor is private")
+        ("warning R130", "neg.ClosedCtor carries @p5.lib.RequestScoped, which requests a proxy, but it implements no proxyable trait or Java interface: a generated trait proxy needs one (11.5). It has no delegating class proxy (S5): its primary constructor is private, so no generated class can call it; and no intercepted subclass (S4): its primary constructor is private"),
+        // Phase 6a: optional result and parameter requests (Q-45), the forms a request names (RR-30), and a final class
+        // result type, which now also says why it has no delegating class proxy (RR-3).
+        ("warning R136", "neg.NegProducers.plain carries @p5.lib.Produced, which requests the proxy shape of its result type neg.Plain, but neg.Plain implements no proxyable trait or Java interface; and it has no delegating class proxy (S5): it is final"),
+        ("info R136", "neg.NegOptionalProducers.optionalPlain carries @p5.lib.OptionalProduced, which requests the proxy shape of its result type neg.Plain, but neg.Plain implements no proxyable trait or Java interface; and it has no delegating class proxy (S5): it is final: no generated class can extend it. The request is optional"),
+        ("info R137", "parameter plain of neg.NegOptionalDecorator carries @p5.lib.OptionalDelegate, which requests the proxy shape of its type neg.Plain, but neg.Plain implements no proxyable trait or Java interface. The request is optional"),
+        ("warning R130", "neg.TracedFinal carries @p5.lib.Traced, which requests a proxy, but it requests the intercepted subclass only, and it has no intercepted subclass (S4): it is final: no generated class can extend it."),
+        ("info R130", "neg.ScopedVal carries @p5.lib.NormalScoped, which requests a proxy, but it implements no proxyable trait or Java interface: a generated trait proxy needs one (11.5). It has no delegating class proxy (S5): its member neg.ScopedVal.v is a val: a delegating proxy cannot delegate a val per call; declare it as def (decision D3). The request is optional")
       )
       val found      = expected.map { case (prefix, fragment) => (prefix, fragment, diagnostics.find(d => d.startsWith(prefix) && d.contains(fragment))) }
       val proxyLines = diagnostics.filter(d => Seq("R130", "R131", "R132", "R133", "R134", "R135", "R136", "R137", "R138", "R139").exists(code => d.contains(" " + code + " ")))
@@ -1573,7 +1580,7 @@ lazy val ap0Phase5Negative = project
       // the classes R138 names.
       val registered  = Seq("neg.Fine", "neg.IntBox", "neg.Io", "neg.NameBox", "neg.OpenAbstract", "neg.Svc", "neg.UsesCm", "neg.WithInert")
       val subclassed  = Seq("neg.OpenFinalLogged", "neg.OpenFinalMember", "neg.OpenInit", "neg.OpenInline", "neg.OpenJavaSuper", "neg.OpenLazy",
-        "neg.OpenPackagePrivate", "neg.OpenSuperArg", "neg.OpenVal", "neg.OpenVar")
+        "neg.OpenPackagePrivate", "neg.OpenSuperArg", "neg.OpenVal", "neg.OpenVar", "neg.TracedOpen")
       val proxyText   = if (proxies.exists) IO.read(proxies) else ""
       val shapes      = "// Proxy shape \\d+: \\[([^\\]]*)\\]".r.findAllMatchIn(proxyText).map(_.group(1)).toSeq
       val subclasses  = "// Intercepted class \\d+: (\\S+)".r.findAllMatchIn(proxyText).map(_.group(1)).toSeq

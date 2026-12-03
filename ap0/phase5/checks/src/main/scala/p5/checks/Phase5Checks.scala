@@ -729,6 +729,42 @@ object Checks:
       "S4 and S5 give the bean class's descriptor (also under construction and target-less), a trait proxy none; proxyShapeOf names the shape of a delegating proxy, none for an intercepted instance or a plain one (phase 6a)"
     }
 
+    // ---------------------------------------------------------------- 22
+    check(22, "the forms a request names; a class result type's delegating class proxy") {
+      def forms(name: String): String =
+        val d = descriptor(name)
+        (if factory.classShape(d).isRight then "S5" else "-") + "/" + (if factory.interceptable(d).isRight then "S4" else "-")
+      same(forms("com.acme.proxy.Cart"), "S5/-", "Cart (@NormalScoped: delegating only)")
+      same(forms("com.acme.proxy.Audit"), "-/S4", "Audit (@Traced: intercepted only)")
+      same(forms("com.acme.proxy.Both"), "S5/S4", "Both (one form through each annotation)")
+      same(forms("com.acme.proxy.Tariff"), "S5/S4", "Tariff (@Scoped: both, by default)")
+      val noS4 = factory.interceptable(descriptor("com.acme.proxy.Cart"))
+      expect(noS4.left.exists(_.contains("it requests no intercepted subclass: its requests (@p5.lib.NormalScoped) ask for a delegating proxy only")), "Cart: " + noS4)
+      val noS5 = factory.classShape(descriptor("com.acme.proxy.Audit"))
+      expect(noS5.left.exists(_.contains("it requests no delegating proxy: its requests (@p5.lib.Traced) ask for the intercepted subclass only")), "Audit: " + noS5)
+      val cartD = descriptor("com.acme.proxy.Cart")
+      val cart  = new Cart("ann")
+      val c     = factory.newProxy(factory.classShape(cartD).toOption.get, TargetSource.fixed(cart), noInterceptors).asInstanceOf[Cart]
+      same(c.add("x") + c.add("y"), 3, "S5 of Cart delegates")
+      same(c.owner(), "ann", "owner")
+      val seen  = new StringBuilder
+      val trace = new Interceptor:
+        def aroundInvoke(ctx: InvocationContext): Any =
+          seen.append(ctx.member.name).append(' ')
+          ctx.proceed()
+      val a = factory.newIntercepted(descriptor("com.acme.proxy.Audit").asInstanceOf[ClassDescriptor[Audit]], Seq("log:"), _ => Seq(trace))
+      same(a.record("x"), "log:x", "S4 of Audit")
+      same(seen.toString, "record ", "intercepted")
+      // RR-3: the result type of a producer, a class without trait of the assembling module.
+      val basketD = descriptor("p5.app.Basket")
+      same(forms("p5.app.Basket"), "S5/-", "Basket (a producer's result type: delegating only)")
+      val basket = factory.newProxy(factory.classShape(basketD).toOption.get, TargetSource.fixed(p5.app.BasketProducer.basket), noInterceptors).asInstanceOf[p5.app.Basket]
+      same(basket.put("a"), 1, "the producer's product through its class proxy")
+      same(basket.label(), "producer:1", "label")
+      same(Reflection.ofInstance(basket).map(_.fullName), Some("p5.app.Basket"), "ofInstance of the class proxy")
+      "a request generates only the forms it names (RR-30), the reason of a form not requested says so; a class without trait that a producer returns gets its delegating class proxy (RR-3)"
+    }
+
     println("RESULT: " + passed + " passed, " + failed + " failed" + (if skipped.isEmpty then "" else ", " + skipped.size + " skipped (" + skipped.mkString(", ") + ")"))
     System.err.println("# total " + (System.nanoTime() - t0) / 1000 + " us")
     if failed > 0 then Platform.exit(1)

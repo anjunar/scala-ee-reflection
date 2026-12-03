@@ -2889,37 +2889,98 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
   /** Whether a requesting annotation class requests optionally (phase-5 follow-up, decision 4): every route from it to
     * `@proxied`, through meta-annotations, says `optional = true`. Cycles add no route.
     */
-  private val optionalCache = mutable.HashMap.empty[Symbol, Boolean]
-  private def optionalRequest(a: Symbol): Boolean =
-    optionalCache.get(a) match
+  private def optionalRequest(a: Symbol): Boolean = optionalVia(ProxiedClass, a)
+
+  /** As [[optionalRequest]] for `@proxiedResult` and `@proxiedParameter` (phase 6a, Q-45; CDI requirement RR-21). */
+  private def optionalVia(marker: String, a: Symbol): Boolean =
+    optionalCache.get((marker, a)) match
       case Some(r) => r
       case None =>
-        optionalCache(a) = true
+        optionalCache((marker, a)) = true
         val r =
           try
             val routes = a.annotations.flatMap { t =>
               val c = t.tpe.typeSymbol
-              if c.fullName == ProxiedClass then List(optionalArgument(t))
-              else if requesting(c) then List(optionalRequest(c))
+              if c.fullName == marker then List(requestArguments(t).getOrElse("optional", false))
+              else if carriesMarker(marker, c) then List(optionalVia(marker, c))
               else Nil
             }
             routes.nonEmpty && routes.forall(identity)
           catch
             case e: VirtualMachineError => throw e
             case _: Throwable           => false
-        optionalCache(a) = r
+        optionalCache((marker, a)) = r
         r
+  private val optionalCache = mutable.HashMap.empty[(String, Symbol), Boolean]
 
-  /** The `optional` argument of a `@proxied` annotation term: `true` only if written as `true`, named or positional. */
-  private def optionalArgument(t: Term): Boolean =
-    def isTrue(arg: Term): Boolean = arg match
-      case NamedArg("optional", value) => isTrue(value)
-      case Literal(BooleanConstant(v)) => v
-      case Typed(value, _)             => isTrue(value)
-      case _                           => false
-    t match
-      case Apply(_, args) => args.exists(isTrue)
-      case _              => false
+  /** The parameters of the request annotations in constructor order: `@proxied(optional, delegating, intercepted)`;
+    * `@proxiedResult(optional)` and `@proxiedParameter(optional)` take the first only.
+    */
+  private val RequestParameters = List("optional", "delegating", "intercepted")
+
+  /** The Boolean arguments written on a request annotation, by parameter name: positional ones by
+    * [[RequestParameters]], named ones by their name, out-of-order named ones through the block the typer binds them in.
+    * Omitted arguments (the typer's calls of default getters) and arguments that are no Boolean literal are left out:
+    * an annotation class of a module compiled against the one-parameter `@proxied` of phase 5 reads as before.
+    */
+  private def requestArguments(t: Term): Map[String, Boolean] =
+    def literal(arg: Term, bindings: Map[Symbol, Term]): Option[Boolean] = arg match
+      case Literal(BooleanConstant(v))                  => Some(v)
+      case Typed(e, _)                                  => literal(e, bindings)
+      case NamedArg(_, e)                               => literal(e, bindings)
+      case Inlined(_, Nil, e)                           => literal(e, bindings)
+      case i: Ident if bindings.contains(i.symbol)      => literal(bindings(i.symbol), bindings)
+      case _                                            => None
+    def call(t: Term, bindings: Map[Symbol, Term]): Map[String, Boolean] = t match
+      case Block(stats, e)    => call(e, bindings ++ valBindings(stats))
+      case Inlined(_, Nil, e) => call(e, bindings)
+      case Typed(e, _)        => call(e, bindings)
+      case Apply(_, args) =>
+        args.zipWithIndex.flatMap { (a, i) =>
+          val name = a match
+            case NamedArg(n, _) => Some(n)
+            case _              => RequestParameters.lift(i)
+          if isDefault(a, bindings) then None else name.flatMap(n => literal(a, bindings).map(n -> _))
+        }.toMap
+      case _ => Map.empty
+    try call(t, Map.empty)
+    catch
+      case e: VirtualMachineError => throw e
+      case _: Throwable           => Map.empty
+
+  /** The proxy forms a request needs (phase 6a, CDI requirement RR-30): a delegating proxy (the trait shape; for a class
+    * also S5) and the intercepted subclass (S4). Both unless the request says otherwise.
+    */
+  private final case class Forms(delegating: Boolean, intercepted: Boolean):
+    def |(o: Forms): Forms = Forms(delegating || o.delegating, intercepted || o.intercepted)
+    def isEmpty: Boolean   = !delegating && !intercepted
+  private val BothForms = Forms(true, true)
+  private val NoForms   = Forms(false, false)
+
+  /** The forms a requesting annotation class asks for: the union over every route from it to `@proxied`, through
+    * meta-annotations, each route the forms its `@proxied` names. Cycles add nothing.
+    */
+  private val formsCache = mutable.HashMap.empty[Symbol, Forms]
+  private def formsOf(a: Symbol): Forms =
+    formsCache.get(a) match
+      case Some(f) => f
+      case None =>
+        formsCache(a) = NoForms
+        val f =
+          try
+            a.annotations.foldLeft(NoForms) { (acc, t) =>
+              val c = t.tpe.typeSymbol
+              if c.fullName == ProxiedClass then
+                val args = requestArguments(t)
+                acc | Forms(args.getOrElse("delegating", true), args.getOrElse("intercepted", true))
+              else if requesting(c) then acc | formsOf(c)
+              else acc
+            }
+          catch
+            case e: VirtualMachineError => throw e
+            case _: Throwable           => BothForms
+        formsCache(a) = f
+        f
 
   /** Whether annotation class `a` carries the marker `marker`, directly or through annotation classes that do. */
   private val carriesCache = mutable.HashMap.empty[(String, Symbol), Boolean]
@@ -3109,38 +3170,49 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
     val tasty = tastyOf(c)
     val where = position(c, tasty)
     val names = requests.map(describeRequest(_, c)).distinct.mkString(", ")
+    // Phase 6a (RR-30): the forms the requests need, the union of each request's.
+    val wanted = requests.foldLeft(NoForms)((acc, r) => acc | formsOf(r.annotation))
     if traitLike(c) then
-      verdictOf(c) match
-        case Right(_) => register(List(c), where, "requested by " + names)
-        case Left(r) =>
-          report(Diagnostic.NotProxyable, "warning", c, tasty, "trait " + fullNameOf(c) + " carries " + names + ", which requests a proxy, but it is not proxyable: " + r + " (11.4)")
-    else
-      val (minimal, left) = minimalSet(c)
+      // A trait's own shape is a delegating proxy: a request of the intercepted form only registers nothing for it.
+      if wanted.delegating then
+        verdictOf(c) match
+          case Right(_) => register(List(c), where, "requested by " + names)
+          case Left(r) =>
+            report(Diagnostic.NotProxyable, "warning", c, tasty, "trait " + fullNameOf(c) + " carries " + names + ", which requests a proxy, but it is not proxyable: " + r + " (11.4)")
+    else if !wanted.isEmpty then
+      val (minimal, left) = if wanted.delegating then minimalSet(c) else (Nil, Nil)
       left.foreach { (t, r) =>
         report(Diagnostic.NotProxyable, "warning", c, tasty, "trait " + fullNameOf(t) + " of " + fullNameOf(c) + " is left out of its proxy shape: it is not proxyable: " + r + " (11.4)")
       }
-      // Milestone 3: the class's own forms, a delegating class proxy (S5) and an intercepted subclass (S4).
-      val forms = classForms(c)
+      // Milestone 3: the class's own forms, a delegating class proxy (S5) and an intercepted subclass (S4); since phase
+      // 6a only those its requests need.
+      val forms = classForms(c, wanted, names)
       if minimal.isEmpty && forms.delegating.isLeft && forms.intercepted.isLeft then
         // Phase-5 follow-up (decision 4): only optional requests (`@proxied(optional = true)` on every route) leave the
         // judgement to the downstream framework: an info. Any other request, an interceptor binding among them, warns.
         val optional = requests.forall(r => optionalRequest(r.annotation))
+        val missing  = List(
+          if wanted.delegating then Some("no delegating class proxy (S5): " + forms.delegating.left.toOption.get) else None,
+          if wanted.intercepted then Some("no intercepted subclass (S4): " + forms.intercepted.left.toOption.get) else None
+        ).flatten
         report(Diagnostic.ProxyNotPossible, if optional then "info" else "warning", c, tasty,
-          fullNameOf(c) + " carries " + names + ", which requests a proxy, but it implements no proxyable trait or Java interface: a generated trait proxy needs one (11.5)." +
-            undescribedTraits(c) +
-            " It has no delegating class proxy (S5): " + forms.delegating.left.toOption.get + "; and no intercepted subclass (S4): " + forms.intercepted.left.toOption.get + "." +
+          fullNameOf(c) + " carries " + names + ", which requests a proxy, but " +
+            (if wanted.delegating then "it implements no proxyable trait or Java interface: a generated trait proxy needs one (11.5)." + undescribedTraits(c) + " It has "
+             else "it requests the intercepted subclass only, and it has ") +
+            missing.mkString("; and ") + "." +
             (if optional then " The request is optional (@proxied(optional = true)): no shape is registered, and the framework that requested it decides."
              else " Let it expose a trait for its contextual or intercepted members, or do without the proxy."))
       else
         val traitShape = minimal.nonEmpty && register(minimal, where, "of " + fullNameOf(c) + ", requested by " + names)
         // A class with a trait shape is served by it; the index still records why it lacks a class form (`x u`, `x v`),
         // and `classShape` and `interceptable` say so at run time. Only without one is a missing form worth an info.
+        // Phase 6a: and only for a form the requests need.
         if !traitShape then
-          forms.delegating.left.foreach { r =>
+          if wanted.delegating then forms.delegating.left.foreach { r =>
             report(Diagnostic.NoClassShape, "info", c, tasty,
               fullNameOf(c) + " carries " + names + ", which requests a proxy, but it has no delegating class proxy (S5): " + r + " (decision D2)")
           }
-          forms.intercepted.left.foreach { r =>
+          if wanted.intercepted then forms.intercepted.left.foreach { r =>
             report(Diagnostic.NotInterceptable, "info", c, tasty,
               fullNameOf(c) + " carries " + names + ", which requests a proxy, but it has no intercepted subclass (S4): " + r + " (decision D1)")
           }
@@ -3165,19 +3237,46 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
   /** The class forms of a class: for each, the members its generated class overrides, or why it has none. */
   private final case class ClassForms(delegating: Either[String, Set[Symbol]], intercepted: Either[String, Set[Symbol]])
 
-  /** Registers the delegating class proxy (S5, decision D2) and the intercepted subclass (S4, decision D1) of class `c` of
-    * this run where it can have them, and records why not for each it cannot (`x u`, `x v`).
+  /** Each form [[classForms]] derived for a class, once, when first requested: a class can be requested by its own
+    * annotations and by a producer's result type (phase 6a, RR-3).
     */
-  private def classForms(c: Symbol): ClassForms =
-    val members = extensionProblem(c) match
-      case Some(r) => Left(r)
-      case None    => classMembers(c)
-    val s5 = members.flatMap(ms => delegatingClass(c, ms))
-    val s4 = members.flatMap(ms => interceptedClass(c, ms))
-    s5.foreach((shape, _) => out.proxyShapes(shape.key) = shape)
-    s4.foreach((i, _) => out.intercepted(binaryNameOf(c)) = i)
-    out.classReasons(id(c)) = (s5.left.toOption, s4.left.toOption)
-    ClassForms(s5.map(_._2), s4.map(_._2))
+  private val formResults = mutable.HashMap.empty[Symbol, (Option[Either[String, Set[Symbol]]], Option[Either[String, Set[Symbol]]])]
+
+  /** Why a form that no request needs was not generated (phase 6a, RR-30). */
+  private val notRequestedForm = mutable.HashMap.empty[Symbol, (String, String)]
+
+  /** Registers the delegating class proxy (S5, decision D2) and the intercepted subclass (S4, decision D1) of class `c`
+    * where it can have them, of the forms `wanted` names (phase 6a), and records why not for each it has not (`x U`,
+    * `x V`): the reason it cannot, or that no request needs it. `requestedBy` names the requests.
+    */
+  private def classForms(c: Symbol, wanted: Forms, requestedBy: String): ClassForms =
+    val (s5Done, s4Done) = formResults.getOrElse(c, (None, None))
+    var members: Either[String, List[(ProxyEntry, Option[String])]] = null
+    def listed(): Either[String, List[(ProxyEntry, Option[String])]] =
+      if members == null then
+        members = extensionProblem(c) match
+          case Some(r) => Left(r)
+          case None    => classMembers(c)
+      members
+    val s5 = s5Done.orElse(
+      if !wanted.delegating then None
+      else Some(listed().flatMap(ms => delegatingClass(c, ms)).map { (shape, overridden) => out.proxyShapes(shape.key) = shape; overridden })
+    )
+    val s4 = s4Done.orElse(
+      if !wanted.intercepted then None
+      else Some(listed().flatMap(ms => interceptedClass(c, ms)).map { (i, overridden) => out.intercepted(binaryNameOf(c)) = i; overridden })
+    )
+    formResults(c) = (s5, s4)
+    if !notRequestedForm.contains(c) then
+      notRequestedForm(c) = (
+        "it requests no delegating proxy: its requests (" + requestedBy + ") ask for the intercepted subclass only (@proxied(delegating = false))",
+        "it requests no intercepted subclass: its requests (" + requestedBy + ") ask for a delegating proxy only"
+      )
+    val (noS5, noS4) = notRequestedForm(c)
+    val delegating   = s5.getOrElse(Left(noS5))
+    val intercepted  = s4.getOrElse(Left(noS4))
+    if symbolsById.contains(id(c)) then out.classReasons(id(c)) = (delegating.left.toOption, intercepted.left.toOption)
+    ClassForms(delegating, intercepted)
 
   /** Why no generated class can extend class `c`, if none can: neither form. */
   private def extensionProblem(c: Symbol): Option[String] =
@@ -3522,7 +3621,7 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
             val result = signatureTypes(m)._2
             requestType(result, m, tasty, Diagnostic.ResultNotProxyable,
               fullNameOf(c) + "." + m.name + " carries " + names(results) + ", which requests the proxy shape of its result type " + result.show,
-              "requested by the result type of " + fullNameOf(c) + "." + m.name)
+              "requested by the result type of " + fullNameOf(c) + "." + m.name, results.forall(optionalVia(ProxiedResultClass, _)), classProxy = true)
         if m.isDefDef then
           val params   = m.paramSymss.flatten.filter(_.isTerm)
           val requests = params.map(p => p.annotations.map(_.tpe.typeSymbol).filter(requestingParameter).distinct)
@@ -3535,15 +3634,35 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
                 val owner = if m.isClassConstructor then fullNameOf(c) else fullNameOf(c) + "." + m.name
                 requestType(tpe, p, tasty, Diagnostic.ParameterNotProxyable,
                   "parameter " + p.name + " of " + owner + " carries " + names(own) + ", which requests the proxy shape of its type " + tpe.show,
-                  "requested by parameter " + p.name + " of " + owner)
+                  "requested by parameter " + p.name + " of " + owner, own.forall(optionalVia(ProxiedParameterClass, _)), classProxy = false)
             }
     }
 
-  /** Registers the shape of a requested type (R132 if no proxy class can implement it), or reports why it has none. */
-  private def requestType(t: TypeRepr, on: Symbol, tasty: String, code: String, what: String, requestedBy: String): Unit =
+  /** Registers the shape of a requested type (R132 if no proxy class can implement it), or reports why it has none: a
+    * warning, an info if the request is optional (phase 6a, Q-45). With `classProxy` (a result type, phase 6a, RR-3) a
+    * class without proxyable trait gets its delegating class proxy (S5) where it can have one.
+    */
+  private def requestType(t: TypeRepr, on: Symbol, tasty: String, code: String, what: String, requestedBy: String, optional: Boolean,
+      classProxy: Boolean): Unit =
     shapeOfType(t) match
       case Right(traits) => register(traits, position(on, tasty), requestedBy)
-      case Left(reason)  => report(code, "warning", on, tasty, what + ", but " + reason + " (11.4)")
+      case Left(reason) =>
+        val s5 = if classProxy then delegatingOfType(t, requestedBy) else None
+        if !s5.exists(_.isRight) then
+          report(code, if optional then "info" else "warning", on, tasty, what + ", but " + reason +
+            s5.flatMap(_.left.toOption).fold("")(r => "; and it has no delegating class proxy (S5): " + r) +
+            (if optional then ". The request is optional: no proxy is registered, and the framework that requested it decides" else "") + " (11.4)")
+
+  /** The delegating class proxy (S5) of a requested class type, registered where it can be (phase 6a, RR-3), or why
+    * not; `None` for a type that is no class (a trait, a type parameter, an intersection).
+    */
+  private def delegatingOfType(t: TypeRepr, requestedBy: String): Option[Either[String, Set[Symbol]]] =
+    t.dealias match
+      case _: AndType | _: ParamRef => None
+      case other =>
+        val s = other.typeSymbol
+        if !s.isClassDef || s.isTypeParam || s.isAbstractType || traitLike(s) || !hasDescriptor(s) then None
+        else Some(classForms(s, Forms(delegating = true, intercepted = false), requestedBy).delegating)
 
   /** The traits a requested type stands for: a proxyable trait or Java interface itself; for a class, the minimal set of
     * proxyable traits it implements; for an intersection, those of its parts. Or why there are none.
