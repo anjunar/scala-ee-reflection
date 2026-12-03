@@ -1,0 +1,4 @@
+# Phase 6a: reflectionProxyShapes and reflectionAdopt of a JDK interface through the plugin, source positions (RR-12).
+> compile
+> checkJar
+> app/run

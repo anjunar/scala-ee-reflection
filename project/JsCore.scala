@@ -59,7 +59,7 @@ object JsCore {
     // Generated proxies, milestone 5 (docs/proxies/generated-proxies.md, 11.4).
     Pinned("phase5", Both, "[PASS] 03 ", Seq("proceed on another thread ran the method there (A-15)" -> "proceed on another thread not tried: no threads on Scala.js (A-15)"), NoThreads),
     Pinned("phase5", Both, "[PASS] 09 ", Seq("27 registered shapes" -> "26 registered shapes", " [Counter, JNamed]" -> ""), JavaShape),
-    Pinned("phase5", Both, "RESULT: ", Seq("RESULT: 29 passed, 0 failed" -> "RESULT: 27 passed, 0 failed, 2 skipped (12, 26)"), JavaShape + "; phase 6a: no Java serialisation on Scala.js (check 26 skipped)")
+    Pinned("phase5", Both, "RESULT: ", Seq("RESULT: 30 passed, 0 failed" -> "RESULT: 28 passed, 0 failed, 2 skipped (12, 26)"), JavaShape + "; phase 6a: no Java serialisation on Scala.js (check 26 skipped)")
   )
 
   /** Classes the Scala.js build of a fixture leaves out: their blocks are removed from the JVM's registry dump and their

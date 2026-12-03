@@ -1334,8 +1334,9 @@ lazy val ap0Phase5App = project
   .settings(
     name := "ap0-phase5-app",
     reflected,
-    // 11.4, 12.2: a combination known only at assembly, of traits of two other modules.
-    reflectionProxyShapes := Seq(Seq("p5.lib.Clock", "com.acme.proxy.Greeter")),
+    // 11.4, 12.2: a combination known only at assembly, of traits of two other modules. Phase 6a: [Greeter] as well,
+    // which the fixture module registers too (check 30).
+    reflectionProxyShapes := Seq(Seq("p5.lib.Clock", "com.acme.proxy.Greeter"), Seq("com.acme.proxy.Greeter")),
     // Phase 6a (CDI RR-15, Q-43): a JDK interface a producer returns, described from its class file.
     reflectionAdopt := Seq("java.io.Closeable")
   )
@@ -1410,7 +1411,7 @@ lazy val ap0Phase5AppX = projectMatrix
     name := "ap0-phase5-app",
     reflected,
     phase5Sources("app"),
-    reflectionProxyShapes := Seq(Seq("p5.lib.Clock", "com.acme.proxy.Greeter")),
+    reflectionProxyShapes := Seq(Seq("p5.lib.Clock", "com.acme.proxy.Greeter"), Seq("com.acme.proxy.Greeter")),
     reflectionAdopt := Seq("java.io.Closeable")
   )
   .nativePlatform(scalaVersions = Seq(scalaV))
@@ -1923,7 +1924,7 @@ lazy val ap0JsPhase5Lib = jsFixture("ap0JsPhase5Lib", "phase5-lib", "ap0-phase5-
 lazy val ap0JsPhase5 = jsFixture("ap0JsPhase5", "phase5", "ap0-phase5", Seq("ap0/phase5/fixture/src/main/scala"), described = true, ap0JsPhase5Lib)
   .settings(excludeSources("ap0/phase5/fixture/src/main/scala/com/acme/proxy/Counter.scala"))
 lazy val ap0JsPhase5App = jsFixture("ap0JsPhase5App", "phase5-app", "ap0-phase5-app", Seq("ap0/phase5/app/src/main/scala"), described = true, ap0JsPhase5, ap0JsPhase5Lib)
-  .settings(reflectionProxyShapes := Seq(Seq("p5.lib.Clock", "com.acme.proxy.Greeter")), reflectionAdopt := Seq("java.io.Closeable"))
+  .settings(reflectionProxyShapes := Seq(Seq("p5.lib.Clock", "com.acme.proxy.Greeter"), Seq("com.acme.proxy.Greeter")), reflectionAdopt := Seq("java.io.Closeable"))
 lazy val ap0JsPhase5Checks = jsRunner(
   "ap0JsPhase5Checks", "phase5-checks", "p5.checks.Phase5Checks",
   Seq("ap0/phase5/checks/src/main/scala", "ap0/phase5/checks/src/main/scalajs"),

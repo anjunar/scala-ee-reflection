@@ -922,6 +922,16 @@ object Checks:
       "[java.io.Closeable] from a producer's result type, java.io.Closeable and java.lang.AutoCloseable described from their class files; close() intercepted (CDI RR-15, Q-43)"
     }
 
+    check(30, "a shape that two modules register") {
+      val greeters = factory.shapes.filter(_.interfaces.map(_.binaryName) == Seq("com.acme.proxy.Greeter"))
+      same(greeters.size, 1, "[Greeter]: the fixture module (FriendlyGreeter's @Logged member) and app (reflectionProxyShapes) register it, the factory lists it once")
+      val p = factory.newProxy(greeters.head, TargetSource.fixed(FriendlyGreeter("hi")), noInterceptors)
+      expect(p.getClass.getName.startsWith("com.anjunar.scalaee.reflection.generated.com_anjunar_ap0_phase5."),
+        "the proxy class of the first module in id order, com_anjunar_ap0_phase5: " + p.getClass.getName)
+      same(p.asInstanceOf[Greeter].greet("x"), "hi, x", "a call through it")
+      "[Greeter], registered by two modules, is one shape, the first module's in id order (RR-11, 9.6)"
+    }
+
     println("RESULT: " + passed + " passed, " + failed + " failed" + (if skipped.isEmpty then "" else ", " + skipped.size + " skipped (" + skipped.mkString(", ") + ")"))
     System.err.println("# total " + (System.nanoTime() - t0) / 1000 + " us")
     if failed > 0 then Platform.exit(1)
