@@ -1,12 +1,12 @@
-# Generated proxies for traits and classes: milestone 1 and the stop
+# Generated proxies for traits and classes: milestones 1 to 6
 
 | | |
 |---|---|
 | Date | 2026-12-03 |
 | Branch | `claude/generated-proxies-4e08e0`, cut from `master` at 607d1e6 (`master` has not moved since) |
-| Brief | Replace the JDK interface proxies of phase 5 with proxies the generator writes, for traits and classes, the same mechanism on the JVM, in a native image, on Scala.js and on Scala Native (the owner's decision of 2026-12-03). Milestone 1 settles the class question and has a stop criterion. |
-| State | Stopped after milestone 1, as the brief required. **The owner decided D1 to D5 as recommended on 2026-12-03** ("Ja, wie empfohlen"); milestones 2 to 6 follow on this branch (section 11). |
-| Evidence | `docs/proxies/evidence/m1-*.txt`; the experiments in `docs/proxies/milestone1/` (README there) |
+| Brief | Replace the JDK interface proxies of phase 5 with proxies the generator writes, for traits and classes, the same mechanism on the JVM, in a native image, on Scala.js and on Scala Native (the owner's decision of 2026-12-03). Milestone 1 settles the class question and has a stop criterion; milestones 2 to 6 build trait proxies, class proxies (S4, S5), the removal of the JDK-proxy machinery with ABI 4, the conformance on four platforms and the measurements. |
+| State | Milestones 1 to 6 done on Windows; not merged, not pushed, not run in CI or on Linux. Milestone 1 stopped, as the brief required; **the owner decided D1 to D5 as recommended on 2026-12-03** ("Ja, wie empfohlen"). Sections 1 to 10 are the report of milestone 1, kept as written then; section 11 reports milestones 2 to 6. |
+| Evidence | `docs/proxies/evidence/m<n>-*.txt` per milestone; the experiments in `docs/proxies/milestone1/`, `milestone2/` and `milestone3/` |
 
 Marks: **[V]** verified here, with the evidence file named; **[D]** from documentation, a specification or the
 architecture; **[A]** assumed or reasoned, not run.
@@ -396,7 +396,7 @@ Java classes with a protected no-argument constructor can be added to (a) or (b)
 * **Serialisation of proxies; `js.Object` subclasses on Scala.js:** not considered.
 * **Linux:** not run.
 
-## 8. Milestones 2 to 6: not started
+## 8. Milestones 2 to 6: the estimates of milestone 1
 
 These are estimates for after the decisions **[A]**:
 
@@ -425,7 +425,13 @@ steps with Scala 3.10.1, and Linux.
 ## 10. Commits
 
 * `9223884`: milestone 1, the experiments and their evidence.
-* The commit that follows it: this report and `m1-verify-static.txt`.
+* `e73b80e`: this report and `m1-verify-static.txt`.
+* `0f68abf`: the owner's decisions D1 to D5.
+* `666a4cd`, `ace136c`: milestone 2 (11.1).
+* `165b979`: milestone 3 (11.2).
+* `d403206`: milestone 4 (11.3).
+* `eb355ba`: milestone 5 (11.4), with the measurement harness of milestone 6.
+* The commit that follows it: milestone 6 (11.5) and the closing report.
 
 ## 11. Milestones 2 to 6
 

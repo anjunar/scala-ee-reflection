@@ -19,8 +19,8 @@ the changes by section.
   option (b) is undone.
 * **Q-P11, the Scala.js core before 1.0.** N6 is revised, with its earlier wording kept; 13.7, the platform rows of 3,
   9.3, 16.6 and the registers follow; 18 gains the work package "Scala.js core", in progress before phase 4.
-* **CI.** The run on `f40e476` is E-46 already. The first run with the follow-up's steps, on `90d9d9c`, had not finished
-  when this revision was written.
+* **CI.** The run on `f40e476` is E-46 already. The first run with the follow-up's steps, run 47034724566 on `90d9d9c`, is green in all ten jobs: E-47,
+  cited in an addendum to this revision, after the run finished.
 
 ## Revision 8: summary
 

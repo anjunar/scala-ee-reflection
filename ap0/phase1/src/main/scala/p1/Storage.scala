@@ -1,7 +1,6 @@
 package p1
 
 import scala.annotation.meta.field
-import scala.annotation.static
 
 import com.anjunar.scalaee.reflection.PrivateAccess
 
@@ -38,12 +37,7 @@ open class Plain:
 class Raised extends Plain:
   override val level: Int = 2
 
-/** A static field (`@scala.annotation.static`, in an object with a companion class) and an instance field of an object. */
-class Counters
-
-object Counters:
-  @static val instances: Int = 7
-  val created: Long          = 1L
+// Counters, a static field and an instance field of an object: Statics.scala.
 
 /** Private storage reached through the class author's accessor (ADR-027): its field is private and is not inherited. */
 class Account(private var balance: Int, val owner: String) derives PrivateAccess:

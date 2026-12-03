@@ -1,0 +1,19 @@
+# Milestone 2: sbtScalaEeReflection/scripted reflection/scalajs
+[info] Running reflection/scalajs
+[info] [info] reflectionGenerate[com_example_lib]: classes=2 written=5 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=736 generator-ms=629 in 710 ms (class loader, new, layout ${OUT}/sjs1/scala-3.9.0/lib/src_managed/reflect;${OUT}/sjs1/scala-3.9.0/lib/resource_managed/reflect;${OUT}/sjs1/scala-3.9.0/lib/reflect-diagnostics/reflect;${OUT}/sjs1/scala-3.9.0/lib/reflect-archive/com_example_lib.zip)
+[info] [info] reflectionGenerate[com_example_lib]: declared the output archive (2993 bytes) in 2 ms; body 715 ms
+[info] [info] reflectionGenerate[com_example_app]: classes=1 written=4 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=365 generator-ms=213 in 213 ms (class loader, cached, layout ${OUT}/sjs1/scala-3.9.0/app/src_managed/reflect;${OUT}/sjs1/scala-3.9.0/app/resource_managed/reflect;${OUT}/sjs1/scala-3.9.0/app/reflect-diagnostics/reflect;${OUT}/sjs1/scala-3.9.0/app/reflect-archive/com_example_app.zip)
+[info] [info] reflectionGenerate[com_example_app]: declared the output archive (2192 bytes) in 1 ms; body 216 ms
+[info] [info] reflectionModuleList[app/compile]: modules=2 written=1 problems=0 ids=com_example_app,com_example_lib
+[info] [info] reflectionModuleList[app/compile]: modules=2 written=0 problems=0 ids=com_example_app,com_example_lib
+[info] [info] Fast optimizing <temp>\sbt_48b601a7\target\out\sjs1\scala-3.9.0\app\app-fastopt
+[info] [info] reflectionModuleList[app/compile]: modules=2 written=0 problems=0 ids=com_example_app,com_example_lib
+[info] [info] Full optimizing <temp>\sbt_48b601a7\target\out\sjs1\scala-3.9.0\app\app-opt
+[info] [info] reflectionModuleList[app/compile]: modules=2 written=0 problems=0 ids=com_example_app,com_example_lib
+[info] [info] Fast optimizing <temp>\sbt_48b601a7\target\out\sjs1\scala-3.9.0\app\app-fastopt
+[info] [info] Running app.Main.
+[info] modules: com_example_app, com_example_lib
+[info] classes: app.Main, lib.Circle, lib.Shape
+[info] area: 12, scaled radius: 4
+[info] lookup: lib.Circle, subtypesOf[Shape]: lib.Circle
+[info] + reflection/scalajs 

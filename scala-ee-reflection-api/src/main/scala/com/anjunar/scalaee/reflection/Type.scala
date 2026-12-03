@@ -81,6 +81,15 @@ enum Type:
       (this eq other) || (ordinal == other.ordinal && hashCode() == other.hashCode() && Type.sameElements(this, other))
     case _ => false
 
+  /** The case-class rendering, except that a constant's value is written by its kind, as [[show]] does (6.3): a `Float`
+    * or `Double` with an integral value keeps its `.0`, so `Constant(1.0,Double)` reads the same on every platform,
+    * where Scala.js would print the boxed number as `1` (docs/platforms/scalajs-core.md, milestone 4). On the JVM the
+    * text is unchanged for every constant whose value is boxed as its kind's class.
+    */
+  override def toString: String = this match
+    case Constant(v, k) => "Constant(" + Type.valueText(v, k) + "," + k + ")"
+    case _              => scala.runtime.ScalaRunTime._toString(this)
+
   /** Human-readable rendering with simple names, for messages and logs. Not an identity. */
   def show: String = Type.show(this)
 
@@ -210,6 +219,13 @@ object Type:
     case ConstantKind.Byte    => java.lang.Byte.toString(v.asInstanceOf[Byte])
     case ConstantKind.Short   => java.lang.Short.toString(v.asInstanceOf[Short])
     case ConstantKind.Int     => Integer.toString(v.asInstanceOf[Int])
+
+  /** The value of a constant as `toString` writes it: the platform's text, with `.0` added to an integral `Float` or
+    * `Double` where the platform printed none (Scala.js). Never fails, whatever the value's run-time class.
+    */
+  private def valueText(v: Any, kind: ConstantKind): String =
+    val text = String.valueOf(v)
+    if kind == ConstantKind.Float || kind == ConstantKind.Double then decimal(text) else text
 
   /** Distinguishes the kinds whose text is the same as an `Int`'s in the canonical key, so that the order is total:
     * `Byte` and `Short` constants have no literal syntax and occur only through constant folding.
