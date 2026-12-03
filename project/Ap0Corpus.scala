@@ -108,9 +108,9 @@ object Ap0Corpus {
         // adopted class (Q-17, decided 2026-12-02).
         "--own-unreadable", "warning"
       ) ++ (
-        // Phase 4 (Q-7): AP0_SIGNATURE_SKELETONS=true measures the type information with the skeletons of every class
-        // the signatures use; the default run records only ancestors without descriptor.
-        if (sys.env.get("AP0_SIGNATURE_SKELETONS").contains("true")) Seq("--signature-skeletons", "true") else Nil
+        // Q-7: the skeletons of every class the signatures use are the default since phase 6 (P1);
+        // AP0_SIGNATURE_SKELETONS=false measures the type information with ancestors without descriptor only.
+        if (sys.env.get("AP0_SIGNATURE_SKELETONS").contains("false")) Seq("--signature-skeletons", "false") else Nil
       )
       val t0 = System.nanoTime()
       val (genExit, genOut) = fork(generatorClasspath, Seq("-Xmx6g", "-Xss16m", "-Dcom.anjunar.scalaee.reflection.debug=true"), "com.anjunar.scalaee.reflection.compiler.Main", genArgs, dir / "generator.args", dir / "generator-output.txt")

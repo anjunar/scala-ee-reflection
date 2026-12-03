@@ -49,9 +49,10 @@ final case class Options(
     // not readable on Scala.js (R112; docs/platforms/scalajs-core.md, milestone 3). The generated code does not depend
     // on it.
     platform: String = "jvm",
-    // Phase 4, for the measurement of Q-7: the module's type information also holds the skeletons of the classes its
-    // signatures use, not only of the ancestors without descriptor (6.5).
-    signatureSkeletons: Boolean = false
+    // Q-7: the module's type information also holds the skeletons of the classes its signatures use, not only of the
+    // ancestors without descriptor (6.5). On by default since phase 6 (decision P1 of phase 4, CDI RR-8); `false` gives
+    // the smaller output of before.
+    signatureSkeletons: Boolean = true
 )
 
 final case class Result(classes: Int, written: Int, unchanged: Int, deleted: Int, diagnostics: List[Diagnostic], millis: Long, encodedBytes: Long, typeBytes: Long = 0, typeInfos: Int = 0):

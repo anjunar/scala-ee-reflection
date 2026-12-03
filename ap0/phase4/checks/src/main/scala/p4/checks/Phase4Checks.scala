@@ -232,8 +232,15 @@ object Phase4Checks:
     check("conformance through a skeleton: PartialOrdering[User] <: Equiv[Admin] is No (invariant)", po.conformsTo(Reflection.typeOf[Equiv[Admin]]).isNo)
     check("a singleton type through its value: Level.Low.type <: Level is Yes",
       Type.Singleton(sym("p4/Level.Low.")).conformsTo(cls("p4/Level#")).isYes)
-    val q7 = Reflection.typeOf[ArrayBuffer[String]].conformsTo(Reflection.typeOf[Seq[String]])
-    check(s"Q-7: a class only in a signature has no skeleton: ArrayBuffer[String] <: Seq[String] is ${answer(q7)} (the compiler says yes)", !q7.isNo)
+    // Since phase 6 (P1) the module records the skeletons of the classes its signatures use: `Types.buffer` returns one.
+    // `Seq` is `scala.collection.immutable.Seq`, which `ArrayBuffer` does not extend: the compiler's own answer is asked
+    // (the phase-4 check said "the compiler says yes" for it, which was wrong).
+    val q7  = Reflection.typeOf[ArrayBuffer[String]].conformsTo(Reflection.typeOf[collection.Seq[String]])
+    val q7i = Reflection.typeOf[ArrayBuffer[String]].conformsTo(Reflection.typeOf[Seq[String]])
+    val compilerQ7  = scala.compiletime.testing.typeChecks("summon[ArrayBuffer[String] <:< collection.Seq[String]]")
+    val compilerQ7i = scala.compiletime.testing.typeChecks("summon[ArrayBuffer[String] <:< Seq[String]]")
+    check(s"Q-7: a class only in a signature has a skeleton: ArrayBuffer[String] <: collection.Seq[String] is ${answer(q7)} (the compiler: $compilerQ7)", q7.isYes && compilerQ7)
+    check(s"Q-7: ArrayBuffer[String] <: Seq[String] (immutable) is ${answer(q7i)} (the compiler: $compilerQ7i)", q7i.isNo && !compilerQ7i)
 
     // subtypesOf by conformance (9.4): Unknown is left out of subtypesOf and reported by subtypeCandidates.
     def names(ds: Seq[ClassDescriptor[?]]) = ds.map(_.name).mkString(", ")
@@ -265,10 +272,10 @@ object Phase4Checks:
       m2 == TypeMatch.Matched(Map(Type.Param(sym("p4/BoundedRepository#"), 0) -> cls("p4/Admin#"))))
     val m3 = registry.unify(bounded, Reflection.typeOf[Repository[Pet]])
     check(s"unify(Repository[T <: User], Repository[Pet]) violates the bound: ${shownMatch(m3)}", m3.isInstanceOf[TypeMatch.Mismatched])
-    // Q-7: String is in no module's type information (it is not an ancestor of a described class), so the registry
-    // cannot tell that it does not extend User.
+    // Q-7: String occurs in the module's signatures, so since phase 6 (P1) its skeleton tells that it does not extend
+    // User (before: Undecided, String was in no module's type information).
     val m3s = registry.unify(bounded, Reflection.typeOf[Repository[String]])
-    check(s"Q-7: unify(Repository[T <: User], Repository[String]) is ${shownMatch(m3s)} without a skeleton of String", m3s.isInstanceOf[TypeMatch.Undecided])
+    check(s"Q-7: unify(Repository[T <: User], Repository[String]) is ${shownMatch(m3s)} with the skeleton of String", m3s.isInstanceOf[TypeMatch.Mismatched])
     val m4 = registry.unify(bounded, Reflection.typeOf[Repository[Pet { def name: String }]])
     check(s"unify(Repository[T <: User], Repository[Pet { def name: String }]) cannot check the bound: ${shownMatch(m4)}", m4.isInstanceOf[TypeMatch.Undecided])
     val m5 = registry.unify(generic, Reflection.typeOf[Source[User]])

@@ -237,3 +237,20 @@ class p5/app/Producers. (311 bytes encoded)
   method service(). service index 0 returns p5/app/AppService#
     annotation p5/lib/Session# instance 1 () site Method
     clause plain
+types (8 declarations, 965 bytes encoded)
+  skeleton java/io/Serializable# JavaInterface abstract
+    bases java/io/Serializable#, scala/Any#
+  skeleton java/lang/CharSequence# JavaInterface abstract
+    bases java/lang/CharSequence#, java/lang/Object#, scala/Matchable#, scala/Any#
+  skeleton java/lang/Comparable# JavaInterface abstract [T Invariant scala/Nothing# .. java/lang/Object#]
+    bases java/lang/Comparable#[java/lang/Comparable#{0}], java/lang/Object#, scala/Matchable#, scala/Any#
+  skeleton java/lang/String# JavaClass final
+    bases java/lang/String#, java/lang/constant/ConstantDesc#, java/lang/constant/Constable#, java/lang/CharSequence#, java/lang/Comparable#[java/lang/String#], java/io/Serializable#, java/lang/Object#, scala/Matchable#, scala/Any#
+  skeleton java/lang/constant/Constable# JavaInterface abstract
+    bases java/lang/constant/Constable#, java/lang/Object#, scala/Matchable#, scala/Any#
+  skeleton java/lang/constant/ConstantDesc# JavaInterface abstract sealed
+    bases java/lang/constant/ConstantDesc#, java/lang/Object#, scala/Matchable#, scala/Any#
+  skeleton scala/concurrent/Awaitable# Trait abstract [T Covariant scala/Nothing# .. scala/Any#]
+    bases scala/concurrent/Awaitable#[scala/concurrent/Awaitable#{0}], java/lang/Object#, scala/Matchable#, scala/Any#
+  skeleton scala/concurrent/Future# Trait abstract [T Covariant scala/Nothing# .. scala/Any#]
+    bases scala/concurrent/Future#[scala/concurrent/Future#{0}], scala/concurrent/Awaitable#[scala/concurrent/Future#{0}], java/lang/Object#, scala/Matchable#, scala/Any#

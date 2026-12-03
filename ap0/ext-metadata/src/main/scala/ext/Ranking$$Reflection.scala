@@ -5,12 +5,26 @@ package ext
 final class `Ranking$$Reflection` extends _root_.com.anjunar.scalaee.reflection.spi.ClassMetadata:
 
   override def encoded: _root_.scala.Array[_root_.java.lang.String] =
-    _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc ext/Ranking# ext.Ranking ext.Ranking Class 0\nC java/lang/Object#\nC ~\nC scala/Matchable#\nC scala/Any#\nP ~max(). 0\nC scala/Nothing#\nC java/lang/Comparable#\nA 6 4\nC scala/Int#\nC scala/collection/Iterable#\nW 5 3\nA 9 10\nL 11 1 _$1 = 5 3\nP ~sizeOf(). 0\nA 13 8\np 0\nb 1 0 2 3\nk ~`<init>`(). 0 1\nl p\nm ~max(). max - 4 type%20parameter%20bound%20Comparable[max()#0]%20is%20outside%20the%20renderable%20subset\ng A = 5 7\nl p\nq a 4 1\nq b 4 1\nm ~sizeOf(). sizeOf - 8 type%20parameter%20bound%20[_$1]%20=>>%20Iterable[?]%20is%20outside%20the%20renderable%20subset\ng F = 5 12\nl p\nq items 14 2\nz 73C62C47\n")
+    _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc ext/Ranking# ext.Ranking ext.Ranking Class 0\nC java/lang/Object#\nC ~\nC scala/Matchable#\nC scala/Any#\nP ~max(). 0\nC scala/Nothing#\nC java/lang/Comparable#\nA 6 4\nC scala/Int#\nC scala/collection/Iterable#\nW 5 3\nA 9 10\nL 11 1 _$1 = 5 3\nP ~sizeOf(). 0\nA 13 8\np 0\nb 1 0 2 3\nk ~`<init>`(). 0 1\nl p\nm ~max(). max 0 4\ng A = 5 7\nl p\nq a 4 1\nq b 4 1\nm ~sizeOf(). sizeOf 1 8\ng F = 5 12\nl p\nq items 14 2\nz 14C01158\n")
 
   override def classes: _root_.scala.Array[_root_.java.lang.Class[?]] =
-    _root_.scala.Array[_root_.java.lang.Class[?]](_root_.scala.Predef.classOf[_root_.ext.Ranking], _root_.scala.Predef.classOf[_root_.java.lang.Comparable[?]], _root_.scala.Predef.classOf[_root_.java.lang.Object])
+    _root_.scala.Array[_root_.java.lang.Class[?]](_root_.scala.Predef.classOf[_root_.ext.Ranking], _root_.scala.Predef.classOf[_root_.java.lang.Comparable[?]], _root_.scala.Predef.classOf[_root_.scala.collection.Iterable[?]])
 
   override def construct(index: _root_.scala.Int, args: _root_.scala.Array[_root_.scala.Any]): _root_.scala.Any =
     (index: @_root_.scala.annotation.switch) match
       case 0 => new _root_.ext.Ranking()
       case _ => noSuchMember(index)
+
+  override def invoke(index: _root_.scala.Int, target: _root_.scala.AnyRef, args: _root_.scala.Array[_root_.scala.Any]): _root_.scala.Any =
+    val t = target.asInstanceOf[_root_.ext.Ranking]
+    ((index: @_root_.scala.annotation.switch) match
+      case 0 => `invoke$0`(t, args)
+      case 1 => `invoke$1`(t, args)
+      case _ => noSuchMember(index)
+    ): _root_.scala.Any
+
+  private def `invoke$0`[M0 <: _root_.java.lang.Comparable[M0]](target: _root_.scala.Any, args: _root_.scala.Array[_root_.scala.Any]): _root_.scala.Any =
+    target.asInstanceOf[_root_.ext.Ranking].max[M0](args(0).asInstanceOf[M0], args(1).asInstanceOf[M0])
+
+  private def `invoke$1`[M0[L0_0] <: _root_.scala.collection.Iterable[?]](target: _root_.scala.Any, args: _root_.scala.Array[_root_.scala.Any]): _root_.scala.Any =
+    target.asInstanceOf[_root_.ext.Ranking].sizeOf[M0](args(0).asInstanceOf[M0[_root_.scala.Int]])

@@ -5,7 +5,7 @@ package p1
 final class `Measures$$Reflection` extends _root_.com.anjunar.scalaee.reflection.spi.ClassMetadata:
 
   override def encoded: _root_.scala.Array[_root_.java.lang.String] =
-    _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc p1/Measures# p1.Measures p1.Measures Class 0\nC java/lang/Object#\nC ~\nC scala/Matchable#\nC scala/Any#\nC p1/Meter#\nC scala/Int#\nR 5\nC java/lang/String#\nR 7\np 0\nb 1 0 2 3\nk ~`<init>`(). 0 1\nl p\nv ~unit. unit Val 4 1 0 -\nm ~total(). total 0 5\nl p\nq xs 6 2\nm ~joined(). joined 1 7\nl p\nq sep 7 3\nq parts 8 2\nm ~longer(). longer 2 4\nl p\nq a 4 1\nq b 4 1\nz E880295D\n")
+    _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc p1/Measures# p1.Measures p1.Measures Class 0\nC java/lang/Object#\nC ~\nC scala/Matchable#\nC scala/Any#\nC p1/Meter#\nC scala/Int#\nR 5\nC java/lang/String#\nR 7\np 0\nb 1 0 2 3\nk ~`<init>`(). 0 1\nl p\nv ~unit. unit Val 4 1 0 -\nx N\nm ~total(). total 0 5\nl p\nq xs 6 2\nm ~joined(). joined 1 7\nl p\nq sep 7 3\nq parts 8 2\nm ~longer(). longer 2 4\nl p\nq a 4 1\nq b 4 1\nx N 0 1\nz AD21135C\n")
 
   override def classes: _root_.scala.Array[_root_.java.lang.Class[?]] =
     _root_.scala.Array[_root_.java.lang.Class[?]](_root_.scala.Predef.classOf[_root_.p1.Measures], _root_.scala.Predef.classOf[_root_.p1.Meter], _root_.scala.Predef.classOf[_root_.scala.collection.immutable.Seq[?]], _root_.scala.Predef.classOf[_root_.java.lang.String])

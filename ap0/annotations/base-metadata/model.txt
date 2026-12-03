@@ -218,7 +218,21 @@ class ann/base/Root# (498 bytes encoded)
     annotation ann/base/Marker# instance 4 (value = Str(Root.over(String))) site Method
     clause plain
       parameter s: java/lang/String# class #2
-types (2 declarations, 271 bytes encoded)
+types (9 declarations, 953 bytes encoded)
+  skeleton java/io/Serializable# JavaInterface abstract
+    bases java/io/Serializable#, scala/Any#
+  skeleton java/lang/CharSequence# JavaInterface abstract
+    bases java/lang/CharSequence#, java/lang/Object#, scala/Matchable#, scala/Any#
+  skeleton java/lang/Comparable# JavaInterface abstract [T Invariant scala/Nothing# .. java/lang/Object#]
+    bases java/lang/Comparable#[java/lang/Comparable#{0}], java/lang/Object#, scala/Matchable#, scala/Any#
+  skeleton java/lang/String# JavaClass final
+    bases java/lang/String#, java/lang/constant/ConstantDesc#, java/lang/constant/Constable#, java/lang/CharSequence#, java/lang/Comparable#[java/lang/String#], java/io/Serializable#, java/lang/Object#, scala/Matchable#, scala/Any#
+  skeleton java/lang/constant/Constable# JavaInterface abstract
+    bases java/lang/constant/Constable#, java/lang/Object#, scala/Matchable#, scala/Any#
+  skeleton java/lang/constant/ConstantDesc# JavaInterface abstract sealed
+    bases java/lang/constant/ConstantDesc#, java/lang/Object#, scala/Matchable#, scala/Any#
+  skeleton scala/DummyImplicit# Class final
+    bases scala/DummyImplicit#, java/lang/Object#, scala/Matchable#, scala/Any#
   skeleton scala/annotation/Annotation# Class abstract
     bases scala/annotation/Annotation#, java/lang/Object#, scala/Matchable#, scala/Any#
   skeleton scala/annotation/StaticAnnotation# Trait abstract

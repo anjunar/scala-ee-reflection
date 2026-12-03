@@ -259,7 +259,7 @@ class com/acme/proxy/Base# (446 bytes encoded)
   method kind(). kind index 3 returns java/lang/String#
     modifiers abstract
     clause plain
-class com/acme/proxy/Billing# (964 bytes encoded)
+class com/acme/proxy/Billing# (970 bytes encoded)
   fullName com.acme.proxy.Billing; binaryName com.acme.proxy.Billing; kind Class; runtimeClass #0
   classes #0 _root_.com.acme.proxy.Billing, #1 _root_.java.lang.String, #2 _root_.scala.Function0[?], #3 _root_.scala.collection.immutable.Seq[?], #4 _root_.com.acme.proxy.Rates, #5 _root_.scala.Long, #6 _root_.com.acme.proxy.Meters
   parent java/lang/Object#
@@ -342,7 +342,7 @@ class com/acme/proxy/Counter# (288 bytes encoded)
     modifiers abstract
     clause plain
       parameter by: scala/Int# class #1
-class com/acme/proxy/Exotic# (1728 bytes encoded)
+class com/acme/proxy/Exotic# (1738 bytes encoded)
   fullName com.acme.proxy.Exotic; binaryName com.acme.proxy.Exotic; kind Trait; runtimeClass #0
   classes #0 _root_.com.acme.proxy.Exotic, #1 _root_.com.acme.proxy.Meters, #2 _root_.scala.Function0[?], #3 _root_.scala.collection.immutable.Seq[?], #4 _root_.java.lang.Object, #5 _root_.scala.Array[_root_.scala.Int], #6 _root_.scala.Array[_root_.java.lang.String], #7 _root_.scala.Array[_root_.scala.Array[_root_.scala.Long]], #8 _root_.com.acme.proxy.Outer.Inner, #9 _root_.java.lang.CharSequence, #10 _root_.scala.Char, #11 _root_.scala.Byte, #12 _root_.scala.Short, #13 _root_.scala.Float, #14 _root_.scala.Int, #15 _root_.java.lang.String, #16 _root_.scala.Array[_root_.com.acme.proxy.Meters]
   parent java/lang/Object#
@@ -436,7 +436,7 @@ class com/acme/proxy/Exotic# (1728 bytes encoded)
     modifiers abstract
     clause plain
       parameter xs: scala/Array#[com/acme/proxy/Meters#] class #16
-class com/acme/proxy/ExoticImpl# (2441 bytes encoded)
+class com/acme/proxy/ExoticImpl# (2451 bytes encoded)
   fullName com.acme.proxy.ExoticImpl; binaryName com.acme.proxy.ExoticImpl; kind Class; runtimeClass #0
   classes #0 _root_.com.acme.proxy.ExoticImpl, #1 _root_.scala.Int, #2 _root_.com.acme.proxy.Meters, #3 _root_.scala.Function0[?], #4 _root_.scala.collection.immutable.Seq[?], #5 _root_.java.lang.Object, #6 _root_.scala.Array[_root_.scala.Int], #7 _root_.scala.Array[_root_.java.lang.String], #8 _root_.scala.Array[_root_.scala.Array[_root_.scala.Long]], #9 _root_.com.acme.proxy.Outer.Inner, #10 _root_.java.lang.CharSequence, #11 _root_.scala.Char, #12 _root_.scala.Byte, #13 _root_.scala.Short, #14 _root_.scala.Float, #15 _root_.java.lang.String, #16 _root_.scala.Array[_root_.com.acme.proxy.Meters]
   parent java/lang/Object#
@@ -778,7 +778,7 @@ class com/acme/proxy/Tariff# (455 bytes encoded)
       parameter by: scala/Long# class #1
   method changes(). changes index 2 returns scala/Int#
     clause plain
-class com/acme/proxy/UserFinder# (406 bytes encoded)
+class com/acme/proxy/UserFinder# (412 bytes encoded)
   fullName com.acme.proxy.UserFinder; binaryName com.acme.proxy.UserFinder; kind Trait; runtimeClass #0
   classes #0 _root_.com.acme.proxy.UserFinder, #1 _root_.com.acme.proxy.UserId
   parent java/lang/Object#
@@ -797,7 +797,7 @@ class com/acme/proxy/UserFinder# (406 bytes encoded)
   method first(). first index 1 returns com/acme/proxy/UserId#
     modifiers abstract
     clause plain
-class com/acme/proxy/UserFinderImpl# (616 bytes encoded)
+class com/acme/proxy/UserFinderImpl# (628 bytes encoded)
   fullName com.acme.proxy.UserFinderImpl; binaryName com.acme.proxy.UserFinderImpl; kind Class; runtimeClass #0
   classes #0 _root_.com.acme.proxy.UserFinderImpl, #1 _root_.com.acme.proxy.UserId
   parent java/lang/Object#
@@ -955,10 +955,60 @@ class com/acme/proxy/UserRepoImpl# (1551 bytes encoded)
   method audit(). audit index 10 returns java/lang/String#
     overrides [com/acme/proxy/Auditable#audit().]
     clause plain
-types (3 declarations, 233 bytes encoded)
+types (28 declarations, 4590 bytes encoded)
   skeleton java/io/Serializable# JavaInterface abstract
     bases java/io/Serializable#, scala/Any#
+  skeleton java/lang/AbstractStringBuilder# JavaClass abstract sealed
+    bases java/lang/AbstractStringBuilder#, java/lang/CharSequence#, java/lang/Appendable#, java/lang/Object#, scala/Matchable#, scala/Any#
+  skeleton java/lang/Appendable# JavaInterface abstract
+    bases java/lang/Appendable#, java/lang/Object#, scala/Matchable#, scala/Any#
+  skeleton java/lang/CharSequence# JavaInterface abstract
+    bases java/lang/CharSequence#, java/lang/Object#, scala/Matchable#, scala/Any#
+  skeleton java/lang/Cloneable# JavaInterface abstract
+    bases java/lang/Cloneable#, scala/Any#
+  skeleton java/lang/Comparable# JavaInterface abstract [T Invariant scala/Nothing# .. java/lang/Object#]
+    bases java/lang/Comparable#[java/lang/Comparable#{0}], java/lang/Object#, scala/Matchable#, scala/Any#
+  skeleton java/lang/String# JavaClass final
+    bases java/lang/String#, java/lang/constant/ConstantDesc#, java/lang/constant/Constable#, java/lang/CharSequence#, java/lang/Comparable#[java/lang/String#], java/io/Serializable#, java/lang/Object#, scala/Matchable#, scala/Any#
+  skeleton java/lang/StringBuilder# JavaClass final
+    bases java/lang/StringBuilder#, java/lang/Comparable#[java/lang/StringBuilder#], java/io/Serializable#, java/lang/AbstractStringBuilder#, java/lang/CharSequence#, java/lang/Appendable#, java/lang/Object#, scala/Matchable#, scala/Any#
+  skeleton java/lang/constant/Constable# JavaInterface abstract
+    bases java/lang/constant/Constable#, java/lang/Object#, scala/Matchable#, scala/Any#
+  skeleton java/lang/constant/ConstantDesc# JavaInterface abstract sealed
+    bases java/lang/constant/ConstantDesc#, java/lang/Object#, scala/Matchable#, scala/Any#
+  skeleton scala/Array# Class final [T Invariant scala/Nothing# .. scala/Any#]
+    bases scala/Array#[scala/Array#{0}], java/lang/Cloneable#, java/io/Serializable#, java/lang/Object#, scala/Matchable#, scala/Any#
   skeleton scala/Equals# Trait abstract
     bases scala/Equals#, scala/Any#
+  skeleton scala/Function1# Trait abstract [T1 Contravariant scala/Nothing# .. scala/Any#, R Covariant scala/Nothing# .. scala/Any#]
+    bases scala/Function1#[scala/Function1#{0},scala/Function1#{1}], java/lang/Object#, scala/Matchable#, scala/Any#
+  skeleton scala/PartialFunction# Trait abstract [A Contravariant scala/Nothing# .. scala/Any#, B Covariant scala/Nothing# .. scala/Any#]
+    bases scala/PartialFunction#[scala/PartialFunction#{0},scala/PartialFunction#{1}], scala/Function1#[scala/PartialFunction#{0},scala/PartialFunction#{1}], java/lang/Object#, scala/Matchable#, scala/Any#
   skeleton scala/Product# Trait abstract
     bases scala/Product#, scala/Equals#, scala/Any#
+  skeleton scala/caps/Pure# Trait abstract
+    bases scala/caps/Pure#, scala/Any#
+  skeleton scala/collection/Iterable# Trait abstract [A Covariant scala/Nothing# .. scala/Any#]
+    bases scala/collection/Iterable#[scala/collection/Iterable#{0}], scala/collection/IterableFactoryDefaults#[scala/collection/Iterable#{0},scala/collection/Iterable#], scala/collection/IterableOps#[scala/collection/Iterable#{0},scala/collection/Iterable#,scala/collection/Iterable#[scala/collection/Iterable#{0}]], scala/collection/IterableOnceOps#[scala/collection/Iterable#{0},scala/collection/Iterable#,scala/collection/Iterable#[scala/collection/Iterable#{0}]], scala/collection/IterableOnce#[scala/collection/Iterable#{0}], java/lang/Object#, scala/Matchable#, scala/Any#
+  skeleton scala/collection/IterableFactoryDefaults# Trait abstract [A Covariant scala/Nothing# .. scala/Any#, CC Covariant scala/Nothing# .. [=>:scala/Nothing#<:scala/Any#]=>>scala/collection/IterableOps#[^0.0,scala/collection/IterableFactoryDefaults#{1},scala/collection/IterableFactoryDefaults#{1}[^0.0]]]
+    bases scala/collection/IterableFactoryDefaults#[scala/collection/IterableFactoryDefaults#{0},scala/collection/IterableFactoryDefaults#{1}], scala/collection/IterableOps#[scala/collection/IterableFactoryDefaults#{0},scala/collection/IterableFactoryDefaults#{1},scala/collection/IterableFactoryDefaults#{1}[scala/collection/IterableFactoryDefaults#{0}]], scala/collection/IterableOnceOps#[scala/collection/IterableFactoryDefaults#{0},scala/collection/IterableFactoryDefaults#{1},scala/collection/IterableFactoryDefaults#{1}[scala/collection/IterableFactoryDefaults#{0}]], scala/collection/IterableOnce#[scala/collection/IterableFactoryDefaults#{0}], java/lang/Object#, scala/Matchable#, scala/Any#
+  skeleton scala/collection/IterableOnce# Trait abstract [A Covariant scala/Nothing# .. scala/Any#]
+    bases scala/collection/IterableOnce#[scala/collection/IterableOnce#{0}], scala/Any#
+  skeleton scala/collection/IterableOnceOps# Trait abstract [A Covariant scala/Nothing# .. scala/Any#, CC Covariant scala/Nothing# .. [=>:scala/Nothing#<:scala/Any#]=>>scala/Any#, C Covariant scala/Nothing# .. scala/Any#]
+    bases scala/collection/IterableOnceOps#[scala/collection/IterableOnceOps#{0},scala/collection/IterableOnceOps#{1},scala/collection/IterableOnceOps#{2}], scala/collection/IterableOnce#[scala/collection/IterableOnceOps#{0}], scala/Any#
+  skeleton scala/collection/IterableOps# Trait abstract [A Covariant scala/Nothing# .. scala/Any#, CC Covariant scala/Nothing# .. [=>:scala/Nothing#<:scala/Any#]=>>scala/Any#, C Covariant scala/Nothing# .. scala/Any#]
+    bases scala/collection/IterableOps#[scala/collection/IterableOps#{0},scala/collection/IterableOps#{1},scala/collection/IterableOps#{2}], scala/collection/IterableOnceOps#[scala/collection/IterableOps#{0},scala/collection/IterableOps#{1},scala/collection/IterableOps#{2}], scala/collection/IterableOnce#[scala/collection/IterableOps#{0}], scala/Any#
+  skeleton scala/collection/Seq# Trait abstract [A Covariant scala/Nothing# .. scala/Any#]
+    bases scala/collection/Seq#[scala/collection/Seq#{0}], scala/caps/Pure#, scala/Equals#, scala/collection/SeqOps#[scala/collection/Seq#{0},scala/collection/Seq#,scala/collection/Seq#[scala/collection/Seq#{0}]], scala/PartialFunction#[scala/Int#,scala/collection/Seq#{0}], scala/Function1#[scala/Int#,scala/collection/Seq#{0}], scala/collection/Iterable#[scala/collection/Seq#{0}], scala/collection/IterableFactoryDefaults#[scala/collection/Seq#{0},scala/collection/Seq#], scala/collection/IterableOps#[scala/collection/Seq#{0},scala/collection/Seq#,scala/collection/Seq#[scala/collection/Seq#{0}]], scala/collection/IterableOnceOps#[scala/collection/Seq#{0},scala/collection/Seq#,scala/collection/Seq#[scala/collection/Seq#{0}]], scala/collection/IterableOnce#[scala/collection/Seq#{0}], java/lang/Object#, scala/Matchable#, scala/Any#
+  skeleton scala/collection/SeqOps# Trait abstract [A Covariant scala/Nothing# .. scala/Any#, CC Covariant scala/Nothing# .. [=>:scala/Nothing#<:scala/Any#]=>>scala/Any#, C Covariant scala/Nothing# .. scala/Any#]
+    bases scala/collection/SeqOps#[scala/collection/SeqOps#{0},scala/collection/SeqOps#{1},scala/collection/SeqOps#{2}], scala/collection/IterableOps#[scala/collection/SeqOps#{0},scala/collection/SeqOps#{1},scala/collection/SeqOps#{2}], scala/collection/IterableOnceOps#[scala/collection/SeqOps#{0},scala/collection/SeqOps#{1},scala/collection/SeqOps#{2}], scala/collection/IterableOnce#[scala/collection/SeqOps#{0}], scala/Any#
+  skeleton scala/collection/immutable/Iterable# Trait abstract [A Covariant scala/Nothing# .. scala/Any#]
+    bases scala/collection/immutable/Iterable#[scala/collection/immutable/Iterable#{0}], scala/collection/Iterable#[scala/collection/immutable/Iterable#{0}], scala/collection/IterableFactoryDefaults#[scala/collection/immutable/Iterable#{0},scala/collection/immutable/Iterable#], scala/collection/IterableOps#[scala/collection/immutable/Iterable#{0},scala/collection/immutable/Iterable#,scala/collection/immutable/Iterable#[scala/collection/immutable/Iterable#{0}]], scala/collection/IterableOnceOps#[scala/collection/immutable/Iterable#{0},scala/collection/immutable/Iterable#,scala/collection/immutable/Iterable#[scala/collection/immutable/Iterable#{0}]], scala/collection/IterableOnce#[scala/collection/immutable/Iterable#{0}], java/lang/Object#, scala/Matchable#, scala/Any#
+  skeleton scala/collection/immutable/Seq# Trait abstract [A Covariant scala/Nothing# .. scala/Any#]
+    bases scala/collection/immutable/Seq#[scala/collection/immutable/Seq#{0}], scala/collection/immutable/SeqOps#[scala/collection/immutable/Seq#{0},scala/collection/immutable/Seq#,scala/collection/immutable/Seq#[scala/collection/immutable/Seq#{0}]], scala/collection/Seq#[scala/collection/immutable/Seq#{0}], scala/caps/Pure#, scala/Equals#, scala/collection/SeqOps#[scala/collection/immutable/Seq#{0},scala/collection/immutable/Seq#,scala/collection/immutable/Seq#[scala/collection/immutable/Seq#{0}]], scala/PartialFunction#[scala/Int#,scala/collection/immutable/Seq#{0}], scala/Function1#[scala/Int#,scala/collection/immutable/Seq#{0}], scala/collection/immutable/Iterable#[scala/collection/immutable/Seq#{0}], scala/collection/Iterable#[scala/collection/immutable/Seq#{0}], scala/collection/IterableFactoryDefaults#[scala/collection/immutable/Seq#{0},scala/collection/immutable/Seq#], scala/collection/IterableOps#[scala/collection/immutable/Seq#{0},scala/collection/immutable/Seq#,scala/collection/immutable/Seq#[scala/collection/immutable/Seq#{0}]], scala/collection/IterableOnceOps#[scala/collection/immutable/Seq#{0},scala/collection/immutable/Seq#,scala/collection/immutable/Seq#[scala/collection/immutable/Seq#{0}]], scala/collection/IterableOnce#[scala/collection/immutable/Seq#{0}], java/lang/Object#, scala/Matchable#, scala/Any#
+  skeleton scala/collection/immutable/SeqOps# Trait abstract [A Covariant scala/Nothing# .. scala/Any#, CC Covariant scala/Nothing# .. [=>:scala/Nothing#<:scala/Any#]=>>scala/caps/Pure#, C Covariant scala/Nothing# .. scala/Any#]
+    bases scala/collection/immutable/SeqOps#[scala/collection/immutable/SeqOps#{0},scala/collection/immutable/SeqOps#{1},scala/collection/immutable/SeqOps#{2}], scala/caps/Pure#, scala/collection/SeqOps#[scala/collection/immutable/SeqOps#{0},scala/collection/immutable/SeqOps#{1},scala/collection/immutable/SeqOps#{2}], scala/collection/IterableOps#[scala/collection/immutable/SeqOps#{0},scala/collection/immutable/SeqOps#{1},scala/collection/immutable/SeqOps#{2}], scala/collection/IterableOnceOps#[scala/collection/immutable/SeqOps#{0},scala/collection/immutable/SeqOps#{1},scala/collection/immutable/SeqOps#{2}], scala/collection/IterableOnce#[scala/collection/immutable/SeqOps#{0}], scala/Any#
+  skeleton scala/concurrent/Awaitable# Trait abstract [T Covariant scala/Nothing# .. scala/Any#]
+    bases scala/concurrent/Awaitable#[scala/concurrent/Awaitable#{0}], java/lang/Object#, scala/Matchable#, scala/Any#
+  skeleton scala/concurrent/Future# Trait abstract [T Covariant scala/Nothing# .. scala/Any#]
+    bases scala/concurrent/Future#[scala/concurrent/Future#{0}], scala/concurrent/Awaitable#[scala/concurrent/Future#{0}], java/lang/Object#, scala/Matchable#, scala/Any#

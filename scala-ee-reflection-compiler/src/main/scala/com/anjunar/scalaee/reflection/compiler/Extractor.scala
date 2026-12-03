@@ -39,7 +39,7 @@ final class Extractor(
     val adoptedRoot: Option[Path] = None,
     ownUnreadableIsError: Boolean = true,
     val requestedShapes: List[List[String]] = Nil,
-    val signatureSkeletons: Boolean = false
+    val signatureSkeletons: Boolean = true
 ) extends Inspector:
 
   val classes: ArrayBuffer[Described]       = ArrayBuffer.empty
@@ -202,7 +202,8 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
     *  - the opaque types the described classes and objects declare, and those their signatures use;
     *  - the public transparent aliases they declare;
     *  - the stable values (not objects) whose singleton types their signatures use;
-    *  - with `signatureSkeletons` (Q-7), also the skeleton of every class and object their signatures use.
+    *  - with `signatureSkeletons` (Q-7; the default since phase 6), also the skeleton of every class and object their
+    *    signatures use.
     *
     * What these entries' own types reference is added in turn. Where the compiler throws for a declaration, it gets no
     * entry ([[Extractor.typeInfoProblems]]) and the algebra answers `Unknown` for what needs it.

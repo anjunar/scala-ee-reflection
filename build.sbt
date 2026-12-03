@@ -144,9 +144,9 @@ lazy val reflected = Seq(
       (scalaEeReflectionApi / Compile / packageBin).value
     )
   ),
-  // Phase 4 (Q-7, docs/phase4/report.md): AP0_SIGNATURE_SKELETONS=true makes every fixture record the skeletons of the
-  // classes its signatures use, to measure their cost; unset, the generator's default applies.
-  Reflect / reflectionGeneratorOptions ++= (if (sys.env.get("AP0_SIGNATURE_SKELETONS").contains("true")) Seq("--signature-skeletons", "true") else Nil),
+  // Q-7 (docs/phase4/report.md): the generator records the skeletons of the classes the signatures use by default since
+  // phase 6 (P1); AP0_SIGNATURE_SKELETONS=false switches them off in every fixture, to measure their cost.
+  Reflect / reflectionGeneratorOptions ++= (if (sys.env.get("AP0_SIGNATURE_SKELETONS").contains("false")) Seq("--signature-skeletons", "false") else Nil),
   publish / skip := true
 )
 
