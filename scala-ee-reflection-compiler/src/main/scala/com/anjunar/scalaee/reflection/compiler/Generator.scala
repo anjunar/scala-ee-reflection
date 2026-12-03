@@ -41,7 +41,13 @@ final case class Options(
     adopt: List[String] = Nil,
     // Q-17: whether an unreadable TASTy file of the class directory is an error (the default) or, for a class directory
     // that holds library classes, as in the corpus run, a warning like an adopted file's.
-    ownUnreadableIsError: Boolean = true
+    ownUnreadableIsError: Boolean = true,
+    // Phase 5 (11.4, 12.2): reflectionProxyShapes, each a list of trait names (or one class name); the platform the
+    // module is compiled for (proxy call sites and the native-image registration only for the JVM); the directory of
+    // reachability-metadata.json under META-INF/native-image (`<organization>/<module>`).
+    requestedShapes: List[List[String]] = Nil,
+    platform: String = "jvm",
+    nativeImageDir: Option[String] = None
 )
 
 final case class Result(classes: Int, written: Int, unchanged: Int, deleted: Int, diagnostics: List[Diagnostic], millis: Long, encodedBytes: Long):
@@ -117,12 +123,12 @@ object Generator:
     // as R111 and left out, and the other files are inspected together once more. Classes whose extraction fails are
     // isolated inside the run (Extractor.describeAll).
     def inspect(files: List[Path]): (Boolean, Extractor, Option[String]) =
-      val ex = new Extractor(classDir, opts.classpath, javaClasses, opts.selection, adoptRoot, opts.ownUnreadableIsError)
+      val ex = new Extractor(classDir, opts.classpath, javaClasses, opts.selection, adoptRoot, opts.ownUnreadableIsError, opts.requestedShapes)
       try (TastyInspector.inspectAllTastyFiles(files.map(_.toString), Nil, classDir.toString :: opts.classpath)(ex), ex, None)
       catch
         case e: VirtualMachineError => throw e
         case e: Throwable           => (false, ex, Some(e.getClass.getName + ": " + String.valueOf(e.getMessage).linesIterator.take(2).mkString(" ")))
-    val (firstOk, firstExtractor, firstError) = if tastyFiles.isEmpty then (true, new Extractor(classDir, opts.classpath, javaClasses, opts.selection, adoptRoot, opts.ownUnreadableIsError), None) else inspect(tastyFiles)
+    val (firstOk, firstExtractor, firstError) = if tastyFiles.isEmpty then (true, new Extractor(classDir, opts.classpath, javaClasses, opts.selection, adoptRoot, opts.ownUnreadableIsError, opts.requestedShapes), None) else inspect(tastyFiles)
     val unreadable = mutable.ArrayBuffer.empty[Diagnostic]
     val extractor =
       if firstOk then firstExtractor
@@ -136,7 +142,7 @@ object Generator:
         val (l, r) = tastyFiles.splitAt(tastyFiles.size / 2)
         val bad    = if tastyFiles.size == 1 then tastyFiles else failing(l) ++ failing(r)
         val good   = tastyFiles.filterNot(bad.contains)
-        val (ok, ex, error) = if good.isEmpty then (bad.nonEmpty, new Extractor(classDir, opts.classpath, javaClasses, opts.selection, adoptRoot, opts.ownUnreadableIsError), None) else inspect(good)
+        val (ok, ex, error) = if good.isEmpty then (bad.nonEmpty, new Extractor(classDir, opts.classpath, javaClasses, opts.selection, adoptRoot, opts.ownUnreadableIsError, opts.requestedShapes), None) else inspect(good)
         if bad.isEmpty || !ok then
           throw new GeneratorException(
             "the TASTy inspector reported errors (printed above)" + (firstError.orElse(error).fold("")(" and threw " + _)) +
@@ -189,22 +195,32 @@ object Generator:
       bytes += text.length
       if adoptedTasty(c.tasty) then fingerprints(c.id) = fingerprint(text)
     }
-    val entries = classes.map(c => fingerprints.get(c.id).fold(c.entry)(f => c.entry.copy(adopted = true, fingerprint = f)))
+    // Phase 5 (11.4): a trait or Java interface is proxyable (its members carry their keys), or not, with the reason.
+    val entries = classes.map { c =>
+      val e = fingerprints.get(c.id).fold(c.entry)(f => c.entry.copy(adopted = true, fingerprint = f))
+      extractor.proxyability.get(c.id) match
+        case Some(None)    => e.copy(proxyable = true)
+        case Some(Some(r)) => e.copy(notProxyable = Some(r))
+        case None          => e
+    }
+    // Phase 5 (11.4): the module's proxy shapes, sorted by their interfaces' binary names.
+    val shapes     = extractor.proxyShapes.values.toVector
+    val shapeSpecs = shapes.map(s => com.anjunar.scalaee.reflection.spi.ProxyShapeSpec(s.interfaces.map(_.id)))
     val notInherited = extractor.notInherited.toList
     // 8.5, phase 2: annotation classes without descriptor, with the slot of the class that carries their meta-annotations.
     val metaEntries = extractor.metaAnnotations.toList.flatMap { (tpe, carrier, metas) =>
       val slot = classes.indexWhere(_.id == carrier)
       if slot < 0 then None else Some(com.anjunar.scalaee.reflection.spi.MetaAnnotationEntry(tpe, slot, metas))
     }.sortBy(_.annotationType)
-    val indexText = SpecCodec.encodeIndex(entries, notInherited, metaEntries)
-    if SpecCodec.decodeModuleIndex(Array(indexText), opts.moduleId) != com.anjunar.scalaee.reflection.spi.ModuleIndex(entries.toVector, notInherited, metaEntries) then
+    val indexText = SpecCodec.encodeIndex(entries, notInherited, metaEntries, shapeSpecs)
+    if SpecCodec.decodeModuleIndex(Array(indexText), opts.moduleId) != com.anjunar.scalaee.reflection.spi.ModuleIndex(entries.toVector, notInherited, metaEntries, shapeSpecs) then
       throw new GeneratorException("round trip of the encoded module index changed it")
     val indexChunks = SpecCodec.chunks(indexText, opts.layout.chunkSize)
     bytes += indexText.length
 
     val files = mutable.LinkedHashMap.empty[Path, String]
-    // A module without described classes contributes nothing, not even a service entry.
-    if classes.nonEmpty then
+    // A module without described classes and without proxy shapes contributes nothing, not even a service entry.
+    if classes.nonEmpty || shapes.nonEmpty then
       classes.groupBy(c => (c.packageName, c.fileStem, c.tasty)).toList.sortBy(_._1._3).foreach { case ((pkg, stem, tasty), cs) =>
         val dir = pkg.split('.').filter(_.nonEmpty).foldLeft(opts.sourcesOut)(_.resolve(_))
         files(dir.resolve(stem + "$$Reflection.scala")) = Emitter.classFile(tasty, pkg, cs.sortBy(_.id), encoded, opts.layout, Emitter.abiVersion(classes))
@@ -214,8 +230,21 @@ object Generator:
       files(opts.resourcesOut.resolve("META-INF").resolve("services").resolve("com.anjunar.scalaee.reflection.spi.MetadataModule")) =
         Emitter.serviceFile(opts.moduleId)
       // Phase 3 (9.2, Q-24): the build manifest for downstream generators and for the build's module list.
-      val manifest = BuildManifest(opts.moduleId, Emitter.abiVersion(classes), classes.map(_.spec.binaryName).toVector, extractor.ancestorHashes.toVector)
+      // Phase 5 (RR-4): the proxyability of the module's traits, for downstream generators.
+      val binaryNames = classes.map(c => c.id -> c.spec.binaryName).toMap
+      val manifest = BuildManifest(
+        opts.moduleId, Emitter.abiVersion(classes), classes.map(_.spec.binaryName).toVector, extractor.ancestorHashes.toVector,
+        extractor.proxyability.toVector.collect { case (id, None) if binaryNames.contains(id) => binaryNames(id) },
+        extractor.proxyability.toVector.collect { case (id, Some(r)) if binaryNames.contains(id) => (binaryNames(id), r) }
+      )
       files(BuildManifest.path(opts.moduleId).split('/').foldLeft(opts.resourcesOut)(_.resolve(_))) = manifest.render
+      // Phase 5 (10.1, 13.2): the proxy creation call sites and the native-image registration of the shapes, JVM only;
+      // Scala.js and Scala Native have no JDK proxies and never link them (docs/platforms/spike.md, section 7).
+      if shapes.nonEmpty && opts.platform == "jvm" then
+        files(moduleDir.resolve("Proxies.scala")) = Emitter.proxiesFile(opts.moduleId, shapes, opts.layout, Emitter.abiVersion(classes))
+        files(Emitter.ProxiesServicePath.split('/').foldLeft(opts.resourcesOut)(_.resolve(_))) = Emitter.proxiesServiceFile(opts.moduleId)
+        val dir = opts.nativeImageDir.getOrElse("com.anjunar.scalaee.reflection/" + opts.moduleId)
+        files(("META-INF/native-image/" + dir + "/reachability-metadata.json").split('/').foldLeft(opts.resourcesOut)(_.resolve(_))) = Emitter.reachabilityMetadata(shapes)
 
     val (written, unchanged) = write(files)
     val keep    = files.keySet.map(_.toAbsolutePath.normalize).toSet
@@ -317,7 +346,7 @@ object Generator:
   // Stage 4: validation. Members outside the renderable subset are kept as metadata, marked not invocable and
   // reported with their position (4.2 item 6, 12.5); nothing is dropped silently. Annotation instances are numbered.
 
-  private def validate(c: Described, diagnostics: mutable.ArrayBuffer[Diagnostic]): Described =
+  private[compiler] def validate(c: Described, diagnostics: mutable.ArrayBuffer[Diagnostic]): Described =
     val spec = c.spec
     val env  = Emitter.classEnv(spec)
     val unboundedClassParams = spec.typeParameters.filter(tp => Renderer.source(tp.upperBound, Env.empty).isEmpty)

@@ -1,0 +1,799 @@
+# sbtScalaEeReflection/scripted on 8301fe0 (p5-snap), sbt --server -batch, -Dsbt.ivy.home=<scratch> for the server and every scripted build
+# exit code 0; the [error] lines below are the expected failures of annotation-hash (strict mode) and stale-tasty (R111)
+[info] welcome to sbt 2.1.2 (Oracle Corporation Java 25.0.4.1)
+[info] loading project definition from C:\Users\Patrick\IdeaProjects\p5-snap\project
+[info] resolving key references (120626 settings) ...
+[info] set current project to scala-ee-reflection (in build file:/C:/Users/Patrick/IdeaProjects/p5-snap/)
+[info] Wrote C:\Users\Patrick\IdeaProjects\p5-snap\target\out\jvm\scala-3.9.0\scala-ee-reflection-api\scala-ee-reflection-api_3-0.1.0-SNAPSHOT.pom
+[info] Wrote C:\Users\Patrick\IdeaProjects\p5-snap\target\out\jvm\scala-3.9.0\sbt-scala-ee-reflection\sbt-scala-ee-reflection_sbt2_3-0.1.0-SNAPSHOT.pom
+[info] Wrote C:\Users\Patrick\IdeaProjects\p5-snap\target\out\jvm\scala-3.9.0\scala-ee-reflection-compiler\scala-ee-reflection-compiler_3-0.1.0-SNAPSHOT.pom
+[info] Wrote C:\Users\Patrick\IdeaProjects\p5-snap\target\out\jvm\scala-3.9.0\scala-ee-reflection-runtime\scala-ee-reflection-runtime_3-0.1.0-SNAPSHOT.pom
+[info] [scalaEeReflectionCompiler] compiling 1 Scala source to C:\Users\Patrick\IdeaProjects\p5-snap\target\out\jvm\scala-3.9.0\scala-ee-reflection-compiler\classes ...
+[info] [sbtScalaEeReflection] compiling 5 Scala sources to C:\Users\Patrick\IdeaProjects\p5-snap\target\out\jvm\scala-3.9.0\sbt-scala-ee-reflection\classes ...
+[warn] Option -classpath was updated
+[warn] Option -classpath was updated
+[warn] -- Warning: scala-ee-reflection-runtime\src\main\scala\com\anjunar\scalaee\reflection\runtime\RuntimeProvider.scala:14:12 
+[warn] 14 |final class RuntimeProvider extends ReflectionProvider:
+[warn]    |            ^
+[warn]    |  Couldn't resolve a member for the given link query: ReflectionProvider
+[warn] two warnings found
+[warn] -- Warning: scala-ee-reflection-api\src\main\scala\com\anjunar\scalaee\reflection\Reflection.scala:9:7 
+[warn] 9 |object Reflection:
+[warn]   |       ^
+[warn]   |    Couldn't resolve a member for the given link query: ReflectionProvider
+[info] [scalaEeReflectionCompiler] done compiling
+[warn] -- Warning: scala-ee-reflection-api\src\main\scala\com\anjunar\scalaee\reflection\internal\quoted\TypeConversion.scala:31:6 
+[warn] 31 |class TypeConversion[Q <: Quotes](val quotes: Q):
+[warn]    |      ^
+[warn]    |      Couldn't resolve a member for the given link query: RType.Opaque
+[warn] Option -classpath was updated
+[warn] -- Warning: scala-ee-reflection-api\src\main\scala\com\anjunar\scalaee\reflection\spi\ClassMetadata.scala:142:6 
+[warn] 142 |  def constructWithDefaults(index: Int, args: Array[Any], defaults: Long): Any = noSuchMember(index)
+[warn]     |      ^
+[warn]     |Couldn't resolve a member for the given link query: MaxDefaultParameters
+[warn] four warnings found
+[warn] -- Warning: scala-ee-reflection-compiler\src\main\scala\com\anjunar\scalaee\reflection\compiler\Model.scala:32:17 
+[warn] 32 |final case class Described(
+[warn]    |                 ^
+[warn]    |       Variable $PrivateAccess undefined in comment for class Described.
+[warn]    |       (You can escape with "\$" to produce a single '$' if necessary)
+[warn] two warnings found
+[info] [sbtScalaEeReflection] done compiling
+[warn] Option -classpath was updated
+[info] Ivyless publish (Ivy layout) to file repo: C:\Users\Patrick\AppData\Local\Temp\claude\3a0c1231555d03c3\a482fc5d-fdad-4d65-a701-5b8f35125dee\scratchpad\ivy-home\local
+[info] Publishing to C:\Users\Patrick\AppData\Local\Temp\claude\3a0c1231555d03c3\a482fc5d-fdad-4d65-a701-5b8f35125dee\scratchpad\ivy-home\local\com.anjunar\scala-ee-reflection-runtime_3\0.1.0-SNAPSHOT
+[info] published C:\Users\Patrick\AppData\Local\Temp\claude\3a0c1231555d03c3\a482fc5d-fdad-4d65-a701-5b8f35125dee\scratchpad\ivy-home\local\com.anjunar\scala-ee-reflection-runtime_3\0.1.0-SNAPSHOT\ivys\ivy.xml
+[info] published C:\Users\Patrick\AppData\Local\Temp\claude\3a0c1231555d03c3\a482fc5d-fdad-4d65-a701-5b8f35125dee\scratchpad\ivy-home\local\com.anjunar\scala-ee-reflection-runtime_3\0.1.0-SNAPSHOT\poms\scala-ee-reflection-runtime_3.pom
+[info] published C:\Users\Patrick\AppData\Local\Temp\claude\3a0c1231555d03c3\a482fc5d-fdad-4d65-a701-5b8f35125dee\scratchpad\ivy-home\local\com.anjunar\scala-ee-reflection-runtime_3\0.1.0-SNAPSHOT\jars\scala-ee-reflection-runtime_3.jar
+[warn] one warning found
+[info] published C:\Users\Patrick\AppData\Local\Temp\claude\3a0c1231555d03c3\a482fc5d-fdad-4d65-a701-5b8f35125dee\scratchpad\ivy-home\local\com.anjunar\scala-ee-reflection-runtime_3\0.1.0-SNAPSHOT\srcs\scala-ee-reflection-runtime_3-sources.jar
+[info] published C:\Users\Patrick\AppData\Local\Temp\claude\3a0c1231555d03c3\a482fc5d-fdad-4d65-a701-5b8f35125dee\scratchpad\ivy-home\local\com.anjunar\scala-ee-reflection-runtime_3\0.1.0-SNAPSHOT\docs\scala-ee-reflection-runtime_3-javadoc.jar
+[info] Ivyless publish (Ivy layout) to file repo: C:\Users\Patrick\AppData\Local\Temp\claude\3a0c1231555d03c3\a482fc5d-fdad-4d65-a701-5b8f35125dee\scratchpad\ivy-home\local
+[info] Publishing to C:\Users\Patrick\AppData\Local\Temp\claude\3a0c1231555d03c3\a482fc5d-fdad-4d65-a701-5b8f35125dee\scratchpad\ivy-home\local\com.anjunar\scala-ee-reflection-compiler_3\0.1.0-SNAPSHOT
+[info] published C:\Users\Patrick\AppData\Local\Temp\claude\3a0c1231555d03c3\a482fc5d-fdad-4d65-a701-5b8f35125dee\scratchpad\ivy-home\local\com.anjunar\scala-ee-reflection-compiler_3\0.1.0-SNAPSHOT\ivys\ivy.xml
+[info] published C:\Users\Patrick\AppData\Local\Temp\claude\3a0c1231555d03c3\a482fc5d-fdad-4d65-a701-5b8f35125dee\scratchpad\ivy-home\local\com.anjunar\scala-ee-reflection-compiler_3\0.1.0-SNAPSHOT\poms\scala-ee-reflection-compiler_3.pom
+[info] published C:\Users\Patrick\AppData\Local\Temp\claude\3a0c1231555d03c3\a482fc5d-fdad-4d65-a701-5b8f35125dee\scratchpad\ivy-home\local\com.anjunar\scala-ee-reflection-compiler_3\0.1.0-SNAPSHOT\jars\scala-ee-reflection-compiler_3.jar
+[info] published C:\Users\Patrick\AppData\Local\Temp\claude\3a0c1231555d03c3\a482fc5d-fdad-4d65-a701-5b8f35125dee\scratchpad\ivy-home\local\com.anjunar\scala-ee-reflection-compiler_3\0.1.0-SNAPSHOT\srcs\scala-ee-reflection-compiler_3-sources.jar
+[info] published C:\Users\Patrick\AppData\Local\Temp\claude\3a0c1231555d03c3\a482fc5d-fdad-4d65-a701-5b8f35125dee\scratchpad\ivy-home\local\com.anjunar\scala-ee-reflection-compiler_3\0.1.0-SNAPSHOT\docs\scala-ee-reflection-compiler_3-javadoc.jar
+[info] Ivyless publish (Ivy layout) to file repo: C:\Users\Patrick\AppData\Local\Temp\claude\3a0c1231555d03c3\a482fc5d-fdad-4d65-a701-5b8f35125dee\scratchpad\ivy-home\local
+[info] Publishing to C:\Users\Patrick\AppData\Local\Temp\claude\3a0c1231555d03c3\a482fc5d-fdad-4d65-a701-5b8f35125dee\scratchpad\ivy-home\local\com.anjunar\sbt-scala-ee-reflection_sbt2_3\0.1.0-SNAPSHOT
+[info] published C:\Users\Patrick\AppData\Local\Temp\claude\3a0c1231555d03c3\a482fc5d-fdad-4d65-a701-5b8f35125dee\scratchpad\ivy-home\local\com.anjunar\sbt-scala-ee-reflection_sbt2_3\0.1.0-SNAPSHOT\ivys\ivy.xml
+[info] published C:\Users\Patrick\AppData\Local\Temp\claude\3a0c1231555d03c3\a482fc5d-fdad-4d65-a701-5b8f35125dee\scratchpad\ivy-home\local\com.anjunar\sbt-scala-ee-reflection_sbt2_3\0.1.0-SNAPSHOT\poms\sbt-scala-ee-reflection_sbt2_3.pom
+[info] published C:\Users\Patrick\AppData\Local\Temp\claude\3a0c1231555d03c3\a482fc5d-fdad-4d65-a701-5b8f35125dee\scratchpad\ivy-home\local\com.anjunar\sbt-scala-ee-reflection_sbt2_3\0.1.0-SNAPSHOT\jars\sbt-scala-ee-reflection_sbt2_3.jar
+[info] published C:\Users\Patrick\AppData\Local\Temp\claude\3a0c1231555d03c3\a482fc5d-fdad-4d65-a701-5b8f35125dee\scratchpad\ivy-home\local\com.anjunar\sbt-scala-ee-reflection_sbt2_3\0.1.0-SNAPSHOT\srcs\sbt-scala-ee-reflection_sbt2_3-sources.jar
+[info] published C:\Users\Patrick\AppData\Local\Temp\claude\3a0c1231555d03c3\a482fc5d-fdad-4d65-a701-5b8f35125dee\scratchpad\ivy-home\local\com.anjunar\sbt-scala-ee-reflection_sbt2_3\0.1.0-SNAPSHOT\docs\sbt-scala-ee-reflection_sbt2_3-javadoc.jar
+[info] Ivyless publish (Ivy layout) to file repo: C:\Users\Patrick\AppData\Local\Temp\claude\3a0c1231555d03c3\a482fc5d-fdad-4d65-a701-5b8f35125dee\scratchpad\ivy-home\local
+[info] Publishing to C:\Users\Patrick\AppData\Local\Temp\claude\3a0c1231555d03c3\a482fc5d-fdad-4d65-a701-5b8f35125dee\scratchpad\ivy-home\local\com.anjunar\scala-ee-reflection-api_3\0.1.0-SNAPSHOT
+[info] published C:\Users\Patrick\AppData\Local\Temp\claude\3a0c1231555d03c3\a482fc5d-fdad-4d65-a701-5b8f35125dee\scratchpad\ivy-home\local\com.anjunar\scala-ee-reflection-api_3\0.1.0-SNAPSHOT\ivys\ivy.xml
+[info] published C:\Users\Patrick\AppData\Local\Temp\claude\3a0c1231555d03c3\a482fc5d-fdad-4d65-a701-5b8f35125dee\scratchpad\ivy-home\local\com.anjunar\scala-ee-reflection-api_3\0.1.0-SNAPSHOT\poms\scala-ee-reflection-api_3.pom
+[info] published C:\Users\Patrick\AppData\Local\Temp\claude\3a0c1231555d03c3\a482fc5d-fdad-4d65-a701-5b8f35125dee\scratchpad\ivy-home\local\com.anjunar\scala-ee-reflection-api_3\0.1.0-SNAPSHOT\jars\scala-ee-reflection-api_3.jar
+[info] published C:\Users\Patrick\AppData\Local\Temp\claude\3a0c1231555d03c3\a482fc5d-fdad-4d65-a701-5b8f35125dee\scratchpad\ivy-home\local\com.anjunar\scala-ee-reflection-api_3\0.1.0-SNAPSHOT\srcs\scala-ee-reflection-api_3-sources.jar
+[info] published C:\Users\Patrick\AppData\Local\Temp\claude\3a0c1231555d03c3\a482fc5d-fdad-4d65-a701-5b8f35125dee\scratchpad\ivy-home\local\com.anjunar\scala-ee-reflection-api_3\0.1.0-SNAPSHOT\docs\scala-ee-reflection-api_3-javadoc.jar
+[info] Running 9 / 9 (100,00%) scripted tests with LauncherBased(C:\Users\Patrick\AppData\Local\Coursier\Cache\v1\https\repo1.maven.org\maven2\org\scala-sbt\sbt-launch\2.1.2\sbt-launch-2.1.2.jar)
+[info] Running reflection/adopt
+[error] [info] [launcher] getting org.scala-sbt sbt 2.1.2  (this may take some time)...
+[error] WARNING: A restricted method in java.lang.System has been called
+[error] WARNING: java.lang.System::loadLibrary has been called by xsbt.boot.internal.shaded.coursier.jniutils.LoadWindowsLibrary in an unnamed module (file:/C:/Users/Patrick/AppData/Local/Coursier/cache/v1/https/repo1.maven.org/maven2/org/scala-sbt/sbt-launch/2.1.2/sbt-launch-2.1.2.jar)
+[error] WARNING: Use --enable-native-access=ALL-UNNAMED to avoid a warning for callers in this module
+[error] WARNING: Restricted methods will be blocked in a future release unless native access is enabled
+[error] 
+[error] WARNING: A terminally deprecated method in sun.misc.Unsafe has been called
+[error] WARNING: sun.misc.Unsafe::objectFieldOffset has been called by scala.runtime.LazyVals$ (file:/C:/Users/Patrick/AppData/Local/Coursier/cache/v1/https/repo1.maven.org/maven2/org/scala-sbt/sbt-launch/2.1.2/sbt-launch-2.1.2.jar)
+[error] WARNING: Please consider reporting this to the maintainers of class scala.runtime.LazyVals$
+[error] WARNING: sun.misc.Unsafe::objectFieldOffset will be removed in a future release
+[error] [info] [launcher] getting Scala 3.9.0 (for sbt)...
+[info] [info] Updated file C:\Users\Patrick\AppData\Local\Temp\sbt_39b41866\project\build.properties: set sbt.version to 2.1.2
+[info] [info] welcome to sbt 2.1.2 (Oracle Corporation Java 25.0.4.1)
+[info] [info] loading project definition from C:\Users\Patrick\AppData\Local\Temp\sbt_39b41866\project
+[info] [info] resolving key references (13984 settings) ...
+[info] [info] set current project to sbt_39b41866-root (in build file:/C:/Users/Patrick/AppData/Local/Temp/sbt_39b41866/)
+[info] [info] [owner] compiling 1 Scala source to C:\Users\Patrick\AppData\Local\Temp\sbt_39b41866\target\out\jvm\scala-3.9.0\owner\classes ...
+[info] [info] [lib] compiling 2 Scala sources to C:\Users\Patrick\AppData\Local\Temp\sbt_39b41866\target\out\jvm\scala-3.9.0\lib\classes ...
+[info] [info] [owner] done compiling
+[info] [info] [lib] done compiling
+[info] [info] reflectionGenerate[com_example_owner]: classes=1 written=4 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=372 generator-ms=578 in 817 ms (class loader, new, layout ${OUT}/jvm/scala-3.9.0/owner/src_managed/reflect;${OUT}/jvm/scala-3.9.0/owner/resource_managed/reflect;${OUT}/jvm/scala-3.9.0/owner/reflect-diagnostics/reflect;${OUT}/jvm/scala-3.9.0/owner/reflect-archive/com_example_owner.zip)
+[info] [info] reflectionGenerate[com_example_owner]: declared the output archive (2227 bytes) in 6 ms; body 825 ms
+[info] [info] [owner] compiling 2 Scala sources to C:\Users\Patrick\AppData\Local\Temp\sbt_39b41866\target\out\jvm\scala-3.9.0\owner\reflect-classes ...
+[info] [info] [owner] done compiling
+[info] [info] [app] compiling 1 Scala source to C:\Users\Patrick\AppData\Local\Temp\sbt_39b41866\target\out\jvm\scala-3.9.0\app\classes ...
+[info] [info] [app] done compiling
+[info] [info] reflectionGenerate[com_example_app]: classes=3 written=6 unchanged=0 deleted=0 warnings=0 infos=1 encoded-bytes=1282 generator-ms=286 in 288 ms (class loader, cached, layout ${OUT}/jvm/scala-3.9.0/app/src_managed/reflect;${OUT}/jvm/scala-3.9.0/app/resource_managed/reflect;${OUT}/jvm/scala-3.9.0/app/reflect-diagnostics/reflect;${OUT}/jvm/scala-3.9.0/app/reflect-archive/com_example_app.zip)
+[info] [info] [reflection] info R123 C:\Users\Patrick\AppData\Local\Temp\sbt_39b41866\target\out\jvm\scala-3.9.0\owner\owner_3.jar: class owner.Thing is not adopted: a build manifest on the classpath lists it, so its own module describes it (9.6)
+[info] [info] reflectionGenerate[com_example_app]: declared the output archive (4171 bytes) in 7 ms; body 297 ms
+[info] [info] [app] compiling 4 Scala sources to C:\Users\Patrick\AppData\Local\Temp\sbt_39b41866\target\out\jvm\scala-3.9.0\app\reflect-classes ...
+[info] [info] [app] done compiling
+[info] [info] running (fork) app.Main 
+[info] modules: com_example_app [app/Main.,lib/money/Money#,lib/money/Rates.]; com_example_owner [owner/Thing#]
+[info] adopted: lib.money.Money, lib.money.Rates; plus -> Money(7,EUR); updated -> Money(9,EUR)
+[info] [success] elapsed time: 5 s, cache 26%, 6 disk cache hits, 17 onsite tasks
+[info] [success] elapsed time: 0 s
+[info] [info] [app2] compiling 1 Scala source to C:\Users\Patrick\AppData\Local\Temp\sbt_39b41866\target\out\jvm\scala-3.9.0\app2\classes ...
+[info] [info] [app2] done compiling
+[info] [info] reflectionGenerate[com_example_app2]: classes=2 written=5 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=946 generator-ms=125 in 126 ms (class loader, cached, layout ${OUT}/jvm/scala-3.9.0/app2/src_managed/reflect;${OUT}/jvm/scala-3.9.0/app2/resource_managed/reflect;${OUT}/jvm/scala-3.9.0/app2/reflect-diagnostics/reflect;${OUT}/jvm/scala-3.9.0/app2/reflect-archive/com_example_app2.zip)
+[info] [info] reflectionGenerate[com_example_app2]: declared the output archive (3258 bytes) in 6 ms; body 134 ms
+[info] [info] [app2] compiling 3 Scala sources to C:\Users\Patrick\AppData\Local\Temp\sbt_39b41866\target\out\jvm\scala-3.9.0\app2\reflect-classes ...
+[info] [info] [app2] done compiling
+[info] [info] [both] compiling 1 Scala source to C:\Users\Patrick\AppData\Local\Temp\sbt_39b41866\target\out\jvm\scala-3.9.0\both\classes ...
+[info] [info] [both] done compiling
+[info] [info] reflectionGenerate[com_example_both]: classes=1 written=4 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=371 generator-ms=108 in 109 ms (class loader, cached, layout ${OUT}/jvm/scala-3.9.0/both/src_managed/reflect;${OUT}/jvm/scala-3.9.0/both/resource_managed/reflect;${OUT}/jvm/scala-3.9.0/both/reflect-diagnostics/reflect;${OUT}/jvm/scala-3.9.0/both/reflect-archive/com_example_both.zip)
+[info] [info] reflectionGenerate[com_example_both]: declared the output archive (2207 bytes) in 7 ms; body 117 ms
+[info] [info] [both] compiling 2 Scala sources to C:\Users\Patrick\AppData\Local\Temp\sbt_39b41866\target\out\jvm\scala-3.9.0\both\reflect-classes ...
+[info] [info] [both] done compiling
+[info] [info] running (fork) both.Main 
+[info] lib.money.Money described by: com_example_app
+[info] properties: amount,currency
+[info] [success] elapsed time: 5 s, cache 58%, 24 disk cache hits, 17 onsite tasks, 2 errors
+[info] + reflection/adopt 
+[info] Running reflection/annotation-hash
+[error] [info] [launcher] getting org.scala-sbt sbt 2.1.2  (this may take some time)...
+[error] WARNING: A restricted method in java.lang.System has been called
+[error] WARNING: java.lang.System::loadLibrary has been called by xsbt.boot.internal.shaded.coursier.jniutils.LoadWindowsLibrary in an unnamed module (file:/C:/Users/Patrick/AppData/Local/Coursier/cache/v1/https/repo1.maven.org/maven2/org/scala-sbt/sbt-launch/2.1.2/sbt-launch-2.1.2.jar)
+[error] WARNING: Use --enable-native-access=ALL-UNNAMED to avoid a warning for callers in this module
+[error] WARNING: Restricted methods will be blocked in a future release unless native access is enabled
+[error] 
+[error] WARNING: A terminally deprecated method in sun.misc.Unsafe has been called
+[error] WARNING: sun.misc.Unsafe::objectFieldOffset has been called by scala.runtime.LazyVals$ (file:/C:/Users/Patrick/AppData/Local/Coursier/cache/v1/https/repo1.maven.org/maven2/org/scala-sbt/sbt-launch/2.1.2/sbt-launch-2.1.2.jar)
+[error] WARNING: Please consider reporting this to the maintainers of class scala.runtime.LazyVals$
+[error] WARNING: sun.misc.Unsafe::objectFieldOffset will be removed in a future release
+[error] [info] [launcher] getting Scala 3.9.0 (for sbt)...
+[info] [info] Updated file C:\Users\Patrick\AppData\Local\Temp\sbt_6f015b8e\project\build.properties: set sbt.version to 2.1.2
+[info] [info] welcome to sbt 2.1.2 (Oracle Corporation Java 25.0.4.1)
+[info] [info] loading project definition from C:\Users\Patrick\AppData\Local\Temp\sbt_6f015b8e\project
+[info] [info] set current project to sbt_6f015b8e-root (in build file:/C:/Users/Patrick/AppData/Local/Temp/sbt_6f015b8e/)
+[info] [info] [libV1] compiling 1 Scala source to C:\Users\Patrick\AppData\Local\Temp\sbt_6f015b8e\target\out\jvm\scala-3.9.0\libv1\classes ...
+[info] [info] [libV1] done compiling
+[info] [info] [mid] compiling 1 Scala source to C:\Users\Patrick\AppData\Local\Temp\sbt_6f015b8e\target\out\jvm\scala-3.9.0\mid\classes ...
+[info] [info] [mid] done compiling
+[info] [info] reflectionGenerate[com_example_mid]: classes=1 written=4 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=584 generator-ms=620 in 700 ms (class loader, new, layout ${OUT}/jvm/scala-3.9.0/mid/src_managed/reflect;${OUT}/jvm/scala-3.9.0/mid/resource_managed/reflect;${OUT}/jvm/scala-3.9.0/mid/reflect-diagnostics/reflect;${OUT}/jvm/scala-3.9.0/mid/reflect-archive/com_example_mid.zip)
+[info] [info] reflectionGenerate[com_example_mid]: declared the output archive (2408 bytes) in 8 ms; body 710 ms
+[info] [info] [mid] compiling 2 Scala sources to C:\Users\Patrick\AppData\Local\Temp\sbt_6f015b8e\target\out\jvm\scala-3.9.0\mid\reflect-classes ...
+[info] [info] [mid] done compiling
+[info] [success] elapsed time: 3 s, cache 44%, 4 disk cache hits, 5 onsite tasks
+[info] [success] elapsed time: 0 s
+[info] [info] [libV2] compiling 1 Scala source to C:\Users\Patrick\AppData\Local\Temp\sbt_6f015b8e\target\out\jvm\scala-3.9.0\libv2\classes ...
+[info] [info] [libV2] done compiling
+[info] [info] [app] compiling 1 Scala source to C:\Users\Patrick\AppData\Local\Temp\sbt_6f015b8e\target\out\jvm\scala-3.9.0\app\classes ...
+[info] [info] [app] done compiling
+[info] [info] reflectionGenerate[com_example_app]: classes=1 written=4 unchanged=0 deleted=0 warnings=1 infos=0 encoded-bytes=371 generator-ms=82 in 83 ms (class loader, cached, layout ${OUT}/jvm/scala-3.9.0/app/src_managed/reflect;${OUT}/jvm/scala-3.9.0/app/resource_managed/reflect;${OUT}/jvm/scala-3.9.0/app/reflect-diagnostics/reflect;${OUT}/jvm/scala-3.9.0/app/reflect-archive/com_example_app.zip)
+[info] [warn] [reflection] warning R120 C:\Users\Patrick\AppData\Local\Temp\sbt_6f015b8e\target\out\jvm\scala-3.9.0\mid\mid_3-0.1.0-SNAPSHOT.jar!/META-INF/com/anjunar/scalaee/reflection/com_example_mid.manifest: module com_example_mid copied the annotations of lib.Audited (8.7) from another version of it than the one on this classpath (annotation hash bff5b53aff276e47 there, 3090ce680b5adb07 here): its descriptors carry the annotations of that version. Rebuild com_example_mid against this version of lib.Audited, or align the versions (R23).
+[info] [info] reflectionGenerate[com_example_app]: declared the output archive (2558 bytes) in 8 ms; body 92 ms
+[info] [info] [app] compiling 2 Scala sources to C:\Users\Patrick\AppData\Local\Temp\sbt_6f015b8e\target\out\jvm\scala-3.9.0\app\reflect-classes ...
+[info] [info] [app] done compiling
+[info] [success] elapsed time: 3 s, cache 54%, 12 disk cache hits, 10 onsite tasks, 1 error
+[info] [success] elapsed time: 0 s
+[info] [info] Defining app / reflectionStrict
+[info] [info] The new value will be used by app / Reflect / reflectionGenerate, app / Reflect-test / reflectionGenerate
+[info] [info] Reapplying settings...
+[info] [info] set current project to sbt_6f015b8e-root (in build file:/C:/Users/Patrick/AppData/Local/Temp/sbt_6f015b8e/)
+[info] [info] reflectionGenerate[com_example_app]: error: strict mode (reflectionStrict): 1 warnings; classes=1 written=0 unchanged=4 deleted=0 warnings=1 infos=0 encoded-bytes=371 generator-ms=81 in 82 ms (class loader, cached, layout ${OUT}/jvm/scala-3.9.0/app/src_managed/reflect;${OUT}/jvm/scala-3.9.0/app/resource_managed/reflect;${OUT}/jvm/scala-3.9.0/app/reflect-diagnostics/reflect;${OUT}/jvm/scala-3.9.0/app/reflect-archive/com_example_app.zip)
+[info] [error] warning R120 C:\Users\Patrick\AppData\Local\Temp\sbt_6f015b8e\target\out\jvm\scala-3.9.0\mid\mid_3-0.1.0-SNAPSHOT.jar!/META-INF/com/anjunar/scalaee/reflection/com_example_mid.manifest: module com_example_mid copied the annotations of lib.Audited (8.7) from another version of it than the one on this classpath (annotation hash bff5b53aff276e47 there, 3090ce680b5adb07 here): its descriptors carry the annotations of that version. Rebuild com_example_mid against this version of lib.Audited, or align the versions (R23).
+[info] [error] java.lang.RuntimeException: reflection generator failed for com_example_app: error: strict mode (reflectionStrict): 1 warnings; classes=1 written=0 unchanged=4 deleted=0 warnings=1 infos=0 encoded-bytes=371 generator-ms=81
+[info] [error] 	at scala.sys.package$.error(package.scala:29)
+[info] [error] 	at com.anjunar.scalaee.reflection.sbt.ScalaEeReflectionPlugin$.passSettings$$anonfun$16$$anonfun$1(ScalaEeReflectionPlugin.scala:376)
+[info] [error] 	at sbt.util.ActionCache$.organicTask$1(ActionCache.scala:135)
+[info] [error] 	at sbt.util.ActionCache$.cache(ActionCache.scala:235)
+[info] [error] 	at com.anjunar.scalaee.reflection.sbt.ScalaEeReflectionPlugin$.passSettings$$anonfun$16(ScalaEeReflectionPlugin.scala:390)
+[info] [error] 	at scala.Function1.$anonfun$compose$1(Function1.scala:79)
+[info] [error] 	at scala.Function1.$anonfun$compose$1(Function1.scala:79)
+[info] [error] 	at sbt.std.Transform$$anon$3.work(Transform.scala:76)
+[info] [error] 	at sbt.std.Transform$$anon$3.work(Transform.scala:76)
+[info] [error] 	at sbt.Execute.submit$$anonfun$1$$anonfun$1(Execute.scala:282)
+[info] [error] 	at sbt.internal.util.ErrorHandling$.wideConvert(ErrorHandling.scala:21)
+[info] [error] 	at sbt.Execute.work(Execute.scala:292)
+[info] [error] 	at sbt.Execute.submit$$anonfun$1(Execute.scala:282)
+[info] [error] 	at sbt.ConcurrentRestrictions$$anon$4.$anonfun$2(ConcurrentRestrictions.scala:276)
+[info] [error] 	at sbt.CompletionService$$anon$2.call(CompletionService.scala:81)
+[info] [error] 	at sbt.CompletionService$$anon$2.call(CompletionService.scala:80)
+[info] [error] 	at java.base/java.util.concurrent.FutureTask.run(FutureTask.java:328)
+[info] [error] 	at java.base/java.util.concurrent.Executors$RunnableAdapter.call(Executors.java:545)
+[info] [error] 	at java.base/java.util.concurrent.FutureTask.run(FutureTask.java:328)
+[info] [error] 	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1090)
+[info] [error] 	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:614)
+[info] [error] 	at java.base/java.lang.Thread.run(Thread.java:1474)
+[info] [error] (app / Reflect / reflectionGenerate) reflection generator failed for com_example_app: error: strict mode (reflectionStrict): 1 warnings; classes=1 written=0 unchanged=4 deleted=0 warnings=1 infos=0 encoded-bytes=371 generator-ms=81
+[info] [error] elapsed time: 5 s, cache 65%, 15 disk cache hits, 8 onsite tasks, 4 errors
+[info] [info] reflectionGenerate[com_example_app]: error: strict mode (reflectionStrict): 1 warnings; classes=1 written=0 unchanged=4 deleted=0 warnings=1 infos=0 encoded-bytes=371 generator-ms=46 in 46 ms (class loader, cached, layout ${OUT}/jvm/scala-3.9.0/app/src_managed/reflect;${OUT}/jvm/scala-3.9.0/app/resource_managed/reflect;${OUT}/jvm/scala-3.9.0/app/reflect-diagnostics/reflect;${OUT}/jvm/scala-3.9.0/app/reflect-archive/com_example_app.zip)
+[info] [error] warning R120 C:\Users\Patrick\AppData\Local\Temp\sbt_6f015b8e\target\out\jvm\scala-3.9.0\mid\mid_3-0.1.0-SNAPSHOT.jar!/META-INF/com/anjunar/scalaee/reflection/com_example_mid.manifest: module com_example_mid copied the annotations of lib.Audited (8.7) from another version of it than the one on this classpath (annotation hash bff5b53aff276e47 there, 3090ce680b5adb07 here): its descriptors carry the annotations of that version. Rebuild com_example_mid against this version of lib.Audited, or align the versions (R23).
+[info] [error] java.lang.RuntimeException: reflection generator failed for com_example_app: error: strict mode (reflectionStrict): 1 warnings; classes=1 written=0 unchanged=4 deleted=0 warnings=1 infos=0 encoded-bytes=371 generator-ms=46
+[info] [error] 	at scala.sys.package$.error(package.scala:29)
+[info] [error] 	at com.anjunar.scalaee.reflection.sbt.ScalaEeReflectionPlugin$.passSettings$$anonfun$16$$anonfun$1(ScalaEeReflectionPlugin.scala:376)
+[info] [error] 	at sbt.util.ActionCache$.organicTask$1(ActionCache.scala:135)
+[info] [error] 	at sbt.util.ActionCache$.cache(ActionCache.scala:235)
+[info] [error] 	at com.anjunar.scalaee.reflection.sbt.ScalaEeReflectionPlugin$.passSettings$$anonfun$16(ScalaEeReflectionPlugin.scala:390)
+[info] [error] 	at scala.Function1.$anonfun$compose$1(Function1.scala:79)
+[info] [error] 	at scala.Function1.$anonfun$compose$1(Function1.scala:79)
+[info] [error] 	at sbt.std.Transform$$anon$3.work(Transform.scala:76)
+[info] [error] 	at sbt.std.Transform$$anon$3.work(Transform.scala:76)
+[info] [error] 	at sbt.Execute.submit$$anonfun$1$$anonfun$1(Execute.scala:282)
+[info] [error] 	at sbt.internal.util.ErrorHandling$.wideConvert(ErrorHandling.scala:21)
+[info] [error] 	at sbt.Execute.work(Execute.scala:292)
+[info] [error] 	at sbt.Execute.submit$$anonfun$1(Execute.scala:282)
+[info] [error] 	at sbt.ConcurrentRestrictions$$anon$4.$anonfun$2(ConcurrentRestrictions.scala:276)
+[info] [error] 	at sbt.CompletionService$$anon$2.call(CompletionService.scala:81)
+[info] [error] 	at sbt.CompletionService$$anon$2.call(CompletionService.scala:80)
+[info] [error] 	at java.base/java.util.concurrent.FutureTask.run(FutureTask.java:328)
+[info] [error] 	at java.base/java.util.concurrent.Executors$RunnableAdapter.call(Executors.java:545)
+[info] [error] 	at java.base/java.util.concurrent.FutureTask.run(FutureTask.java:328)
+[info] [error] 	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1090)
+[info] [error] 	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:614)
+[info] [error] 	at java.base/java.lang.Thread.run(Thread.java:1474)
+[info] [error] (app / Reflect / reflectionGenerate) reflection generator failed for com_example_app: error: strict mode (reflectionStrict): 1 warnings; classes=1 written=0 unchanged=4 deleted=0 warnings=1 infos=0 encoded-bytes=371 generator-ms=46
+[info] [error] elapsed time: 4 s, cache 69%, 16 disk cache hits, 7 onsite tasks, 4 errors
+[info] [info] reflectionGenerate[com_example_app]: error: strict mode (reflectionStrict): 1 warnings; classes=1 written=0 unchanged=4 deleted=0 warnings=1 infos=0 encoded-bytes=371 generator-ms=44 in 44 ms (class loader, cached, layout ${OUT}/jvm/scala-3.9.0/app/src_managed/reflect;${OUT}/jvm/scala-3.9.0/app/resource_managed/reflect;${OUT}/jvm/scala-3.9.0/app/reflect-diagnostics/reflect;${OUT}/jvm/scala-3.9.0/app/reflect-archive/com_example_app.zip)
+[info] [error] warning R120 C:\Users\Patrick\AppData\Local\Temp\sbt_6f015b8e\target\out\jvm\scala-3.9.0\mid\mid_3-0.1.0-SNAPSHOT.jar!/META-INF/com/anjunar/scalaee/reflection/com_example_mid.manifest: module com_example_mid copied the annotations of lib.Audited (8.7) from another version of it than the one on this classpath (annotation hash bff5b53aff276e47 there, 3090ce680b5adb07 here): its descriptors carry the annotations of that version. Rebuild com_example_mid against this version of lib.Audited, or align the versions (R23).
+[info] [error] java.lang.RuntimeException: reflection generator failed for com_example_app: error: strict mode (reflectionStrict): 1 warnings; classes=1 written=0 unchanged=4 deleted=0 warnings=1 infos=0 encoded-bytes=371 generator-ms=44
+[info] [error] 	at scala.sys.package$.error(package.scala:29)
+[info] [error] 	at com.anjunar.scalaee.reflection.sbt.ScalaEeReflectionPlugin$.passSettings$$anonfun$16$$anonfun$1(ScalaEeReflectionPlugin.scala:376)
+[info] [error] 	at sbt.util.ActionCache$.organicTask$1(ActionCache.scala:135)
+[info] [error] 	at sbt.util.ActionCache$.cache(ActionCache.scala:235)
+[info] [error] 	at com.anjunar.scalaee.reflection.sbt.ScalaEeReflectionPlugin$.passSettings$$anonfun$16(ScalaEeReflectionPlugin.scala:390)
+[info] [error] 	at scala.Function1.$anonfun$compose$1(Function1.scala:79)
+[info] [error] 	at scala.Function1.$anonfun$compose$1(Function1.scala:79)
+[info] [error] 	at sbt.std.Transform$$anon$3.work(Transform.scala:76)
+[info] [error] 	at sbt.std.Transform$$anon$3.work(Transform.scala:76)
+[info] [error] 	at sbt.Execute.submit$$anonfun$1$$anonfun$1(Execute.scala:282)
+[info] [error] 	at sbt.internal.util.ErrorHandling$.wideConvert(ErrorHandling.scala:21)
+[info] [error] 	at sbt.Execute.work(Execute.scala:292)
+[info] [error] 	at sbt.Execute.submit$$anonfun$1(Execute.scala:282)
+[info] [error] 	at sbt.ConcurrentRestrictions$$anon$4.$anonfun$2(ConcurrentRestrictions.scala:276)
+[info] [error] 	at sbt.CompletionService$$anon$2.call(CompletionService.scala:81)
+[info] [error] 	at sbt.CompletionService$$anon$2.call(CompletionService.scala:80)
+[info] [error] 	at java.base/java.util.concurrent.FutureTask.run(FutureTask.java:328)
+[info] [error] 	at java.base/java.util.concurrent.Executors$RunnableAdapter.call(Executors.java:545)
+[info] [error] 	at java.base/java.util.concurrent.FutureTask.run(FutureTask.java:328)
+[info] [error] 	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1090)
+[info] [error] 	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:614)
+[info] [error] 	at java.base/java.lang.Thread.run(Thread.java:1474)
+[info] [error] (app / Reflect / reflectionGenerate) reflection generator failed for com_example_app: error: strict mode (reflectionStrict): 1 warnings; classes=1 written=0 unchanged=4 deleted=0 warnings=1 infos=0 encoded-bytes=371 generator-ms=44
+[info] [error] elapsed time: 4 s, cache 64%, 16 disk cache hits, 9 onsite tasks, 4 errors
+[info] + reflection/annotation-hash 
+[info] Running reflection/basic
+[error] [info] [launcher] getting org.scala-sbt sbt 2.1.2  (this may take some time)...
+[error] WARNING: A restricted method in java.lang.System has been called
+[error] WARNING: java.lang.System::loadLibrary has been called by xsbt.boot.internal.shaded.coursier.jniutils.LoadWindowsLibrary in an unnamed module (file:/C:/Users/Patrick/AppData/Local/Coursier/cache/v1/https/repo1.maven.org/maven2/org/scala-sbt/sbt-launch/2.1.2/sbt-launch-2.1.2.jar)
+[error] WARNING: Use --enable-native-access=ALL-UNNAMED to avoid a warning for callers in this module
+[error] WARNING: Restricted methods will be blocked in a future release unless native access is enabled
+[error] 
+[error] WARNING: A terminally deprecated method in sun.misc.Unsafe has been called
+[error] WARNING: sun.misc.Unsafe::objectFieldOffset has been called by scala.runtime.LazyVals$ (file:/C:/Users/Patrick/AppData/Local/Coursier/cache/v1/https/repo1.maven.org/maven2/org/scala-sbt/sbt-launch/2.1.2/sbt-launch-2.1.2.jar)
+[error] WARNING: Please consider reporting this to the maintainers of class scala.runtime.LazyVals$
+[error] WARNING: sun.misc.Unsafe::objectFieldOffset will be removed in a future release
+[error] [info] [launcher] getting Scala 3.9.0 (for sbt)...
+[info] [info] Updated file C:\Users\Patrick\AppData\Local\Temp\sbt_e877de15\project\build.properties: set sbt.version to 2.1.2
+[info] [info] welcome to sbt 2.1.2 (Oracle Corporation Java 25.0.4.1)
+[info] [info] loading project definition from C:\Users\Patrick\AppData\Local\Temp\sbt_e877de15\project
+[info] [info] set current project to sbt_e877de15-root (in build file:/C:/Users/Patrick/AppData/Local/Temp/sbt_e877de15/)
+[info] [info] [lib] compiling 1 Scala source to C:\Users\Patrick\AppData\Local\Temp\sbt_e877de15\target\out\jvm\scala-3.9.0\lib\classes ...
+[info] [info] [lib] done compiling
+[info] [info] reflectionGenerate[com_example_lib]: classes=2 written=5 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=736 generator-ms=616 in 696 ms (class loader, new, layout ${OUT}/jvm/scala-3.9.0/lib/src_managed/reflect;${OUT}/jvm/scala-3.9.0/lib/resource_managed/reflect;${OUT}/jvm/scala-3.9.0/lib/reflect-diagnostics/reflect;${OUT}/jvm/scala-3.9.0/lib/reflect-archive/com_example_lib.zip)
+[info] [info] reflectionGenerate[com_example_lib]: declared the output archive (2993 bytes) in 7 ms; body 706 ms
+[info] [info] [lib] compiling 3 Scala sources to C:\Users\Patrick\AppData\Local\Temp\sbt_e877de15\target\out\jvm\scala-3.9.0\lib\reflect-classes ...
+[info] [info] [lib] done compiling
+[info] [info] [app] compiling 1 Scala source to C:\Users\Patrick\AppData\Local\Temp\sbt_e877de15\target\out\jvm\scala-3.9.0\app\classes ...
+[info] [info] [app] done compiling
+[info] [info] reflectionGenerate[com_example_app]: classes=1 written=4 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=365 generator-ms=243 in 244 ms (class loader, cached, layout ${OUT}/jvm/scala-3.9.0/app/src_managed/reflect;${OUT}/jvm/scala-3.9.0/app/resource_managed/reflect;${OUT}/jvm/scala-3.9.0/app/reflect-diagnostics/reflect;${OUT}/jvm/scala-3.9.0/app/reflect-archive/com_example_app.zip)
+[info] [info] reflectionGenerate[com_example_app]: declared the output archive (2192 bytes) in 7 ms; body 253 ms
+[info] [info] [app] compiling 2 Scala sources to C:\Users\Patrick\AppData\Local\Temp\sbt_e877de15\target\out\jvm\scala-3.9.0\app\reflect-classes ...
+[info] [info] [app] done compiling
+[info] [success] elapsed time: 5 s, cache 42%, 6 disk cache hits, 8 onsite tasks
+[info] [success] elapsed time: 0 s, cache 60%, 6 disk cache hits, 4 onsite tasks
+[info] [info] running (fork) app.Main 
+[info] modules: com_example_app, com_example_lib
+[info] classes: app.Main, lib.Circle, lib.Shape
+[info] area: 12.0, scaled radius: 4.0
+[info] [success] elapsed time: 3 s, cache 77%, 14 disk cache hits, 4 onsite tasks, 1 error
+[info] [success] elapsed time: 2 s, cache 86%, 13 disk cache hits, 1 onsite task, 1 error
+[info] + reflection/basic 
+[info] Running reflection/cache
+[error] [info] [launcher] getting org.scala-sbt sbt 2.1.2  (this may take some time)...
+[error] WARNING: A restricted method in java.lang.System has been called
+[error] WARNING: java.lang.System::loadLibrary has been called by xsbt.boot.internal.shaded.coursier.jniutils.LoadWindowsLibrary in an unnamed module (file:/C:/Users/Patrick/AppData/Local/Coursier/cache/v1/https/repo1.maven.org/maven2/org/scala-sbt/sbt-launch/2.1.2/sbt-launch-2.1.2.jar)
+[error] WARNING: Use --enable-native-access=ALL-UNNAMED to avoid a warning for callers in this module
+[error] WARNING: Restricted methods will be blocked in a future release unless native access is enabled
+[error] 
+[error] WARNING: A terminally deprecated method in sun.misc.Unsafe has been called
+[error] WARNING: sun.misc.Unsafe::objectFieldOffset has been called by scala.runtime.LazyVals$ (file:/C:/Users/Patrick/AppData/Local/Coursier/cache/v1/https/repo1.maven.org/maven2/org/scala-sbt/sbt-launch/2.1.2/sbt-launch-2.1.2.jar)
+[error] WARNING: Please consider reporting this to the maintainers of class scala.runtime.LazyVals$
+[error] WARNING: sun.misc.Unsafe::objectFieldOffset will be removed in a future release
+[error] [info] [launcher] getting Scala 3.9.0 (for sbt)...
+[info] [info] Updated file C:\Users\Patrick\AppData\Local\Temp\sbt_ad19f61c\project\build.properties: set sbt.version to 2.1.2
+[info] [info] welcome to sbt 2.1.2 (Oracle Corporation Java 25.0.4.1)
+[info] [info] loading project definition from C:\Users\Patrick\AppData\Local\Temp\sbt_ad19f61c\project
+[info] [info] set current project to lib (in build file:/C:/Users/Patrick/AppData/Local/Temp/sbt_ad19f61c/)
+[info] [info] [lib] compiling 2 Scala sources to C:\Users\Patrick\AppData\Local\Temp\sbt_ad19f61c\target\out\jvm\scala-3.9.0\lib\classes ...
+[info] [info] [lib] done compiling
+[info] [info] reflectionGenerate[com_example_lib]: classes=2 written=5 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=679 generator-ms=764 in 844 ms (class loader, new, layout ${OUT}/jvm/scala-3.9.0/lib/src_managed/reflect;${OUT}/jvm/scala-3.9.0/lib/resource_managed/reflect;${OUT}/jvm/scala-3.9.0/lib/reflect-diagnostics/reflect;${OUT}/jvm/scala-3.9.0/lib/reflect-archive/com_example_lib.zip)
+[info] [info] reflectionGenerate[com_example_lib]: declared the output archive (2972 bytes) in 6 ms; body 853 ms
+[info] [info] [lib] compiling 3 Scala sources to C:\Users\Patrick\AppData\Local\Temp\sbt_ad19f61c\target\out\jvm\scala-3.9.0\lib\reflect-classes ...
+[info] [info] [lib] done compiling
+[info] [success] elapsed time: 4 s, cache 40%, 2 disk cache hits, 3 onsite tasks
+[info] [success] elapsed time: 0 s
+[info] [info] running (fork) lib.Check lib.Square
+[info] classes: lib.Square
+[info] [success] elapsed time: 1 s, cache 62%, 5 disk cache hits, 3 onsite tasks
+[info] [info] [lib] compiling 1 Scala source to C:\Users\Patrick\AppData\Local\Temp\sbt_ad19f61c\target\out\jvm\scala-3.9.0\lib\classes ...
+[info] [info] [lib] done compiling
+[info] [info] reflectionGenerate[com_example_lib]: classes=3 written=3 unchanged=3 deleted=0 warnings=0 infos=0 encoded-bytes=965 generator-ms=178 in 179 ms (class loader, cached, layout ${OUT}/jvm/scala-3.9.0/lib/src_managed/reflect;${OUT}/jvm/scala-3.9.0/lib/resource_managed/reflect;${OUT}/jvm/scala-3.9.0/lib/reflect-diagnostics/reflect;${OUT}/jvm/scala-3.9.0/lib/reflect-archive/com_example_lib.zip)
+[info] [info] reflectionGenerate[com_example_lib]: declared the output archive (3717 bytes) in 8 ms; body 188 ms
+[info] [info] [lib] compiling 2 Scala sources to C:\Users\Patrick\AppData\Local\Temp\sbt_ad19f61c\target\out\jvm\scala-3.9.0\lib\reflect-classes ...
+[info] [info] [lib] done compiling
+[info] [success] elapsed time: 1 s, cache 40%, 2 disk cache hits, 3 onsite tasks
+[info] [success] elapsed time: 0 s
+[info] [info] running (fork) lib.Check lib.Circle,lib.Square
+[info] classes: lib.Circle, lib.Square
+[info] [success] elapsed time: 1 s, cache 75%, 6 disk cache hits, 2 onsite tasks
+[info] [info] reflectionGenerate[com_example_lib]: restored from the cached archive: 2 files written, 1 deleted
+[info] [success] elapsed time: 0 s, cache 100%, 5 disk cache hits
+[info] [success] elapsed time: 0 s
+[info] [info] running (fork) lib.Check lib.Square
+[info] classes: lib.Square
+[info] [success] elapsed time: 0 s, cache 100%, 8 disk cache hits
+[info] [info] Defining Global / localCacheDirectory
+[info] [info] The new value will be used by Global / cacheStores
+[info] [info] Reapplying settings...
+[info] [info] set current project to lib (in build file:/C:/Users/Patrick/AppData/Local/Temp/sbt_ad19f61c/)
+[info] [info] reflectionGenerate[com_example_lib]: restored from the cached archive: 6 files written, 0 deleted
+[info] [success] elapsed time: 0 s, cache 60%, 3 disk cache hits, 2 onsite tasks
+[info] [success] elapsed time: 0 s
+[info] [info] running (fork) lib.Check lib.Square
+[info] classes: lib.Square
+[info] [success] elapsed time: 0 s, cache 100%, 8 disk cache hits
+[info] [success] elapsed time: 0 s, cache 0%, 1 onsite task
+[info] [info] [lib] compiling 2 Scala sources to C:\Users\Patrick\AppData\Local\Temp\sbt_ad19f61c\target\out\jvm\scala-3.9.0\lib\classes ...
+[info] [info] [lib] done compiling
+[info] [info] reflectionGenerate[com_example_lib]: classes=2 written=5 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=679 generator-ms=128 in 129 ms (class loader, cached, layout ${OUT}/jvm/scala-3.9.0/lib/src_managed/reflect;${OUT}/jvm/scala-3.9.0/lib/resource_managed/reflect;${OUT}/jvm/scala-3.9.0/lib/reflect-diagnostics/reflect;${OUT}/jvm/scala-3.9.0/lib/reflect-archive/com_example_lib.zip)
+[info] [info] reflectionGenerate[com_example_lib]: declared the output archive (2972 bytes) in 1 ms; body 131 ms
+[info] [info] [lib] compiling 3 Scala sources to C:\Users\Patrick\AppData\Local\Temp\sbt_ad19f61c\target\out\jvm\scala-3.9.0\lib\reflect-classes ...
+[info] [info] [lib] done compiling
+[info] [success] elapsed time: 1 s, cache 0%, 5 onsite tasks
+[info] [success] elapsed time: 0 s
+[info] + reflection/cache 
+[info] Running reflection/export-jars-false
+[error] [info] [launcher] getting org.scala-sbt sbt 2.1.2  (this may take some time)...
+[error] WARNING: A restricted method in java.lang.System has been called
+[error] WARNING: java.lang.System::loadLibrary has been called by xsbt.boot.internal.shaded.coursier.jniutils.LoadWindowsLibrary in an unnamed module (file:/C:/Users/Patrick/AppData/Local/Coursier/cache/v1/https/repo1.maven.org/maven2/org/scala-sbt/sbt-launch/2.1.2/sbt-launch-2.1.2.jar)
+[error] WARNING: Use --enable-native-access=ALL-UNNAMED to avoid a warning for callers in this module
+[error] WARNING: Restricted methods will be blocked in a future release unless native access is enabled
+[error] 
+[error] WARNING: A terminally deprecated method in sun.misc.Unsafe has been called
+[error] WARNING: sun.misc.Unsafe::objectFieldOffset has been called by scala.runtime.LazyVals$ (file:/C:/Users/Patrick/AppData/Local/Coursier/cache/v1/https/repo1.maven.org/maven2/org/scala-sbt/sbt-launch/2.1.2/sbt-launch-2.1.2.jar)
+[error] WARNING: Please consider reporting this to the maintainers of class scala.runtime.LazyVals$
+[error] WARNING: sun.misc.Unsafe::objectFieldOffset will be removed in a future release
+[error] [info] [launcher] getting Scala 3.9.0 (for sbt)...
+[info] [info] Updated file C:\Users\Patrick\AppData\Local\Temp\sbt_26ef4cbd\project\build.properties: set sbt.version to 2.1.2
+[info] [info] welcome to sbt 2.1.2 (Oracle Corporation Java 25.0.4.1)
+[info] [info] loading project definition from C:\Users\Patrick\AppData\Local\Temp\sbt_26ef4cbd\project
+[info] [info] set current project to sbt_26ef4cbd-root (in build file:/C:/Users/Patrick/AppData/Local/Temp/sbt_26ef4cbd/)
+[info] [info] reflectionGenerate[com_example_lib]: restored from the cached archive: 6 files written, 0 deleted
+[info] [info] [app] compiling 1 Scala source to C:\Users\Patrick\AppData\Local\Temp\sbt_26ef4cbd\target\out\jvm\scala-3.9.0\app\classes ...
+[info] [info] [app] done compiling
+[info] [info] reflectionGenerate[com_example_app]: classes=1 written=4 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=365 generator-ms=825 in 915 ms (class loader, new, layout ${OUT}/jvm/scala-3.9.0/app/src_managed/reflect;${OUT}/jvm/scala-3.9.0/app/resource_managed/reflect;${OUT}/jvm/scala-3.9.0/app/reflect-diagnostics/reflect;${OUT}/jvm/scala-3.9.0/app/reflect-archive/com_example_app.zip)
+[info] [info] reflectionGenerate[com_example_app]: declared the output archive (2192 bytes) in 1 ms; body 920 ms
+[info] [info] [app] compiling 2 Scala sources to C:\Users\Patrick\AppData\Local\Temp\sbt_26ef4cbd\target\out\jvm\scala-3.9.0\app\reflect-classes ...
+[info] [info] [app] done compiling
+[info] [success] elapsed time: 4 s, cache 69%, 9 disk cache hits, 4 onsite tasks
+[info] modules: com_example_app, com_example_lib
+[info] classes: app.Main, lib.Circle, lib.Shape
+[info] modules: com_example_app, com_example_lib
+[info] classes: app.Main, lib.Circle, lib.Shape
+[info] modules: com_example_app, com_example_lib
+[info] classes: app.Main, lib.Circle, lib.Shape
+[info] area: 12.0, scaled radius: 4.0
+[info] area: 12.0, scaled radius: 4.0
+[info] area: 12.0, scaled radius: 4.0
+[info] [success] elapsed time: 1 s, cache 76%, 10 disk cache hits, 3 onsite tasks
+[info] + reflection/export-jars-false 
+[info] Running reflection/publish
+[error] [info] [launcher] getting org.scala-sbt sbt 2.1.2  (this may take some time)...
+[error] WARNING: A restricted method in java.lang.System has been called
+[error] WARNING: java.lang.System::loadLibrary has been called by xsbt.boot.internal.shaded.coursier.jniutils.LoadWindowsLibrary in an unnamed module (file:/C:/Users/Patrick/AppData/Local/Coursier/cache/v1/https/repo1.maven.org/maven2/org/scala-sbt/sbt-launch/2.1.2/sbt-launch-2.1.2.jar)
+[error] WARNING: Use --enable-native-access=ALL-UNNAMED to avoid a warning for callers in this module
+[error] WARNING: Restricted methods will be blocked in a future release unless native access is enabled
+[error] 
+[error] WARNING: A terminally deprecated method in sun.misc.Unsafe has been called
+[error] WARNING: sun.misc.Unsafe::objectFieldOffset has been called by scala.runtime.LazyVals$ (file:/C:/Users/Patrick/AppData/Local/Coursier/cache/v1/https/repo1.maven.org/maven2/org/scala-sbt/sbt-launch/2.1.2/sbt-launch-2.1.2.jar)
+[error] WARNING: Please consider reporting this to the maintainers of class scala.runtime.LazyVals$
+[error] WARNING: sun.misc.Unsafe::objectFieldOffset will be removed in a future release
+[error] [info] [launcher] getting Scala 3.9.0 (for sbt)...
+[info] [info] Updated file C:\Users\Patrick\AppData\Local\Temp\sbt_9f28593e\project\build.properties: set sbt.version to 2.1.2
+[info] [info] welcome to sbt 2.1.2 (Oracle Corporation Java 25.0.4.1)
+[info] [info] loading project definition from C:\Users\Patrick\AppData\Local\Temp\sbt_9f28593e\project
+[info] [info] set current project to sbt_9f28593e-root (in build file:/C:/Users/Patrick/AppData/Local/Temp/sbt_9f28593e/)
+[info] [info] Wrote C:\Users\Patrick\AppData\Local\Temp\sbt_9f28593e\target\out\jvm\scala-3.9.0\lib\lib_3-0.1.0.pom
+[info] [info] [lib] compiling 1 Scala source to C:\Users\Patrick\AppData\Local\Temp\sbt_9f28593e\target\out\jvm\scala-3.9.0\lib\classes ...
+[info] [info] [lib] done compiling
+[info] [info] reflectionGenerate[scalaee_scripted_lib]: classes=3 written=5 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=1074 generator-ms=774 in 956 ms (class loader, new, layout ${OUT}/jvm/scala-3.9.0/lib/src_managed/reflect;${OUT}/jvm/scala-3.9.0/lib/resource_managed/reflect;${OUT}/jvm/scala-3.9.0/lib/reflect-diagnostics/reflect;${OUT}/jvm/scala-3.9.0/lib/reflect-archive/scalaee_scripted_lib.zip)
+[info] [info] reflectionGenerate[scalaee_scripted_lib]: declared the output archive (3239 bytes) in 9 ms; body 968 ms
+[info] [info] [lib] compiling 3 Scala sources to C:\Users\Patrick\AppData\Local\Temp\sbt_9f28593e\target\out\jvm\scala-3.9.0\lib\reflect-classes ...
+[info] [info] [lib] done compiling
+[info] [warn] Option -classpath was updated
+[info] [warn] one warning found
+[info] [info] Ivyless publish (Ivy layout) to file repo: C:\Users\Patrick\AppData\Local\Temp\claude\3a0c1231555d03c3\a482fc5d-fdad-4d65-a701-5b8f35125dee\scratchpad\ivy-home\local
+[info] [info] Publishing to C:\Users\Patrick\AppData\Local\Temp\claude\3a0c1231555d03c3\a482fc5d-fdad-4d65-a701-5b8f35125dee\scratchpad\ivy-home\local\scalaee.scripted\lib_3\0.1.0
+[info] [info] published C:\Users\Patrick\AppData\Local\Temp\claude\3a0c1231555d03c3\a482fc5d-fdad-4d65-a701-5b8f35125dee\scratchpad\ivy-home\local\scalaee.scripted\lib_3\0.1.0\ivys\ivy.xml
+[info] [info] published C:\Users\Patrick\AppData\Local\Temp\claude\3a0c1231555d03c3\a482fc5d-fdad-4d65-a701-5b8f35125dee\scratchpad\ivy-home\local\scalaee.scripted\lib_3\0.1.0\poms\lib_3.pom
+[info] [info] published C:\Users\Patrick\AppData\Local\Temp\claude\3a0c1231555d03c3\a482fc5d-fdad-4d65-a701-5b8f35125dee\scratchpad\ivy-home\local\scalaee.scripted\lib_3\0.1.0\jars\lib_3.jar
+[info] [info] published C:\Users\Patrick\AppData\Local\Temp\claude\3a0c1231555d03c3\a482fc5d-fdad-4d65-a701-5b8f35125dee\scratchpad\ivy-home\local\scalaee.scripted\lib_3\0.1.0\srcs\lib_3-sources.jar
+[info] [info] published C:\Users\Patrick\AppData\Local\Temp\claude\3a0c1231555d03c3\a482fc5d-fdad-4d65-a701-5b8f35125dee\scratchpad\ivy-home\local\scalaee.scripted\lib_3\0.1.0\docs\lib_3-javadoc.jar
+[info] [success] elapsed time: 7 s, cache 16%, 2 disk cache hits, 10 onsite tasks
+[info] [info] Wrote C:\Users\Patrick\AppData\Local\Temp\sbt_9f28593e\target\out\jvm\scala-3.9.0\lib\lib_3-0.1.0.pom
+[info] [warn] Option -classpath was updated
+[info] [warn] one warning found
+[info] [warn] versionScheme setting is empty; set `ThisBuild / versionScheme := Some("early-semver")`, `Some("semver-spec")` or `Some("pvp")`
+[info] [warn] so tooling can use it for eviction errors etc - https://www.scala-sbt.org/1.x/docs/Publishing.html
+[info] [info] Ivyless publish (Maven layout) to file repo: C:\Users\Patrick\AppData\Local\Temp\sbt_9f28593e\repository
+[info] [info] Publishing to Maven repo: C:\Users\Patrick\AppData\Local\Temp\sbt_9f28593e\repository\scalaee\scripted\lib_3\0.1.0
+[info] [info] published C:\Users\Patrick\AppData\Local\Temp\sbt_9f28593e\repository\scalaee\scripted\lib_3\0.1.0\lib_3-0.1.0.pom
+[info] [info] published C:\Users\Patrick\AppData\Local\Temp\sbt_9f28593e\repository\scalaee\scripted\lib_3\0.1.0\lib_3-0.1.0.jar
+[info] [info] published C:\Users\Patrick\AppData\Local\Temp\sbt_9f28593e\repository\scalaee\scripted\lib_3\0.1.0\lib_3-0.1.0-sources.jar
+[info] [info] published C:\Users\Patrick\AppData\Local\Temp\sbt_9f28593e\repository\scalaee\scripted\lib_3\0.1.0\lib_3-0.1.0-javadoc.jar
+[info] [success] elapsed time: 1 s, cache 100%, 12 disk cache hits
+[info] [success] elapsed time: 0 s, cache 0%, 3 onsite tasks
+[info] [info] [app] compiling 1 Scala source to C:\Users\Patrick\AppData\Local\Temp\sbt_9f28593e\target\out\jvm\scala-3.9.0\app\classes ...
+[info] [info] [app] done compiling
+[info] [info] reflectionGenerate[scalaee_scripted_app]: classes=2 written=5 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=671 generator-ms=235 in 235 ms (class loader, cached, layout ${OUT}/jvm/scala-3.9.0/app/src_managed/reflect;${OUT}/jvm/scala-3.9.0/app/resource_managed/reflect;${OUT}/jvm/scala-3.9.0/app/reflect-diagnostics/reflect;${OUT}/jvm/scala-3.9.0/app/reflect-archive/scalaee_scripted_app.zip)
+[info] [info] reflectionGenerate[scalaee_scripted_app]: declared the output archive (2998 bytes) in 7 ms; body 244 ms
+[info] [info] [app] compiling 3 Scala sources to C:\Users\Patrick\AppData\Local\Temp\sbt_9f28593e\target\out\jvm\scala-3.9.0\app\reflect-classes ...
+[info] [info] [app] done compiling
+[info] [info] running (fork) app.Main 
+[info] modules: scalaee_scripted_app, scalaee_scripted_lib; Ring annotations: lib/Shape.Kind# inherited
+[info] [success] elapsed time: 2 s, cache 33%, 3 disk cache hits, 6 onsite tasks
+[info] + reflection/publish 
+[info] Running reflection/scope-annotated
+[error] [info] [launcher] getting org.scala-sbt sbt 2.1.2  (this may take some time)...
+[error] WARNING: A restricted method in java.lang.System has been called
+[error] WARNING: java.lang.System::loadLibrary has been called by xsbt.boot.internal.shaded.coursier.jniutils.LoadWindowsLibrary in an unnamed module (file:/C:/Users/Patrick/AppData/Local/Coursier/cache/v1/https/repo1.maven.org/maven2/org/scala-sbt/sbt-launch/2.1.2/sbt-launch-2.1.2.jar)
+[error] WARNING: Use --enable-native-access=ALL-UNNAMED to avoid a warning for callers in this module
+[error] WARNING: Restricted methods will be blocked in a future release unless native access is enabled
+[error] 
+[error] WARNING: A terminally deprecated method in sun.misc.Unsafe has been called
+[error] WARNING: sun.misc.Unsafe::objectFieldOffset has been called by scala.runtime.LazyVals$ (file:/C:/Users/Patrick/AppData/Local/Coursier/cache/v1/https/repo1.maven.org/maven2/org/scala-sbt/sbt-launch/2.1.2/sbt-launch-2.1.2.jar)
+[error] WARNING: Please consider reporting this to the maintainers of class scala.runtime.LazyVals$
+[error] WARNING: sun.misc.Unsafe::objectFieldOffset will be removed in a future release
+[error] [info] [launcher] getting Scala 3.9.0 (for sbt)...
+[info] [info] Updated file C:\Users\Patrick\AppData\Local\Temp\sbt_3a709a3d\project\build.properties: set sbt.version to 2.1.2
+[info] [info] welcome to sbt 2.1.2 (Oracle Corporation Java 25.0.4.1)
+[info] [info] loading project definition from C:\Users\Patrick\AppData\Local\Temp\sbt_3a709a3d\project
+[info] [info] set current project to sbt_3a709a3d-root (in build file:/C:/Users/Patrick/AppData/Local/Temp/sbt_3a709a3d/)
+[info] [info] [framework] compiling 1 Scala source to C:\Users\Patrick\AppData\Local\Temp\sbt_3a709a3d\target\out\jvm\scala-3.9.0\framework\classes ...
+[info] [info] [framework] done compiling
+[info] [info] [app] compiling 2 Scala sources to C:\Users\Patrick\AppData\Local\Temp\sbt_3a709a3d\target\out\jvm\scala-3.9.0\app\classes ...
+[info] [info] [app] done compiling
+[info] [info] reflectionGenerate[com_example_app]: classes=9 written=11 unchanged=0 deleted=0 warnings=0 infos=1 encoded-bytes=3530 generator-ms=920 in 1000 ms (class loader, new, layout ${OUT}/jvm/scala-3.9.0/app/src_managed/reflect;${OUT}/jvm/scala-3.9.0/app/resource_managed/reflect;${OUT}/jvm/scala-3.9.0/app/reflect-diagnostics/reflect;${OUT}/jvm/scala-3.9.0/app/reflect-archive/com_example_app.zip)
+[info] [info] [reflection] info R122 app/Hidden.tasty: 3 classes are outside the selection and not described (reflectionScope Annotated, reflectionInclude, reflectionExclude, @unreflected): app.Hidden, app.Main, app.Unrelated
+[info] [info] reflectionGenerate[com_example_app]: declared the output archive (8308 bytes) in 8 ms; body 1011 ms
+[info] [info] [app] compiling 9 Scala sources to C:\Users\Patrick\AppData\Local\Temp\sbt_3a709a3d\target\out\jvm\scala-3.9.0\app\reflect-classes ...
+[info] [info] [app] done compiling
+[info] [info] running (fork) app.Main app.Address,app.Customer,app.Invoice,app.Mode,app.Mode.Slow,app.Order,app.OrderLine,app.Persistent,app.Settings
+[info] described: app.Address, app.Customer, app.Invoice, app.Mode, app.Mode.Slow, app.Order, app.OrderLine, app.Persistent, app.Settings
+[info] [success] elapsed time: 6 s, cache 35%, 5 disk cache hits, 9 onsite tasks
+[info] [info] # Reflection report: module com_example_app (reflect)
+[info] [info] ## Described classes (9)
+[info] [info]   app/Address# (229 bytes encoded)
+[info] [info]   app/Customer# (499 bytes encoded)
+[info] [info]   app/Invoice# (245 bytes encoded)
+[info] [info]   app/Mode# (338 bytes encoded)
+[info] [info]   app/Mode.Slow# (353 bytes encoded)
+[info] [info]   app/Order# (305 bytes encoded)
+[info] [info]   app/OrderLine# (234 bytes encoded)
+[info] [info]   app/Persistent# (187 bytes encoded)
+[info] [info]   app/Settings# (330 bytes encoded)
+[info] [info] ## Classes not described, with the reason (1)
+[info] [info] reflectionReport[com_example_app]: C:\Users\Patrick\AppData\Local\Temp\sbt_3a709a3d\target\out\jvm\scala-3.9.0\app\reflection-report\reflect\com_example_app.txt
+[info] [success] elapsed time: 3 s, cache 80%, 8 disk cache hits, 1 onsite task, 1 error
+[info] [info] # Reflection report: module com_example_app (reflect)
+[info] [info] ## Described classes (9)
+[info] [info]   app/Address# (229 bytes encoded)
+[info] [info]   app/Customer# (499 bytes encoded)
+[info] [info]   app/Invoice# (245 bytes encoded)
+[info] [info]   app/Mode# (338 bytes encoded)
+[info] [info]   app/Mode.Slow# (353 bytes encoded)
+[info] [info]   app/Order# (305 bytes encoded)
+[info] [info]   app/OrderLine# (234 bytes encoded)
+[info] [info]   app/Persistent# (187 bytes encoded)
+[info] [info]   app/Settings# (330 bytes encoded)
+[info] [info] ## Classes not described, with the reason (1)
+[info] [info] reflectionReport[com_example_app]: C:\Users\Patrick\AppData\Local\Temp\sbt_3a709a3d\target\out\jvm\scala-3.9.0\app\reflection-report\reflect\com_example_app.txt
+[info] [success] elapsed time: 2 s, cache 80%, 8 disk cache hits, 1 onsite task, 1 error
+[info] [info] # Reflection report: module com_example_app (reflect)
+[info] [info] ## Described classes (9)
+[info] [info]   app/Address# (229 bytes encoded)
+[info] [info]   app/Customer# (499 bytes encoded)
+[info] [info]   app/Invoice# (245 bytes encoded)
+[info] [info]   app/Mode# (338 bytes encoded)
+[info] [info]   app/Mode.Slow# (353 bytes encoded)
+[info] [info]   app/Order# (305 bytes encoded)
+[info] [info]   app/OrderLine# (234 bytes encoded)
+[info] [info]   app/Persistent# (187 bytes encoded)
+[info] [info]   app/Settings# (330 bytes encoded)
+[info] [info] ## Classes not described, with the reason (1)
+[info] [info] reflectionReport[com_example_app]: C:\Users\Patrick\AppData\Local\Temp\sbt_3a709a3d\target\out\jvm\scala-3.9.0\app\reflection-report\reflect\com_example_app.txt
+[info] [success] elapsed time: 2 s, cache 80%, 8 disk cache hits, 1 onsite task, 1 error
+[info] [info] # Reflection report: module com_example_app (reflect)
+[info] [info] ## Described classes (9)
+[info] [info]   app/Address# (229 bytes encoded)
+[info] [info]   app/Customer# (499 bytes encoded)
+[info] [info]   app/Invoice# (245 bytes encoded)
+[info] [info]   app/Mode# (338 bytes encoded)
+[info] [info]   app/Mode.Slow# (353 bytes encoded)
+[info] [info]   app/Order# (305 bytes encoded)
+[info] [info]   app/OrderLine# (234 bytes encoded)
+[info] [info]   app/Persistent# (187 bytes encoded)
+[info] [info]   app/Settings# (330 bytes encoded)
+[info] [info] ## Classes not described, with the reason (1)
+[info] [info] reflectionReport[com_example_app]: C:\Users\Patrick\AppData\Local\Temp\sbt_3a709a3d\target\out\jvm\scala-3.9.0\app\reflection-report\reflect\com_example_app.txt
+[info] [success] elapsed time: 2 s, cache 80%, 8 disk cache hits, 1 onsite task, 1 error
+[info] [info] Defining app / reflectionExclude
+[info] [info] The new value will be used by app / Reflect / reflectionGeneratorOptions, app / Reflect-test / reflectionGeneratorOptions
+[info] [info] Reapplying settings...
+[info] [info] set current project to sbt_3a709a3d-root (in build file:/C:/Users/Patrick/AppData/Local/Temp/sbt_3a709a3d/)
+[info] [info] reflectionGenerate[com_example_app]: classes=7 written=2 unchanged=7 deleted=2 warnings=0 infos=1 encoded-bytes=2875 generator-ms=126 in 127 ms (class loader, cached, layout ${OUT}/jvm/scala-3.9.0/app/src_managed/reflect;${OUT}/jvm/scala-3.9.0/app/resource_managed/reflect;${OUT}/jvm/scala-3.9.0/app/reflect-diagnostics/reflect;${OUT}/jvm/scala-3.9.0/app/reflect-archive/com_example_app.zip)
+[info] [info] [reflection] info R122 app/Hidden.tasty: 5 classes are outside the selection and not described (reflectionScope Annotated, reflectionInclude, reflectionExclude, @unreflected): app.Hidden, app.Main, app.Order, app.OrderLine, app.Unrelated
+[info] [info] reflectionGenerate[com_example_app]: declared the output archive (6746 bytes) in 6 ms; body 134 ms
+[info] [info] [app] compiling 1 Scala source to C:\Users\Patrick\AppData\Local\Temp\sbt_3a709a3d\target\out\jvm\scala-3.9.0\app\reflect-classes ...
+[info] [info] [app] done compiling
+[info] [info] running (fork) app.Main app.Address,app.Customer,app.Invoice,app.Mode,app.Mode.Slow,app.Persistent,app.Settings
+[info] described: app.Address, app.Customer, app.Invoice, app.Mode, app.Mode.Slow, app.Persistent, app.Settings
+[info] [success] elapsed time: 4 s, cache 60%, 9 disk cache hits, 6 onsite tasks, 1 error
+[info] [info] Defining app / reflectionExclude
+[info] [info] The new value will be used by app / Reflect / reflectionGeneratorOptions, app / Reflect-test / reflectionGeneratorOptions
+[info] [info] Reapplying settings...
+[info] [info] set current project to sbt_3a709a3d-root (in build file:/C:/Users/Patrick/AppData/Local/Temp/sbt_3a709a3d/)
+[info] [info] Defining app / reflectionScope
+[info] [info] The new value will be used by app / Reflect / reflectionGeneratorOptions, app / Reflect-test / reflectionGeneratorOptions
+[info] [info] Reapplying settings...
+[info] [info] set current project to sbt_3a709a3d-root (in build file:/C:/Users/Patrick/AppData/Local/Temp/sbt_3a709a3d/)
+[info] [info] Defining app / reflectionInclude
+[info] [info] The new value will be used by app / Reflect / reflectionGeneratorOptions, app / Reflect-test / reflectionGeneratorOptions
+[info] [info] Reapplying settings...
+[info] [info] set current project to sbt_3a709a3d-root (in build file:/C:/Users/Patrick/AppData/Local/Temp/sbt_3a709a3d/)
+[info] [info] reflectionGenerate[com_example_app]: classes=3 written=3 unchanged=2 deleted=5 warnings=0 infos=1 encoded-bytes=1266 generator-ms=198 in 198 ms (class loader, cached, layout ${OUT}/jvm/scala-3.9.0/app/src_managed/reflect;${OUT}/jvm/scala-3.9.0/app/resource_managed/reflect;${OUT}/jvm/scala-3.9.0/app/reflect-diagnostics/reflect;${OUT}/jvm/scala-3.9.0/app/reflect-archive/com_example_app.zip)
+[info] [info] [reflection] info R122 app/Address.tasty: 9 classes are outside the selection and not described (reflectionInclude, reflectionExclude, @unreflected): app.Address, app.Customer, app.Hidden, app.Invoice, app.Order, app.OrderLine, app.Persistent, app.Settings, app.Unrelated
+[info] [info] reflectionGenerate[com_example_app]: declared the output archive (3436 bytes) in 7 ms; body 207 ms
+[info] [info] [app] compiling 3 Scala sources to C:\Users\Patrick\AppData\Local\Temp\sbt_3a709a3d\target\out\jvm\scala-3.9.0\app\reflect-classes ...
+[info] [info] [app] done compiling
+[info] [info] running (fork) app.Main app.Main,app.Mode,app.Mode.Slow
+[info] described: app.Main, app.Mode, app.Mode.Slow
+[info] [success] elapsed time: 4 s, cache 60%, 9 disk cache hits, 6 onsite tasks, 1 error
+[info] + reflection/scope-annotated 
+[info] Running reflection/stale-tasty
+[error] [info] [launcher] getting org.scala-sbt sbt 2.1.2  (this may take some time)...
+[error] WARNING: A restricted method in java.lang.System has been called
+[error] WARNING: java.lang.System::loadLibrary has been called by xsbt.boot.internal.shaded.coursier.jniutils.LoadWindowsLibrary in an unnamed module (file:/C:/Users/Patrick/AppData/Local/Coursier/cache/v1/https/repo1.maven.org/maven2/org/scala-sbt/sbt-launch/2.1.2/sbt-launch-2.1.2.jar)
+[error] WARNING: Use --enable-native-access=ALL-UNNAMED to avoid a warning for callers in this module
+[error] WARNING: Restricted methods will be blocked in a future release unless native access is enabled
+[error] 
+[error] WARNING: A terminally deprecated method in sun.misc.Unsafe has been called
+[error] WARNING: sun.misc.Unsafe::objectFieldOffset has been called by scala.runtime.LazyVals$ (file:/C:/Users/Patrick/AppData/Local/Coursier/cache/v1/https/repo1.maven.org/maven2/org/scala-sbt/sbt-launch/2.1.2/sbt-launch-2.1.2.jar)
+[error] WARNING: Please consider reporting this to the maintainers of class scala.runtime.LazyVals$
+[error] WARNING: sun.misc.Unsafe::objectFieldOffset will be removed in a future release
+[error] [info] [launcher] getting Scala 3.9.0 (for sbt)...
+[info] [info] Updated file C:\Users\Patrick\AppData\Local\Temp\sbt_e1cde58b\project\build.properties: set sbt.version to 2.1.2
+[info] [info] welcome to sbt 2.1.2 (Oracle Corporation Java 25.0.4.1)
+[info] [info] loading project definition from C:\Users\Patrick\AppData\Local\Temp\sbt_e1cde58b\project
+[info] [warn] -- Warning: C:\Users\Patrick\AppData\Local\Temp\sbt_e1cde58b\build.sbt:15:0 ----
+[info] [warn]  15 |TaskKey[Unit]("checkStale") := {
+[info] [warn]     |^
+[info] [warn]     |transient key reflectionDiagnosticsOutput is excluded from the cache input
+[info] [warn]     |
+[info] [warn]  16 |  val diagnostics = diagnosticsOf((app / Reflect / reflectionDiagnosticsOutput).value, (app / Reflect / reflectionModuleId).value)
+[info] [warn]  17 |...
+[info] [warn]  22 |}
+[info] [warn]     |---------------------------------------------------------------------------
+[info] [warn]     |Inline stack trace
+[info] [warn]     |- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+[info] [warn]     |This location contains code that was inlined from C:\Users\Patrick\AppData\Local\Temp\sbt_e1cde58b\build.sbt:15
+[info] [warn]      ---------------------------------------------------------------------------
+[info] [warn] -- Warning: C:\Users\Patrick\AppData\Local\Temp\sbt_e1cde58b\build.sbt:15:0 ----
+[info] [warn]  15 |TaskKey[Unit]("checkStale") := {
+[info] [warn]     |^
+[info] [warn]     |transient key reflectionSourceOutput is excluded from the cache input
+[info] [warn]     |
+[info] [warn]  16 |  val diagnostics = diagnosticsOf((app / Reflect / reflectionDiagnosticsOutput).value, (app / Reflect / reflectionModuleId).value)
+[info] [warn]  17 |...
+[info] [warn]  22 |}
+[info] [warn]     |---------------------------------------------------------------------------
+[info] [warn]     |Inline stack trace
+[info] [warn]     |- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+[info] [warn]     |This location contains code that was inlined from C:\Users\Patrick\AppData\Local\Temp\sbt_e1cde58b\build.sbt:15
+[info] [warn]      ---------------------------------------------------------------------------
+[info] [warn] -- Warning: C:\Users\Patrick\AppData\Local\Temp\sbt_e1cde58b\build.sbt:25:0 ----
+[info] [warn]  25 |TaskKey[Unit]("checkRepaired") := {
+[info] [warn]     |^
+[info] [warn]     |transient key reflectionDiagnosticsOutput is excluded from the cache input
+[info] [warn]     |---------------------------------------------------------------------------
+[info] [warn]     |Inline stack trace
+[info] [warn]     |- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+[info] [warn]     |This location contains code that was inlined from C:\Users\Patrick\AppData\Local\Temp\sbt_e1cde58b\build.sbt:25
+[info] [warn]      ---------------------------------------------------------------------------
+[info] [warn] -- Warning: C:\Users\Patrick\AppData\Local\Temp\sbt_e1cde58b\build.sbt:25:0 ----
+[info] [warn]  25 |TaskKey[Unit]("checkRepaired") := {
+[info] [warn]     |^
+[info] [warn]     |transient key reflectionSourceOutput is excluded from the cache input
+[info] [warn]     |---------------------------------------------------------------------------
+[info] [warn]     |Inline stack trace
+[info] [warn]     |- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+[info] [warn]     |This location contains code that was inlined from C:\Users\Patrick\AppData\Local\Temp\sbt_e1cde58b\build.sbt:25
+[info] [warn]      ---------------------------------------------------------------------------
+[info] [info] set current project to sbt_e1cde58b-root (in build file:/C:/Users/Patrick/AppData/Local/Temp/sbt_e1cde58b/)
+[info] [info] [app] compiling 2 Scala sources to C:\Users\Patrick\AppData\Local\Temp\sbt_e1cde58b\target\out\jvm\scala-3.9.0\app\classes ...
+[info] [info] [app] done compiling
+[info] [info] reflectionGenerate[com_example_app]: classes=2 written=5 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=863 generator-ms=701 in 805 ms (class loader, new, layout ${OUT}/jvm/scala-3.9.0/app/src_managed/reflect;${OUT}/jvm/scala-3.9.0/app/resource_managed/reflect;${OUT}/jvm/scala-3.9.0/app/reflect-diagnostics/reflect;${OUT}/jvm/scala-3.9.0/app/reflect-archive/com_example_app.zip)
+[info] [info] reflectionGenerate[com_example_app]: declared the output archive (3244 bytes) in 9 ms; body 818 ms
+[info] [info] [app] compiling 3 Scala sources to C:\Users\Patrick\AppData\Local\Temp\sbt_e1cde58b\target\out\jvm\scala-3.9.0\app\reflect-classes ...
+[info] [info] [app] done compiling
+[info] [success] elapsed time: 3 s, cache 50%, 4 disk cache hits, 4 onsite tasks
+[info] [success] elapsed time: 0 s, cache 0%, 2 onsite tasks
+[info] [info] [app] compiling 1 Scala source to C:\Users\Patrick\AppData\Local\Temp\sbt_e1cde58b\target\out\jvm\scala-3.9.0\app\classes ...
+[info] [info] [app] done compiling
+[error] -- Error: app\src\main\scala\app\User.scala:3:0 --------------------------------
+[error] 3 |@Entity(table = "users")
+[error]   |^^^^^^^^^^^^^^^^^^^^^^^
+[error]   |wrong number of arguments at <no phase> for (table: String, schema: String): app.Entity: (app.Entity#<init> : (table: String, schema: String): app.Entity), expected: 2, found: 1
+[error] 1 error found
+[error] -- Error: app\src\main\scala\app\User.scala:3:0 --------------------------------
+[error] 3 |@Entity(table = "users")
+[error]   |^^^^^^^^^^^^^^^^^^^^^^^
+[error]   |wrong number of arguments at <no phase> for (table: String, schema: String): app.Entity: (app.Entity#<init> : (table: String, schema: String): app.Entity), expected: 2, found: 1
+[error] 1 error found
+[info] [info] reflectionGenerate[com_example_app]: error: 1 TASTy file(s) of the module cannot be read, so their classes are not described; a clean build of the module repairs a file that incremental compilation left stale (R20). classes=1 written=3 unchanged=1 deleted=1 warnings=0 infos=0 encoded-bytes=585 generator-ms=531 in 532 ms (class loader, cached, layout ${OUT}/jvm/scala-3.9.0/app/src_managed/reflect;${OUT}/jvm/scala-3.9.0/app/resource_managed/reflect;${OUT}/jvm/scala-3.9.0/app/reflect-diagnostics/reflect;${OUT}/jvm/scala-3.9.0/app/reflect-archive/com_example_app.zip)
+[info] [error] error R111 app/User.tasty: the classes of this TASTy file of the module are not described: the TASTy inspector cannot read it (its errors are printed above). If an annotation class it uses changed, incremental compilation left it stale (R20): a clean build of the module repairs it (sbt: clean, then compile).
+[info] [error] java.lang.RuntimeException: reflection generator failed for com_example_app: error: 1 TASTy file(s) of the module cannot be read, so their classes are not described; a clean build of the module repairs a file that incremental compilation left stale (R20). classes=1 written=3 unchanged=1 deleted=1 warnings=0 infos=0 encoded-bytes=585 generator-ms=531
+[info] [error] 	at scala.sys.package$.error(package.scala:29)
+[info] [error] 	at com.anjunar.scalaee.reflection.sbt.ScalaEeReflectionPlugin$.passSettings$$anonfun$16$$anonfun$1(ScalaEeReflectionPlugin.scala:376)
+[info] [error] 	at sbt.util.ActionCache$.organicTask$1(ActionCache.scala:135)
+[info] [error] 	at sbt.util.ActionCache$.cache(ActionCache.scala:235)
+[info] [error] 	at com.anjunar.scalaee.reflection.sbt.ScalaEeReflectionPlugin$.passSettings$$anonfun$16(ScalaEeReflectionPlugin.scala:390)
+[info] [error] 	at scala.Function1.$anonfun$compose$1(Function1.scala:79)
+[info] [error] 	at scala.Function1.$anonfun$compose$1(Function1.scala:79)
+[info] [error] 	at sbt.std.Transform$$anon$3.work(Transform.scala:76)
+[info] [error] 	at sbt.std.Transform$$anon$3.work(Transform.scala:76)
+[info] [error] 	at sbt.Execute.submit$$anonfun$1$$anonfun$1(Execute.scala:282)
+[info] [error] 	at sbt.internal.util.ErrorHandling$.wideConvert(ErrorHandling.scala:21)
+[info] [error] 	at sbt.Execute.work(Execute.scala:292)
+[info] [error] 	at sbt.Execute.submit$$anonfun$1(Execute.scala:282)
+[info] [error] 	at sbt.ConcurrentRestrictions$$anon$4.$anonfun$2(ConcurrentRestrictions.scala:276)
+[info] [error] 	at sbt.CompletionService$$anon$2.call(CompletionService.scala:81)
+[info] [error] 	at sbt.CompletionService$$anon$2.call(CompletionService.scala:80)
+[info] [error] 	at java.base/java.util.concurrent.FutureTask.run(FutureTask.java:328)
+[info] [error] 	at java.base/java.util.concurrent.Executors$RunnableAdapter.call(Executors.java:545)
+[info] [error] 	at java.base/java.util.concurrent.FutureTask.run(FutureTask.java:328)
+[info] [error] 	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1090)
+[info] [error] 	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:614)
+[info] [error] 	at java.base/java.lang.Thread.run(Thread.java:1474)
+[info] [error] (app / Reflect / reflectionGenerate) reflection generator failed for com_example_app: error: 1 TASTy file(s) of the module cannot be read, so their classes are not described; a clean build of the module repairs a file that incremental compilation left stale (R20). classes=1 written=3 unchanged=1 deleted=1 warnings=0 infos=0 encoded-bytes=585 generator-ms=531
+[info] [error] elapsed time: 1 s, cache 71%, 5 disk cache hits, 1 onsite task, 1 error
+[info] [success] elapsed time: 0 s, cache 0%, 2 onsite tasks
+[error] -- Error: app\src\main\scala\app\User.scala:3:0 --------------------------------
+[error] 3 |@Entity(table = "users")
+[error]   |^^^^^^^^^^^^^^^^^^^^^^^
+[error]   |wrong number of arguments at <no phase> for (table: String, schema: String): app.Entity: (app.Entity#<init> : (table: String, schema: String): app.Entity), expected: 2, found: 1
+[error] 1 error found
+[error] -- Error: app\src\main\scala\app\User.scala:3:0 --------------------------------
+[error] 3 |@Entity(table = "users")
+[error]   |^^^^^^^^^^^^^^^^^^^^^^^
+[error]   |wrong number of arguments at <no phase> for (table: String, schema: String): app.Entity: (app.Entity#<init> : (table: String, schema: String): app.Entity), expected: 2, found: 1
+[error] 1 error found
+[info] [info] reflectionGenerate[com_example_app]: error: 1 TASTy file(s) of the module cannot be read, so their classes are not described; a clean build of the module repairs a file that incremental compilation left stale (R20). classes=1 written=0 unchanged=4 deleted=0 warnings=0 infos=0 encoded-bytes=585 generator-ms=308 in 308 ms (class loader, cached, layout ${OUT}/jvm/scala-3.9.0/app/src_managed/reflect;${OUT}/jvm/scala-3.9.0/app/resource_managed/reflect;${OUT}/jvm/scala-3.9.0/app/reflect-diagnostics/reflect;${OUT}/jvm/scala-3.9.0/app/reflect-archive/com_example_app.zip)
+[info] [error] error R111 app/User.tasty: the classes of this TASTy file of the module are not described: the TASTy inspector cannot read it (its errors are printed above). If an annotation class it uses changed, incremental compilation left it stale (R20): a clean build of the module repairs it (sbt: clean, then compile).
+[info] [error] java.lang.RuntimeException: reflection generator failed for com_example_app: error: 1 TASTy file(s) of the module cannot be read, so their classes are not described; a clean build of the module repairs a file that incremental compilation left stale (R20). classes=1 written=0 unchanged=4 deleted=0 warnings=0 infos=0 encoded-bytes=585 generator-ms=308
+[info] [error] 	at scala.sys.package$.error(package.scala:29)
+[info] [error] 	at com.anjunar.scalaee.reflection.sbt.ScalaEeReflectionPlugin$.passSettings$$anonfun$16$$anonfun$1(ScalaEeReflectionPlugin.scala:376)
+[info] [error] 	at sbt.util.ActionCache$.organicTask$1(ActionCache.scala:135)
+[info] [error] 	at sbt.util.ActionCache$.cache(ActionCache.scala:235)
+[info] [error] 	at com.anjunar.scalaee.reflection.sbt.ScalaEeReflectionPlugin$.passSettings$$anonfun$16(ScalaEeReflectionPlugin.scala:390)
+[info] [error] 	at scala.Function1.$anonfun$compose$1(Function1.scala:79)
+[info] [error] 	at scala.Function1.$anonfun$compose$1(Function1.scala:79)
+[info] [error] 	at sbt.std.Transform$$anon$3.work(Transform.scala:76)
+[info] [error] 	at sbt.std.Transform$$anon$3.work(Transform.scala:76)
+[info] [error] 	at sbt.Execute.submit$$anonfun$1$$anonfun$1(Execute.scala:282)
+[info] [error] 	at sbt.internal.util.ErrorHandling$.wideConvert(ErrorHandling.scala:21)
+[info] [error] 	at sbt.Execute.work(Execute.scala:292)
+[info] [error] 	at sbt.Execute.submit$$anonfun$1(Execute.scala:282)
+[info] [error] 	at sbt.ConcurrentRestrictions$$anon$4.$anonfun$2(ConcurrentRestrictions.scala:276)
+[info] [error] 	at sbt.CompletionService$$anon$2.call(CompletionService.scala:81)
+[info] [error] 	at sbt.CompletionService$$anon$2.call(CompletionService.scala:80)
+[info] [error] 	at java.base/java.util.concurrent.FutureTask.run(FutureTask.java:328)
+[info] [error] 	at java.base/java.util.concurrent.Executors$RunnableAdapter.call(Executors.java:545)
+[info] [error] 	at java.base/java.util.concurrent.FutureTask.run(FutureTask.java:328)
+[info] [error] 	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1090)
+[info] [error] 	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:614)
+[info] [error] 	at java.base/java.lang.Thread.run(Thread.java:1474)
+[info] [error] (app / Reflect / reflectionGenerate) reflection generator failed for com_example_app: error: 1 TASTy file(s) of the module cannot be read, so their classes are not described; a clean build of the module repairs a file that incremental compilation left stale (R20). classes=1 written=0 unchanged=4 deleted=0 warnings=0 infos=0 encoded-bytes=585 generator-ms=308
+[info] [error] elapsed time: 0 s, cache 75%, 3 disk cache hits, 1 error
+[info] [success] elapsed time: 0 s, cache 0%, 1 onsite task
+[info] [info] [app] compiling 2 Scala sources to C:\Users\Patrick\AppData\Local\Temp\sbt_e1cde58b\target\out\jvm\scala-3.9.0\app\classes ...
+[info] [info] [app] done compiling
+[info] [info] reflectionGenerate[com_example_app]: classes=2 written=5 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=918 generator-ms=90 in 90 ms (class loader, cached, layout ${OUT}/jvm/scala-3.9.0/app/src_managed/reflect;${OUT}/jvm/scala-3.9.0/app/resource_managed/reflect;${OUT}/jvm/scala-3.9.0/app/reflect-diagnostics/reflect;${OUT}/jvm/scala-3.9.0/app/reflect-archive/com_example_app.zip)
+[info] [info] reflectionGenerate[com_example_app]: declared the output archive (3300 bytes) in 7 ms; body 99 ms
+[info] [info] [app] compiling 3 Scala sources to C:\Users\Patrick\AppData\Local\Temp\sbt_e1cde58b\target\out\jvm\scala-3.9.0\app\reflect-classes ...
+[info] [info] [app] done compiling
+[info] [success] elapsed time: 1 s, cache 37%, 3 disk cache hits, 5 onsite tasks
+[info] [success] elapsed time: 0 s, cache 100%, 2 disk cache hits
+[info] + reflection/stale-tasty 
+[info] Running reflection/three-levels
+[error] [info] [launcher] getting org.scala-sbt sbt 2.1.2  (this may take some time)...
+[error] WARNING: A restricted method in java.lang.System has been called
+[error] WARNING: java.lang.System::loadLibrary has been called by xsbt.boot.internal.shaded.coursier.jniutils.LoadWindowsLibrary in an unnamed module (file:/C:/Users/Patrick/AppData/Local/Coursier/cache/v1/https/repo1.maven.org/maven2/org/scala-sbt/sbt-launch/2.1.2/sbt-launch-2.1.2.jar)
+[error] WARNING: Use --enable-native-access=ALL-UNNAMED to avoid a warning for callers in this module
+[error] WARNING: Restricted methods will be blocked in a future release unless native access is enabled
+[error] 
+[error] WARNING: A terminally deprecated method in sun.misc.Unsafe has been called
+[error] WARNING: sun.misc.Unsafe::objectFieldOffset has been called by scala.runtime.LazyVals$ (file:/C:/Users/Patrick/AppData/Local/Coursier/cache/v1/https/repo1.maven.org/maven2/org/scala-sbt/sbt-launch/2.1.2/sbt-launch-2.1.2.jar)
+[error] WARNING: Please consider reporting this to the maintainers of class scala.runtime.LazyVals$
+[error] WARNING: sun.misc.Unsafe::objectFieldOffset will be removed in a future release
+[error] [info] [launcher] getting Scala 3.9.0 (for sbt)...
+[info] [info] Updated file C:\Users\Patrick\AppData\Local\Temp\sbt_95bd828b\project\build.properties: set sbt.version to 2.1.2
+[info] [info] welcome to sbt 2.1.2 (Oracle Corporation Java 25.0.4.1)
+[info] [info] loading project definition from C:\Users\Patrick\AppData\Local\Temp\sbt_95bd828b\project
+[info] [info] resolving key references (10027 settings) ...
+[info] [info] set current project to sbt_95bd828b-root (in build file:/C:/Users/Patrick/AppData/Local/Temp/sbt_95bd828b/)
+[info] [info] [a] compiling 1 Scala source to C:\Users\Patrick\AppData\Local\Temp\sbt_95bd828b\target\out\jvm\scala-3.9.0\a\classes ...
+[info] [info] [a] done compiling
+[info] [info] reflectionGenerate[com_example_a]: classes=3 written=6 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=1129 generator-ms=626 in 708 ms (class loader, new, layout ${OUT}/jvm/scala-3.9.0/a/src_managed/reflect;${OUT}/jvm/scala-3.9.0/a/resource_managed/reflect;${OUT}/jvm/scala-3.9.0/a/reflect-diagnostics/reflect;${OUT}/jvm/scala-3.9.0/a/reflect-archive/com_example_a.zip)
+[info] [info] reflectionGenerate[com_example_a]: declared the output archive (3731 bytes) in 7 ms; body 718 ms
+[info] [info] [a] compiling 4 Scala sources to C:\Users\Patrick\AppData\Local\Temp\sbt_95bd828b\target\out\jvm\scala-3.9.0\a\reflect-classes ...
+[info] [info] [a] done compiling
+[info] [info] [b] compiling 1 Scala source to C:\Users\Patrick\AppData\Local\Temp\sbt_95bd828b\target\out\jvm\scala-3.9.0\b\classes ...
+[info] [info] [b] done compiling
+[info] [info] reflectionGenerate[com_example_b]: classes=2 written=5 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=767 generator-ms=120 in 121 ms (class loader, cached, layout ${OUT}/jvm/scala-3.9.0/b/src_managed/reflect;${OUT}/jvm/scala-3.9.0/b/resource_managed/reflect;${OUT}/jvm/scala-3.9.0/b/reflect-diagnostics/reflect;${OUT}/jvm/scala-3.9.0/b/reflect-archive/com_example_b.zip)
+[info] [info] reflectionGenerate[com_example_b]: declared the output archive (3024 bytes) in 8 ms; body 131 ms
+[info] [info] [b] compiling 3 Scala sources to C:\Users\Patrick\AppData\Local\Temp\sbt_95bd828b\target\out\jvm\scala-3.9.0\b\reflect-classes ...
+[info] [info] [b] done compiling
+[info] [info] [c] compiling 2 Scala sources to C:\Users\Patrick\AppData\Local\Temp\sbt_95bd828b\target\out\jvm\scala-3.9.0\c\classes ...
+[info] [info] [c] done compiling
+[info] [info] reflectionGenerate[com_example_c]: classes=2 written=5 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=918 generator-ms=301 in 301 ms (class loader, cached, layout ${OUT}/jvm/scala-3.9.0/c/src_managed/reflect;${OUT}/jvm/scala-3.9.0/c/resource_managed/reflect;${OUT}/jvm/scala-3.9.0/c/reflect-diagnostics/reflect;${OUT}/jvm/scala-3.9.0/c/reflect-archive/com_example_c.zip)
+[info] [info] reflectionGenerate[com_example_c]: declared the output archive (3096 bytes) in 7 ms; body 310 ms
+[info] [info] [c] compiling 3 Scala sources to C:\Users\Patrick\AppData\Local\Temp\sbt_95bd828b\target\out\jvm\scala-3.9.0\c\reflect-classes ...
+[info] [info] [c] done compiling
+[info] [info] running (fork) c.Checks named
+[info] [PASS] 1 three modules: com_example_a, com_example_b, com_example_c
+[info] [PASS] 2 subtypes of a.Base across modules: b.Middle, c.Leaf
+[info] [PASS] 3 inherited properties from b and a, read through Leaf: id=Some(7) level=Some(3)
+[info] [PASS] 4 a method of a, invoked on Leaf: Some(item leaf #7)
+[info] [PASS] 5 an override of b's member in c: Some(30)
+[info] [PASS] 6 effective annotations of Leaf from two modules up, with their source: Str(ranked)@b/Ranked#, Str(named)@a/Named#
+[info] [PASS] 7 annotatedWith across modules: a.Base, a.Named, b.Middle, b.Ranked, c.Leaf
+[info] Summary: 7 passed, 0 failed
+[info] [success] elapsed time: 7 s, cache 25%, 6 disk cache hits, 18 onsite tasks
+[info] [info] [a] compiling 1 Scala source to C:\Users\Patrick\AppData\Local\Temp\sbt_95bd828b\target\out\jvm\scala-3.9.0\a\classes ...
+[info] [info] [a] done compiling
+[info] [info] reflectionGenerate[com_example_a]: classes=3 written=1 unchanged=5 deleted=0 warnings=0 infos=0 encoded-bytes=1131 generator-ms=55 in 56 ms (class loader, cached, layout ${OUT}/jvm/scala-3.9.0/a/src_managed/reflect;${OUT}/jvm/scala-3.9.0/a/resource_managed/reflect;${OUT}/jvm/scala-3.9.0/a/reflect-diagnostics/reflect;${OUT}/jvm/scala-3.9.0/a/reflect-archive/com_example_a.zip)
+[info] [info] reflectionGenerate[com_example_a]: declared the output archive (3733 bytes) in 7 ms; body 64 ms
+[info] [info] [a] compiling 1 Scala source to C:\Users\Patrick\AppData\Local\Temp\sbt_95bd828b\target\out\jvm\scala-3.9.0\a\reflect-classes ...
+[info] [info] [a] done compiling
+[info] [info] reflectionGenerate[com_example_b]: classes=2 written=0 unchanged=5 deleted=0 warnings=0 infos=0 encoded-bytes=767 generator-ms=43 in 43 ms (class loader, cached, layout ${OUT}/jvm/scala-3.9.0/b/src_managed/reflect;${OUT}/jvm/scala-3.9.0/b/resource_managed/reflect;${OUT}/jvm/scala-3.9.0/b/reflect-diagnostics/reflect;${OUT}/jvm/scala-3.9.0/b/reflect-archive/com_example_b.zip)
+[info] [info] reflectionGenerate[com_example_b]: declared the output archive (3024 bytes) in 0 ms; body 44 ms
+[info] [info] reflectionGenerate[com_example_c]: classes=2 written=0 unchanged=5 deleted=0 warnings=0 infos=0 encoded-bytes=918 generator-ms=133 in 134 ms (class loader, cached, layout ${OUT}/jvm/scala-3.9.0/c/src_managed/reflect;${OUT}/jvm/scala-3.9.0/c/resource_managed/reflect;${OUT}/jvm/scala-3.9.0/c/reflect-diagnostics/reflect;${OUT}/jvm/scala-3.9.0/c/reflect-archive/com_example_c.zip)
+[info] [info] reflectionGenerate[com_example_c]: declared the output archive (3096 bytes) in 0 ms; body 135 ms
+[info] [info] running (fork) c.Checks renamed
+[info] [PASS] 1 three modules: com_example_a, com_example_b, com_example_c
+[info] [PASS] 2 subtypes of a.Base across modules: b.Middle, c.Leaf
+[info] [PASS] 3 inherited properties from b and a, read through Leaf: id=Some(7) level=Some(3)
+[info] [PASS] 4 a method of a, invoked on Leaf: Some(item leaf #7)
+[info] [PASS] 5 an override of b's member in c: Some(30)
+[info] [PASS] 6 effective annotations of Leaf from two modules up, with their source: Str(ranked)@b/Ranked#, Str(renamed)@a/Named#
+[info] [PASS] 7 annotatedWith across modules: a.Base, a.Named, b.Middle, b.Ranked, c.Leaf
+[info] Summary: 7 passed, 0 failed
+[info] [success] elapsed time: 5 s, cache 46%, 12 disk cache hits, 14 onsite tasks, 2 errors
+[info] + reflection/three-levels 
+[success] elapsed time: 216 s (0:03:36.0), cache 19%, 8 disk cache hits, 33 onsite tasks
+sbt --server -batch exit code: 0
+wall time: 231.14 s
+
+# scratch Ivy home after the run:
+<scratch>\ivy-home\local
+<scratch>\ivy-home\local\com.anjunar
+<scratch>\ivy-home\local\scalaee.scripted
+<scratch>\ivy-home\local\com.anjunar\sbt-scala-ee-reflection_sbt2_3
+<scratch>\ivy-home\local\com.anjunar\scala-ee-reflection-api_3
+<scratch>\ivy-home\local\com.anjunar\scala-ee-reflection-compiler_3
+<scratch>\ivy-home\local\com.anjunar\scala-ee-reflection-runtime_3
+<scratch>\ivy-home\local\com.anjunar\sbt-scala-ee-reflection_sbt2_3\0.1.0-SNAPSHOT
+<scratch>\ivy-home\local\com.anjunar\scala-ee-reflection-api_3\0.1.0-SNAPSHOT
+<scratch>\ivy-home\local\com.anjunar\scala-ee-reflection-compiler_3\0.1.0-SNAPSHOT
+<scratch>\ivy-home\local\com.anjunar\scala-ee-reflection-runtime_3\0.1.0-SNAPSHOT
+<scratch>\ivy-home\local\scalaee.scripted\lib_3
+<scratch>\ivy-home\local\scalaee.scripted\lib_3\0.1.0
+
+# ~/.ivy2/local: SHA-256 of every JAR of com.anjunar/scala-ee-reflection-*, sbt-scala-ee-reflection_sbt2_3 and scalaee.scripted, before this work (2026-12-02) and after the scripted tests: identical (15 JARs)

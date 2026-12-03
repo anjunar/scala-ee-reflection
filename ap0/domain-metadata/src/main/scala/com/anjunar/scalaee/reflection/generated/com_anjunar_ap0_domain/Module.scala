@@ -9,7 +9,7 @@ final class Module extends _root_.com.anjunar.scalaee.reflection.spi.MetadataMod
   override def abiVersion: _root_.scala.Int = 3
 
   override def index: _root_.scala.Array[_root_.java.lang.String] =
-    _root_.scala.Array[_root_.java.lang.String]("anjunar-index 2\ns com/acme/domain/Entity#\ns scala/annotation/StaticAnnotation#\ns scala/annotation/Annotation#\ns java/lang/Object#\ns scala/Matchable#\ns scala/Any#\ns com/acme/domain/Repository#\ns com/acme/domain/User#\ns com/acme/domain/UserRepository#\ne Class 0 com.acme.domain.Entity com.acme.domain.Entity 0 1 2 3 4 5\ne Trait 6 com.acme.domain.Repository com.acme.domain.Repository 0 3 4 5\ne Class 7 com.acme.domain.User com.acme.domain.User 1 0 3 4 5\ne Class 8 com.acme.domain.UserRepository com.acme.domain.UserRepository 0 6 3 4 5\nz 57A5CCEE\n")
+    _root_.scala.Array[_root_.java.lang.String]("anjunar-index 2\ns com/acme/domain/Entity#\ns scala/annotation/StaticAnnotation#\ns scala/annotation/Annotation#\ns java/lang/Object#\ns scala/Matchable#\ns scala/Any#\ns com/acme/domain/Repository#\ns com/acme/domain/User#\ns com/acme/domain/UserRepository#\ne Class 0 com.acme.domain.Entity com.acme.domain.Entity 0 1 2 3 4 5\ne Trait 6 com.acme.domain.Repository com.acme.domain.Repository 0 3 4 5\nx p\ne Class 7 com.acme.domain.User com.acme.domain.User 1 0 3 4 5\ne Class 8 com.acme.domain.UserRepository com.acme.domain.UserRepository 0 6 3 4 5\nz D6B2EA30\n")
 
   override def load(slot: _root_.scala.Int): _root_.com.anjunar.scalaee.reflection.spi.ClassMetadata =
     (slot: @_root_.scala.annotation.switch) match

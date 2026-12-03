@@ -1,0 +1,96 @@
+# Phase 5: checks outside verify-static.ps1, on a detached snapshot (p5-snap); driver: driver-checks.txt
+# batch on ade1838 (summary of the driver):
+2026-12-03T00:06:15 # checks2 on ade1838
+2026-12-03T00:16:38 STEP static-3.9.0           returned in 622 s
+2026-12-03T00:16:55 STEP phase2-negative        ok in 17 s: ap0Phase2Negative/phase2NegativeCheck
+2026-12-03T00:19:08 STEP realistic              ok in 133 s: ap0Realistic/largeCheck; ap0Realistic/registryDumpNative
+2026-12-03T00:21:00   corpus-run exception: sbt --server -batch "ap0Corpus/corpusRun" failed (sbt --server -batch exit code: 1); see C:\Users\Patrick\AppData\Local\Temp\claude\3a0c1231555d03c3\a482fc5d-fdad-4d65-a701-5b8f35125dee\scratchpad\checks2\corpus-run.txt
+2026-12-03T00:21:00 STEP corpus-run             FAILED in 112 s: ap0Corpus/corpusRun
+2026-12-03T00:21:09   scripted exception: sbt --server -batch "sbtScalaEeReflection/scripted" failed (sbt --server -batch exit code: 1); see C:\Users\Patrick\AppData\Local\Temp\claude\3a0c1231555d03c3\a482fc5d-fdad-4d65-a701-5b8f35125dee\scratchpad\checks2\scripted.txt
+2026-12-03T00:21:09 STEP scripted               FAILED in 9 s: sbtScalaEeReflection/scripted
+2026-12-03T00:33:30 STEP incremental            returned in 740 s
+2026-12-03T00:36:35 STEP annotations-incremental returned in 185 s
+2026-12-03T00:37:54 STEP private-incremental    returned in 79 s
+2026-12-03T00:49:18 STEP static-3.10.1          returned in 684 s
+2026-12-03T00:49:18 # done
+
+## Phase 2 negative check (ade1838)
+[phase2-negative] written  new _root_.p2.Twin(n = 3)
+[phase2-negative] written  new _root_.p2.Holds(inner = new _root_.p2.Over(group = "h"))
+[phase2-negative] written  new _root_.scala.specialized()
+[phase2-negative] result: PASS
+
+## Realistic module: sizes and registry dump, JVM and native image (ade1838)
+[realistic-stats] realistic module: 1088 described classes in modules com_anjunar_ap0_realistic
+[realistic-stats] Customer: 38 members, 17 fields; rename -> Some(Bea); score() -> 0; updated name -> Eve; Address.newArray(2) -> 2; email is parameter Some(email#2); Event children Some(Created,Renamed); @Entity Some(Map(table -> Str(customer_44)))
+[realistic-stats] stats: 1088 described classes, 17659 declared members (constructors, properties, methods)
+[realistic-stats] stats: mean 16.2, median 11, largest 38 members per class
+[realistic-stats] stats:  0 to   4 members:   187 classes ( 17.2 %),    329 members (  1.9 %)
+[realistic-stats] stats:  5 to   9 members:   271 classes ( 24.9 %),   1670 members (  9.5 %)
+[realistic-stats] stats: 10 to  14 members:   180 classes ( 16.5 %),   2250 members ( 12.7 %)
+[realistic-stats] stats: 15 to  24 members:   180 classes ( 16.5 %),   3510 members ( 19.9 %)
+[realistic-stats] stats: 25 to  40 members:   270 classes ( 24.8 %),   9900 members ( 56.1 %)
+[realistic-stats] stats: 41 to 100000 members:     0 classes (  0.0 %),      0 members (  0.0 %)
+[realistic-stats] stats: kinds Class 725, Enum 90, Object 226, Trait 47
+[realistic-stats] stats: constructors 815, properties 8513, methods 8331, fields 5449
+[realistic-stats] stats: private or protected members 900, members flattened from ancestors without descriptor 270, classes with private members 90, annotations declared on classes and members 995, methods that override a described method 540
+[realistic-stats] exit code 0, process wall time 770 ms
+[realistic-dump-jvm stderr] # registry dump: 94171 lines, class section digest 04cc4b28, full digest 92192c59, C:\Users\Patrick\IdeaProjects\p5-snap\target\out\jvm\scala-3.9.0\ap0-realistic\ap0\dump-native\realistic-registry-dump-jvm.txt
+[realistic-dump-native stderr] # registry dump: 94171 lines, class section digest 04cc4b28, full digest 92192c59, C:\Users\Patrick\IdeaProjects\p5-snap\target\out\jvm\scala-3.9.0\ap0-realistic\ap0\dump-native\realistic-registry-dump-native.txt
+[dump] JVM and native registry dumps identical: true
+
+## Corpus run: failed on ade1838 (corpus-run-ade1838-failed.txt), passed on 8301fe0 in the branch worktree (corpus-run.txt)
+[corpus]   compile: exit 0 in 23083 ms; 719 generated sources, 1677 class files, 0 errors
+[corpus]   compile: exit 0 in 33037 ms; 1091 generated sources, 2959 class files, 0 errors
+[corpus]   compile: exit 0 in 12705 ms; 288 generated sources, 419 class files, 0 errors
+[corpus] result: PASS
+
+## Scripted tests: see final-scripted.txt (8301fe0; the run of this batch failed in its own scratch .sbt file, not in a test)
+
+## verify-incremental.ps1 -FreshCache -Batch (ade1838)
+# verify-incremental.ps1, 2026-12-03T00:21:10, scenarios of 14.3 and exit criteria 3 and 4 of 17.6
+s8    PASS  no-op compile: generator ran: False, compiler ran: False, files changed or touched: 0 of 42
+s8r   PASS  clean + compile without input changes: generator ran: True; generated sources, resources and all class files byte-identical: True (42 files)
+s1a   PASS  add a property to User (var email) | generator: com_anjunar_ap0_domain written=1 deleted=0, com_anjunar_ap0_app written=0 deleted=0 | compiled: ap0Domain/classes: 1, ap0Domain/reflect-classes: 1, ap0App/classes: 1 | generated files changed: CHANGED User$$Reflection.scala | incremental vs clean: identical (42 files) | expected: User$$Reflection.scala changes; Module unchanged
+s1b   PASS  rename the property (email -> mail) | generator: com_anjunar_ap0_domain written=1 deleted=0, com_anjunar_ap0_app written=0 deleted=0 | compiled: ap0Domain/classes: 1, ap0Domain/reflect-classes: 1, ap0App/classes: 1 | generated files changed: CHANGED User$$Reflection.scala | incremental vs clean: identical (42 files) | expected: User$$Reflection.scala changes
+s1c   PASS  remove the property | generator:  | compiled:  | generated files changed: CHANGED User$$Reflection.scala | incremental vs clean: identical (42 files) | expected: User$$Reflection.scala back to the baseline
+s2    PASS  add a method overload greet(String, Int) | generator: com_anjunar_ap0_domain written=1 deleted=0, com_anjunar_ap0_app written=0 deleted=0 | compiled: ap0Domain/classes: 1, ap0Domain/reflect-classes: 1, ap0App/classes: 1 | generated files changed: CHANGED User$$Reflection.scala | incremental vs clean: identical (42 files) | expected: User$$Reflection.scala changes (third greet, greet(+2).)
+s2r   PASS  remove the overload | generator:  | compiled:  | generated files changed: CHANGED User$$Reflection.scala | incremental vs clean: identical (42 files) | expected: back to the baseline
+s3a   PASS  change an annotation argument (users -> people) | generator: com_anjunar_ap0_domain written=1 deleted=0, com_anjunar_ap0_app written=0 deleted=0 | compiled: ap0Domain/classes: 1, ap0Domain/classes: 1, ap0Domain/reflect-classes: 1, ap0App/classes: 2, ap0App/reflect-classes: 1 | generated files changed: CHANGED User$$Reflection.scala | incremental vs clean: identical (42 files) | expected: User$$Reflection.scala changes (structural value and instance)
+s3b   PASS  add an annotation (@Entity on UserRepository) | generator: com_anjunar_ap0_domain written=3 deleted=0, com_anjunar_ap0_app written=0 deleted=0 | compiled: ap0Domain/classes: 2, ap0Domain/reflect-classes: 5, ap0App/classes: 2, ap0App/reflect-classes: 1 | generated files changed: CHANGED User$$Reflection.scala, CHANGED UserRepository$$Reflection.scala, CHANGED Module.scala | incremental vs clean: identical (42 files) | expected: UserRepository$$Reflection.scala and Module.scala (index annotations) change
+s3r   PASS  restore annotations | generator:  | compiled:  | generated files changed: CHANGED UserRepository$$Reflection.scala, CHANGED Module.scala | incremental vs clean: identical (42 files) | expected: back to the baseline
+s4a   PASS  add a member to a supertype in the same module (Repository.count) | generator: com_anjunar_ap0_domain written=1 deleted=0, com_anjunar_ap0_app written=0 deleted=0 | compiled: ap0Domain/classes: 1, ap0Domain/classes: 1, ap0Domain/reflect-classes: 1, ap0App/classes: 1 | generated files changed: CHANGED Repository$$Reflection.scala | incremental vs clean: identical (42 files) | expected: Repository$$Reflection.scala changes; UserRepository unchanged (declared members only, ADR-012)
+s4b   PASS  upstream change seen by downstream generated code: Entity gets a second parameter | scenario 9 (R20, Q-17): plain compile failed: True; R111 error for the stale User.tasty with the repair: True; a stale User described: False | generator:  | incremental vs clean: 16 differences, repaired by the clean build | expected: clean build: Entity$$Reflection.scala changes, no warning. Incremental (R20, finding F1): Zinc recompiles only Entity.scala, User.tasty keeps an annotation tree for the old constructor, the inspector rejects it; compile fails with R111 and the repair (Q-17)
+s4r   PASS  restore Entity | generator:  | compiled:  | generated files changed: CHANGED Entity$$Reflection.scala | incremental vs clean: identical (42 files) | expected: back to the baseline
+s4c   PASS  a class of the app module extends a class of the domain module (AdminRepository) | generator: com_anjunar_ap0_app written=3 deleted=0 | compiled: ap0App/classes: 1, ap0App/reflect-classes: 2 | generated files changed: CHANGED com_anjunar_ap0_app.manifest, ADDED AdminRepository$$Reflection.scala, CHANGED Module.scala | incremental vs clean: identical (47 files) | expected: AdminRepository$$Reflection.scala added in ap0-app; Module.scala of ap0-app changes
+s4d   PASS  add a member to the upstream superclass (UserRepository.size in ap0-domain) | generator: com_anjunar_ap0_domain written=1 deleted=0, com_anjunar_ap0_app written=0 deleted=0 | compiled: ap0Domain/classes: 1, ap0Domain/reflect-classes: 1, ap0App/classes: 3 | generated files changed: CHANGED UserRepository$$Reflection.scala | incremental vs clean: identical (47 files) | expected: UserRepository$$Reflection.scala changes in ap0-domain; ap0-app generator runs, its generated text unchanged
+s4e   PASS  restore the domain and remove the subclass | generator:  | compiled:  | generated files changed: CHANGED com_anjunar_ap0_app.manifest, REMOVED AdminRepository$$Reflection.scala, CHANGED Module.scala, CHANGED UserRepository$$Reflection.scala | incremental vs clean: identical (42 files) | expected: back to the baseline
+s5a   PASS  introduce a type alias for the tags type | generator: com_anjunar_ap0_domain written=0 deleted=0, com_anjunar_ap0_app written=0 deleted=0 | compiled: ap0Domain/classes: 2 | generated files changed: none | incremental vs clean: identical (45 files) | expected: generated text unchanged (aliases are dealiased); Aliases$package not described
+s5b   PASS  change the alias (List -> Vector) | generator: com_anjunar_ap0_domain written=1 deleted=0, com_anjunar_ap0_app written=0 deleted=0 | compiled: ap0Domain/classes: 1, ap0Domain/classes: 1, ap0Domain/reflect-classes: 1, ap0App/classes: 1 | generated files changed: CHANGED User$$Reflection.scala | incremental vs clean: identical (45 files) | expected: User$$Reflection.scala changes
+s5r   PASS  remove the alias | generator:  | compiled:  | generated files changed: CHANGED User$$Reflection.scala | incremental vs clean: identical (42 files) | expected: back to the baseline
+s6a   PASS  add a value class Score and a property User.score | generator: com_anjunar_ap0_domain written=4 deleted=0, com_anjunar_ap0_app written=0 deleted=0 | compiled: ap0Domain/classes: 2, ap0Domain/reflect-classes: 3, ap0App/classes: 1 | generated files changed: CHANGED com_anjunar_ap0_domain.manifest, ADDED Score$$Reflection.scala, CHANGED User$$Reflection.scala, CHANGED Module.scala | incremental vs clean: identical (48 files) | expected: Score$$Reflection.scala added; User$$Reflection.scala and Module.scala change
+s6b   PASS  turn the value class into an ordinary class | generator: com_anjunar_ap0_domain written=2 deleted=0, com_anjunar_ap0_app written=0 deleted=0 | compiled: ap0Domain/classes: 1, ap0Domain/classes: 1, ap0Domain/reflect-classes: 3 | generated files changed: CHANGED Score$$Reflection.scala, CHANGED Module.scala | incremental vs clean: identical (47 files) | expected: generated text unchanged; User$$Reflection.class must be recompiled (score now returns Score, not int)
+s6r   PASS  remove Score | generator:  | compiled:  | generated files changed: CHANGED com_anjunar_ap0_domain.manifest, REMOVED Score$$Reflection.scala, CHANGED User$$Reflection.scala, CHANGED Module.scala | incremental vs clean: identical (42 files) | expected: back to the baseline
+s7a   PASS  add a class (Address) | generator: com_anjunar_ap0_domain written=3 deleted=0, com_anjunar_ap0_app written=0 deleted=0 | compiled: ap0Domain/classes: 1, ap0Domain/reflect-classes: 2 | generated files changed: CHANGED com_anjunar_ap0_domain.manifest, ADDED Address$$Reflection.scala, CHANGED Module.scala | incremental vs clean: identical (47 files) | expected: Address$$Reflection.scala added; Module.scala changes
+s7b   PASS  delete the class | generator:  | compiled:  | generated files changed: CHANGED com_anjunar_ap0_domain.manifest, REMOVED Address$$Reflection.scala, CHANGED Module.scala | incremental vs clean: identical (42 files) | expected: Address$$Reflection.scala deleted; Module.scala back to the baseline
+s7c   PASS  add two classes (Address, Phone) | generator: com_anjunar_ap0_domain written=4 deleted=0, com_anjunar_ap0_app written=0 deleted=0 | compiled: ap0Domain/classes: 2, ap0Domain/reflect-classes: 3 | generated files changed: CHANGED com_anjunar_ap0_domain.manifest, ADDED Address$$Reflection.scala, ADDED Phone$$Reflection.scala, CHANGED Module.scala | incremental vs clean: identical (52 files) | expected: Address$$Reflection.scala and Phone$$Reflection.scala added; Module.scala changes
+s7d   PASS  delete Address, keep Phone (a state not built before) | generator: com_anjunar_ap0_domain written=2 deleted=1, com_anjunar_ap0_app written=0 deleted=0 | compiled: ap0Domain/reflect-classes: 1 | generated files changed: CHANGED com_anjunar_ap0_domain.manifest, REMOVED Address$$Reflection.scala, CHANGED Module.scala | incremental vs clean: identical (47 files) | expected: the generator deletes Address$$Reflection.scala itself (deleted=1); Module.scala changes
+s7r   PASS  delete Phone | generator:  | compiled:  | generated files changed: CHANGED com_anjunar_ap0_domain.manifest, REMOVED Phone$$Reflection.scala, CHANGED Module.scala | incremental vs clean: identical (42 files) | expected: back to the baseline
+
+## verify-annotations-incremental.ps1 -Batch (ade1838)
+# verify-annotations-incremental.ps1, 2026-12-03T00:33:30, git ade1838; sbt server with a private, empty action cache: C:\Users\Patrick\AppData\Local\Temp\scala-ee-ann-incremental-20261203003330
+a1   PASS change an annotation argument on a described ancestor in another module (Root.m, base) | generators: ap0_ann_base written=1, ap0_ann_app written=0 | compiled: ap0AnnBase/classes: 1, ap0AnnBase/reflect-classes: 3, ap0AnnApp/classes: 1, ap0AnnApp/reflect-classes: 2, ap0AnnChecks/classes: 1 | edit visible after the incremental build: 1 of 1 expected texts | views incremental = clean: True | generated and compiled files incremental = clean: identical
+a2   PASS add an annotation to a described ancestor in another module (Root, base) | generators: ap0_ann_base written=2, ap0_ann_app written=0 | compiled: ap0AnnBase/classes: 1, ap0AnnBase/reflect-classes: 4, ap0AnnApp/classes: 1, ap0AnnApp/reflect-classes: 2, ap0AnnChecks/classes: 1 | edit visible after the incremental build: 1 of 1 expected texts | views incremental = clean: True | generated and compiled files incremental = clean: identical
+b1   PASS change annotation arguments on an ancestor without descriptor in another module (Audited, lib) | generators: ap0_ann_app written=4 | compiled: ap0AnnLib/classes: 1, ap0AnnApp/classes: 1, ap0AnnApp/reflect-classes: 3, ap0AnnChecks/classes: 1 | edit visible after the incremental build: 2 of 2 expected texts | views incremental = clean: True | generated and compiled files incremental = clean: identical
+b2   PASS add an annotation to a member of the ancestor without descriptor (Audited.audit, lib) | generators: ap0_ann_app written=4 | compiled: ap0AnnLib/classes: 1, ap0AnnApp/classes: 1, ap0AnnApp/reflect-classes: 3, ap0AnnChecks/classes: 1 | edit visible after the incremental build: 1 of 1 expected texts | views incremental = clean: True | generated and compiled files incremental = clean: identical
+b3   PASS remove the class annotation from the ancestor without descriptor (Audited, lib) | generators: ap0_ann_app written=5 | compiled: ap0AnnLib/classes: 1, ap0AnnApp/classes: 1, ap0AnnApp/reflect-classes: 6, ap0AnnChecks/classes: 1 | edit visible after the incremental build: 1 of 1 expected texts | views incremental = clean: True | generated and compiled files incremental = clean: identical
+restored: generated and compiled files equal the baseline: True; views equal the baseline: True
+
+## verify-private-incremental.ps1 -Batch (ade1838)
+# verify-private-incremental.ps1, 2026-12-03T00:36:35, git ade1838; sbt server with a private, empty action cache: C:\Users\Patrick\AppData\Local\Temp\scala-ee-private-incremental-20261203003635
+baseline: [ran]     (b) hydrate 1000 OrderRecord rows through the private constructor and private var fields: sum of unpaid totals 166333.5; first OrderRecord(0, customer-0, 0.0, true, v1); version writable false, set -> ReadOnlyPropertyException: property ext.OrderRecord.version is read-only
+p1  PASS rename a private var of OrderRecord (customer -> client) | generator wrote 1 file(s); compiled: ap0Ext/classes: 1, ap0Ext/reflect-classes: 1 | scenario (b) after the incremental build: [refused] (b) hydrate 1000 OrderRecord rows through the private constructor and private var fields: not described: ext.OrderRecord has no property customer | regenerated metadata describes 'p1%20private%20client:%20scala.Predef.String%20rw': True | incremental = clean: identical
+p2  PASS insert a private var between two others (archived after paid) | generator wrote 1 file(s); compiled: ap0Ext/classes: 1, ap0Ext/reflect-classes: 1 | scenario (b) after the incremental build: same results as before the edit | incremental = clean: identical
+s1  PASS a stale pair at run time (the metadata class of the baseline, the companion of p2): 1 OrderRecord check(s), 1 failed with the layout message, 0 returned a value | [FAIL]    (b) hydrate 1000 OrderRecord rows through the private constructor and private var fields: com.anjunar.scalaee.reflection.MetadataAbiException: stale private accessor for ext.OrderRecord (module 'com_anjunar_ap0_ext'): the generated metadata expects the layout [c0 private <init>(): ext.OrderRecord; p0 private id: scala.Long rw; p1 private customer: scala.Predef.String rw; p2 private amoun
+s2  PASS a stale pair at compile time (the generated source of the baseline, the classes of p2): compilation failed with the layout message: True
+restored: [ran]     (b) hydrate 1000 OrderRecord rows through the private constructor and private var fields: sum of unpaid totals 166333.5; first OrderRecord(0, customer-0, 0.0, true, v1); version writable false, set -> ReadOnlyPropertyException: property ext.OrderRecord.version is read-only

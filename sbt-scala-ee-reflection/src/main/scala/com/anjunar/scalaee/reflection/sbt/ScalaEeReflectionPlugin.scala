@@ -81,6 +81,12 @@ object ScalaEeReflectionPlugin extends AutoPlugin:
     val reflectionExclude = settingKey[Seq[String]]("Globs over full class names (* within a segment, ** across) never described (12.2).")
     val reflectionAdopt =
       settingKey[Seq[String]]("Dependency classes to describe in this module, globs over full class names (9.1, 12.2); not those a dependency's manifest lists.")
+    /** Proxy shapes known only at application assembly (11.4, 12.2; phase 5): each a list of trait or Java interface
+      * names (Scala full names), or the name of one class whose shape is meant. Registered in this module, with call sites
+      * and native-image registration, also for traits of other modules.
+      */
+    val reflectionProxyShapes =
+      settingKey[Seq[Seq[String]]]("Proxy shapes known only at assembly (11.4): lists of trait names, or one class name; registered in this module.")
     val reflectionReport =
       taskKey[File]("Writes a report of the module's metadata: described classes, classes and members left out with the reason, Java annotations, sizes, the decoded model (12.2).")
 
@@ -147,6 +153,7 @@ object ScalaEeReflectionPlugin extends AutoPlugin:
         reflectionInclude    := Nil,
         reflectionExclude    := Nil,
         reflectionAdopt      := Nil,
+        reflectionProxyShapes := Nil,
         reflectionModuleList := platform.value != Platform.jvm,
         // The report of the main metadata module; `ReflectTest / reflectionReport` for the test configuration's.
         reflectionReport := Def.uncached((Reflect / reflectionReport).value)
@@ -284,7 +291,13 @@ object ScalaEeReflectionPlugin extends AutoPlugin:
       (if reflectionScope.value == ReflectionScope.Annotated then Seq("--scope", "annotated") else Nil) ++
         (if reflectionInclude.value.nonEmpty then Seq("--include", reflectionInclude.value.mkString(",")) else Nil) ++
         (if reflectionExclude.value.nonEmpty then Seq("--exclude", reflectionExclude.value.mkString(",")) else Nil) ++
-        (if reflectionAdopt.value.nonEmpty then Seq("--adopt", reflectionAdopt.value.mkString(",")) else Nil),
+        (if reflectionAdopt.value.nonEmpty then Seq("--adopt", reflectionAdopt.value.mkString(",")) else Nil) ++
+        // Phase 5 (11.4, 13.2): shapes declared at assembly; proxy call sites and their native-image registration on the JVM
+        // only, the registration under META-INF/native-image/<organization>/<module>.
+        (if reflectionProxyShapes.value.nonEmpty then Seq("--proxy-shapes", reflectionProxyShapes.value.map(_.mkString(",")).mkString(";")) else Nil) ++
+        (if platform.value == Platform.jvm then
+           Seq("--native-image-dir", organization.value + "/" + (if base == Compile then moduleName.value else moduleName.value + "-" + base.name))
+         else Seq("--platform", if platform.value.startsWith("sjs") then "js" else "native")),
     reflectionReport := Def.uncached {
       val s        = streams.value
       val c        = fileConverter.value

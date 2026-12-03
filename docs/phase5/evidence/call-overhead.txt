@@ -1,0 +1,36 @@
+# HotSpot, Graal JIT, exit code 0
+platform: JVM Java HotSpot(TM) 64-Bit Server VM 25.0.4.1+1-LTS-jvmci-25.3-b22
+method Exotic.++(Int): Int, 20000000 calls per round, 7 rounds, first 2 warm-up; ns per call: median [min, max] of the measured rounds, loop included
+  direct                               0.05  [  0.05,   0.05]
+  jdk proxy, direct handler            0.76  [  0.75,   0.78]
+  proxy, fixed, 0 interceptors         6.73  [  6.52,   7.16]
+  proxy, fixed, 1 interceptor          6.60  [  6.57,   6.89]
+  proxy, fixed, 3 interceptors         7.20  [  7.11,   7.80]
+  proxy, context, 0 interceptors       6.51  [  6.47,  13.29]
+  proxy, context, 1 interceptor        6.67  [  6.55,   8.04]
+  proxy, context, 3 interceptors       7.44  [  7.22,   8.22]
+checksum 200000010000000
+# HotSpot, C2, exit code 0
+platform: JVM Java HotSpot(TM) 64-Bit Server VM 25.0.4.1+1-LTS-jvmci-25.3-b22
+method Exotic.++(Int): Int, 20000000 calls per round, 7 rounds, first 2 warm-up; ns per call: median [min, max] of the measured rounds, loop included
+  direct                               0.19  [  0.19,   0.20]
+  jdk proxy, direct handler            5.25  [  5.16,   6.89]
+  proxy, fixed, 0 interceptors         8.70  [  8.58,  16.35]
+  proxy, fixed, 1 interceptor         12.37  [ 11.22,  35.96]
+  proxy, fixed, 3 interceptors        25.03  [ 21.98,  44.02]
+  proxy, context, 0 interceptors       9.06  [  8.29,  18.27]
+  proxy, context, 1 interceptor       12.44  [ 11.45,  19.43]
+  proxy, context, 3 interceptors      24.39  [ 22.80,  34.45]
+checksum 200000010000000
+# native image, exit code 0
+platform: native image
+method Exotic.++(Int): Int, 20000000 calls per round, 7 rounds, first 2 warm-up; ns per call: median [min, max] of the measured rounds, loop included
+  direct                               0.83  [  0.82,   0.87]
+  jdk proxy, direct handler            1.48  [  1.45,   1.50]
+  proxy, fixed, 0 interceptors        10.35  [ 10.31,  10.53]
+  proxy, fixed, 1 interceptor         11.80  [ 11.64,  11.90]
+  proxy, fixed, 3 interceptors        12.35  [ 12.31,  12.47]
+  proxy, context, 0 interceptors      10.40  [ 10.32,  10.56]
+  proxy, context, 1 interceptor       11.87  [ 11.68,  11.96]
+  proxy, context, 3 interceptors      12.39  [ 12.15,  12.58]
+checksum 200000010000000

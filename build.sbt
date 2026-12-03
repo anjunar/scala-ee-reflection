@@ -732,6 +732,9 @@ lazy val root = project
       val _   = (ap0Phase1 / Reflect / compile).value
       val _   = (ap0Phase2 / Reflect / compile).value
       val _   = (ap0Phase2Java / Reflect / compile).value
+      val _   = (ap0Phase5Lib / Reflect / compile).value
+      val _   = (ap0Phase5 / Reflect / compile).value
+      val _   = (ap0Phase5App / Reflect / compile).value
       ForbiddenApiScan.run(
         Seq(
           ForbiddenApiScan.Target("scala-ee-reflection-api", (scalaEeReflectionApi / Compile / classDirectory).value, generated = false),
@@ -745,6 +748,10 @@ lazy val root = project
           // P7 (docs/phase2/report.md, D15): the phase-2 fixtures.
           ForbiddenApiScan.Target("ap0-phase2 (generated)", (ap0Phase2 / Reflect / classDirectory).value, generated = true),
           ForbiddenApiScan.Target("ap0-phase2-java (generated)", (ap0Phase2Java / Reflect / classDirectory).value, generated = true),
+          // Phase 5: generated key tables and proxy call sites (Proxies: the ADR-007 proxy boundary, constant interface arrays).
+          ForbiddenApiScan.Target("ap0-phase5-lib (generated)", (ap0Phase5Lib / Reflect / classDirectory).value, generated = true),
+          ForbiddenApiScan.Target("ap0-phase5 (generated)", (ap0Phase5 / Reflect / classDirectory).value, generated = true),
+          ForbiddenApiScan.Target("ap0-phase5-app (generated)", (ap0Phase5App / Reflect / classDirectory).value, generated = true),
           // ADR-027: the macro output of `PrivateAccess.derived` (anonymous classes in the companions) follows 13.1; the
           // companion itself, where `derives` compiles to a lazy given, is the author's code and not scanned.
           ForbiddenApiScan.Target("ap0-ext (PrivateAccess expansions)", (ap0Ext / Compile / classDirectory).value, generated = true, include = """.*\$\$anon\$\d+""")
@@ -766,7 +773,11 @@ lazy val root = project
       // P7 (docs/phase2/report.md, D15): the phase-2 fixtures are in the root's golden test since phase 3.
       val _ = (ap0Phase2 / Reflect / compile).value
       val _ = (ap0Phase2Java / Reflect / compile).value
-      Ap0Golden.run(goldenModules.value ++ phase2GoldenModules.value, goldenGenerator.value, target.value / "ap0" / "golden", streams.value.log)
+      // Phase 5: the proxy fixtures (key tables, shapes, call sites, reachability-metadata.json).
+      val _ = (ap0Phase5Lib / Reflect / compile).value
+      val _ = (ap0Phase5 / Reflect / compile).value
+      val _ = (ap0Phase5App / Reflect / compile).value
+      Ap0Golden.run(goldenModules.value ++ phase2GoldenModules.value ++ phase5GoldenModules.value, goldenGenerator.value, target.value / "ap0" / "golden", streams.value.log)
     },
     // R4 (docs/phase1/completion.md, milestone 7): one unreadable TASTy file and one missing class in a copy of the
     // phase-1 module's class directory; the generator reports them and describes the rest.
@@ -785,7 +796,10 @@ lazy val root = project
       val _ = (ap0Phase1 / Reflect / compile).value
       val _ = (ap0Phase2 / Reflect / compile).value
       val _ = (ap0Phase2Java / Reflect / compile).value
-      Ap0Golden.update(goldenModules.value ++ phase2GoldenModules.value, goldenGenerator.value, target.value / "ap0" / "golden", streams.value.log)
+      val _ = (ap0Phase5Lib / Reflect / compile).value
+      val _ = (ap0Phase5 / Reflect / compile).value
+      val _ = (ap0Phase5App / Reflect / compile).value
+      Ap0Golden.update(goldenModules.value ++ phase2GoldenModules.value ++ phase5GoldenModules.value, goldenGenerator.value, target.value / "ap0" / "golden", streams.value.log)
     }
   )
 
@@ -1212,3 +1226,271 @@ lazy val ap0DupConflict = project
       if (checks.exists(!_._2)) sys.error("duplicate checks failed; see " + (out / "duplicates.txt"))
     }
   )
+
+// =====================================================================================================================
+// Phase 5 (docs/phase5/report.md): JDK proxies and interception, generated (architecture document 11; 18, 19).
+//
+//   ap0Phase5Lib        traits and a Java interface of a library module, the annotations meta-annotated @proxied (plugin)
+//   ap0Phase5           the AP0-P fixture (spikes/ap0-proxy), its shapes requested through those annotations (plugin)
+//   ap0Phase5App        the assembling module: a shape requested across modules, one declared with reflectionProxyShapes
+//   ap0Phase5Checks     the conformance suite of 17.9 and phase 5 on the JVM and in native images (check 9: images A,
+//                       B, C), the agent trace, the call-overhead loop
+//   ap0Phase5Keys       JVM test: the generated key tables against Class.getMethods() for every trait of the fixtures
+//   ap0Phase5NegLib     a library without the plugin (a value class and a trait without descriptor)
+//   ap0Phase5Negative   every unsupported case of 11.4 and 11.5; the generator must report each (no plugin)
+//
+// Tasks: ap0Phase5Checks/phase5Checks, ap0Phase5Checks/phase5Native, ap0Phase5Checks/phase5Agent, ap0Phase5Keys/test,
+// ap0Phase5Negative/phase5NegativeCheck.
+// =====================================================================================================================
+
+@transient lazy val phase5Checks        = taskKey[Unit]("Phase 5: the proxy conformance suite on the JVM and in a native image, result lines compared")
+@transient lazy val phase5NegativeCheck = taskKey[Unit]("Phase 5: the generator reports every unsupported case of 11.4 and 11.5 with its code")
+
+lazy val ap0Phase5Lib = project
+  .in(file("ap0/phase5/lib"))
+  .enablePlugins(ScalaEeReflectionPlugin)
+  .dependsOn(scalaEeReflectionApi)
+  .settings(
+    name := "ap0-phase5-lib",
+    javacOptions ++= Seq("-parameters"),
+    reflected
+  )
+
+lazy val ap0Phase5 = project
+  .in(file("ap0/phase5/fixture"))
+  .enablePlugins(ScalaEeReflectionPlugin)
+  .dependsOn(ap0Phase5Lib, scalaEeReflectionApi)
+  .settings(
+    name := "ap0-phase5",
+    reflected
+  )
+
+lazy val ap0Phase5App = project
+  .in(file("ap0/phase5/app"))
+  .enablePlugins(ScalaEeReflectionPlugin)
+  .dependsOn(ap0Phase5, ap0Phase5Lib, scalaEeReflectionApi)
+  .settings(
+    name := "ap0-phase5-app",
+    reflected,
+    // 11.4, 12.2: a combination known only at assembly, of traits of two other modules.
+    reflectionProxyShapes := Seq(Seq("p5.lib.Clock", "com.acme.proxy.Greeter"))
+  )
+
+/** The shapes the phase-5 modules register, in canonical order, for the agent trace. */
+lazy val phase5Shapes: Seq[Seq[String]] = Seq(
+  Seq("com.acme.proxy.Auditable", "com.acme.proxy.UserRepo"),
+  Seq("com.acme.proxy.Counter", "p5.lib.JNamed"),
+  Seq("com.acme.proxy.Exotic"),
+  Seq("com.acme.proxy.Greeter"),
+  Seq("com.acme.proxy.UserFinder"),
+  Seq("com.acme.proxy.RemoteCatalog"),
+  Seq("com.acme.proxy.Auditable", "p5.lib.Clock"),
+  Seq("com.acme.proxy.Greeter", "p5.lib.Clock")
+)
+
+lazy val ap0Phase5Checks = project
+  .in(file("ap0/phase5/checks"))
+  // The runtime in compile scope: the dynamic main of check 9 uses its test seam (ProxyTesting).
+  .dependsOn(ap0Phase5App, ap0Phase5, ap0Phase5Lib, scalaEeReflectionApi, scalaEeReflectionRuntime)
+  .settings(
+    name := "ap0-phase5-checks",
+    run / fork := true,
+    publish / skip := true,
+    phase5Checks := {
+      val converter = fileConverter.value
+      val cp        = (Runtime / fullClasspath).value.map(entry => converter.toPath(entry.data).toFile)
+      Ap0.jvmAndNative(cp, Phase5.Main, "phase5-checks", target.value / "ap0" / "phase5", streams.value.log)
+      ()
+    },
+    Phase5.phase5Native := {
+      val converter = fileConverter.value
+      val cp        = (Runtime / fullClasspath).value.map(entry => converter.toPath(entry.data).toFile)
+      Phase5.check9(cp, target.value / "ap0" / "phase5-check9", streams.value.log)
+    },
+    Phase5.phase5Agent := {
+      val converter = fileConverter.value
+      val cp        = (Runtime / fullClasspath).value.map(entry => converter.toPath(entry.data).toFile)
+      Phase5.agentTrace(cp, target.value / "ap0" / "phase5", phase5Shapes, streams.value.log)
+    },
+    // A measurement, not part of the checks (14.4 "Proxy overhead"; docs/phase5/report.md, 8).
+    Phase5.callOverhead := {
+      val converter = fileConverter.value
+      val cp        = (Runtime / fullClasspath).value.map(entry => converter.toPath(entry.data).toFile)
+      Phase5.callOverheadRun(cp, target.value / "ap0" / "phase5-call-overhead", streams.value.log)
+    }
+  )
+
+// 11.3, 19: the generated key tables against Class.getMethods() for every trait of the fixture corpus (JVM; test code
+// may use reflection). Not part of a native image.
+lazy val ap0Phase5Keys = project
+  .in(file("ap0/phase5/keys"))
+  .dependsOn(
+    ap0Phase5App, ap0Phase5, ap0Phase5Lib, ap0Domain, ap0App, ap0Phase1, ap0Phase2, ap0Phase2Java, ap0Ext, ap0AnnApp,
+    scalaEeReflectionApi, scalaEeReflectionRuntime
+  )
+  .settings(
+    name := "ap0-phase5-keys",
+    publish / skip := true,
+    Test / fork := true,
+    libraryDependencies += "org.scalameta" %% "munit" % "1.2.0" % Test
+  )
+
+lazy val ap0Phase5NegLib = project
+  .in(file("ap0/phase5/negative-lib"))
+  .settings(name := "ap0-phase5-neglib", publish / skip := true)
+
+lazy val ap0Phase5Negative = project
+  .in(file("ap0/phase5/negative"))
+  .dependsOn(ap0Phase5Lib, ap0Phase5NegLib, scalaEeReflectionApi)
+  .settings(
+    name := "ap0-phase5-negative",
+    publish / skip := true,
+    phase5NegativeCheck := {
+      val c        = fileConverter.value
+      val log      = streams.value.log
+      val _        = (Compile / compile).value
+      val classDir = (Compile / classDirectory).value.toPath
+      val deps     = (Compile / dependencyClasspath).value.map(e => c.toPath(e.data))
+      val out      = target.value / "ap0" / "phase5-negative"
+      IO.delete(out)
+      val args = Seq(
+        "--classes", classDir.toString,
+        "--classpath", deps.map(_.toString).mkString(java.io.File.pathSeparator),
+        "--sources-out", (out / "scala").toString,
+        "--resources-out", (out / "resources").toString,
+        "--module-id", "com_anjunar_ap0_phase5_negative",
+        "--diagnostics", (out / "diagnostics.txt").toString,
+        "--native-image-dir", "com.anjunar/ap0-phase5-negative",
+        "--proxy-shapes", "neg.A1,neg.B1;neg.JSealed;neg.Missing"
+      )
+      val output      = GeneratorRunner.runForked(goldenGenerator.value, args)
+      val diagnostics = if ((out / "diagnostics.txt").exists) IO.readLines(out / "diagnostics.txt") else Nil
+      val expected = Seq(
+        ("warning R131", "trait neg.Sealed carries @p5.lib.Remote, which requests a proxy, but it is not proxyable: it is a Scala sealed trait"),
+        ("warning R130", "neg.Plain carries @p5.lib.RequestScoped, which requests a proxy, but it implements no proxyable trait"),
+        ("warning R131", "trait neg.UsesCm of neg.UsesCmImpl is left out of its proxy shape: it is not proxyable: the value class neglib.Cm in the signature of neg.UsesCm.f is not described"),
+        ("warning R130", "neg.UsesCmImpl carries @p5.lib.RequestScoped"),
+        ("warning R131", "trait neg.IntBox of neg.IntBoxImpl is left out of its proxy shape: it is not proxyable: get() is declared with the return types I and Ljava/lang/Object;"),
+        ("warning R133", "neg.SvcImpl.extra carries @p5.lib.Logged, but no trait of its proxy shape [neg.Svc] declares it"),
+        ("warning R134", "neg.IoImpl.read declares @throws[java.io.IOException], which neg.Io.read lacks"),
+        ("warning R131", "trait neg.Ctx of neg.CtxImpl is left out of its proxy shape: it is not proxyable: its property c is not readable"),
+        ("warning R130", "neg.CtxImpl carries @p5.lib.RequestScoped"),
+        ("warning R130", "Traits without descriptor, which no key table maps (11.3): neglib.LibTrait"),
+        ("warning R132", "proxy shape [neg.A1, neg.B1] declared with reflectionProxyShapes is not registered: id() is declared with the return types I and J"),
+        // 8.7: the class inherits the trait's request.
+        ("warning R130", "neg.SealedImpl carries @p5.lib.Remote (on neg.Sealed), which requests a proxy, but it implements no proxyable trait"),
+        ("warning R131", "trait neg.Sealed of neg.SealedImpl is left out of its proxy shape: it is not proxyable: it is a Scala sealed trait"),
+        ("warning R131", "entry [neg.JSealed]: not registered: neg.JSealed is not proxyable: it is a Java sealed interface"),
+        ("warning R135", "entry [neg.Missing]: neg.Missing is no class, trait or Java interface on the classpath"),
+        ("warning R131", "trait neg.Thermo of neg.ThermoImpl is left out of its proxy shape: it is not proxyable: its method temp is not invocable through generated code"),
+        ("warning R130", "neg.ThermoImpl carries @p5.lib.Scoped"),
+        ("warning R131", "trait neg.NameBox of neg.NameBoxImpl is left out of its proxy shape: it is not proxyable: its member get returns the value class neg.Name under the JVM key get(), which a generic member it overrides shares")
+      )
+      val found      = expected.map { case (prefix, fragment) => (prefix, fragment, diagnostics.find(d => d.startsWith(prefix) && d.contains(fragment))) }
+      val proxyLines = diagnostics.filter(d => Seq("R130", "R131", "R132", "R133", "R134", "R135").exists(code => d.contains(" " + code + " ")))
+      val unexpected = proxyLines.filterNot(d => found.exists(_._3.contains(d)))
+      val json       = out / "resources" / "META-INF" / "native-image" / "com.anjunar" / "ap0-phase5-negative" / "reachability-metadata.json"
+      val proxies    = out / "scala" / "com" / "anjunar" / "scalaee" / "reflection" / "generated" / "com_anjunar_ap0_phase5_negative" / "Proxies.scala"
+      // The proxyable neg.Fine, neg.Io and neg.Svc (their classes warn only), and the proxyable generic base traits of
+      // IntBoxImpl and NameBoxImpl, whose own traits are
+      // not proxyable (the minimal set of proxyable traits a class implements, 11.4).
+      val registered = Seq("neg.Box", "neg.Fine", "neg.GBox", "neg.Io", "neg.Svc")
+      val jsonText   = if (json.exists) IO.read(json) else ""
+      val onlyFine   = registered.forall(n => jsonText.contains("[\"" + n + "\"]")) && "\"proxy\"".r.findAllMatchIn(jsonText).size == registered.size &&
+        proxies.exists && "Proxy.newProxyInstance".r.findAllMatchIn(IO.read(proxies)).size == registered.size
+      val ok = !output.startsWith("error") && found.forall(_._3.isDefined) && unexpected.isEmpty && onlyFine
+      val report = Seq(
+        "Phase 5 negative check (11.4, 11.5): the generator on the class directory of ap0/phase5/negative",
+        "generator result: " + output.linesIterator.take(1).mkString
+      ) ++ (if (output.startsWith("error")) output.linesIterator.drop(1).take(40).map("  " + _).toSeq else Nil) ++ Seq(
+      ) ++ found.map { case (p, f, d) => (if (d.isDefined) "found    " else "MISSING  ") + p + " ... " + f + d.fold("")(" -> " + _) } ++
+        unexpected.map("UNEXPECTED " + _) ++
+        Seq("registered exactly the proxyable [neg.Box], [neg.Fine], [neg.GBox], [neg.Io], [neg.Svc] (call sites, reachability-metadata.json): " + onlyFine) ++
+        Seq("all diagnostics:") ++ diagnostics.map("  " + _) ++
+        Seq("result: " + (if (ok) "PASS" else "FAIL"))
+      IO.write(out / "phase5-negative.txt", report.mkString("", "\n", "\n"))
+      report.foreach(l => log.info("[phase5-negative] " + l))
+      if (!ok) sys.error("phase-5 negative check failed; see " + (out / "phase5-negative.txt"))
+    }
+  )
+
+/** The phase-5 fixtures of the golden test, with the generator options the plugin derives for them (the native-image
+  * directory of reachability-metadata.json; reflectionProxyShapes of the application module).
+  */
+lazy val phase5GoldenModules = Def.task {
+  val c    = fileConverter.value
+  val base = (ThisBuild / baseDirectory).value.toPath
+  Seq(
+    Ap0Golden.Module(
+      "ap0-phase5-lib",
+      (ap0Phase5Lib / Reflect / reflectionModuleId).value,
+      (ap0Phase5Lib / Compile / classDirectory).value.toPath,
+      (ap0Phase5Lib / Reflect / reflectionDependencyClasspath).value.map(c.toPath(_)),
+      base.resolve("ap0/phase5/lib-metadata"),
+      (ap0Phase5Lib / Reflect / reflectionSourceOutput).value.toPath,
+      (ap0Phase5Lib / Reflect / reflectionResourceOutput).value.toPath,
+      options = (ap0Phase5Lib / Reflect / reflectionGeneratorOptions).value
+    ),
+    Ap0Golden.Module(
+      "ap0-phase5",
+      (ap0Phase5 / Reflect / reflectionModuleId).value,
+      (ap0Phase5 / Compile / classDirectory).value.toPath,
+      (ap0Phase5 / Reflect / reflectionDependencyClasspath).value.map(c.toPath(_)),
+      base.resolve("ap0/phase5/fixture-metadata"),
+      (ap0Phase5 / Reflect / reflectionSourceOutput).value.toPath,
+      (ap0Phase5 / Reflect / reflectionResourceOutput).value.toPath,
+      options = (ap0Phase5 / Reflect / reflectionGeneratorOptions).value
+    ),
+    Ap0Golden.Module(
+      "ap0-phase5-app",
+      (ap0Phase5App / Reflect / reflectionModuleId).value,
+      (ap0Phase5App / Compile / classDirectory).value.toPath,
+      (ap0Phase5App / Reflect / reflectionDependencyClasspath).value.map(c.toPath(_)),
+      base.resolve("ap0/phase5/app-metadata"),
+      (ap0Phase5App / Reflect / reflectionSourceOutput).value.toPath,
+      (ap0Phase5App / Reflect / reflectionResourceOutput).value.toPath,
+      options = (ap0Phase5App / Reflect / reflectionGeneratorOptions).value
+    )
+  )
+}
+
+// Phase 5 measurements (14.4 "Proxy overhead", "Proxy shapes"; 11.8). Not aggregated by root.
+//   ap0Phase5Jmh         JMH on HotSpot: `ap0Phase5Jmh/Jmh/run -prof gc` (C2: `-jvmArgsAppend -XX:-UseJVMCICompiler`)
+//   ap0Phase5Size{1,10,100}  synthetic modules with 1, 10 and 100 shapes (project/Phase5Size.scala)
+//   ap0Phase5Size100/sizeMeasure  native size per shape and first use of a shape
+lazy val ap0Phase5Jmh = project
+  .in(file("ap0/phase5/jmh"))
+  .enablePlugins(JmhPlugin)
+  .dependsOn(ap0Phase5, ap0Phase5Lib, scalaEeReflectionApi, scalaEeReflectionRuntime % "runtime->compile")
+  .settings(
+    name := "ap0-phase5-jmh",
+    publish / skip := true
+  )
+
+def phase5SizeModule(n: Int): Project =
+  Project("ap0Phase5Size" + n, file("ap0/phase5/size" + n))
+    .enablePlugins(ScalaEeReflectionPlugin)
+    .dependsOn(scalaEeReflectionApi, scalaEeReflectionRuntime % "runtime->compile")
+    .settings(
+      name := "ap0-phase5-size" + n,
+      reflected,
+      Compile / sourceGenerators += Def.task(Phase5Size.generate(n, (Compile / sourceManaged).value / "phase5size")).taskValue
+    )
+
+lazy val ap0Phase5Size1   = phase5SizeModule(1)
+lazy val ap0Phase5Size10  = phase5SizeModule(10)
+lazy val ap0Phase5Size100 = phase5SizeModule(100).settings(
+  Phase5Size.sizeMeasure := {
+    val c = fileConverter.value
+    def cp(entries: Seq[Attributed[xsbti.HashedVirtualFileRef]]) = entries.map(e => c.toPath(e.data).toFile)
+    Phase5Size.measure(
+      Seq(
+        1   -> cp((ap0Phase5Size1 / Runtime / fullClasspath).value),
+        10  -> cp((ap0Phase5Size10 / Runtime / fullClasspath).value),
+        100 -> cp((Runtime / fullClasspath).value)
+      ),
+      target.value / "ap0" / "phase5-size",
+      streams.value.log
+    )
+  }
+)

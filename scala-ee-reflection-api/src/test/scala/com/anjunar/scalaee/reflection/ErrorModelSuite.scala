@@ -12,10 +12,12 @@ class ErrorModelSuite extends munit.FunSuite:
       true
     catch case _: ClassNotFoundException => false
 
-  test("every exception of 7.5 that phase 1 can raise is a ReflectionException") {
+  test("every exception of 7.5 is a ReflectionException") {
     val model = Seq(
       "UnknownTypeException", "MemberNotFoundException", "ReadOnlyPropertyException", "ArgumentCountException", "ArgumentTypeException",
-      "AmbiguousOverloadException", "NotInvocableException", "AnnotationInstanceUnavailable", "MetadataAbiException", "RegistryConflictException"
+      "AmbiguousOverloadException", "NotInvocableException", "AnnotationInstanceUnavailable", "MetadataAbiException", "RegistryConflictException",
+      // Phase 5 (11.3, 11.4).
+      "UnregisteredProxyShapeException", "UnmappedProxyMethodException"
     )
     model.foreach { n =>
       val c = Class.forName("com.anjunar.scalaee.reflection." + n, false, getClass.getClassLoader)

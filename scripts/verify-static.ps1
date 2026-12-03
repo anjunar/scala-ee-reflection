@@ -71,6 +71,10 @@ Add-Line "# verify-static.ps1, $(Get-Date -Format s), root $Root"
 Add-Line "# git $(git -C $Root rev-parse --short HEAD) $(git -C $Root log -1 --format=%s)"
 Add-Line "# Scala $ScalaVersion (SCALA_EE_SCALA_VERSION for an sbt server this script starts)"
 
+# Scala Native needs clang: LLVM_BIN for a shell started before LLVM was installed (docs/platforms/spike.md, 2). Set
+# before an sbt server is started below, which keeps the environment it was started with (phase 5, 6).
+if (-not $env:LLVM_BIN -and (Test-Path 'C:/Program Files/LLVM/bin/clang.exe')) { $env:LLVM_BIN = 'C:/Program Files/LLVM/bin' }
+
 if ($FreshCache) {
   & sbt --client shutdown 2>&1 | Out-Null
   $env:SBT_LOCAL_CACHE = Join-Path ([IO.Path]::GetTempPath()) ('scala-ee-verify-' + (Get-Date -Format 'yyyyMMddHHmmss'))
@@ -154,9 +158,18 @@ try {
       Invoke-Sbt 'duplicates' 'ap0DupConflict/duplicateChecks' | Out-Null
       Copy-Result 'ap0-dup-conflict/ap0/duplicates/duplicates.txt' 'duplicates.txt'
     }
+    # Phase 5 (docs/phase5/report.md): proxies and interception, where the checkout has the fixtures. The key-table
+    # test's lines are in log-phase5-static.txt.
+    if (Test-Path (Join-Path $Root 'ap0/phase5')) {
+      Invoke-Sbt 'phase5-static' 'ap0Phase5Negative/phase5NegativeCheck; ap0Phase5Keys/test' | Out-Null
+      Copy-Result 'ap0-phase5-negative/ap0/phase5-negative/phase5-negative.txt' 'phase5-negative.txt'
+      Invoke-Sbt 'phase5' 'ap0Phase5Checks/phase5Checks; ap0Phase5Checks/phase5Native; ap0Phase5Checks/phase5Agent' | Out-Null
+      Copy-Result 'ap0-phase5-checks/ap0/phase5/phase5-checks-jvm.txt' 'phase5-checks-jvm.txt'
+      Copy-Result 'ap0-phase5-checks/ap0/phase5/phase5-checks-native.txt' 'phase5-checks-native.txt'
+      Copy-Result 'ap0-phase5-checks/ap0/phase5-check9/check9.txt' 'phase5-check9.txt'
+      Copy-Result 'ap0-phase5-checks/ap0/phase5/agent/agent-check.txt' 'phase5-agent.txt'
+    }
     if ((Test-Path (Join-Path $Root 'ap0/link-check')) -and $Skip -notcontains 'link') {
-      # Scala Native needs clang: LLVM_BIN for a shell started before LLVM was installed (docs/platforms/spike.md, 2).
-      if (-not $env:LLVM_BIN -and (Test-Path 'C:/Program Files/LLVM/bin/clang.exe')) { $env:LLVM_BIN = 'C:/Program Files/LLVM/bin' }
       Invoke-Sbt 'link-check' 'linkCheck' | Out-Null
       Copy-Result 'scala-ee-reflection/ap0/link-check/summary.txt' 'link-check.txt'
     }

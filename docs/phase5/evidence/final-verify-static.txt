@@ -1,0 +1,159 @@
+# verify-static.ps1, 2026-12-03T00:06:16, root C:\Users\Patrick\IdeaProjects\p5-snap
+# git ade1838 Phase 5: the generator reads each base class's requesting annotations once
+# Scala 3.9.0 (SCALA_EE_SCALA_VERSION for an sbt server this script starts)
+# sbt server started with a private, empty action cache: C:\Users\Patrick\AppData\Local\Temp\scala-ee-verify-20261203000616
+STEP unit           ok     in 31 s: scalaEeReflectionApi/test; scalaEeReflectionRuntime/test; scalaEeReflectionCompiler/test
+UNIT test summaries: 9/0 failed, 9/0 failed, 5/0 failed, 5/0 failed, 1/0 failed, 1/0 failed
+STEP golden         ok     in 55 s: ap0GoldenTest
+STEP scan           ok     in 12 s: forbiddenApiCheck; ap0Synthetic/forbiddenApiCheck
+STEP large          ok     in 3 s: ap0LargeClass/largeCheck
+STEP agent          ok     in 6 s: ap0Native/agentTrace
+STEP conformance    ok     in 25 s: all ap0Native/nativeCompare ap0Native/registryDump
+STEP synthetic      ok     in 34 s: ap0Synthetic/registryDumpNative
+STEP calls          ok     in 35 s: ap0SyntheticDiff/differentialCalls
+STEP no-module      ok     in 24 s: ap0Synthetic/noModuleCheck
+STEP ext            ok     in 22 s: ap0ExtApp/extChecks
+STEP annotations    ok     in 27 s: ap0AnnChecks/annotationChecks
+STEP phase1         ok     in 24 s: ap0Phase1Checks/phase1Checks
+STEP concurrency    ok     in 52 s: ap0Phase1Checks/concurrencyCheck; ap0SyntheticDiff/concurrencyCheck
+STEP allocation     ok     in 5 s: ap0Phase1Checks/allocationCheck
+STEP isolation      ok     in 10 s: ap0IsolationCheck
+STEP no-module-lookup ok     in 21 s: noModuleLookup
+STEP duplicates     ok     in 42 s: ap0DupConflict/duplicateChecks
+STEP phase5-static  ok     in 14 s: ap0Phase5Negative/phase5NegativeCheck; ap0Phase5Keys/test
+STEP phase5         ok     in 104 s: ap0Phase5Checks/phase5Checks; ap0Phase5Checks/phase5Native; ap0Phase5Checks/phase5Agent
+STEP link-check     ok     in 11 s: linkCheck
+STEP extra-phase2-checks ok     in 31 s: ap0Phase2Checks/phase2Checks
+STEP extra-phase2-registry-dump ok     in 25 s: ap0Phase2Checks/phase2RegistryDump
+EXECUTABLE ap0-ann-checks/ap0/annotations/annotation-checks.exe                       15626240 bytes
+EXECUTABLE ap0-dup-conflict/ap0/duplicates/duplicates-app.exe                         15499264 bytes
+EXECUTABLE ap0-dup-conflict/ap0/duplicates/duplicates-conflict.exe                    14262272 bytes
+EXECUTABLE ap0-ext-app/ap0/ext/ext-checks.exe                                         15618048 bytes
+EXECUTABLE ap0-native/ap0/ap0-conformance.exe                                         16482304 bytes
+EXECUTABLE ap0-phase1-checks/ap0/phase1/concurrency.exe                               16355328 bytes
+EXECUTABLE ap0-phase1-checks/ap0/phase1/phase1-checks.exe                             16277504 bytes
+EXECUTABLE ap0-phase2-checks/ap0/phase2-dump/phase2-dump.exe                          16908288 bytes
+EXECUTABLE ap0-phase2-checks/ap0/phase2/phase2-checks.exe                             16900096 bytes
+EXECUTABLE ap0-phase5-checks/ap0/phase5-check9/image-a-callsites.exe                  16678912 bytes
+EXECUTABLE ap0-phase5-checks/ap0/phase5-check9/image-b-json.exe                       16687104 bytes
+EXECUTABLE ap0-phase5-checks/ap0/phase5-check9/image-c-negative.exe                   16556032 bytes
+EXECUTABLE ap0-phase5-checks/ap0/phase5/phase5-checks.exe                             16674816 bytes
+EXECUTABLE ap0-synthetic-diff/ap0/calls/calls.exe                                     28188672 bytes
+EXECUTABLE ap0-synthetic-diff/ap0/concurrency/concurrency.exe                         18997248 bytes
+EXECUTABLE ap0-synthetic/ap0/dump-native/synthetic-dump.exe                           28012544 bytes
+EXECUTABLE ap0-synthetic/ap0/no-module/no-module.exe                                  14725120 bytes
+EXECUTABLE scala-ee-reflection/ap0/no-module-lookup/no-module.exe                     14311424 bytes
+RESULT agent-reachability-metadata.json.txt              10 lines  sha256 1AD5A20675DD7407
+RESULT allocation.txt                                    22 lines  sha256 6EFD796C80785318
+RESULT annotation-checks-jvm.txt                         15 lines  sha256 043C0025015A9DAC
+RESULT annotation-checks-native.txt                      15 lines  sha256 20D570F46689C3DC
+RESULT concurrency-phase1-jvm.txt                        10 lines  sha256 E238099EA04BAC75
+RESULT concurrency-phase1-native.txt                     10 lines  sha256 13A6D48444DBCA11
+RESULT concurrency-synthetic-jvm.txt                     10 lines  sha256 92682893721D9BBE
+RESULT concurrency-synthetic-native.txt                  10 lines  sha256 0F5B1489A5BA0ABD
+RESULT conformance-compare.txt                            2 lines  sha256 FA641C094079A821
+RESULT conformance-jvm.txt                               12 lines  sha256 26ED2A18E0FAC92B
+RESULT conformance-native.txt                            12 lines  sha256 26ED2A18E0FAC92B
+RESULT duplicates.txt                                    32 lines  sha256 5C71B8102C389408
+RESULT ext-checks-jvm.txt                                19 lines  sha256 6A7315FFDAD98516
+RESULT ext-checks-native.txt                             19 lines  sha256 096FF39CE4B5FE4E
+RESULT fixture-registry-dump-jvm.txt                    192 lines  sha256 30570656652A411D
+RESULT fixture-registry-dump-native.txt                 192 lines  sha256 30570656652A411D
+RESULT forbidden-api-scan-synthetic.txt                   4 lines  sha256 CF38FA908E9AB747
+RESULT forbidden-api-scan.txt                            64 lines  sha256 EBC53EC69272512B
+RESULT golden-test.txt                                   98 lines  sha256 ADE7A7CBA0E51B15
+RESULT isolation.txt                                      8 lines  sha256 E473DACD58556B6B
+RESULT large-class.txt                                    3 lines  sha256 DE5ACF28F34C9B96
+RESULT link-check.txt                                     8 lines  sha256 D25F7B0BC05B65E1
+RESULT no-module-lookup.txt                               5 lines  sha256 90A76B3027F2E068
+RESULT no-module.txt                                      5 lines  sha256 CB67F649180F9D1A
+RESULT phase1-checks-jvm.txt                             54 lines  sha256 1FCDFD73F2D4BEC9
+RESULT phase1-checks-native.txt                          54 lines  sha256 697D1BC50292BB1C
+RESULT phase2-checks-jvm.txt                             28 lines  sha256 118EB39F67916B7F
+RESULT phase2-checks-native.txt                          28 lines  sha256 C501F655E924E058
+RESULT phase2-registry-dump-jvm.txt                    1913 lines  sha256 5666FECD03CACC20
+RESULT phase2-registry-dump-native.txt                 1913 lines  sha256 5666FECD03CACC20
+RESULT phase5-agent.txt                                  83 lines  sha256 E05884437F1A8434
+RESULT phase5-check9.txt                                 34 lines  sha256 BDD7C2DB0DC46A2C
+RESULT phase5-checks-jvm.txt                             61 lines  sha256 D3AC3C112C022D6B
+RESULT phase5-checks-native.txt                          61 lines  sha256 437BAC9C87956C5C
+RESULT phase5-negative.txt                               46 lines  sha256 5711DFD202439581
+RESULT synthetic-calls-jvm.txt                        21248 lines  sha256 F99A9D7BC81D8A02
+RESULT synthetic-calls-native.txt                     21248 lines  sha256 F99A9D7BC81D8A02
+RESULT synthetic-registry-dump-jvm.txt                87622 lines  sha256 4A929EE1805EDD40
+RESULT synthetic-registry-dump-native.txt             87622 lines  sha256 4A929EE1805EDD40
+COMPARE agent-reachability-metadata.json.txt         identical
+COMPARE allocation.txt                               identical
+COMPARE annotation-checks-jvm.txt                    identical
+COMPARE annotation-checks-native.txt                 identical
+COMPARE concurrency-phase1-jvm.txt                   identical
+COMPARE concurrency-phase1-native.txt                identical
+COMPARE concurrency-synthetic-jvm.txt                identical
+COMPARE concurrency-synthetic-native.txt             identical
+COMPARE conformance-compare.txt                      2 lines differ (<= C:\Users\Patrick\AppData\Local\Temp\claude\3a0c1231555d03c3\a482fc5d-fdad-4d65-a701-5b8f35125dee\scratchpad\verify-final, => this run)
+  => JVM exit code 0, wall 442 ms; native exit code 0, wall 62 ms
+  <= JVM exit code 0, wall 412 ms; native exit code 0, wall 67 ms
+COMPARE conformance-jvm.txt                          identical
+COMPARE conformance-native.txt                       identical
+COMPARE duplicates.txt                               identical
+COMPARE ext-checks-jvm.txt                           identical
+COMPARE ext-checks-native.txt                        identical
+COMPARE fixture-registry-dump-jvm.txt                identical
+COMPARE fixture-registry-dump-native.txt             identical
+COMPARE forbidden-api-scan-synthetic.txt             identical
+COMPARE forbidden-api-scan.txt                       identical
+COMPARE golden-test.txt                              48 lines differ (<= C:\Users\Patrick\AppData\Local\Temp\claude\3a0c1231555d03c3\a482fc5d-fdad-4d65-a701-5b8f35125dee\scratchpad\verify-final, => this run)
+  => ap0-domain: command-line run 1: classes=4 written=7 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=2142 generator-ms=961 (forked JVM, 1185 ms)
+  <= ap0-domain: command-line run 1: classes=4 written=7 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=2142 generator-ms=890 (forked JVM, 1105 ms)
+  => ap0-domain: command-line run 2: classes=4 written=7 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=2142 generator-ms=979 (forked JVM, 1181 ms)
+  <= ap0-domain: command-line run 2: classes=4 written=7 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=2142 generator-ms=928 (forked JVM, 1128 ms)
+  => ap0-app: command-line run 1: classes=2 written=5 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=1000 generator-ms=1178 (forked JVM, 1375 ms)
+  <= ap0-app: command-line run 1: classes=2 written=5 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=1000 generator-ms=1149 (forked JVM, 1343 ms)
+  => ap0-app: command-line run 2: classes=2 written=5 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=1000 generator-ms=1145 (forked JVM, 1330 ms)
+  <= ap0-app: command-line run 2: classes=2 written=5 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=1000 generator-ms=1096 (forked JVM, 1281 ms)
+  => ap0-synthetic (synth/edge): command-line run 1: classes=1112 written=1015 unchanged=0 deleted=0 warnings=5 infos=3 encoded-bytes=1133113 generator-ms=4217 (forked JVM, 4431 ms)
+  <= ap0-synthetic (synth/edge): command-line run 1: classes=1112 written=1015 unchanged=0 deleted=0 warnings=5 infos=3 encoded-bytes=1133113 generator-ms=5084 (forked JVM, 5291 ms)
+  => ap0-synthetic (synth/edge): command-line run 2: classes=1112 written=1015 unchanged=0 deleted=0 warnings=5 infos=3 encoded-bytes=1133113 generator-ms=4233 (forked JVM, 4437 ms)
+  <= ap0-synthetic (synth/edge): command-line run 2: classes=1112 written=1015 unchanged=0 deleted=0 warnings=5 infos=3 encoded-bytes=1133113 generator-ms=5249 (forked JVM, 5488 ms)
+COMPARE isolation.txt                                2 lines differ (<= C:\Users\Patrick\AppData\Local\Temp\claude\3a0c1231555d03c3\a482fc5d-fdad-4d65-a701-5b8f35125dee\scratchpad\verify-final, => this run)
+  => ap0-phase1: command-line run 1: error: exit 1: error: 1 TASTy file(s) of the module cannot be read, so their classes are not described; a clean build of the module repairs a file that incremental compilation left stale (R20). classes=63 written=54 unchanged=0 deleted=0 warnings=5 infos=2 encoded-bytes=26032 generator-ms=2164 (forked JVM, 2368 ms)
+  <= ap0-phase1: command-line run 1: error: exit 1: error: 1 TASTy file(s) of the module cannot be read, so their classes are not described; a clean build of the module repairs a file that incremental compilation left stale (R20). classes=63 written=54 unchanged=0 deleted=0 warnings=5 infos=2 encoded-bytes=26032 generator-ms=2145 (forked JVM, 2361 ms)
+COMPARE large-class.txt                              identical
+COMPARE link-check.txt                               5 lines differ (<= C:\Users\Patrick\AppData\Local\Temp\claude\3a0c1231555d03c3\a482fc5d-fdad-4d65-a701-5b8f35125dee\scratchpad\verify-final, => this run)
+  => lines: jvm 249, js 249, native 249
+  <= lines: jvm 165, js 165, native 165
+  => proxies (phase 5): references in the Scala.js output: jl_reflect_Proxy 0, jl_reflect_InvocationHandler 0; JARs with proxy call sites or native-image metadata: none
+  <= result: PASS, the lines of all three are identical
+  => result: PASS, the lines of all three are identical
+COMPARE no-module-lookup.txt                         identical
+COMPARE no-module.txt                                identical
+COMPARE phase1-checks-jvm.txt                        identical
+COMPARE phase1-checks-native.txt                     identical
+COMPARE phase2-checks-jvm.txt                        identical
+COMPARE phase2-checks-native.txt                     identical
+COMPARE phase2-registry-dump-jvm.txt                 identical
+COMPARE phase2-registry-dump-native.txt              identical
+COMPARE phase5-agent.txt                             identical
+COMPARE phase5-check9.txt                            16 lines differ (<= C:\Users\Patrick\AppData\Local\Temp\claude\3a0c1231555d03c3\a482fc5d-fdad-4d65-a701-5b8f35125dee\scratchpad\verify-final, => this run)
+  => jvm-callsites      exit 0, wall 316 ms, 14 PASS, 0 FAIL
+  <= jvm-callsites      exit 0, wall 317 ms, 14 PASS, 0 FAIL
+  => jvm-dynamic        exit 0, wall 312 ms, 14 PASS, 0 FAIL
+  <= jvm-dynamic        exit 0, wall 342 ms, 14 PASS, 0 FAIL
+  => image-a-callsites  exit 0, wall 50 ms, 14 PASS, 0 FAIL
+  <= image-a-callsites  exit 0, wall 66 ms, 14 PASS, 0 FAIL
+  => image-b-json       exit 0, wall 51 ms, 14 PASS, 0 FAIL
+  <= image-b-json       exit 0, wall 44 ms, 14 PASS, 0 FAIL
+  => image-c-negative   exit 1, wall 55 ms, 2 PASS, 12 FAIL
+  <= image-c-negative   exit 1, wall 68 ms, 2 PASS, 12 FAIL
+  => image-a-callsites  build 20,5 s, executable 16678912 bytes
+  <= image-a-callsites  build 20,8 s, executable 16683008 bytes
+COMPARE phase5-checks-jvm.txt                        identical
+COMPARE phase5-checks-native.txt                     identical
+COMPARE phase5-negative.txt                          2 lines differ (<= C:\Users\Patrick\AppData\Local\Temp\claude\3a0c1231555d03c3\a482fc5d-fdad-4d65-a701-5b8f35125dee\scratchpad\verify-final, => this run)
+  => generator result: classes=27 written=33 unchanged=0 deleted=0 warnings=23 infos=0 encoded-bytes=10079 generator-ms=990
+  <= generator result: classes=27 written=33 unchanged=0 deleted=0 warnings=23 infos=0 encoded-bytes=10079 generator-ms=1017
+COMPARE synthetic-calls-jvm.txt                      identical
+COMPARE synthetic-calls-native.txt                   identical
+COMPARE synthetic-registry-dump-jvm.txt              identical
+COMPARE synthetic-registry-dump-native.txt           identical
+# done 2026-12-03T00:16:38; failed steps: none

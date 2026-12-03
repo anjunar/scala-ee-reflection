@@ -1,5 +1,6 @@
 import java.nio.charset.StandardCharsets.UTF_8
 
+import scala.jdk.CollectionConverters.*
 import scala.sys.process.*
 
 import sbt.*
@@ -61,6 +62,18 @@ object LinkCheck {
       }
     val differences = diff("js", jsN) ++ diff("native", nativeN)
     val identicalRaw = Seq("js" -> js, "native" -> native).collect { case (l, o) if o == jvm => l }
+    // Phase 5 (13.7, docs/platforms/spike.md 7): JDK proxies are JVM-only. Neither platform links java.lang.reflect.Proxy
+    // (Scala.js names it jl_reflect_Proxy in its output, Scala Native would fail to link it); the program reaches the
+    // proxy API, so a JVM-only reference in its platform-neutral part would show here or fail the link. The JAR of the
+    // Scala.js and Scala Native programs holds no generated proxy call sites.
+    val jsText      = IO.read(jsMain, UTF_8)
+    val jsProxyRefs = Seq("jl_reflect_Proxy", "jl_reflect_InvocationHandler").map(n => n -> n.r.findAllMatchIn(jsText).size)
+    val withCallSites = jars.filter { jar =>
+      val zip = new java.util.zip.ZipFile(jar)
+      try zip.entries().asScala.exists(e => e.getName.endsWith("/Proxies.class") || e.getName.contains("META-INF/native-image/"))
+      finally zip.close()
+    }
+    val proxyFree = jsProxyRefs.forall(_._2 == 0) && withCallSites.isEmpty
     val summary = Seq(
       s"Link check (13.7, Q-29): ${jsMain.getName} (fastLinkJS) on Node.js, ${nativeExecutable.getName} (nativeLink), JVM",
       s"lines: jvm ${jvm.size}, js ${js.size}, native ${native.size}",
@@ -68,10 +81,12 @@ object LinkCheck {
       s"native: ${native.headOption.getOrElse("")}",
       s"array class names replaced (13.7): jvm $jvmArrays, js $jsArrays, native $nativeArrays lines; identical to the JVM without the replacement: ${if (identicalRaw.isEmpty) "none" else identicalRaw.mkString(", ")}",
       s"module list in a JAR: none of ${jars.map(_.getName).mkString(", ")}",
-      if (differences.isEmpty) "result: PASS, the lines of all three are identical" else s"result: FAIL, ${differences.size} differing lines"
+      s"proxies (phase 5): references in the Scala.js output: ${jsProxyRefs.map((n, c) => n + " " + c).mkString(", ")}; JARs with proxy call sites or native-image metadata: ${if (withCallSites.isEmpty) "none" else withCallSites.map(_.getName).mkString(", ")}",
+      if (differences.isEmpty && proxyFree) "result: PASS, the lines of all three are identical" else s"result: FAIL, ${differences.size} differing lines"
     ) ++ differences
     IO.write(out / "summary.txt", summary.mkString("", "\n", "\n"), UTF_8)
     summary.foreach(l => log.info("[link-check] " + l))
     if (differences.nonEmpty) sys.error("link check: the platforms print different lines; see " + (out / "summary.txt"))
+    if (!proxyFree) sys.error("link check: JDK proxies reached a Scala.js or Scala Native program; see " + (out / "summary.txt"))
   }
 }

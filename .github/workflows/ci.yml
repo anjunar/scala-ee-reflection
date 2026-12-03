@@ -196,6 +196,27 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
+      # Phase 5 (docs/phase5/report.md): JDK proxies and interception with generated key tables, call sites and
+      # reachability-metadata.json. The golden test and the forbidden-API scan of the phase-5 fixtures are part of
+      # ap0GoldenTest and forbiddenApiCheck above.
+      - name: Phase 5 - proxy diagnostics (11.4, 11.5) and the key tables against Class.getMethods() (JVM)
+        run: sbt --server -batch ap0Phase5Negative/phase5NegativeCheck ap0Phase5Keys/test
+
+      - name: Phase 5 - proxy conformance on the JVM and in native images (call sites only, JSON only, negative control), agent trace
+        timeout-minutes: 40
+        run: sbt --server -batch ap0Phase5Checks/phase5Checks ap0Phase5Checks/phase5Native ap0Phase5Checks/phase5Agent
+
+      - name: Upload the phase-5 reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: phase5-reports-${{ matrix.os }}
+          path: |
+            target/out/jvm/scala-3.9.0/ap0-phase5-checks/ap0/**/*.txt
+            target/out/jvm/scala-3.9.0/ap0-phase5-negative/ap0/
+          if-no-files-found: warn
+          retention-days: 14
+
       - name: Upload the check reports
         if: always()
         uses: actions/upload-artifact@v7
@@ -463,6 +484,11 @@ jobs:
             target/out/jvm/scala-3.10.1/ap0-phase2-negative/ap0/
           if-no-files-found: warn
           retention-days: 14
+
+      # Phase 5 (docs/phase5/report.md): proxies with Scala 3.10.1.
+      - name: Phase 5 checks with Scala 3.10.1 (JVM and native images)
+        timeout-minutes: 40
+        run: sbt --server -batch ap0Phase5Negative/phase5NegativeCheck ap0Phase5Keys/test ap0Phase5Checks/phase5Checks ap0Phase5Checks/phase5Native ap0Phase5Checks/phase5Agent
 
       - name: Upload the check reports
         if: always()

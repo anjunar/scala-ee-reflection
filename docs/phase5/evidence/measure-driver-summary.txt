@@ -1,0 +1,19 @@
+2026-12-03T00:53:33 # measure5: before cf90778, after 8301fe0
+2026-12-03T01:04:10 STEP synthetic-before           returned in 637 s
+2026-12-03T01:09:21 STEP realistic-before-1         ok in 311 s: ap0Realistic/measureNative
+2026-12-03T01:11:39 STEP realistic-before-2         ok in 138 s: ap0Realistic/measureNative
+2026-12-03T01:13:38 STEP realistic-before-3         ok in 119 s: ap0Realistic/measureNative
+2026-12-03T01:22:33 STEP synthetic-after            returned in 536 s
+2026-12-03T01:24:47 STEP realistic-after-1          ok in 134 s: ap0Realistic/measureNative
+2026-12-03T01:27:05 STEP realistic-after-2          ok in 138 s: ap0Realistic/measureNative
+2026-12-03T01:29:08 STEP realistic-after-3          ok in 123 s: ap0Realistic/measureNative
+2026-12-03T01:30:40 STEP call-overhead              ok in 92 s: ap0Phase5Checks/callOverhead
+2026-12-03T01:34:09 STEP jmh-graal                  ok in 209 s: ap0Phase5Jmh/Jmh/run -prof gc
+2026-12-03T01:37:33 STEP jmh-c2                     ok in 204 s: ap0Phase5Jmh/Jmh/run -prof gc -jvmArgsAppend -XX:-UseJVMCICompiler
+2026-12-03T01:40:38 STEP size                       ok in 185 s: ap0Phase5Size100/sizeMeasure
+2026-12-03T01:40:38 # done
+2026-12-03T01:44:29 STEP jmh-graal-2                ok in 202 s: ap0Phase5Jmh/Jmh/run -prof gc
+2026-12-03T01:45:43 STEP ap0p-overhead              ok in 75 s: native/overhead
+2026-12-03T01:47:21 STEP ap0p-jmh-graal             ok in 97 s: bench/Jmh/run -prof gc
+2026-12-03T01:49:00 STEP ap0p-jmh-c2                ok in 100 s: bench/Jmh/run -prof gc -jvmArgsAppend -XX:-UseJVMCICompiler
+2026-12-03T01:49:01 # baseline done

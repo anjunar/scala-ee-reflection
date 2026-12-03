@@ -1,0 +1,67 @@
+# Phase 5: the checks verify-static.ps1 does not run, on the detached snapshot p5-snap, one after the other.
+$ErrorActionPreference = 'Continue'
+$sp   = 'C:\Users\Patrick\AppData\Local\Temp\claude\3a0c1231555d03c3\a482fc5d-fdad-4d65-a701-5b8f35125dee\scratchpad'
+$snap = 'C:\Users\Patrick\IdeaProjects\p5-snap'
+$ev   = "$sp\checks2"
+New-Item -ItemType Directory -Force $ev | Out-Null
+$sum  = "$ev\summary.txt"
+function Note([string]$l) { Add-Content -Encoding utf8 $sum ("{0} {1}" -f (Get-Date -Format s), $l) }
+Set-Location $snap
+. "$snap\scripts\SbtClient.ps1"
+$env:LLVM_BIN = 'C:/Program Files/LLVM/bin'
+Note "# checks2 on $(git -C $snap rev-parse --short HEAD)"
+
+function Step([string]$name, [string]$commands, [int]$minutes, [string]$opts) {
+  $env:SBT_OPTS = $opts
+  $env:SBT_LOCAL_CACHE = Join-Path ([IO.Path]::GetTempPath()) ("scala-ee-p5-$name-" + (Get-Date -Format 'yyyyMMddHHmmss'))
+  $sw = [Diagnostics.Stopwatch]::StartNew()
+  $ok = $true
+  try { $null = Invoke-SbtCommands -Batch -Commands $commands -LogFile "$ev\$name.txt" -TimeoutMinutes $minutes } catch { $ok = $false; Note "  $name exception: $($_.Exception.Message)" }
+  Note ("STEP {0,-22} {1} in {2} s: {3}" -f $name, $(if ($ok) { 'ok' } else { 'FAILED' }), [math]::Round($sw.Elapsed.TotalSeconds), $commands)
+  Remove-Item Env:\SBT_OPTS -ErrorAction SilentlyContinue
+  Remove-Item Env:\SBT_LOCAL_CACHE -ErrorAction SilentlyContinue
+}
+
+# 0. The whole static set again on this commit (the generator changed after verify-final), clang visible to the server.
+$sw = [Diagnostics.Stopwatch]::StartNew()
+& "$snap\scripts\verify-static.ps1" -Evidence "$ev\static-3.9.0" -Root $snap -FreshCache -Compare "$sp\verify-final" -Extra @('ap0Phase2Checks/phase2Checks=ap0-phase2-checks/ap0/phase2/phase2-checks', 'ap0Phase2Checks/phase2RegistryDump=ap0-phase2-checks/ap0/phase2-dump/phase2-registry-dump') *> "$ev\static-3.9.0-console.txt"
+Note ("STEP {0,-22} returned in {1} s" -f 'static-3.9.0', [math]::Round($sw.Elapsed.TotalSeconds))
+Set-Location $snap
+
+# 1. Phase 2's negative check; the realistic module's sizes and registry dump (JVM and native image).
+Step 'phase2-negative' 'ap0Phase2Negative/phase2NegativeCheck' 30 ''
+Step 'realistic' 'ap0Realistic/largeCheck; ap0Realistic/registryDumpNative' 40 '-Xmx6g -Xss4M'
+Copy-Item -ErrorAction SilentlyContinue "$snap\target\out\jvm\scala-3.9.0\ap0-realistic\ap0\dump-native\*.txt" $ev
+
+# 2. The corpus run, as CI runs it.
+Step 'corpus-run' 'ap0Corpus/corpusRun' 120 '-Xmx6g -Xss4M'
+Copy-Item -ErrorAction SilentlyContinue "$snap\target\out\jvm\scala-3.9.0\ap0-corpus\ap0\corpus\corpus.txt" "$ev\corpus.txt"
+
+# 3. The scripted tests, publishing into a scratch Ivy home only (never ~/.ivy2/local).
+$ivy = "$sp\ivy-home"
+New-Item -ItemType Directory -Force $ivy | Out-Null
+$ivyFwd = $ivy.Replace('\', '/')
+[IO.File]::WriteAllText("$snap\p5-scratch-ivy.sbt", "sbtScalaEeReflection / scriptedLaunchOpts += `"-Dsbt.ivy.home=$ivyFwd`"`n")
+Step 'scripted' 'sbtScalaEeReflection/scripted' 120 "-Dsbt.ivy.home=$ivyFwd"
+Remove-Item -ErrorAction SilentlyContinue "$snap\p5-scratch-ivy.sbt"
+Get-ChildItem -Recurse -Directory -Depth 2 $ivy -ErrorAction SilentlyContinue | ForEach-Object { $_.FullName } | Set-Content -Encoding utf8 "$ev\scratch-ivy-listing.txt"
+
+# 4. The incremental scenarios (14.3), one sbt process per call, private caches.
+Remove-Item Env:\SBT_OPTS -ErrorAction SilentlyContinue
+foreach ($s in @(
+    @{ n = 'incremental';             c = { & "$snap\scripts\verify-incremental.ps1" -FreshCache -Batch -Evidence "$ev\incremental" } },
+    @{ n = 'annotations-incremental'; c = { & "$snap\scripts\verify-annotations-incremental.ps1" -Batch -Evidence "$ev\annotations-incremental" } },
+    @{ n = 'private-incremental';     c = { & "$snap\scripts\verify-private-incremental.ps1" -Batch -Evidence "$ev\private-incremental" } })) {
+  $sw = [Diagnostics.Stopwatch]::StartNew()
+  $ok = $true
+  try { & $s.c *> "$ev\$($s.n)-console.txt" } catch { $ok = $false; Note "  $($s.n) exception: $($_.Exception.Message)" }
+  Note ("STEP {0,-22} {1} in {2} s" -f $s.n, $(if ($ok) { 'returned' } else { 'FAILED' }), [math]::Round($sw.Elapsed.TotalSeconds))
+  Set-Location $snap
+}
+git -C $snap status --short | Set-Content -Encoding utf8 "$ev\snap-status-after-scenarios.txt"
+
+# 5. The static set with the current Scala Next release.
+$sw = [Diagnostics.Stopwatch]::StartNew()
+& "$snap\scripts\verify-static.ps1" -Evidence "$ev\static-3.10.1" -Root $snap -FreshCache -ScalaVersion 3.10.1 *> "$ev\static-3.10.1-console.txt"
+Note ("STEP {0,-22} returned in {1} s" -f 'static-3.10.1', [math]::Round($sw.Elapsed.TotalSeconds))
+Note "# done"

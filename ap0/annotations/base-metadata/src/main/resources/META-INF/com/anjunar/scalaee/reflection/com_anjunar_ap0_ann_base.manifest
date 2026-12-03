@@ -9,4 +9,9 @@ d ann.base.Named
 d ann.base.Repo
 d ann.base.Right
 d ann.base.Root
-z 9B38C098
+p ann.base.HasName
+p ann.base.Left
+p ann.base.Repo
+p ann.base.Right
+p ann.base.Root
+z D5589517

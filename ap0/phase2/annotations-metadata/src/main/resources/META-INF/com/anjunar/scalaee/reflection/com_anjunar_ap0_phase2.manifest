@@ -40,4 +40,6 @@ d p2.Twin
 d p2.Unmarked
 d p2.UsesLib
 d p2.Wide
-z FC26E2E0
+p p2.Shape
+q p2.Mode it%20is%20a%20Scala%20sealed%20trait:%20the%20JVM%20does%20not%20know%20sealed,%20so%20the%20JDK%20would%20implement%20it%20and%20break%20exhaustive%20matches
+z 2C7B897D

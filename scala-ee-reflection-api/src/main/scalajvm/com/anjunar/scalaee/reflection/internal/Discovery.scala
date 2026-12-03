@@ -45,3 +45,20 @@ private[reflection] object Discovery:
       val provider = providers.next()
       if provider.`type`().getName != ModuleAnchor then found += provider.get()
     found.toVector
+
+  /** The runtime's anchor provider for [[com.anjunar.scalaee.reflection.spi.ProxyModule]] (phase 5): never instantiated,
+    * for the reason of [[ModuleAnchor]].
+    */
+  final val ProxyAnchor = "com.anjunar.scalaee.reflection.runtime.proxy.NoProxyModuleAnchor"
+
+  /** Every module's proxy creation call sites (10.1; phase 5), JVM and native image only: the `ServiceLoader`
+    * providers of `ProxyModule`, the anchor skipped by type, in discovery order. Called on the first use of
+    * `registry.proxies`, not at registry assembly. Scala.js and Scala Native have no such method: they have no proxies.
+    */
+  def proxyModules(): Vector[com.anjunar.scalaee.reflection.spi.ProxyModule] =
+    val found     = ArrayBuffer.empty[com.anjunar.scalaee.reflection.spi.ProxyModule]
+    val providers = ServiceLoader.load(classOf[com.anjunar.scalaee.reflection.spi.ProxyModule]).stream().iterator()
+    while providers.hasNext do
+      val provider = providers.next()
+      if provider.`type`().getName != ProxyAnchor then found += provider.get()
+    found.toVector

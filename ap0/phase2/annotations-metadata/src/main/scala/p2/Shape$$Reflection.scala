@@ -5,7 +5,7 @@ package p2
 final class `Shape$$Reflection` extends _root_.com.anjunar.scalaee.reflection.spi.ClassMetadata:
 
   override def encoded: _root_.scala.Array[_root_.java.lang.String] =
-    _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc p2/Shape# p2.Shape p2.Shape Trait 0\nC java/lang/Object#\nC ~\nC scala/Matchable#\nC scala/Any#\nC scala/Double#\np 0\nb 1 0 2 3\nx m abstract\nv ~area. area Val 4 1 0 -\na p2/Tag# 0 value s abstract-val\nx l -\nz 5F4D310C\n")
+    _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc p2/Shape# p2.Shape p2.Shape Trait 0\nC java/lang/Object#\nC ~\nC scala/Matchable#\nC scala/Any#\nC scala/Double#\np 0\nb 1 0 2 3\nx m abstract\nv ~area. area Val 4 1 0 -\na p2/Tag# 0 value s abstract-val\nx l -\nx b area()D\nz F7529CC6\n")
 
   override def classes: _root_.scala.Array[_root_.java.lang.Class[?]] =
     _root_.scala.Array[_root_.java.lang.Class[?]](_root_.scala.Predef.classOf[_root_.p2.Shape], _root_.scala.Predef.classOf[_root_.scala.Double])

@@ -1,0 +1,68 @@
+# Decoded model of module com_anjunar_ap0_phase5_app (ABI 3, format 2): 2 classes
+index (355 bytes encoded)
+  proxyShape 0 [com/acme/proxy/Auditable#, p5/lib/Clock#]
+  proxyShape 1 [com/acme/proxy/Greeter#, p5/lib/Clock#]
+  slot 0 p5/app/AppService# Class p5.app.AppService p5.app.AppService
+    annotations [p5/lib/RequestScoped#]
+    baseClasses [com/acme/proxy/Auditable#, p5/lib/Clock#, java/lang/Object#, scala/Matchable#, scala/Any#]
+  slot 1 p5/app/ClockGreeter# Class p5.app.ClockGreeter p5.app.ClockGreeter
+    annotations []
+    baseClasses [p5/lib/Clock#, com/acme/proxy/Greeter#, java/lang/Object#, scala/Matchable#, scala/Any#]
+class p5/app/AppService# (552 bytes encoded)
+  fullName p5.app.AppService; binaryName p5.app.AppService; kind Class; runtimeClass #0
+  classes #0 _root_.p5.app.AppService, #1 _root_.java.lang.String, #2 _root_.scala.Int
+  parent java/lang/Object#
+  parent p5/lib/Clock#
+  parent com/acme/proxy/Auditable#
+  base p5/app/AppService#
+  base com/acme/proxy/Auditable#
+  base p5/lib/Clock#
+  base java/lang/Object#
+  base scala/Matchable#
+  base scala/Any#
+  annotation p5/lib/RequestScoped# instance 0 () site Class
+  modifiers final
+  constructor `<init>`(). index 0 primary
+    clause plain
+  property zone(). zone Def: java/lang/String# class #1 get 0 set -
+    overrides [p5/lib/Clock#zone().]
+  method now(). now index 0 returns scala/Long#
+    overrides [p5/lib/Clock#now().]
+    clause plain
+  method find(). find index 1 returns java/lang/String#
+    overrides [com/acme/proxy/Auditable#find().]
+    clause plain
+      parameter id: scala/Int# class #2
+  method audit(). audit index 2 returns java/lang/String#
+    overrides [com/acme/proxy/Auditable#audit().]
+    clause plain
+class p5/app/ClockGreeter# (652 bytes encoded)
+  fullName p5.app.ClockGreeter; binaryName p5.app.ClockGreeter; kind Class; runtimeClass #0
+  classes #0 _root_.p5.app.ClockGreeter, #1 _root_.java.lang.String
+  parent java/lang/Object#
+  parent com/acme/proxy/Greeter#
+  parent p5/lib/Clock#
+  base p5/app/ClockGreeter#
+  base p5/lib/Clock#
+  base com/acme/proxy/Greeter#
+  base java/lang/Object#
+  base scala/Matchable#
+  base scala/Any#
+  modifiers final
+  constructor `<init>`(). index 0 primary
+    clause plain
+  property greeting(). greeting Def: java/lang/String# class #1 get 0 set -
+    overrides [com/acme/proxy/Greeter#greeting().]
+  property zone(). zone Def: java/lang/String# class #1 get 1 set -
+    overrides [p5/lib/Clock#zone().]
+  method greet(). greet index 0 returns java/lang/String#
+    overrides [com/acme/proxy/Greeter#greet().]
+    clause plain
+      parameter name: java/lang/String# class #1
+  method greetLater(). greetLater index 1 returns scala/concurrent/Future#[java/lang/String#]
+    overrides [com/acme/proxy/Greeter#greetLater().]
+    clause plain
+      parameter name: java/lang/String# class #1
+  method now(). now index 2 returns scala/Long#
+    overrides [p5/lib/Clock#now().]
+    clause plain

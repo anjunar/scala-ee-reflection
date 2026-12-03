@@ -26,5 +26,12 @@ object Main:
     println("invoke: " + greet.invoke(ada, "hello"))
     println("annotatedWith[Entity]: " + registry.annotatedWith[Entity].map(_.fullName).mkString(", "))
     println("subtypesOf[Repository[?]]: " + registry.subtypesOf[Repository[?]].map(_.fullName).mkString(", "))
+    // Phase 5 (13.7): proxy shapes and their lookups are platform-neutral; creating a proxy needs the JVM, and neither
+    // Scala.js nor Scala Native links java.lang.reflect.Proxy.
+    val proxies = registry.proxies
+    println("proxy shapes: " + proxies.shapes.map(_.interfaces.map(_.fullName).mkString("[", ", ", "]")).mkString(" "))
+    println("proxyShape of link.GreetingImpl: " + Reflection.of[GreetingImpl].proxyShape.map(_.interfaces.map(_.fullName).mkString("[", ", ", "]")).getOrElse("none"))
+    println("proxyability of com.acme.domain.User: " + proxies.proxyability(user).fold(identity, s => "shape " + s.id))
+    println("isProxy(ada): " + proxies.isProxy(ada))
     println("registry dump:")
     RegistryDump.lines(registry).foreach(println)

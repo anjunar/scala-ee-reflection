@@ -1,0 +1,771 @@
+# Decoded model of module com_anjunar_ap0_phase5 (ABI 3, format 2): 19 classes
+index (2284 bytes encoded)
+  metaAnnotations scala/volatile# carrier 5 [scala/annotation/meta/field#]
+  proxyShape 0 [com/acme/proxy/Auditable#, com/acme/proxy/UserRepo#]
+  proxyShape 1 [com/acme/proxy/Counter#, p5/lib/JNamed#]
+  proxyShape 2 [com/acme/proxy/Exotic#]
+  proxyShape 3 [com/acme/proxy/Greeter#]
+  proxyShape 4 [com/acme/proxy/RemoteCatalog#]
+  proxyShape 5 [com/acme/proxy/UserFinder#]
+  slot 0 com/acme/proxy/Auditable# Trait com.acme.proxy.Auditable com.acme.proxy.Auditable
+    annotations []
+    baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
+    proxyable
+  slot 1 com/acme/proxy/AuditedGreeter# Class com.acme.proxy.AuditedGreeter com.acme.proxy.AuditedGreeter
+    annotations []
+    baseClasses [com/acme/proxy/Auditable#, com/acme/proxy/Greeter#, java/lang/Object#, scala/Matchable#, scala/Any#]
+  slot 2 com/acme/proxy/Base# Trait com.acme.proxy.Base com.acme.proxy.Base
+    annotations []
+    baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
+    proxyable
+  slot 3 com/acme/proxy/Counter# Trait com.acme.proxy.Counter com.acme.proxy.Counter
+    annotations []
+    baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
+    proxyable
+  slot 4 com/acme/proxy/Exotic# Trait com.acme.proxy.Exotic com.acme.proxy.Exotic
+    annotations []
+    baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
+    proxyable
+  slot 5 com/acme/proxy/ExoticImpl# Class com.acme.proxy.ExoticImpl com.acme.proxy.ExoticImpl
+    annotations [p5/lib/Scoped#]
+    baseClasses [com/acme/proxy/Exotic#, java/lang/Object#, scala/Matchable#, scala/Any#]
+  slot 6 com/acme/proxy/Finder# Trait com.acme.proxy.Finder com.acme.proxy.Finder
+    annotations []
+    baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
+    proxyable
+  slot 7 com/acme/proxy/FriendlyGreeter# Class com.acme.proxy.FriendlyGreeter com.acme.proxy.FriendlyGreeter
+    annotations []
+    baseClasses [java/io/Serializable#, scala/Product#, scala/Equals#, com/acme/proxy/Greeter#, java/lang/Object#, scala/Matchable#, scala/Any#]
+  slot 8 com/acme/proxy/Greeter# Trait com.acme.proxy.Greeter com.acme.proxy.Greeter
+    annotations []
+    baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
+    proxyable
+  slot 9 com/acme/proxy/Meters# Class com.acme.proxy.Meters com.acme.proxy.Meters
+    annotations []
+    baseClasses [scala/AnyVal#, scala/Matchable#, scala/Any#]
+  slot 10 com/acme/proxy/NamedCounter# Class com.acme.proxy.NamedCounter com.acme.proxy.NamedCounter
+    annotations [p5/lib/RequestScoped#]
+    baseClasses [p5/lib/JNamed#, com/acme/proxy/Counter#, java/lang/Object#, scala/Matchable#, scala/Any#]
+  slot 11 com/acme/proxy/Outer. Object com.acme.proxy.Outer com.acme.proxy.Outer$
+    annotations []
+    baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
+  slot 12 com/acme/proxy/Outer.Inner# Class com.acme.proxy.Outer.Inner com.acme.proxy.Outer$Inner
+    annotations []
+    baseClasses [java/io/Serializable#, scala/Product#, scala/Equals#, java/lang/Object#, scala/Matchable#, scala/Any#]
+  slot 13 com/acme/proxy/RemoteCatalog# Trait com.acme.proxy.RemoteCatalog com.acme.proxy.RemoteCatalog
+    annotations [p5/lib/Remote#]
+    baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
+    proxyable
+  slot 14 com/acme/proxy/UserFinder# Trait com.acme.proxy.UserFinder com.acme.proxy.UserFinder
+    annotations []
+    baseClasses [com/acme/proxy/Finder#, java/lang/Object#, scala/Matchable#, scala/Any#]
+    proxyable
+  slot 15 com/acme/proxy/UserFinderImpl# Class com.acme.proxy.UserFinderImpl com.acme.proxy.UserFinderImpl
+    annotations [p5/lib/Scoped#]
+    baseClasses [com/acme/proxy/UserFinder#, com/acme/proxy/Finder#, java/lang/Object#, scala/Matchable#, scala/Any#]
+  slot 16 com/acme/proxy/UserId# Class com.acme.proxy.UserId com.acme.proxy.UserId
+    annotations []
+    baseClasses [scala/AnyVal#, scala/Matchable#, scala/Any#]
+  slot 17 com/acme/proxy/UserRepo# Trait com.acme.proxy.UserRepo com.acme.proxy.UserRepo
+    annotations []
+    baseClasses [com/acme/proxy/Base#, java/lang/Object#, scala/Matchable#, scala/Any#]
+    proxyable
+  slot 18 com/acme/proxy/UserRepoImpl# Class com.acme.proxy.UserRepoImpl com.acme.proxy.UserRepoImpl
+    annotations [p5/lib/RequestScoped#]
+    baseClasses [com/acme/proxy/Auditable#, com/acme/proxy/UserRepo#, com/acme/proxy/Base#, java/lang/Object#, scala/Matchable#, scala/Any#]
+class com/acme/proxy/Auditable# (373 bytes encoded)
+  fullName com.acme.proxy.Auditable; binaryName com.acme.proxy.Auditable; kind Trait; runtimeClass #0
+  classes #0 _root_.com.acme.proxy.Auditable, #1 _root_.scala.Int
+  parent java/lang/Object#
+  base com/acme/proxy/Auditable#
+  base java/lang/Object#
+  base scala/Matchable#
+  base scala/Any#
+  modifiers abstract
+  method find(). find index 0 returns java/lang/String#
+    modifiers abstract
+    clause plain
+      parameter id: scala/Int# class #1
+    proxyKeys find(I)Ljava/lang/String;
+  method audit(). audit index 1 returns java/lang/String#
+    modifiers abstract
+    clause plain
+    proxyKeys audit()Ljava/lang/String;
+class com/acme/proxy/AuditedGreeter# (728 bytes encoded)
+  fullName com.acme.proxy.AuditedGreeter; binaryName com.acme.proxy.AuditedGreeter; kind Class; runtimeClass #0
+  classes #0 _root_.com.acme.proxy.AuditedGreeter, #1 _root_.java.lang.String, #2 _root_.scala.Int
+  parent java/lang/Object#
+  parent com/acme/proxy/Greeter#
+  parent com/acme/proxy/Auditable#
+  base com/acme/proxy/AuditedGreeter#
+  base com/acme/proxy/Auditable#
+  base com/acme/proxy/Greeter#
+  base java/lang/Object#
+  base scala/Matchable#
+  base scala/Any#
+  modifiers final
+  constructor `<init>`(). index 0 primary
+    clause plain
+  property greeting(). greeting Def: java/lang/String# class #1 get 0 set -
+    overrides [com/acme/proxy/Greeter#greeting().]
+  method greet(). greet index 0 returns java/lang/String#
+    overrides [com/acme/proxy/Greeter#greet().]
+    clause plain
+      parameter name: java/lang/String# class #1
+  method greetLater(). greetLater index 1 returns scala/concurrent/Future#[java/lang/String#]
+    overrides [com/acme/proxy/Greeter#greetLater().]
+    clause plain
+      parameter name: java/lang/String# class #1
+  method find(). find index 2 returns java/lang/String#
+    overrides [com/acme/proxy/Auditable#find().]
+    clause plain
+      parameter id: scala/Int# class #2
+  method audit(). audit index 3 returns java/lang/String#
+    overrides [com/acme/proxy/Auditable#audit().]
+    clause plain
+class com/acme/proxy/Base# (588 bytes encoded)
+  fullName com.acme.proxy.Base; binaryName com.acme.proxy.Base; kind Trait; runtimeClass #0
+  classes #0 _root_.com.acme.proxy.Base[?], #1 _root_.java.lang.Object
+  typeParameter T Invariant >: scala/Nothing# <: scala/Any#
+  parent java/lang/Object#
+  base com/acme/proxy/Base#[com/acme/proxy/Base#{0}]
+  base java/lang/Object#
+  base scala/Matchable#
+  base scala/Any#
+  modifiers abstract
+  method save(). save index 0 returns java/lang/String#
+    modifiers abstract
+    clause plain
+      parameter item: com/acme/proxy/Base#{0} class #1
+    proxyKeys save(Ljava/lang/Object;)Ljava/lang/String;
+  method saveAll(). saveAll index 1 returns scala/Int#
+    modifiers abstract
+    clause plain
+      parameter items: scala/Array#[com/acme/proxy/Base#{0}] class #1
+    proxyKeys saveAll(Ljava/lang/Object;)I
+  method describe(). describe index 2 returns java/lang/String#
+    clause plain
+    proxyKeys describe()Ljava/lang/String;
+  method kind(). kind index 3 returns java/lang/String#
+    modifiers abstract
+    clause plain
+    proxyKeys kind()Ljava/lang/String;
+class com/acme/proxy/Counter# (319 bytes encoded)
+  fullName com.acme.proxy.Counter; binaryName com.acme.proxy.Counter; kind Trait; runtimeClass #0
+  classes #0 _root_.com.acme.proxy.Counter, #1 _root_.scala.Int
+  parent java/lang/Object#
+  base com/acme/proxy/Counter#
+  base java/lang/Object#
+  base scala/Matchable#
+  base scala/Any#
+  modifiers abstract
+  property total(). total Def: scala/Int# class #1 get 0 set -
+    proxyKeys total()I
+  method increment(). increment index 0 returns scala/Int#
+    modifiers abstract
+    clause plain
+      parameter by: scala/Int# class #1
+    proxyKeys increment(I)I
+class com/acme/proxy/Exotic# (2465 bytes encoded)
+  fullName com.acme.proxy.Exotic; binaryName com.acme.proxy.Exotic; kind Trait; runtimeClass #0
+  classes #0 _root_.com.acme.proxy.Exotic, #1 _root_.com.acme.proxy.Meters, #2 _root_.scala.Function0[?], #3 _root_.scala.collection.immutable.Seq[?], #4 _root_.java.lang.Object, #5 _root_.scala.Array[_root_.scala.Int], #6 _root_.scala.Array[_root_.java.lang.String], #7 _root_.scala.Array[_root_.scala.Array[_root_.scala.Long]], #8 _root_.com.acme.proxy.Outer.Inner, #9 _root_.java.lang.CharSequence, #10 _root_.scala.Char, #11 _root_.scala.Byte, #12 _root_.scala.Short, #13 _root_.scala.Float, #14 _root_.scala.Int, #15 _root_.java.lang.String, #16 _root_.scala.Array[_root_.com.acme.proxy.Meters]
+  parent java/lang/Object#
+  base com/acme/proxy/Exotic#
+  base java/lang/Object#
+  base scala/Matchable#
+  base scala/Any#
+  modifiers abstract
+  property unit. unit Val: com/acme/proxy/Meters# class #1 get 0 set -
+    proxyKeys unit()D
+  method length(). length index 0 returns com/acme/proxy/Meters#
+    modifiers abstract
+    clause plain
+      parameter m: com/acme/proxy/Meters# class #1
+    proxyKeys length(D)D
+  method lazily(). lazily index 1 returns scala/Int#
+    modifiers abstract
+    clause plain
+      parameter x: =>scala/Int# class #2
+    proxyKeys lazily(Lscala/Function0;)I
+  method sum(). sum index 2 returns scala/Int#
+    modifiers abstract
+    clause plain
+      parameter xs: scala/Int#* class #3
+    proxyKeys sum(Lscala/collection/immutable/Seq;)I
+  method either(). either index 3 returns java/lang/String#
+    modifiers abstract
+    clause plain
+      parameter x: (java/lang/String#|scala/Int#) class #4
+    proxyKeys either(Ljava/lang/Object;)Ljava/lang/String;
+  method text(). text index 4 returns java/lang/String#
+    modifiers abstract
+    clause plain
+      parameter x: (java/lang/String#|java/lang/StringBuilder#) class #4
+    proxyKeys text(Ljava/lang/CharSequence;)Ljava/lang/String;
+  method both(). both index 5 returns java/lang/String#
+    modifiers abstract
+    clause plain
+      parameter x: (com/acme/proxy/Auditable#&com/acme/proxy/Greeter#) class #4
+    proxyKeys both(Lcom/acme/proxy/Auditable;)Ljava/lang/String;
+  method ints(). ints index 6 returns scala/Int#
+    modifiers abstract
+    clause plain
+      parameter xs: scala/Array#[scala/Int#] class #5
+    proxyKeys ints([I)I
+  method strings(). strings index 7 returns scala/Int#
+    modifiers abstract
+    clause plain
+      parameter xs: scala/Array#[java/lang/String#] class #6
+    proxyKeys strings([Ljava/lang/String;)I
+  method matrix(). matrix index 8 returns scala/Int#
+    modifiers abstract
+    clause plain
+      parameter xs: scala/Array#[scala/Array#[scala/Long#]] class #7
+    proxyKeys matrix([[J)I
+  method first(). first index 9 returns com/acme/proxy/Exotic#first().{0}
+    modifiers abstract
+    typeParameter A Invariant >: scala/Nothing# <: scala/Any#
+    clause plain
+      parameter xs: scala/Array#[com/acme/proxy/Exotic#first().{0}] class #4
+    proxyKeys first(Ljava/lang/Object;)Ljava/lang/Object;
+  method firstRef(). firstRef index 10 returns com/acme/proxy/Exotic#firstRef().{0}
+    modifiers abstract
+    typeParameter A Invariant >: scala/Nothing# <: java/lang/Object#
+    clause plain
+      parameter xs: scala/Array#[com/acme/proxy/Exotic#firstRef().{0}] class #4
+    proxyKeys firstRef([Ljava/lang/Object;)Ljava/lang/Object;
+  method nested(). nested index 11 returns scala/Int#
+    modifiers abstract
+    clause plain
+      parameter i: com/acme/proxy/Outer.Inner# class #8
+    proxyKeys nested(Lcom/acme/proxy/Outer$Inner;)I
+  method bounded(). bounded index 12 returns scala/Int#
+    modifiers abstract
+    typeParameter A Invariant >: scala/Nothing# <: java/lang/CharSequence#
+    clause plain
+      parameter a: com/acme/proxy/Exotic#bounded().{0} class #9
+    proxyKeys bounded(Ljava/lang/CharSequence;)I
+  method prims(). prims index 13 returns java/lang/String#
+    modifiers abstract
+    clause plain
+      parameter c: scala/Char# class #10
+      parameter b: scala/Byte# class #11
+      parameter s: scala/Short# class #12
+      parameter f: scala/Float# class #13
+    proxyKeys prims(CBSF)Ljava/lang/String;
+  method `++`(). ++ index 14 returns scala/Int#
+    modifiers abstract
+    clause plain
+      parameter x: scala/Int# class #14
+    proxyKeys $plus$plus(I)I
+  method `odd name`(). odd name index 15 returns java/lang/String#
+    modifiers abstract
+    clause plain
+    proxyKeys odd$u0020name()Ljava/lang/String;
+  method curried(). curried index 16 returns java/lang/String#
+    modifiers abstract
+    clause plain
+      parameter a: scala/Int# class #14
+    clause plain
+      parameter b: java/lang/String# class #15
+    proxyKeys curried(ILjava/lang/String;)Ljava/lang/String;
+  method nothing(). nothing index 17 returns scala/Unit#
+    modifiers abstract
+    clause plain
+    proxyKeys nothing()V
+  method concrete(). concrete index 18 returns java/lang/String#
+    clause plain
+    proxyKeys concrete()Ljava/lang/String;
+  method lengths(). lengths index 19 returns scala/Double#
+    modifiers abstract
+    clause plain
+      parameter xs: scala/Array#[com/acme/proxy/Meters#] class #16
+    proxyKeys lengths([Lcom/acme/proxy/Meters;)D
+class com/acme/proxy/ExoticImpl# (2439 bytes encoded)
+  fullName com.acme.proxy.ExoticImpl; binaryName com.acme.proxy.ExoticImpl; kind Class; runtimeClass #0
+  classes #0 _root_.com.acme.proxy.ExoticImpl, #1 _root_.scala.Int, #2 _root_.com.acme.proxy.Meters, #3 _root_.scala.Function0[?], #4 _root_.scala.collection.immutable.Seq[?], #5 _root_.java.lang.Object, #6 _root_.scala.Array[_root_.scala.Int], #7 _root_.scala.Array[_root_.java.lang.String], #8 _root_.scala.Array[_root_.scala.Array[_root_.scala.Long]], #9 _root_.com.acme.proxy.Outer.Inner, #10 _root_.java.lang.CharSequence, #11 _root_.scala.Char, #12 _root_.scala.Byte, #13 _root_.scala.Short, #14 _root_.scala.Float, #15 _root_.java.lang.String, #16 _root_.scala.Array[_root_.com.acme.proxy.Meters]
+  parent java/lang/Object#
+  parent com/acme/proxy/Exotic#
+  base com/acme/proxy/ExoticImpl#
+  base com/acme/proxy/Exotic#
+  base java/lang/Object#
+  base scala/Matchable#
+  base scala/Any#
+  annotation p5/lib/Scoped# instance 0 () site Class
+  carriedMetaAnnotations
+    annotation scala/annotation/meta/field# instance 2 () on scala/volatile# site Class
+  modifiers final
+  constructor `<init>`(). index 0 primary
+    clause plain
+  property nothingCalls. nothingCalls Var: scala/Int# class #1 get 0 set 0
+    field annotations [0]
+    annotation scala/volatile# instance 1 () site Field
+  property unit. unit Val: com/acme/proxy/Meters# class #2 get 1 set -
+    field
+    overrides [com/acme/proxy/Exotic#unit.]
+  method length(). length index 0 returns com/acme/proxy/Meters#
+    overrides [com/acme/proxy/Exotic#length().]
+    clause plain
+      parameter m: com/acme/proxy/Meters# class #2
+  method lazily(). lazily index 1 returns scala/Int#
+    overrides [com/acme/proxy/Exotic#lazily().]
+    clause plain
+      parameter x: =>scala/Int# class #3
+  method sum(). sum index 2 returns scala/Int#
+    overrides [com/acme/proxy/Exotic#sum().]
+    clause plain
+      parameter xs: scala/Int#* class #4
+  method either(). either index 3 returns java/lang/String#
+    overrides [com/acme/proxy/Exotic#either().]
+    clause plain
+      parameter x: (java/lang/String#|scala/Int#) class #5
+  method text(). text index 4 returns java/lang/String#
+    overrides [com/acme/proxy/Exotic#text().]
+    clause plain
+      parameter x: (java/lang/String#|java/lang/StringBuilder#) class #5
+  method both(). both index 5 returns java/lang/String#
+    overrides [com/acme/proxy/Exotic#both().]
+    clause plain
+      parameter x: (com/acme/proxy/Auditable#&com/acme/proxy/Greeter#) class #5
+  method ints(). ints index 6 returns scala/Int#
+    overrides [com/acme/proxy/Exotic#ints().]
+    clause plain
+      parameter xs: scala/Array#[scala/Int#] class #6
+  method strings(). strings index 7 returns scala/Int#
+    overrides [com/acme/proxy/Exotic#strings().]
+    clause plain
+      parameter xs: scala/Array#[java/lang/String#] class #7
+  method matrix(). matrix index 8 returns scala/Int#
+    overrides [com/acme/proxy/Exotic#matrix().]
+    clause plain
+      parameter xs: scala/Array#[scala/Array#[scala/Long#]] class #8
+  method first(). first index 9 returns com/acme/proxy/ExoticImpl#first().{0}
+    typeParameter A Invariant >: scala/Nothing# <: scala/Any#
+    overrides [com/acme/proxy/Exotic#first().]
+    clause plain
+      parameter xs: scala/Array#[com/acme/proxy/ExoticImpl#first().{0}] class #5
+  method firstRef(). firstRef index 10 returns com/acme/proxy/ExoticImpl#firstRef().{0}
+    typeParameter A Invariant >: scala/Nothing# <: java/lang/Object#
+    overrides [com/acme/proxy/Exotic#firstRef().]
+    clause plain
+      parameter xs: scala/Array#[com/acme/proxy/ExoticImpl#firstRef().{0}] class #5
+  method nested(). nested index 11 returns scala/Int#
+    overrides [com/acme/proxy/Exotic#nested().]
+    clause plain
+      parameter i: com/acme/proxy/Outer.Inner# class #9
+  method bounded(). bounded index 12 returns scala/Int#
+    typeParameter A Invariant >: scala/Nothing# <: java/lang/CharSequence#
+    overrides [com/acme/proxy/Exotic#bounded().]
+    clause plain
+      parameter a: com/acme/proxy/ExoticImpl#bounded().{0} class #10
+  method prims(). prims index 13 returns java/lang/String#
+    overrides [com/acme/proxy/Exotic#prims().]
+    clause plain
+      parameter c: scala/Char# class #11
+      parameter b: scala/Byte# class #12
+      parameter s: scala/Short# class #13
+      parameter f: scala/Float# class #14
+  method `++`(). ++ index 14 returns scala/Int#
+    overrides [com/acme/proxy/Exotic#`++`().]
+    clause plain
+      parameter x: scala/Int# class #1
+  method `odd name`(). odd name index 15 returns java/lang/String#
+    overrides [com/acme/proxy/Exotic#`odd name`().]
+    clause plain
+  method curried(). curried index 16 returns java/lang/String#
+    overrides [com/acme/proxy/Exotic#curried().]
+    clause plain
+      parameter a: scala/Int# class #1
+    clause plain
+      parameter b: java/lang/String# class #15
+  method nothing(). nothing index 17 returns scala/Unit#
+    overrides [com/acme/proxy/Exotic#nothing().]
+    clause plain
+  method concrete(). concrete index 18 returns java/lang/String#
+    modifiers override
+    overrides [com/acme/proxy/Exotic#concrete().]
+    clause plain
+  method lengths(). lengths index 19 returns scala/Double#
+    overrides [com/acme/proxy/Exotic#lengths().]
+    clause plain
+      parameter xs: scala/Array#[com/acme/proxy/Meters#] class #16
+class com/acme/proxy/Finder# (438 bytes encoded)
+  fullName com.acme.proxy.Finder; binaryName com.acme.proxy.Finder; kind Trait; runtimeClass #0
+  classes #0 _root_.com.acme.proxy.Finder[?], #1 _root_.java.lang.Object
+  typeParameter ID Invariant >: scala/Nothing# <: scala/Any#
+  parent java/lang/Object#
+  base com/acme/proxy/Finder#[com/acme/proxy/Finder#{0}]
+  base java/lang/Object#
+  base scala/Matchable#
+  base scala/Any#
+  modifiers abstract
+  method load(). load index 0 returns java/lang/String#
+    modifiers abstract
+    clause plain
+      parameter id: com/acme/proxy/Finder#{0} class #1
+    proxyKeys load(Ljava/lang/Object;)Ljava/lang/String;
+  method exists(). exists index 1 returns scala/Boolean#
+    modifiers abstract
+    clause plain
+      parameter id: com/acme/proxy/Finder#{0} class #1
+    proxyKeys exists(Ljava/lang/Object;)Z
+class com/acme/proxy/FriendlyGreeter# (829 bytes encoded)
+  fullName com.acme.proxy.FriendlyGreeter; binaryName com.acme.proxy.FriendlyGreeter; kind Class; runtimeClass #0
+  classes #0 _root_.com.acme.proxy.FriendlyGreeter, #1 _root_.java.lang.String, #2 _root_.scala.Int
+  parent java/lang/Object#
+  parent com/acme/proxy/Greeter#
+  parent scala/Product#
+  parent java/io/Serializable#
+  base com/acme/proxy/FriendlyGreeter#
+  base java/io/Serializable#
+  base scala/Product#
+  base scala/Equals#
+  base com/acme/proxy/Greeter#
+  base java/lang/Object#
+  base scala/Matchable#
+  base scala/Any#
+  modifiers final case
+  constructor `<init>`(). index 0 primary
+    clause plain
+      parameter greeting: java/lang/String# class #1
+  property greeting. greeting Val: java/lang/String# class #1 get 0 set - update 0
+    field constructorParameter 0
+    overrides [com/acme/proxy/Greeter#greeting().]
+  property calls. calls Var: scala/Int# class #2 get 1 set 1
+    field annotations [0]
+    annotation scala/volatile# instance 0 () site Field
+  property lastThread. lastThread Var: java/lang/String# class #1 get 2 set 2
+    field annotations [0]
+    annotation scala/volatile# instance 1 () site Field
+  method greet(). greet index 0 returns java/lang/String#
+    annotation p5/lib/Logged# instance 2 () site Method
+    overrides [com/acme/proxy/Greeter#greet().]
+    clause plain
+      parameter name: java/lang/String# class #1
+  method greetLater(). greetLater index 1 returns scala/concurrent/Future#[java/lang/String#]
+    overrides [com/acme/proxy/Greeter#greetLater().]
+    clause plain
+      parameter name: java/lang/String# class #1
+  method completePending(). completePending index 2 returns scala/Int#
+    clause plain
+class com/acme/proxy/Greeter# (614 bytes encoded)
+  fullName com.acme.proxy.Greeter; binaryName com.acme.proxy.Greeter; kind Trait; runtimeClass #0
+  classes #0 _root_.com.acme.proxy.Greeter, #1 _root_.java.lang.String
+  parent java/lang/Object#
+  base com/acme/proxy/Greeter#
+  base java/lang/Object#
+  base scala/Matchable#
+  base scala/Any#
+  modifiers abstract
+  property greeting(). greeting Def: java/lang/String# class #1 get 0 set -
+    proxyKeys greeting()Ljava/lang/String;
+  method greet(). greet index 0 returns java/lang/String#
+    modifiers abstract
+    clause plain
+      parameter name: java/lang/String# class #1
+    proxyKeys greet(Ljava/lang/String;)Ljava/lang/String;
+  method greetLater(). greetLater index 1 returns scala/concurrent/Future#[java/lang/String#]
+    modifiers abstract
+    clause plain
+      parameter name: java/lang/String# class #1
+    proxyKeys greetLater(Ljava/lang/String;)Lscala/concurrent/Future;
+  method shout(). shout index 2 returns java/lang/String#
+    clause plain
+      parameter name: java/lang/String# class #1
+    proxyKeys shout(Ljava/lang/String;)Ljava/lang/String;
+class com/acme/proxy/Meters# (268 bytes encoded)
+  fullName com.acme.proxy.Meters; binaryName com.acme.proxy.Meters; kind Class; runtimeClass #0
+  classes #0 _root_.com.acme.proxy.Meters, #1 _root_.scala.Double
+  parent scala/AnyVal#
+  base com/acme/proxy/Meters#
+  base scala/AnyVal#
+  base scala/Matchable#
+  base scala/Any#
+  newArray
+  modifiers final value
+  constructor `<init>`(). index 0 primary
+    clause plain
+      parameter value: scala/Double# class #1
+  property value. value Val: scala/Double# class #1 get 0 set -
+    field constructorParameter 0
+class com/acme/proxy/NamedCounter# (704 bytes encoded)
+  fullName com.acme.proxy.NamedCounter; binaryName com.acme.proxy.NamedCounter; kind Class; runtimeClass #0
+  classes #0 _root_.com.acme.proxy.NamedCounter, #1 _root_.java.lang.String, #2 _root_.scala.Int
+  parent java/lang/Object#
+  parent com/acme/proxy/Counter#
+  parent p5/lib/JNamed#
+  base com/acme/proxy/NamedCounter#
+  base p5/lib/JNamed#
+  base com/acme/proxy/Counter#
+  base java/lang/Object#
+  base scala/Matchable#
+  base scala/Any#
+  annotation p5/lib/RequestScoped# instance 0 () site Class
+  modifiers final
+  constructor `<init>`(). index 0 primary
+    clause plain
+      parameter label: java/lang/String# class #1
+  property total(). total Def: scala/Int# class #2 get 0 set -
+    overrides [com/acme/proxy/Counter#total().]
+  method increment(). increment index 0 returns scala/Int#
+    overrides [com/acme/proxy/Counter#increment().]
+    clause plain
+      parameter by: scala/Int# class #2
+  method getName(). getName index 1 returns java/lang/String#
+    overrides [p5/lib/JNamed#getName().]
+    clause plain
+  method setName(). setName index 2 returns scala/Unit#
+    overrides [p5/lib/JNamed#setName().]
+    clause plain
+      parameter name: java/lang/String# class #1
+  method count(). count index 3 returns scala/Int#
+    overrides [p5/lib/JNamed#count().]
+    clause plain
+      parameter prefix: java/lang/String# class #1
+class com/acme/proxy/Outer. (182 bytes encoded)
+  fullName com.acme.proxy.Outer; binaryName com.acme.proxy.Outer$; kind Object; runtimeClass #0
+  classes #0 _root_.com.acme.proxy.Outer.type
+  parent java/lang/Object#
+  base com/acme/proxy/Outer.type
+  base java/lang/Object#
+  base scala/Matchable#
+  base scala/Any#
+  modifiers final
+class com/acme/proxy/Outer.Inner# (340 bytes encoded)
+  fullName com.acme.proxy.Outer.Inner; binaryName com.acme.proxy.Outer$Inner; kind Class; runtimeClass #0
+  classes #0 _root_.com.acme.proxy.Outer.Inner, #1 _root_.scala.Int
+  parent java/lang/Object#
+  parent scala/Product#
+  parent java/io/Serializable#
+  base com/acme/proxy/Outer.Inner#
+  base java/io/Serializable#
+  base scala/Product#
+  base scala/Equals#
+  base java/lang/Object#
+  base scala/Matchable#
+  base scala/Any#
+  modifiers final case
+  constructor `<init>`(). index 0 primary
+    clause plain
+      parameter v: scala/Int# class #1
+  property v. v Val: scala/Int# class #1 get 0 set - update 0
+    field constructorParameter 0
+class com/acme/proxy/RemoteCatalog# (639 bytes encoded)
+  fullName com.acme.proxy.RemoteCatalog; binaryName com.acme.proxy.RemoteCatalog; kind Trait; runtimeClass #0
+  classes #0 _root_.com.acme.proxy.RemoteCatalog, #1 _root_.java.lang.String
+  parent java/lang/Object#
+  base com/acme/proxy/RemoteCatalog#
+  base java/lang/Object#
+  base scala/Matchable#
+  base scala/Any#
+  annotation p5/lib/Remote# instance 0 () site Class
+  modifiers abstract
+  property region. region Val: java/lang/String# class #1 get 0 set -
+    proxyKeys region()Ljava/lang/String;
+  method lookup(). lookup index 0 returns scala/Int#
+    modifiers abstract
+    clause plain
+      parameter sku: java/lang/String# class #1
+    proxyKeys lookup(Ljava/lang/String;)I
+  method describe(). describe index 1 returns java/lang/String#
+    clause plain
+      parameter sku: java/lang/String# class #1
+    proxyKeys describe(Ljava/lang/String;)Ljava/lang/String;
+  method fetch(). fetch index 2 returns scala/concurrent/Future#[scala/Int#]
+    modifiers abstract
+    clause plain
+      parameter sku: java/lang/String# class #1
+    proxyKeys fetch(Ljava/lang/String;)Lscala/concurrent/Future;
+class com/acme/proxy/UserFinder# (492 bytes encoded)
+  fullName com.acme.proxy.UserFinder; binaryName com.acme.proxy.UserFinder; kind Trait; runtimeClass #0
+  classes #0 _root_.com.acme.proxy.UserFinder, #1 _root_.com.acme.proxy.UserId
+  parent java/lang/Object#
+  parent com/acme/proxy/Finder#[com/acme/proxy/UserId#]
+  base com/acme/proxy/UserFinder#
+  base com/acme/proxy/Finder#[com/acme/proxy/UserId#]
+  base java/lang/Object#
+  base scala/Matchable#
+  base scala/Any#
+  modifiers abstract
+  method load(). load index 0 returns java/lang/String#
+    modifiers abstract override
+    overrides [com/acme/proxy/Finder#load().]
+    clause plain
+      parameter id: com/acme/proxy/UserId# class #1
+    proxyKeys load(J)Ljava/lang/String; load(Ljava/lang/Object;)Ljava/lang/String;
+  method first(). first index 1 returns com/acme/proxy/UserId#
+    modifiers abstract
+    clause plain
+    proxyKeys first()J
+class com/acme/proxy/UserFinderImpl# (616 bytes encoded)
+  fullName com.acme.proxy.UserFinderImpl; binaryName com.acme.proxy.UserFinderImpl; kind Class; runtimeClass #0
+  classes #0 _root_.com.acme.proxy.UserFinderImpl, #1 _root_.com.acme.proxy.UserId
+  parent java/lang/Object#
+  parent com/acme/proxy/UserFinder#
+  base com/acme/proxy/UserFinderImpl#
+  base com/acme/proxy/UserFinder#
+  base com/acme/proxy/Finder#[com/acme/proxy/UserId#]
+  base java/lang/Object#
+  base scala/Matchable#
+  base scala/Any#
+  annotation p5/lib/Scoped# instance 0 () site Class
+  modifiers final
+  constructor `<init>`(). index 0 primary
+    clause plain
+  method load(). load index 0 returns java/lang/String#
+    overrides [com/acme/proxy/UserFinder#load()., com/acme/proxy/Finder#load().]
+    clause plain
+      parameter id: com/acme/proxy/UserId# class #1
+  method exists(). exists index 1 returns scala/Boolean#
+    overrides [com/acme/proxy/Finder#exists().]
+    clause plain
+      parameter id: com/acme/proxy/UserId# class #1
+  method first(). first index 2 returns com/acme/proxy/UserId#
+    overrides [com/acme/proxy/UserFinder#first().]
+    clause plain
+class com/acme/proxy/UserId# (262 bytes encoded)
+  fullName com.acme.proxy.UserId; binaryName com.acme.proxy.UserId; kind Class; runtimeClass #0
+  classes #0 _root_.com.acme.proxy.UserId, #1 _root_.scala.Long
+  parent scala/AnyVal#
+  base com/acme/proxy/UserId#
+  base scala/AnyVal#
+  base scala/Matchable#
+  base scala/Any#
+  modifiers final value
+  constructor `<init>`(). index 0 primary
+    clause plain
+      parameter value: scala/Long# class #1
+  property value. value Val: scala/Long# class #1 get 0 set -
+    field constructorParameter 0
+class com/acme/proxy/UserRepo# (1523 bytes encoded)
+  fullName com.acme.proxy.UserRepo; binaryName com.acme.proxy.UserRepo; kind Trait; runtimeClass #0
+  classes #0 _root_.com.acme.proxy.UserRepo, #1 _root_.java.lang.String, #2 _root_.scala.Int, #3 _root_.scala.Array[_root_.java.lang.String], #4 _root_.scala.Long, #5 _root_.scala.Boolean
+  parent java/lang/Object#
+  parent com/acme/proxy/Base#[java/lang/String#]
+  base com/acme/proxy/UserRepo#
+  base com/acme/proxy/Base#[java/lang/String#]
+  base java/lang/Object#
+  base scala/Matchable#
+  base scala/Any#
+  modifiers abstract
+  property label(). label Def: java/lang/String# class #1 get 0 set -
+    proxyKeys label()Ljava/lang/String;
+  property version. version Val: scala/Int# class #2 get 1 set -
+    proxyKeys version()I
+  property origin. origin Val: java/lang/String# class #1 get 2 set -
+    field
+    proxyKeys origin()Ljava/lang/String;
+  property note. note Var: java/lang/String# class #1 get 3 set 3
+    proxyKeys note()Ljava/lang/String; note_$eq(Ljava/lang/String;)V
+  method save(). save index 0 returns java/lang/String#
+    modifiers abstract override
+    overrides [com/acme/proxy/Base#save().]
+    clause plain
+      parameter item: java/lang/String# class #1
+    proxyKeys save(Ljava/lang/String;)Ljava/lang/String; save(Ljava/lang/Object;)Ljava/lang/String;
+  method saveAll(). saveAll index 1 returns scala/Int#
+    modifiers abstract override
+    overrides [com/acme/proxy/Base#saveAll().]
+    clause plain
+      parameter items: scala/Array#[java/lang/String#] class #3
+    proxyKeys saveAll([Ljava/lang/String;)I saveAll(Ljava/lang/Object;)I
+  method find(). find index 2 returns java/lang/String#
+    modifiers abstract
+    clause plain
+      parameter id: scala/Int# class #2
+    proxyKeys find(I)Ljava/lang/String;
+  method find(+1). find index 3 returns java/lang/String#
+    modifiers abstract
+    clause plain
+      parameter name: java/lang/String# class #1
+    proxyKeys find(Ljava/lang/String;)Ljava/lang/String;
+  method find(+2). find index 4 returns java/lang/String#
+    modifiers abstract
+    clause plain
+      parameter id: scala/Long# class #4
+      parameter deep: scala/Boolean# class #5
+    proxyKeys find(JZ)Ljava/lang/String;
+  method risky(). risky index 5 returns java/lang/String#
+    modifiers abstract
+    clause plain
+    proxyKeys risky()Ljava/lang/String;
+  method declared(). declared index 6 returns java/lang/String#
+    modifiers abstract
+    annotation scala/throws# instance - () site Method
+    clause plain
+    proxyKeys declared()Ljava/lang/String;
+  method fail(). fail index 7 returns java/lang/String#
+    modifiers abstract
+    clause plain
+    proxyKeys fail()Ljava/lang/String;
+  method async(). async index 8 returns scala/concurrent/Future#[java/lang/String#]
+    modifiers abstract
+    clause plain
+    proxyKeys async()Lscala/concurrent/Future;
+class com/acme/proxy/UserRepoImpl# (1549 bytes encoded)
+  fullName com.acme.proxy.UserRepoImpl; binaryName com.acme.proxy.UserRepoImpl; kind Class; runtimeClass #0
+  classes #0 _root_.com.acme.proxy.UserRepoImpl, #1 _root_.java.lang.String, #2 _root_.scala.Int, #3 _root_.scala.Array[_root_.java.lang.String], #4 _root_.scala.Long, #5 _root_.scala.Boolean
+  parent java/lang/Object#
+  parent com/acme/proxy/UserRepo#
+  parent com/acme/proxy/Auditable#
+  base com/acme/proxy/UserRepoImpl#
+  base com/acme/proxy/Auditable#
+  base com/acme/proxy/UserRepo#
+  base com/acme/proxy/Base#[java/lang/String#]
+  base java/lang/Object#
+  base scala/Matchable#
+  base scala/Any#
+  annotation p5/lib/RequestScoped# instance 0 () site Class
+  modifiers final
+  constructor `<init>`(). index 0 primary
+    clause plain
+      parameter name: java/lang/String# class #1
+  property name. name Val: java/lang/String# class #1 get 0 set -
+    field constructorParameter 0
+  property label(). label Def: java/lang/String# class #1 get 1 set -
+    overrides [com/acme/proxy/UserRepo#label().]
+  property version. version Val: scala/Int# class #2 get 2 set -
+    field
+    overrides [com/acme/proxy/UserRepo#version.]
+  property note. note Var: java/lang/String# class #1 get 3 set 3
+    field
+    overrides [com/acme/proxy/UserRepo#note.]
+  method save(). save index 0 returns java/lang/String#
+    overrides [com/acme/proxy/UserRepo#save()., com/acme/proxy/Base#save().]
+    clause plain
+      parameter item: java/lang/String# class #1
+  method saveAll(). saveAll index 1 returns scala/Int#
+    overrides [com/acme/proxy/UserRepo#saveAll()., com/acme/proxy/Base#saveAll().]
+    clause plain
+      parameter items: scala/Array#[java/lang/String#] class #3
+  method kind(). kind index 2 returns java/lang/String#
+    overrides [com/acme/proxy/Base#kind().]
+    clause plain
+  method find(). find index 3 returns java/lang/String#
+    overrides [com/acme/proxy/Auditable#find()., com/acme/proxy/UserRepo#find().]
+    clause plain
+      parameter id: scala/Int# class #2
+  method find(+1). find index 4 returns java/lang/String#
+    overrides [com/acme/proxy/UserRepo#find(+1).]
+    clause plain
+      parameter n: java/lang/String# class #1
+  method find(+2). find index 5 returns java/lang/String#
+    overrides [com/acme/proxy/UserRepo#find(+2).]
+    clause plain
+      parameter id: scala/Long# class #4
+      parameter deep: scala/Boolean# class #5
+  method risky(). risky index 6 returns java/lang/String#
+    overrides [com/acme/proxy/UserRepo#risky().]
+    clause plain
+  method declared(). declared index 7 returns java/lang/String#
+    overrides [com/acme/proxy/UserRepo#declared().]
+    clause plain
+  method fail(). fail index 8 returns java/lang/String#
+    overrides [com/acme/proxy/UserRepo#fail().]
+    clause plain
+  method async(). async index 9 returns scala/concurrent/Future#[java/lang/String#]
+    overrides [com/acme/proxy/UserRepo#async().]
+    clause plain
+  method audit(). audit index 10 returns java/lang/String#
+    overrides [com/acme/proxy/Auditable#audit().]
+    clause plain

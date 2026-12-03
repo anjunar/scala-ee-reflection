@@ -1,5 +1,5 @@
 # Decoded model of module com_anjunar_ap0_ann_base (ABI 3, format 2): 9 classes
-index (843 bytes encoded)
+index (863 bytes encoded)
   notInherited [ann/base/Local#]
   slot 0 ann/base/Base# Class ann.base.Base ann.base.Base
     annotations [ann/base/Marker#, ann/base/Local#]
@@ -7,9 +7,11 @@ index (843 bytes encoded)
   slot 1 ann/base/HasName# Trait ann.base.HasName ann.base.HasName
     annotations [ann/base/Marker#]
     baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
+    proxyable
   slot 2 ann/base/Left# Trait ann.base.Left ann.base.Left
     annotations [ann/base/Marker#]
     baseClasses [ann/base/Root#, java/lang/Object#, scala/Matchable#, scala/Any#]
+    proxyable
   slot 3 ann/base/Local# Class ann.base.Local ann.base.Local
     annotations [com/anjunar/scalaee/reflection/annotation/notInherited#]
     baseClasses [scala/annotation/StaticAnnotation#, scala/annotation/Annotation#, java/lang/Object#, scala/Matchable#, scala/Any#]
@@ -22,12 +24,15 @@ index (843 bytes encoded)
   slot 6 ann/base/Repo# Trait ann.base.Repo ann.base.Repo
     annotations [ann/base/Marker#]
     baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
+    proxyable
   slot 7 ann/base/Right# Trait ann.base.Right ann.base.Right
     annotations [ann/base/Marker#]
     baseClasses [ann/base/Root#, java/lang/Object#, scala/Matchable#, scala/Any#]
+    proxyable
   slot 8 ann/base/Root# Trait ann.base.Root ann.base.Root
     annotations [ann/base/Marker#]
     baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
+    proxyable
 class ann/base/Base# (652 bytes encoded)
   fullName ann.base.Base; binaryName ann.base.Base; kind Class; runtimeClass #0
   classes #0 _root_.ann.base.Base, #1 _root_.java.lang.String, #2 _root_.scala.Int
@@ -55,7 +60,7 @@ class ann/base/Base# (652 bytes encoded)
     clause plain
       parameter b: scala/Int# class #2
         annotation ann/base/Named# instance 7 (value = Str(Base.curried.b)) site Parameter
-class ann/base/HasName# (298 bytes encoded)
+class ann/base/HasName# (327 bytes encoded)
   fullName ann.base.HasName; binaryName ann.base.HasName; kind Trait; runtimeClass #0
   classes #0 _root_.ann.base.HasName, #1 _root_.java.lang.String
   parent java/lang/Object#
@@ -67,7 +72,8 @@ class ann/base/HasName# (298 bytes encoded)
   modifiers abstract
   property name(). name Def: java/lang/String# class #1 get 0 set -
     annotation ann/base/Marker# instance 1 (value = Str(HasName.name)) site Getter
-class ann/base/Left# (385 bytes encoded)
+    proxyKeys name()Ljava/lang/String;
+class ann/base/Left# (412 bytes encoded)
   fullName ann.base.Left; binaryName ann.base.Left; kind Trait; runtimeClass #0
   classes #0 _root_.ann.base.Left, #1 _root_.scala.Int
   parent java/lang/Object#
@@ -86,6 +92,7 @@ class ann/base/Left# (385 bytes encoded)
     clause plain
       parameter l: scala/Int# class #1
         annotation ann/base/Named# instance 2 (value = Str(Left.m.l)) site Parameter
+    proxyKeys m(I)Ljava/lang/String;
 class ann/base/Local# (397 bytes encoded)
   fullName ann.base.Local; binaryName ann.base.Local; kind Class; runtimeClass #0
   classes #0 _root_.ann.base.Local, #1 _root_.java.lang.String
@@ -138,7 +145,7 @@ class ann/base/Named# (319 bytes encoded)
       parameter value: java/lang/String# class #1
   property value. value Val: java/lang/String# class #1 get 0 set -
     field constructorParameter 0
-class ann/base/Repo# (580 bytes encoded)
+class ann/base/Repo# (693 bytes encoded)
   fullName ann.base.Repo; binaryName ann.base.Repo; kind Trait; runtimeClass #0
   classes #0 _root_.ann.base.Repo[?], #1 _root_.java.lang.Object, #2 _root_.scala.DummyImplicit
   typeParameter T Invariant >: scala/Nothing# <: scala/Any#
@@ -158,13 +165,15 @@ class ann/base/Repo# (580 bytes encoded)
     clause using
       parameter ev: scala/DummyImplicit# class #2
         annotation ann/base/Named# instance 3 (value = Str(Repo.save.ev)) site Parameter
+    proxyKeys save(Ljava/lang/Object;Lscala/DummyImplicit;)Ljava/lang/String;
   method id(). id index 1 returns ann/base/Repo#id().{0}
     typeParameter X Invariant >: scala/Nothing# <: scala/Any#
     annotation ann/base/Marker# instance 4 (value = Str(Repo.id)) site Method
     clause plain
       parameter x: ann/base/Repo#id().{0} class #1
         annotation ann/base/Named# instance 5 (value = Str(Repo.id.x)) site Parameter
-class ann/base/Right# (507 bytes encoded)
+    proxyKeys id(Ljava/lang/Object;)Ljava/lang/Object;
+class ann/base/Right# (564 bytes encoded)
   fullName ann.base.Right; binaryName ann.base.Right; kind Trait; runtimeClass #0
   classes #0 _root_.ann.base.Right, #1 _root_.scala.Int
   parent java/lang/Object#
@@ -183,13 +192,15 @@ class ann/base/Right# (507 bytes encoded)
     clause plain
       parameter r: scala/Int# class #1
         annotation ann/base/Named# instance 2 (value = Str(Right.m.r)) site Parameter
+    proxyKeys m(I)Ljava/lang/String;
   method over(). over index 1 returns java/lang/String#
     modifiers override
     annotation ann/base/Marker# instance 3 (value = Str(Right.over(Int))) site Method
     overrides [ann/base/Root#over().]
     clause plain
       parameter i: scala/Int# class #1
-class ann/base/Root# (498 bytes encoded)
+    proxyKeys over(I)Ljava/lang/String;
+class ann/base/Root# (602 bytes encoded)
   fullName ann.base.Root; binaryName ann.base.Root; kind Trait; runtimeClass #0
   classes #0 _root_.ann.base.Root, #1 _root_.scala.Int, #2 _root_.java.lang.String
   parent java/lang/Object#
@@ -205,11 +216,14 @@ class ann/base/Root# (498 bytes encoded)
     clause plain
       parameter x: scala/Int# class #1
         annotation ann/base/Named# instance 2 (value = Str(Root.m.x)) site Parameter
+    proxyKeys m(I)Ljava/lang/String;
   method over(). over index 1 returns java/lang/String#
     annotation ann/base/Marker# instance 3 (value = Str(Root.over(Int))) site Method
     clause plain
       parameter i: scala/Int# class #1
+    proxyKeys over(I)Ljava/lang/String;
   method over(+1). over index 2 returns java/lang/String#
     annotation ann/base/Marker# instance 4 (value = Str(Root.over(String))) site Method
     clause plain
       parameter s: java/lang/String# class #2
+    proxyKeys over(Ljava/lang/String;)Ljava/lang/String;

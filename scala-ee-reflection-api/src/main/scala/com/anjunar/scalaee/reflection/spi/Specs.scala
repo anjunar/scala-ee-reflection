@@ -156,6 +156,11 @@ final case class ConstructorSpec(
   * @param defaultsIndex  dispatch index for [[ClassMetadata.invokeWithDefaults]], as for constructors (`x f`)
   * @param inheritedFrom  the `SymbolId` of the ancestor without descriptor that declares the method, which the generator
   *                       flattened into this, its first described subclass (7.4, ADR-012; milestone 3b); encoded `x i`
+  * @param proxyKeys      for a method of a proxyable trait or Java interface (11.3, 11.4; phase 5): the JVM methods a JDK
+  *                       proxy can pass for it, as name and method descriptor (`find(JZ)Ljava/lang/String;`), whose part
+  *                       up to `)` is the key of 11.3: its own erased signature first, then those of the members it
+  *                       overrides, one per key. The return descriptor tells the runtime how a value-class result travels
+  *                       (11.2). Empty for every other class. Encoded as `x b` (format 2).
   */
 final case class MethodSpec(
     id: String,
@@ -171,7 +176,8 @@ final case class MethodSpec(
     visibility: Visibility = Visibility.Public,
     defaultsIndex: Int = -1,
     modifiers: MethodModifiers = MethodModifiers.Empty,
-    inheritedFrom: Option[String] = None
+    inheritedFrom: Option[String] = None,
+    proxyKeys: Seq[String] = Nil
 ):
   /** Parameters of all clauses, flattened: the order in which dispatch arguments are passed. */
   def parameters: Seq[ParameterSpec] = ParameterClause.flatten(clauses)
@@ -241,6 +247,10 @@ final case class ParameterSpec(
   *                     the one with `primary`), of the parameter this property is the `val` or `var` of (7.3
   *                     `Property.constructorParameter`; phase 1b); `-1` for none, also where the primary constructor
   *                     is not described. Encoded as `x p` where it differs from the derived rule.
+  * @param proxyKeys    for a property of a proxyable trait or Java interface (11.3; phase 5): the JVM methods that read it
+  *                     (no parameter: `version()I`, `getName()Ljava/lang/String;`) and those that write it (one parameter:
+  *                     `note_$eq(Ljava/lang/String;)V`), as name and method descriptor, own first, then those of overridden
+  *                     members, one per key. Encoded as `x b` (format 2).
   */
 final case class PropertySpec(
     id: String,
@@ -258,7 +268,8 @@ final case class PropertySpec(
     notReadable: Option[String] = None,
     inheritedFrom: Option[String] = None,
     field: Option[FieldSpec] = None,
-    constructorParameter: Int = -1
+    constructorParameter: Int = -1,
+    proxyKeys: Seq[String] = Nil
 )
 
 /** One annotation occurrence.
@@ -313,6 +324,10 @@ final case class AnnotationSpec(
   * @param fingerprint structural fingerprint of an adopted class: 16 lower-case hex digits of a 64-bit hash of its
   *                    encoded class specification, equal for two modules that adopted the same version of the class
   *                    with the same generator; empty for a class of the module's own
+  * @param proxyable   the class is a trait or Java interface that a JDK proxy can implement with Scala semantics intact
+  *                    (11.4; phase 5): its members carry their JVM keys. Encoded as an `x p` record after the entry.
+  * @param notProxyable why a trait or Java interface is not proxyable (11.4; CDI requirement RR-4), for the runtime's
+  *                    `proxyability`. Encoded as an `x q` record after the entry. Neither is set for other classes.
   */
 final case class IndexEntry(
     id: String,
@@ -323,14 +338,25 @@ final case class IndexEntry(
     baseClasses: Seq[String],
     copiedAnnotations: Seq[String] = Nil,
     adopted: Boolean = false,
-    fingerprint: String = ""
+    fingerprint: String = "",
+    proxyable: Boolean = false,
+    notProxyable: Option[String] = None
 )
 
 /** A decoded module index: the entries in slot order, and the annotation classes used in the module's specifications
   * whose class carries `com.anjunar.scalaee.reflection.annotation.notInherited` (8.7): their occurrences stay declared-only. The
   * registry merges the sets of all modules. Encoded as an `x n` record before the first entry.
+  *
+  * `proxyShapes` are the proxy shapes the module registers (11.4; phase 5): those its classes and traits request through
+  * annotations meta-annotated `@proxied`, and those declared with `reflectionProxyShapes`. Shape `n` is case `n` of the
+  * module's generated `ProxyModule`. Encoded as `x s` records before the first entry.
   */
-final case class ModuleIndex(entries: Vector[IndexEntry], notInherited: Seq[String], metaAnnotations: Seq[MetaAnnotationEntry] = Nil)
+final case class ModuleIndex(
+    entries: Vector[IndexEntry],
+    notInherited: Seq[String],
+    metaAnnotations: Seq[MetaAnnotationEntry] = Nil,
+    proxyShapes: Seq[ProxyShapeSpec] = Nil
+)
 
 /** The meta-annotations of an annotation class that has no descriptor (8.5; phase 2), stored once per module that uses
   * it: the annotation classes written on it, for `metaAnnotatedWith` (9.4), and the slot of this module's class whose
@@ -343,3 +369,9 @@ final case class ModuleIndex(entries: Vector[IndexEntry], notInherited: Seq[Stri
   * @param metaTypes      `SymbolId`s of the annotation classes of its meta-annotations, one per occurrence, in source order
   */
 final case class MetaAnnotationEntry(annotationType: String, carrier: Int, metaTypes: Seq[String])
+
+/** A proxy shape a module registers (11.4; phase 5): the `SymbolId`s of its interfaces, traits or Java interfaces of
+  * this module or of others, in canonical order, that is sorted by their JVM binary names. Encoded as an `x s` record of
+  * the module index.
+  */
+final case class ProxyShapeSpec(interfaces: Seq[String])

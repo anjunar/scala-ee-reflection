@@ -5,7 +5,7 @@ package com.anjunar.scalaee.reflection
   *
   * The error model has no exception for an inaccessible member (decision on Q-30): a non-public member is described only
   * when its class's author opts in with `derives PrivateAccess` (ADR-027), so every described member can be operated on.
-  * The two proxy exceptions of 7.5 arrive with phase 5.
+  * The two proxy exceptions of 7.5 came with phase 5.
   */
 class ReflectionException(message: String) extends RuntimeException(message)
 
@@ -47,3 +47,15 @@ final class RegistryConflictException(message: String) extends ReflectionExcepti
   * defaults that cannot be filled, `newArray` of an object.
   */
 final class NotInvocableException(message: String) extends ReflectionException(message)
+
+/** A proxy was requested for a combination of interfaces that no module registered as a proxy shape (11.4): the closed
+  * world holds on the JVM as in a native image. The message names the combination, the registered shapes and how a
+  * shape is requested.
+  */
+final class UnregisteredProxyShapeException(message: String) extends ReflectionException(message)
+
+/** A proxy passed a `java.lang.reflect.Method` that no key table of its shape maps (11.3): a member the compiler adds
+  * after TASTy is written, such as the setter that initialises a concrete trait `val`, called reflectively. The message
+  * names the shape and the method's JVM key.
+  */
+final class UnmappedProxyMethodException(message: String) extends ReflectionException(message)

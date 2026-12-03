@@ -1,0 +1,34 @@
+Check 9 of 17.9 with generated metadata (phase 5): native registration of proxy shapes
+classpath entries: 8; generated META-INF/native-image entries removed for images A and C: 2
+  removed: ap0-phase5-app_3-0.1.0-SNAPSHOT.jar!/META-INF/native-image/com.anjunar/ap0-phase5-app/reachability-metadata.json
+  removed: ap0-phase5_3-0.1.0-SNAPSHOT.jar!/META-INF/native-image/com.anjunar/ap0-phase5/reachability-metadata.json
+jvm-callsites      exit 0, wall 316 ms, 14 PASS, 0 FAIL
+jvm-dynamic        exit 0, wall 312 ms, 14 PASS, 0 FAIL
+image-a-callsites  exit 0, wall 50 ms, 14 PASS, 0 FAIL
+image-b-json       exit 0, wall 51 ms, 14 PASS, 0 FAIL
+image-c-negative   exit 1, wall 55 ms, 2 PASS, 12 FAIL
+image-a-callsites  build 20,5 s, executable 16678912 bytes
+image-b-json       build 20,3 s, executable 16687104 bytes
+image-c-negative   build 19,8 s, executable 16556032 bytes
+result lines identical (jvm-callsites, jvm-dynamic, image-a-callsites, image-b-json): true
+negative control image-c-negative failed with MissingReflectionRegistrationError: true
+  [FAIL] 01 method mapping: org.graalvm.nativeimage.MissingReflectionRegistrationError: Cannot reflectively access the proxy class inheriting ['com.acme.proxy.Auditable','com.acme.proxy.UserRepo']. To allow this operation, add the following to the 'reflection' s
+  [FAIL] 02 contextual target: org.graalvm.nativeimage.MissingReflectionRegistrationError: Cannot reflectively access the proxy class inheriting ['com.acme.proxy.Greeter']. To allow this operation, add the following to the 'reflection' section of 'reachability-m
+  [FAIL] 03 interceptor chain: org.graalvm.nativeimage.MissingReflectionRegistrationError: Cannot reflectively access the proxy class inheriting ['com.acme.proxy.Greeter']. To allow this operation, add the following to the 'reflection' section of 'reachability-m
+result lines:
+  Phase-5 conformance suite (JDK proxies, ADR-023; generated key tables, call sites and registrations)
+  [PASS] 01 method mapping: 40 JVM methods of 3 proxy classes mapped, each result equal to the direct call; one miss per method (Auditable,UserRepo 16, Exotic 21, Greeter 3), then identity hits only; mapping digest c3678481
+  [PASS] 02 contextual target: target() called once per invocation (4 calls for 4 invocations, also with an interceptor that proceeds twice); switched target observed; null and wrong-class targets -> ArgumentTypeException before the chain
+  [PASS] 03 interceptor chain: order A>B><B<A; interceptor function evaluated once per member and proxy; proceed zero, one and three times; proceedWith validated (ArgumentTypeException, ArgumentCountException), also for a property write; exceptions propagate through the chain; shared attributes; proceed on another thread ran the method there (A-15); self-invocation not intercepted
+  [PASS] 04 asynchronous result: resource held while the Future was pending, released by its completion; synchronous result released at once; no transaction semantics in Reflection
+  [PASS] 05 object methods: identity equals and hashCode, toString 'Proxy[com.acme.proxy.Greeter]@<identity hash>' without resolving the target or running interceptors; ObjectMethods.Target delegates all three; TargetToString delegates toString only (RR-18); getClass not proxied
+  [PASS] 06 exceptions: unchecked and @throws-declared checked exceptions arrive unchanged; an undeclared IOException arrives as UndeclaredThrowableException with the IOException as cause; identical with and without interceptor
+  [PASS] 07 target-less proxy: handler answered lookup:Method(A) describe:Method(A) fetch:Method(A) region:Property(); concrete trait method not executed (Q-16); object methods by identity
+  [PASS] 08 unregistered shape: [Auditable, Greeter] and [Auditable] rejected with UnregisteredProxyShapeException before the JDK is asked; shapeOf returns None; [UserRepo, Auditable] is canonicalised to the registered [Auditable, UserRepo]
+  [PASS] 09 native registration: 8 registered shapes instantiated: [Auditable, UserRepo] [Counter, JNamed] [Exotic] [Greeter] [RemoteCatalog] [UserFinder] [Auditable, Clock] [Greeter, Clock]; which registration made them available is decided by the harness (JVM, call-site image, JSON image, negative control)
+  [PASS] 10 no Method.invoke, no invokeDefault: checks 01-08 and 11-14 reached every application method through generated dispatchers; static proof: forbiddenApiCheck (ADR-007 proxy boundary, constant interface arrays); JVM proof: agent trace; native proof: these lines from images built with --exact-reachability-metadata and no hand-written metadata
+  [PASS] 11 shapes across modules: [Auditable, Clock] requested in the application module and [Greeter, Clock] declared with reflectionProxyShapes, each combining traits of two modules, created and called
+  [PASS] 12 Java interfaces as members of shapes: a Java interface of another module in the shape [Counter, JNamed]: bean property read and written, method, default method; interceptors see JNamed's descriptors (A-19)
+  [PASS] 13 value classes at the boundary: a value-class parameter through its own key (underlying) and through a generic bridge (boxed), a value-class result: converted at the boundary; interceptors see UserId (11.2)
+  [PASS] 14 proxyability and shapes of descriptors: proxyShape of classes and traits; proxyability gives the reason where there is no shape (RR-4)
+  RESULT: 14 passed, 0 failed

@@ -36,7 +36,8 @@ final class Extractor(
     javaClasses: List[(String, String)] = Nil,
     val selection: Selection = Selection.All,
     val adoptedRoot: Option[Path] = None,
-    ownUnreadableIsError: Boolean = true
+    ownUnreadableIsError: Boolean = true,
+    val requestedShapes: List[List[String]] = Nil
 ) extends Inspector:
 
   val classes: ArrayBuffer[Described]       = ArrayBuffer.empty
@@ -63,6 +64,16 @@ final class Extractor(
     */
   val metaAnnotations: ArrayBuffer[(String, String, List[String])] = ArrayBuffer.empty
 
+  /** Phase 5 (11.4): the proxy shapes this module registers, by key (their interfaces' binary names), from the requests of
+    * its classes and traits and from `reflectionProxyShapes` ([[requestedShapes]]).
+    */
+  val proxyShapes: mutable.TreeMap[String, ProxyShapeOut] = mutable.TreeMap.empty
+
+  /** Phase 5 (11.4): the proxyability of every described trait and Java interface, by `SymbolId`: `None` for a proxyable
+    * one (its members carry their JVM keys), the reason otherwise.
+    */
+  val proxyability: mutable.TreeMap[String, Option[String]] = mutable.TreeMap.empty
+
   def inspect(using Quotes)(tastys: List[Tasty[quotes.type]]): Unit =
     val run   = new ExtractionRun[quotes.type](quotes, classDirectory, lookup, this)
     // R4: a compilation unit whose trees cannot be traversed is reported and left out (milestone 7). Only the module's
@@ -80,6 +91,8 @@ final class Extractor(
     // Phase 2 (7.4): the Java classes of the module, found by the generator in the class directory.
     val java = run.discoverJava(javaClasses)
     run.describeAll(found, java)
+    // Phase 5: JVM keys of the proxyable traits, shape requests, proxy diagnostics (11.3 to 11.5).
+    run.proxies(requestedShapes)
     // Phase 3 (Q-24): the hashes of the ancestors this module copied annotations from, and those of the manifests.
     run.recordAncestorHashes()
     run.compareManifestHashes()
@@ -94,6 +107,14 @@ final class MetadataLookup(classpath: List[String]):
 
   /** `binaryName` is the JVM binary name of a class, `com.acme.User` or `com.acme.Outer$Inner`. */
   def described(binaryName: String): Boolean = describedClasses(binaryName)
+
+  /** Phase 5: whether a trait or Java interface of a dependency is proxyable, by its JVM binary name, as its module's
+    * manifest records it (`p`, `q`): `Some(None)` proxyable, `Some(Some(reason))` not, `None` not recorded.
+    */
+  def proxyability(binaryName: String): Option[Option[String]] = proxyInfo.get(binaryName)
+
+  private lazy val proxyInfo: Map[String, Option[String]] =
+    read.manifests.iterator.flatMap(f => f.manifest.proxyable.map(_ -> Option.empty[String]) ++ f.manifest.notProxyable.map((n, r) => n -> Some(r))).toMap
 
 private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, lookup: MetadataLookup, out: Extractor):
   import q.reflect.*
@@ -171,6 +192,7 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
           case None =>
             val d = describe(f.cd, f.tasty, f.stem)
             out.classes += d
+            symbolsById(d.id) = f.cd.symbol
             // 8.5: what the class's annotations use, committed only for a class described completely.
             currentUses.foreach(cls => usedAnnotations.getOrElseUpdate(cls, mutable.TreeSet.empty) += d.id)
       catch
@@ -181,7 +203,10 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
           out.diagnostics += Diagnostic(Diagnostic.Unreadable, "warning", where, "class " + name + " is not described: the generator could not read it: " + describeError(e))
     }
     java.foreach { j =>
-      try out.classes ++= describeJava(j)
+      try
+        val ds = describeJava(j)
+        out.classes ++= ds
+        ds.headOption.foreach(d => symbolsById(d.id) = j.cls)
       catch
         case e: VirtualMachineError => throw e
         case e: Throwable =>
@@ -2069,3 +2094,604 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
           )
         }
       }
+
+  // ---------------------------------------------------------------------------------------------------------------
+  // Proxies (phase 5; architecture document 11.3, 11.4, 11.5)
+
+  private val ProxiedClass = "com.anjunar.scalaee.reflection.annotation.proxied"
+  private val ThrowsClass  = "scala.throws"
+
+  /** The symbols of the classes this run describes, by `SymbolId` (set by [[describeAll]]). */
+  private val symbolsById = mutable.HashMap.empty[String, Symbol]
+
+  /** An erased JVM type: its descriptor and, for a class type, the class (for the JDK's rule on return types). */
+  private final case class Erased(descriptor: String, cls: Option[Symbol])
+
+  /** A JVM method a proxy can pass for a member: its key of 11.3 (name and parameter descriptors), the full descriptor
+    * the specification stores (with the return type), and the erased return type.
+    */
+  private final case class KeyOf(key: String, descriptor: String, ret: Erased)
+
+  /** The keys of a described trait's members, by member id: own key first, then those of the overridden members, one
+    * per key; and every declaration with its label, for the return-type check.
+    */
+  private final case class TraitKeys(byMember: Map[String, List[KeyOf]], declarations: List[(String, KeyOf)])
+
+  private val ObjectErased = Erased("Ljava/lang/Object;", None)
+
+  private val SigPrimitives = Map(
+    "scala.Boolean" -> "Z", "scala.Byte" -> "B", "scala.Char" -> "C", "scala.Short" -> "S", "scala.Int" -> "I",
+    "scala.Long" -> "J", "scala.Float" -> "F", "scala.Double" -> "D", "scala.Unit" -> "V"
+  )
+
+  private def primitiveDescriptor(s: Symbol): Option[String] =
+    if s == defn.BooleanClass then Some("Z")
+    else if s == defn.ByteClass then Some("B")
+    else if s == defn.CharClass then Some("C")
+    else if s == defn.ShortClass then Some("S")
+    else if s == defn.IntClass then Some("I")
+    else if s == defn.LongClass then Some("J")
+    else if s == defn.FloatClass then Some("F")
+    else if s == defn.DoubleClass then Some("D")
+    else if s == defn.UnitClass then Some("V")
+    else None
+
+  /** The internal JVM name of a class (`com/acme/Outer$Inner`), from the owner chain (11.3: neither splitting a
+    * signature name nor `Symbol.classSymbol` gives it for a class nested in an object).
+    */
+  private def internalName(s: Symbol): String =
+    val o = s.owner
+    if o.isPackageDef then
+      val pkg = o.fullName
+      (if pkg == "<empty>" || pkg == "<root>" then "" else pkg.replace('.', '/') + "/") + s.name
+    else
+      val outer = internalName(o)
+      outer + (if outer.endsWith("$") then "" else "$") + s.name
+
+  /** Resolves a class name of `Symbol.signature` (`com.acme.Outer$.Inner`): the longest package prefix whose remainder
+    * resolves through type members, a segment `X$` being the class of module `X` (AP0-P, docs/ap0/proxy-poc.md 4.2).
+    */
+  private def resolveSignatureClass(name: String): Symbol =
+    val segs = name.split('.').toList
+    def classes(owner: Symbol, rest: List[String]): Option[Symbol] = rest match
+      case Nil => Some(owner)
+      case s :: tail =>
+        val m =
+          if s.endsWith("$") then
+            val module = owner.fieldMember(s.dropRight(1))
+            if module.exists then module.moduleClass else Symbol.noSymbol
+          else owner.typeMember(s)
+        if m.exists && m.isClassDef then classes(m, tail) else None
+    def pkg(k: Int): Symbol =
+      if k == 0 then defn.RootPackage
+      else
+        try Symbol.requiredPackage(segs.take(k).mkString("."))
+        catch
+          case e: VirtualMachineError => throw e
+          case _: Throwable           => Symbol.noSymbol
+    (segs.length - 1 to 0 by -1).iterator
+      .flatMap(k => if pkg(k).exists then classes(pkg(k), segs.drop(k)) else None)
+      .nextOption()
+      .getOrElse(throw new IllegalStateException("the signature class " + name + " cannot be resolved"))
+
+  private def classErased(s: Symbol): Erased = Erased("L" + internalName(s) + ";", Some(s))
+
+  /** The erasure of a class name of `Symbol.signature` (`scala.Int`, `java.lang.String`, `scala.Double[]`). */
+  private def erasedOfSignature(name: String): Erased =
+    if name.endsWith("[]") then Erased("[" + erasedOfSignature(name.dropRight(2)).descriptor, None)
+    else
+      SigPrimitives.get(name) match
+        case Some(d) => Erased(d, None)
+        case None =>
+          if name == "scala.Nothing" then Erased("Lscala/runtime/Nothing$;", None)
+          else if name == "scala.Null" then Erased("Lscala/runtime/Null$;", None)
+          else classErased(resolveSignatureClass(name))
+
+  private def isValueClassSymbol(s: Symbol): Boolean =
+    s.isClassDef && primitiveDescriptor(s).isEmpty && s != defn.AnyValClass && s.typeRef.baseClasses.contains(defn.AnyValClass)
+
+  /** The type of the underlying value of a value class: its primary constructor's parameter. */
+  private def underlyingOf(v: Symbol): TypeRepr =
+    def first(t: TypeRepr): TypeRepr = t match
+      case pt: PolyType                             => first(pt.resType)
+      case mt: MethodType if mt.paramTypes.nonEmpty => mt.paramTypes.head
+      case _                                        => defn.AnyClass.typeRef
+    first(This(v).tpe.memberType(v.primaryConstructor))
+
+  /** An array whose (nested) element type is a value class: `Symbol.signature` reports the underlying type there, the
+    * back end the value class (docs/ap0r/prestudy.md 8, item 1; 11.3), so the key comes from this generator's erasure.
+    */
+  private def arrayOfValueClass(t: TypeRepr): Boolean = t.dealias match
+    case AppliedType(tc, List(e)) if tc.typeSymbol == defn.ArrayClass => isValueClassSymbol(e.dealias.typeSymbol) || arrayOfValueClass(e)
+    case _                                                            => false
+
+  /** The upper bound of an abstract type or type parameter, `Any` where it is not known. */
+  private def upperBound(t: TypeRepr): TypeRepr = t match
+    case pr: ParamRef =>
+      pr.binder match
+        case pt: PolyType => pt.paramBounds(pr.paramNum).hi
+        case _            => defn.AnyClass.typeRef
+    case _ =>
+      t.typeSymbol.tree match
+        case td: TypeDef =>
+          td.rhs match
+            case b: TypeBoundsTree =>
+              b.tpe.hi
+            case _ => defn.AnyClass.typeRef
+        case _ => defn.AnyClass.typeRef
+
+  private def isObjectLike(t: TypeRepr): Boolean =
+    val s = t.dealias.typeSymbol
+    s == defn.AnyClass || s == defn.AnyValClass || s == defn.MatchableClass
+
+  /** This generator's erasure of a type (11.3): used for parameters whose type is an array of a value class and for
+    * results that `Symbol.signature` does not report (parameterless members, docs/ap0r/prestudy.md 8, item 5). Unions
+    * erase to `Object`, intersections to their first part: an approximation that only the return-type check of 11.4
+    * would see; the JVM test against `Class.getMethods()` covers the fixture corpus.
+    */
+  private def erasedOf(t0: TypeRepr, depth: Int = 0): Erased =
+    if depth > 20 then ObjectErased
+    else
+      val t = t0.dealias
+      t match
+        case ByNameType(_) => classErased(defn.FunctionClass(0))
+        case AppliedType(tc, List(e)) if tc.typeSymbol == defn.ArrayClass =>
+          val elem = e.dealias
+          if elem.typeSymbol.isClassDef then Erased("[" + arrayElement(elem, depth + 1).descriptor, None)
+          else
+            // An array of a type parameter: `Object` if the bound admits primitives, else an array of the erased bound.
+            val bound = upperBound(elem)
+            if isObjectLike(bound) then ObjectErased else Erased("[" + erasedOf(bound, depth + 1).descriptor, None)
+        case AndType(a, _) => erasedOf(a, depth + 1)
+        case OrType(_, _)  => ObjectErased
+        case _ =>
+          val s = t.typeSymbol
+          primitiveDescriptor(s) match
+            case Some(d) => Erased(d, None)
+            case None =>
+              if s == defn.NothingClass then Erased("Lscala/runtime/Nothing$;", None)
+              else if s == defn.NullClass then Erased("Lscala/runtime/Null$;", None)
+              else if isObjectLike(t) then ObjectErased
+              else if s.isClassDef then (if isValueClassSymbol(s) then erasedOf(underlyingOf(s), depth + 1) else classErased(s))
+              else if s.flags.is(Flags.Opaque) then
+                s.tree match
+                  case td: TypeDef =>
+                    td.rhs match
+                      case tt: TypeTree => erasedOf(tt.tpe, depth + 1)
+                      case _            => ObjectErased
+                  case _ => ObjectErased
+              else erasedOf(upperBound(t), depth + 1)
+
+  /** The erasure of an array's element: as [[erasedOf]], but a value class stays the value class. */
+  private def arrayElement(e: TypeRepr, depth: Int): Erased =
+    val s = e.dealias.typeSymbol
+    if isValueClassSymbol(s) then classErased(s) else erasedOf(e, depth)
+
+  /** The parameter types (term parameters of every clause) and the result type of a member, as declared in its owner. */
+  private def signatureTypes(m: Symbol): (List[TypeRepr], TypeRepr) =
+    def walk(t: TypeRepr, acc: List[TypeRepr]): (List[TypeRepr], TypeRepr) = t match
+      case pt: PolyType   => walk(pt.resType, acc)
+      case mt: MethodType => walk(mt.resType, acc ++ mt.paramTypes)
+      case ByNameType(u)  => (acc, u)
+      case other          => (acc, other)
+    walk(This(m.owner).tpe.memberType(m), Nil)
+
+  /** The JVM name of a member: the argument of `@targetName`, else the name; encoded (`++` is `$plus$plus`, `note_=` is
+    * `note_$eq`).
+    */
+  private def jvmName(m: Symbol): String =
+    val target = m.annotations.collectFirst {
+      case Apply(fn, List(Literal(StringConstant(n)))) if fn.tpe.typeSymbol.fullName == "scala.annotation.targetName" || fn.symbol.owner.fullName == "scala.annotation.targetName" => n
+    }
+    scala.reflect.NameTransformer.encode(target.getOrElse(m.name))
+
+  /** The key of 11.3 of a member: from `Symbol.signature` (type-parameter counts skipped, class names resolved to
+    * symbols), with this generator's erasure for arrays of value classes and for results the signature lacks.
+    */
+  private def keyOf(m: Symbol): KeyOf =
+    val sig             = m.signature
+    val params          = sig.paramSigs.collect { case s: String => s }
+    val (types, result) = signatureTypes(m)
+    val descriptors =
+      if types.size == params.size then params.zip(types).map((p, t) => if arrayOfValueClass(t) then erasedOf(t).descriptor else erasedOfSignature(p).descriptor)
+      else params.map(p => erasedOfSignature(p).descriptor)
+    val ret =
+      if sig.resultSig != null && sig.resultSig.nonEmpty && !arrayOfValueClass(result) then erasedOfSignature(sig.resultSig)
+      else erasedOf(result)
+    val head = jvmName(m) + descriptors.mkString("(", "", ")")
+    KeyOf(head, head + ret.descriptor, ret)
+
+  /** The keys of a member and of the members it overrides: one per key, the first (most specific) kept; and all. */
+  private def keysWithOverridden(m: Symbol): (List[KeyOf], List[KeyOf]) =
+    val all = (m :: m.allOverriddenSymbols.toList).map(keyOf)
+    (all.foldLeft(List.empty[KeyOf])((acc, k) => if acc.exists(_.key == k.key) then acc else acc :+ k), all)
+
+  /** The JDK's rule for methods of one proxy class with the same name and parameters (`java.lang.reflect.Proxy`): if
+    * one return type is primitive or void, all must be the same; otherwise one must be assignable to all the others.
+    */
+  private def compatible(returns: List[Erased]): Boolean =
+    val distinct = returns.distinctBy(_.descriptor)
+    if distinct.size <= 1 then true
+    else if distinct.exists(_.descriptor.length == 1) then false
+    else
+      def assignable(from: Erased, to: Erased): Boolean =
+        from.descriptor == to.descriptor || to.descriptor == "Ljava/lang/Object;" ||
+          ((from.cls, to.cls) match
+            case (Some(f), Some(t)) => f.typeRef.baseClasses.contains(t)
+            case _                  => false)
+      distinct.exists(r => distinct.forall(o => assignable(r, o)))
+
+  /** The first key declared with return types the JDK refuses, as a reason. */
+  private def returnConflict(declarations: List[(String, KeyOf)]): Option[String] =
+    declarations.groupBy(_._2.key).toList.sortBy(_._1).collectFirst {
+      case (key, group) if !compatible(group.map(_._2.ret)) =>
+        key + " is declared with the return types " + group.map(_._2.ret.descriptor).distinct.mkString(" and ") + " (" +
+          group.map(_._1).distinct.mkString(", ") + "): the JDK refuses such a proxy class"
+    }
+
+  private def traitLike(s: Symbol): Boolean = s.isClassDef && s.flags.is(Flags.Trait)
+
+  /** The proxyability verdicts of this run's traits and Java interfaces, with their keys. */
+  private val verdicts = mutable.HashMap.empty[String, Either[String, TraitKeys]]
+
+  /** The proxyability of a trait or Java interface (11.4): this run's verdict, or the one its module's manifest records. */
+  private def verdictOf(t: Symbol): Either[String, Unit] =
+    val tid = id(t)
+    if symbolsById.contains(tid) then analysed(tid).map(_ => ())
+    else
+      lookup.proxyability(binaryNameOf(t)) match
+        case Some(None)    => Right(())
+        case Some(Some(r)) => Left(r)
+        case None =>
+          if hasDescriptor(t) then Left("its module records no proxyability (generated before phase 5)")
+          else Left("it has no descriptor: no module on the classpath describes it, so no key table maps its JVM methods (11.3)")
+
+  /** The keys of the public members a trait of another module declares, for the return-type check only. */
+  private def declaredKeys(t: Symbol): List[(String, KeyOf)] =
+    t.declarations.filter(m => m.isTerm && !m.isClassConstructor && !m.flags.is(Flags.Module) && isPublic(m) && !m.flags.is(Flags.Synthetic)).flatMap { m =>
+      try keysWithOverridden(m)._2.map(k => (fullNameOf(t) + "." + m.name, k))
+      catch
+        case e: VirtualMachineError => throw e
+        case _: Throwable           => Nil
+    }
+
+  private def analysed(tid: String): Either[String, TraitKeys] =
+    verdicts.get(tid) match
+      case Some(v) => v
+      case None =>
+        verdicts(tid) = Left("its proxyability depends on itself") // a guard; base traits form no cycle
+        val v =
+          try analyse(tid)
+          catch
+            case e: VirtualMachineError => throw e
+            case e: Throwable           => Left("its JVM keys cannot be derived: " + describeError(e))
+        verdicts(tid) = v
+        v
+
+  /** Thrown inside [[analyse]] to end it with a reason. */
+  private final class NotProxyable(val reason: String) extends RuntimeException(reason, null, false, false)
+
+  /** The verdict of 11.4 for a trait or Java interface this run describes, and its keys. */
+  private def analyse(tid: String): Either[String, TraitKeys] =
+    try Right(analyseOrThrow(tid))
+    catch case e: NotProxyable => Left(e.reason)
+
+  private def analyseOrThrow(tid: String): TraitKeys =
+    def fail(reason: String): Nothing = throw new NotProxyable(reason)
+    val s = symbolsById(tid)
+    val d = out.classes.find(_.id == tid).get
+    // The invocability of the members after the generator's validation (Generator.validate), without its diagnostics.
+    val spec = Generator.validate(d, mutable.ArrayBuffer.empty[Diagnostic]).spec
+    val java = s.flags.is(Flags.JavaDefined)
+    if s.flags.is(Flags.Sealed) then
+      fail(if java then "it is a Java sealed interface, which the JDK refuses to proxy" else "it is a Scala sealed trait: the JVM does not know sealed, so the JDK would implement it and break exhaustive matches")
+    val bases = This(s).tpe.baseClasses.drop(1)
+    def ownerOf(inheritedFrom: Option[String]): Symbol = inheritedFrom match
+      case Some(a) => bases.find(b => id(b) == a).getOrElse(fail("the ancestor " + a + " of a flattened member is not found"))
+      case None    => s
+    def member(owner: Symbol, memberId: String): Symbol =
+      owner.declarations.find(m => m.isTerm && id(m) == memberId).getOrElse(fail("its member " + memberId + " is not found among the declarations"))
+    def named(owner: Symbol, name: String): Option[Symbol] = owner.declarations.find(m => m.isDefDef && m.name == name)
+    def label(m: Symbol): String = fullNameOf(s) + "." + m.name
+    def valueClassProblem(t: TypeRepr, where: String): Unit =
+      val v = t.dealias.typeSymbol
+      if isValueClassSymbol(v) then
+        if !hasDescriptor(v) then fail("the value class " + fullNameOf(v) + " in the signature of " + where + " is not described, so the proxy cannot convert it (11.2)")
+        val p     = v.primaryConstructor.paramSymss.flatten.find(_.isTerm)
+        val field = p.flatMap(q => v.declarations.find(f => f.isTerm && !f.isDefDef && f.name == q.name))
+        if !field.exists(isPublic) then fail("the value class " + fullNameOf(v) + " in the signature of " + where + " has no public val for its underlying value (11.2)")
+    val byMember     = mutable.LinkedHashMap.empty[String, List[KeyOf]]
+    val declarations = ArrayBuffer.empty[(String, KeyOf)]
+    def keyed(m: Symbol, memberId: String, append: Boolean): Unit =
+      val (one, all) = keysWithOverridden(m)
+      // 11.2: a value-class result whose key a generic declaration shares (`get()Ljava/lang/String;` of `NameBox` beside the
+      // bridge `get()Ljava/lang/Object;` of `Box[Name]`, both in the trait) reaches the handler as two `Method`s that only
+      // `Method.getReturnType` could tell apart, which ADR-007 does not allow at the proxy boundary.
+      if isValueClassSymbol(signatureTypes(m)._2.dealias.typeSymbol) then
+        all.groupBy(_.key).foreach { (key, ks) =>
+          val returns = ks.map(_.ret.descriptor).distinct
+          if returns.size > 1 then
+            fail("its member " + m.name + " returns the value class " + fullNameOf(signatureTypes(m)._2.dealias.typeSymbol) + " under the JVM key " + key +
+              ", which a generic member it overrides shares with the return types " + returns.mkString(" and ") +
+              ": the proxy cannot tell the two JVM methods apart (ADR-007 allows no Method.getReturnType)")
+        }
+      byMember(memberId) = if append then byMember.getOrElse(memberId, Nil) ++ one else one
+      all.foreach(k => declarations += ((label(m), k)))
+    spec.properties.foreach { p =>
+      p.notReadable.foreach(r => fail("its property " + p.name + " is not readable through generated code: " + r))
+      val owner  = ownerOf(p.inheritedFrom)
+      val getter = member(owner, p.id)
+      keyed(getter, p.id, append = false)
+      valueClassProblem(signatureTypes(getter)._2, label(getter))
+      val javaSetter = d.javaMembers.get(p.id).flatMap(_.set).filter(_.endsWith("(")).map(_.stripSuffix("("))
+      val setter     = if java then javaSetter.flatMap(named(owner, _)) else named(owner, p.name + "_=")
+      setter.foreach { st =>
+        if p.setter < 0 then fail("its property " + p.name + " has a setter that generated code cannot call")
+        keyed(st, p.id, append = true)
+      }
+    }
+    spec.methods.foreach { m =>
+      if m.index < 0 then
+        // An inline method is never called through the proxy: it is inlined at its call sites.
+        if !m.notInvocable.contains("inline method") then
+          fail("its method " + m.name + " is not invocable through generated code: " + m.notInvocable.getOrElse("no reason recorded"))
+      else
+        val sym = member(ownerOf(m.inheritedFrom), m.id)
+        keyed(sym, m.id, append = false)
+        val (ps, res) = signatureTypes(sym)
+        (res :: ps).foreach(t => valueClassProblem(t, label(sym)))
+    }
+    // Described base traits are dispatched through their own metadata: they must be proxyable (their keys complete the
+    // shape's table). Ancestors without descriptor are flattened into this trait and keyed above.
+    bases.filter(b => traitLike(b) && hasDescriptor(b)).foreach { b =>
+      verdictOf(b) match
+        case Left(r) => fail("its base trait " + fullNameOf(b) + " is not proxyable: " + r)
+        case Right(_) =>
+          val keys = if symbolsById.contains(id(b)) then analysed(id(b)).toOption.map(_.declarations).getOrElse(Nil) else declaredKeys(b)
+          declarations ++= keys
+    }
+    returnConflict(declarations.toList).foreach(fail)
+    TraitKeys(byMember.toMap, declarations.toList)
+
+  /** Whether an annotation class requests a proxy shape: it carries `@proxied`, or an annotation whose class does,
+    * transitively through meta-annotations (11.4; CDI requirement RR-2); cycles end the search.
+    */
+  private val requestingCache = mutable.HashMap.empty[Symbol, Boolean]
+  private def requesting(a: Symbol): Boolean =
+    requestingCache.get(a) match
+      case Some(r) => r
+      case None =>
+        requestingCache(a) = false
+        val r =
+          try a.annotations.exists { t => val c = t.tpe.typeSymbol; c.fullName == ProxiedClass || requesting(c) }
+          catch
+            case e: VirtualMachineError => throw e
+            case _: Throwable           => false
+        requestingCache(a) = r
+        r
+
+  /** One request: the annotation class, and the class or member it sits on. */
+  private final case class Request(annotation: Symbol, on: Symbol)
+
+  /** The requests of a class (11.4): annotations whose class requests a proxy, on the class or its members, written there
+    * or inherited from base classes and traits (8.7, without `@notInherited` ones).
+    */
+  private def requestsOf(c: Symbol): List[Request] =
+    This(c).tpe.baseClasses.flatMap(b => requestsOn(b).filter(r => b == c || !isNotInherited(r.annotation))).distinct
+
+  /** The requesting annotations written on a class or trait and on its members. Cached per symbol: the base classes of
+    * a module's classes repeat (`Object`, `Product`, a module's own traits), and reading the annotations of every
+    * member of every base class again for every class cost about a second for the synthetic module's 1,112 classes.
+    */
+  private val requestsOnCache = mutable.HashMap.empty[Symbol, List[Request]]
+  private def requestsOn(b: Symbol): List[Request] =
+    requestsOnCache.get(b) match
+      case Some(r) => r
+      case None =>
+        val found = ArrayBuffer.empty[Request]
+        def visit(on: Symbol): Unit =
+          on.annotations.foreach { t =>
+            val a = t.tpe.typeSymbol
+            if requesting(a) then found += Request(a, on)
+          }
+        visit(b)
+        b.declarations.filter(m => m.isTerm && !m.isClassConstructor && !m.flags.is(Flags.Module)).foreach(visit)
+        val r = found.toList
+        requestsOnCache(b) = r
+        r
+
+  private def describeRequest(r: Request, c: Symbol): String =
+    "@" + fullNameOf(r.annotation) +
+      (if r.on == c then "" else if r.on.isClassDef then " (on " + fullNameOf(r.on) + ")" else " (on " + fullNameOf(r.on.owner) + "." + r.on.name + ")")
+
+  /** The minimal set of proxyable traits and Java interfaces a class implements (11.4), and the described ones it
+    * implements that are not proxyable, with the reason.
+    */
+  private def minimalSet(c: Symbol): (List[Symbol], List[(Symbol, String)]) =
+    val traits      = This(c).tpe.baseClasses.drop(1).filter(b => traitLike(b) && hasDescriptor(b))
+    val verdictsOf  = traits.map(t => (t, verdictOf(t)))
+    val candidates  = verdictsOf.collect { case (t, Right(_)) => t }
+    val minimal     = candidates.filterNot(t => candidates.exists(o => (o != t) && o.typeRef.baseClasses.contains(t)))
+    val left        = verdictsOf.collect { case (t, Left(r)) if !minimal.exists(_.typeRef.baseClasses.contains(t)) => (t, r) }
+    (minimal, left)
+
+  private def shapeInterface(t: Symbol): ShapeInterface =
+    val tid = id(t)
+    ShapeInterface(tid, binaryNameOf(t), Renderer.describedClass(tid, false, t.declaredTypes.count(_.isTypeParam)))
+
+  /** The keys of every member of a shape's interfaces and their described base traits, for the return-type check. */
+  private def shapeDeclarations(traits: List[Symbol]): List[(String, KeyOf)] =
+    traits.flatMap { t =>
+      val all = t :: This(t).tpe.baseClasses.drop(1).filter(b => traitLike(b) && hasDescriptor(b))
+      all.flatMap(x => if symbolsById.contains(id(x)) then analysed(id(x)).toOption.map(_.declarations).getOrElse(Nil) else declaredKeys(x))
+    }.distinct
+
+  /** Registers a shape unless the JDK would refuse it (R132): `position` and `what` name the request in a diagnostic. */
+  private def register(traits: List[Symbol], position: String, what: String): Boolean =
+    val sorted = traits.distinct.sortBy(binaryNameOf)
+    val shape  = ProxyShapeOut(sorted.map(shapeInterface).toVector)
+    if out.proxyShapes.contains(shape.key) then true
+    else
+      // Within one trait its verdict has checked the return types; across the traits of a shape they are checked here.
+      val conflict = if sorted.size < 2 then None else returnConflict(shapeDeclarations(sorted))
+      conflict match
+        case Some(r) =>
+          if !silent then
+            out.diagnostics += Diagnostic(Diagnostic.ShapeRejected, "warning", position,
+              "proxy shape [" + sorted.map(fullNameOf).mkString(", ") + "] " + what + " is not registered: " + r + " (11.4)")
+          false
+        case None =>
+          out.proxyShapes(shape.key) = shape
+          true
+
+  private def tastyOf(c: Symbol): String = out.classes.find(_.id == id(c)).map(_.tasty).getOrElse("")
+
+  /** Phase 5: the keys and verdicts of the module's traits, its shape requests and the diagnostics of 11.4 and 11.5. */
+  def proxies(requested: List[List[String]]): Unit =
+    // 1. Verdicts and keys of every trait and Java interface the run describes; keys only for the proxyable ones.
+    val ids = symbolsById.keys.toList.sorted
+    ids.foreach { tid =>
+      if traitLike(symbolsById(tid)) then
+        analysed(tid) match
+          case Right(keys) =>
+            out.proxyability(tid) = None
+            val i = out.classes.indexWhere(_.id == tid)
+            val d = out.classes(i)
+            out.classes(i) = d.copy(spec = d.spec.copy(
+              properties = d.spec.properties.map(p => p.copy(proxyKeys = keys.byMember.getOrElse(p.id, Nil).map(_.descriptor))),
+              methods = d.spec.methods.map(m => m.copy(proxyKeys = keys.byMember.getOrElse(m.id, Nil).map(_.descriptor)))
+            ))
+          case Left(reason) => out.proxyability(tid) = Some(reason)
+    }
+    // 2. The requests of the module's classes and traits (11.4).
+    ids.foreach { cid =>
+      val c = symbolsById(cid)
+      // An annotation class that carries a requesting annotation is a meta-annotation, not a request (RR-2).
+      if !c.flags.is(Flags.JavaDefined) && !isAnnotationClass(c) then
+        val requests =
+          try requestsOf(c)
+          catch
+            case e: VirtualMachineError => throw e
+            case _: Throwable           => Nil
+        if requests.nonEmpty then requested1(c, requests)
+    }
+    // 3. reflectionProxyShapes: combinations known only at assembly (12.2).
+    requested.foreach(fromSetting)
+
+  /** The request of one class or trait of the module. */
+  private def requested1(c: Symbol, requests: List[Request]): Unit =
+    val tasty = tastyOf(c)
+    val where = position(c, tasty)
+    val names = requests.map(describeRequest(_, c)).distinct.mkString(", ")
+    if traitLike(c) then
+      verdictOf(c) match
+        case Right(_) => register(List(c), where, "requested by " + names)
+        case Left(r) =>
+          report(Diagnostic.NotProxyable, "warning", c, tasty, "trait " + fullNameOf(c) + " carries " + names + ", which requests a proxy, but it is not proxyable: " + r + " (11.4)")
+    else
+      val (minimal, left) = minimalSet(c)
+      left.foreach { (t, r) =>
+        report(Diagnostic.NotProxyable, "warning", c, tasty, "trait " + fullNameOf(t) + " of " + fullNameOf(c) + " is left out of its proxy shape: it is not proxyable: " + r + " (11.4)")
+      }
+      if minimal.isEmpty then
+        report(Diagnostic.ProxyNotPossible, "warning", c, tasty,
+          fullNameOf(c) + " carries " + names + ", which requests a proxy, but it implements no proxyable trait or Java interface: a JDK proxy needs one (11.5)." +
+            undescribedTraits(c) + " Let it expose a trait for its contextual or intercepted members, or do without the proxy.")
+      else if register(minimal, where, "of " + fullNameOf(c) + ", requested by " + names) then
+        val proxied = minimal.flatMap(t => t :: This(t).tpe.baseClasses.filter(traitLike)).toSet
+        // 11.5: a requesting annotation on a method no proxied trait declares is not intercepted (R133).
+        requests.filter(r => r.on.maybeOwner == c && r.on.isDefDef).foreach { r =>
+          if !r.on.allOverriddenSymbols.exists(o => proxied(o.owner)) then
+            report(Diagnostic.NotIntercepted, "warning", r.on, tasty,
+              fullNameOf(c) + "." + r.on.name + " carries @" + fullNameOf(r.annotation) + ", but no trait of its proxy shape [" + minimal.map(fullNameOf).sorted.mkString(", ") +
+                "] declares it: calls to it do not go through the proxy and are not intercepted (11.5)")
+        }
+        // 11.5: an implementing method that declares a checked exception its trait method lacks (R134).
+        c.declarations.filter(m => m.isDefDef && !m.isClassConstructor).foreach { m =>
+          val traitMethods = m.allOverriddenSymbols.filter(o => proxied(o.owner)).toList
+          if traitMethods.nonEmpty then
+            val declared = throwsOf(m).filter(isChecked)
+            traitMethods.foreach { t =>
+              val allowed = throwsOf(t)
+              declared.filterNot(e => allowed.exists(a => e.typeRef.baseClasses.contains(a))).foreach { e =>
+                report(Diagnostic.UndeclaredThrows, "warning", m, tasty,
+                  fullNameOf(c) + "." + m.name + " declares @throws[" + fullNameOf(e) + "], which " + fullNameOf(t.owner) + "." + t.name +
+                    " lacks: through the proxy the exception arrives as java.lang.reflect.UndeclaredThrowableException (11.5)")
+              }
+            }
+        }
+
+  /** One entry of `reflectionProxyShapes`: trait names, or the name of one class whose shape is meant. */
+  private def fromSetting(names: List[String]): Unit =
+    val label   = names.mkString("[", ", ", "]")
+    val where   = "reflectionProxyShapes"
+    def warn(code: String, message: String): Unit = out.diagnostics += Diagnostic(code, "warning", where, "entry " + label + ": " + message)
+    val symbols = names.map(n => (n, resolveSettingName(n)))
+    symbols.collect { case (n, None) => n }.foreach(n => warn(Diagnostic.ProxyShapeSetting, n + " is no class, trait or Java interface on the classpath"))
+    val found = symbols.flatMap(_._2)
+    if found.size == names.size && found.nonEmpty then
+      val traits =
+        if found.size == 1 && !traitLike(found.head) then
+          val (minimal, left) = minimalSet(found.head)
+          left.foreach((t, r) => warn(Diagnostic.NotProxyable, "trait " + fullNameOf(t) + " is left out of the shape: it is not proxyable: " + r + " (11.4)"))
+          if minimal.isEmpty then warn(Diagnostic.ProxyNotPossible, fullNameOf(found.head) + " implements no proxyable trait or Java interface (11.5)")
+          minimal
+        else
+          val problems = found.flatMap { t =>
+            if !traitLike(t) then Some(fullNameOf(t) + " is not a trait or Java interface")
+            else verdictOf(t).left.toOption.map(r => fullNameOf(t) + " is not proxyable: " + r)
+          }
+          problems.foreach(p => warn(Diagnostic.NotProxyable, "not registered: " + p + " (11.4)"))
+          if problems.isEmpty then found else Nil
+      if traits.nonEmpty then register(traits, where, "declared with reflectionProxyShapes")
+
+  /** A name of `reflectionProxyShapes`: a Scala full name (`com.acme.Outer.Inner`) or a JVM binary name
+    * (`com.acme.Outer$Inner`). Resolved by walking packages, objects and classes from the root: `Symbol.requiredClass`
+    * of a name that does not exist enters a stub that fails the whole inspector run ("Bad symbolic reference").
+    */
+  private def resolveSettingName(n: String): Option[Symbol] =
+    def safe(f: => Symbol): Option[Symbol] =
+      try Option(f).filter(s => !s.isNoSymbol && s.exists)
+      catch
+        case e: VirtualMachineError => throw e
+        case _: Throwable           => None
+    def term(owner: Symbol, name: String): Option[Symbol] =
+      safe(owner.fieldMember(name)).orElse(if owner.isPackageDef then safe(owner.declarations.find(d => d.isTerm && d.name == name).getOrElse(Symbol.noSymbol)) else None)
+    def tpe(owner: Symbol, name: String): Option[Symbol] =
+      safe(owner.typeMember(name)).filter(_.isClassDef)
+        .orElse(if owner.isPackageDef then safe(owner.declarations.find(d => d.isClassDef && d.name == name).getOrElse(Symbol.noSymbol)) else None)
+    def walk(owner: Symbol, segs: List[String]): Option[Symbol] = segs match
+      case Nil          => None
+      case last :: Nil  => tpe(owner, last)
+      case s :: rest =>
+        term(owner, s).flatMap { t =>
+          if t.isPackageDef then walk(t, rest)
+          else if t.flags.is(Flags.Module) then walk(t.moduleClass, rest)
+          else None
+        }.orElse(tpe(owner, s).flatMap(c => walk(c, rest)))
+    val segments = n.replace('$', '.').split('.').toList.filter(_.nonEmpty)
+    walk(defn.RootPackage, segments)
+
+  /** The exception classes a method declares with `@throws`. */
+  private def throwsOf(m: Symbol): List[Symbol] =
+    m.annotations.filter(_.tpe.typeSymbol.fullName == ThrowsClass).flatMap { a =>
+      a.tpe match
+        case AppliedType(_, List(e)) => List(e.typeSymbol)
+        case _ =>
+          a match
+            case Apply(TypeApply(_, List(t)), _) => List(t.tpe.typeSymbol)
+            case _                               => Nil
+    }
+
+  /** A checked exception: an `Exception` that is not a `RuntimeException`. */
+  private def isChecked(e: Symbol): Boolean =
+    val bases = e.typeRef.baseClasses.map(_.fullName)
+    bases.contains("java.lang.Exception") && !bases.contains("java.lang.RuntimeException")
+
+  /** The traits a class implements that have no descriptor, outside the Scala and Java platforms, for R130. */
+  private def undescribedTraits(c: Symbol): String =
+    val platform = Seq("scala.", "java.", "javax.", "jdk.")
+    val names = This(c).tpe.baseClasses.drop(1)
+      .filter(b => traitLike(b) && !hasDescriptor(b) && !platform.exists(p => b.fullName.startsWith(p)))
+      .map(fullNameOf)
+    if names.isEmpty then "" else " Traits without descriptor, which no key table maps (11.3): " + names.mkString(", ") + "."
