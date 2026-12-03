@@ -4,4 +4,4 @@ package p4
 
 type Meters = Double
 
-opaque type Grams = Double
+opaque type Ounces = Double

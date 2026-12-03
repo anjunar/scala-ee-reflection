@@ -378,7 +378,7 @@ object Phase4Checks:
     val s      = Reflection.of[Scales]
     val target = new Scales
     def method(name: String): Method[Scales] = s.methodsNamed(name).head
-    check("value class: heavier(Grams(1), Grams(2)) is Grams(2.0)", method("heavier").invoke(target, Grams(1.0), Grams(2.0)).toString == "Grams(2.0)")
+    check("value class: heavier(Grams(1), Grams(2)) is Grams(2.0)", method("heavier").invoke(target, Grams(1.0), Grams(2.0)).asInstanceOf[Grams].value == 2.0)
     check("value class: null for a Grams parameter is rejected", throwsArgumentType(method("heavier").invoke(target, null, Grams(2.0))))
     check("value class over a String: null for a Label parameter is rejected", throwsArgumentType(method("tag").invoke(target, null)))
     check("value class: tag(Label(x)) is [x]", method("tag").invoke(target, Label("x")) == "[x]")
@@ -432,7 +432,7 @@ object Phase4Checks:
     val a   = values("primaryDefaults")
     check(s"P8: @Weight through the primary constructor gets its defaults: $a", a == Map("grams" -> Integral(5, int), "unit" -> Str("g")))
     val b = values("secondary")
-    check(s"P8: @Weight(kilos = 2.0) gets no default of the primary constructor: $b", b == Map("kilos" -> Floating(2.0, false)))
+    check(s"P8: @Weight(kilos = 2.5) gets no default of the primary constructor: $b", b == Map("kilos" -> Floating(2.5, false)))
     val c = values("primaryWithout")
     check(s"P8: @Span(1, 2) has the explicit arguments only: $c", c == Map("from" -> Integral(1, int), "to" -> Integral(2, int)))
     val d = values("secondaryDefaults")
@@ -449,6 +449,9 @@ object Phase4Checks:
     def read(name: String): Any = d.properties.find(_.name == name).get.get(box)
     check("R113 lifted: Seqish.size is read", read("size") == 1)
     val again = read("again")
-    check(s"R113 lifted: Seqish.again (of the higher-kinded parameter's type) is read: $again", again.isInstanceOf[Box1[?]] && again.asInstanceOf[Box1[Int]].first == 5)
+    val shown = again match
+      case b: Box1[?] => "Box1(" + b.first + ")"
+      case other      => String.valueOf(other)
+    check(s"R113 lifted: Seqish.again (of the higher-kinded parameter's type) is read: $shown", shown == "Box1(5)")
     check("R113 lifted: Seqish.sameSize (parameter of the higher-kinded parameter) is invoked", d.methodsNamed("sameSize").head.invoke(box, new Box1(7)) == true)
     check("R113 lifted: Seqish.first is read", d.properties.find(_.name == "first").exists(_.get(box) == 5))

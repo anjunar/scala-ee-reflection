@@ -14,6 +14,6 @@ final class Span(val from: Int, val to: Int) extends StaticAnnotation:
 
 final class Weighed:
   @Weight def primaryDefaults(): Int = 1
-  @Weight(kilos = 2.0) def secondary(): Int = 2
+  @Weight(kilos = 2.5) def secondary(): Int = 2
   @Span(1, 2) def primaryWithout(): Int = 3
   @Span(length = 3) def secondaryDefaults(): Int = 4
