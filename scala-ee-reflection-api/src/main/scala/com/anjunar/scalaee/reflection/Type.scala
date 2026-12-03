@@ -125,6 +125,21 @@ enum Type:
       case other                => other
     if arguments.isEmpty then this else go(this)
 
+  /** Structural equality after normalisation (6.8). */
+  def =:=(other: Type): Boolean = this == other
+
+  /** Three-valued conformance (6.8, ADR-009; [[TypeAlgebra.conforms]]). A [[ClassRegistry]] is a [[TypeLookup]]. */
+  def conformsTo(other: Type)(using lookup: TypeLookup): Conformance = TypeAlgebra.conforms(this, other, lookup)
+
+  /** `conformsTo(other) == Conformance.Yes`. */
+  def <:<(other: Type)(using lookup: TypeLookup): Boolean = conformsTo(other).isYes
+
+  /** This type with every type parameter in `bindings` replaced (6.8). */
+  def substitute(bindings: Map[Param, Type]): Type = TypeAlgebra.substitute(this, bindings)
+
+  /** The base type of this type for class `base` (6.8; [[TypeAlgebra.baseType]]). */
+  def baseType(base: SymbolId)(using lookup: TypeLookup): Option[Type] = TypeAlgebra.baseType(this, base, lookup)
+
 object Type:
 
   val AnySymbol: SymbolId     = SymbolId("scala/Any#")

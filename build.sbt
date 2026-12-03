@@ -201,6 +201,33 @@ lazy val ap0LinkCheckMatrix = projectMatrix
   .jsPlatform(scalaVersions = Seq(scalaV), settings = Seq(scalaJSUseMainModuleInitializer := true))
   .nativePlatform(scalaVersions = Seq(scalaV))
 
+// Phase 4, milestones 1 and 2 (6.8, ADR-009): the compiler as oracle of the conformance algebra. The macro
+// (ap0OracleMacro) builds a corpus of types at compile time and asks the compiler's subtype check for every pair; the
+// program (ap0Oracle, oracle.Main) compares the algebra's answers with them on the JVM and on Node.js. Not aggregated by
+// root; run with `oracleCheck` (project/Oracle.scala).
+lazy val ap0OracleMacroMatrix = projectMatrix
+  .in(file("ap0/oracle/macro"))
+  .withId("ap0OracleMacro")
+  .dependsOn(scalaEeReflectionApiMatrix)
+  .settings(
+    name := "ap0-oracle-macro",
+    publish / skip := true
+  )
+  .jvmPlatform(scalaVersions = Seq(scalaV))
+  .jsPlatform(scalaVersions = Seq(scalaV))
+
+lazy val ap0OracleMatrix = projectMatrix
+  .in(file("ap0/oracle"))
+  .withId("ap0Oracle")
+  .dependsOn(ap0OracleMacroMatrix, scalaEeReflectionApiMatrix)
+  .settings(
+    name := "ap0-oracle",
+    publish / skip := true,
+    Compile / mainClass := Some("oracle.Main")
+  )
+  .jvmPlatform(scalaVersions = Seq(scalaV))
+  .jsPlatform(scalaVersions = Seq(scalaV), settings = Seq(scalaJSUseMainModuleInitializer := true))
+
 lazy val ap0Domain = project
   .in(file("ap0/domain"))
   .enablePlugins(ScalaEeReflectionPlugin)
@@ -720,6 +747,14 @@ lazy val root = project
         (LocalProject("ap0LinkCheckDomainNative") / Compile / packageBin).value
       ).map(j => conv.toPath(j).toFile)
       LinkCheck.run(jvmCp, "link.Main", jsDir / "main.js", conv.toPath(native).toFile, jars, target.value / "ap0" / "link-check", streams.value.log)
+    },
+    // Phase 4, milestones 1 and 2: the conformance oracle on the JVM and on Node.js, lines compared.
+    Oracle.oracleCheck := {
+      val conv  = fileConverter.value
+      val jvmCp = (LocalProject("ap0Oracle") / Runtime / fullClasspath).value.map(e => conv.toPath(e.data).toFile)
+      val _     = (LocalProject("ap0OracleJS") / Compile / fastLinkJS).value
+      val jsDir = (LocalProject("ap0OracleJS") / Compile / fastLinkJS / scalaJSLinkerOutputDirectory).value
+      Oracle.run(jvmCp, "oracle.Main", jsDir / "main.js", target.value / "ap0" / "oracle", streams.value.log)
     },
     // Generated proxies, milestone 5: the phase-5 suite on Scala.js (ap0JsPhase5Checks, the runner of jsConformance) and
     // Scala Native (ap0Phase5ChecksXNative), compared with the JVM's lines.

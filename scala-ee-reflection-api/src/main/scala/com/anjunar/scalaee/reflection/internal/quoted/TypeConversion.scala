@@ -2,7 +2,7 @@ package com.anjunar.scalaee.reflection.internal.quoted
 
 import scala.quoted.*
 
-import com.anjunar.scalaee.reflection.{SymbolId, Type as RType}
+import com.anjunar.scalaee.reflection.{ClassKind, Modifiers, SymbolId, TypeInfo, TypeInfoLevel, TypeParameterInfo, Variance, Type as RType}
 
 /** Converts compiler types (`scala.quoted` `TypeRepr`) to the canonical [[com.anjunar.scalaee.reflection.Type]] and compiler
   * symbols to [[SymbolId]]s (architecture document 4.2, 6.2, 6.6).
@@ -78,8 +78,136 @@ class TypeConversion[Q <: Quotes](val quotes: Q):
     case _: Refinement    => RType.Unsupported(s"refinement ${tpe.show}")
     case _: MatchType     => RType.Unsupported(s"match type ${tpe.show}")
     case _: RecursiveType => RType.Unsupported(s"recursive type ${tpe.show}")
-    case pr: ParamRef     => paramRef(pr.binder, pr.paramNum, tpe)
-    case _                => RType.Unsupported(s"type form not handled: ${tpe.show}")
+    case pr: ParamRef =>
+      binders.collectFirst { case (b, owner) if b == pr.binder => RType.Param(owner, pr.paramNum) } match
+        case Some(p) => p
+        case None    => paramRef(pr.binder, pr.paramNum, tpe)
+    case _ =>
+      // A compiler-internal form without an extractor (`LazyRef`, the reference that closes the cycle of an F-bound
+      // such as `T <: Fb[T]`) dealiases to what it stands for.
+      val d = tpe.dealias
+      if d != tpe then toType(d) else RType.Unsupported(s"type form not handled: ${tpe.show}")
+
+  /** Type lambdas whose parameters stand for the parameters of a declaration while its info is converted. */
+  private var binders: List[(TypeRepr, SymbolId)] = Nil
+
+  private def withBinder[A](binder: TypeRepr, owner: SymbolId)(body: => A): A =
+    val saved = binders
+    binders = (binder, owner) :: binders
+    try body
+    finally binders = saved
+
+  /** The [[TypeParameterInfo]]s of a class or method (phase 4, 6.5): name, declared variance and bounds, the bounds
+    * mentioning the owner's parameters as `Param(owner, index)`. The bounds of a class's parameters come from the
+    * class's this-type (`This(cls).tpe.memberType(tp)`, no tree needed); those of a method's from its tree.
+    */
+  final def typeParameterInfos(owner: Symbol): List[TypeParameterInfo] =
+    val params =
+      if owner.isClassDef then owner.declaredTypes.filter(_.isTypeParam)
+      else owner.paramSymss.flatten.filter(_.isTypeParam)
+    params.map { tp =>
+      val info =
+        if owner.isClassDef then Some(This(owner).tpe.memberType(tp))
+        else
+          tp.tree match
+            case td: TypeDef =>
+              td.rhs match
+                case b: TypeBoundsTree => Some(b.tpe)
+                case t: TypeTree       => Some(t.tpe)
+                case _                 => None
+            case _           => None
+      val (lo, hi) = boundsOf(info)
+      TypeParameterInfo(tp.name, varianceOf(tp.flags), lo, hi)
+    }
+
+  private def varianceOf(flags: Flags): Variance =
+    if flags.is(Flags.Covariant) then Variance.Covariant
+    else if flags.is(Flags.Contravariant) then Variance.Contravariant
+    else Variance.Invariant
+
+  private def boundsOf(info: Option[TypeRepr]): (RType, RType) = info match
+    case Some(TypeBounds(lo, hi)) => (toType(lo), toType(hi))
+    case Some(other)              => (RType.Unsupported("bounds " + other.show), RType.Unsupported("bounds " + other.show))
+    case None                     => (RType.Unsupported("bounds without tree"), RType.Unsupported("bounds without tree"))
+
+  /** The [[TypeInfo.ClassInfo]] of a class, trait or object (phase 4, 6.5): kind, type parameters and every base type
+    * as the compiler computes it (`This(cls).tpe.baseType(b)`), as the generator stores them in a class spec.
+    */
+  final def classInfo(cls: Symbol, level: TypeInfoLevel): TypeInfo.ClassInfo =
+    val f = cls.flags
+    val kind =
+      if f.is(Flags.Module) then ClassKind.Object
+      else if f.is(Flags.JavaDefined) && f.is(Flags.Trait) then ClassKind.JavaInterface
+      else if f.is(Flags.JavaDefined) && f.is(Flags.Enum) then ClassKind.JavaEnum
+      else if f.is(Flags.JavaDefined) then ClassKind.JavaClass
+      else if f.is(Flags.Trait) then ClassKind.Trait
+      else if f.is(Flags.Enum) && f.is(Flags.Case) then ClassKind.EnumCase
+      else if f.is(Flags.Enum) then ClassKind.Enum
+      else ClassKind.Class
+    val self    = This(cls).tpe
+    val parents = Nil
+    val bases   = self.baseClasses.map(b => toType(self.baseType(b)))
+    val tps     = if kind == ClassKind.Object then Nil else typeParameterInfos(cls)
+    val modifiers = Modifiers(
+      isAbstract = f.is(Flags.Abstract) || f.is(Flags.Trait),
+      isFinal = f.is(Flags.Final),
+      isSealed = f.is(Flags.Sealed),
+      isCase = f.is(Flags.Case),
+      isOpen = f.is(Flags.Open),
+      isValueClass = cls.typeRef.baseClasses.contains(defn.AnyValClass) && !defn.ScalaPrimitiveValueClasses.contains(cls)
+    )
+    TypeInfo.ClassInfo(symbolId(cls), kind, level, tps, parents, bases, modifiers)
+
+  /** The [[TypeInfo.OpaqueInfo]] of an opaque type alias (phase 4, 6.5), seen from `prefix` (the type of the
+    * enclosing object or package object): its type parameters, declared upper bound and underlying type. The
+    * underlying type comes from `translucentSuperType`, which looks through the alias from anywhere.
+    */
+  final def opaqueInfo(sym: Symbol, prefix: TypeRepr): TypeInfo.OpaqueInfo =
+    val id  = symbolId(sym)
+    val ref = prefix.select(sym)
+    // The info of a parameterised opaque type is a lambda over bounds, or bounds over lambdas (`>: [A] =>> Nothing
+    // <: [A] =>> A`); the parameters of the lambda stand for the opaque type's own.
+    def parameterised(lambda: TypeLambda, hi: TypeRepr): TypeInfo.OpaqueInfo =
+      withBinder(lambda, id) {
+        val applied = ref.appliedTo(lambda.paramNames.indices.map(lambda.param).toList)
+        TypeInfo.OpaqueInfo(id, lambdaParameters(lambda), toType(hi), translucent(applied))
+      }
+    prefix.memberType(sym) match
+      case lambda: TypeLambda =>
+        lambda.resType match
+          case TypeBounds(_, hi) => parameterised(lambda, hi)
+          case other             => parameterised(lambda, other)
+      case TypeBounds(_, hi: TypeLambda) => parameterised(hi, hi.resType)
+      case TypeBounds(_, hi)             => TypeInfo.OpaqueInfo(id, Nil, toType(hi), translucent(ref))
+      case other                         => TypeInfo.OpaqueInfo(id, Nil, RType.Unsupported("bounds " + other.show), translucent(ref))
+
+  private def translucent(t: TypeRepr): RType = t match
+    case tr: TypeRef      => toType(tr.translucentSuperType)
+    case AppliedType(f: TypeRef, args) =>
+      f.translucentSuperType match
+        case lambda: TypeLambda => toType(lambda.appliedTo(args))
+        case other              => RType.Unsupported("underlying " + other.show)
+    case other => RType.Unsupported("underlying " + other.show)
+
+  /** The [[TypeInfo.AliasInfo]] of a transparent type alias (phase 4, 6.5), seen from `prefix`. */
+  final def aliasInfo(sym: Symbol, prefix: TypeRepr): TypeInfo.AliasInfo =
+    val id = symbolId(sym)
+    prefix.memberType(sym) match
+      case lambda: TypeLambda =>
+        withBinder(lambda, id) {
+          val alias = lambda.resType match
+            case TypeBounds(lo, hi) if lo == hi => toType(hi)
+            case other                          => toType(other)
+          TypeInfo.AliasInfo(id, lambdaParameters(lambda), alias)
+        }
+      case TypeBounds(lo, hi) if lo == hi => TypeInfo.AliasInfo(id, Nil, toType(hi))
+      case other                          => TypeInfo.AliasInfo(id, Nil, toType(other))
+
+  private def lambdaParameters(lambda: TypeLambda): List[TypeParameterInfo] =
+    lambda.paramNames.indices.toList.map { i =>
+      val TypeBounds(lo, hi) = lambda.paramBounds(i): @unchecked
+      TypeParameterInfo(lambda.paramNames(i), varianceOf(lambda.paramVariances(i)), toType(lo), toType(hi))
+    }
 
   /** A type argument: wildcards are allowed here and nowhere else. */
   final def argument(arg: TypeRepr): RType = arg match
