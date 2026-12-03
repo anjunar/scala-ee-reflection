@@ -8,14 +8,14 @@
 [info] Publishing to <scratch>\ivy\local\com.anjunar\scala-ee-reflection-api_3\0.1.0-SNAPSHOT
 [info] Publishing to <scratch>\ivy\local\com.anjunar\scala-ee-reflection-api_native0.5_3\0.1.0-SNAPSHOT
 [info] Publishing to <scratch>\ivy\local\com.anjunar\scala-ee-reflection-api_sjs1_3\0.1.0-SNAPSHOT
-[info] Running 9 / 9 (100,00%) scripted tests with LauncherBased(C:\Users\Patrick\AppData\Local\Coursier\Cache\v1\https\repo1.maven.org\maven2\org\scala-sbt\sbt-launch\2.1.2\sbt-launch-2.1.2.jar)
+[info] Running 9 / 9 (100,00%) scripted tests with LauncherBased(<coursier>\v1\https\repo1.maven.org\maven2\org\scala-sbt\sbt-launch\2.1.2\sbt-launch-2.1.2.jar)
 [info] + reflection/adopt 
 [info] + reflection/annotation-hash 
 [info] + reflection/basic 
 [info] + reflection/cache 
 [info] + reflection/export-jars-false 
 [info] [info] Publishing to <scratch>\ivy\local\scalaee.scripted\lib_3\0.1.0
-[info] [info] Publishing to Maven repo: C:\Users\Patrick\AppData\Local\Temp\sbt_93ee07c3\repository\scalaee\scripted\lib_3\0.1.0
+[info] [info] Publishing to Maven repo: <temp>\sbt_93ee07c3\repository\scalaee\scripted\lib_3\0.1.0
 [info] + reflection/publish 
 [info] + reflection/scope-annotated 
 [info] + reflection/stale-tasty 

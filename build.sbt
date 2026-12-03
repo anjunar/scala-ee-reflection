@@ -1727,6 +1727,7 @@ lazy val ap0JsCore = project
           JsCore.SizeProgram("meta-reach", (ap0JsSynthMetaReach / Compile / fullLinkJS / scalaJSLinkerOutputDirectory).value / "main.js", 1112)
         ),
         1112,
+        (LocalRootProject / baseDirectory).value,
         target.value / "ap0" / "js-size",
         streams.value.log
       )

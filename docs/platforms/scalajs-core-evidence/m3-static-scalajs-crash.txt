@@ -90,3 +90,15 @@ static-next  Scala 3.10.1: the same AssertionError as static-a
 [error] dotty.tools.backend.sjs.JSCodeGen.genStatOrExpr(JSCodeGen.scala:1908)
 [error] dotty.tools.backend.sjs.JSCodeGen.genAssignableField(JSCodeGen.scala:4838)
 generated getter: case 0 => t.instances   (t: _root_.p1.Counters.type; object Counters: @static val instances: Int = 7)
+
+== with the generator change (the @static field not readable on platform js), before Counters moved to Statics.scala: fastLinkJS links,
+== fullLinkJS's IR checker refuses the class (sbt ap0JsCore/jsConformance, third run; Counters was then in Storage.scala:45)
+[info] Fast optimizing <worktree>\target\out\sjs1\scala-3.9.0\ap0-js-phase1-checks\ap0-js-phase1-checks-fastopt
+[info] Full optimizing <worktree>\target\out\sjs1\scala-3.9.0\ap0-js-phase1-checks\ap0-js-phase1-checks-opt
+[info] reflectionModuleList[ap0JsSynthMeta/compile]: modules=1 written=0 problems=0 ids=com_anjunar_ap0_synthetic
+[error] file:/<home>/IdeaProjects/scala-ee-reflection/.claude/worktrees/scalajs-core-882ad1/ap0/phase1/src/main/scala/p1/Storage.scala(45:32:MethodDef): a member can have a static constructor name iff it is in the static constructor namespace
+[error] file:/<home>/IdeaProjects/scala-ee-reflection/.claude/worktrees/scalajs-core-882ad1/ap0/phase1/src/main/scala/p1/Storage.scala(45:32:MethodDef): The non JS class p1.Counters cannot have a class initializer
+[error] (1:1:VarRef): Cannot find variable `this` in scope
+[error] There were 3 ClassDef checking errors.
+[error] (ap0JsPhase1Checks / Compile / fullLinkJS) There were 3 ClassDef checking errors.
+[error] elapsed time: 25 s, cache 71%, 214 disk cache hits, 85 onsite tasks

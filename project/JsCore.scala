@@ -226,7 +226,7 @@ object JsCore {
     * per described class with metadata (meta − bare), with the reach main's own code (meta-reach − meta) taken out of
     * the application code that metadata makes reachable (reach − bare).
     */
-  def size(programs: Seq[SizeProgram], divisor: Int, out: File, log: Logger): Unit = {
+  def size(programs: Seq[SizeProgram], divisor: Int, root: File, out: File, log: Logger): Unit = {
     IO.delete(out)
     IO.createDirectory(out)
     val script = out / "sizes.js"
@@ -252,7 +252,7 @@ object JsCore {
       p.label -> ((v(0), v(1), v(2), v(3), v(4)))
     }.toMap
     def col(f: ((Long, Long, Long, Long, Long)) => Long) = Seq("bare", "reach", "meta", "meta-reach").map(l => f(rows(l)))
-    def fmt(n: Long) = "%,d".format(n)
+    def fmt(n: Long) = String.format(java.util.Locale.ROOT, "%,d", java.lang.Long.valueOf(n))
     def perClass(f: ((Long, Long, Long, Long, Long)) => Long): (Long, Long) = {
       val c         = col(f)
       val growth    = c(2) - c(0)
@@ -277,9 +277,10 @@ object JsCore {
       s"| of which application code made reachable (reach - bare - (meta-reach - meta)) | ${fmt(rawR)} B | ${fmt(gzR)} B | ${fmt(brR)} B |",
       s"| of which metadata | ${fmt(rawG - rawR)} B | ${fmt(gzG - gzR)} B | ${fmt(brG - brR)} B |",
       s"| ... encoded specifications and index (string literals) | ${fmt(Math.round(metaSpec.toDouble / divisor))} B | | |",
+      s"| ... code and class data of the metadata classes, module class and module list | ${fmt(rawG - rawR - Math.round(metaSpec.toDouble / divisor))} B | | |",
       "",
       "reach main's own code (meta-reach - meta): " + fmt(rows("meta-reach")._1 - rows("meta")._1) + " B raw"
-    ) ++ programs.map(p => s"${p.label}: ${p.full}")
+    ) ++ programs.map(p => s"${p.label}: " + root.toPath.relativize(p.full.toPath).toString.replace('\\', '/'))
     IO.write(out / "size.txt", report.mkString("", "\n", "\n"), UTF_8)
     report.foreach(l => log.info("[js-size] " + l))
   }

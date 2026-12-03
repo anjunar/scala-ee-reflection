@@ -1,5 +1,5 @@
 # Milestone 2: scripts/verify-sample-js.ps1 -IvyHome <scratch>/ivy -SkipPublish (samples/hello-js)
-# verify-sample-js.ps1, 2026-12-03T05:40:34: samples/hello-js, copied to C:\Users\Patrick\AppData\Local\Temp\scala-ee-sample-js-c1ca4a3d
+# verify-sample-js.ps1, 2026-12-03T05:40:34: samples/hello-js, copied to <temp>\scala-ee-sample-js-c1ca4a3d
 plugins.sbt: addSbtPlugin("com.anjunar" % "sbt-scala-ee-reflection" % sys.props.getOrElse("plugin.version", "0.1.0-SNAPSHOT")) addSbtPlugin("org.scala-js" % "sbt-scalajs" % "1.23.0")
 build.sbt:   .enablePlugins(ScalaJSPlugin, ScalaEeReflectionPlugin)
 framework artifacts on Compile / fullClasspath: scala-ee-reflection-api_sjs1_3.jar, scala-ee-reflection-runtime_sjs1_3.jar
@@ -7,18 +7,18 @@ framework artifacts on Compile / fullClasspath: scala-ee-reflection-api_sjs1_3.j
 [info] reflectionGenerate[hello_hello]: declared the output archive (3926 bytes) in 9 ms; body 910 ms
 [info] reflectionModuleList[hello/compile]: modules=1 written=1 problems=0 ids=hello_hello
 [info] reflectionModuleList[hello/compile]: modules=1 written=0 problems=0 ids=hello_hello
-[info] Fast optimizing C:\Users\Patrick\AppData\Local\Temp\scala-ee-sample-js-c1ca4a3d\target\out\sjs1\scala-3.9.0\hello\hello-fastopt
+[info] Fast optimizing <temp>\scala-ee-sample-js-c1ca4a3d\target\out\sjs1\scala-3.9.0\hello\hello-fastopt
 [info] reflectionModuleList[hello/compile]: modules=1 written=0 problems=0 ids=hello_hello
-[info] Full optimizing C:\Users\Patrick\AppData\Local\Temp\scala-ee-sample-js-c1ca4a3d\target\out\sjs1\scala-3.9.0\hello\hello-opt
+[info] Full optimizing <temp>\scala-ee-sample-js-c1ca4a3d\target\out\sjs1\scala-3.9.0\hello\hello-opt
 [info] reflectionModuleList[hello/compile]: modules=1 written=0 problems=0 ids=hello_hello
-[info] Fast optimizing C:\Users\Patrick\AppData\Local\Temp\scala-ee-sample-js-c1ca4a3d\target\out\sjs1\scala-3.9.0\hello\hello-fastopt
-node C:\Users\Patrick\AppData\Local\Temp\scala-ee-sample-js-c1ca4a3d\target\out\sjs1\scala-3.9.0\hello\hello-fastopt\main.js (2121454 bytes): exit 0
+[info] Fast optimizing <temp>\scala-ee-sample-js-c1ca4a3d\target\out\sjs1\scala-3.9.0\hello\hello-fastopt
+node <temp>\scala-ee-sample-js-c1ca4a3d\target\out\sjs1\scala-3.9.0\hello\hello-fastopt\main.js (2121454 bytes): exit 0
   modules: hello_hello (ABI 3)
   classes: sample.Greeting, sample.Label, sample.Main
   annotatedWith[Label]: sample.Greeting greeting
   text = Hello
   greet = Hi, world!
-node C:\Users\Patrick\AppData\Local\Temp\scala-ee-sample-js-c1ca4a3d\target\out\sjs1\scala-3.9.0\hello\hello-opt\main.js (1163472 bytes): exit 0
+node <temp>\scala-ee-sample-js-c1ca4a3d\target\out\sjs1\scala-3.9.0\hello\hello-opt\main.js (1163472 bytes): exit 0
   modules: hello_hello (ABI 3)
   classes: sample.Greeting, sample.Label, sample.Main
   annotatedWith[Label]: sample.Greeting greeting

@@ -610,3 +610,77 @@ jobs:
           path: target/out/jvm/scala-3.9.0/scala-ee-reflection/ap0/link-check/
           if-no-files-found: warn
           retention-days: 14
+
+  # Scala.js core (docs/platforms/scalajs-core.md; owner's decision of 2026-12-03 on Q-P11): the checks of the core on the
+  # JVM and on Node.js, linked with fastLinkJS and with fullLinkJS, with the result lines and registry dumps compared
+  # (differences only where 13.7 documents them, pinned in project/JsCore.scala); the fullLinkJS size of the synthetic
+  # module; and the external sample samples/hello-js with the published plugin. Linux only; Node.js is on the runner. The
+  # link check above stays.
+  scalajs-core:
+    name: Scala.js core, conformance on Node.js and sample (ubuntu-latest)
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    env:
+      SBT_OPTS: -Xmx6g -Xss4M
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+
+      - name: GraalVM for JDK 25
+        uses: graalvm/setup-graalvm@v1
+        with:
+          java-version: '25'
+          distribution: 'graalvm'
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          cache: 'sbt'
+
+      - name: sbt launcher
+        uses: sbt/setup-sbt@v1
+        with:
+          sbt-runner-version: 2.1.2
+          disk-cache: false
+
+      - name: Toolchain versions
+        run: node --version
+
+      - name: Core conformance on the JVM and on Node.js (fastLinkJS, fullLinkJS), lines and registry dumps compared
+        timeout-minutes: 45
+        run: sbt --server -batch ap0JsCore/jsConformance
+
+      - name: fullLinkJS size per described class, synthetic module (bare, reach, meta, meta-reach)
+        if: ${{ !cancelled() }}
+        timeout-minutes: 30
+        run: sbt --server -batch ap0JsCore/jsSize
+
+      - name: External sample build samples/hello-js with the published plugin (fastLinkJS, fullLinkJS, Node.js)
+        if: ${{ !cancelled() }}
+        timeout-minutes: 30
+        shell: pwsh
+        run: scripts/verify-sample-js.ps1 -Evidence target/evidence/sample-js
+
+      - name: Upload the reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: scalajs-core-reports
+          path: |
+            target/out/jvm/scala-3.9.0/ap0-js-core/ap0/js-core/summary.txt
+            target/out/jvm/scala-3.9.0/ap0-js-core/ap0/js-core/*-stdout.txt
+            target/out/jvm/scala-3.9.0/ap0-js-core/ap0/js-core/*-stderr.txt
+            target/out/jvm/scala-3.9.0/ap0-js-core/ap0/js-size/*.txt
+            target/evidence/sample-js/
+          if-no-files-found: warn
+          retention-days: 14
+
+      # The registry dumps (about 33 MB, most of it the synthetic module) only when a step failed.
+      - name: Upload the registry dumps
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: scalajs-core-dumps
+          path: target/out/jvm/scala-3.9.0/ap0-js-core/ap0/js-core/*-dump-*.txt
+          if-no-files-found: warn
+          retention-days: 7
