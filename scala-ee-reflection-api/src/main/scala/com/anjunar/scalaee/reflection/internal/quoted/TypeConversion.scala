@@ -45,6 +45,13 @@ class TypeConversion[Q <: Quotes](val quotes: Q):
   protected def paramRef(binder: TypeRepr, index: Int, tpe: TypeRepr): RType =
     RType.Unsupported(s"type form not handled: ${tpe.show}")
 
+  /** Called for every reference the conversion turns into a class, object, opaque type or stable value (phase 4): the
+    * generator collects from it the declarations its type information describes (6.5, [[TypeInfo]]). `ref` is the
+    * `TypeRef` of a class, object or opaque type (its qualifier is the prefix) or the `TermRef` of a value. Does
+    * nothing by default.
+    */
+  protected def referenced(ref: TypeRepr, symbol: Symbol): Unit = ()
+
   final def toType(tpe: TypeRepr): RType = tpe match
     case at: AnnotatedType =>
       val underlying = at.underlying
@@ -71,7 +78,9 @@ class TypeConversion[Q <: Quotes](val quotes: Q):
     case ByNameType(u)      => RType.ByName(toType(u))
     case AppliedType(f, as) => applied(tpe, f, as)
     case tr: TypeRef        => typeRef(tr)
-    case tr: TermRef        => RType.Singleton(symbolId(tr.termSymbol))
+    case tr: TermRef =>
+      referenced(tr, tr.termSymbol)
+      RType.Singleton(symbolId(tr.termSymbol))
     case tt: ThisType =>
       val sym = tt.typeSymbol
       if sym.isClassDef && sym.flags.is(Flags.Module) then RType.Singleton(symbolId(sym))
@@ -214,16 +223,20 @@ class TypeConversion[Q <: Quotes](val quotes: Q):
   /** The [[TypeInfo.AliasInfo]] of a transparent type alias (phase 4, 6.5), seen from `prefix`. */
   final def aliasInfo(sym: Symbol, prefix: TypeRepr): TypeInfo.AliasInfo =
     val id = symbolId(sym)
+    // A parameterised alias is a lambda, or an alias of a lambda (`type Pair[A] = (A, A)` has the info `= [A] =>> (A,
+    // A)`); the parameters of the lambda stand for the alias's own.
+    def parameterised(lambda: TypeLambda): TypeInfo.AliasInfo =
+      withBinder(lambda, id) {
+        val alias = lambda.resType match
+          case TypeBounds(lo, hi) if lo == hi => toType(hi)
+          case other                          => toType(other)
+        TypeInfo.AliasInfo(id, lambdaParameters(lambda), alias)
+      }
     prefix.memberType(sym) match
-      case lambda: TypeLambda =>
-        withBinder(lambda, id) {
-          val alias = lambda.resType match
-            case TypeBounds(lo, hi) if lo == hi => toType(hi)
-            case other                          => toType(other)
-          TypeInfo.AliasInfo(id, lambdaParameters(lambda), alias)
-        }
-      case TypeBounds(lo, hi) if lo == hi => TypeInfo.AliasInfo(id, Nil, toType(hi))
-      case other                          => TypeInfo.AliasInfo(id, Nil, toType(other))
+      case lambda: TypeLambda                                 => parameterised(lambda)
+      case TypeBounds(lo, hi: TypeLambda) if lo == hi         => parameterised(hi)
+      case TypeBounds(lo, hi) if lo == hi                     => TypeInfo.AliasInfo(id, Nil, toType(hi))
+      case other                                              => TypeInfo.AliasInfo(id, Nil, toType(other))
 
   private def lambdaParameters(lambda: TypeLambda): List[TypeParameterInfo] =
     lambda.paramNames.indices.toList.map { i =>
@@ -239,8 +252,11 @@ class TypeConversion[Q <: Quotes](val quotes: Q):
   private def typeRef(tr: TypeRef): RType =
     val sym = tr.typeSymbol
     if sym.isClassDef then
+      referenced(tr, sym)
       if sym.flags.is(Flags.Module) then RType.Singleton(symbolId(sym)) else RType.Class(symbolId(sym))
-    else if sym.flags.is(Flags.Opaque) then RType.Opaque(symbolId(sym), Seq.empty)
+    else if sym.flags.is(Flags.Opaque) then
+      referenced(tr, sym)
+      RType.Opaque(symbolId(sym), Seq.empty)
     else if sym.isAliasType then
       tr.qualifier match
         // An alias that is a member of the self type, not of the class (`trait TreeInfo[T] { self: Instance[T] => ...
@@ -265,8 +281,12 @@ class TypeConversion[Q <: Quotes](val quotes: Q):
   private def applied(tpe: TypeRepr, tycon: TypeRepr, args: List[TypeRepr]): RType =
     val sym = tycon.typeSymbol
     if sym == defn.RepeatedParamClass then RType.Repeated(toType(args.head))
-    else if sym.flags.is(Flags.Opaque) then RType.Opaque(symbolId(sym), args.map(argument))
-    else if sym.isClassDef then RType.Applied(RType.Class(symbolId(sym)), args.map(argument))
+    else if sym.flags.is(Flags.Opaque) then
+      referenced(tycon, sym)
+      RType.Opaque(symbolId(sym), args.map(argument))
+    else if sym.isClassDef then
+      referenced(tycon, sym)
+      RType.Applied(RType.Class(symbolId(sym)), args.map(argument))
     else
       val d = tpe.dealias
       if d != tpe then toType(d)

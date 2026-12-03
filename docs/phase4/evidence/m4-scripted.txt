@@ -1,0 +1,73 @@
+# Phase 4, milestone 4: sbtScalaEeReflection/scripted with a scratch Ivy home (Windows 11, JDK 25), 5333e1a plus the milestone-4 changes
+[info] Running 10 / 10 (100,00%) scripted tests with LauncherBased(C:\Users\Patrick\AppData\Local\Coursier\Cache\v1\https\repo1.maven.org\maven2\org\scala-sbt\sbt-launch\2.1.2\sbt-launch-2.1.2.jar)
+[info] [success] elapsed time: 10 s, cache 26%, 6 disk cache hits, 17 onsite tasks
+[info] [success] elapsed time: 0 s
+[info] [success] elapsed time: 7 s, cache 58%, 24 disk cache hits, 17 onsite tasks, 2 errors
+[info] + reflection/adopt 
+[info] [success] elapsed time: 7 s, cache 44%, 4 disk cache hits, 5 onsite tasks
+[info] [success] elapsed time: 0 s
+[info] [success] elapsed time: 4 s, cache 54%, 12 disk cache hits, 10 onsite tasks, 1 error
+[info] [success] elapsed time: 0 s
+[info] [error] (app / Reflect / reflectionGenerate) reflection generator failed for com_example_app: error: strict mode (reflectionStrict): 1 warnings; classes=1 written=0 unchanged=4 deleted=0 warnings=1 infos=0 encoded-bytes=371 generator-ms=135 type-infos=0 type-bytes=0
+[info] [error] (app / Reflect / reflectionGenerate) reflection generator failed for com_example_app: error: strict mode (reflectionStrict): 1 warnings; classes=1 written=0 unchanged=4 deleted=0 warnings=1 infos=0 encoded-bytes=371 generator-ms=102 type-infos=0 type-bytes=0
+[info] [error] (app / Reflect / reflectionGenerate) reflection generator failed for com_example_app: error: strict mode (reflectionStrict): 1 warnings; classes=1 written=0 unchanged=4 deleted=0 warnings=1 infos=0 encoded-bytes=371 generator-ms=94 type-infos=0 type-bytes=0
+[info] + reflection/annotation-hash 
+[info] [success] elapsed time: 9 s, cache 42%, 6 disk cache hits, 8 onsite tasks
+[info] [success] elapsed time: 1 s, cache 60%, 6 disk cache hits, 4 onsite tasks
+[info] [success] elapsed time: 3 s, cache 72%, 13 disk cache hits, 5 onsite tasks, 1 error
+[info] [success] elapsed time: 2 s, cache 86%, 13 disk cache hits, 1 onsite task, 1 error
+[info] + reflection/basic 
+[info] [success] elapsed time: 4 s, cache 40%, 2 disk cache hits, 3 onsite tasks
+[info] [success] elapsed time: 0 s
+[info] [success] elapsed time: 1 s, cache 62%, 5 disk cache hits, 3 onsite tasks
+[info] [success] elapsed time: 1 s, cache 40%, 2 disk cache hits, 3 onsite tasks
+[info] [success] elapsed time: 0 s
+[info] [success] elapsed time: 1 s, cache 75%, 6 disk cache hits, 2 onsite tasks
+[info] [success] elapsed time: 0 s, cache 100%, 5 disk cache hits
+[info] [success] elapsed time: 0 s
+[info] [success] elapsed time: 0 s, cache 100%, 8 disk cache hits
+[info] [success] elapsed time: 0 s, cache 60%, 3 disk cache hits, 2 onsite tasks
+[info] [success] elapsed time: 0 s
+[info] [success] elapsed time: 0 s, cache 100%, 8 disk cache hits
+[info] [success] elapsed time: 0 s, cache 0%, 1 onsite task
+[info] [success] elapsed time: 1 s, cache 0%, 5 onsite tasks
+[info] [success] elapsed time: 0 s
+[info] + reflection/cache 
+[info] [success] elapsed time: 8 s, cache 69%, 9 disk cache hits, 4 onsite tasks
+[info] [success] elapsed time: 1 s, cache 76%, 10 disk cache hits, 3 onsite tasks
+[info] + reflection/export-jars-false 
+[info] [success] elapsed time: 10 s, cache 16%, 2 disk cache hits, 10 onsite tasks
+[info] [success] elapsed time: 2 s, cache 100%, 12 disk cache hits
+[info] [success] elapsed time: 0 s, cache 0%, 3 onsite tasks
+[info] [success] elapsed time: 4 s, cache 33%, 3 disk cache hits, 6 onsite tasks
+[info] + reflection/publish 
+[info] [success] elapsed time: 9 s, cache 31%, 5 disk cache hits, 11 onsite tasks
+[info] [success] elapsed time: 4 s, cache 70%, 12 disk cache hits, 5 onsite tasks, 1 error
+[info] [success] elapsed time: 0 s, cache 77%, 7 disk cache hits, 2 onsite tasks
+[info] [success] elapsed time: 8 s, cache 77%, 14 disk cache hits, 4 onsite tasks, 2 errors
+[info] [success] elapsed time: 7 s, cache 77%, 14 disk cache hits, 4 onsite tasks, 2 errors
+[info] [success] elapsed time: 0 s, cache 0%, 1 onsite task
+[info] [success] elapsed time: 5 s, cache 77%, 14 disk cache hits, 4 onsite tasks, 2 errors
+[info] [success] elapsed time: 2 s, cache 82%, 14 disk cache hits, 3 onsite tasks, 1 error
+[info] + reflection/scalajs 
+[info] [success] elapsed time: 11 s, cache 35%, 5 disk cache hits, 9 onsite tasks
+[info] [success] elapsed time: 3 s, cache 80%, 8 disk cache hits, 1 onsite task, 1 error
+[info] [success] elapsed time: 3 s, cache 70%, 7 disk cache hits, 3 onsite tasks, 1 error
+[info] [success] elapsed time: 3 s, cache 80%, 8 disk cache hits, 1 onsite task, 1 error
+[info] [success] elapsed time: 3 s, cache 80%, 8 disk cache hits, 1 onsite task, 1 error
+[info] [success] elapsed time: 5 s, cache 60%, 9 disk cache hits, 6 onsite tasks, 1 error
+[info] [success] elapsed time: 5 s, cache 60%, 9 disk cache hits, 6 onsite tasks, 1 error
+[info] + reflection/scope-annotated 
+[info] [success] elapsed time: 7 s, cache 37%, 3 disk cache hits, 5 onsite tasks
+[info] [success] elapsed time: 0 s, cache 0%, 2 onsite tasks
+[info] [error] (app / Reflect / reflectionGenerate) reflection generator failed for com_example_app: error: 1 TASTy file(s) of the module cannot be read, so their classes are not described; a clean build of the module repairs a file that incremental compilation left stale (R20). classes=1 written=3 unchanged=1 deleted=1 warnings=0 infos=0 encoded-bytes=585 generator-ms=977 type-infos=2 type-bytes=271
+[info] [success] elapsed time: 0 s, cache 0%, 2 onsite tasks
+[info] [error] (app / Reflect / reflectionGenerate) reflection generator failed for com_example_app: error: 1 TASTy file(s) of the module cannot be read, so their classes are not described; a clean build of the module repairs a file that incremental compilation left stale (R20). classes=1 written=0 unchanged=4 deleted=0 warnings=0 infos=0 encoded-bytes=585 generator-ms=644 type-infos=2 type-bytes=271
+[info] [success] elapsed time: 0 s, cache 0%, 1 onsite task
+[info] [success] elapsed time: 2 s, cache 37%, 3 disk cache hits, 5 onsite tasks
+[info] [success] elapsed time: 0 s, cache 100%, 2 disk cache hits
+[info] + reflection/stale-tasty 
+[info] [success] elapsed time: 13 s, cache 25%, 6 disk cache hits, 18 onsite tasks
+[info] [success] elapsed time: 6 s, cache 46%, 12 disk cache hits, 14 onsite tasks, 2 errors
+[info] + reflection/three-levels 
+[success] elapsed time: 409 s (0:06:49.0), cache 69%, 56 disk cache hits, 25 onsite tasks

@@ -260,6 +260,29 @@ object Type:
       case other                => other
     go(t)
 
+  /** Whether the type parameter `p` occurs in `t`, in a lambda's bounds and in annotation arguments included (phase 4). */
+  def mentions(t: Type, p: Param): Boolean =
+    def data(d: AnnotationData): Boolean = d.values.exists(value)
+    def value(v: AnnotationValue): Boolean = v match
+      case AnnotationValue.ClassRef(c) => go(c)
+      case AnnotationValue.Arr(es)     => es.exists(value)
+      case AnnotationValue.Nested(d)   => data(d)
+      case _                           => false
+    def go(t: Type): Boolean = t match
+      case q: Param         => q == p
+      case Applied(c, as)   => go(c) || as.exists(go)
+      case Wildcard(lo, hi) => go(lo) || go(hi)
+      case Union(ms)        => ms.exists(go)
+      case Intersection(ms) => ms.exists(go)
+      case Opaque(_, as)    => as.exists(go)
+      case Member(q, _)     => go(q)
+      case Lambda(ps, body) => go(body) || ps.exists(q => go(q.lowerBound) || go(q.upperBound))
+      case ByName(u)        => go(u)
+      case Repeated(e)      => go(e)
+      case Annotated(u, as) => go(u) || as.exists(data)
+      case _                => false
+    go(t)
+
   /** The body of `lambda` with its parameters replaced by `arguments` (beta reduction on de Bruijn levels): `Bound`s of
     * the lambda become the arguments, those of lambdas further out move one level in, and free `Bound`s inside the
     * arguments move out by the number of lambdas they are placed under.

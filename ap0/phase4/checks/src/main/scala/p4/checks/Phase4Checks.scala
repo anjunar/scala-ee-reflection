@@ -1,14 +1,18 @@
 package p4.checks
 
 import scala.collection.mutable
+import scala.collection.mutable.ArrayBuffer
 
 import com.anjunar.scalaee.reflection.*
+import com.anjunar.scalaee.reflection.spi.{SpecCodec, TypeFactory}
 import p4.*
 
 /** Phase 4 checks (docs/phase4/report.md). Milestone 3: for every form of the type model of 6.3, the type the
   * generator stored for a member of `p4.Forms` equals the `TypeToken` of the same written type; both come from the
-  * shared conversion, the generator's through a TASTy inspector, the token's through the macro. The last line is
-  * `result: PASS` or `result: FAIL`.
+  * shared conversion, the generator's through a TASTy inspector, the token's through the macro. Milestone 4: the
+  * registry's `typeInfo` for every declaration of the module's type information and every described class, conformance
+  * through skeletons, `subtypesOf` and `subtypeCandidates` by conformance, `unify` (CDI RR-6, RR-7, RR-8). The last line
+  * is `result: PASS` or `result: FAIL`.
   */
 object Phase4Checks:
 
@@ -25,6 +29,7 @@ object Phase4Checks:
 
   def main(args: Array[String]): Unit =
     tokens()
+    types()
     out += (if failures == 0 then "result: PASS" else s"result: FAIL ($failures)")
     out.result().foreach(println)
 
@@ -137,3 +142,128 @@ object Phase4Checks:
       case Type.Wildcard(lo, hi) => contains(lo, part) || contains(hi, part)
       case Type.Lambda(ps, body) => contains(body, part) || ps.exists(p => contains(p.lowerBound, part) || contains(p.upperBound, part))
       case _                     => false)
+
+  // -----------------------------------------------------------------------------------------------------------------
+  // Milestone 4: type information, subtypes by conformance, matching
+
+  private given registry: ClassRegistry = Reflection.registry
+
+  private def sym(s: String): SymbolId = SymbolId(s)
+  private def cls(s: String): Type     = Type.Class(sym(s))
+  private def answer(c: Conformance): String = c match
+    case Conformance.Unknown(r) => "Unknown(" + r.takeWhile(_ != ':') + ")"
+    case other                  => other.toString
+
+  private def types(): Unit =
+    // Every declaration the module recorded answers through the registry, as recorded (6.5 "Skeleton"; 9.4).
+    val module   = new com.anjunar.scalaee.reflection.generated.com_anjunar_ap0_phase4.Module()
+    val recorded = SpecCodec.decodeTypes(module.types, new TypeFactory, module.id)
+    val kinds    = recorded.groupBy(_.productPrefix).map((k, v) => k + " " + v.size).toVector.sorted.mkString(", ")
+    val missing  = recorded.filterNot(i => registry.typeInfo(i.symbol).contains(i))
+    check(s"typeInfo answers for every declaration of the module's type information (${recorded.size}: $kinds)",
+      missing.isEmpty && recorded.nonEmpty, "missing or different: " + missing.map(_.symbol.value).mkString(", "))
+
+    // Every described class answers with level Full, from its descriptor; every base class of every described class is
+    // described or has a skeleton (built-in classes of the algebra aside).
+    val described = registry.classes.filter(_.id.value.startsWith("p4/"))
+    val notFull = described.filterNot { d =>
+      registry.typeInfo(d.id) match
+        case Some(TypeInfo.ClassInfo(s, k, TypeInfoLevel.Full, tps, ps, bs, m)) =>
+          s == d.id && k == d.kind && tps.size == d.typeParameters.size && ps == d.superTypes && bs == d.baseTypes && m == d.modifiers
+        case _ => false
+    }
+    check(s"typeInfo of every described class is Full and agrees with its descriptor (${described.size})", notFull.isEmpty, notFull.map(_.id.value).mkString(", "))
+    val uncovered = described.flatMap(d => d.baseTypes.flatMap(_.classSymbol)).distinct
+      .filterNot(s => TypeAlgebra.builtIn.contains(s.value) || registry.typeInfo(s).isDefined)
+    check("every base class of a described class has type information (descriptor or skeleton)", uncovered.isEmpty, uncovered.map(_.value).mkString(", "))
+
+    // Skeletons: an ancestor left out with @unreflected, and library ancestors.
+    val repository = sym("p4/Repository#")
+    registry.typeInfo(sym("p4/HiddenRepository#")) match
+      case Some(TypeInfo.ClassInfo(_, ClassKind.Class, TypeInfoLevel.Skeleton, Seq(t), _, bases, _)) =>
+        check("skeleton of an ancestor without descriptor (@unreflected): HiddenRepository[T] with Repository[T] among its base types",
+          t.name == "T" && bases.contains(Type.Applied(Type.Class(repository), Seq(Type.Param(sym("p4/HiddenRepository#"), 0)))), bases.map(_.show).mkString(", "))
+      case other => check("skeleton of an ancestor without descriptor (@unreflected)", false, String.valueOf(other))
+    registry.typeInfo(sym("scala/math/PartialOrdering#")) match
+      case Some(TypeInfo.ClassInfo(_, ClassKind.Trait, TypeInfoLevel.Skeleton, Seq(t), _, bases, _)) =>
+        check("skeleton of a library ancestor: scala.math.PartialOrdering[T] with Equiv[T] among its base types",
+          bases.contains(Type.Applied(cls("scala/math/Equiv#"), Seq(Type.Param(sym("scala/math/PartialOrdering#"), 0)))), bases.map(_.show).mkString(", "))
+      case other => check("skeleton of a library ancestor: scala.math.PartialOrdering", false, String.valueOf(other))
+
+    // Opaque types, aliases and stable values (6.5, 6.6).
+    val nothing = cls("scala/Nothing#")
+    val any     = cls("scala/Any#")
+    check("opaque type declared in a described object: Aliases.Code <: Any = Int",
+      registry.typeInfo(sym("p4/Aliases.Code#")).contains(TypeInfo.OpaqueInfo(sym("p4/Aliases.Code#"), Nil, any, cls("scala/Int#"))),
+      String.valueOf(registry.typeInfo(sym("p4/Aliases.Code#"))))
+    val tagged = sym("p4/Ids.Tagged#")
+    check("generic opaque type with an upper bound: Ids.Tagged[+A] <: A = A",
+      registry.typeInfo(tagged).contains(TypeInfo.OpaqueInfo(tagged, Seq(TypeParameterInfo("A", Variance.Covariant, nothing, any)), Type.Param(tagged, 0), Type.Param(tagged, 0))),
+      String.valueOf(registry.typeInfo(tagged)))
+    check("transparent alias declared in a described object: Aliases.Name = String",
+      registry.typeInfo(sym("p4/Aliases.Name#")).contains(TypeInfo.AliasInfo(sym("p4/Aliases.Name#"), Nil, cls("java/lang/String#"))),
+      String.valueOf(registry.typeInfo(sym("p4/Aliases.Name#"))))
+    val pair = sym("p4/Aliases.Pair#")
+    // The compiler infers the variance of an alias's parameter from its right-hand side: covariant here.
+    check("generic alias: Aliases.Pair[A] = (A, A), with the inferred covariant A",
+      registry.typeInfo(pair).contains(TypeInfo.AliasInfo(pair, Seq(TypeParameterInfo("A", Variance.Covariant, nothing, any)),
+        Type.Applied(cls("scala/Tuple2#"), Seq(Type.Param(pair, 0), Type.Param(pair, 0))))),
+      String.valueOf(registry.typeInfo(pair)))
+    check("stable value of a singleton type in a signature: Level.Low is a Level",
+      registry.typeInfo(sym("p4/Level.Low.")).contains(TypeInfo.ValueInfo(sym("p4/Level.Low."), cls("p4/Level#"))),
+      String.valueOf(registry.typeInfo(sym("p4/Level.Low."))))
+    check("stable value on a path: Paths.outer is an Outer",
+      registry.typeInfo(sym("p4/Paths.outer.")).contains(TypeInfo.ValueInfo(sym("p4/Paths.outer."), cls("p4/Outer#"))),
+      String.valueOf(registry.typeInfo(sym("p4/Paths.outer."))))
+    check("type parameter of a described method through the registry: Forms.param's A",
+      registry.typeParameter(sym("p4/Forms#param()."), 0).contains(TypeParameterInfo("A", Variance.Invariant, nothing, any)),
+      String.valueOf(registry.typeParameter(sym("p4/Forms#param()."), 0)))
+
+    // Conformance through skeletons (6.8): the registry knows PartialOrdering's base types, an empty lookup does not.
+    val po = Reflection.typeOf[PartialOrdering[User]]
+    check("conformance through a skeleton: PartialOrdering[User] <: Equiv[User] is Yes with the registry, Unknown without",
+      po.conformsTo(Reflection.typeOf[Equiv[User]]).isYes && TypeAlgebra.conforms(po, Reflection.typeOf[Equiv[User]], TypeLookup.empty).isUnknown)
+    check("conformance through a skeleton: PartialOrdering[User] <: Equiv[Admin] is No (invariant)", po.conformsTo(Reflection.typeOf[Equiv[Admin]]).isNo)
+    check("a singleton type through its value: Level.Low.type <: Level is Yes",
+      Type.Singleton(sym("p4/Level.Low.")).conformsTo(cls("p4/Level#")).isYes)
+    val q7 = Reflection.typeOf[ArrayBuffer[String]].conformsTo(Reflection.typeOf[Seq[String]])
+    check(s"Q-7: a class only in a signature has no skeleton: ArrayBuffer[String] <: Seq[String] is ${answer(q7)} (the compiler says yes)", !q7.isNo)
+
+    // subtypesOf by conformance (9.4): Unknown is left out of subtypesOf and reported by subtypeCandidates.
+    def names(ds: Seq[ClassDescriptor[?]]) = ds.map(_.name).mkString(", ")
+    val users = registry.subtypesOf[Repository[User]]
+    check(s"subtypesOf[Repository[User]] filters by conformance: ${names(users)}", names(users) == "UserRepository, ViaHidden")
+    val candidates = registry.subtypeCandidates(Reflection.typeOf[Repository[User]])
+    val shown      = candidates.map(c => c.descriptor.name + " " + answer(c.conformance)).mkString(", ")
+    check(s"subtypeCandidates(Repository[User]) reports Unknown, not a guess: $shown",
+      shown == "RefinedRepository Unknown(unsupported type), UserRepository Yes, ViaHidden Yes")
+    val all = registry.subtypesOf[Repository[?]]
+    check(s"subtypesOf[Repository[?]] gives every class with the base class: ${names(all)}",
+      names(all) == "AdminRepository, BoundedRepository, GenericRepository, OpaqueRepository, RefinedRepository, StringRepository, UserRepository, ViaHidden")
+    val sources = registry.subtypesOf[Source[User]]
+    check(s"subtypesOf[Source[User]] by declared variance: ${names(sources)}", names(sources) == "AdminSource")
+
+    // Matching with bindings (CDI RR-7): the bean's base type for the required class against the required type.
+    def beanType(d: ClassDescriptor[?]): Type = d.baseTypes.find(_.classSymbol.contains(repository)).get
+    val generic = beanType(Reflection.of[GenericRepository[?]])
+    val bounded = beanType(Reflection.of[BoundedRepository[?]])
+    def shownMatch(m: TypeMatch): String = m match
+      case TypeMatch.Matched(b)    => "Matched(" + b.toSeq.map((p, t) => p.show + " -> " + t.show).sorted.mkString(", ") + ")"
+      case TypeMatch.Mismatched(r) => "Mismatched"
+      case TypeMatch.Undecided(r)  => "Undecided(" + r.takeWhile(_ != ':') + ")"
+    val m1 = registry.unify(generic, Reflection.typeOf[Repository[User]])
+    check(s"unify(Repository[T] of GenericRepository, Repository[User]): ${shownMatch(m1)}",
+      m1 == TypeMatch.Matched(Map(Type.Param(sym("p4/GenericRepository#"), 0) -> cls("p4/User#"))))
+    val m2 = registry.unify(bounded, Reflection.typeOf[Repository[Admin]])
+    check(s"unify(Repository[T <: User] of BoundedRepository, Repository[Admin]): ${shownMatch(m2)}",
+      m2 == TypeMatch.Matched(Map(Type.Param(sym("p4/BoundedRepository#"), 0) -> cls("p4/Admin#"))))
+    val m3 = registry.unify(bounded, Reflection.typeOf[Repository[Pet]])
+    check(s"unify(Repository[T <: User], Repository[Pet]) violates the bound: ${shownMatch(m3)}", m3.isInstanceOf[TypeMatch.Mismatched])
+    // Q-7: String is in no module's type information (it is not an ancestor of a described class), so the registry
+    // cannot tell that it does not extend User.
+    val m3s = registry.unify(bounded, Reflection.typeOf[Repository[String]])
+    check(s"Q-7: unify(Repository[T <: User], Repository[String]) is ${shownMatch(m3s)} without a skeleton of String", m3s.isInstanceOf[TypeMatch.Undecided])
+    val m4 = registry.unify(bounded, Reflection.typeOf[Repository[Pet { def name: String }]])
+    check(s"unify(Repository[T <: User], Repository[Pet { def name: String }]) cannot check the bound: ${shownMatch(m4)}", m4.isInstanceOf[TypeMatch.Undecided])
+    val m5 = registry.unify(generic, Reflection.typeOf[Source[User]])
+    check(s"unify(Repository[T], Source[User]): another class: ${shownMatch(m5)}", m5.isInstanceOf[TypeMatch.Mismatched])

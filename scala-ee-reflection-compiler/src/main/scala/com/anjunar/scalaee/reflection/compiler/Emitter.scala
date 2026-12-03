@@ -390,7 +390,7 @@ object Emitter:
   def abiVersion(classes: Seq[Described]): Int = com.anjunar.scalaee.reflection.spi.Abi.Version
 
   /** The module class (9.2): the encoded index (slot = position in it) and `load` instantiating metadata classes. */
-  def moduleFile(moduleId: String, classes: List[Described], index: Vector[String], layout: Layout, abi: Int, hasProxies: Boolean = false): String =
+  def moduleFile(moduleId: String, classes: List[Described], index: Vector[String], layout: Layout, abi: Int, hasProxies: Boolean = false, types: Vector[String] = Vector.empty): String =
     val sb = new StringBuilder
     sb ++= header(abi) ++= "\n"
     sb ++= "// Source: module " ++= moduleId ++= "\n"
@@ -404,6 +404,11 @@ object Emitter:
     sb ++= "\n"
     sb ++= "  override def index: " ++= StringArray ++= " =\n"
     sb ++= "    " ++= strings(index, "    ") ++= "\n"
+    // Phase 4 (6.5, 9.4): the module's type information, read on the first query that needs it.
+    if types.nonEmpty then
+      sb ++= "\n"
+      sb ++= "  override def types: " ++= StringArray ++= " =\n"
+      sb ++= "    " ++= strings(types, "    ") ++= "\n"
     // Generated proxies: the module's proxy classes, through AnyRef for the reason given at `load` below.
     if hasProxies then
       sb ++= "\n"

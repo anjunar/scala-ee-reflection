@@ -9,7 +9,7 @@ import scala.quoted.*
 import scala.tasty.inspector.*
 import scala.util.Using
 
-import com.anjunar.scalaee.reflection.{AnnotationSite, AnnotationValue, ClassKind, IntegralWidth, MethodModifiers, Modifiers, PropertyKind, Type, Variance, Visibility}
+import com.anjunar.scalaee.reflection.{AnnotationSite, AnnotationValue, ClassKind, IntegralWidth, MethodModifiers, Modifiers, PropertyKind, Type, TypeAlgebra, TypeInfo, TypeInfoLevel, Variance, Visibility}
 import com.anjunar.scalaee.reflection.spi.{AnnotationSpec, ClassSpec, ClauseKind, ConstructorSpec, FieldSpec, IndexEntry, MethodSpec, ParameterClause, ParameterSpec, PropertySpec, ProxyMemberSpec, TypeParameterSpec}
 import com.anjunar.scalaee.reflection.internal.quoted.{PrivateLayout, TypeConversion}
 
@@ -37,7 +37,8 @@ final class Extractor(
     val selection: Selection = Selection.All,
     val adoptedRoot: Option[Path] = None,
     ownUnreadableIsError: Boolean = true,
-    val requestedShapes: List[List[String]] = Nil
+    val requestedShapes: List[List[String]] = Nil,
+    val signatureSkeletons: Boolean = false
 ) extends Inspector:
 
   val classes: ArrayBuffer[Described]       = ArrayBuffer.empty
@@ -79,6 +80,14 @@ final class Extractor(
     */
   val proxyMembers: mutable.TreeMap[String, Vector[ProxyMemberRecord]] = mutable.TreeMap.empty
 
+  /** Phase 4 (6.5, 9.4): the module's type information by `SymbolId`, for [[com.anjunar.scalaee.reflection.spi.SpecCodec.encodeTypes]]:
+    * skeletons of the ancestors without descriptor, opaque types, aliases and stable values (`ExtractionRun.typeInformation`).
+    */
+  val typeInfos: mutable.TreeMap[String, TypeInfo] = mutable.TreeMap.empty
+
+  /** Phase 4: declarations whose type information could not be computed (the compiler threw), with the reason. */
+  val typeInfoProblems: mutable.TreeMap[String, String] = mutable.TreeMap.empty
+
   /** Generated proxies, milestone 3: the module's classes with an intercepted subclass (S4), by binary name. */
   val intercepted: mutable.TreeMap[String, InterceptedOut] = mutable.TreeMap.empty
 
@@ -106,6 +115,8 @@ final class Extractor(
     run.describeAll(found, java)
     // Phase 5, generated proxies: verdicts and members of the traits, shape requests, proxy diagnostics (11.3 to 11.5).
     run.proxies(requestedShapes)
+    // Phase 4 (6.5, 9.4): skeletons, opaque types, aliases and values, after everything else has been converted.
+    run.typeInformation(signatureSkeletons)
     // Phase 3 (Q-24): the hashes of the ancestors this module copied annotations from, and those of the manifests.
     run.recordAncestorHashes()
     run.compareManifestHashes()
@@ -154,6 +165,12 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
         if index >= 0 then Type.Param(symbolId(owner.owner), index) else super.abstractType(tpe, symbol)
       else super.abstractType(tpe, symbol)
 
+    /** Phase 4: every class, object, opaque type and stable value the conversion referenced, in order of first use. */
+    val references: ArrayBuffer[(Symbol, TypeRepr)] = ArrayBuffer.empty
+    private val referencedSymbols                   = mutable.HashSet.empty[Symbol]
+    override protected def referenced(ref: TypeRepr, symbol: Symbol): Unit =
+      if referencedSymbols.add(symbol) then references += ((symbol, ref))
+
     /** The poly type of the generic member being flattened and its id (milestone 3b): its parameters are the member's. */
     var polyOwner: Option[(TypeRepr, String)] = None
     override protected def paramRef(binder: TypeRepr, index: Int, tpe: TypeRepr): Type =
@@ -175,6 +192,58 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
 
   /** `SymbolId`s of the classes this run describes; set by [[describeAll]] before any class is extracted. */
   private var describedHere: Set[String] = Set.empty
+
+  /** Phase 4 (6.5, 9.4; [[Extractor.typeInfos]]): the module's type information, for the registry's `typeInfo` and its
+    * conformance checks:
+    *
+    *  - the skeleton (kind, type parameters, base types, modifiers) of every base class of a described class that has no
+    *    descriptor (6.5 "Skeleton"; built-in classes of the algebra excepted);
+    *  - the opaque types the described classes and objects declare, and those their signatures use;
+    *  - the public transparent aliases they declare;
+    *  - the stable values (not objects) whose singleton types their signatures use;
+    *  - with `signatureSkeletons` (Q-7), also the skeleton of every class and object their signatures use.
+    *
+    * What these entries' own types reference is added in turn. Where the compiler throws for a declaration, it gets no
+    * entry ([[Extractor.typeInfoProblems]]) and the algebra answers `Unknown` for what needs it.
+    */
+  def typeInformation(signatureSkeletons: Boolean): Unit =
+    val done = mutable.HashSet.empty[Symbol]
+    def record(s: Symbol)(info: => TypeInfo): Unit =
+      if done.add(s) then
+        try
+          val i = info
+          if !out.typeInfos.contains(i.symbol.value) then out.typeInfos(i.symbol.value) = i
+        catch
+          case e: VirtualMachineError => throw e
+          case e: Throwable           => out.typeInfoProblems(try id(s) catch case _: Throwable => s.toString) = describeError(e)
+    def skeleton(s: Symbol): Unit =
+      if s.isClassDef && !TypeAlgebra.builtIn.contains(id(s)) && !hasDescriptor(s) then
+        record(s)(conversion.classInfo(s, TypeInfoLevel.Skeleton))
+    val described = symbolsById.toVector.sortBy(_._1).map(_._2)
+    described.foreach(cls => This(cls).tpe.baseClasses.foreach(skeleton))
+    described.foreach { cls =>
+      // Seen from outside: within its object an opaque type is transparent.
+      val prefix = if cls.flags.is(Flags.Module) then cls.companionModule.termRef else This(cls).tpe
+      cls.declaredTypes.foreach { t =>
+        if t.flags.is(Flags.Opaque) then record(t)(conversion.opaqueInfo(t, prefix))
+        else if t.isAliasType && !t.isClassDef && isPublic(t) then record(t)(conversion.aliasInfo(t, prefix))
+      }
+    }
+    // The references of the signatures, and of the entries computed in this loop.
+    var i = 0
+    while i < conversion.references.size do
+      val (s, ref) = conversion.references(i)
+      i += 1
+      if s.isClassDef then
+        if signatureSkeletons then skeleton(s)
+      else if s.flags.is(Flags.Opaque) then
+        ref match
+          case tr: TypeRef => record(s)(conversion.opaqueInfo(s, tr.qualifier))
+          case _           => ()
+      else if s.isTerm && !s.isPackageDef && !s.flags.is(Flags.Module) then
+        ref match
+          case tr: TermRef => record(s)(TypeInfo.ValueInfo(conversion.symbolId(s), conversion.toType(tr.widen)))
+          case _           => ()
 
   /** Stage 1: the describable top-level classes of one compilation unit. */
   def discover(tastyPath: String, ast: Tree): List[Found] =

@@ -943,3 +943,25 @@ class p2/Wide# (319 bytes encoded)
 java annotations (not modelled, ADR-022): 2
   p2/Args#a15(). @java/lang/Deprecated# at ap0/phase2/annotations/src/main/scala/p2/Subjects.scala:53:29
   p2/Args#a16().(x) @java/lang/Deprecated# at ap0/phase2/annotations/src/main/scala/p2/Subjects.scala:54:43
+types (11 declarations, 950 bytes encoded)
+  skeleton java/io/Serializable# JavaInterface abstract
+    bases java/io/Serializable#, scala/Any#
+  alias p2/Mode.MirroredMonoType# = p2/Mode#
+  skeleton scala/Equals# Trait abstract
+    bases scala/Equals#, scala/Any#
+  skeleton scala/Product# Trait abstract
+    bases scala/Product#, scala/Equals#, scala/Any#
+  skeleton scala/annotation/Annotation# Class abstract
+    bases scala/annotation/Annotation#, java/lang/Object#, scala/Matchable#, scala/Any#
+  skeleton scala/annotation/StaticAnnotation# Trait abstract
+    bases scala/annotation/StaticAnnotation#, scala/annotation/Annotation#, java/lang/Object#, scala/Matchable#, scala/Any#
+  skeleton scala/deriving/Mirror# Trait abstract sealed
+    bases scala/deriving/Mirror#, java/lang/Object#, scala/Matchable#, scala/Any#
+  skeleton scala/deriving/Mirror.Product# Trait abstract
+    bases scala/deriving/Mirror.Product#, scala/deriving/Mirror#, java/lang/Object#, scala/Matchable#, scala/Any#
+  skeleton scala/deriving/Mirror.Singleton# Trait abstract
+    bases scala/deriving/Mirror.Singleton#, scala/deriving/Mirror.Product#, scala/deriving/Mirror#, java/lang/Object#, scala/Matchable#, scala/Any#
+  skeleton scala/deriving/Mirror.Sum# Trait abstract
+    bases scala/deriving/Mirror.Sum#, scala/deriving/Mirror#, java/lang/Object#, scala/Matchable#, scala/Any#
+  skeleton scala/reflect/Enum# Trait abstract
+    bases scala/reflect/Enum#, java/io/Serializable#, scala/Product#, scala/Equals#, scala/Any#

@@ -273,6 +273,9 @@ object SpecCodec:
   final val LambdaClassHeader   = "anjunar-spec 3"
   final val IndexHeader = "anjunar-index 2"
 
+  /** The type-information document of a module (phase 4, [[encodeTypes]]); its type records are those of format 3. */
+  final val TypesHeader = "anjunar-types 1"
+
   /** Class-file limit of a string constant, in bytes of modified UTF-8 (one byte per character of this ASCII text). */
   final val MaxChunk = 65535
 
@@ -691,6 +694,64 @@ object SpecCodec:
         out += text.substring(start, cut + 1)
         start = cut + 1
     out.result()
+
+  /** The type-information document of a module (phase 4; 6.5, 9.4; [[MetadataModule.types]]): what the registry knows
+    * about declarations without descriptor that the module's classes need for conformance, as [[TypeInfo]]s in
+    * `SymbolId` order, each symbol once. One type table for the whole document (type records as in a class
+    * specification, `D` included), then per declaration:
+    *
+    *  - `c symbol kind`: a skeleton class (6.5), followed by its type parameters (`g`), its declared parents (`p`, only
+    *    where known), its base types (`b`) and its modifiers (`m`, only where one is set);
+    *  - `o symbol upper underlying`: an opaque type alias, followed by its type parameters (`g`);
+    *  - `a symbol alias`: a transparent type alias, followed by its type parameters (`g`);
+    *  - `v symbol widened`: a stable value whose singleton type a signature uses.
+    *
+    * Only skeletons: a class with a descriptor gets its [[TypeInfo]] from the descriptor.
+    */
+  def encodeTypes(infos: Seq[TypeInfo]): String =
+    val types = new TypeTable
+    def params(ps: Seq[TypeParameterInfo]): Unit = ps.foreach { p => types.add(p.lowerBound); types.add(p.upperBound) }
+    var last = ""
+    infos.foreach { i =>
+      val s = i.symbol.value
+      if s.isEmpty then throw new IllegalArgumentException("type information without a symbol")
+      if s <= last then throw new IllegalArgumentException("type information out of SymbolId order or twice: " + s)
+      last = s
+      i match
+        case c: TypeInfo.ClassInfo =>
+          if c.level != TypeInfoLevel.Skeleton then throw new IllegalArgumentException(s + ": the type information of a module holds skeletons only")
+          params(c.typeParameters); c.parents.foreach(types.add); c.baseTypes.foreach(types.add)
+        case o: TypeInfo.OpaqueInfo => params(o.typeParameters); types.add(o.upperBound); types.add(o.underlying)
+        case a: TypeInfo.AliasInfo  => params(a.typeParameters); types.add(a.alias)
+        case v: TypeInfo.ValueInfo  => types.add(v.widened)
+    }
+    val w = new Writer("")
+    w.header(TypesHeader)
+    types.entries.foreach(t => writeType(w, t, types))
+    def typeParameters(ps: Seq[TypeParameterInfo]): Unit =
+      ps.foreach(p => { w.tag('g'); w.str(p.name); w.word(variance(p.variance)); w.nat(types(p.lowerBound)); w.nat(types(p.upperBound)); w.end() })
+    infos.foreach {
+      case c: TypeInfo.ClassInfo =>
+        w.tag('c'); w.str(c.symbol.value); w.word(c.kind.toString); w.end()
+        typeParameters(c.typeParameters)
+        if c.parents.nonEmpty then
+          w.tag('p'); c.parents.foreach(t => w.nat(types(t))); w.end()
+        w.tag('b'); c.baseTypes.foreach(t => w.nat(types(t))); w.end()
+        val m   = c.modifiers
+        val set = Seq(m.isAbstract -> "abstract", m.isFinal -> "final", m.isSealed -> "sealed", m.isCase -> "case", m.isOpen -> "open", m.isValueClass -> "value")
+          .collect { case (true, word) => word }
+        if set.nonEmpty then
+          w.tag('m'); set.foreach(w.word); w.end()
+      case o: TypeInfo.OpaqueInfo =>
+        w.tag('o'); w.str(o.symbol.value); w.nat(types(o.upperBound)); w.nat(types(o.underlying)); w.end()
+        typeParameters(o.typeParameters)
+      case a: TypeInfo.AliasInfo =>
+        w.tag('a'); w.str(a.symbol.value); w.nat(types(a.alias)); w.end()
+        typeParameters(a.typeParameters)
+      case v: TypeInfo.ValueInfo =>
+        w.tag('v'); w.str(v.symbol.value); w.nat(types(v.widened)); w.end()
+    }
+    w.result
 
   private def typeParameter(w: Writer, tp: TypeParameterSpec, types: TypeTable): Unit =
     w.tag('g'); w.str(tp.name); w.word(variance(tp.variance)); w.nat(types(tp.lowerBound)); w.nat(types(tp.upperBound)); w.end()
@@ -1418,6 +1479,85 @@ object SpecCodec:
     annotationFields(r, table).copy(source = source)
 
   /** Decodes the module index in `chunks`; the entries in slot order. */
+  /** Decodes a module's type-information document ([[encodeTypes]]): the declarations in `SymbolId` order.
+    *
+    * @param types  creates (and, in the runtime, interns) every type
+    * @param source names the document in error messages, for example the module id
+    */
+  def decodeTypes(chunks: Array[String], types: TypeFactory, source: String): Vector[TypeInfo] =
+    val r = new Reader(join(chunks), "type information of " + source)
+    r.header(TypesHeader)
+    val table = new TypeReader(r, types, LambdaFormatVersion)
+    while isTypeTag(r.peek) do table.read()
+    def typeParameters(): Vector[TypeParameterInfo] =
+      val b = Vector.newBuilder[TypeParameterInfo]
+      while r.peek == 'g' do
+        val tp = typeParameter(r, table)
+        b += TypeParameterInfo(tp.name, tp.variance, tp.lowerBound, tp.upperBound)
+      b.result()
+    def refs(): Vector[Type] =
+      val b = Vector.newBuilder[Type]
+      while r.more do b += table.ref()
+      r.end()
+      b.result()
+    val out  = Vector.newBuilder[TypeInfo]
+    var last = ""
+    def symbol(): SymbolId =
+      val s = r.str()
+      if s <= last then r.fail("declarations out of SymbolId order or twice: " + s)
+      last = s
+      SymbolId(s)
+    while !r.atEnd do
+      r.peek match
+        case 'c' =>
+          r.record()
+          val s    = symbol()
+          val kind = classKind(r, r.word())
+          r.end()
+          val tps = typeParameters()
+          val parents =
+            if r.peek == 'p' then
+              r.record()
+              refs()
+            else Vector.empty
+          r.expect('b')
+          val bases     = refs()
+          var modifiers = Modifiers.Empty
+          if r.peek == 'm' then
+            r.record()
+            while r.more do
+              r.word() match
+                case "abstract" => modifiers = modifiers.copy(isAbstract = true)
+                case "final"    => modifiers = modifiers.copy(isFinal = true)
+                case "sealed"   => modifiers = modifiers.copy(isSealed = true)
+                case "case"     => modifiers = modifiers.copy(isCase = true)
+                case "open"     => modifiers = modifiers.copy(isOpen = true)
+                case "value"    => modifiers = modifiers.copy(isValueClass = true)
+                case w          => r.fail("unknown class modifier '" + w + "'")
+            r.end()
+          out += TypeInfo.ClassInfo(s, kind, TypeInfoLevel.Skeleton, tps, parents, bases, modifiers)
+        case 'o' =>
+          r.record()
+          val s          = symbol()
+          val upper      = table.ref()
+          val underlying = table.ref()
+          r.end()
+          out += TypeInfo.OpaqueInfo(s, typeParameters(), upper, underlying)
+        case 'a' =>
+          r.record()
+          val s     = symbol()
+          val alias = table.ref()
+          r.end()
+          out += TypeInfo.AliasInfo(s, typeParameters(), alias)
+        case 'v' =>
+          r.record()
+          val s       = symbol()
+          val widened = table.ref()
+          r.end()
+          out += TypeInfo.ValueInfo(s, widened)
+        case t => r.fail("unknown record '" + t + "'")
+    out.result()
+
   def decodeIndex(chunks: Array[String], source: String): Vector[IndexEntry] = decodeModuleIndex(chunks, source).entries
 
   /** Decodes the module index in `chunks`: the entries in slot order and the module's `@notInherited` annotation

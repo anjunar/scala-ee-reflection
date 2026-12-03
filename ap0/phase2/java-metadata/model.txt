@@ -282,3 +282,14 @@ java annotations (not modelled, ADR-022): 3
   p2j/Bean# @java/lang/Deprecated# at p2j/Bean.class
   p2j/Bean#greet(). @java/lang/Deprecated# at p2j/Bean.class
   p2j/SpecialBean# @p2j/Marker# at p2j/SpecialBean.class
+types (5 declarations, 591 bytes encoded)
+  skeleton java/io/Serializable# JavaInterface abstract
+    bases java/io/Serializable#, scala/Any#
+  skeleton java/lang/Comparable# JavaInterface abstract [T Invariant scala/Nothing# .. java/lang/Object#]
+    bases java/lang/Comparable#[java/lang/Comparable#{0}], java/lang/Object#, scala/Matchable#, scala/Any#
+  skeleton java/lang/Enum# JavaClass abstract [E Invariant scala/Nothing# .. java/lang/Enum#[java/lang/Enum#{0}]]
+    bases java/lang/Enum#[java/lang/Enum#{0}], java/io/Serializable#, java/lang/Comparable#[java/lang/Enum#{0}], java/lang/constant/Constable#, java/lang/Object#, scala/Matchable#, scala/Any#
+  skeleton java/lang/Record# JavaClass abstract
+    bases java/lang/Record#, java/lang/Object#, scala/Matchable#, scala/Any#
+  skeleton java/lang/constant/Constable# JavaInterface abstract
+    bases java/lang/constant/Constable#, java/lang/Object#, scala/Matchable#, scala/Any#

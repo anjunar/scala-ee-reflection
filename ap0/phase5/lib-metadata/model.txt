@@ -219,3 +219,8 @@ class p5/lib/Session# (335 bytes encoded)
   modifiers final
   constructor `<init>`(). index 0 primary
     clause plain
+types (2 declarations, 271 bytes encoded)
+  skeleton scala/annotation/Annotation# Class abstract
+    bases scala/annotation/Annotation#, java/lang/Object#, scala/Matchable#, scala/Any#
+  skeleton scala/annotation/StaticAnnotation# Trait abstract
+    bases scala/annotation/StaticAnnotation#, scala/annotation/Annotation#, java/lang/Object#, scala/Matchable#, scala/Any#

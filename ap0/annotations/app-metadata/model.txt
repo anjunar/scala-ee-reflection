@@ -179,3 +179,12 @@ class ann/app/PlainAudited# (504 bytes encoded)
     clause plain
       parameter who: java/lang/String# class #1
         annotation ann/base/Named# instance 2 (value = Str(Audited.audit.who)) copied from ann/lib/Audited#audit(). site Parameter
+types (4 declarations, 337 bytes encoded)
+  skeleton ann/lib/Audited# Trait abstract
+    bases ann/lib/Audited#, java/lang/Object#, scala/Matchable#, scala/Any#
+  skeleton java/io/Serializable# JavaInterface abstract
+    bases java/io/Serializable#, scala/Any#
+  skeleton scala/Equals# Trait abstract
+    bases scala/Equals#, scala/Any#
+  skeleton scala/Product# Trait abstract
+    bases scala/Product#, scala/Equals#, scala/Any#

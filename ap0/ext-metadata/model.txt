@@ -244,3 +244,5 @@ class ext/Vault. (218 bytes encoded)
   method open(). open index 0 returns ext/Vault#
     clause plain
       parameter owner: java/lang/String# class #1
+types (1 declarations, 76 bytes encoded)
+  opaque ext/Ids.UserId# <: scala/Any# = scala/Long#

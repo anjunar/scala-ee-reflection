@@ -144,6 +144,9 @@ lazy val reflected = Seq(
       (scalaEeReflectionApi / Compile / packageBin).value
     )
   ),
+  // Phase 4 (Q-7, docs/phase4/report.md): AP0_SIGNATURE_SKELETONS=true makes every fixture record the skeletons of the
+  // classes its signatures use, to measure their cost; unset, the generator's default applies.
+  Reflect / reflectionGeneratorOptions ++= (if (sys.env.get("AP0_SIGNATURE_SKELETONS").contains("true")) Seq("--signature-skeletons", "true") else Nil),
   publish / skip := true
 )
 
@@ -1855,6 +1858,14 @@ lazy val ap0JsPhase5Checks = jsRunner(
   moduleList = true, ap0JsPhase5App, ap0JsPhase5, ap0JsPhase5Lib
 )
 
+// Phase 4 (docs/phase4/report.md): TypeToken against the generator, the registry's type information, conformance,
+// subtypesOf by conformance and unify on Node.js, with the same module and type document as on the JVM.
+lazy val ap0JsPhase4 = jsFixture("ap0JsPhase4", "phase4", "ap0-phase4", Seq("ap0/phase4/fixture/src/main/scala"), described = true)
+lazy val ap0JsPhase4Checks = jsRunner(
+  "ap0JsPhase4Checks", "phase4-checks", "p4.checks.Phase4Checks", Seq("ap0/phase4/checks/src/main/scala"), Nil,
+  moduleList = true, ap0JsPhase4
+)
+
 /** One suite of jsConformance: the checks main on its JVM classpath, and the runner's two links. The JVM classpath gets
   * the registry dump (ap0-registry-dump) in every suite, which ap0-ann-checks does not depend on.
   */
@@ -1891,7 +1902,9 @@ lazy val ap0JsCore = project
         jsSuite("synthetic", ap0JsSynthMeta, LocalProject("ap0Synthetic"), "synth.Main").value,
         jsSuite("property-shape", ap0JsPropertyShapeChecks, LocalProject("ap0PropertyShapeChecks"), "pshape.checks.PropertyShapeChecks").value,
         // Generated proxies, milestone 5: the phase-5 suite through the generated proxy classes.
-        jsSuite("phase5", ap0JsPhase5Checks, LocalProject("ap0Phase5Checks"), "p5.checks.Phase5Checks").value
+        jsSuite("phase5", ap0JsPhase5Checks, LocalProject("ap0Phase5Checks"), "p5.checks.Phase5Checks").value,
+        // Phase 4: type information and conformance through the registry.
+        jsSuite("phase4", ap0JsPhase4Checks, LocalProject("ap0Phase4Checks"), "p4.checks.Phase4Checks").value
       )
       // Generator.JsStaticField: the metadata of p1/Statics.scala compiled for Scala.js, against the JVM's.
       val _ = (ap0JsStatics / Reflect / compile).value

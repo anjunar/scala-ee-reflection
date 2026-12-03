@@ -48,14 +48,19 @@ final case class Options(
     // The platform the module is compiled for: jvm, js or native. It changes one validation only: a `@static` field is
     // not readable on Scala.js (R112; docs/platforms/scalajs-core.md, milestone 3). The generated code does not depend
     // on it.
-    platform: String = "jvm"
+    platform: String = "jvm",
+    // Phase 4, for the measurement of Q-7: the module's type information also holds the skeletons of the classes its
+    // signatures use, not only of the ancestors without descriptor (6.5).
+    signatureSkeletons: Boolean = false
 )
 
-final case class Result(classes: Int, written: Int, unchanged: Int, deleted: Int, diagnostics: List[Diagnostic], millis: Long, encodedBytes: Long):
+final case class Result(classes: Int, written: Int, unchanged: Int, deleted: Int, diagnostics: List[Diagnostic], millis: Long, encodedBytes: Long, typeBytes: Long = 0, typeInfos: Int = 0):
   def summary: String =
     val warnings = diagnostics.count(_.severity == "warning")
     "classes=" + classes + " written=" + written + " unchanged=" + unchanged + " deleted=" + deleted +
-      " warnings=" + warnings + " infos=" + diagnostics.count(_.severity == "info") + " encoded-bytes=" + encodedBytes + " generator-ms=" + millis
+      " warnings=" + warnings + " infos=" + diagnostics.count(_.severity == "info") + " encoded-bytes=" + encodedBytes + " generator-ms=" + millis +
+      // Phase 4: the module's type information, apart from encoded-bytes (the specifications and the index).
+      " type-infos=" + typeInfos + " type-bytes=" + typeBytes
 
 /** The pipeline of section 4.1: discover, extract, model, validate, emit; then write the output deterministically.
   *
@@ -124,12 +129,12 @@ object Generator:
     // as R111 and left out, and the other files are inspected together once more. Classes whose extraction fails are
     // isolated inside the run (Extractor.describeAll).
     def inspect(files: List[Path]): (Boolean, Extractor, Option[String]) =
-      val ex = new Extractor(classDir, opts.classpath, javaClasses, opts.selection, adoptRoot, opts.ownUnreadableIsError, opts.requestedShapes)
+      val ex = new Extractor(classDir, opts.classpath, javaClasses, opts.selection, adoptRoot, opts.ownUnreadableIsError, opts.requestedShapes, opts.signatureSkeletons)
       try (TastyInspector.inspectAllTastyFiles(files.map(_.toString), Nil, classDir.toString :: opts.classpath)(ex), ex, None)
       catch
         case e: VirtualMachineError => throw e
         case e: Throwable           => (false, ex, Some(e.getClass.getName + ": " + String.valueOf(e.getMessage).linesIterator.take(2).mkString(" ")))
-    val (firstOk, firstExtractor, firstError) = if tastyFiles.isEmpty then (true, new Extractor(classDir, opts.classpath, javaClasses, opts.selection, adoptRoot, opts.ownUnreadableIsError, opts.requestedShapes), None) else inspect(tastyFiles)
+    val (firstOk, firstExtractor, firstError) = if tastyFiles.isEmpty then (true, new Extractor(classDir, opts.classpath, javaClasses, opts.selection, adoptRoot, opts.ownUnreadableIsError, opts.requestedShapes, opts.signatureSkeletons), None) else inspect(tastyFiles)
     val unreadable = mutable.ArrayBuffer.empty[Diagnostic]
     val extractor =
       if firstOk then firstExtractor
@@ -143,7 +148,7 @@ object Generator:
         val (l, r) = tastyFiles.splitAt(tastyFiles.size / 2)
         val bad    = if tastyFiles.size == 1 then tastyFiles else failing(l) ++ failing(r)
         val good   = tastyFiles.filterNot(bad.contains)
-        val (ok, ex, error) = if good.isEmpty then (bad.nonEmpty, new Extractor(classDir, opts.classpath, javaClasses, opts.selection, adoptRoot, opts.ownUnreadableIsError, opts.requestedShapes), None) else inspect(good)
+        val (ok, ex, error) = if good.isEmpty then (bad.nonEmpty, new Extractor(classDir, opts.classpath, javaClasses, opts.selection, adoptRoot, opts.ownUnreadableIsError, opts.requestedShapes, opts.signatureSkeletons), None) else inspect(good)
         if bad.isEmpty || !ok then
           throw new GeneratorException(
             "the TASTy inspector reported errors (printed above)" + (firstError.orElse(error).fold("")(" and threw " + _)) +
@@ -227,6 +232,12 @@ object Generator:
       throw new GeneratorException("round trip of the encoded module index changed it")
     val indexChunks = SpecCodec.chunks(indexText, opts.layout.chunkSize)
     bytes += indexText.length
+    // Phase 4 (6.5, 9.4): the module's type information, with its round trip proven like the specifications'.
+    val typeInfos = extractor.typeInfos.values.toVector
+    val typesText = if typeInfos.isEmpty then "" else SpecCodec.encodeTypes(typeInfos)
+    if typeInfos.nonEmpty && SpecCodec.decodeTypes(Array(typesText), new TypeFactory, opts.moduleId) != typeInfos then
+      throw new GeneratorException("round trip of the encoded type information changed it")
+    val typeChunks = if typeInfos.isEmpty then Vector.empty else SpecCodec.chunks(typesText, opts.layout.chunkSize)
 
     val files = mutable.LinkedHashMap.empty[Path, String]
     // A module without described classes and without proxy shapes contributes nothing, not even a service entry.
@@ -237,7 +248,7 @@ object Generator:
         files(dir.resolve(stem + "$$Reflection.scala")) = Emitter.classFile(tasty, pkg, cs.sortBy(_.id), encoded, opts.layout, Emitter.abiVersion(classes))
       }
       val moduleDir = Emitter.modulePackage(opts.moduleId).split('.').foldLeft(opts.sourcesOut)(_.resolve(_))
-      files(moduleDir.resolve("Module.scala")) = Emitter.moduleFile(opts.moduleId, classes, indexChunks, opts.layout, Emitter.abiVersion(classes), hasProxies)
+      files(moduleDir.resolve("Module.scala")) = Emitter.moduleFile(opts.moduleId, classes, indexChunks, opts.layout, Emitter.abiVersion(classes), hasProxies, typeChunks)
       files(opts.resourcesOut.resolve("META-INF").resolve("services").resolve("com.anjunar.scalaee.reflection.spi.MetadataModule")) =
         Emitter.serviceFile(opts.moduleId)
       // Phase 3 (9.2, Q-24): the build manifest for downstream generators and for the build's module list.
@@ -271,9 +282,11 @@ object Generator:
       val decoded = classes.map { c =>
         (SpecCodec.decodeClass(encoded(c.id).toArray, new TypeFactory, c.classTokens.size, c.id), c.classTokens, encoded(c.id).map(_.length).sum)
       }
-      replace(f, Report.render(opts.moduleId, Emitter.abiVersion(classes), decodedIndex, decoded, indexText.length, extractor.javaAnnotations.toList).getBytes(UTF_8))
+      val decodedTypes = if typeChunks.isEmpty then Vector.empty else SpecCodec.decodeTypes(typeChunks.toArray, new TypeFactory, opts.moduleId)
+      replace(f, Report.render(opts.moduleId, Emitter.abiVersion(classes), decodedIndex, decoded, indexText.length, extractor.javaAnnotations.toList,
+        decodedTypes, typesText.length, extractor.typeInfoProblems.toVector).getBytes(UTF_8))
     }
-    Result(classes.size, written, unchanged, deleted, sortedDiagnostics, (System.nanoTime() - start) / 1000000L, bytes)
+    Result(classes.size, written, unchanged, deleted, sortedDiagnostics, (System.nanoTime() - start) / 1000000L, bytes, typesText.length.toLong, typeInfos.size)
 
   /** A small TASTy file of scala-ee-reflection-api, copied out of the class path into a temporary directory (P6). */
   private val CarrierEntry = "com/anjunar/scalaee/reflection/annotation/notInherited.tasty"

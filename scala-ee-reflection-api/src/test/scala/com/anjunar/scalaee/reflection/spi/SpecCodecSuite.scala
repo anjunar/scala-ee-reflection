@@ -412,3 +412,37 @@ class SpecCodecSuite extends munit.FunSuite:
     intercept[ClassCastException](Type.Constant(1, ConstantKind.Long).show)
     intercept[ClassCastException](SpecCodec.encodeClass(objectSpec.copy(parents = Seq(Type.Constant(1, ConstantKind.Double)))))
   }
+
+  test("type information (phase 4): every kind of declaration round-trips in one document; order, header and modifiers are checked") {
+    val po   = SymbolId("scala/math/PartialOrdering#")
+    val t    = Type.Param(po, 0)
+    val tp   = TypeParameterInfo("T", Variance.Invariant, NothingT, AnyT)
+    val pair = SymbolId("p/Aliases.Pair#")
+    val tag  = SymbolId("p/Ids.Tagged#")
+    val lam  = Type.Lambda(Seq(TypeParameterInfo("X", Variance.Covariant, NothingT, AnyT)), ap(c("scala/util/Either#"), Str, Type.Bound(0, 0)))
+    val infos = Vector(
+      TypeInfo.AliasInfo(pair, Seq(TypeParameterInfo("A", Variance.Invariant, NothingT, AnyT)), ap(c("scala/Tuple2#"), Type.Param(pair, 0), Type.Param(pair, 0))),
+      TypeInfo.OpaqueInfo(tag, Seq(TypeParameterInfo("A", Variance.Covariant, NothingT, AnyT)), Type.Param(tag, 0), Type.Param(tag, 0)),
+      TypeInfo.ValueInfo(SymbolId("p/Level.Low."), c("p/Level#")),
+      TypeInfo.ClassInfo(SymbolId("p/W#"), ClassKind.Class, TypeInfoLevel.Skeleton, Nil, Seq(ap(c("p/Box#"), lam)), Seq(c("p/W#"), ap(c("p/Box#"), lam), AnyT),
+        Modifiers(isAbstract = true, isFinal = false, isSealed = true, isCase = false, isOpen = false, isValueClass = false)),
+      TypeInfo.ClassInfo(po, ClassKind.Trait, TypeInfoLevel.Skeleton, Seq(tp), Nil, Seq(ap(c(po.value), t), ap(c("scala/math/Equiv#"), t), AnyT), Modifiers.Empty)
+    )
+    val text = SpecCodec.encodeTypes(infos)
+    assert(text.startsWith("anjunar-types 1\n"), text)
+    assertEquals(SpecCodec.decodeTypes(SpecCodec.chunks(text, 64).toArray, new TypeFactory, "test"), infos)
+    // A type table shared by all declarations: Any once.
+    assertEquals(text.linesIterator.count(_ == "C scala/Any#"), 1)
+    // Only skeletons, each symbol once, in SymbolId order.
+    intercept[IllegalArgumentException](SpecCodec.encodeTypes(Seq(infos(4).asInstanceOf[TypeInfo.ClassInfo].copy(level = TypeInfoLevel.Full))))
+    intercept[IllegalArgumentException](SpecCodec.encodeTypes(infos.reverse))
+    intercept[IllegalArgumentException](SpecCodec.encodeTypes(Seq(infos(1), infos(1))))
+    // The reader checks the order too, and rejects unknown records and modifiers and another header.
+    val two = SpecCodec.seal("anjunar-types 1\nC p/Level#\nv p/b. 0\nv p/a. 0\n")
+    assert(intercept[MetadataAbiException](SpecCodec.decodeTypes(Array(two), new TypeFactory, "t")).getMessage.contains("out of SymbolId order"))
+    val unknown = SpecCodec.seal("anjunar-types 1\nC p/Level#\nq p/a. 0\n")
+    assert(intercept[MetadataAbiException](SpecCodec.decodeTypes(Array(unknown), new TypeFactory, "t")).getMessage.contains("unknown record 'q'"))
+    val modifier = SpecCodec.seal("anjunar-types 1\nC p/A#\nc p/A# Class\nb 0\nm lazy\n")
+    assert(intercept[MetadataAbiException](SpecCodec.decodeTypes(Array(modifier), new TypeFactory, "t")).getMessage.contains("unknown class modifier 'lazy'"))
+    assert(intercept[MetadataAbiException](SpecCodec.decodeTypes(Array(SpecCodec.seal("anjunar-types 2\n")), new TypeFactory, "t")).getMessage.contains("anjunar-types 1"))
+  }

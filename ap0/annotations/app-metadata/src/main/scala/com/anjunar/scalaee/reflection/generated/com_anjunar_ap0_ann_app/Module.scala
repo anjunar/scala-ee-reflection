@@ -11,6 +11,9 @@ final class Module extends _root_.com.anjunar.scalaee.reflection.spi.MetadataMod
   override def index: _root_.scala.Array[_root_.java.lang.String] =
     _root_.scala.Array[_root_.java.lang.String]("anjunar-index 2\ns ann/app/C#\ns ann/base/Marker#\ns ann/lib/Audited#\ns ann/base/Repo#\ns ann/base/Right#\ns ann/base/Left#\ns ann/base/Root#\ns ann/base/Base#\ns java/lang/Object#\ns scala/Matchable#\ns scala/Any#\ns ann/app/D#\ns ann/base/Local#\ns ann/app/Person#\ns java/io/Serializable#\ns scala/Product#\ns scala/Equals#\ns ann/base/HasName#\ns ann/app/Plain#\ns ann/app/PlainAudited#\nx n 12\ne Class 0 ann.app.C ann.app.C 1 1 2 3 4 5 6 7 8 9 10\nx c 1\ne Class 11 ann.app.D ann.app.D 2 1 12 0 2 3 4 5 6 7 8 9 10\nx c 1\ne Class 13 ann.app.Person ann.app.Person 1 1 14 15 16 17 8 9 10\ne Class 18 ann.app.Plain ann.app.Plain 0 4 6 8 9 10\ne Class 19 ann.app.PlainAudited ann.app.PlainAudited 0 2 8 9 10\nx c 1\nz AF31EC4E\n")
 
+  override def types: _root_.scala.Array[_root_.java.lang.String] =
+    _root_.scala.Array[_root_.java.lang.String]("anjunar-types 1\nC ann/lib/Audited#\nC java/lang/Object#\nC scala/Matchable#\nC scala/Any#\nC java/io/Serializable#\nC scala/Equals#\nC scala/Product#\nc ann/lib/Audited# Trait\nb 0 1 2 3\nm abstract\nc java/io/Serializable# JavaInterface\nb 4 3\nm abstract\nc scala/Equals# Trait\nb 5 3\nm abstract\nc scala/Product# Trait\nb 6 5 3\nm abstract\nz 9EB16F04\n")
+
   override def load(slot: _root_.scala.Int): _root_.com.anjunar.scalaee.reflection.spi.ClassMetadata =
     (slot: @_root_.scala.annotation.switch) match
       case 0 => (new _root_.ann.app.`C$$Reflection`(): _root_.scala.AnyRef).asInstanceOf[_root_.com.anjunar.scalaee.reflection.spi.ClassMetadata]
