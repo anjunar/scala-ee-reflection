@@ -71,6 +71,10 @@ Add-Line "# verify-static.ps1, $(Get-Date -Format s), root $Root"
 Add-Line "# git $(git -C $Root rev-parse --short HEAD) $(git -C $Root log -1 --format=%s)"
 Add-Line "# Scala $ScalaVersion (SCALA_EE_SCALA_VERSION for an sbt server this script starts)"
 
+# Scala Native needs clang: LLVM_BIN for a shell started before LLVM was installed (docs/platforms/spike.md, 2). Set
+# before an sbt server is started below, which keeps the environment it was started with (phase 5, 6).
+if (-not $env:LLVM_BIN -and (Test-Path 'C:/Program Files/LLVM/bin/clang.exe')) { $env:LLVM_BIN = 'C:/Program Files/LLVM/bin' }
+
 if ($FreshCache) {
   & sbt --client shutdown 2>&1 | Out-Null
   $env:SBT_LOCAL_CACHE = Join-Path ([IO.Path]::GetTempPath()) ('scala-ee-verify-' + (Get-Date -Format 'yyyyMMddHHmmss'))
@@ -166,8 +170,6 @@ try {
       Copy-Result 'ap0-phase5-checks/ap0/phase5/agent/agent-check.txt' 'phase5-agent.txt'
     }
     if ((Test-Path (Join-Path $Root 'ap0/link-check')) -and $Skip -notcontains 'link') {
-      # Scala Native needs clang: LLVM_BIN for a shell started before LLVM was installed (docs/platforms/spike.md, 2).
-      if (-not $env:LLVM_BIN -and (Test-Path 'C:/Program Files/LLVM/bin/clang.exe')) { $env:LLVM_BIN = 'C:/Program Files/LLVM/bin' }
       Invoke-Sbt 'link-check' 'linkCheck' | Out-Null
       Copy-Result 'scala-ee-reflection/ap0/link-check/summary.txt' 'link-check.txt'
     }

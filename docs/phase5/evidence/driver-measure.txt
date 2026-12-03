@@ -1,0 +1,88 @@
+# Phase 5 measurements, one after the other, nothing else building: budgets of 14.4 before (master cf90778, p5-before)
+# and after (p5-snap), the realistic module three times each (Q-40), then the proxy measurements of 14.4 and 11.8.
+$ErrorActionPreference = 'Continue'
+$sp     = 'C:\Users\Patrick\AppData\Local\Temp\claude\3a0c1231555d03c3\a482fc5d-fdad-4d65-a701-5b8f35125dee\scratchpad'
+$snap   = 'C:\Users\Patrick\IdeaProjects\p5-snap'
+$before = 'C:\Users\Patrick\IdeaProjects\p5-before'
+$ev     = "$sp\measure5"
+New-Item -ItemType Directory -Force $ev | Out-Null
+$sum = "$ev\summary.txt"
+function Note([string]$l) { Add-Content -Encoding utf8 $sum ("{0} {1}" -f (Get-Date -Format s), $l) }
+. "$snap\scripts\SbtClient.ps1"
+$out = 'target\out\jvm\scala-3.9.0'
+
+if (-not (Test-Path $before)) { git -C $snap worktree add --detach $before cf90778 2>&1 | Out-Null }
+Note "# measure5: before $(git -C $before rev-parse --short HEAD), after $(git -C $snap rev-parse --short HEAD)"
+
+function Batch([string]$root, [string]$name, [string]$commands, [int]$minutes, [string]$opts = '') {
+  Set-Location $root
+  $env:SBT_OPTS = $opts
+  $env:SBT_LOCAL_CACHE = Join-Path ([IO.Path]::GetTempPath()) ("scala-ee-p5m-$name-" + (Get-Date -Format 'yyyyMMddHHmmss'))
+  $sw = [Diagnostics.Stopwatch]::StartNew()
+  $ok = $true
+  try { $null = Invoke-SbtCommands -Batch -Commands $commands -LogFile "$ev\$name.txt" -TimeoutMinutes $minutes } catch { $ok = $false; Note "  $name exception: $($_.Exception.Message)" }
+  Note ("STEP {0,-26} {1} in {2} s: {3}" -f $name, $(if ($ok) { 'ok' } else { 'FAILED' }), [math]::Round($sw.Elapsed.TotalSeconds), $commands)
+  Remove-Item Env:\SBT_OPTS -ErrorAction SilentlyContinue
+  Remove-Item Env:\SBT_LOCAL_CACHE -ErrorAction SilentlyContinue
+}
+
+foreach ($side in @(@{ tag = 'before'; root = $before }, @{ tag = 'after'; root = $snap })) {
+  $root = $side.root; $tag = $side.tag
+  # Synthetic module: clean build, edit, static volume, native (measure-phase1.ps1 of the after snapshot, -Root per side).
+  $sw = [Diagnostics.Stopwatch]::StartNew()
+  & "$snap\scripts\measure-phase1.ps1" -Tag "phase5-$tag" -Root $root -Parts clean, edit, static, native -Evidence "$ev\synthetic-$tag" *> "$ev\synthetic-$tag-console.txt"
+  Set-Location $root; & sbt --client shutdown 2>&1 | Out-Null
+  Note ("STEP {0,-26} returned in {1} s" -f "synthetic-$tag", [math]::Round($sw.Elapsed.TotalSeconds))
+  # Realistic module, three builds (Q-40), each in its own sbt process with an empty action cache.
+  foreach ($i in 1..3) {
+    Batch $root "realistic-$tag-$i" 'ap0Realistic/measureNative' 60 '-Xmx6g -Xss4M'
+    Copy-Item -ErrorAction SilentlyContinue "$root\$out\ap0-realistic\ap0\measure\realistic-measurements.txt" "$ev\realistic-measurements-$tag-$i.txt"
+  }
+  # Generated class files of the realistic module, per file (for the per-trait growth of the key records).
+  Get-ChildItem -Recurse -File "$root\$out\ap0-realistic\reflect-classes" -Filter *.class | Sort-Object FullName |
+    ForEach-Object { '{0} {1}' -f $_.Length, [IO.Path]::GetRelativePath("$root\$out\ap0-realistic\reflect-classes", $_.FullName).Replace('\', '/') } |
+    Set-Content -Encoding utf8 "$ev\realistic-classfiles-$tag.txt"
+}
+
+# Proxy measurements (after only).
+Batch $snap 'call-overhead' 'ap0Phase5Checks/callOverhead' 40
+Copy-Item -ErrorAction SilentlyContinue "$snap\$out\ap0-phase5-checks\ap0\phase5-call-overhead\call-overhead.txt" "$ev\call-overhead.txt"
+Batch $snap 'jmh-graal' 'ap0Phase5Jmh/Jmh/run -prof gc' 60
+Batch $snap 'jmh-c2' 'ap0Phase5Jmh/Jmh/run -prof gc -jvmArgsAppend -XX:-UseJVMCICompiler' 60
+Batch $snap 'size' 'ap0Phase5Size100/sizeMeasure' 60
+Copy-Item -ErrorAction SilentlyContinue "$snap\$out\ap0-phase5-size100\ap0\phase5-size\size-and-first-use.txt" "$ev\size-and-first-use.txt"
+# Generated proxy call-site classes and the phase-5 fixture's generated class files.
+$rows = foreach ($p in 'ap0-phase5', 'ap0-phase5-app', 'ap0-phase5-lib', 'ap0-phase5-size1', 'ap0-phase5-size10', 'ap0-phase5-size100') {
+  $dir = "$snap\$out\$p\reflect-classes"
+  if (Test-Path $dir) {
+    Get-ChildItem -Recurse -File $dir -Filter *.class | Sort-Object FullName |
+      ForEach-Object { '{0,-20} {1,8} {2}' -f $p, $_.Length, [IO.Path]::GetRelativePath($dir, $_.FullName).Replace('\', '/') }
+  }
+}
+$rows | Set-Content -Encoding utf8 "$ev\phase5-classfiles.txt"
+Note "# done"
+# Phase 5: a second Graal-JIT JMH run of the phase-5 benchmark, and AP0-P's own measurements (spikes/ap0-proxy, built in
+# the detached snapshot only) on the same machine on the same day, as the baseline of 11.8. Nothing else building.
+$ErrorActionPreference = 'Continue'
+$sp    = 'C:\Users\Patrick\AppData\Local\Temp\claude\3a0c1231555d03c3\a482fc5d-fdad-4d65-a701-5b8f35125dee\scratchpad'
+$snap  = 'C:\Users\Patrick\IdeaProjects\p5-snap'
+$ev    = "$sp\measure5"
+$sum   = "$ev\summary.txt"
+function Note([string]$l) { Add-Content -Encoding utf8 $sum ("{0} {1}" -f (Get-Date -Format s), $l) }
+. "$snap\scripts\SbtClient.ps1"
+function Batch([string]$root, [string]$name, [string]$commands, [int]$minutes) {
+  Set-Location $root
+  $env:SBT_LOCAL_CACHE = Join-Path ([IO.Path]::GetTempPath()) ("scala-ee-p5m-$name-" + (Get-Date -Format 'yyyyMMddHHmmss'))
+  $sw = [Diagnostics.Stopwatch]::StartNew()
+  $ok = $true
+  try { $null = Invoke-SbtCommands -Batch -Commands $commands -LogFile "$ev\$name.txt" -TimeoutMinutes $minutes } catch { $ok = $false; Note "  $name exception: $($_.Exception.Message)" }
+  Note ("STEP {0,-26} {1} in {2} s: {3}" -f $name, $(if ($ok) { 'ok' } else { 'FAILED' }), [math]::Round($sw.Elapsed.TotalSeconds), $commands)
+  Remove-Item Env:\SBT_LOCAL_CACHE -ErrorAction SilentlyContinue
+}
+Batch $snap 'jmh-graal-2' 'ap0Phase5Jmh/Jmh/run -prof gc' 60
+$spike = "$snap\spikes\ap0-proxy"
+Batch $spike 'ap0p-overhead' 'native/overhead' 60
+Batch $spike 'ap0p-jmh-graal' 'bench/Jmh/run -prof gc' 60
+Batch $spike 'ap0p-jmh-c2' 'bench/Jmh/run -prof gc -jvmArgsAppend -XX:-UseJVMCICompiler' 60
+Get-ChildItem -Recurse -File "$spike\target" -Filter 'overhead*.txt' -ErrorAction SilentlyContinue | ForEach-Object { Copy-Item $_.FullName "$ev\ap0p-$($_.Name)" }
+Note '# baseline done'

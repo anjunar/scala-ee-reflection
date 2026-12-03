@@ -1,0 +1,83 @@
+Agent trace of the phase-5 conformance suite (13.5, JVM row): caller filter com.anjunar.scalaee.reflection.**, com.acme.**, p5.**
+exit code 0
+resources recorded: META-INF/services/com.anjunar.scalaee.reflection.spi.MetadataModule, META-INF/services/com.anjunar.scalaee.reflection.spi.ProxyModule, META-INF/services/com.anjunar.scalaee.reflection.spi.ReflectionProvider
+proxy shapes recorded: [com.acme.proxy.Auditable, com.acme.proxy.UserRepo] [com.acme.proxy.Auditable, p5.lib.Clock] [com.acme.proxy.Counter, p5.lib.JNamed] [com.acme.proxy.Exotic] [com.acme.proxy.Greeter] [com.acme.proxy.Greeter, p5.lib.Clock] [com.acme.proxy.RemoteCatalog] [com.acme.proxy.UserFinder]
+proxy shapes the modules register: [com.acme.proxy.Auditable, com.acme.proxy.UserRepo] [com.acme.proxy.Auditable, p5.lib.Clock] [com.acme.proxy.Counter, p5.lib.JNamed] [com.acme.proxy.Exotic] [com.acme.proxy.Greeter] [com.acme.proxy.Greeter, p5.lib.Clock] [com.acme.proxy.RemoteCatalog] [com.acme.proxy.UserFinder]
+reflection entries: 8 (all proxy entries: true); other sections: 
+result: PASS
+recorded reachability-metadata.json:
+  {
+    "reflection": [
+      {
+        "type": {
+          "proxy": [
+            "com.acme.proxy.Auditable",
+            "com.acme.proxy.UserRepo"
+          ]
+        }
+      },
+      {
+        "type": {
+          "proxy": [
+            "com.acme.proxy.Auditable",
+            "p5.lib.Clock"
+          ]
+        }
+      },
+      {
+        "type": {
+          "proxy": [
+            "com.acme.proxy.Counter",
+            "p5.lib.JNamed"
+          ]
+        }
+      },
+      {
+        "type": {
+          "proxy": [
+            "com.acme.proxy.Exotic"
+          ]
+        }
+      },
+      {
+        "type": {
+          "proxy": [
+            "com.acme.proxy.Greeter"
+          ]
+        }
+      },
+      {
+        "type": {
+          "proxy": [
+            "com.acme.proxy.Greeter",
+            "p5.lib.Clock"
+          ]
+        }
+      },
+      {
+        "type": {
+          "proxy": [
+            "com.acme.proxy.RemoteCatalog"
+          ]
+        }
+      },
+      {
+        "type": {
+          "proxy": [
+            "com.acme.proxy.UserFinder"
+          ]
+        }
+      }
+    ],
+    "resources": [
+      {
+        "glob": "META-INF/services/com.anjunar.scalaee.reflection.spi.MetadataModule"
+      },
+      {
+        "glob": "META-INF/services/com.anjunar.scalaee.reflection.spi.ProxyModule"
+      },
+      {
+        "glob": "META-INF/services/com.anjunar.scalaee.reflection.spi.ReflectionProvider"
+      }
+    ]
+  }

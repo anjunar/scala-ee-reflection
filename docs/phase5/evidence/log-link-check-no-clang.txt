@@ -1,0 +1,52 @@
+[info] [scalaEeReflectionApiNative] compiling 1 Scala source to C:\Users\Patrick\IdeaProjects\p5-snap\target\out\native0.5\scala-3.9.0\scala-ee-reflection-api\classes ...
+[info] [scalaEeReflectionApiJS] compiling 1 Scala source to C:\Users\Patrick\IdeaProjects\p5-snap\target\out\sjs1\scala-3.9.0\scala-ee-reflection-api\classes ...
+[info] [scalaEeReflectionApiJS] done compiling
+[info] [scalaEeReflectionApiNative] done compiling
+[warn] multiple main classes detected: run 'show discoveredMainClasses' to see the list
+[info] reflectionGenerate[com_anjunar_ap0_link_check_domain]: classes=4 written=3 unchanged=4 deleted=0 warnings=0 infos=0 encoded-bytes=2142 generator-ms=402 in 403 ms (class loader, cached, layout ${OUT}/jvm/scala-3.9.0/ap0-link-check-domain/src_managed/reflect;${OUT}/jvm/scala-3.9.0/ap0-link-check-domain/resource_managed/reflect;${OUT}/jvm/scala-3.9.0/ap0-link-check-domain/reflect-diagnostics/reflect;${OUT}/jvm/scala-3.9.0/ap0-link-check-domain/reflect-archive/com_anjunar_ap0_link_check_domain.zip)
+[info] reflectionGenerate[com_anjunar_ap0_link_check_domain]: declared the output archive (5321 bytes) in 11 ms; body 415 ms
+[info] [ap0LinkCheckDomain] compiling 2 Scala sources to C:\Users\Patrick\IdeaProjects\p5-snap\target\out\jvm\scala-3.9.0\ap0-link-check-domain\reflect-classes ...
+[info] [ap0LinkCheckDomain] done compiling
+[info] reflectionGenerate[com_anjunar_ap0_link_check_domain]: classes=4 written=3 unchanged=4 deleted=0 warnings=0 infos=0 encoded-bytes=2142 generator-ms=190 in 191 ms (class loader, cached, layout ${OUT}/sjs1/scala-3.9.0/ap0-link-check-domain/src_managed/reflect;${OUT}/sjs1/scala-3.9.0/ap0-link-check-domain/resource_managed/reflect;${OUT}/sjs1/scala-3.9.0/ap0-link-check-domain/reflect-diagnostics/reflect;${OUT}/sjs1/scala-3.9.0/ap0-link-check-domain/reflect-archive/com_anjunar_ap0_link_check_domain.zip)
+[info] reflectionGenerate[com_anjunar_ap0_link_check_domain]: declared the output archive (5321 bytes) in 2 ms; body 194 ms
+[info] [ap0LinkCheckDomainJS] compiling 2 Scala sources to C:\Users\Patrick\IdeaProjects\p5-snap\target\out\sjs1\scala-3.9.0\ap0-link-check-domain\reflect-classes ...
+[info] [scalaEeReflectionRuntimeJS] compiling 1 Scala source to C:\Users\Patrick\IdeaProjects\p5-snap\target\out\sjs1\scala-3.9.0\scala-ee-reflection-runtime\classes ...
+[info] [ap0LinkCheckDomainJS] done compiling
+[info] [scalaEeReflectionRuntimeJS] done compiling
+[info] reflectionGenerate[com_anjunar_ap0_link_check_domain]: classes=4 written=3 unchanged=4 deleted=0 warnings=0 infos=0 encoded-bytes=2142 generator-ms=142 in 143 ms (class loader, cached, layout ${OUT}/native0.5/scala-3.9.0/ap0-link-check-domain/src_managed/reflect;${OUT}/native0.5/scala-3.9.0/ap0-link-check-domain/resource_managed/reflect;${OUT}/native0.5/scala-3.9.0/ap0-link-check-domain/reflect-diagnostics/reflect;${OUT}/native0.5/scala-3.9.0/ap0-link-check-domain/reflect-archive/com_anjunar_ap0_link_check_domain.zip)
+[info] reflectionGenerate[com_anjunar_ap0_link_check_domain]: declared the output archive (5321 bytes) in 1 ms; body 145 ms
+[info] [ap0LinkCheckDomainNative] compiling 2 Scala sources to C:\Users\Patrick\IdeaProjects\p5-snap\target\out\native0.5\scala-3.9.0\ap0-link-check-domain\reflect-classes ...
+[info] [ap0LinkCheck] compiling 2 Scala sources to C:\Users\Patrick\IdeaProjects\p5-snap\target\out\jvm\scala-3.9.0\ap0-link-check\classes ...
+[info] [ap0LinkCheck] done compiling
+[info] [ap0LinkCheckDomainNative] done compiling
+[info] reflectionGenerate[com_anjunar_ap0_link_check]: classes=4 written=8 unchanged=2 deleted=0 warnings=0 infos=0 encoded-bytes=1615 generator-ms=177 in 177 ms (class loader, cached, layout ${OUT}/jvm/scala-3.9.0/ap0-link-check/src_managed/reflect;${OUT}/jvm/scala-3.9.0/ap0-link-check/resource_managed/reflect;${OUT}/jvm/scala-3.9.0/ap0-link-check/reflect-diagnostics/reflect;${OUT}/jvm/scala-3.9.0/ap0-link-check/reflect-archive/com_anjunar_ap0_link_check.zip)
+[info] [ap0LinkCheckJS] compiling 2 Scala sources to C:\Users\Patrick\IdeaProjects\p5-snap\target\out\sjs1\scala-3.9.0\ap0-link-check\classes ...
+[info] reflectionGenerate[com_anjunar_ap0_link_check]: declared the output archive (5932 bytes) in 5 ms; body 183 ms
+[info] [scalaEeReflectionRuntimeNative] compiling 1 Scala source to C:\Users\Patrick\IdeaProjects\p5-snap\target\out\native0.5\scala-3.9.0\scala-ee-reflection-runtime\classes ...
+[info] [ap0LinkCheck] compiling 6 Scala sources to C:\Users\Patrick\IdeaProjects\p5-snap\target\out\jvm\scala-3.9.0\ap0-link-check\reflect-classes ...
+[info] [ap0LinkCheck] done compiling
+[info] [ap0LinkCheckJS] done compiling
+[info] reflectionGenerate[com_anjunar_ap0_link_check]: classes=4 written=5 unchanged=2 deleted=0 warnings=0 infos=0 encoded-bytes=1615 generator-ms=139 in 140 ms (class loader, cached, layout ${OUT}/sjs1/scala-3.9.0/ap0-link-check/src_managed/reflect;${OUT}/sjs1/scala-3.9.0/ap0-link-check/resource_managed/reflect;${OUT}/sjs1/scala-3.9.0/ap0-link-check/reflect-diagnostics/reflect;${OUT}/sjs1/scala-3.9.0/ap0-link-check/reflect-archive/com_anjunar_ap0_link_check.zip)
+[info] reflectionGenerate[com_anjunar_ap0_link_check]: declared the output archive (4636 bytes) in 7 ms; body 147 ms
+[info] [ap0LinkCheckJS] compiling 5 Scala sources to C:\Users\Patrick\IdeaProjects\p5-snap\target\out\sjs1\scala-3.9.0\ap0-link-check\reflect-classes ...
+[info] [scalaEeReflectionRuntimeNative] done compiling
+[info] [ap0LinkCheckJS] done compiling
+[info] [ap0LinkCheckNative] compiling 2 Scala sources to C:\Users\Patrick\IdeaProjects\p5-snap\target\out\native0.5\scala-3.9.0\ap0-link-check\classes ...
+[info] reflectionModuleList[ap0LinkCheckJS/compile]: modules=2 written=0 problems=0 ids=com_anjunar_ap0_link_check,com_anjunar_ap0_link_check_domain
+[info] [ap0LinkCheckJS] compiling 1 Scala source to C:\Users\Patrick\IdeaProjects\p5-snap\target\out\sjs1\scala-3.9.0\ap0-link-check\reflect-link-classes ...
+[info] [ap0LinkCheckJS] done compiling
+[info] Fast optimizing C:\Users\Patrick\IdeaProjects\p5-snap\target\out\sjs1\scala-3.9.0\ap0-link-check\ap0-link-check-fastopt
+[info] [ap0LinkCheckNative] done compiling
+[info] reflectionGenerate[com_anjunar_ap0_link_check]: classes=4 written=5 unchanged=2 deleted=0 warnings=0 infos=0 encoded-bytes=1615 generator-ms=305 in 305 ms (class loader, cached, layout ${OUT}/native0.5/scala-3.9.0/ap0-link-check/src_managed/reflect;${OUT}/native0.5/scala-3.9.0/ap0-link-check/resource_managed/reflect;${OUT}/native0.5/scala-3.9.0/ap0-link-check/reflect-diagnostics/reflect;${OUT}/native0.5/scala-3.9.0/ap0-link-check/reflect-archive/com_anjunar_ap0_link_check.zip)
+[info] reflectionGenerate[com_anjunar_ap0_link_check]: declared the output archive (4636 bytes) in 2 ms; body 309 ms
+[info] [ap0LinkCheckNative] compiling 5 Scala sources to C:\Users\Patrick\IdeaProjects\p5-snap\target\out\native0.5\scala-3.9.0\ap0-link-check\reflect-classes ...
+[info] [ap0LinkCheckNative] done compiling
+[info] reflectionModuleList[ap0LinkCheckNative/compile]: modules=2 written=0 problems=0 ids=com_anjunar_ap0_link_check,com_anjunar_ap0_link_check_domain
+[info] [ap0LinkCheckNative] compiling 1 Scala source to C:\Users\Patrick\IdeaProjects\p5-snap\target\out\native0.5\scala-3.9.0\ap0-link-check\reflect-link-classes ...
+[info] [ap0LinkCheckNative] done compiling
+[error] 'clang' not found in PATH or via 'LLVM_BIN' environment variable.
+[error] Please refer to (http://www.scala-native.org/en/latest/user/setup.html)
+[error] (Global / nativeConfig) 'clang' not found in PATH or via 'LLVM_BIN' environment variable.
+[error] Please refer to (http://www.scala-native.org/en/latest/user/setup.html)
+[error] elapsed time: 10 s, cache 45%, 50 disk cache hits, 59 onsite tasks, 3 errors
+client wall time: 9.89 s

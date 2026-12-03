@@ -1,0 +1,61 @@
+Phase-5 conformance suite (JDK proxies, ADR-023; generated key tables, call sites and registrations)
+[PASS] 01 method mapping: 40 JVM methods of 3 proxy classes mapped, each result equal to the direct call; one miss per method (Auditable,UserRepo 16, Exotic 21, Greeter 3), then identity hits only; mapping digest c3678481
+[PASS] 02 contextual target: target() called once per invocation (4 calls for 4 invocations, also with an interceptor that proceeds twice); switched target observed; null and wrong-class targets -> ArgumentTypeException before the chain
+[PASS] 03 interceptor chain: order A>B><B<A; interceptor function evaluated once per member and proxy; proceed zero, one and three times; proceedWith validated (ArgumentTypeException, ArgumentCountException), also for a property write; exceptions propagate through the chain; shared attributes; proceed on another thread ran the method there (A-15); self-invocation not intercepted
+[PASS] 04 asynchronous result: resource held while the Future was pending, released by its completion; synchronous result released at once; no transaction semantics in Reflection
+[PASS] 05 object methods: identity equals and hashCode, toString 'Proxy[com.acme.proxy.Greeter]@<identity hash>' without resolving the target or running interceptors; ObjectMethods.Target delegates all three; TargetToString delegates toString only (RR-18); getClass not proxied
+[PASS] 06 exceptions: unchecked and @throws-declared checked exceptions arrive unchanged; an undeclared IOException arrives as UndeclaredThrowableException with the IOException as cause; identical with and without interceptor
+[PASS] 07 target-less proxy: handler answered lookup:Method(A) describe:Method(A) fetch:Method(A) region:Property(); concrete trait method not executed (Q-16); object methods by identity
+[PASS] 08 unregistered shape: [Auditable, Greeter] and [Auditable] rejected with UnregisteredProxyShapeException before the JDK is asked; shapeOf returns None; [UserRepo, Auditable] is canonicalised to the registered [Auditable, UserRepo]
+[PASS] 09 native registration: 8 registered shapes instantiated: [Auditable, UserRepo] [Counter, JNamed] [Exotic] [Greeter] [RemoteCatalog] [UserFinder] [Auditable, Clock] [Greeter, Clock]; which registration made them available is decided by the harness (JVM, call-site image, JSON image, negative control)
+[PASS] 10 no Method.invoke, no invokeDefault: checks 01-08 and 11-14 reached every application method through generated dispatchers; static proof: forbiddenApiCheck (ADR-007 proxy boundary, constant interface arrays); JVM proof: agent trace; native proof: these lines from images built with --exact-reachability-metadata and no hand-written metadata
+[PASS] 11 shapes across modules: [Auditable, Clock] requested in the application module and [Greeter, Clock] declared with reflectionProxyShapes, each combining traits of two modules, created and called
+[PASS] 12 Java interfaces as members of shapes: a Java interface of another module in the shape [Counter, JNamed]: bean property read and written, method, default method; interceptors see JNamed's descriptors (A-19)
+[PASS] 13 value classes at the boundary: a value-class parameter through its own key (underlying) and through a generic bridge (boxed), a value-class result: converted at the boundary; interceptors see UserId (11.2)
+[PASS] 14 proxyability and shapes of descriptors: proxyShape of classes and traits; proxyability gives the reason where there is no shape (RR-4)
+RESULT: 14 passed, 0 failed
+# # creation path: generated module call sites (constant interface arrays)
+# # registered shapes: ProxyShape(0, [com.acme.proxy.Auditable, com.acme.proxy.UserRepo]), ProxyShape(1, [com.acme.proxy.Counter, p5.lib.JNamed]), ProxyShape(2, [com.acme.proxy.Exotic]), ProxyShape(3, [com.acme.proxy.Greeter]), ProxyShape(4, [com.acme.proxy.RemoteCatalog]), ProxyShape(5, [com.acme.proxy.UserFinder]), ProxyShape(6, [com.acme.proxy.Auditable, p5.lib.Clock]), ProxyShape(7, [com.acme.proxy.Greeter, p5.lib.Clock])
+# # mapped Proxy[com.acme.proxy.Auditable, com.acme.proxy.UserRepo] async() -> com.acme.proxy.UserRepo.async()
+# # mapped Proxy[com.acme.proxy.Auditable, com.acme.proxy.UserRepo] audit() -> com.acme.proxy.Auditable.audit()
+# # mapped Proxy[com.acme.proxy.Auditable, com.acme.proxy.UserRepo] describe() -> com.acme.proxy.Base.describe()
+# # mapped Proxy[com.acme.proxy.Auditable, com.acme.proxy.UserRepo] find(I) -> com.acme.proxy.Auditable.find(id: Int)
+# # mapped Proxy[com.acme.proxy.Auditable, com.acme.proxy.UserRepo] find(JZ) -> com.acme.proxy.UserRepo.find(id: Long, deep: Boolean)
+# # mapped Proxy[com.acme.proxy.Auditable, com.acme.proxy.UserRepo] find(Ljava/lang/String;) -> com.acme.proxy.UserRepo.find(name: String)
+# # mapped Proxy[com.acme.proxy.Auditable, com.acme.proxy.UserRepo] kind() -> com.acme.proxy.Base.kind()
+# # mapped Proxy[com.acme.proxy.Auditable, com.acme.proxy.UserRepo] label() -> com.acme.proxy.UserRepo.label
+# # mapped Proxy[com.acme.proxy.Auditable, com.acme.proxy.UserRepo] note() -> com.acme.proxy.UserRepo.note
+# # mapped Proxy[com.acme.proxy.Auditable, com.acme.proxy.UserRepo] note_$eq(Ljava/lang/String;) -> com.acme.proxy.UserRepo.note_=
+# # mapped Proxy[com.acme.proxy.Auditable, com.acme.proxy.UserRepo] origin() -> com.acme.proxy.UserRepo.origin
+# # mapped Proxy[com.acme.proxy.Auditable, com.acme.proxy.UserRepo] save(Ljava/lang/Object;) -> com.acme.proxy.UserRepo.save(item: String)
+# # mapped Proxy[com.acme.proxy.Auditable, com.acme.proxy.UserRepo] save(Ljava/lang/String;) -> com.acme.proxy.UserRepo.save(item: String)
+# # mapped Proxy[com.acme.proxy.Auditable, com.acme.proxy.UserRepo] saveAll(Ljava/lang/Object;) -> com.acme.proxy.UserRepo.saveAll(items: Array[String])
+# # mapped Proxy[com.acme.proxy.Auditable, com.acme.proxy.UserRepo] saveAll([Ljava/lang/String;) -> com.acme.proxy.UserRepo.saveAll(items: Array[String])
+# # mapped Proxy[com.acme.proxy.Auditable, com.acme.proxy.UserRepo] version() -> com.acme.proxy.UserRepo.version
+# # mapped Proxy[com.acme.proxy.Exotic] $plus$plus(I) -> com.acme.proxy.Exotic.++(x: Int)
+# # mapped Proxy[com.acme.proxy.Exotic] both(Lcom/acme/proxy/Auditable;) -> com.acme.proxy.Exotic.both(x: Auditable & Greeter)
+# # mapped Proxy[com.acme.proxy.Exotic] bounded(Ljava/lang/CharSequence;) -> com.acme.proxy.Exotic.bounded(a: bounded()#0)
+# # mapped Proxy[com.acme.proxy.Exotic] concrete() -> com.acme.proxy.Exotic.concrete()
+# # mapped Proxy[com.acme.proxy.Exotic] curried(ILjava/lang/String;) -> com.acme.proxy.Exotic.curried(a: Int, b: String)
+# # mapped Proxy[com.acme.proxy.Exotic] either(Ljava/lang/Object;) -> com.acme.proxy.Exotic.either(x: String | Int)
+# # mapped Proxy[com.acme.proxy.Exotic] first(Ljava/lang/Object;) -> com.acme.proxy.Exotic.first(xs: Array[first()#0])
+# # mapped Proxy[com.acme.proxy.Exotic] firstRef([Ljava/lang/Object;) -> com.acme.proxy.Exotic.firstRef(xs: Array[firstRef()#0])
+# # mapped Proxy[com.acme.proxy.Exotic] ints([I) -> com.acme.proxy.Exotic.ints(xs: Array[Int])
+# # mapped Proxy[com.acme.proxy.Exotic] lazily(Lscala/Function0;) -> com.acme.proxy.Exotic.lazily(x: => Int)
+# # mapped Proxy[com.acme.proxy.Exotic] length(D) -> com.acme.proxy.Exotic.length(m: Meters)
+# # mapped Proxy[com.acme.proxy.Exotic] lengths([Lcom/acme/proxy/Meters;) -> com.acme.proxy.Exotic.lengths(xs: Array[Meters])
+# # mapped Proxy[com.acme.proxy.Exotic] matrix([[J) -> com.acme.proxy.Exotic.matrix(xs: Array[Array[Long]])
+# # mapped Proxy[com.acme.proxy.Exotic] nested(Lcom/acme/proxy/Outer$Inner;) -> com.acme.proxy.Exotic.nested(i: Inner)
+# # mapped Proxy[com.acme.proxy.Exotic] nothing() -> com.acme.proxy.Exotic.nothing()
+# # mapped Proxy[com.acme.proxy.Exotic] odd$u0020name() -> com.acme.proxy.Exotic.odd name()
+# # mapped Proxy[com.acme.proxy.Exotic] prims(CBSF) -> com.acme.proxy.Exotic.prims(c: Char, b: Byte, s: Short, f: Float)
+# # mapped Proxy[com.acme.proxy.Exotic] strings([Ljava/lang/String;) -> com.acme.proxy.Exotic.strings(xs: Array[String])
+# # mapped Proxy[com.acme.proxy.Exotic] sum(Lscala/collection/immutable/Seq;) -> com.acme.proxy.Exotic.sum(xs: Int*)
+# # mapped Proxy[com.acme.proxy.Exotic] text(Ljava/lang/CharSequence;) -> com.acme.proxy.Exotic.text(x: String | StringBuilder)
+# # mapped Proxy[com.acme.proxy.Exotic] unit() -> com.acme.proxy.Exotic.unit
+# # mapped Proxy[com.acme.proxy.Greeter] greet(Ljava/lang/String;) -> com.acme.proxy.Greeter.greet(name: String)
+# # mapped Proxy[com.acme.proxy.Greeter] greeting() -> com.acme.proxy.Greeter.greeting
+# # mapped Proxy[com.acme.proxy.Greeter] shout(Ljava/lang/String;) -> com.acme.proxy.Greeter.shout(name: String)
+# # No proxy shape [com.acme.proxy.Auditable, com.acme.proxy.Greeter] is registered (registered: [com.acme.proxy.Auditable, com.acme.proxy.UserRepo], [com.acme.proxy.Counter, p5.lib.JNamed], [com.acme.proxy.Exotic], [com.acme.proxy.Greeter], [com.acme.proxy.RemoteCatalog], [com.acme.proxy.UserFinder], [com.acme.proxy.Auditable, p5.lib.Clock], [com.acme.proxy.Greeter, p5.lib.Clock]). A class requests its shape through an annotation whose class carries @proxied (on the class or a member, also through meta-annotations); combinations known only at assembly are declared with reflectionProxyShapes (11.4).
+# # total 1752 us
+# exit code 0, executable 16674816 bytes

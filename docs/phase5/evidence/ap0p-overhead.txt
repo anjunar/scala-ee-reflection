@@ -1,0 +1,15 @@
+# AP0-P's own loop harness (spikes/ap0-proxy, native/overhead), run in the detached snapshot on 2026-12-03 as the same-machine baseline of 11.8
+platform: JVM Java HotSpot(TM) 64-Bit Server VM 25.0.4.1+1-LTS-jvmci-25.3-b22
+method Exotic.++(Int): Int, 20000000 calls per round, 7 rounds, first 2 warm-up; ns per call: median [min, max] of the measured rounds
+  direct                             0.05  [  0.05,   0.07]
+  jdk proxy, trivial handler         2.14  [  1.96,   2.47]
+  anjunar proxy, 0 interceptors      8.07  [  7.43,   8.55]
+  anjunar proxy, 2 interceptors      8.29  [  7.77,   9.79]
+checksum 200000010000000
+platform: native image
+method Exotic.++(Int): Int, 20000000 calls per round, 7 rounds, first 2 warm-up; ns per call: median [min, max] of the measured rounds
+  direct                             0.35  [  0.33,   0.40]
+  jdk proxy, trivial handler         1.45  [  1.44,   1.47]
+  anjunar proxy, 0 interceptors     10.04  [  9.79,  11.24]
+  anjunar proxy, 2 interceptors     14.25  [ 14.13,  15.70]
+checksum 200000010000000
