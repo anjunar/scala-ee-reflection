@@ -25,3 +25,12 @@ Measurements (report section 8), master cf90778 against 8301fe0, nothing else bu
   size-and-first-use.txt                             ap0Phase5Size100/sizeMeasure (1, 10, 100 shapes; first use)
   classfiles.txt                                     generated class files of the phase-5 modules; realistic changes
   measure-driver-summary.txt, driver-measure.txt     the order of the measurement steps and the scripts
+
+Follow-up after the merge (report section 17)
+  followup-ci-run-47007701403.txt                    the first CI run with phase 5 (master f40e476), every job passed
+  followup-item2-jdk-method.txt                      which Method the JDK passes for one key with two return types
+  followup-item2-attempt.diff.txt                    the reverted attempt at decision 2 (b)
+  followup-verify-static.txt, -3.10.1.txt            verify-static.ps1 on d63c6e9, Scala 3.9.0 and 3.10.1
+  followup-checks.txt                                phase 2, realistic dump, corpus run, scripted tests, scenarios
+                                                     (d63c6e9), and the final run on 70ca4f4
+  followup-phase5-*.txt                              the phase-5 result files of the final run (70ca4f4)

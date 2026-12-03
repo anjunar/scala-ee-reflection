@@ -6,7 +6,7 @@
 | Scope | Phase 5 of `docs/ARCHITECTURE.md` (11, 18, 19 "Phase 5"): the proxy runtime and interception API on ABI 3 (milestone 1), generated key tables, shape requests, call sites and native-image registration (2), the semantics of section 11 (3), conformance on the JVM and in native images (4), platform separation (5); measurements of 14.4 "Proxy overhead" and "Proxy shapes" and the budgets of 14.4 |
 | Environment | Windows 11 Pro, 28 logical CPUs, 32 GiB; Oracle GraalVM 25.3.4.1 (JDK 25.0.4.1), sbt 2.1.2, Scala 3.9.0, Scala.js 1.23.0 with Node.js 26.4.0, Scala Native 0.5.13 with LLVM 23.1.6 |
 | Branch | `claude/phase5-6846b5`, cut from `master` at `cf90778`; commits in section 15 |
-| Status | Milestones 1 to 5 built and committed (`e690c4a`, `01c4ea2`, `58b7b74`, `d0762a1`, `ade1838`, `8301fe0`). Every check of this repository green on Windows with Scala 3.9.0 (static set, phase 2, realistic dump, scenarios, corpus run, scripted tests) and the static set with 3.10.1 (13). Phase-5 criteria of 19: met, except the allocation criterion with three interceptors on C2 and 11.8's values on C2 with three interceptors and natively without interceptors (by 0.35 ns) (1, 8). Budgets of 14.4 met before and after (8.5). Two generator faults found by the verification and fixed: the request scan's cost and wildcard arrays (3, 13). CI changed and not run (nothing pushed); Linux not run. Decisions proposed in section 11. |
+| Status | Milestones 1 to 5 built and committed (`e690c4a`, `01c4ea2`, `58b7b74`, `d0762a1`, `ade1838`, `8301fe0`). Every check of this repository green on Windows with Scala 3.9.0 (static set, phase 2, realistic dump, scenarios, corpus run, scripted tests) and the static set with 3.10.1 (13). Phase-5 criteria of 19: met, except the allocation criterion with three interceptors on C2 and 11.8's values on C2 with three interceptors and natively without interceptors (by 0.35 ns) (1, 8). Budgets of 14.4 met before and after (8.5). Two generator faults found by the verification and fixed: the request scan's cost and wildcard arrays (3, 13). CI changed and not run (nothing pushed); Linux not run. Decisions proposed in section 11. **Follow-up (17):** the first CI run with phase 5 passed on Linux and Windows; decisions 3 and 4 built (`@proxiedResult`, `@proxiedParameter`, `@proxied(optional = true)`); decision 2 not buildable as decided, because the JDK passes one `Method` for both proxy methods, so the owner decides again. |
 
 Marks: **[V]** verified in this work, with the evidence file named; **[D]** taken from documentation or an earlier report
 of this repository (named); **[A]** assumed. Evidence is in [`evidence/`](evidence/) as `.txt` files.
@@ -29,7 +29,7 @@ work (13), never into the local Ivy repository of the machine.
 | Requirement of every phase | Result | Evidence |
 |---|---|---|
 | Conformance suite green on the JVM and in a native image | **Met on Windows** **[V]**: with Scala 3.9.0 every step of `verify-static.ps1`, phase 2's checks, the realistic module's dump, the scenarios, the corpus run and the scripted tests; with 3.10.1 the static set (13) | `final-verify-static.txt`, `final-verify-static-3.10.1.txt`, `final-checks.txt` |
-| On Linux and Windows | **Open**: CI changed, not run (nothing pushed); Linux not tried | 14 |
+| On Linux and Windows | **Met in CI** **[V]** after the merge: run 47007701403 of `master` `f40e476`, every job, the phase-5 steps on both systems included (17); at the time of this report's first version open | 14, 17; `followup-ci-run-47007701403.txt` |
 | For Scala 3.9 LTS and the current Next release | **Met locally for the static set with 3.10.1** **[V]**, the phase-5 checks, native images and the link check included; not run with 3.10.1: the scenarios, the scripted tests, the corpus run | `final-verify-static-3.10.1.txt` |
 | No new forbidden-API finding | **Met** **[V]**: 0 violations; the proxy-boundary uses listed, only in the runtime's proxy package and generated `Proxies` classes; `Method.invoke`/`invokeDefault` referenced nowhere; every `newProxyInstance` with a constant array | `final-forbidden-api-scan.txt` |
 | Every unsupported construct of the phase covered by a negative test | **Met** **[V]** (negative check, 5) | `final-phase5-negative.txt` |
@@ -769,3 +769,133 @@ The scripted tests without touching the local Ivy repository: a file `p5-scratch
 shows the first form of this, whose `.sbt` file named the project wrongly; the run of 13 used `LocalProject`). The
 cross-version probe: `java -cp <api and runtime JARs of one commit>;<a module JAR of the other>;<Scala 3.9.0 libraries>
 scripts/AbiProbe.java` (`abi-probe.txt`).
+
+## 17. Follow-up after the merge: decisions 2, 3 and 4 (2026-12-03)
+
+Phase 5 was merged into `master` as `a6944ac` (master `f40e476`). The owner accepted the nine proposals of section 11 as
+recommended; items 1 and 5 to 9 need no code and are recorded by the architecture session. Items 2, 3 and 4 were
+built on `claude/phase5-followup`, cut from `f40e476`, one commit each (`f265bfa`, `90ae3f1`, `d63c6e9`; `9b71da4`
+removes an empty file that `f265bfa` added by mistake).
+
+**The CI run of `f40e476`** (run 47007701403, the first with phase 5's steps): every job passed **[V]**
+(`followup-ci-run-47007701403.txt`): both phase-5 steps of `checks` on Linux and on Windows (negative check and key
+test; the 14 checks on the JVM and in native images A, B and C, and the agent trace), the phase-5 step of `scala-next`
+(Scala 3.10.1, Linux), the corpus run, the link check, the scripted tests and the sample on both systems, the
+scenarios on both systems, and the comparison of generated files between Linux and Windows. Nothing of phase 5 needed
+fixing; the "on Linux and Windows" requirement of section 1 is met for phase 5 as merged.
+
+### 17.1 Decision 2: `Method.getReturnType` cannot tell the two methods apart; not built
+
+Decision 2 (b) was taken on an assumption of section 11, item 2: that the JDK passes two `Method` objects for one key
+with two return types, which only `getReturnType` could tell apart (marked **[A]** there). **It is false for the shapes
+the generator registers** **[V]** (`followup-item2-jdk-method.txt`; `KeyTableSuite`, last test, on every run):
+
+* Built as decided: the codec kept every descriptor of a key (a new record `x br`, skipped by older readers), the
+  runtime held one entry per return type where their conversions differ and picked it on a miss by
+  `Method.getReturnType`, the scan allowed `getReturnType` at the boundary, and a fixture
+  `LabelHolder extends Holder[Label]` (`Label` a value class over `String`) got a check on the JVM and in native images.
+* The JVM check failed: through `Holder[Label].get()` the handler returned the underlying `String`, and the caller's
+  cast to `Label` threw `ClassCastException`. The key table was as designed; both calls arrived with the same `Method`,
+  `LabelHolder.get()` returning `String`.
+* Why: the proxy class of `[LabelHolder]` has both `get()String` and `get()Object`, and the JDK hands both the `Method`
+  of the *foremost interface* that contains the method (`java.lang.reflect.Proxy`, "Methods Duplicated in Multiple Proxy
+  Interfaces" **[D]**); it obtains it with `Class.getMethod(name, parameterTypes)`, which returns the most specific return
+  type. Only with the generic interface foremost, the shape `[Holder, LabelHolder]`, does each proxy method pass its own
+  `Method` (`Holder.get()Object`, `LabelHolder.get()String`); `[LabelHolder, Holder]` again passes the same one twice
+  **[V]**. The generator's shapes are the minimal set (base traits left out) in canonical order by name (11.4), so
+  neither holds in general.
+
+The attempt was reverted (kept as `followup-item2-attempt.diff.txt`). Such traits stay not proxyable (R131), as phase 5
+built them, with the reason corrected: "the JDK passes the same java.lang.reflect.Method to both proxy methods, so no
+handler can tell which was called". ADR-007 is unchanged: no `getReturnType`. **A decision is needed again** from the
+owner:
+
+* (a) keep them not proxyable (built). The case is a value class over a reference type returned by an override of a
+  generic member: rare in a domain model **[A]**.
+* (c) make it work: register such a class's shape with the generic declaring trait added and placed first, and pick the
+  entry by `getReturnType`. That changes 11.4 twice (a base trait inside a shape, and an order other than by name for
+  such shapes, which every registration and lookup must reproduce) and rests on the JDK's "foremost interface" rule and
+  on `Class.getMethod`'s choice of return type. About a day, reusing the attempt's runtime and codec parts **[A]**.
+
+Recommendation: (a). Section 10, item 4, should then read "the JDK passes the same `Method` to both proxy methods, so no
+handler can tell them apart" instead of "only `Method.getReturnType` could tell the two JVM methods apart", and
+section 11, item 2, no longer stands.
+
+### 17.2 Decision 3: `@proxiedResult` and `@proxiedParameter`
+
+Two meta-annotations beside `@proxied` in `com.anjunar.scalaee.reflection.annotation`, followed through annotation
+classes as `@proxied` is (RR-2) **[V]**:
+
+* **`@proxiedResult`** (CDI RR-3): a method, `val` or parameterless `def` that carries such an annotation registers the
+  shape of its result type: the type itself if it is a proxyable trait or Java interface, the minimal set of proxyable
+  traits for a class, the parts of an intersection. **On a member it takes precedence over `@proxied`**: an annotation
+  class that carries both (a CDI scope) requests the class's shape where it is used on a class and the result type's
+  where it is used on a member, not the declaring object's.
+* **`@proxiedParameter`** (CDI RR-22): a parameter of a constructor or method that carries such an annotation registers
+  the shape of its type.
+* Diagnostics, warnings with positions: **R136** (a result type) and **R137** (a parameter type) without a proxyable
+  trait: not a class or trait type, a type parameter or abstract type, a class without proxyable trait, a trait that is
+  not proxyable with the reason of 11.4.
+
+Tests: check 15 on the JVM and in native images A and B (`[Ledger]` from `@Produced def ledger`, `[Notifier]` from
+`Decorated(@Delegate delegate: Notifier)`, `AppService`'s shape from `@Session def service()`, where `@Session` carries
+`@proxied` and, through `@Produced`, `@proxiedResult`; no shape and no diagnostic for the object `Producers`); the
+negative check (four R136: a class without trait, `Int`, a sealed trait, a type parameter; three R137: a class without
+trait, a sealed trait, a trait with an undescribed value class); the agent trace expects the two new shapes.
+
+### 17.3 Decision 4: `@proxied(optional = true)`
+
+`proxied` gains `optional: Boolean = false`. A class without a proxyable trait whose requests are **all optional**
+(every route from the annotation to `@proxied`, through meta-annotations, says `optional = true`) gets R130 as an
+**info**, no shape, and the requesting framework decides (CDI RR-21). Any other request keeps the **warning**: an
+interceptor binding, and an annotation with one optional and one required route. A class with a proxyable trait
+registers its shape as for any request **[V]**: check 16 on the JVM and in native images A and B (`@OptionalScoped
+InventoryImpl` gets `[Inventory]`); the negative check (two R130 infos, one of them through a stereotype; two R130
+warnings, one with an interceptor binding, one with a mixed stereotype). Not built, a proposal: the same argument on
+`@proxiedResult` and `@proxiedParameter`, for a producer of normal scope whose result type has no trait (R136 as an
+info); CDI's RR-21 asks it of classes only.
+
+### 17.4 SPI, format, ABI, budgets
+
+The follow-up changes no SPI type, no record of the format and no runtime code (the attempt of 17.1 did, and was
+reverted) **[V]** (`git diff f40e476 -- scala-ee-reflection-api/src/main/scala/com/anjunar/scalaee/reflection/spi
+scala-ee-reflection-runtime` is empty). The api gains two annotation classes and a parameter of `proxied`, all read at
+build time only. The budgets of 14.4 are therefore unchanged by construction for everything at run time **[A]**, and
+were not measured again; the generator's additional pass over each class's own members and parameters reads only
+their annotations. Its own time on the synthetic module in the golden test's runs, on a quiet machine **[V]**: 4.22 to
+4.23 s on `ade1838` (phase 5), 4.35 to 4.38 s on `d63c6e9`, where the new pass computed every method's signature, and
+4.23 to 4.25 s on `70ca4f4`, which computes it only where a parameter requests (`followup-verify-static.txt`,
+`followup-checks.txt`).
+
+### 17.5 Verification
+
+From a detached snapshot, each sbt server or process with a private, empty action cache **[V]**:
+
+| Commit | What | Result | Evidence |
+|---|---|---|---|
+| `d63c6e9` | `verify-static.ps1 -FreshCache` with phase 2's checks and registry dump (Scala 3.9.0): every step of 13, the phase-5 checks now 16 on the JVM and in native images A, B, C, the link check | Every step ok | `followup-verify-static.txt` |
+| `d63c6e9` | The same set with Scala 3.10.1 | Every step ok | `followup-verify-static-3.10.1.txt` |
+| `d63c6e9` | Phase 2's negative check; the realistic module's sizes and registry dump (94,171 lines, JVM and native identical); the corpus run; the nine scripted tests with a scratch Ivy home; the 27 steps of `verify-incremental.ps1 -FreshCache -Batch`, the five annotation and the four private-access scenarios (`-Batch`) | All pass | `followup-checks.txt` |
+| `70ca4f4` | Golden test, negative check, key test, the 16 checks on the JVM and natively, check 9, agent trace, forbidden-API scan, corpus run, in one `sbt --server -batch` | All pass | `followup-checks.txt`, `followup-phase5-*.txt` |
+
+`70ca4f4` changes, against `d63c6e9`, only when the generator computes a method's signature, with byte-identical
+output (golden test). The 16 checks now: 01 to 14 as in 5, **15** shapes from result and parameter types, **16**
+optional requests. The negative check now holds 29 expected diagnostics, each found (`followup-phase5-negative.txt`).
+
+**The local Ivy repository.** The scripted tests published only into the scratch Ivy home, as in 13. Between 03:09 and
+03:11 on 2026-12-03 the `0.1.0-SNAPSHOT` artifacts of `com.anjunar` under `~/.ivy2/local` were replaced, and Scala.js
+and Scala Native ones added, by a process outside this work: their api JAR is `master`'s (739,143 bytes, no
+`proxiedResult`), while every build of this branch since `90ae3f1` has that class, and no script this work ran
+publishes locally (only `verify-sample.ps1` and `verify-bsp.ps1` do; neither was run) **[V]** for the contents,
+**[A]** that another session published `master` for the CDI repository.
+
+### 17.6 Commits
+
+| Commit | Content |
+|---|---|
+| `f265bfa` | Decision 2: the JDK passes one `Method`; the rule kept with a corrected reason; `KeyTableSuite` pins the JDK's behaviour; evidence of the reverted attempt |
+| `9b71da4` | Removes an empty `Extractor.scala.new` that `f265bfa` added by mistake |
+| `90ae3f1` | Decision 3: `@proxiedResult`, `@proxiedParameter`, R136, R137, check 15, negative cases |
+| `d63c6e9` | Decision 4: `@proxied(optional = true)`, R130 as an info for optional requests, check 16, negative cases |
+| `70ca4f4` | The scan of decision 3 computes a method's signature only where a parameter requests (generator time, 17.4) |
+| (this commit) | This section and its evidence |
