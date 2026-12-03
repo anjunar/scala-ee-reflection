@@ -1,43 +1,82 @@
-# Decoded model of module com_anjunar_ap0_phase5_lib (ABI 4, format 2): 12 classes
-index (1281 bytes encoded)
-  slot 0 p5/lib/Clock# Trait p5.lib.Clock p5.lib.Clock
+# Decoded model of module com_anjunar_ap0_phase5_lib (ABI 4, format 2): 19 classes
+index (1921 bytes encoded)
+  slot 0 p5/lib/BaseService# Class p5.lib.BaseService p5.lib.BaseService
+    annotations []
+    baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
+  slot 1 p5/lib/Clock# Trait p5.lib.Clock p5.lib.Clock
     annotations []
     baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
     proxyable
-  slot 1 p5/lib/Delegate# Class p5.lib.Delegate p5.lib.Delegate
+  slot 2 p5/lib/Delegate# Class p5.lib.Delegate p5.lib.Delegate
     annotations [com/anjunar/scalaee/reflection/annotation/proxiedParameter#]
     baseClasses [scala/annotation/StaticAnnotation#, scala/annotation/Annotation#, java/lang/Object#, scala/Matchable#, scala/Any#]
-  slot 2 p5/lib/JNamed# JavaInterface p5.lib.JNamed p5.lib.JNamed
+  slot 3 p5/lib/Inject# Class p5.lib.Inject p5.lib.Inject
+    annotations [com/anjunar/scalaee/reflection/annotation/proxiedConstructor#]
+    baseClasses [scala/annotation/StaticAnnotation#, scala/annotation/Annotation#, java/lang/Object#, scala/Matchable#, scala/Any#]
+  slot 4 p5/lib/JNamed# JavaInterface p5.lib.JNamed p5.lib.JNamed
     annotations []
     baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
     proxyable
-  slot 3 p5/lib/Logged# Class p5.lib.Logged p5.lib.Logged
+  slot 5 p5/lib/Logged# Class p5.lib.Logged p5.lib.Logged
     annotations [com/anjunar/scalaee/reflection/annotation/proxied#]
     baseClasses [scala/annotation/StaticAnnotation#, scala/annotation/Annotation#, java/lang/Object#, scala/Matchable#, scala/Any#]
-  slot 4 p5/lib/MixedScope# Class p5.lib.MixedScope p5.lib.MixedScope
+  slot 6 p5/lib/MixedScope# Class p5.lib.MixedScope p5.lib.MixedScope
     annotations [p5/lib/OptionalScoped#, p5/lib/Scoped#]
     baseClasses [scala/annotation/StaticAnnotation#, scala/annotation/Annotation#, java/lang/Object#, scala/Matchable#, scala/Any#]
-  slot 5 p5/lib/OptionalScoped# Class p5.lib.OptionalScoped p5.lib.OptionalScoped
+  slot 7 p5/lib/NormalScoped# Class p5.lib.NormalScoped p5.lib.NormalScoped
     annotations [com/anjunar/scalaee/reflection/annotation/proxied#]
     baseClasses [scala/annotation/StaticAnnotation#, scala/annotation/Annotation#, java/lang/Object#, scala/Matchable#, scala/Any#]
-  slot 6 p5/lib/OptionalStereotype# Class p5.lib.OptionalStereotype p5.lib.OptionalStereotype
-    annotations [p5/lib/OptionalScoped#]
+  slot 8 p5/lib/OptionalDelegate# Class p5.lib.OptionalDelegate p5.lib.OptionalDelegate
+    annotations [com/anjunar/scalaee/reflection/annotation/proxiedParameter#]
     baseClasses [scala/annotation/StaticAnnotation#, scala/annotation/Annotation#, java/lang/Object#, scala/Matchable#, scala/Any#]
-  slot 7 p5/lib/Produced# Class p5.lib.Produced p5.lib.Produced
+  slot 9 p5/lib/OptionalProduced# Class p5.lib.OptionalProduced p5.lib.OptionalProduced
     annotations [com/anjunar/scalaee/reflection/annotation/proxiedResult#]
     baseClasses [scala/annotation/StaticAnnotation#, scala/annotation/Annotation#, java/lang/Object#, scala/Matchable#, scala/Any#]
-  slot 8 p5/lib/Remote# Class p5.lib.Remote p5.lib.Remote
+  slot 10 p5/lib/OptionalScoped# Class p5.lib.OptionalScoped p5.lib.OptionalScoped
     annotations [com/anjunar/scalaee/reflection/annotation/proxied#]
     baseClasses [scala/annotation/StaticAnnotation#, scala/annotation/Annotation#, java/lang/Object#, scala/Matchable#, scala/Any#]
-  slot 9 p5/lib/RequestScoped# Class p5.lib.RequestScoped p5.lib.RequestScoped
+  slot 11 p5/lib/OptionalStereotype# Class p5.lib.OptionalStereotype p5.lib.OptionalStereotype
+    annotations [p5/lib/OptionalScoped#]
+    baseClasses [scala/annotation/StaticAnnotation#, scala/annotation/Annotation#, java/lang/Object#, scala/Matchable#, scala/Any#]
+  slot 12 p5/lib/Produced# Class p5.lib.Produced p5.lib.Produced
+    annotations [com/anjunar/scalaee/reflection/annotation/proxiedResult#]
+    baseClasses [scala/annotation/StaticAnnotation#, scala/annotation/Annotation#, java/lang/Object#, scala/Matchable#, scala/Any#]
+  slot 13 p5/lib/Remote# Class p5.lib.Remote p5.lib.Remote
+    annotations [com/anjunar/scalaee/reflection/annotation/proxied#]
+    baseClasses [scala/annotation/StaticAnnotation#, scala/annotation/Annotation#, java/lang/Object#, scala/Matchable#, scala/Any#]
+  slot 14 p5/lib/RequestScoped# Class p5.lib.RequestScoped p5.lib.RequestScoped
     annotations [p5/lib/Scoped#]
     baseClasses [scala/annotation/StaticAnnotation#, scala/annotation/Annotation#, java/lang/Object#, scala/Matchable#, scala/Any#]
-  slot 10 p5/lib/Scoped# Class p5.lib.Scoped p5.lib.Scoped
+  slot 15 p5/lib/Scoped# Class p5.lib.Scoped p5.lib.Scoped
     annotations [com/anjunar/scalaee/reflection/annotation/proxied#]
     baseClasses [scala/annotation/StaticAnnotation#, scala/annotation/Annotation#, java/lang/Object#, scala/Matchable#, scala/Any#]
-  slot 11 p5/lib/Session# Class p5.lib.Session p5.lib.Session
+  slot 16 p5/lib/Session# Class p5.lib.Session p5.lib.Session
     annotations [com/anjunar/scalaee/reflection/annotation/proxied#, p5/lib/Produced#]
     baseClasses [scala/annotation/StaticAnnotation#, scala/annotation/Annotation#, java/lang/Object#, scala/Matchable#, scala/Any#]
+  slot 17 p5/lib/Tally# Class p5.lib.Tally p5.lib.Tally
+    annotations []
+    baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
+  slot 18 p5/lib/Traced# Class p5.lib.Traced p5.lib.Traced
+    annotations [com/anjunar/scalaee/reflection/annotation/proxied#]
+    baseClasses [scala/annotation/StaticAnnotation#, scala/annotation/Annotation#, java/lang/Object#, scala/Matchable#, scala/Any#]
+class p5/lib/BaseService# (323 bytes encoded)
+  fullName p5.lib.BaseService; binaryName p5.lib.BaseService; kind Class; runtimeClass #0
+  classes #0 _root_.p5.lib.BaseService, #1 _root_.java.lang.String
+  parent java/lang/Object#
+  base p5/lib/BaseService#
+  base java/lang/Object#
+  base scala/Matchable#
+  base scala/Any#
+  modifiers abstract
+  constructor `<init>`(). index - primary (not invocable: abstract class)
+    clause plain
+      parameter prefix: java/lang/String# class #1
+  method greet(). greet index 0 returns java/lang/String#
+    clause plain
+      parameter who: java/lang/String# class #1
+  method kind(). kind index 1 returns java/lang/String#
+    modifiers abstract
+    clause plain
 class p5/lib/Clock# (256 bytes encoded)
   fullName p5.lib.Clock; binaryName p5.lib.Clock; kind Trait; runtimeClass #0
   classes #0 _root_.p5.lib.Clock, #1 _root_.java.lang.String
@@ -63,6 +102,21 @@ class p5/lib/Delegate# (326 bytes encoded)
   base scala/Matchable#
   base scala/Any#
   annotation com/anjunar/scalaee/reflection/annotation/proxiedParameter# instance 0 () site Class
+  modifiers final
+  constructor `<init>`(). index 0 primary
+    clause plain
+class p5/lib/Inject# (322 bytes encoded)
+  fullName p5.lib.Inject; binaryName p5.lib.Inject; kind Class; runtimeClass #0
+  classes #0 _root_.p5.lib.Inject
+  parent scala/annotation/Annotation#
+  parent scala/annotation/StaticAnnotation#
+  base p5/lib/Inject#
+  base scala/annotation/StaticAnnotation#
+  base scala/annotation/Annotation#
+  base java/lang/Object#
+  base scala/Matchable#
+  base scala/Any#
+  annotation com/anjunar/scalaee/reflection/annotation/proxiedConstructor# instance 0 () site Class
   modifiers final
   constructor `<init>`(). index 0 primary
     clause plain
@@ -110,6 +164,51 @@ class p5/lib/MixedScope# (314 bytes encoded)
   base scala/Any#
   annotation p5/lib/OptionalScoped# instance 0 () site Class
   annotation p5/lib/Scoped# instance 1 () site Class
+  modifiers final
+  constructor `<init>`(). index 0 primary
+    clause plain
+class p5/lib/NormalScoped# (358 bytes encoded)
+  fullName p5.lib.NormalScoped; binaryName p5.lib.NormalScoped; kind Class; runtimeClass #0
+  classes #0 _root_.p5.lib.NormalScoped
+  parent scala/annotation/Annotation#
+  parent scala/annotation/StaticAnnotation#
+  base p5/lib/NormalScoped#
+  base scala/annotation/StaticAnnotation#
+  base scala/annotation/Annotation#
+  base java/lang/Object#
+  base scala/Matchable#
+  base scala/Any#
+  annotation com/anjunar/scalaee/reflection/annotation/proxied# instance 0 (optional = Bool(true), intercepted = Bool(false)) site Class
+  modifiers final
+  constructor `<init>`(). index 0 primary
+    clause plain
+class p5/lib/OptionalDelegate# (363 bytes encoded)
+  fullName p5.lib.OptionalDelegate; binaryName p5.lib.OptionalDelegate; kind Class; runtimeClass #0
+  classes #0 _root_.p5.lib.OptionalDelegate
+  parent scala/annotation/Annotation#
+  parent scala/annotation/StaticAnnotation#
+  base p5/lib/OptionalDelegate#
+  base scala/annotation/StaticAnnotation#
+  base scala/annotation/Annotation#
+  base java/lang/Object#
+  base scala/Matchable#
+  base scala/Any#
+  annotation com/anjunar/scalaee/reflection/annotation/proxiedParameter# instance 0 (optional = Bool(true)) site Class
+  modifiers final
+  constructor `<init>`(). index 0 primary
+    clause plain
+class p5/lib/OptionalProduced# (360 bytes encoded)
+  fullName p5.lib.OptionalProduced; binaryName p5.lib.OptionalProduced; kind Class; runtimeClass #0
+  classes #0 _root_.p5.lib.OptionalProduced
+  parent scala/annotation/Annotation#
+  parent scala/annotation/StaticAnnotation#
+  base p5/lib/OptionalProduced#
+  base scala/annotation/StaticAnnotation#
+  base scala/annotation/Annotation#
+  base java/lang/Object#
+  base scala/Matchable#
+  base scala/Any#
+  annotation com/anjunar/scalaee/reflection/annotation/proxiedResult# instance 0 (optional = Bool(true)) site Class
   modifiers final
   constructor `<init>`(). index 0 primary
     clause plain
@@ -216,6 +315,37 @@ class p5/lib/Session# (335 bytes encoded)
   base scala/Any#
   annotation com/anjunar/scalaee/reflection/annotation/proxied# instance 0 () site Class
   annotation p5/lib/Produced# instance 1 () site Class
+  modifiers final
+  constructor `<init>`(). index 0 primary
+    clause plain
+class p5/lib/Tally# (254 bytes encoded)
+  fullName p5.lib.Tally; binaryName p5.lib.Tally; kind Class; runtimeClass #0
+  classes #0 _root_.p5.lib.Tally, #1 _root_.scala.Int
+  parent java/lang/Object#
+  base p5/lib/Tally#
+  base java/lang/Object#
+  base scala/Matchable#
+  base scala/Any#
+  constructor `<init>`(). index 0 primary
+    clause plain
+      parameter start: scala/Int# class #1
+  method add(). add index 0 returns scala/Int#
+    clause plain
+      parameter k: scala/Int# class #1
+  method current(). current index 1 returns scala/Int#
+    clause plain
+class p5/lib/Traced# (326 bytes encoded)
+  fullName p5.lib.Traced; binaryName p5.lib.Traced; kind Class; runtimeClass #0
+  classes #0 _root_.p5.lib.Traced
+  parent scala/annotation/Annotation#
+  parent scala/annotation/StaticAnnotation#
+  base p5/lib/Traced#
+  base scala/annotation/StaticAnnotation#
+  base scala/annotation/Annotation#
+  base java/lang/Object#
+  base scala/Matchable#
+  base scala/Any#
+  annotation com/anjunar/scalaee/reflection/annotation/proxied# instance 0 (delegating = Bool(false)) site Class
   modifiers final
   constructor `<init>`(). index 0 primary
     clause plain

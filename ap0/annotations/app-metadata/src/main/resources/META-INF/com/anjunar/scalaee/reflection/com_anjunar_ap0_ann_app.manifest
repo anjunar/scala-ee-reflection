@@ -6,4 +6,17 @@ d ann.app.Person
 d ann.app.Plain
 d ann.app.PlainAudited
 h ann.lib.Audited 4fa185142fc5f057
-z E854F23C
+c ann.app.C ann/app/C# 1 ann/app/C#prop. = -
+c ann.app.C ann/app/C# 0 ann/app/C#m(). = -
+c ann.app.C ann/app/C# 0 ann/app/C#over(). = -
+c ann.app.C ann/app/C# 0 ann/app/C#over(+1). = -
+c ann.app.C ann/app/C# 0 ann/app/C#local(). = -
+c ann.app.C ann/app/C# 0 ann/app/C#curried(). = -
+c ann.app.C ann/app/C# 0 ann/app/C#save(). = -
+c ann.app.C ann/app/C# 0 ann/app/C#id(). = -
+c ann.app.C ann/app/C# 0 ann/app/C#audit(). = -
+c ann.app.C ann/app/C# 0 ann/app/C#repeated(). = -
+c ann.app.D ann/app/D# 0 ann/app/D#m(). = -
+c ann.app.Person ann/app/Person# 1 ann/app/Person#name. = -
+c ann.app.PlainAudited ann/app/PlainAudited# 0 ann/app/PlainAudited#audit(). = -
+z 269593A0

@@ -1,0 +1,20 @@
+anjunar-positions 1
+f ap0/domain/src/main/scala/com/acme/domain/Entity.scala
+f ap0/domain/src/main/scala/com/acme/domain/Repository.scala
+f ap0/domain/src/main/scala/com/acme/domain/User.scala
+f ap0/domain/src/main/scala/com/acme/domain/UserRepository.scala
+p com/acme/domain/Entity# 0 3 13
+p com/acme/domain/Entity#`<init>`(). 0 3 19
+p com/acme/domain/Entity#table. 0 3 24
+p com/acme/domain/Repository# 1 5 7
+p com/acme/domain/Repository#findById(). 1 6 7
+p com/acme/domain/User# 2 6 7
+p com/acme/domain/User#`<init>`(). 2 6 11
+p com/acme/domain/User#greet(). 2 7 7
+p com/acme/domain/User#greet(+1). 2 8 7
+p com/acme/domain/User#id. 2 6 16
+p com/acme/domain/User#name. 2 6 30
+p com/acme/domain/User#tags. 2 6 48
+p com/acme/domain/UserRepository# 3 3 7
+p com/acme/domain/UserRepository#`<init>`(). 3 3 30
+z 0F43F926

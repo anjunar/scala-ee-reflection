@@ -60,8 +60,32 @@ final class `Proxy$0`(`$h`: _root_.com.anjunar.scalaee.reflection.spi.ProxyHandl
   override def hashCode(): _root_.scala.Int = `$h`.proxyHashCode(this)
   override def toString(): _root_.java.lang.String = `$h`.proxyToString(this)
 
-// Proxy shape 1: [com.acme.proxy.Channel]
+// Proxy shape 1: [com.acme.proxy.Both]
 final class `Proxy$1`(`$h`: _root_.com.anjunar.scalaee.reflection.spi.ProxyHandle)
+    extends _root_.com.acme.proxy.Both(null.asInstanceOf[_root_.scala.Int]), _root_.com.anjunar.scalaee.reflection.spi.GeneratedProxy:
+  override def `$reflectionProxyHandle`: _root_.com.anjunar.scalaee.reflection.spi.ProxyHandle = `$h`
+  override def twice(): _root_.scala.Int =
+    `$h`.invoke(this, 0, _root_.com.anjunar.scalaee.reflection.spi.ProxyHandle.NoArguments).asInstanceOf[_root_.scala.Int]
+  override def equals(other: _root_.scala.Any): _root_.scala.Boolean = `$h`.proxyEquals(this, other)
+  override def hashCode(): _root_.scala.Int = `$h`.proxyHashCode(this)
+  override def toString(): _root_.java.lang.String = `$h`.proxyToString(this)
+
+// Proxy shape 2: [com.acme.proxy.Cart]
+final class `Proxy$2`(`$h`: _root_.com.anjunar.scalaee.reflection.spi.ProxyHandle)
+    extends _root_.com.acme.proxy.Cart(null.asInstanceOf[_root_.java.lang.String]), _root_.com.anjunar.scalaee.reflection.spi.GeneratedProxy:
+  override def `$reflectionProxyHandle`: _root_.com.anjunar.scalaee.reflection.spi.ProxyHandle = `$h`
+  override def add(p0: _root_.java.lang.String): _root_.scala.Int =
+    val a = new _root_.scala.Array[_root_.scala.Any](1)
+    a(0) = p0
+    `$h`.invoke(this, 0, a).asInstanceOf[_root_.scala.Int]
+  override def owner(): _root_.java.lang.String =
+    `$h`.invoke(this, 1, _root_.com.anjunar.scalaee.reflection.spi.ProxyHandle.NoArguments).asInstanceOf[_root_.java.lang.String]
+  override def equals(other: _root_.scala.Any): _root_.scala.Boolean = `$h`.proxyEquals(this, other)
+  override def hashCode(): _root_.scala.Int = `$h`.proxyHashCode(this)
+  override def toString(): _root_.java.lang.String = `$h`.proxyToString(this)
+
+// Proxy shape 3: [com.acme.proxy.Channel]
+final class `Proxy$3`(`$h`: _root_.com.anjunar.scalaee.reflection.spi.ProxyHandle)
     extends _root_.com.acme.proxy.Channel(), _root_.com.anjunar.scalaee.reflection.spi.GeneratedProxy:
   override def `$reflectionProxyHandle`: _root_.com.anjunar.scalaee.reflection.spi.ProxyHandle = `$h`
   override def name: _root_.java.lang.String =
@@ -78,8 +102,22 @@ final class `Proxy$1`(`$h`: _root_.com.anjunar.scalaee.reflection.spi.ProxyHandl
   override def hashCode(): _root_.scala.Int = `$h`.proxyHashCode(this)
   override def toString(): _root_.java.lang.String = `$h`.proxyToString(this)
 
-// Proxy shape 2: [com.acme.proxy.Counter, p5.lib.JNamed]
-final class `Proxy$2`(`$h`: _root_.com.anjunar.scalaee.reflection.spi.ProxyHandle)
+// Proxy shape 4: [com.acme.proxy.Checkout]
+final class `Proxy$4`(`$h`: _root_.com.anjunar.scalaee.reflection.spi.ProxyHandle)
+    extends _root_.com.acme.proxy.Checkout(null.asInstanceOf[_root_.java.lang.String]), _root_.com.anjunar.scalaee.reflection.spi.GeneratedProxy:
+  override def `$reflectionProxyHandle`: _root_.com.anjunar.scalaee.reflection.spi.ProxyHandle = `$h`
+  override def total(p0: _root_.scala.Int): _root_.scala.Int =
+    val a = new _root_.scala.Array[_root_.scala.Any](1)
+    a(0) = p0
+    `$h`.invoke(this, 0, a).asInstanceOf[_root_.scala.Int]
+  override def owner(): _root_.java.lang.String =
+    `$h`.invoke(this, 1, _root_.com.anjunar.scalaee.reflection.spi.ProxyHandle.NoArguments).asInstanceOf[_root_.java.lang.String]
+  override def equals(other: _root_.scala.Any): _root_.scala.Boolean = `$h`.proxyEquals(this, other)
+  override def hashCode(): _root_.scala.Int = `$h`.proxyHashCode(this)
+  override def toString(): _root_.java.lang.String = `$h`.proxyToString(this)
+
+// Proxy shape 5: [com.acme.proxy.Counter, p5.lib.JNamed]
+final class `Proxy$5`(`$h`: _root_.com.anjunar.scalaee.reflection.spi.ProxyHandle)
     extends _root_.com.acme.proxy.Counter, _root_.p5.lib.JNamed, _root_.com.anjunar.scalaee.reflection.spi.GeneratedProxy:
   override def `$reflectionProxyHandle`: _root_.com.anjunar.scalaee.reflection.spi.ProxyHandle = `$h`
   override def total: _root_.scala.Int =
@@ -105,8 +143,8 @@ final class `Proxy$2`(`$h`: _root_.com.anjunar.scalaee.reflection.spi.ProxyHandl
   override def hashCode(): _root_.scala.Int = `$h`.proxyHashCode(this)
   override def toString(): _root_.java.lang.String = `$h`.proxyToString(this)
 
-// Proxy shape 3: [com.acme.proxy.Exotic]
-final class `Proxy$3`(`$h`: _root_.com.anjunar.scalaee.reflection.spi.ProxyHandle)
+// Proxy shape 6: [com.acme.proxy.Exotic]
+final class `Proxy$6`(`$h`: _root_.com.anjunar.scalaee.reflection.spi.ProxyHandle)
     extends _root_.com.acme.proxy.Exotic, _root_.com.anjunar.scalaee.reflection.spi.GeneratedProxy:
   override def `$reflectionProxyHandle`: _root_.com.anjunar.scalaee.reflection.spi.ProxyHandle = `$h`
   override def unit: _root_.com.acme.proxy.Meters =
@@ -194,8 +232,22 @@ final class `Proxy$3`(`$h`: _root_.com.anjunar.scalaee.reflection.spi.ProxyHandl
   override def hashCode(): _root_.scala.Int = `$h`.proxyHashCode(this)
   override def toString(): _root_.java.lang.String = `$h`.proxyToString(this)
 
-// Proxy shape 4: [com.acme.proxy.Greeter]
-final class `Proxy$4`(`$h`: _root_.com.anjunar.scalaee.reflection.spi.ProxyHandle)
+// Proxy shape 7: [com.acme.proxy.Formatter]
+final class `Proxy$7`(`$h`: _root_.com.anjunar.scalaee.reflection.spi.ProxyHandle)
+    extends _root_.com.acme.proxy.Formatter, _root_.com.anjunar.scalaee.reflection.spi.GeneratedProxy:
+  override def `$reflectionProxyHandle`: _root_.com.anjunar.scalaee.reflection.spi.ProxyHandle = `$h`
+  override def ordering: _root_.scala.math.Ordering[_root_.java.lang.String] =
+    `$h`.invoke(this, 0, _root_.com.anjunar.scalaee.reflection.spi.ProxyHandle.NoArguments).asInstanceOf[_root_.scala.math.Ordering[_root_.java.lang.String]]
+  extension (p0: _root_.scala.Int) override def formatted: _root_.java.lang.String =
+    val a = new _root_.scala.Array[_root_.scala.Any](1)
+    a(0) = p0
+    `$h`.invoke(this, 1, a).asInstanceOf[_root_.java.lang.String]
+  override def equals(other: _root_.scala.Any): _root_.scala.Boolean = `$h`.proxyEquals(this, other)
+  override def hashCode(): _root_.scala.Int = `$h`.proxyHashCode(this)
+  override def toString(): _root_.java.lang.String = `$h`.proxyToString(this)
+
+// Proxy shape 8: [com.acme.proxy.Greeter]
+final class `Proxy$8`(`$h`: _root_.com.anjunar.scalaee.reflection.spi.ProxyHandle)
     extends _root_.com.acme.proxy.Greeter, _root_.com.anjunar.scalaee.reflection.spi.GeneratedProxy:
   override def `$reflectionProxyHandle`: _root_.com.anjunar.scalaee.reflection.spi.ProxyHandle = `$h`
   override def greeting: _root_.java.lang.String =
@@ -216,8 +268,48 @@ final class `Proxy$4`(`$h`: _root_.com.anjunar.scalaee.reflection.spi.ProxyHandl
   override def hashCode(): _root_.scala.Int = `$h`.proxyHashCode(this)
   override def toString(): _root_.java.lang.String = `$h`.proxyToString(this)
 
-// Proxy shape 5: [com.acme.proxy.RemoteCatalog]
-final class `Proxy$5`(`$h`: _root_.com.anjunar.scalaee.reflection.spi.ProxyHandle)
+// Proxy shape 9: [com.acme.proxy.GreetingService]
+final class `Proxy$9`(`$h`: _root_.com.anjunar.scalaee.reflection.spi.ProxyHandle)
+    extends _root_.com.acme.proxy.GreetingService(), _root_.com.anjunar.scalaee.reflection.spi.GeneratedProxy:
+  override def `$reflectionProxyHandle`: _root_.com.anjunar.scalaee.reflection.spi.ProxyHandle = `$h`
+  override def kind(): _root_.java.lang.String =
+    `$h`.invoke(this, 0, _root_.com.anjunar.scalaee.reflection.spi.ProxyHandle.NoArguments).asInstanceOf[_root_.java.lang.String]
+  override def shout(p0: _root_.java.lang.String): _root_.java.lang.String =
+    val a = new _root_.scala.Array[_root_.scala.Any](1)
+    a(0) = p0
+    `$h`.invoke(this, 1, a).asInstanceOf[_root_.java.lang.String]
+  override def greet(p0: _root_.java.lang.String): _root_.java.lang.String =
+    val a = new _root_.scala.Array[_root_.scala.Any](1)
+    a(0) = p0
+    `$h`.invoke(this, 2, a).asInstanceOf[_root_.java.lang.String]
+  override def equals(other: _root_.scala.Any): _root_.scala.Boolean = `$h`.proxyEquals(this, other)
+  override def hashCode(): _root_.scala.Int = `$h`.proxyHashCode(this)
+  override def toString(): _root_.java.lang.String = `$h`.proxyToString(this)
+
+// Proxy shape 10: [com.acme.proxy.Heater]
+final class `Proxy$10`(`$h`: _root_.com.anjunar.scalaee.reflection.spi.ProxyHandle)
+    extends _root_.com.acme.proxy.Heater(null.asInstanceOf[_root_.com.acme.proxy.Units.Celsius]), _root_.com.anjunar.scalaee.reflection.spi.GeneratedProxy:
+  override def `$reflectionProxyHandle`: _root_.com.anjunar.scalaee.reflection.spi.ProxyHandle = `$h`
+  override def level(): _root_.scala.Double =
+    `$h`.invoke(this, 0, _root_.com.anjunar.scalaee.reflection.spi.ProxyHandle.NoArguments).asInstanceOf[_root_.scala.Double]
+  override def equals(other: _root_.scala.Any): _root_.scala.Boolean = `$h`.proxyEquals(this, other)
+  override def hashCode(): _root_.scala.Int = `$h`.proxyHashCode(this)
+  override def toString(): _root_.java.lang.String = `$h`.proxyToString(this)
+
+// Proxy shape 11: [com.acme.proxy.Labeler]
+final class `Proxy$11`(`$h`: _root_.com.anjunar.scalaee.reflection.spi.ProxyHandle)
+    extends _root_.com.acme.proxy.Labeler(null.asInstanceOf[_root_.java.lang.String]), _root_.com.anjunar.scalaee.reflection.spi.GeneratedProxy:
+  override def `$reflectionProxyHandle`: _root_.com.anjunar.scalaee.reflection.spi.ProxyHandle = `$h`
+  extension (p0: _root_.java.lang.String) override def labelled: _root_.java.lang.String =
+    val a = new _root_.scala.Array[_root_.scala.Any](1)
+    a(0) = p0
+    `$h`.invoke(this, 0, a).asInstanceOf[_root_.java.lang.String]
+  override def equals(other: _root_.scala.Any): _root_.scala.Boolean = `$h`.proxyEquals(this, other)
+  override def hashCode(): _root_.scala.Int = `$h`.proxyHashCode(this)
+  override def toString(): _root_.java.lang.String = `$h`.proxyToString(this)
+
+// Proxy shape 12: [com.acme.proxy.RemoteCatalog]
+final class `Proxy$12`(`$h`: _root_.com.anjunar.scalaee.reflection.spi.ProxyHandle)
     extends _root_.com.acme.proxy.RemoteCatalog, _root_.com.anjunar.scalaee.reflection.spi.GeneratedProxy:
   override def `$reflectionProxyHandle`: _root_.com.anjunar.scalaee.reflection.spi.ProxyHandle = `$h`
   override def region: _root_.java.lang.String =
@@ -238,8 +330,8 @@ final class `Proxy$5`(`$h`: _root_.com.anjunar.scalaee.reflection.spi.ProxyHandl
   override def hashCode(): _root_.scala.Int = `$h`.proxyHashCode(this)
   override def toString(): _root_.java.lang.String = `$h`.proxyToString(this)
 
-// Proxy shape 6: [com.acme.proxy.Store]
-final class `Proxy$6`[X0 <: _root_.java.lang.Object](`$h`: _root_.com.anjunar.scalaee.reflection.spi.ProxyHandle)
+// Proxy shape 13: [com.acme.proxy.Store]
+final class `Proxy$13`[X0 <: _root_.java.lang.Object](`$h`: _root_.com.anjunar.scalaee.reflection.spi.ProxyHandle)
     extends _root_.com.acme.proxy.Store[X0](null.asInstanceOf[X0]), _root_.com.anjunar.scalaee.reflection.spi.GeneratedProxy:
   override def `$reflectionProxyHandle`: _root_.com.anjunar.scalaee.reflection.spi.ProxyHandle = `$h`
   override def get: X0 =
@@ -256,8 +348,8 @@ final class `Proxy$6`[X0 <: _root_.java.lang.Object](`$h`: _root_.com.anjunar.sc
   override def hashCode(): _root_.scala.Int = `$h`.proxyHashCode(this)
   override def toString(): _root_.java.lang.String = `$h`.proxyToString(this)
 
-// Proxy shape 7: [com.acme.proxy.Tariff]
-final class `Proxy$7`(`$h`: _root_.com.anjunar.scalaee.reflection.spi.ProxyHandle)
+// Proxy shape 14: [com.acme.proxy.Tariff]
+final class `Proxy$14`(`$h`: _root_.com.anjunar.scalaee.reflection.spi.ProxyHandle)
     extends _root_.com.acme.proxy.Tariff(null.asInstanceOf[_root_.scala.Long], null.asInstanceOf[_root_.java.lang.String]), _root_.com.anjunar.scalaee.reflection.spi.GeneratedProxy:
   override def `$reflectionProxyHandle`: _root_.com.anjunar.scalaee.reflection.spi.ProxyHandle = `$h`
   override def label: _root_.java.lang.String =
@@ -276,8 +368,28 @@ final class `Proxy$7`(`$h`: _root_.com.anjunar.scalaee.reflection.spi.ProxyHandl
   override def hashCode(): _root_.scala.Int = `$h`.proxyHashCode(this)
   override def toString(): _root_.java.lang.String = `$h`.proxyToString(this)
 
-// Proxy shape 8: [com.acme.proxy.UserFinder]
-final class `Proxy$8`(`$h`: _root_.com.anjunar.scalaee.reflection.spi.ProxyHandle)
+// Proxy shape 15: [com.acme.proxy.Thermostat]
+final class `Proxy$15`(`$h`: _root_.com.anjunar.scalaee.reflection.spi.ProxyHandle)
+    extends _root_.com.acme.proxy.Thermostat(null.asInstanceOf[_root_.com.acme.proxy.UserId], null.asInstanceOf[_root_.com.acme.proxy.Meters], null.asInstanceOf[_root_.java.lang.String])(using null.asInstanceOf[_root_.com.acme.proxy.Rates]), _root_.com.anjunar.scalaee.reflection.spi.GeneratedProxy:
+  override def `$reflectionProxyHandle`: _root_.com.anjunar.scalaee.reflection.spi.ProxyHandle = `$h`
+  override def describe(): _root_.java.lang.String =
+    `$h`.invoke(this, 0, _root_.com.anjunar.scalaee.reflection.spi.ProxyHandle.NoArguments).asInstanceOf[_root_.java.lang.String]
+  override def equals(other: _root_.scala.Any): _root_.scala.Boolean = `$h`.proxyEquals(this, other)
+  override def hashCode(): _root_.scala.Int = `$h`.proxyHashCode(this)
+  override def toString(): _root_.java.lang.String = `$h`.proxyToString(this)
+
+// Proxy shape 16: [com.acme.proxy.Ticket]
+final class `Proxy$16`(`$h`: _root_.com.anjunar.scalaee.reflection.spi.ProxyHandle)
+    extends _root_.com.acme.proxy.Ticket, _root_.com.anjunar.scalaee.reflection.spi.GeneratedProxy:
+  override def `$reflectionProxyHandle`: _root_.com.anjunar.scalaee.reflection.spi.ProxyHandle = `$h`
+  override def code(): _root_.java.lang.String =
+    `$h`.invoke(this, 0, _root_.com.anjunar.scalaee.reflection.spi.ProxyHandle.NoArguments).asInstanceOf[_root_.java.lang.String]
+  override def equals(other: _root_.scala.Any): _root_.scala.Boolean = `$h`.proxyEquals(this, other)
+  override def hashCode(): _root_.scala.Int = `$h`.proxyHashCode(this)
+  override def toString(): _root_.java.lang.String = `$h`.proxyToString(this)
+
+// Proxy shape 17: [com.acme.proxy.UserFinder]
+final class `Proxy$17`(`$h`: _root_.com.anjunar.scalaee.reflection.spi.ProxyHandle)
     extends _root_.com.acme.proxy.UserFinder, _root_.com.anjunar.scalaee.reflection.spi.GeneratedProxy:
   override def `$reflectionProxyHandle`: _root_.com.anjunar.scalaee.reflection.spi.ProxyHandle = `$h`
   override def load(p0: _root_.com.acme.proxy.UserId): _root_.java.lang.String =
@@ -294,8 +406,50 @@ final class `Proxy$8`(`$h`: _root_.com.anjunar.scalaee.reflection.spi.ProxyHandl
   override def hashCode(): _root_.scala.Int = `$h`.proxyHashCode(this)
   override def toString(): _root_.java.lang.String = `$h`.proxyToString(this)
 
-// Intercepted class 0: com.acme.proxy.Billing
-final class `Intercepted$0`(`$h0`: _root_.com.anjunar.scalaee.reflection.spi.ProxyHandle)(c0: _root_.java.lang.String, c1: => _root_.scala.Int, c2: _root_.java.lang.String*)(using c3: _root_.com.acme.proxy.Rates)
+// Proxy shape 18: [com.acme.proxy.Visit]
+final class `Proxy$18`(`$h`: _root_.com.anjunar.scalaee.reflection.spi.ProxyHandle)
+    extends _root_.com.acme.proxy.Visit(null.asInstanceOf[_root_.java.lang.String]), _root_.com.anjunar.scalaee.reflection.spi.GeneratedProxy:
+  override def `$reflectionProxyHandle`: _root_.com.anjunar.scalaee.reflection.spi.ProxyHandle = `$h`
+  override def visitor(): _root_.java.lang.String =
+    `$h`.invoke(this, 0, _root_.com.anjunar.scalaee.reflection.spi.ProxyHandle.NoArguments).asInstanceOf[_root_.java.lang.String]
+  override def equals(other: _root_.scala.Any): _root_.scala.Boolean = `$h`.proxyEquals(this, other)
+  override def hashCode(): _root_.scala.Int = `$h`.proxyHashCode(this)
+  override def toString(): _root_.java.lang.String = `$h`.proxyToString(this)
+
+// Intercepted class 0: com.acme.proxy.Announcer
+final class `Intercepted$0`(`$h0`: _root_.com.anjunar.scalaee.reflection.spi.ProxyHandle)(c0: _root_.scala.Function1[_root_.java.lang.Object, _root_.scala.Unit])
+    extends _root_.com.acme.proxy.Announcer(c0), _root_.com.anjunar.scalaee.reflection.spi.InterceptedProxy:
+  private val `$h`: _root_.com.anjunar.scalaee.reflection.spi.ProxyHandle = `$h0`
+  override def `$reflectionProxyHandle`: _root_.com.anjunar.scalaee.reflection.spi.ProxyHandle = `$h`
+  override def hello(): _root_.java.lang.String =
+    if `$h` eq null then super.hello()
+    else
+      `$h`.invoke(this, 0, _root_.com.anjunar.scalaee.reflection.spi.ProxyHandle.NoArguments).asInstanceOf[_root_.java.lang.String]
+
+  override def `$reflectionSuper`(member: _root_.scala.Int, a: _root_.scala.Array[_root_.scala.Any]): _root_.scala.Any =
+    (member: @_root_.scala.annotation.switch) match
+      case 0 => super.hello()
+      case _ => noSuchMember(member)
+
+// Intercepted class 1: com.acme.proxy.Audit
+final class `Intercepted$1`(`$h0`: _root_.com.anjunar.scalaee.reflection.spi.ProxyHandle)(c0: _root_.java.lang.String)
+    extends _root_.com.acme.proxy.Audit(c0), _root_.com.anjunar.scalaee.reflection.spi.InterceptedProxy:
+  private val `$h`: _root_.com.anjunar.scalaee.reflection.spi.ProxyHandle = `$h0`
+  override def `$reflectionProxyHandle`: _root_.com.anjunar.scalaee.reflection.spi.ProxyHandle = `$h`
+  override def record(p0: _root_.java.lang.String): _root_.java.lang.String =
+    if `$h` eq null then super.record(p0)
+    else
+      val a = new _root_.scala.Array[_root_.scala.Any](1)
+      a(0) = p0
+      `$h`.invoke(this, 0, a).asInstanceOf[_root_.java.lang.String]
+
+  override def `$reflectionSuper`(member: _root_.scala.Int, a: _root_.scala.Array[_root_.scala.Any]): _root_.scala.Any =
+    (member: @_root_.scala.annotation.switch) match
+      case 0 => super.record(a(0).asInstanceOf[_root_.java.lang.String])
+      case _ => noSuchMember(member)
+
+// Intercepted class 2: com.acme.proxy.Billing
+final class `Intercepted$2`(`$h0`: _root_.com.anjunar.scalaee.reflection.spi.ProxyHandle)(c0: _root_.java.lang.String, c1: => _root_.scala.Int, c2: _root_.java.lang.String*)(using c3: _root_.com.acme.proxy.Rates)
     extends _root_.com.acme.proxy.Billing(c0, c1, c2*)(using c3), _root_.com.anjunar.scalaee.reflection.spi.InterceptedProxy:
   private val `$h`: _root_.com.anjunar.scalaee.reflection.spi.ProxyHandle = `$h0`
   override def `$reflectionProxyHandle`: _root_.com.anjunar.scalaee.reflection.spi.ProxyHandle = `$h`
@@ -357,7 +511,7 @@ final class `Intercepted$0`(`$h0`: _root_.com.anjunar.scalaee.reflection.spi.Pro
       case 0 => super.total
       case 1 => super.charge(a(0).asInstanceOf[_root_.scala.Long])
       case 2 => super.describe()
-      case 3 => (new _root_.com.anjunar.scalaee.reflection.spi.ByNameCall[_root_.scala.Int, _root_.scala.Any] { def call(byName0: => _root_.scala.Int): _root_.scala.Any = `Intercepted$0`.super.lazily(byName0) }).apply(a(0).asInstanceOf[_root_.scala.Function0[_root_.scala.Int]])
+      case 3 => (new _root_.com.anjunar.scalaee.reflection.spi.ByNameCall[_root_.scala.Int, _root_.scala.Any] { def call(byName0: => _root_.scala.Int): _root_.scala.Any = `Intercepted$2`.super.lazily(byName0) }).apply(a(0).asInstanceOf[_root_.scala.Function0[_root_.scala.Int]])
       case 4 => super.sum(a(0).asInstanceOf[_root_.scala.collection.immutable.Seq[_root_.scala.Int]]*)
       case 5 => super.length(a(0).asInstanceOf[_root_.com.acme.proxy.Meters])
       case 6 => super.first[_root_.scala.Any](a(0).asInstanceOf[_root_.scala.collection.immutable.Seq[_root_.scala.Any]])
@@ -366,8 +520,91 @@ final class `Intercepted$0`(`$h0`: _root_.com.anjunar.scalaee.reflection.spi.Pro
       case 9 => super.logged()
       case _ => noSuchMember(member)
 
-// Intercepted class 1: com.acme.proxy.Store
-final class `Intercepted$1`[X0 <: _root_.java.lang.Object](`$h0`: _root_.com.anjunar.scalaee.reflection.spi.ProxyHandle)(c0: X0)
+// Intercepted class 3: com.acme.proxy.Both
+final class `Intercepted$3`(`$h0`: _root_.com.anjunar.scalaee.reflection.spi.ProxyHandle)(c0: _root_.scala.Int)
+    extends _root_.com.acme.proxy.Both(c0), _root_.com.anjunar.scalaee.reflection.spi.InterceptedProxy:
+  private val `$h`: _root_.com.anjunar.scalaee.reflection.spi.ProxyHandle = `$h0`
+  override def `$reflectionProxyHandle`: _root_.com.anjunar.scalaee.reflection.spi.ProxyHandle = `$h`
+  override def twice(): _root_.scala.Int =
+    if `$h` eq null then super.twice()
+    else
+      `$h`.invoke(this, 0, _root_.com.anjunar.scalaee.reflection.spi.ProxyHandle.NoArguments).asInstanceOf[_root_.scala.Int]
+
+  override def `$reflectionSuper`(member: _root_.scala.Int, a: _root_.scala.Array[_root_.scala.Any]): _root_.scala.Any =
+    (member: @_root_.scala.annotation.switch) match
+      case 0 => super.twice()
+      case _ => noSuchMember(member)
+
+// Intercepted class 4: com.acme.proxy.Checkout
+final class `Intercepted$4`(`$h0`: _root_.com.anjunar.scalaee.reflection.spi.ProxyHandle)(c0: _root_.java.lang.String)
+    extends _root_.com.acme.proxy.Checkout(c0), _root_.com.anjunar.scalaee.reflection.spi.InterceptedProxy:
+  private val `$h`: _root_.com.anjunar.scalaee.reflection.spi.ProxyHandle = `$h0`
+  override def `$reflectionProxyHandle`: _root_.com.anjunar.scalaee.reflection.spi.ProxyHandle = `$h`
+  override def total(p0: _root_.scala.Int): _root_.scala.Int =
+    if `$h` eq null then super.total(p0)
+    else
+      val a = new _root_.scala.Array[_root_.scala.Any](1)
+      a(0) = p0
+      `$h`.invoke(this, 0, a).asInstanceOf[_root_.scala.Int]
+  override def owner(): _root_.java.lang.String =
+    if `$h` eq null then super.owner()
+    else
+      `$h`.invoke(this, 1, _root_.com.anjunar.scalaee.reflection.spi.ProxyHandle.NoArguments).asInstanceOf[_root_.java.lang.String]
+
+  override def `$reflectionSuper`(member: _root_.scala.Int, a: _root_.scala.Array[_root_.scala.Any]): _root_.scala.Any =
+    (member: @_root_.scala.annotation.switch) match
+      case 0 => super.total(a(0).asInstanceOf[_root_.scala.Int])
+      case 1 => super.owner()
+      case _ => noSuchMember(member)
+
+// Intercepted class 5: com.acme.proxy.GreetingService
+final class `Intercepted$5`(`$h0`: _root_.com.anjunar.scalaee.reflection.spi.ProxyHandle)()
+    extends _root_.com.acme.proxy.GreetingService(), _root_.com.anjunar.scalaee.reflection.spi.InterceptedProxy:
+  private val `$h`: _root_.com.anjunar.scalaee.reflection.spi.ProxyHandle = `$h0`
+  override def `$reflectionProxyHandle`: _root_.com.anjunar.scalaee.reflection.spi.ProxyHandle = `$h`
+  override def kind(): _root_.java.lang.String =
+    if `$h` eq null then super.kind()
+    else
+      `$h`.invoke(this, 0, _root_.com.anjunar.scalaee.reflection.spi.ProxyHandle.NoArguments).asInstanceOf[_root_.java.lang.String]
+  override def shout(p0: _root_.java.lang.String): _root_.java.lang.String =
+    if `$h` eq null then super.shout(p0)
+    else
+      val a = new _root_.scala.Array[_root_.scala.Any](1)
+      a(0) = p0
+      `$h`.invoke(this, 1, a).asInstanceOf[_root_.java.lang.String]
+  override def greet(p0: _root_.java.lang.String): _root_.java.lang.String =
+    if `$h` eq null then super.greet(p0)
+    else
+      val a = new _root_.scala.Array[_root_.scala.Any](1)
+      a(0) = p0
+      `$h`.invoke(this, 2, a).asInstanceOf[_root_.java.lang.String]
+
+  override def `$reflectionSuper`(member: _root_.scala.Int, a: _root_.scala.Array[_root_.scala.Any]): _root_.scala.Any =
+    (member: @_root_.scala.annotation.switch) match
+      case 0 => super.kind()
+      case 1 => super.shout(a(0).asInstanceOf[_root_.java.lang.String])
+      case 2 => super.greet(a(0).asInstanceOf[_root_.java.lang.String])
+      case _ => noSuchMember(member)
+
+// Intercepted class 6: com.acme.proxy.Labeler
+final class `Intercepted$6`(`$h0`: _root_.com.anjunar.scalaee.reflection.spi.ProxyHandle)(c0: _root_.java.lang.String)
+    extends _root_.com.acme.proxy.Labeler(c0), _root_.com.anjunar.scalaee.reflection.spi.InterceptedProxy:
+  private val `$h`: _root_.com.anjunar.scalaee.reflection.spi.ProxyHandle = `$h0`
+  override def `$reflectionProxyHandle`: _root_.com.anjunar.scalaee.reflection.spi.ProxyHandle = `$h`
+  extension (p0: _root_.java.lang.String) override def labelled: _root_.java.lang.String =
+    if `$h` eq null then super.labelled(p0)
+    else
+      val a = new _root_.scala.Array[_root_.scala.Any](1)
+      a(0) = p0
+      `$h`.invoke(this, 0, a).asInstanceOf[_root_.java.lang.String]
+
+  override def `$reflectionSuper`(member: _root_.scala.Int, a: _root_.scala.Array[_root_.scala.Any]): _root_.scala.Any =
+    (member: @_root_.scala.annotation.switch) match
+      case 0 => super.labelled(a(0).asInstanceOf[_root_.java.lang.String])
+      case _ => noSuchMember(member)
+
+// Intercepted class 7: com.acme.proxy.Store
+final class `Intercepted$7`[X0 <: _root_.java.lang.Object](`$h0`: _root_.com.anjunar.scalaee.reflection.spi.ProxyHandle)(c0: X0)
     extends _root_.com.acme.proxy.Store[X0](c0), _root_.com.anjunar.scalaee.reflection.spi.InterceptedProxy:
   private val `$h`: _root_.com.anjunar.scalaee.reflection.spi.ProxyHandle = `$h0`
   override def `$reflectionProxyHandle`: _root_.com.anjunar.scalaee.reflection.spi.ProxyHandle = `$h`
@@ -395,8 +632,8 @@ final class `Intercepted$1`[X0 <: _root_.java.lang.Object](`$h0`: _root_.com.anj
       case 2 => super.all(a(0).asInstanceOf[_root_.scala.collection.immutable.Seq[X0]]*)
       case _ => noSuchMember(member)
 
-// Intercepted class 2: com.acme.proxy.Tariff
-final class `Intercepted$2`(`$h0`: _root_.com.anjunar.scalaee.reflection.spi.ProxyHandle)(c0: _root_.scala.Long, c1: _root_.java.lang.String)
+// Intercepted class 8: com.acme.proxy.Tariff
+final class `Intercepted$8`(`$h0`: _root_.com.anjunar.scalaee.reflection.spi.ProxyHandle)(c0: _root_.scala.Long, c1: _root_.java.lang.String)
     extends _root_.com.acme.proxy.Tariff(c0, c1), _root_.com.anjunar.scalaee.reflection.spi.InterceptedProxy:
   private val `$h`: _root_.com.anjunar.scalaee.reflection.spi.ProxyHandle = `$h0`
   override def `$reflectionProxyHandle`: _root_.com.anjunar.scalaee.reflection.spi.ProxyHandle = `$h`
@@ -429,6 +666,21 @@ final class `Intercepted$2`(`$h0`: _root_.com.anjunar.scalaee.reflection.spi.Pro
       case 3 => super.changes()
       case _ => noSuchMember(member)
 
+// Intercepted class 9: com.acme.proxy.Visit
+final class `Intercepted$9`(`$h0`: _root_.com.anjunar.scalaee.reflection.spi.ProxyHandle)(c0: _root_.java.lang.String)
+    extends _root_.com.acme.proxy.Visit(c0), _root_.com.anjunar.scalaee.reflection.spi.InterceptedProxy:
+  private val `$h`: _root_.com.anjunar.scalaee.reflection.spi.ProxyHandle = `$h0`
+  override def `$reflectionProxyHandle`: _root_.com.anjunar.scalaee.reflection.spi.ProxyHandle = `$h`
+  override def visitor(): _root_.java.lang.String =
+    if `$h` eq null then super.visitor()
+    else
+      `$h`.invoke(this, 0, _root_.com.anjunar.scalaee.reflection.spi.ProxyHandle.NoArguments).asInstanceOf[_root_.java.lang.String]
+
+  override def `$reflectionSuper`(member: _root_.scala.Int, a: _root_.scala.Array[_root_.scala.Any]): _root_.scala.Any =
+    (member: @_root_.scala.annotation.switch) match
+      case 0 => super.visitor()
+      case _ => noSuchMember(member)
+
 final class Proxies extends _root_.com.anjunar.scalaee.reflection.spi.ProxyModule:
 
   override def id: _root_.java.lang.String = "com_anjunar_ap0_phase5"
@@ -446,11 +698,28 @@ final class Proxies extends _root_.com.anjunar.scalaee.reflection.spi.ProxyModul
       case 6 => new `Proxy$6`(h)
       case 7 => new `Proxy$7`(h)
       case 8 => new `Proxy$8`(h)
+      case 9 => new `Proxy$9`(h)
+      case 10 => new `Proxy$10`(h)
+      case 11 => new `Proxy$11`(h)
+      case 12 => new `Proxy$12`(h)
+      case 13 => new `Proxy$13`(h)
+      case 14 => new `Proxy$14`(h)
+      case 15 => new `Proxy$15`(h)
+      case 16 => new `Proxy$16`(h)
+      case 17 => new `Proxy$17`(h)
+      case 18 => new `Proxy$18`(h)
       case _ => noSuchShape(shape)
 
   override def newIntercepted(entry: _root_.scala.Int, h: _root_.com.anjunar.scalaee.reflection.spi.ProxyHandle, args: _root_.scala.Array[_root_.scala.Any]): _root_.scala.AnyRef =
     (entry: @_root_.scala.annotation.switch) match
-      case 0 => (new _root_.com.anjunar.scalaee.reflection.spi.ByNameCall[_root_.scala.Int, _root_.scala.AnyRef] { def call(byName0: => _root_.scala.Int): _root_.scala.AnyRef = new `Intercepted$0`(h)(args(0).asInstanceOf[_root_.java.lang.String], byName0, args(2).asInstanceOf[_root_.scala.collection.immutable.Seq[_root_.java.lang.String]]*)(using args(3).asInstanceOf[_root_.com.acme.proxy.Rates]) }).apply(args(1).asInstanceOf[_root_.scala.Function0[_root_.scala.Int]])
-      case 1 => new `Intercepted$1`[_root_.java.lang.Object](h)(args(0).asInstanceOf[_root_.java.lang.Object])
-      case 2 => new `Intercepted$2`(h)(args(0).asInstanceOf[_root_.scala.Long], args(1).asInstanceOf[_root_.java.lang.String])
+      case 0 => new `Intercepted$0`(h)(args(0).asInstanceOf[_root_.scala.Function1[_root_.java.lang.Object, _root_.scala.Unit]])
+      case 1 => new `Intercepted$1`(h)(args(0).asInstanceOf[_root_.java.lang.String])
+      case 2 => (new _root_.com.anjunar.scalaee.reflection.spi.ByNameCall[_root_.scala.Int, _root_.scala.AnyRef] { def call(byName0: => _root_.scala.Int): _root_.scala.AnyRef = new `Intercepted$2`(h)(args(0).asInstanceOf[_root_.java.lang.String], byName0, args(2).asInstanceOf[_root_.scala.collection.immutable.Seq[_root_.java.lang.String]]*)(using args(3).asInstanceOf[_root_.com.acme.proxy.Rates]) }).apply(args(1).asInstanceOf[_root_.scala.Function0[_root_.scala.Int]])
+      case 3 => new `Intercepted$3`(h)(args(0).asInstanceOf[_root_.scala.Int])
+      case 4 => new `Intercepted$4`(h)(args(0).asInstanceOf[_root_.java.lang.String])
+      case 5 => new `Intercepted$5`(h)()
+      case 6 => new `Intercepted$6`(h)(args(0).asInstanceOf[_root_.java.lang.String])
+      case 7 => new `Intercepted$7`[_root_.java.lang.Object](h)(args(0).asInstanceOf[_root_.java.lang.Object])
+      case 8 => new `Intercepted$8`(h)(args(0).asInstanceOf[_root_.scala.Long], args(1).asInstanceOf[_root_.java.lang.String])
+      case 9 => new `Intercepted$9`(h)(args(0).asInstanceOf[_root_.java.lang.String])
       case _ => noSuchIntercepted(entry)

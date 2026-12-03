@@ -1,5 +1,5 @@
 # Decoded model of module com_anjunar_ap0_domain (ABI 4, format 2): 4 classes
-index (549 bytes encoded)
+index (553 bytes encoded)
   slot 0 com/acme/domain/Entity# Class com.acme.domain.Entity com.acme.domain.Entity
     annotations []
     baseClasses [scala/annotation/StaticAnnotation#, scala/annotation/Annotation#, java/lang/Object#, scala/Matchable#, scala/Any#]

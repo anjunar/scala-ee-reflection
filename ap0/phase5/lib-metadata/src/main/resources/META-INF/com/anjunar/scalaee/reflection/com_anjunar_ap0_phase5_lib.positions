@@ -1,0 +1,51 @@
+anjunar-positions 1
+f ap0/phase5/lib/src/main/scala/p5/lib/Bases.scala
+f ap0/phase5/lib/src/main/scala/p5/lib/Clock.scala
+f ap0/phase5/lib/src/main/scala/p5/lib/Annotations.scala
+f p5/lib/JNamed.class
+p p5/lib/BaseService# 0 7 16
+p p5/lib/BaseService#`<init>`(). 0 7 27
+p p5/lib/BaseService#greet(). 0 8 7
+p p5/lib/BaseService#kind(). 0 9 7
+p p5/lib/Clock# 1 6 7
+p p5/lib/Clock#now(). 1 7 7
+p p5/lib/Clock#zone(). 1 8 7
+p p5/lib/Delegate# 2 27 13
+p p5/lib/Delegate#`<init>`(). 2 27 30
+p p5/lib/Inject# 2 72 13
+p p5/lib/Inject#`<init>`(). 2 72 28
+p p5/lib/JNamed# 3 0 0
+p p5/lib/JNamed#count(). 3 0 0
+p p5/lib/JNamed#getName(). 3 0 0
+p p5/lib/JNamed#greet(). 3 0 0
+p p5/lib/Logged# 2 15 13
+p p5/lib/Logged#`<init>`(). 2 15 28
+p p5/lib/MixedScope# 2 48 13
+p p5/lib/MixedScope#`<init>`(). 2 48 32
+p p5/lib/NormalScoped# 2 54 13
+p p5/lib/NormalScoped#`<init>`(). 2 54 34
+p p5/lib/OptionalDelegate# 2 66 13
+p p5/lib/OptionalDelegate#`<init>`(). 2 66 38
+p p5/lib/OptionalProduced# 2 62 13
+p p5/lib/OptionalProduced#`<init>`(). 2 62 38
+p p5/lib/OptionalScoped# 2 39 13
+p p5/lib/OptionalScoped#`<init>`(). 2 39 36
+p p5/lib/OptionalStereotype# 2 43 13
+p p5/lib/OptionalStereotype#`<init>`(). 2 43 40
+p p5/lib/Produced# 2 23 13
+p p5/lib/Produced#`<init>`(). 2 23 30
+p p5/lib/Remote# 2 19 13
+p p5/lib/Remote#`<init>`(). 2 19 28
+p p5/lib/RequestScoped# 2 11 13
+p p5/lib/RequestScoped#`<init>`(). 2 11 35
+p p5/lib/Scoped# 2 7 13
+p p5/lib/Scoped#`<init>`(). 2 7 28
+p p5/lib/Session# 2 35 13
+p p5/lib/Session#`<init>`(). 2 35 29
+p p5/lib/Tally# 0 14 7
+p p5/lib/Tally#`<init>`(). 0 14 12
+p p5/lib/Tally#add(). 0 16 7
+p p5/lib/Tally#current(). 0 19 7
+p p5/lib/Traced# 2 58 13
+p p5/lib/Traced#`<init>`(). 2 58 28
+z 85F71261

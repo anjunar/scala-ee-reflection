@@ -1,5 +1,5 @@
 # Decoded model of module com_anjunar_ap0_app (ABI 4, format 2): 2 classes
-index (298 bytes encoded)
+index (302 bytes encoded)
   slot 0 com/acme/app/AuditEntry# Class com.acme.app.AuditEntry com.acme.app.AuditEntry
     annotations [com/acme/domain/Entity#]
     baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]

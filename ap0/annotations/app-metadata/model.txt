@@ -1,5 +1,5 @@
 # Decoded model of module com_anjunar_ap0_ann_app (ABI 4, format 2): 5 classes
-index (700 bytes encoded)
+index (755 bytes encoded)
   notInherited [ann/base/Local#]
   slot 0 ann/app/C# Class ann.app.C ann.app.C
     annotations [ann/base/Marker#]

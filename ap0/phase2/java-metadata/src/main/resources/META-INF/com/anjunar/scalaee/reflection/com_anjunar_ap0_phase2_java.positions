@@ -1,0 +1,74 @@
+anjunar-positions 1
+f p2j/Bean.class
+f p2j/Box.class
+f p2j/Color.class
+f p2j/Point.class
+f ap0/phase2/java/src/main/scala/p2j/ScalaSide.scala
+f p2j/Shape.class
+f p2j/SpecialBean.class
+f p2j/Square.class
+p p2j/Bean# 0 0 0
+p p2j/Bean#`<init>`(). 0 0 0
+p p2j/Bean#`<init>`(+1). 0 0 0
+p p2j/Bean#`<init>`(+2). 0 0 0
+p p2j/Bean#fail(). 0 0 0
+p p2j/Bean#fixed. 0 0 0
+p p2j/Bean#getLength(). 0 0 0
+p p2j/Bean#getName(). 0 0 0
+p p2j/Bean#getURL(). 0 0 0
+p p2j/Bean#greet(). 0 0 0
+p p2j/Bean#greet(+1). 0 0 0
+p p2j/Bean#isActive(). 0 0 0
+p p2j/Bean#join(). 0 0 0
+p p2j/Bean#label. 0 0 0
+p p2j/Bean#max(). 0 0 0
+p p2j/Bean#twice(). 0 0 0
+p p2j/Bean. 0 0 0
+p p2j/Bean.CONSTANT. 0 0 0
+p p2j/Bean.Nested# 0 0 0
+p p2j/Bean.Nested#`<init>`(). 0 0 0
+p p2j/Bean.Nested#getV(). 0 0 0
+p p2j/Bean.counter. 0 0 0
+p p2j/Bean.next(). 0 0 0
+p p2j/Bean.util(). 0 0 0
+p p2j/Box# 1 0 0
+p p2j/Box#`<init>`(). 1 0 0
+p p2j/Box#getValue(). 1 0 0
+p p2j/Box#map(). 1 0 0
+p p2j/Box#toString(). 1 0 0
+p p2j/Color# 2 0 0
+p p2j/Color#getCode(). 2 0 0
+p p2j/Color. 2 0 0
+p p2j/Color.parse(). 2 0 0
+p p2j/Color.valueOf(). 2 0 0
+p p2j/Color.values(). 2 0 0
+p p2j/Point# 3 0 0
+p p2j/Point#`<init>`(). 3 0 0
+p p2j/Point#`<init>`(+1). 3 0 0
+p p2j/Point#sum(). 3 0 0
+p p2j/Point#x(). 3 0 0
+p p2j/Point#y(). 3 0 0
+p p2j/Point. 3 0 0
+p p2j/Point.origin(). 3 0 0
+p p2j/ScalaBean# 4 7 7
+p p2j/ScalaBean#`<init>`(). 4 7 16
+p p2j/ScalaBean#shout(). 4 8 7
+p p2j/Shape# 5 0 0
+p p2j/Shape#area(). 5 0 0
+p p2j/Shape#describe(). 5 0 0
+p p2j/Shape. 5 0 0
+p p2j/Shape.KIND. 5 0 0
+p p2j/Shape.square(). 5 0 0
+p p2j/Shapes. 4 10 8
+p p2j/Shapes.at(). 4 13 7
+p p2j/Shapes.favourite(). 4 12 7
+p p2j/Shapes.total(). 4 11 7
+p p2j/SpecialBean# 6 0 0
+p p2j/SpecialBean#`<init>`(). 6 0 0
+p p2j/SpecialBean#extra(). 6 0 0
+p p2j/SpecialBean#greet(). 6 0 0
+p p2j/Square# 7 0 0
+p p2j/Square#`<init>`(). 7 0 0
+p p2j/Square#area(). 7 0 0
+p p2j/Square#getSide(). 7 0 0
+z 59184D48

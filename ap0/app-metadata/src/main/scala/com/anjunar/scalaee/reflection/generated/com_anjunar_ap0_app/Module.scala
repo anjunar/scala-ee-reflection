@@ -9,7 +9,7 @@ final class Module extends _root_.com.anjunar.scalaee.reflection.spi.MetadataMod
   override def abiVersion: _root_.scala.Int = 4
 
   override def index: _root_.scala.Array[_root_.java.lang.String] =
-    _root_.scala.Array[_root_.java.lang.String]("anjunar-index 2\ns com/acme/app/AuditEntry#\ns com/acme/domain/Entity#\ns java/lang/Object#\ns scala/Matchable#\ns scala/Any#\ns com/acme/app/Conformance.\ne Class 0 com.acme.app.AuditEntry com.acme.app.AuditEntry 1 1 2 3 4\ne Object 5 com.acme.app.Conformance com.acme.app.Conformance$ 0 2 3 4\nz 7334DD2A\n")
+    _root_.scala.Array[_root_.java.lang.String]("anjunar-index 2\ns com/acme/app/AuditEntry#\ns com/acme/domain/Entity#\ns java/lang/Object#\ns scala/Matchable#\ns scala/Any#\ns com/acme/app/Conformance.\nx w\ne Class 0 com.acme.app.AuditEntry com.acme.app.AuditEntry 1 1 2 3 4\ne Object 5 com.acme.app.Conformance com.acme.app.Conformance$ 0 2 3 4\nz E0D74185\n")
 
   override def load(slot: _root_.scala.Int): _root_.com.anjunar.scalaee.reflection.spi.ClassMetadata =
     (slot: @_root_.scala.annotation.switch) match
