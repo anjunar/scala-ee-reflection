@@ -68,3 +68,12 @@ class Store[T <: AnyRef](initial: T):
     current = value
     old
   def all(extra: T*): Seq[T] = current +: extra
+
+/** Phase 6a (`Reflection.ofInstance` with generated proxies): an intercepted subclass (S4) whose constructor hands
+  * `this` out, so that what the registry and the factory say of an intercepted instance under construction can be
+  * observed. No delegating class proxy (S5): its constructor runs a statement (decision D4).
+  */
+@p5.lib.Scoped
+class Announcer(seen: AnyRef => Unit):
+  seen(this)
+  def hello(): String = "hello"

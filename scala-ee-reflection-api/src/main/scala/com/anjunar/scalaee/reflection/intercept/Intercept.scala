@@ -165,6 +165,13 @@ trait ProxyFactory:
     */
   def isProxy(value: Any): Boolean
 
+  /** The shape of a delegating proxy this framework created, a trait proxy or a delegating class proxy (S5), contextual
+    * or target-less (phase 6a). `None` for anything else: an intercepted instance ([[newIntercepted]]) has no shape, it
+    * is an instance of its class (`Reflection.ofInstance` gives the class's descriptor); a value that is no proxy; an
+    * intercepted instance while its constructor runs.
+    */
+  def proxyShapeOf(value: Any): Option[ProxyShape]
+
   // ---- Class proxies (generated proxies, milestone 3; decisions D1 and D2) ----------------------------------------
 
   /** The delegating proxy shape of a class (S5, decision D2): a registered shape whose single interface is the class

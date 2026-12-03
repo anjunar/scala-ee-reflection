@@ -65,6 +65,13 @@ private[runtime] final class GeneratedProxyFactory(registry: Registry, data: Pro
     case p: GeneratedProxy => p.`$reflectionProxyHandle`.isInstanceOf[FrameworkHandle]
     case _                 => false
 
+  def proxyShapeOf(value: Any): Option[ProxyShape] = value match
+    case p: GeneratedProxy =>
+      p.`$reflectionProxyHandle` match
+        case h: RuntimeHandle => Some(h.shape.entry.shape)
+        case _                => None
+    case _ => None
+
   def classShape(cls: ClassDescriptor[?]): Either[String, ProxyShape] = data.classShape(cls)
 
   def interceptable(cls: ClassDescriptor[?]): Either[String, Unit] = data.interceptedEntry(cls).map(_ => ())

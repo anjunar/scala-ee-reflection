@@ -246,6 +246,11 @@ import com.anjunar.scalaee.reflection.*
   *                                                             delegating class proxy (S5), and why (milestone 3)
   * x v str:reason                                              the preceding entry's class requests a proxy but has no
   *                                                             intercepted subclass (S4), and why (milestone 3)
+  * x Q nat:reason, x U nat:reason, x V nat:reason              as `x q`, `x u`, `x v`, the reason a symbol of the
+  *                                                             table (phase 6a): each reason text is stored once, after
+  *                                                             every other symbol. The generator writes these since
+  *                                                             phase 6a; a reader accepts both forms. A reader of
+  *                                                             before skips them and finds no reason recorded
   * }}}
   *
   * =Chunks=
@@ -612,6 +617,9 @@ object SpecCodec:
     metaAnnotations.foreach { m => symbol(m.annotationType); m.metaTypes.foreach(symbol) }
     proxyShapes.foreach { s => s.interfaces.foreach(symbol); s.members.foreach(m => symbol(m.owner)) }
     intercepted.foreach { s => symbol(s.cls); s.members.foreach(m => symbol(m.owner)) }
+    // Phase 6a: each reason text once, as a symbol after every other one (existing numbers do not move), referenced by
+    // x Q, x U and x V: a module of final classes that request proxies repeats "it is final: ..." twice per class.
+    entries.foreach { e => e.notProxyable.foreach(symbol); e.notDelegable.foreach(symbol); e.notInterceptable.foreach(symbol) }
     if intercepted.map(_.cls).distinct.size != intercepted.size then throw new IllegalArgumentException("a class with two intercepted subclasses")
     def memberList(members: Seq[ProxyMemberSpec], w: Writer): Unit =
       if members.nonEmpty then
@@ -658,22 +666,23 @@ object SpecCodec:
         if e.fingerprint.isEmpty then throw new IllegalArgumentException("adopted entry " + e.id + " without a fingerprint")
         w.tag('x'); w.word("a"); w.str(e.fingerprint); w.end()
       else if e.fingerprint.nonEmpty then throw new IllegalArgumentException("fingerprint of " + e.id + ", which is not adopted")
-      // x p, x q: a proxyable trait, or why a trait is not (phase 5).
+      // x p, x Q: a proxyable trait, or why a trait is not (phase 5; the reason a symbol since phase 6a).
       if e.proxyable then
         if e.notProxyable.isDefined then throw new IllegalArgumentException(e.id + " is proxyable and not proxyable")
         w.tag('x'); w.word("p"); w.end()
       e.notProxyable.foreach { reason =>
         if reason.isEmpty then throw new IllegalArgumentException(e.id + ": not proxyable without a reason")
-        w.tag('x'); w.word("q"); w.str(reason); w.end()
+        w.tag('x'); w.word("Q"); w.nat(symbols(reason)); w.end()
       }
-      // x u, x v: why a class that requests a proxy has no delegating class proxy, no intercepted subclass (milestone 3).
+      // x U, x V: why a class that requests a proxy has no delegating class proxy, no intercepted subclass (milestone 3; the
+      // reason a symbol since phase 6a).
       e.notDelegable.foreach { reason =>
         if reason.isEmpty then throw new IllegalArgumentException(e.id + ": not delegable without a reason")
-        w.tag('x'); w.word("u"); w.str(reason); w.end()
+        w.tag('x'); w.word("U"); w.nat(symbols(reason)); w.end()
       }
       e.notInterceptable.foreach { reason =>
         if reason.isEmpty then throw new IllegalArgumentException(e.id + ": not interceptable without a reason")
-        w.tag('x'); w.word("v"); w.str(reason); w.end()
+        w.tag('x'); w.word("V"); w.nat(symbols(reason)); w.end()
       }
     }
     w.result
@@ -1689,28 +1698,28 @@ object SpecCodec:
               if e.proxyable || e.notProxyable.isDefined then r.fail("a second proxyability record for one entry")
               entries(entries.length - 1) = e.copy(proxyable = true)
               r.end()
-            case "q" =>
+            case w @ ("q" | "Q") => // Q (phase 6a): the reason a symbol
               if !seenEntry then r.fail("a reason against proxying without a preceding entry")
               val e = entries.last
               if e.proxyable || e.notProxyable.isDefined then r.fail("a second proxyability record for one entry")
-              val reason = r.str()
+              val reason = if w == "q" then r.str() else symbol()
               if reason.isEmpty then r.fail("an empty reason against proxying")
               entries(entries.length - 1) = e.copy(notProxyable = Some(reason))
               r.end()
             // ---- Generated proxies, milestone 3 ----
-            case "u" =>
+            case w @ ("u" | "U") =>
               if !seenEntry then r.fail("a reason against a delegating class proxy without a preceding entry")
               val e = entries.last
               if e.notDelegable.isDefined then r.fail("a second reason against a delegating class proxy for one entry")
-              val reason = r.str()
+              val reason = if w == "u" then r.str() else symbol()
               if reason.isEmpty then r.fail("an empty reason against a delegating class proxy")
               entries(entries.length - 1) = e.copy(notDelegable = Some(reason))
               r.end()
-            case "v" =>
+            case w @ ("v" | "V") =>
               if !seenEntry then r.fail("a reason against an intercepted subclass without a preceding entry")
               val e = entries.last
               if e.notInterceptable.isDefined then r.fail("a second reason against an intercepted subclass for one entry")
-              val reason = r.str()
+              val reason = if w == "v" then r.str() else symbol()
               if reason.isEmpty then r.fail("an empty reason against an intercepted subclass")
               entries(entries.length - 1) = e.copy(notInterceptable = Some(reason))
               r.end()

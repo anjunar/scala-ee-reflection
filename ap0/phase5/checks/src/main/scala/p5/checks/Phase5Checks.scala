@@ -692,6 +692,43 @@ object Checks:
       "classShape and interceptable give the generator's reason (D4 initialiser, abstract, final, no request, a trait); newIntercepted validates the constructor arguments before the class runs, and refuses a class without subclass with its reason"
     }
 
+    // ---------------------------------------------------------------- 21
+    check(21, "Reflection.ofInstance and proxyShapeOf with generated proxies") {
+      def of(v: AnyRef): String = Reflection.ofInstance(v).map(_.fullName).getOrElse("None")
+      def shapeOf(v: Any): String = factory.proxyShapeOf(v).map(names).getOrElse("None")
+      val tariffD = descriptor("com.acme.proxy.Tariff").asInstanceOf[ClassDescriptor[Tariff]]
+      val tariff  = new Tariff(1, "t")
+      // S4: an instance of the class, also while its constructor runs.
+      val s4 = factory.newIntercepted(tariffD, Seq(2L, "s4"), noInterceptors)
+      same(of(s4), "com.acme.proxy.Tariff", "S4: the bean class")
+      same(shapeOf(s4), "None", "S4: no shape, it is an instance of its class")
+      val announcerD = descriptor("com.acme.proxy.Announcer").asInstanceOf[ClassDescriptor[Announcer]]
+      val during     = new StringBuilder
+      val seen: AnyRef => Unit = self => during.append(of(self)).append(' ').append(factory.isProxy(self)).append(' ').append(shapeOf(self))
+      val announcer = factory.newIntercepted(announcerD, Seq(seen), noInterceptors)
+      same(during.toString, "com.acme.proxy.Announcer false None", "S4 under construction: the bean class; not yet a proxy (isProxy), no shape")
+      expect(factory.isProxy(announcer), "S4 after construction: a proxy")
+      // S5: an instance of the bean class too, contextual and target-less.
+      val s5Shape = factory.classShape(tariffD).fold(r => throw new AssertionError(r), identity)
+      val s5      = factory.newProxy(s5Shape, TargetSource.fixed(tariff), noInterceptors)
+      same(of(s5), "com.acme.proxy.Tariff", "S5: the bean class, not the target's (no call)")
+      same(shapeOf(s5), "[Tariff]", "S5: the class's own shape")
+      val channelD = descriptor("com.acme.proxy.Channel")
+      val handler: ProxyHandler = (_, _, _) => "x"
+      val targetless = factory.newTargetless(factory.classShape(channelD).fold(r => throw new AssertionError(r), identity), handler)
+      same(of(targetless), "com.acme.proxy.Channel", "S5 target-less: the abstract bean class")
+      // A trait proxy: its class extends Object only.
+      val trait1 = factory.newProxy(repoShape, TargetSource.fixed(new UserRepoImpl("r")), noInterceptors)
+      same(of(trait1), "None", "trait proxy: no class")
+      same(shapeOf(trait1), names(repoShape), "trait proxy: its shape")
+      same(factory.proxyShapeOf(trait1).map(_.id), Some(repoShape.id), "trait proxy: the registered shape itself")
+      // No proxy.
+      same(of(tariff), "com.acme.proxy.Tariff", "a plain instance")
+      same(shapeOf(tariff), "None", "a plain instance has no shape")
+      same(shapeOf(null), "None", "null")
+      "S4 and S5 give the bean class's descriptor (also under construction and target-less), a trait proxy none; proxyShapeOf names the shape of a delegating proxy, none for an intercepted instance or a plain one (phase 6a)"
+    }
+
     println("RESULT: " + passed + " passed, " + failed + " failed" + (if skipped.isEmpty then "" else ", " + skipped.size + " skipped (" + skipped.mkString(", ") + ")"))
     System.err.println("# total " + (System.nanoTime() - t0) / 1000 + " us")
     if failed > 0 then Platform.exit(1)

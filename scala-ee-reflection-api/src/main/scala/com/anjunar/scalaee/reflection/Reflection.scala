@@ -19,12 +19,23 @@ object Reflection:
 
   /** The descriptor of `value.getClass`; for a singleton case of an enum, which is an instance of a compiler-generated
     * subclass of the enum, the enum's (milestone 3d).
+    *
+    * A generated proxy (11.6; phase 6a) is an instance of a class the generator wrote, which no descriptor describes:
+    *  - an intercepted instance (S4, `ProxyFactory.newIntercepted`) and a delegating class proxy (S5, a shape of
+    *    `ProxyFactory.classShape`) give the descriptor of the class their generated class extends, the bean class:
+    *    the class they are an instance of, as `isInstance` says. Nothing is called on the proxy, so this also holds
+    *    while an intercepted instance's constructor runs, and for a target-less proxy;
+    *  - a trait proxy gives `None`: its class extends `Object` only. Its shape is `ProxyFactory.proxyShapeOf`.
     */
   def ofInstance(value: AnyRef): Option[ClassDescriptor[?]] =
     val cls = value.getClass
     registry.forClass(cls).orElse {
       val parent = cls.getSuperclass
-      if parent == null then None else registry.forClass(parent).filter(d => d.kind == ClassKind.Enum || d.kind == ClassKind.JavaEnum)
+      if parent == null then None
+      else
+        value match
+          case _: spi.GeneratedProxy => if parent eq classOf[Object] then None else registry.forClass(parent)
+          case _                     => registry.forClass(parent).filter(d => d.kind == ClassKind.Enum || d.kind == ClassKind.JavaEnum)
     }
 
   def typeOf[T](using token: TypeToken[T]): Type = token.tpe
@@ -139,9 +150,9 @@ trait ClassRegistry extends TypeLookup:
   /** The metadata modules the platform's discovery found (on the JVM through `ServiceLoader`), ordered by id. */
   def modules: Seq[ModuleInfo]
 
-  /** The proxy factory of 11.6 over the proxy shapes the modules registered (phase 5). Created on first use; on the
-    * JVM it then finds each module's proxy creation call sites. On Scala.js and Scala Native it lists and looks up
-    * shapes but creates no proxies (11.1, 13.7).
+  /** The proxy factory of 11.6 over the proxy shapes and intercepted classes the modules registered (phase 5; generated
+    * proxies). Created on first use. The proxies are classes the generator wrote, so it creates them on every platform:
+    * the JVM, a native image, Scala.js and Scala Native (generated proxies, milestone 5).
     */
   def proxies: com.anjunar.scalaee.reflection.intercept.ProxyFactory
 
