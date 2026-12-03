@@ -1,0 +1,862 @@
+# Milestone 6: JMH (ap0Phase5Jmh/Jmh/run -prof gc -jvmArgsAppend -XX:-UseJVMCICompiler), c2-before
+# before: 04d60c4 Merge architecture draft 0.9: CI run of the phase 5 follow-up as evidence E-47
+# after:  cbea661 Merge master (04d60c4, the Scala.js core) into generated proxies
+# JMH log from 'JMH version' on, result table at the end
+# JMH version: 1.37
+# VM version: JDK 25.0.4.1, Java HotSpot(TM) 64-Bit Server VM, 25.0.4.1+1-LTS-jvmci-25.3-b22
+# VM invoker: D:\Development\graalvm-25.3.4.1+1.1\bin\java.exe
+# VM options: -XX:ThreadPriorityPolicy=1 -XX:+UnlockExperimentalVMOptions -XX:+EnableJVMCIProduct -XX:+EnableJVMCI -XX:-UnlockExperimentalVMOptions -XX:-UseJVMCICompiler
+# Blackhole mode: compiler (auto-detected, use -Djmh.blackhole.autoDetect=false to disable)
+# Warmup: 5 iterations, 1 s each
+# Measurement: 5 iterations, 1 s each
+# Timeout: 10 min per iteration
+# Threads: 1 thread, will synchronize iterations
+# Benchmark mode: Average time, time/op
+# Benchmark: p5.jmh.ProxyCallBenchmark.direct_call
+# Run progress: 0,00% complete, ETA 00:03:00
+# Fork: 1 of 2
+# Warmup Iteration   1: 0,374 ns/op
+# Warmup Iteration   2: 0,375 ns/op
+# Warmup Iteration   3: 0,374 ns/op
+# Warmup Iteration   4: 0,374 ns/op
+# Warmup Iteration   5: 0,376 ns/op
+Iteration   1: 0,374 ns/op
+                 gc.alloc.rate:      0,007 MB/sec
+                 gc.alloc.rate.norm: ≈ 10⁻⁶ B/op
+                 gc.count:           ≈ 0 counts
+Iteration   2: 0,376 ns/op
+                 gc.alloc.rate:      0,007 MB/sec
+                 gc.alloc.rate.norm: ≈ 10⁻⁶ B/op
+                 gc.count:           ≈ 0 counts
+Iteration   3: 0,372 ns/op
+                 gc.alloc.rate:      0,007 MB/sec
+                 gc.alloc.rate.norm: ≈ 10⁻⁶ B/op
+                 gc.count:           ≈ 0 counts
+Iteration   4: 0,375 ns/op
+                 gc.alloc.rate:      0,007 MB/sec
+                 gc.alloc.rate.norm: ≈ 10⁻⁶ B/op
+                 gc.count:           ≈ 0 counts
+Iteration   5: 0,373 ns/op
+                 gc.alloc.rate:      0,007 MB/sec
+                 gc.alloc.rate.norm: ≈ 10⁻⁶ B/op
+                 gc.count:           ≈ 0 counts
+# Run progress: 5,56% complete, ETA 00:02:55
+# Fork: 2 of 2
+# Warmup Iteration   1: 0,375 ns/op
+# Warmup Iteration   2: 0,376 ns/op
+# Warmup Iteration   3: 0,376 ns/op
+# Warmup Iteration   4: 0,376 ns/op
+# Warmup Iteration   5: 0,376 ns/op
+Iteration   1: 0,371 ns/op
+                 gc.alloc.rate:      0,007 MB/sec
+                 gc.alloc.rate.norm: ≈ 10⁻⁶ B/op
+                 gc.count:           ≈ 0 counts
+Iteration   2: 0,375 ns/op
+                 gc.alloc.rate:      0,007 MB/sec
+                 gc.alloc.rate.norm: ≈ 10⁻⁶ B/op
+                 gc.count:           ≈ 0 counts
+Iteration   3: 0,376 ns/op
+                 gc.alloc.rate:      0,007 MB/sec
+                 gc.alloc.rate.norm: ≈ 10⁻⁶ B/op
+                 gc.count:           ≈ 0 counts
+Iteration   4: 0,376 ns/op
+                 gc.alloc.rate:      0,007 MB/sec
+                 gc.alloc.rate.norm: ≈ 10⁻⁶ B/op
+                 gc.count:           ≈ 0 counts
+Iteration   5: 0,374 ns/op
+                 gc.alloc.rate:      0,007 MB/sec
+                 gc.alloc.rate.norm: ≈ 10⁻⁶ B/op
+                 gc.count:           ≈ 0 counts
+Result "p5.jmh.ProxyCallBenchmark.direct_call":
+  0,374 ±(99.9%) 0,003 ns/op [Average]
+  (min, avg, max) = (0,371, 0,374, 0,376), stdev = 0,002
+  CI (99.9%): [0,372, 0,377] (assumes normal distribution)
+Secondary result "p5.jmh.ProxyCallBenchmark.direct_call:gc.alloc.rate":
+  0,007 ±(99.9%) 0,001 MB/sec [Average]
+  (min, avg, max) = (0,007, 0,007, 0,007), stdev = 0,001
+  CI (99.9%): [0,007, 0,007] (assumes normal distribution)
+Secondary result "p5.jmh.ProxyCallBenchmark.direct_call:gc.alloc.rate.norm":
+  ≈ 10⁻⁶ B/op
+Secondary result "p5.jmh.ProxyCallBenchmark.direct_call:gc.count":
+  ≈ 0 counts
+# JMH version: 1.37
+# VM version: JDK 25.0.4.1, Java HotSpot(TM) 64-Bit Server VM, 25.0.4.1+1-LTS-jvmci-25.3-b22
+# VM invoker: D:\Development\graalvm-25.3.4.1+1.1\bin\java.exe
+# VM options: -XX:ThreadPriorityPolicy=1 -XX:+UnlockExperimentalVMOptions -XX:+EnableJVMCIProduct -XX:+EnableJVMCI -XX:-UnlockExperimentalVMOptions -XX:-UseJVMCICompiler
+# Blackhole mode: compiler (auto-detected, use -Djmh.blackhole.autoDetect=false to disable)
+# Warmup: 5 iterations, 1 s each
+# Measurement: 5 iterations, 1 s each
+# Timeout: 10 min per iteration
+# Threads: 1 thread, will synchronize iterations
+# Benchmark mode: Average time, time/op
+# Benchmark: p5.jmh.ProxyCallBenchmark.jdk_proxy_direct_handler
+# Run progress: 11,11% complete, ETA 00:02:45
+# Fork: 1 of 2
+# Warmup Iteration   1: 0,938 ns/op
+# Warmup Iteration   2: 1,034 ns/op
+# Warmup Iteration   3: 0,929 ns/op
+# Warmup Iteration   4: 0,807 ns/op
+# Warmup Iteration   5: 0,806 ns/op
+Iteration   1: 0,812 ns/op
+                 gc.alloc.rate:      0,007 MB/sec
+                 gc.alloc.rate.norm: ≈ 10⁻⁵ B/op
+                 gc.count:           ≈ 0 counts
+Iteration   2: 0,797 ns/op
+                 gc.alloc.rate:      0,007 MB/sec
+                 gc.alloc.rate.norm: ≈ 10⁻⁵ B/op
+                 gc.count:           ≈ 0 counts
+Iteration   3: 0,799 ns/op
+                 gc.alloc.rate:      0,007 MB/sec
+                 gc.alloc.rate.norm: ≈ 10⁻⁵ B/op
+                 gc.count:           ≈ 0 counts
+Iteration   4: 0,807 ns/op
+                 gc.alloc.rate:      0,007 MB/sec
+                 gc.alloc.rate.norm: ≈ 10⁻⁵ B/op
+                 gc.count:           ≈ 0 counts
+Iteration   5: 0,801 ns/op
+                 gc.alloc.rate:      0,007 MB/sec
+                 gc.alloc.rate.norm: ≈ 10⁻⁵ B/op
+                 gc.count:           ≈ 0 counts
+# Run progress: 16,67% complete, ETA 00:02:35
+# Fork: 2 of 2
+# Warmup Iteration   1: 0,933 ns/op
+# Warmup Iteration   2: 1,032 ns/op
+# Warmup Iteration   3: 0,925 ns/op
+# Warmup Iteration   4: 0,815 ns/op
+# Warmup Iteration   5: 0,807 ns/op
+Iteration   1: 0,809 ns/op
+                 gc.alloc.rate:      0,007 MB/sec
+                 gc.alloc.rate.norm: ≈ 10⁻⁵ B/op
+                 gc.count:           ≈ 0 counts
+Iteration   2: 0,808 ns/op
+                 gc.alloc.rate:      0,007 MB/sec
+                 gc.alloc.rate.norm: ≈ 10⁻⁵ B/op
+                 gc.count:           ≈ 0 counts
+Iteration   3: 0,807 ns/op
+                 gc.alloc.rate:      0,007 MB/sec
+                 gc.alloc.rate.norm: ≈ 10⁻⁵ B/op
+                 gc.count:           ≈ 0 counts
+Iteration   4: 0,806 ns/op
+                 gc.alloc.rate:      0,007 MB/sec
+                 gc.alloc.rate.norm: ≈ 10⁻⁵ B/op
+                 gc.count:           ≈ 0 counts
+Iteration   5: 0,812 ns/op
+                 gc.alloc.rate:      0,007 MB/sec
+                 gc.alloc.rate.norm: ≈ 10⁻⁵ B/op
+                 gc.count:           ≈ 0 counts
+Result "p5.jmh.ProxyCallBenchmark.jdk_proxy_direct_handler":
+  0,806 ±(99.9%) 0,008 ns/op [Average]
+  (min, avg, max) = (0,797, 0,806, 0,812), stdev = 0,005
+  CI (99.9%): [0,798, 0,814] (assumes normal distribution)
+Secondary result "p5.jmh.ProxyCallBenchmark.jdk_proxy_direct_handler:gc.alloc.rate":
+  0,007 ±(99.9%) 0,001 MB/sec [Average]
+  (min, avg, max) = (0,007, 0,007, 0,007), stdev = 0,001
+  CI (99.9%): [0,007, 0,007] (assumes normal distribution)
+Secondary result "p5.jmh.ProxyCallBenchmark.jdk_proxy_direct_handler:gc.alloc.rate.norm":
+  ≈ 10⁻⁵ B/op
+Secondary result "p5.jmh.ProxyCallBenchmark.jdk_proxy_direct_handler:gc.count":
+  ≈ 0 counts
+# JMH version: 1.37
+# VM version: JDK 25.0.4.1, Java HotSpot(TM) 64-Bit Server VM, 25.0.4.1+1-LTS-jvmci-25.3-b22
+# VM invoker: D:\Development\graalvm-25.3.4.1+1.1\bin\java.exe
+# VM options: -XX:ThreadPriorityPolicy=1 -XX:+UnlockExperimentalVMOptions -XX:+EnableJVMCIProduct -XX:+EnableJVMCI -XX:-UnlockExperimentalVMOptions -XX:-UseJVMCICompiler
+# Blackhole mode: compiler (auto-detected, use -Djmh.blackhole.autoDetect=false to disable)
+# Warmup: 5 iterations, 1 s each
+# Measurement: 5 iterations, 1 s each
+# Timeout: 10 min per iteration
+# Threads: 1 thread, will synchronize iterations
+# Benchmark mode: Average time, time/op
+# Benchmark: p5.jmh.ProxyCallBenchmark.jdk_proxy_method_invoke
+# Run progress: 22,22% complete, ETA 00:02:24
+# Fork: 1 of 2
+# Warmup Iteration   1: 2,026 ns/op
+# Warmup Iteration   2: 2,077 ns/op
+# Warmup Iteration   3: 2,417 ns/op
+# Warmup Iteration   4: 2,464 ns/op
+# Warmup Iteration   5: 2,385 ns/op
+Iteration   1: 2,392 ns/op
+                 gc.alloc.rate:      0,007 MB/sec
+                 gc.alloc.rate.norm: ≈ 10⁻⁵ B/op
+                 gc.count:           ≈ 0 counts
+Iteration   2: 2,408 ns/op
+                 gc.alloc.rate:      0,007 MB/sec
+                 gc.alloc.rate.norm: ≈ 10⁻⁵ B/op
+                 gc.count:           ≈ 0 counts
+Iteration   3: 2,438 ns/op
+                 gc.alloc.rate:      0,007 MB/sec
+                 gc.alloc.rate.norm: ≈ 10⁻⁵ B/op
+                 gc.count:           ≈ 0 counts
+Iteration   4: 2,450 ns/op
+                 gc.alloc.rate:      0,007 MB/sec
+                 gc.alloc.rate.norm: ≈ 10⁻⁵ B/op
+                 gc.count:           ≈ 0 counts
+Iteration   5: 2,432 ns/op
+                 gc.alloc.rate:      0,007 MB/sec
+                 gc.alloc.rate.norm: ≈ 10⁻⁵ B/op
+                 gc.count:           ≈ 0 counts
+# Run progress: 27,78% complete, ETA 00:02:14
+# Fork: 2 of 2
+# Warmup Iteration   1: 2,020 ns/op
+# Warmup Iteration   2: 2,079 ns/op
+# Warmup Iteration   3: 2,446 ns/op
+# Warmup Iteration   4: 2,447 ns/op
+# Warmup Iteration   5: 2,413 ns/op
+Iteration   1: 2,459 ns/op
+                 gc.alloc.rate:      0,007 MB/sec
+                 gc.alloc.rate.norm: ≈ 10⁻⁵ B/op
+                 gc.count:           ≈ 0 counts
+Iteration   2: 2,439 ns/op
+                 gc.alloc.rate:      0,007 MB/sec
+                 gc.alloc.rate.norm: ≈ 10⁻⁵ B/op
+                 gc.count:           ≈ 0 counts
+Iteration   3: 2,429 ns/op
+                 gc.alloc.rate:      0,007 MB/sec
+                 gc.alloc.rate.norm: ≈ 10⁻⁵ B/op
+                 gc.count:           ≈ 0 counts
+Iteration   4: 2,430 ns/op
+                 gc.alloc.rate:      0,007 MB/sec
+                 gc.alloc.rate.norm: ≈ 10⁻⁵ B/op
+                 gc.count:           ≈ 0 counts
+Iteration   5: 2,432 ns/op
+                 gc.alloc.rate:      0,007 MB/sec
+                 gc.alloc.rate.norm: ≈ 10⁻⁵ B/op
+                 gc.count:           ≈ 0 counts
+Result "p5.jmh.ProxyCallBenchmark.jdk_proxy_method_invoke":
+  2,431 ±(99.9%) 0,029 ns/op [Average]
+  (min, avg, max) = (2,392, 2,431, 2,459), stdev = 0,019
+  CI (99.9%): [2,402, 2,460] (assumes normal distribution)
+Secondary result "p5.jmh.ProxyCallBenchmark.jdk_proxy_method_invoke:gc.alloc.rate":
+  0,007 ±(99.9%) 0,001 MB/sec [Average]
+  (min, avg, max) = (0,007, 0,007, 0,007), stdev = 0,001
+  CI (99.9%): [0,007, 0,007] (assumes normal distribution)
+Secondary result "p5.jmh.ProxyCallBenchmark.jdk_proxy_method_invoke:gc.alloc.rate.norm":
+  ≈ 10⁻⁵ B/op
+Secondary result "p5.jmh.ProxyCallBenchmark.jdk_proxy_method_invoke:gc.count":
+  ≈ 0 counts
+# JMH version: 1.37
+# VM version: JDK 25.0.4.1, Java HotSpot(TM) 64-Bit Server VM, 25.0.4.1+1-LTS-jvmci-25.3-b22
+# VM invoker: D:\Development\graalvm-25.3.4.1+1.1\bin\java.exe
+# VM options: -XX:ThreadPriorityPolicy=1 -XX:+UnlockExperimentalVMOptions -XX:+EnableJVMCIProduct -XX:+EnableJVMCI -XX:-UnlockExperimentalVMOptions -XX:-UseJVMCICompiler
+# Blackhole mode: compiler (auto-detected, use -Djmh.blackhole.autoDetect=false to disable)
+# Warmup: 5 iterations, 1 s each
+# Measurement: 5 iterations, 1 s each
+# Timeout: 10 min per iteration
+# Threads: 1 thread, will synchronize iterations
+# Benchmark mode: Average time, time/op
+# Benchmark: p5.jmh.ProxyCallBenchmark.proxy_context_0_interceptors
+# Run progress: 33,33% complete, ETA 00:02:04
+# Fork: 1 of 2
+# Warmup Iteration   1: 9,014 ns/op
+# Warmup Iteration   2: 7,994 ns/op
+# Warmup Iteration   3: 8,251 ns/op
+# Warmup Iteration   4: 8,272 ns/op
+# Warmup Iteration   5: 8,324 ns/op
+Iteration   1: 8,243 ns/op
+                 gc.alloc.rate:      6477,315 MB/sec
+                 gc.alloc.rate.norm: 56,000 B/op
+                 gc.count:           12,000 counts
+                 gc.time:            8,000 ms
+Iteration   2: 8,228 ns/op
+                 gc.alloc.rate:      6489,859 MB/sec
+                 gc.alloc.rate.norm: 56,000 B/op
+                 gc.count:           12,000 counts
+                 gc.time:            9,000 ms
+Iteration   3: 8,226 ns/op
+                 gc.alloc.rate:      6490,887 MB/sec
+                 gc.alloc.rate.norm: 56,000 B/op
+                 gc.count:           13,000 counts
+                 gc.time:            7,000 ms
+Iteration   4: 8,220 ns/op
+                 gc.alloc.rate:      6495,249 MB/sec
+                 gc.alloc.rate.norm: 56,000 B/op
+                 gc.count:           12,000 counts
+                 gc.time:            8,000 ms
+Iteration   5: 8,151 ns/op
+                 gc.alloc.rate:      6551,033 MB/sec
+                 gc.alloc.rate.norm: 56,000 B/op
+                 gc.count:           12,000 counts
+                 gc.time:            8,000 ms
+# Run progress: 38,89% complete, ETA 00:01:53
+# Fork: 2 of 2
+# Warmup Iteration   1: 8,833 ns/op
+# Warmup Iteration   2: 8,192 ns/op
+# Warmup Iteration   3: 8,436 ns/op
+# Warmup Iteration   4: 8,197 ns/op
+# Warmup Iteration   5: 8,185 ns/op
+Iteration   1: 8,203 ns/op
+                 gc.alloc.rate:      6508,773 MB/sec
+                 gc.alloc.rate.norm: 56,000 B/op
+                 gc.count:           12,000 counts
+                 gc.time:            9,000 ms
+Iteration   2: 8,248 ns/op
+                 gc.alloc.rate:      6473,933 MB/sec
+                 gc.alloc.rate.norm: 56,000 B/op
+                 gc.count:           12,000 counts
+                 gc.time:            7,000 ms
+Iteration   3: 8,193 ns/op
+                 gc.alloc.rate:      6517,180 MB/sec
+                 gc.alloc.rate.norm: 56,000 B/op
+                 gc.count:           13,000 counts
+                 gc.time:            8,000 ms
+Iteration   4: 8,251 ns/op
+                 gc.alloc.rate:      6470,908 MB/sec
+                 gc.alloc.rate.norm: 56,000 B/op
+                 gc.count:           12,000 counts
+                 gc.time:            7,000 ms
+Iteration   5: 8,330 ns/op
+                 gc.alloc.rate:      6410,155 MB/sec
+                 gc.alloc.rate.norm: 56,000 B/op
+                 gc.count:           12,000 counts
+                 gc.time:            8,000 ms
+Result "p5.jmh.ProxyCallBenchmark.proxy_context_0_interceptors":
+  8,229 ±(99.9%) 0,070 ns/op [Average]
+  (min, avg, max) = (8,151, 8,229, 8,330), stdev = 0,046
+  CI (99.9%): [8,159, 8,299] (assumes normal distribution)
+Secondary result "p5.jmh.ProxyCallBenchmark.proxy_context_0_interceptors:gc.alloc.rate":
+  6488,529 ±(99.9%) 55,163 MB/sec [Average]
+  (min, avg, max) = (6410,155, 6488,529, 6551,033), stdev = 36,487
+  CI (99.9%): [6433,366, 6543,692] (assumes normal distribution)
+Secondary result "p5.jmh.ProxyCallBenchmark.proxy_context_0_interceptors:gc.alloc.rate.norm":
+  56,000 ±(99.9%) 0,001 B/op [Average]
+  (min, avg, max) = (56,000, 56,000, 56,000), stdev = 0,001
+  CI (99.9%): [56,000, 56,000] (assumes normal distribution)
+Secondary result "p5.jmh.ProxyCallBenchmark.proxy_context_0_interceptors:gc.count":
+  122,000 ±(99.9%) 0,001 counts [Sum]
+  (min, avg, max) = (12,000, 12,200, 13,000), stdev = 0,422
+  CI (99.9%): [122,000, 122,000] (assumes normal distribution)
+Secondary result "p5.jmh.ProxyCallBenchmark.proxy_context_0_interceptors:gc.time":
+  79,000 ±(99.9%) 0,001 ms [Sum]
+  (min, avg, max) = (7,000, 7,900, 9,000), stdev = 0,738
+  CI (99.9%): [79,000, 79,000] (assumes normal distribution)
+# JMH version: 1.37
+# VM version: JDK 25.0.4.1, Java HotSpot(TM) 64-Bit Server VM, 25.0.4.1+1-LTS-jvmci-25.3-b22
+# VM invoker: D:\Development\graalvm-25.3.4.1+1.1\bin\java.exe
+# VM options: -XX:ThreadPriorityPolicy=1 -XX:+UnlockExperimentalVMOptions -XX:+EnableJVMCIProduct -XX:+EnableJVMCI -XX:-UnlockExperimentalVMOptions -XX:-UseJVMCICompiler
+# Blackhole mode: compiler (auto-detected, use -Djmh.blackhole.autoDetect=false to disable)
+# Warmup: 5 iterations, 1 s each
+# Measurement: 5 iterations, 1 s each
+# Timeout: 10 min per iteration
+# Threads: 1 thread, will synchronize iterations
+# Benchmark mode: Average time, time/op
+# Benchmark: p5.jmh.ProxyCallBenchmark.proxy_context_1_interceptor
+# Run progress: 44,44% complete, ETA 00:01:43
+# Fork: 1 of 2
+# Warmup Iteration   1: 8,972 ns/op
+# Warmup Iteration   2: 8,486 ns/op
+# Warmup Iteration   3: 8,588 ns/op
+# Warmup Iteration   4: 8,540 ns/op
+# Warmup Iteration   5: 8,557 ns/op
+Iteration   1: 8,451 ns/op
+                 gc.alloc.rate:      6318,324 MB/sec
+                 gc.alloc.rate.norm: 56,000 B/op
+                 gc.count:           12,000 counts
+                 gc.time:            8,000 ms
+Iteration   2: 8,668 ns/op
+                 gc.alloc.rate:      6160,119 MB/sec
+                 gc.alloc.rate.norm: 56,000 B/op
+                 gc.count:           12,000 counts
+                 gc.time:            8,000 ms
+Iteration   3: 8,552 ns/op
+                 gc.alloc.rate:      6243,226 MB/sec
+                 gc.alloc.rate.norm: 56,000 B/op
+                 gc.count:           11,000 counts
+                 gc.time:            7,000 ms
+Iteration   4: 8,607 ns/op
+                 gc.alloc.rate:      6203,842 MB/sec
+                 gc.alloc.rate.norm: 56,000 B/op
+                 gc.count:           12,000 counts
+                 gc.time:            7,000 ms
+Iteration   5: 8,891 ns/op
+                 gc.alloc.rate:      6006,202 MB/sec
+                 gc.alloc.rate.norm: 56,000 B/op
+                 gc.count:           11,000 counts
+                 gc.time:            6,000 ms
+# Run progress: 50,00% complete, ETA 00:01:33
+# Fork: 2 of 2
+# Warmup Iteration   1: 9,960 ns/op
+# Warmup Iteration   2: 9,305 ns/op
+# Warmup Iteration   3: 9,383 ns/op
+# Warmup Iteration   4: 9,157 ns/op
+# Warmup Iteration   5: 8,618 ns/op
+Iteration   1: 9,384 ns/op
+                 gc.alloc.rate:      5690,116 MB/sec
+                 gc.alloc.rate.norm: 56,000 B/op
+                 gc.count:           11,000 counts
+                 gc.time:            7,000 ms
+Iteration   2: 9,180 ns/op
+                 gc.alloc.rate:      5816,203 MB/sec
+                 gc.alloc.rate.norm: 56,000 B/op
+                 gc.count:           11,000 counts
+                 gc.time:            6,000 ms
+Iteration   3: 9,350 ns/op
+                 gc.alloc.rate:      5710,870 MB/sec
+                 gc.alloc.rate.norm: 56,000 B/op
+                 gc.count:           11,000 counts
+                 gc.time:            7,000 ms
+Iteration   4: 9,359 ns/op
+                 gc.alloc.rate:      5704,215 MB/sec
+                 gc.alloc.rate.norm: 56,000 B/op
+                 gc.count:           10,000 counts
+                 gc.time:            7,000 ms
+Iteration   5: 9,424 ns/op
+                 gc.alloc.rate:      5666,079 MB/sec
+                 gc.alloc.rate.norm: 56,000 B/op
+                 gc.count:           11,000 counts
+                 gc.time:            9,000 ms
+Result "p5.jmh.ProxyCallBenchmark.proxy_context_1_interceptor":
+  8,986 ±(99.9%) 0,594 ns/op [Average]
+  (min, avg, max) = (8,451, 8,986, 9,424), stdev = 0,393
+  CI (99.9%): [8,393, 9,580] (assumes normal distribution)
+Secondary result "p5.jmh.ProxyCallBenchmark.proxy_context_1_interceptor:gc.alloc.rate":
+  5951,920 ±(99.9%) 395,850 MB/sec [Average]
+  (min, avg, max) = (5666,079, 5951,920, 6318,324), stdev = 261,831
+  CI (99.9%): [5556,069, 6347,770] (assumes normal distribution)
+Secondary result "p5.jmh.ProxyCallBenchmark.proxy_context_1_interceptor:gc.alloc.rate.norm":
+  56,000 ±(99.9%) 0,001 B/op [Average]
+  (min, avg, max) = (56,000, 56,000, 56,000), stdev = 0,001
+  CI (99.9%): [56,000, 56,000] (assumes normal distribution)
+Secondary result "p5.jmh.ProxyCallBenchmark.proxy_context_1_interceptor:gc.count":
+  112,000 ±(99.9%) 0,001 counts [Sum]
+  (min, avg, max) = (10,000, 11,200, 12,000), stdev = 0,632
+  CI (99.9%): [112,000, 112,000] (assumes normal distribution)
+Secondary result "p5.jmh.ProxyCallBenchmark.proxy_context_1_interceptor:gc.time":
+  72,000 ±(99.9%) 0,001 ms [Sum]
+  (min, avg, max) = (6,000, 7,200, 9,000), stdev = 0,919
+  CI (99.9%): [72,000, 72,000] (assumes normal distribution)
+# JMH version: 1.37
+# VM version: JDK 25.0.4.1, Java HotSpot(TM) 64-Bit Server VM, 25.0.4.1+1-LTS-jvmci-25.3-b22
+# VM invoker: D:\Development\graalvm-25.3.4.1+1.1\bin\java.exe
+# VM options: -XX:ThreadPriorityPolicy=1 -XX:+UnlockExperimentalVMOptions -XX:+EnableJVMCIProduct -XX:+EnableJVMCI -XX:-UnlockExperimentalVMOptions -XX:-UseJVMCICompiler
+# Blackhole mode: compiler (auto-detected, use -Djmh.blackhole.autoDetect=false to disable)
+# Warmup: 5 iterations, 1 s each
+# Measurement: 5 iterations, 1 s each
+# Timeout: 10 min per iteration
+# Threads: 1 thread, will synchronize iterations
+# Benchmark mode: Average time, time/op
+# Benchmark: p5.jmh.ProxyCallBenchmark.proxy_context_3_interceptors
+# Run progress: 55,56% complete, ETA 00:01:22
+# Fork: 1 of 2
+# Warmup Iteration   1: 27,329 ns/op
+# Warmup Iteration   2: 25,424 ns/op
+# Warmup Iteration   3: 24,577 ns/op
+# Warmup Iteration   4: 23,520 ns/op
+# Warmup Iteration   5: 26,089 ns/op
+Iteration   1: 25,457 ns/op
+                 gc.alloc.rate:      6592,105 MB/sec
+                 gc.alloc.rate.norm: 176,000 B/op
+                 gc.count:           12,000 counts
+                 gc.time:            8,000 ms
+Iteration   2: 25,381 ns/op
+                 gc.alloc.rate:      6612,049 MB/sec
+                 gc.alloc.rate.norm: 176,000 B/op
+                 gc.count:           13,000 counts
+                 gc.time:            8,000 ms
+Iteration   3: 24,567 ns/op
+                 gc.alloc.rate:      6831,160 MB/sec
+                 gc.alloc.rate.norm: 176,000 B/op
+                 gc.count:           12,000 counts
+                 gc.time:            7,000 ms
+Iteration   4: 24,011 ns/op
+                 gc.alloc.rate:      6989,360 MB/sec
+                 gc.alloc.rate.norm: 176,000 B/op
+                 gc.count:           13,000 counts
+                 gc.time:            7,000 ms
+Iteration   5: 24,878 ns/op
+                 gc.alloc.rate:      6745,391 MB/sec
+                 gc.alloc.rate.norm: 176,000 B/op
+                 gc.count:           13,000 counts
+                 gc.time:            9,000 ms
+# Run progress: 61,11% complete, ETA 00:01:12
+# Fork: 2 of 2
+# Warmup Iteration   1: 25,670 ns/op
+# Warmup Iteration   2: 23,406 ns/op
+# Warmup Iteration   3: 26,640 ns/op
+# Warmup Iteration   4: 28,946 ns/op
+# Warmup Iteration   5: 25,335 ns/op
+Iteration   1: 24,865 ns/op
+                 gc.alloc.rate:      6748,911 MB/sec
+                 gc.alloc.rate.norm: 176,000 B/op
+                 gc.count:           12,000 counts
+                 gc.time:            9,000 ms
+Iteration   2: 23,093 ns/op
+                 gc.alloc.rate:      7266,212 MB/sec
+                 gc.alloc.rate.norm: 176,000 B/op
+                 gc.count:           14,000 counts
+                 gc.time:            10,000 ms
+Iteration   3: 23,903 ns/op
+                 gc.alloc.rate:      7020,768 MB/sec
+                 gc.alloc.rate.norm: 176,000 B/op
+                 gc.count:           13,000 counts
+                 gc.time:            8,000 ms
+Iteration   4: 22,928 ns/op
+                 gc.alloc.rate:      7319,315 MB/sec
+                 gc.alloc.rate.norm: 176,000 B/op
+                 gc.count:           14,000 counts
+                 gc.time:            8,000 ms
+Iteration   5: 27,763 ns/op
+                 gc.alloc.rate:      6044,670 MB/sec
+                 gc.alloc.rate.norm: 176,000 B/op
+                 gc.count:           12,000 counts
+                 gc.time:            8,000 ms
+Result "p5.jmh.ProxyCallBenchmark.proxy_context_3_interceptors":
+  24,685 ±(99.9%) 2,097 ns/op [Average]
+  (min, avg, max) = (22,928, 24,685, 27,763), stdev = 1,387
+  CI (99.9%): [22,587, 26,782] (assumes normal distribution)
+Secondary result "p5.jmh.ProxyCallBenchmark.proxy_context_3_interceptors:gc.alloc.rate":
+  6816,994 ±(99.9%) 557,633 MB/sec [Average]
+  (min, avg, max) = (6044,670, 6816,994, 7319,315), stdev = 368,839
+  CI (99.9%): [6259,362, 7374,627] (assumes normal distribution)
+Secondary result "p5.jmh.ProxyCallBenchmark.proxy_context_3_interceptors:gc.alloc.rate.norm":
+  176,000 ±(99.9%) 0,001 B/op [Average]
+  (min, avg, max) = (176,000, 176,000, 176,000), stdev = 0,001
+  CI (99.9%): [176,000, 176,000] (assumes normal distribution)
+Secondary result "p5.jmh.ProxyCallBenchmark.proxy_context_3_interceptors:gc.count":
+  128,000 ±(99.9%) 0,001 counts [Sum]
+  (min, avg, max) = (12,000, 12,800, 14,000), stdev = 0,789
+  CI (99.9%): [128,000, 128,000] (assumes normal distribution)
+Secondary result "p5.jmh.ProxyCallBenchmark.proxy_context_3_interceptors:gc.time":
+  82,000 ±(99.9%) 0,001 ms [Sum]
+  (min, avg, max) = (7,000, 8,200, 10,000), stdev = 0,919
+  CI (99.9%): [82,000, 82,000] (assumes normal distribution)
+# JMH version: 1.37
+# VM version: JDK 25.0.4.1, Java HotSpot(TM) 64-Bit Server VM, 25.0.4.1+1-LTS-jvmci-25.3-b22
+# VM invoker: D:\Development\graalvm-25.3.4.1+1.1\bin\java.exe
+# VM options: -XX:ThreadPriorityPolicy=1 -XX:+UnlockExperimentalVMOptions -XX:+EnableJVMCIProduct -XX:+EnableJVMCI -XX:-UnlockExperimentalVMOptions -XX:-UseJVMCICompiler
+# Blackhole mode: compiler (auto-detected, use -Djmh.blackhole.autoDetect=false to disable)
+# Warmup: 5 iterations, 1 s each
+# Measurement: 5 iterations, 1 s each
+# Timeout: 10 min per iteration
+# Threads: 1 thread, will synchronize iterations
+# Benchmark mode: Average time, time/op
+# Benchmark: p5.jmh.ProxyCallBenchmark.proxy_fixed_0_interceptors
+# Run progress: 66,67% complete, ETA 00:01:02
+# Fork: 1 of 2
+# Warmup Iteration   1: 10,532 ns/op
+# Warmup Iteration   2: 8,575 ns/op
+# Warmup Iteration   3: 8,278 ns/op
+# Warmup Iteration   4: 8,162 ns/op
+# Warmup Iteration   5: 8,282 ns/op
+Iteration   1: 8,415 ns/op
+                 gc.alloc.rate:      6345,504 MB/sec
+                 gc.alloc.rate.norm: 56,000 B/op
+                 gc.count:           12,000 counts
+                 gc.time:            7,000 ms
+Iteration   2: 8,725 ns/op
+                 gc.alloc.rate:      6119,779 MB/sec
+                 gc.alloc.rate.norm: 56,000 B/op
+                 gc.count:           11,000 counts
+                 gc.time:            6,000 ms
+Iteration   3: 9,467 ns/op
+                 gc.alloc.rate:      5639,891 MB/sec
+                 gc.alloc.rate.norm: 56,000 B/op
+                 gc.count:           11,000 counts
+                 gc.time:            7,000 ms
+Iteration   4: 9,137 ns/op
+                 gc.alloc.rate:      5809,351 MB/sec
+                 gc.alloc.rate.norm: 56,000 B/op
+                 gc.count:           11,000 counts
+                 gc.time:            6,000 ms
+Iteration   5: 12,547 ns/op
+                 gc.alloc.rate:      4249,064 MB/sec
+                 gc.alloc.rate.norm: 56,000 B/op
+                 gc.count:           8,000 counts
+                 gc.time:            6,000 ms
+# Run progress: 72,22% complete, ETA 00:00:51
+# Fork: 2 of 2
+# Warmup Iteration   1: 10,285 ns/op
+# Warmup Iteration   2: 9,099 ns/op
+# Warmup Iteration   3: 8,767 ns/op
+# Warmup Iteration   4: 8,539 ns/op
+# Warmup Iteration   5: 8,791 ns/op
+Iteration   1: 9,219 ns/op
+                 gc.alloc.rate:      5791,185 MB/sec
+                 gc.alloc.rate.norm: 56,000 B/op
+                 gc.count:           11,000 counts
+                 gc.time:            7,000 ms
+Iteration   2: 9,675 ns/op
+                 gc.alloc.rate:      5519,300 MB/sec
+                 gc.alloc.rate.norm: 56,000 B/op
+                 gc.count:           11,000 counts
+                 gc.time:            7,000 ms
+Iteration   3: 9,502 ns/op
+                 gc.alloc.rate:      5619,369 MB/sec
+                 gc.alloc.rate.norm: 56,000 B/op
+                 gc.count:           10,000 counts
+                 gc.time:            6,000 ms
+Iteration   4: 9,776 ns/op
+                 gc.alloc.rate:      5461,722 MB/sec
+                 gc.alloc.rate.norm: 56,000 B/op
+                 gc.count:           11,000 counts
+                 gc.time:            8,000 ms
+Iteration   5: 9,828 ns/op
+                 gc.alloc.rate:      5433,078 MB/sec
+                 gc.alloc.rate.norm: 56,000 B/op
+                 gc.count:           10,000 counts
+                 gc.time:            6,000 ms
+Result "p5.jmh.ProxyCallBenchmark.proxy_fixed_0_interceptors":
+  9,629 ±(99.9%) 1,696 ns/op [Average]
+  (min, avg, max) = (8,415, 9,629, 12,547), stdev = 1,122
+  CI (99.9%): [7,933, 11,325] (assumes normal distribution)
+Secondary result "p5.jmh.ProxyCallBenchmark.proxy_fixed_0_interceptors:gc.alloc.rate":
+  5598,824 ±(99.9%) 841,284 MB/sec [Average]
+  (min, avg, max) = (4249,064, 5598,824, 6345,504), stdev = 556,457
+  CI (99.9%): [4757,540, 6440,108] (assumes normal distribution)
+Secondary result "p5.jmh.ProxyCallBenchmark.proxy_fixed_0_interceptors:gc.alloc.rate.norm":
+  56,000 ±(99.9%) 0,001 B/op [Average]
+  (min, avg, max) = (56,000, 56,000, 56,000), stdev = 0,001
+  CI (99.9%): [56,000, 56,000] (assumes normal distribution)
+Secondary result "p5.jmh.ProxyCallBenchmark.proxy_fixed_0_interceptors:gc.count":
+  106,000 ±(99.9%) 0,001 counts [Sum]
+  (min, avg, max) = (8,000, 10,600, 12,000), stdev = 1,075
+  CI (99.9%): [106,000, 106,000] (assumes normal distribution)
+Secondary result "p5.jmh.ProxyCallBenchmark.proxy_fixed_0_interceptors:gc.time":
+  66,000 ±(99.9%) 0,001 ms [Sum]
+  (min, avg, max) = (6,000, 6,600, 8,000), stdev = 0,699
+  CI (99.9%): [66,000, 66,000] (assumes normal distribution)
+# JMH version: 1.37
+# VM version: JDK 25.0.4.1, Java HotSpot(TM) 64-Bit Server VM, 25.0.4.1+1-LTS-jvmci-25.3-b22
+# VM invoker: D:\Development\graalvm-25.3.4.1+1.1\bin\java.exe
+# VM options: -XX:ThreadPriorityPolicy=1 -XX:+UnlockExperimentalVMOptions -XX:+EnableJVMCIProduct -XX:+EnableJVMCI -XX:-UnlockExperimentalVMOptions -XX:-UseJVMCICompiler
+# Blackhole mode: compiler (auto-detected, use -Djmh.blackhole.autoDetect=false to disable)
+# Warmup: 5 iterations, 1 s each
+# Measurement: 5 iterations, 1 s each
+# Timeout: 10 min per iteration
+# Threads: 1 thread, will synchronize iterations
+# Benchmark mode: Average time, time/op
+# Benchmark: p5.jmh.ProxyCallBenchmark.proxy_fixed_1_interceptor
+# Run progress: 77,78% complete, ETA 00:00:41
+# Fork: 1 of 2
+# Warmup Iteration   1: 10,434 ns/op
+# Warmup Iteration   2: 8,678 ns/op
+# Warmup Iteration   3: 9,375 ns/op
+# Warmup Iteration   4: 8,683 ns/op
+# Warmup Iteration   5: 8,535 ns/op
+Iteration   1: 8,559 ns/op
+                 gc.alloc.rate:      6238,573 MB/sec
+                 gc.alloc.rate.norm: 56,000 B/op
+                 gc.count:           12,000 counts
+                 gc.time:            8,000 ms
+Iteration   2: 8,544 ns/op
+                 gc.alloc.rate:      6249,320 MB/sec
+                 gc.alloc.rate.norm: 56,000 B/op
+                 gc.count:           12,000 counts
+                 gc.time:            7,000 ms
+Iteration   3: 8,576 ns/op
+                 gc.alloc.rate:      6226,038 MB/sec
+                 gc.alloc.rate.norm: 56,000 B/op
+                 gc.count:           11,000 counts
+                 gc.time:            7,000 ms
+Iteration   4: 8,557 ns/op
+                 gc.alloc.rate:      6240,338 MB/sec
+                 gc.alloc.rate.norm: 56,000 B/op
+                 gc.count:           12,000 counts
+                 gc.time:            8,000 ms
+Iteration   5: 10,319 ns/op
+                 gc.alloc.rate:      5174,480 MB/sec
+                 gc.alloc.rate.norm: 56,000 B/op
+                 gc.count:           10,000 counts
+                 gc.time:            7,000 ms
+# Run progress: 83,33% complete, ETA 00:00:31
+# Fork: 2 of 2
+# Warmup Iteration   1: 9,137 ns/op
+# Warmup Iteration   2: 8,441 ns/op
+# Warmup Iteration   3: 10,257 ns/op
+# Warmup Iteration   4: 18,182 ns/op
+# Warmup Iteration   5: 17,626 ns/op
+Iteration   1: 17,693 ns/op
+                 gc.alloc.rate:      3017,655 MB/sec
+                 gc.alloc.rate.norm: 56,000 B/op
+                 gc.count:           6,000 counts
+                 gc.time:            7,000 ms
+Iteration   2: 18,164 ns/op
+                 gc.alloc.rate:      2939,620 MB/sec
+                 gc.alloc.rate.norm: 56,000 B/op
+                 gc.count:           5,000 counts
+                 gc.time:            6,000 ms
+Iteration   3: 18,565 ns/op
+                 gc.alloc.rate:      2875,624 MB/sec
+                 gc.alloc.rate.norm: 56,000 B/op
+                 gc.count:           6,000 counts
+                 gc.time:            6,000 ms
+Iteration   4: 17,762 ns/op
+                 gc.alloc.rate:      3005,532 MB/sec
+                 gc.alloc.rate.norm: 56,000 B/op
+                 gc.count:           5,000 counts
+                 gc.time:            8,000 ms
+Iteration   5: 17,530 ns/op
+                 gc.alloc.rate:      3045,505 MB/sec
+                 gc.alloc.rate.norm: 56,000 B/op
+                 gc.count:           6,000 counts
+                 gc.time:            6,000 ms
+Result "p5.jmh.ProxyCallBenchmark.proxy_fixed_1_interceptor":
+  13,427 ±(99.9%) 7,253 ns/op [Average]
+  (min, avg, max) = (8,544, 13,427, 18,565), stdev = 4,797
+  CI (99.9%): [6,174, 20,680] (assumes normal distribution)
+Secondary result "p5.jmh.ProxyCallBenchmark.proxy_fixed_1_interceptor:gc.alloc.rate":
+  4501,268 ±(99.9%) 2477,344 MB/sec [Average]
+  (min, avg, max) = (2875,624, 4501,268, 6249,320), stdev = 1638,610
+  CI (99.9%): [2023,925, 6978,612] (assumes normal distribution)
+Secondary result "p5.jmh.ProxyCallBenchmark.proxy_fixed_1_interceptor:gc.alloc.rate.norm":
+  56,000 ±(99.9%) 0,001 B/op [Average]
+  (min, avg, max) = (56,000, 56,000, 56,000), stdev = 0,001
+  CI (99.9%): [56,000, 56,000] (assumes normal distribution)
+Secondary result "p5.jmh.ProxyCallBenchmark.proxy_fixed_1_interceptor:gc.count":
+  85,000 ±(99.9%) 0,001 counts [Sum]
+  (min, avg, max) = (5,000, 8,500, 12,000), stdev = 3,136
+  CI (99.9%): [85,000, 85,000] (assumes normal distribution)
+Secondary result "p5.jmh.ProxyCallBenchmark.proxy_fixed_1_interceptor:gc.time":
+  70,000 ±(99.9%) 0,001 ms [Sum]
+  (min, avg, max) = (6,000, 7,000, 8,000), stdev = 0,816
+  CI (99.9%): [70,000, 70,000] (assumes normal distribution)
+# JMH version: 1.37
+# VM version: JDK 25.0.4.1, Java HotSpot(TM) 64-Bit Server VM, 25.0.4.1+1-LTS-jvmci-25.3-b22
+# VM invoker: D:\Development\graalvm-25.3.4.1+1.1\bin\java.exe
+# VM options: -XX:ThreadPriorityPolicy=1 -XX:+UnlockExperimentalVMOptions -XX:+EnableJVMCIProduct -XX:+EnableJVMCI -XX:-UnlockExperimentalVMOptions -XX:-UseJVMCICompiler
+# Blackhole mode: compiler (auto-detected, use -Djmh.blackhole.autoDetect=false to disable)
+# Warmup: 5 iterations, 1 s each
+# Measurement: 5 iterations, 1 s each
+# Timeout: 10 min per iteration
+# Threads: 1 thread, will synchronize iterations
+# Benchmark mode: Average time, time/op
+# Benchmark: p5.jmh.ProxyCallBenchmark.proxy_fixed_3_interceptors
+# Run progress: 88,89% complete, ETA 00:00:20
+# Fork: 1 of 2
+# Warmup Iteration   1: 24,815 ns/op
+# Warmup Iteration   2: 22,046 ns/op
+# Warmup Iteration   3: 25,527 ns/op
+# Warmup Iteration   4: 48,141 ns/op
+# Warmup Iteration   5: 49,054 ns/op
+Iteration   1: 46,764 ns/op
+                 gc.alloc.rate:      3587,346 MB/sec
+                 gc.alloc.rate.norm: 176,000 B/op
+                 gc.count:           7,000 counts
+                 gc.time:            7,000 ms
+Iteration   2: 45,425 ns/op
+                 gc.alloc.rate:      3693,337 MB/sec
+                 gc.alloc.rate.norm: 176,000 B/op
+                 gc.count:           7,000 counts
+                 gc.time:            8,000 ms
+Iteration   3: 47,093 ns/op
+                 gc.alloc.rate:      3562,851 MB/sec
+                 gc.alloc.rate.norm: 176,000 B/op
+                 gc.count:           7,000 counts
+                 gc.time:            8,000 ms
+Iteration   4: 46,842 ns/op
+                 gc.alloc.rate:      3582,371 MB/sec
+                 gc.alloc.rate.norm: 176,000 B/op
+                 gc.count:           7,000 counts
+                 gc.time:            9,000 ms
+Iteration   5: 46,584 ns/op
+                 gc.alloc.rate:      3602,329 MB/sec
+                 gc.alloc.rate.norm: 176,000 B/op
+                 gc.count:           7,000 counts
+                 gc.time:            9,000 ms
+# Run progress: 94,44% complete, ETA 00:00:10
+# Fork: 2 of 2
+# Warmup Iteration   1: 24,783 ns/op
+# Warmup Iteration   2: 22,405 ns/op
+# Warmup Iteration   3: 25,831 ns/op
+# Warmup Iteration   4: 43,300 ns/op
+# Warmup Iteration   5: 41,000 ns/op
+Iteration   1: 42,111 ns/op
+                 gc.alloc.rate:      3984,745 MB/sec
+                 gc.alloc.rate.norm: 176,000 B/op
+                 gc.count:           8,000 counts
+                 gc.time:            9,000 ms
+Iteration   2: 42,911 ns/op
+                 gc.alloc.rate:      3910,655 MB/sec
+                 gc.alloc.rate.norm: 176,000 B/op
+                 gc.count:           7,000 counts
+                 gc.time:            8,000 ms
+Iteration   3: 48,104 ns/op
+                 gc.alloc.rate:      3487,222 MB/sec
+                 gc.alloc.rate.norm: 176,000 B/op
+                 gc.count:           7,000 counts
+                 gc.time:            8,000 ms
+Iteration   4: 45,799 ns/op
+                 gc.alloc.rate:      3663,532 MB/sec
+                 gc.alloc.rate.norm: 176,000 B/op
+                 gc.count:           6,000 counts
+                 gc.time:            7,000 ms
+Iteration   5: 48,778 ns/op
+                 gc.alloc.rate:      3439,682 MB/sec
+                 gc.alloc.rate.norm: 176,000 B/op
+                 gc.count:           7,000 counts
+                 gc.time:            9,000 ms
+Result "p5.jmh.ProxyCallBenchmark.proxy_fixed_3_interceptors":
+  46,041 ±(99.9%) 3,187 ns/op [Average]
+  (min, avg, max) = (42,111, 46,041, 48,778), stdev = 2,108
+  CI (99.9%): [42,854, 49,228] (assumes normal distribution)
+Secondary result "p5.jmh.ProxyCallBenchmark.proxy_fixed_3_interceptors:gc.alloc.rate":
+  3651,407 ±(99.9%) 262,411 MB/sec [Average]
+  (min, avg, max) = (3439,682, 3651,407, 3984,745), stdev = 173,568
+  CI (99.9%): [3388,996, 3913,818] (assumes normal distribution)
+Secondary result "p5.jmh.ProxyCallBenchmark.proxy_fixed_3_interceptors:gc.alloc.rate.norm":
+  176,000 ±(99.9%) 0,001 B/op [Average]
+  (min, avg, max) = (176,000, 176,000, 176,000), stdev = 0,001
+  CI (99.9%): [176,000, 176,000] (assumes normal distribution)
+Secondary result "p5.jmh.ProxyCallBenchmark.proxy_fixed_3_interceptors:gc.count":
+  70,000 ±(99.9%) 0,001 counts [Sum]
+  (min, avg, max) = (6,000, 7,000, 8,000), stdev = 0,471
+  CI (99.9%): [70,000, 70,000] (assumes normal distribution)
+Secondary result "p5.jmh.ProxyCallBenchmark.proxy_fixed_3_interceptors:gc.time":
+  82,000 ±(99.9%) 0,001 ms [Sum]
+  (min, avg, max) = (7,000, 8,200, 9,000), stdev = 0,789
+  CI (99.9%): [82,000, 82,000] (assumes normal distribution)
+# Run complete. Total time: 00:03:07
+REMEMBER: The numbers below are just data. To gain reusable insights, you need to follow up on
+why the numbers are the way they are. Use profilers (see -prof, -lprof), design factorial
+experiments, perform baseline and negative tests that provide experimental control, make sure
+the benchmarking environment is safe on JVM/OS/HW level, ask for reviews from the domain experts.
+Do not assume the numbers tell you what you want them to tell.
+NOTE: Current JVM experimentally supports Compiler Blackholes, and they are in use. Please exercise
+extra caution when trusting the results, look into the generated code to check the benchmark still
+works, and factor in a small probability of new VM bugs. Additionally, while comparisons between
+different JVMs are already problematic, the performance difference caused by different Blackhole
+modes can be very significant. Please make sure you use the consistent Blackhole mode for comparisons.
+Benchmark                                                           Mode  Cnt     Score      Error   Units
+ProxyCallBenchmark.direct_call                                      avgt   10     0,374 ±    0,003   ns/op
+ProxyCallBenchmark.direct_call:gc.alloc.rate                        avgt   10     0,007 ±    0,001  MB/sec
+ProxyCallBenchmark.direct_call:gc.alloc.rate.norm                   avgt   10    ≈ 10⁻⁶               B/op
+ProxyCallBenchmark.direct_call:gc.count                             avgt   10       ≈ 0             counts
+ProxyCallBenchmark.jdk_proxy_direct_handler                         avgt   10     0,806 ±    0,008   ns/op
+ProxyCallBenchmark.jdk_proxy_direct_handler:gc.alloc.rate           avgt   10     0,007 ±    0,001  MB/sec
+ProxyCallBenchmark.jdk_proxy_direct_handler:gc.alloc.rate.norm      avgt   10    ≈ 10⁻⁵               B/op
+ProxyCallBenchmark.jdk_proxy_direct_handler:gc.count                avgt   10       ≈ 0             counts
+ProxyCallBenchmark.jdk_proxy_method_invoke                          avgt   10     2,431 ±    0,029   ns/op
+ProxyCallBenchmark.jdk_proxy_method_invoke:gc.alloc.rate            avgt   10     0,007 ±    0,001  MB/sec
+ProxyCallBenchmark.jdk_proxy_method_invoke:gc.alloc.rate.norm       avgt   10    ≈ 10⁻⁵               B/op
+ProxyCallBenchmark.jdk_proxy_method_invoke:gc.count                 avgt   10       ≈ 0             counts
+ProxyCallBenchmark.proxy_context_0_interceptors                     avgt   10     8,229 ±    0,070   ns/op
+ProxyCallBenchmark.proxy_context_0_interceptors:gc.alloc.rate       avgt   10  6488,529 ±   55,163  MB/sec
+ProxyCallBenchmark.proxy_context_0_interceptors:gc.alloc.rate.norm  avgt   10    56,000 ±    0,001    B/op
+ProxyCallBenchmark.proxy_context_0_interceptors:gc.count            avgt   10   122,000             counts
+ProxyCallBenchmark.proxy_context_0_interceptors:gc.time             avgt   10    79,000                 ms
+ProxyCallBenchmark.proxy_context_1_interceptor                      avgt   10     8,986 ±    0,594   ns/op
+ProxyCallBenchmark.proxy_context_1_interceptor:gc.alloc.rate        avgt   10  5951,920 ±  395,850  MB/sec
+ProxyCallBenchmark.proxy_context_1_interceptor:gc.alloc.rate.norm   avgt   10    56,000 ±    0,001    B/op
+ProxyCallBenchmark.proxy_context_1_interceptor:gc.count             avgt   10   112,000             counts
+ProxyCallBenchmark.proxy_context_1_interceptor:gc.time              avgt   10    72,000                 ms
+ProxyCallBenchmark.proxy_context_3_interceptors                     avgt   10    24,685 ±    2,097   ns/op
+ProxyCallBenchmark.proxy_context_3_interceptors:gc.alloc.rate       avgt   10  6816,994 ±  557,633  MB/sec
+ProxyCallBenchmark.proxy_context_3_interceptors:gc.alloc.rate.norm  avgt   10   176,000 ±    0,001    B/op
+ProxyCallBenchmark.proxy_context_3_interceptors:gc.count            avgt   10   128,000             counts
+ProxyCallBenchmark.proxy_context_3_interceptors:gc.time             avgt   10    82,000                 ms
+ProxyCallBenchmark.proxy_fixed_0_interceptors                       avgt   10     9,629 ±    1,696   ns/op
+ProxyCallBenchmark.proxy_fixed_0_interceptors:gc.alloc.rate         avgt   10  5598,824 ±  841,284  MB/sec
+ProxyCallBenchmark.proxy_fixed_0_interceptors:gc.alloc.rate.norm    avgt   10    56,000 ±    0,001    B/op
+ProxyCallBenchmark.proxy_fixed_0_interceptors:gc.count              avgt   10   106,000             counts
+ProxyCallBenchmark.proxy_fixed_0_interceptors:gc.time               avgt   10    66,000                 ms
+ProxyCallBenchmark.proxy_fixed_1_interceptor                        avgt   10    13,427 ±    7,253   ns/op
+ProxyCallBenchmark.proxy_fixed_1_interceptor:gc.alloc.rate          avgt   10  4501,268 ± 2477,344  MB/sec
+ProxyCallBenchmark.proxy_fixed_1_interceptor:gc.alloc.rate.norm     avgt   10    56,000 ±    0,001    B/op
+ProxyCallBenchmark.proxy_fixed_1_interceptor:gc.count               avgt   10    85,000             counts
+ProxyCallBenchmark.proxy_fixed_1_interceptor:gc.time                avgt   10    70,000                 ms
+ProxyCallBenchmark.proxy_fixed_3_interceptors                       avgt   10    46,041 ±    3,187   ns/op
+ProxyCallBenchmark.proxy_fixed_3_interceptors:gc.alloc.rate         avgt   10  3651,407 ±  262,411  MB/sec
+ProxyCallBenchmark.proxy_fixed_3_interceptors:gc.alloc.rate.norm    avgt   10   176,000 ±    0,001    B/op
+ProxyCallBenchmark.proxy_fixed_3_interceptors:gc.count              avgt   10    70,000             counts
+ProxyCallBenchmark.proxy_fixed_3_interceptors:gc.time               avgt   10    82,000                 ms
+[success] elapsed time: 194 s (0:03:14.0), cache 32%, 12 disk cache hits, 25 onsite tasks
+sbt --server -batch exit code: 0
+wall time: 206.1 s

@@ -10,13 +10,19 @@ import sbt.util.Logger
   * Mains: `ProxyMain` (every member once through a proxy of each shape), `MetadataMain` (every member once through the
   * descriptors, no proxy: the baseline of the size comparison; its image does not reach the generated proxy classes),
   * `FirstCallMain` (per shape: the first proxy, its first and second call, a second proxy).
+  *
+  * Generated proxies, milestone 6 (docs/proxies/generated-proxies.md, 11.6): with `classes = true` (package
+  * `szc<n>`) every `C<i>` is open instead of final, so the module also generates its intercepted subclass (S4) and its
+  * delegating class proxy (S5). `ProxyMain` then creates and calls all three proxies per class, and `MetadataMain`
+  * calls the target three times, so that the checksums still agree. With `classes = false` the source is phase 5's.
   */
 object Phase5Size {
 
   @transient val sizeMeasure = taskKey[Unit]("Phase 5: native executable size per proxy shape (1, 10, 100 shapes) and first use of a shape")
+  @transient val sizeMeasureClasses = taskKey[Unit]("Generated proxies, milestone 6: native executable size per open class with its trait shape, S4 and S5 (1, 10, 100 classes)")
 
-  def generate(n: Int, dir: File): Seq[File] = {
-    val pkg = s"sz$n"
+  def generate(n: Int, dir: File, classes: Boolean = false): Seq[File] = {
+    val pkg = if (classes) s"szc$n" else s"sz$n"
     val sb  = new StringBuilder
     sb.append("// GENERATED for phase 5 (native size per proxy shape, first use of a shape). Do not edit.\n")
     sb.append(s"package $pkg\n\n")
@@ -26,10 +32,21 @@ object Phase5Size {
     for (i <- 0 until n) {
       sb.append(s"\ntrait T$i:\n  def m0(a: Int): Int\n  def m1(s: String): String\n  def m2(a: Long, b: Boolean): Long\n  def m3(): String\n  def v: Int\n")
       sb.append(
-        s"\n@Req\nfinal class C$i extends T$i:\n  def m0(a: Int): Int = a + $i\n  def m1(s: String): String = s\n" +
+        s"\n@Req\n${if (classes) "" else "final "}class C$i extends T$i:\n  def m0(a: Int): Int = a + $i\n  def m1(s: String): String = s\n" +
           s"  def m2(a: Long, b: Boolean): Long = if b then a else -a\n  def m3(): String = \"c$i\"\n  def v: Int = $i\n"
       )
     }
+    // Milestone 6, open classes: the class's delegating proxy (S5) over the same target and its intercepted subclass
+    // (S4), each called like the trait proxy; the descriptor-only main calls the target as often.
+    val classProxies =
+      if (!classes) ""
+      else
+        "      val shape5 = factory.classShape(c).fold(r => throw new AssertionError(r), identity)\n" +
+          "      sum += Common.exercise(factory.newProxy(shape5, TargetSource.fixed(target.asInstanceOf[AnyRef]), (_: Member) => Nil), t)\n" +
+          "      sum += Common.exercise(factory.newIntercepted(c.asInstanceOf[ClassDescriptor[AnyRef]], Nil, (_: Member) => Nil), t)\n"
+    val metadataCalls =
+      if (!classes) "sum += Common.exercise(c.primaryConstructor.get.newInstance().asInstanceOf[AnyRef], t)"
+      else "var k = 0; while k < 3 do { sum += Common.exercise(c.primaryConstructor.get.newInstance().asInstanceOf[AnyRef], t); k += 1 }"
     sb.append(
       s"""
          |object Common:
@@ -57,13 +74,13 @@ object Phase5Size {
          |      val target = c.primaryConstructor.get.newInstance()
          |      val proxy  = factory.newProxy(factory.shapeOf(c).get, TargetSource.fixed(target.asInstanceOf[AnyRef]), (_: Member) => Nil)
          |      sum += Common.exercise(proxy, t)
-         |    }
+         |$classProxies    }
          |    println("shapes " + factory.shapes.size + ", checksum " + sum)
          |
          |object MetadataMain:
          |  def main(args: Array[String]): Unit =
          |    var sum = 0L
-         |    Common.pairs().foreach { (c, t) => sum += Common.exercise(c.primaryConstructor.get.newInstance().asInstanceOf[AnyRef], t) }
+         |    Common.pairs().foreach { (c, t) => $metadataCalls }
          |    println("shapes " + Common.Count + ", checksum " + sum)
          |
          |object FirstCallMain:
@@ -110,20 +127,26 @@ object Phase5Size {
   /** Builds and runs, per size, the proxy image and the descriptor-only image, and the first-use main on the JVM (five
     * fresh JVMs) and in a native image of the largest module. With generated proxy classes (milestone 2 of
     * docs/proxies/generated-proxies.md) no module contributes reachability metadata, so both images use the same class
-    * path; until then the descriptor-only image was built without the generated JSON.
+    * path; until then the descriptor-only image was built without the generated JSON. With `classes = true` the
+    * modules of open classes (milestone 6), written to `size-classes.txt`, without the first use, which is the trait
+    * proxies' again.
     */
-  def measure(sizes: Seq[(Int, Seq[File])], out: File, log: Logger): Unit = {
+  def measure(sizes: Seq[(Int, Seq[File])], out: File, log: Logger, classes: Boolean = false): Unit = {
     IO.createDirectory(out)
+    val pkg   = if (classes) "szc" else "sz"
+    val image = if (classes) "sizec" else "size"
     val lines = Seq.newBuilder[String]
     lines += "Native executable size per proxy shape (14.4, 11.8): per size, the proxy image (ProxyMain, generated proxy classes)"
     lines += "and the descriptor-only image (MetadataMain, the same calls through descriptors), both --exact-reachability-metadata, no metadata on the class path."
+    if (classes)
+      lines += "Open classes (generated proxies, milestone 6): per class its trait proxy, its delegating class proxy (S5) and its intercepted subclass (S4), each created and called; MetadataMain calls the target three times."
     val rows = sizes.map { case (n, cp) =>
       val found         = Phase5.nativeImageMetadata(cp)
       if (found.nonEmpty) sys.error(s"size $n: reachability metadata on the class path: " + found.mkString(", "))
-      val proxies       = Ap0.buildNative(cp, out, log, s"sz$n.ProxyMain", s"size$n-proxies")
-      val metadata      = Ap0.buildNative(cp, out, log, s"sz$n.MetadataMain", s"size$n-descriptors")
-      val rp            = Ap0.runNative(proxies, out, log, s"size$n-proxies")
-      val rm            = Ap0.runNative(metadata, out, log, s"size$n-descriptors")
+      val proxies       = Ap0.buildNative(cp, out, log, s"$pkg$n.ProxyMain", s"$image$n-proxies")
+      val metadata      = Ap0.buildNative(cp, out, log, s"$pkg$n.MetadataMain", s"$image$n-descriptors")
+      val rp            = Ap0.runNative(proxies, out, log, s"$image$n-proxies")
+      val rm            = Ap0.runNative(metadata, out, log, s"$image$n-descriptors")
       val same          = rp.stdout.lastOption.map(_.dropWhile(_ != ',')) == rm.stdout.lastOption.map(_.dropWhile(_ != ','))
       if (rp.exitCode != 0 || rm.exitCode != 0 || !same) sys.error(s"size $n: runs failed or checksums differ: ${rp.stdout} / ${rm.stdout}")
       lines += f"shapes $n%3d: proxies ${proxies.sizeBytes}%,12d bytes, descriptors only ${metadata.sizeBytes}%,12d bytes, difference ${proxies.sizeBytes - metadata.sizeBytes}%,10d bytes; ${rp.stdout.lastOption.getOrElse("")}"
@@ -138,16 +161,18 @@ object Phase5Size {
       lines += f"fixed cost of the proxy runtime and the first shape (difference at $n0 shape): ${p0 - m0}%,d bytes"
     }
     // First use of a shape (11.8): five fresh JVMs and one native run over the largest module.
-    val (nMax, cpMax) = sizes.last
-    lines += s"First use of a shape (FirstCallMain over $nMax shapes): five fresh JVMs (default JIT), then the native image"
-    (1 to 5).foreach { k =>
-      val r = Ap0.runJvm(cpMax, out, log, s"sz$nMax.FirstCallMain", s"first-call-jvm-$k")
-      r.stdout.foreach(l => lines += s"  jvm $k: $l")
+    if (!classes) {
+      val (nMax, cpMax) = sizes.last
+      lines += s"First use of a shape (FirstCallMain over $nMax shapes): five fresh JVMs (default JIT), then the native image"
+      (1 to 5).foreach { k =>
+        val r = Ap0.runJvm(cpMax, out, log, s"sz$nMax.FirstCallMain", s"first-call-jvm-$k")
+        r.stdout.foreach(l => lines += s"  jvm $k: $l")
+      }
+      val firstNative = Ap0.buildNative(cpMax, out, log, s"sz$nMax.FirstCallMain", s"first-call-$nMax")
+      Ap0.runNative(firstNative, out, log, "first-call-native").stdout.foreach(l => lines += s"  native: $l")
     }
-    val firstNative = Ap0.buildNative(cpMax, out, log, s"sz$nMax.FirstCallMain", s"first-call-$nMax")
-    Ap0.runNative(firstNative, out, log, "first-call-native").stdout.foreach(l => lines += s"  native: $l")
     val text = lines.result()
-    IO.write(out / "size-and-first-use.txt", text.mkString("", "\n", "\n"))
+    IO.write(out / (if (classes) "size-classes.txt" else "size-and-first-use.txt"), text.mkString("", "\n", "\n"))
     text.foreach(l => log.info("[phase5-size] " + l))
   }
 }

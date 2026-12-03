@@ -1571,6 +1571,8 @@ lazy val phase5GoldenModules = Def.task {
 //   ap0Phase5Jmh         JMH on HotSpot: `ap0Phase5Jmh/Jmh/run -prof gc` (C2: `-jvmArgsAppend -XX:-UseJVMCICompiler`)
 //   ap0Phase5Size{1,10,100}  synthetic modules with 1, 10 and 100 shapes (project/Phase5Size.scala)
 //   ap0Phase5Size100/sizeMeasure  native size per shape and first use of a shape
+//   ap0Phase5SizeClasses{1,10,100}, ap0Phase5SizeClasses100/sizeMeasureClasses  the same with open classes, each with
+//                        its trait shape, S4 and S5 (generated proxies, milestone 6)
 lazy val ap0Phase5Jmh = project
   .in(file("ap0/phase5/jmh"))
   .enablePlugins(JmhPlugin)
@@ -1580,14 +1582,14 @@ lazy val ap0Phase5Jmh = project
     publish / skip := true
   )
 
-def phase5SizeModule(n: Int): Project =
-  Project("ap0Phase5Size" + n, file("ap0/phase5/size" + n))
+def phase5SizeModule(n: Int, classes: Boolean = false): Project =
+  Project((if (classes) "ap0Phase5SizeClasses" else "ap0Phase5Size") + n, file((if (classes) "ap0/phase5/size-classes" else "ap0/phase5/size") + n))
     .enablePlugins(ScalaEeReflectionPlugin)
     .dependsOn(scalaEeReflectionApi, scalaEeReflectionRuntime % "runtime->compile")
     .settings(
-      name := "ap0-phase5-size" + n,
+      name := (if (classes) "ap0-phase5-size-classes" else "ap0-phase5-size") + n,
       reflected,
-      Compile / sourceGenerators += Def.task(Phase5Size.generate(n, (Compile / sourceManaged).value / "phase5size")).taskValue
+      Compile / sourceGenerators += Def.task(Phase5Size.generate(n, (Compile / sourceManaged).value / "phase5size", classes)).taskValue
     )
 
 lazy val ap0Phase5Size1   = phase5SizeModule(1)
@@ -1604,6 +1606,25 @@ lazy val ap0Phase5Size100 = phase5SizeModule(100).settings(
       ),
       target.value / "ap0" / "phase5-size",
       streams.value.log
+    )
+  }
+)
+
+lazy val ap0Phase5SizeClasses1   = phase5SizeModule(1, classes = true)
+lazy val ap0Phase5SizeClasses10  = phase5SizeModule(10, classes = true)
+lazy val ap0Phase5SizeClasses100 = phase5SizeModule(100, classes = true).settings(
+  Phase5Size.sizeMeasureClasses := {
+    val c = fileConverter.value
+    def cp(entries: Seq[Attributed[xsbti.HashedVirtualFileRef]]) = entries.map(e => c.toPath(e.data).toFile)
+    Phase5Size.measure(
+      Seq(
+        1   -> cp((ap0Phase5SizeClasses1 / Runtime / fullClasspath).value),
+        10  -> cp((ap0Phase5SizeClasses10 / Runtime / fullClasspath).value),
+        100 -> cp((Runtime / fullClasspath).value)
+      ),
+      target.value / "ap0" / "phase5-size-classes",
+      streams.value.log,
+      classes = true
     )
   }
 )

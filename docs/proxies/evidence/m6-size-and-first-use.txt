@@ -1,0 +1,82 @@
+# Milestone 6: native executable size per proxy shape and first use of a shape (ap0Phase5Size100/sizeMeasure)
+# before: 04d60c4 Merge architecture draft 0.9: CI run of the phase 5 follow-up as evidence E-47
+# after:  cbea661 Merge master (04d60c4, the Scala.js core) into generated proxies
+## before
+Native executable size per proxy shape (14.4, 11.8): per size, the proxy image (ProxyMain, generated call sites and JSON)
+and the descriptor-only image (MetadataMain, the same calls through descriptors, generated JSON removed), both --exact-reachability-metadata.
+shapes   1: proxies   15.745.024 bytes, descriptors only   15.491.072 bytes, difference    253.952 bytes; shapes 1, checksum 6
+shapes  10: proxies   15.855.616 bytes, descriptors only   15.527.936 bytes, difference    327.680 bytes; shapes 10, checksum 150
+shapes 100: proxies   17.801.216 bytes, descriptors only   15.884.288 bytes, difference  1.916.928 bytes; shapes 100, checksum 10590
+marginal per shape between 1 and 100 shapes: proxies 20.770 bytes, descriptors only 3.972 bytes, attributable to the proxy 16.798 bytes
+fixed cost of the proxy runtime and the first shape (difference at 1 shape): 253.952 bytes
+First use of a shape (FirstCallMain over 100 shapes): five fresh JVMs (default JIT), then the native image
+  jvm 1: platform: JVM
+  jvm 1: registry, factory and descriptors: 128648.2 us
+  jvm 1: shape 1: first proxy 15140.2 us, first call 2571.5 us, second call 6.0 us, second proxy 229.7 us
+  jvm 1: shapes 2..100 (median): first proxy 862.9 us, first call 47.3 us, second call 2.3 us, second proxy 17.7 us
+  jvm 1: total for 100 shapes (proxy and first call): 117369.0 us
+  jvm 2: platform: JVM
+  jvm 2: registry, factory and descriptors: 122552.6 us
+  jvm 2: shape 1: first proxy 14147.7 us, first call 2662.8 us, second call 5.5 us, second proxy 239.2 us
+  jvm 2: shapes 2..100 (median): first proxy 805.2 us, first call 44.1 us, second call 2.3 us, second proxy 17.4 us
+  jvm 2: total for 100 shapes (proxy and first call): 108830.8 us
+  jvm 3: platform: JVM
+  jvm 3: registry, factory and descriptors: 123878.6 us
+  jvm 3: shape 1: first proxy 15367.6 us, first call 2472.2 us, second call 5.4 us, second proxy 238.4 us
+  jvm 3: shapes 2..100 (median): first proxy 866.5 us, first call 45.6 us, second call 2.3 us, second proxy 17.5 us
+  jvm 3: total for 100 shapes (proxy and first call): 112770.7 us
+  jvm 4: platform: JVM
+  jvm 4: registry, factory and descriptors: 119966.5 us
+  jvm 4: shape 1: first proxy 14058.1 us, first call 2345.8 us, second call 4.7 us, second proxy 225.1 us
+  jvm 4: shapes 2..100 (median): first proxy 837.7 us, first call 44.2 us, second call 2.3 us, second proxy 17.4 us
+  jvm 4: total for 100 shapes (proxy and first call): 110214.5 us
+  jvm 5: platform: JVM
+  jvm 5: registry, factory and descriptors: 123484.9 us
+  jvm 5: shape 1: first proxy 14555.4 us, first call 2778.4 us, second call 5.5 us, second proxy 251.8 us
+  jvm 5: shapes 2..100 (median): first proxy 968.6 us, first call 53.6 us, second call 2.3 us, second proxy 20.7 us
+  jvm 5: total for 100 shapes (proxy and first call): 125528.9 us
+  native: platform: native image
+  native: registry, factory and descriptors: 1756.0 us
+  native: shape 1: first proxy 88.2 us, first call 31.2 us, second call 0.1 us, second proxy 0.4 us
+  native: shapes 2..100 (median): first proxy 10.6 us, first call 4.2 us, second call 0.1 us, second proxy 0.2 us
+  native: total for 100 shapes (proxy and first call): 1637.3 us
+
+## after
+Native executable size per proxy shape (14.4, 11.8): per size, the proxy image (ProxyMain, generated proxy classes)
+and the descriptor-only image (MetadataMain, the same calls through descriptors), both --exact-reachability-metadata, no metadata on the class path.
+shapes   1: proxies   15.630.336 bytes, descriptors only   15.499.264 bytes, difference    131.072 bytes; shapes 1, checksum 6
+shapes  10: proxies   15.822.848 bytes, descriptors only   15.544.320 bytes, difference    278.528 bytes; shapes 10, checksum 150
+shapes 100: proxies   17.399.808 bytes, descriptors only   15.904.768 bytes, difference  1.495.040 bytes; shapes 100, checksum 10590
+marginal per shape between 1 and 100 shapes: proxies 17.873 bytes, descriptors only 4.096 bytes, attributable to the proxy 13.777 bytes
+fixed cost of the proxy runtime and the first shape (difference at 1 shape): 131.072 bytes
+First use of a shape (FirstCallMain over 100 shapes): five fresh JVMs (default JIT), then the native image
+  jvm 1: platform: JVM
+  jvm 1: registry, factory and descriptors: 120516.1 us
+  jvm 1: shape 1: first proxy 1874.7 us, first call 4101.1 us, second call 4.7 us, second proxy 247.9 us
+  jvm 1: shapes 2..100 (median): first proxy 99.3 us, first call 233.7 us, second call 2.2 us, second proxy 10.4 us
+  jvm 1: total for 100 shapes (proxy and first call): 43056.1 us
+  jvm 2: platform: JVM
+  jvm 2: registry, factory and descriptors: 127156.4 us
+  jvm 2: shape 1: first proxy 1923.0 us, first call 4635.8 us, second call 4.5 us, second proxy 396.1 us
+  jvm 2: shapes 2..100 (median): first proxy 110.3 us, first call 262.9 us, second call 2.3 us, second proxy 10.2 us
+  jvm 2: total for 100 shapes (proxy and first call): 47895.7 us
+  jvm 3: platform: JVM
+  jvm 3: registry, factory and descriptors: 126120.5 us
+  jvm 3: shape 1: first proxy 1745.2 us, first call 3782.2 us, second call 4.1 us, second proxy 233.9 us
+  jvm 3: shapes 2..100 (median): first proxy 96.5 us, first call 216.4 us, second call 2.2 us, second proxy 9.8 us
+  jvm 3: total for 100 shapes (proxy and first call): 39784.9 us
+  jvm 4: platform: JVM
+  jvm 4: registry, factory and descriptors: 119176.1 us
+  jvm 4: shape 1: first proxy 1892.6 us, first call 4264.4 us, second call 4.4 us, second proxy 232.8 us
+  jvm 4: shapes 2..100 (median): first proxy 104.6 us, first call 239.7 us, second call 2.2 us, second proxy 10.3 us
+  jvm 4: total for 100 shapes (proxy and first call): 45740.5 us
+  jvm 5: platform: JVM
+  jvm 5: registry, factory and descriptors: 113171.9 us
+  jvm 5: shape 1: first proxy 1716.3 us, first call 3912.4 us, second call 5.5 us, second proxy 293.1 us
+  jvm 5: shapes 2..100 (median): first proxy 99.3 us, first call 234.2 us, second call 2.3 us, second proxy 10.2 us
+  jvm 5: total for 100 shapes (proxy and first call): 41390.1 us
+  native: platform: native image
+  native: registry, factory and descriptors: 1601.2 us
+  native: shape 1: first proxy 5.4 us, first call 50.3 us, second call 0.1 us, second proxy 0.3 us
+  native: shapes 2..100 (median): first proxy 2.3 us, first call 8.5 us, second call 0.1 us, second proxy 0.1 us
+  native: total for 100 shapes (proxy and first call): 1200.1 us

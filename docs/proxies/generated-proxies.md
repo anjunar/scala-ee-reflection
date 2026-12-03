@@ -431,7 +431,8 @@ steps with Scala 3.10.1, and Linux.
 * `165b979`: milestone 3 (11.2).
 * `d403206`: milestone 4 (11.3).
 * `eb355ba`: milestone 5 (11.4), with the measurement harness of milestone 6.
-* The commit that follows it: milestone 6 (11.5) and the closing report.
+* `cbea661`: the merge of `master` at `04d60c4`, the Scala.js core (11.5).
+* The commit that follows it: milestone 6 (11.6) and the closing report (11.7).
 
 ## 11. Milestones 2 to 6
 
@@ -635,6 +636,8 @@ reason for class proxies, "the same mechanism on every platform", holds for the 
   * fails on any difference that is not declared.
 * verify-static has a new step, `phase5-platforms`. The CI job `link-check` runs the same task after the link check,
   and its timeout is raised to 60 minutes. That job has not run in CI yet, because nothing is pushed **[A]**.
+* Since the merge of `master` (11.5), the Scala.js build is the one of the Scala.js core conformance: `ap0JsPhase5Checks`,
+  a suite of `jsConformance`. The matrices keep only their Scala Native rows, and `phase5Platforms` runs that build.
 
 **Result [V].**
 
@@ -656,7 +659,7 @@ differences, which are the only ones the task accepts:
 4. **Check 03, Scala.js only:** "proceed on another thread not tried: no threads on Scala.js (A-15)". Scala Native ran
    `proceed` on another thread, as the JVM does.
 
-`CallOverhead.scala` is not compiled for the two platforms. It measures a JDK proxy as its baseline (11.5).
+`CallOverhead.scala` is not compiled for the two platforms. It measures a JDK proxy as its baseline (11.6).
 
 **Finding: the runtime did not link on Scala.js [V]** (`m5-phase5-platforms.txt`, the link error).
 
@@ -689,7 +692,7 @@ With generated proxies, creation works on both platforms. The owner's decision o
 "Ja, Klassen-Proxies! damit wir auf jeder Plattform den gleichen Mechanismus haben". The next revision should say so.
 It should also decide whether proxies join the Scala.js core's support promise before 1.0.
 
-**Merge note: the Scala.js core branch [D].** `claude/scalajs-core-882ad1` (Q-P11, not merged, based on `90d9d9c`) is
+**Merge note: the Scala.js core branch [D], resolved by the merge in 11.5.** `claude/scalajs-core-882ad1` (Q-P11, based on `90d9d9c`; not merged when milestone 5 was committed) is
 affected in two places:
 
 * It passes the generator option `--platform js` to emit R112: on Scala.js, `@static` fields cannot be read. Milestone 4
@@ -706,4 +709,421 @@ affected in two places:
 * Link check: 249 lines, identical on the JVM, Scala.js and Scala Native, ABI 4.
 * Phase-5 checks: 20 of 20 on the JVM and in the native image, with identical lines.
 * `phase5Platforms`: PASS.
-* verify-static of the commit: `m5-verify-static.txt`.
+* verify-static of the commit `eb355ba`: every step passes, `phase5-platforms` included (`m5-verify-static.txt`).
+
+### 11.5 Merge of `master`: the Scala.js core
+
+`master` moved from `607d1e6` to `04d60c4` while milestone 5 was being verified. It now holds the work package "Scala.js
+core" (Q-P11, `433a6b2`, report `docs/platforms/scalajs-core.md`) and the architecture addendum E-47. As the brief asks,
+the branch merged it before this report, in `cbea661`.
+
+**Changes the merge needed.** Git merged the text without a conflict, but four changes were needed:
+
+* **`--platform`.** The Scala.js core reports R112 when it validates a `@static` field, which cannot be read on Scala.js.
+  To tell the platform, it uses the generator option `--platform`, which milestone 4 had removed. The option comes back
+  for that check alone: `Options.platform`, parsed in `Main`, and passed by the plugin on Scala.js and Scala Native. It
+  does not change the generated code. `--native-image-dir` stays removed.
+* **`scripts/verify-sample-js.ps1`** expected `hello_hello (ABI 3)` and now expects ABI 4.
+* **The phase-5 suite joins the Scala.js core conformance.** The parent session suggested building on that runner
+  instead of a separate one.
+  * `ap0JsPhase5Lib`, `ap0JsPhase5`, `ap0JsPhase5App` and the runner `ap0JsPhase5Checks` follow the pattern of the other
+    suites (`jsFixture`, `jsRunner`). They omit `Counter.scala`, which implements a Java interface, and
+    `CallOverhead.scala`.
+  * `jsConformance` runs the suite under `fastLinkJS` and `fullLinkJS`, with its registry dump, against the JVM's.
+  * Three differences are pinned: check 03 (no threads), check 09 (13 shapes) and the RESULT line (check 12 skipped).
+  * `JNamed`, `Counter` and `NamedCounter` are listed as absent from the dump.
+  * The milestone-5 matrices keep only their Scala Native rows, and `phase5Platforms` takes its Scala.js program from
+    `ap0JsPhase5Checks`.
+* **A comment** in the scripted test `reflection/scalajs` no longer calls proxies JVM-only.
+
+**Checks of `cbea661` [V]** (`merge-checks.txt`):
+
+* **verify-static:** every step passes.
+* **`jsConformance`:** PASS. All 8 suites pass under `fastLinkJS` and `fullLinkJS`, with 10 pinned differences, every one
+  of which occurs, and 2 absent-class entries. For the phase-5 suite:
+  * result lines: 21 per link, 18 identical, 1 skipped, 3 pinned;
+  * registry dump: 1,516 lines, all identical.
+* **The plugin's scripted tests:** 10 of 10 pass, published into a scratch Ivy home. They include `reflection/scalajs`,
+  whose library is compiled with `--platform js`.
+* **The sample builds:** `samples/hello` on the JVM and `samples/hello-js` under `fastLinkJS`, `fullLinkJS` and `sbt run`
+  all pass, and both report `hello_hello (ABI 4)`.
+* The user's local Ivy repository was not written to.
+
+**Contradictions [D].** Two read-only documents still describe proxies as JVM-only:
+
+* The Scala.js core's report (`docs/platforms/scalajs-core.md`) says that creating a proxy on Scala.js fails with
+  `UnsupportedOperationException`, in its support table, row "Proxies". It also lists the proxy checks of phase 5 as
+  not run on Scala.js.
+* The architecture document of `04d60c4` (11.6, 13.7) says the same.
+
+On this branch the proxies are generated classes, and the phase-5 suite creates and calls them on Node.js in both links.
+The next revision should change both documents, along with the statements listed in 11.4.
+
+**Not run again:** `jsSize`, the Scala.js size measurement of the synthetic module. Its programs create no proxies, and
+the runtime's proxy part is unreachable from them **[A]**.
+
+### 11.6 Milestone 6: measurements
+
+**Method [D].** The measures of 11.8 and 14.4, before and after, on the same machine on the same day:
+
+* **before:** `master` at `04d60c4`, phase 5's JDK interface proxies, ABI 3;
+* **after:** `cbea661`, this branch after the merge: generated proxies, ABI 4.
+
+Each side was built from its own snapshot worktree. Each step was one `sbt --server -batch` process with a private,
+empty action cache, and the steps ran one after the other with nothing else of this work building. Other sessions were
+open on the machine, so the numbers are indicative, as 11.8 says of its own. The methods are 11.8's:
+
+* JMH: 2 forks, 5 × 1 s warm-up and measurement, ± the 99.9 % error.
+* The loop harness: 20 million calls per round, the median of five rounds after two warm-up rounds.
+
+The evidence is in the files `m6-*.txt`; the driver's log is `m6-driver-summary.txt`. New on the "after" side:
+
+* `ClassProxyCallBenchmark` measures `Tariff.price(Int): Long` directly, through S4 and through S5, each with 0, 1 and 3
+  pass-through interceptors. The trait benchmark `ProxyCallBenchmark` is unchanged since phase 5.
+* The loop harness `CallOverhead` measures the same class variants. To add them, milestone 5 (`eb355ba`) moved its round
+  loop into a function that takes the loop as a parameter.
+* The size modules of open classes, `ap0Phase5SizeClasses{1,10,100}` (below), are new in this commit. They were measured
+  from the branch's worktree.
+
+**Per call on HotSpot, Graal JIT [V]** (`m6-jmh-graal-before.txt`, `m6-jmh-graal-after.txt`). ns per call; the errors
+of the proxy rows are between ± 0.023 and ± 0.090:
+
+| Variant | Before | After |
+|---|---|---|
+| Direct call | 0.484 ± 0.005 | 0.484 ± 0.004 |
+| JDK proxy, handler calls the target directly | 0.749 ± 0.012 | 0.749 ± 0.003 |
+| JDK proxy, handler uses `Method.invoke` (the 14.4 baseline) | 3.061 ± 0.023 | 3.069 ± 0.018 |
+| Trait proxy, fixed target, 0 / 1 / 3 interceptors | 5.966 / 6.384 / 7.014 | 4.654 / 4.580 / 5.636 |
+| Trait proxy, contextual target, 0 / 1 / 3 interceptors | 6.222 / 6.594 / 7.298 | 4.441 / 4.605 / 5.724 |
+| Class, direct call | — | 0.481 ± 0.003 |
+| S4, intercepted subclass, 0 / 1 / 3 interceptors | — | 2.444 / 2.749 / 3.701 |
+| S5, delegating class proxy, fixed target, 0 / 1 / 3 interceptors | — | 4.264 / 4.393 / 5.523 |
+
+* The baselines agree to the third digit, so the two runs can be compared directly.
+* Trait proxies are 20 to 30 % faster than phase 5's: 1.3 to 1.8 ns less per call.
+* S4 is the fastest proxy. Without interceptors it takes 2.4 ns, below the 14.4 baseline of 3.07 ns. Trait proxies and S5
+  stay above that baseline, at 1.4 to 1.5 times it.
+* S4 ends the chain in a `super` call. S5 and trait proxies resolve their target and call it through its descriptor
+  **[A]**; neither path was profiled.
+
+**Per call on HotSpot, C2 [V]** (`m6-jmh-c2-before-pcores.txt`, `m6-jmh-c2-after-pcores.txt`). ns per call:
+
+| Variant | Before | After |
+|---|---|---|
+| Direct call | 0.385 ± 0.026 | 0.372 ± 0.002 |
+| JDK proxy, handler calls the target directly | 0.808 ± 0.004 | 0.804 ± 0.008 |
+| JDK proxy, handler uses `Method.invoke` (the 14.4 baseline) | 2.388 ± 0.018 | 2.622 ± 0.506 |
+| Trait proxy, fixed target, 0 / 1 / 3 interceptors | 8.271 / 8.473 / 22.522 | 6.966 / 7.116 / 22.420 |
+| Trait proxy, contextual target, 0 / 1 / 3 interceptors | 8.299 / 8.536 / 22.452 | 7.224 / 7.706 / 24.364 |
+| Class, direct call | — | 0.476 ± 0.034 |
+| S4, 0 / 1 / 3 interceptors | — | 2.440 / 2.761 / 23.041 |
+| S5, fixed target, 0 / 1 / 3 interceptors | — | 4.616 / 4.736 / 21.679 |
+
+The proxy rows' errors are between ± 0.061 and ± 1.417 ns. Two rows are wider: the contextual target with three
+interceptors (± 3.619) and S4 with three (± 3.557).
+
+* **Without interceptors and with one,** trait proxies are 1.1 to 1.4 ns faster (13 to 16 %). S4 is as fast as on the
+  Graal JIT: 2.4 ns, about the 14.4 baseline of 2.4 to 2.6 ns.
+* **With three interceptors** every proxy takes 22 to 24 ns, as before, within the errors. The contexts escape, as
+  under "Allocation" below.
+* The "before" run reproduces phase 5's values: 8.25, 8.52 and 22.11 in 11.8.
+
+**These two runs were made with the process affinity set to the logical processors 0 to 15** (`0xFFFF`), which sbt and
+the JMH forks inherit (`m6-driver-summary.txt`). Before that, four C2 runs had been made without affinity:
+
+* the first "before" run (`m6-jmh-c2-before.txt`), clean;
+* "after" twice and "before" once more (`m6-jmh-c2-after.txt`, `m6-jmh-c2-after-2.txt`, `m6-jmh-c2-before-2.txt`). From
+  about 10:13 on, every variant in every fork of these runs became 2 to 2.5 times slower in its third or fourth warm-up
+  iteration, the direct call and the JDK proxy included **[V]**: "before" and "after" alike, with the same JVM options.
+
+The processor is an i7-14700KF, with P-cores and E-cores. The likely explanation is the scheduler moving the
+benchmark thread to an E-core **[A]**: with the affinity the effect is gone on both sides **[V]**. The Graal runs and
+the loop harness ran before 10:13 and show no such step. That logical processors 0 to 15 are the P-cores is Windows'
+usual numbering on this processor, not checked **[A]**. Phase 5's measurements ran without affinity.
+
+**Per call in a native image [V]** (`m6-call-overhead.txt`, loop harness). ns per call:
+
+| Variant | Before | After |
+|---|---|---|
+| Direct call | 0.84 | 0.67 |
+| JDK proxy, handler calls the target directly | 1.49 | 2.21 |
+| Trait proxy, fixed target, 0 / 1 / 3 interceptors | 10.61 / 11.85 / 12.35 | 8.04 / 11.68 / 14.03 |
+| Trait proxy, contextual target, 0 / 1 / 3 interceptors | 10.66 / 11.92 / 12.38 | 7.98 / 10.74 / 14.11 |
+| Class, direct call | — | 0.37 |
+| S4, 0 / 1 / 3 interceptors | — | 5.03 / 8.97 / 11.78 |
+| S5, 0 / 1 / 3 interceptors | — | 9.79 / 12.03 / 14.38 |
+
+* Compared with phase 5, a trait proxy call costs:
+  * without interceptors, 2.6 ns less (−24 %);
+  * with one interceptor, about the same;
+  * **with three interceptors, 1.7 ns more (+14 %)**. Not profiled.
+
+  11.8's phase-5 values were 10.35, 11.80 and 12.35 ns.
+* S4 is again the fastest proxy, and S5 is close to the trait proxies.
+* The harness changed between the two runs (see "Method"), and its baselines moved with it: the direct call from 0.84
+  to 0.67 ns, the JDK proxy from 1.49 to 2.21 ns. Differences under about 0.7 ns are therefore not attributable to the
+  proxies **[A]**.
+* A JDK proxy in a native image needs a registration. Since milestone 4 no module supplies one, so the build supplies it
+  to the harness's image (`project/Phase5.scala`). The phase-5 suite's own image has none.
+
+**The loop harness on HotSpot [V]** (`m6-call-overhead.txt`) agrees with JMH in direction, in ns per call:
+
+| Variant, 0 / 1 / 3 interceptors | Graal before | Graal after | C2 before | C2 after |
+|---|---|---|---|---|
+| Trait proxy, fixed target | 6.22 / 6.49 / 7.18 | 4.62 / 4.97 / 5.63 | 8.37 / 11.37 / 21.87 | 6.58 / 10.87 / 22.08 |
+| S4 | — | 2.99 / 3.32 / 3.74 | — | 5.95 / 10.86 / 21.59 |
+| S5 | — | 5.31 / 5.64 / 13.21 | — | 7.09 / 11.42 / 22.49 |
+
+Two rows cannot be compared:
+
+* **The JDK-proxy baseline.** It fell from 0.75 to 0.05 ns on the Graal JIT and from 4.99 to 0.55 ns on C2. The
+  restructured harness apparently lets the JIT inline through the JDK proxy **[A]**.
+* **S5 with three interceptors on the Graal JIT.** Its rounds are bimodal, between 6.24 and 13.34 ns, with a median of
+  13.21. JMH gives 5.52 ± 0.04 ns over two forks. This was not analysed **[A]**.
+
+**Allocation per call [V]** (JMH `gc.alloc.rate.norm`, B/op, from every C2 run; it does not depend on the slowdown
+described above). On the Graal JIT it is about zero in every variant, before and after. On C2:
+
+| Variant | Before | After |
+|---|---|---|
+| Trait proxy, 0 / 1 / 3 interceptors (fixed or contextual) | 56 / 56 / 176 | 56 / 56 / 200 |
+| S4, 0 / 1 / 3 interceptors | — | ≈ 0 / ≈ 0 / 208 |
+| S5, 0 / 1 / 3 interceptors | — | ≈ 0 / ≈ 0 / 208 |
+
+* **Three interceptors: 24 bytes more per call.** Since milestone 3 an `InvocationContext` value has a seventh reference
+  field: the handle that `proceedToTarget` and the terminal call use. With compressed references that makes 48 bytes
+  instead of 40 **[A]**, from the field layout, and three contexts are 24 bytes more. As in phase 5, C2 does not
+  scalar-replace a chain of three contexts.
+* **Trait proxies, 0 and 1 interceptor: 56 bytes, as before.** 11.8 counted them as the JDK proxy's own argument array
+  and its two boxes. The criterion of section 19 allows exactly those: "beyond the JDK proxy's own argument array and
+  boxing". There is no JDK proxy any more. The generated override builds the same `Array[Any](1)` and boxes the
+  argument itself, and the result arrives boxed (`Proxies.scala`). The 56 bytes are therefore the framework's own now:
+  * by the criterion's wording, trait proxies on C2 miss it by 56 bytes;
+  * by its intent, nothing beyond one argument array and the boxes, they meet it as before.
+* **Class proxies allocate nothing** without interceptors and with one, although their overrides build the same array. A
+  likely reason, not checked **[A]**: C2 inlines the small dispatcher of `Tariff` (4 members) but not the large one of
+  `Exotic` (A-13's forms), so the array escapes for `Exotic` only.
+
+**Executable size per proxy shape [V]** (`m6-size-and-first-use.txt`). This is 11.8's program: per shape, a five-member
+trait and a final class that requests it. For each size, two images are compared, both built with
+`--exact-reachability-metadata`:
+
+* the image that calls every member through a proxy;
+* the image that calls the same members through descriptors.
+
+Before, the descriptor-only image was built without the generated JSON, as in phase 5. After, there is no JSON to
+remove. Sizes in bytes:
+
+| Shapes | Before: proxies; descriptors only; difference | After: proxies; descriptors only; difference |
+|---|---|---|
+| 1 | 15,745,024; 15,491,072; 253,952 | 15,630,336; 15,499,264; 131,072 |
+| 10 | 15,855,616; 15,527,936; 327,680 | 15,822,848; 15,544,320; 278,528 |
+| 100 | 17,801,216; 15,884,288; 1,916,928 | 17,399,808; 15,904,768; 1,495,040 |
+| Per shape, 1 to 100 shapes | 20,770; 3,972; **16,798 attributable to the proxy** | 17,873; 4,096; **13,777** |
+| Fixed: the difference at one shape | **253,952** | **131,072** |
+
+* A proxy shape costs 3,021 bytes less than before (−18 %), and the fixed part shrinks by 122,880 bytes (−48 %).
+  Phase 5 measured 16,922 and 266,240 bytes (11.8), so the "before" run reproduces them within 1 % and 5 %. The fixed
+  part was not analysed per class, as in 11.8.
+* The descriptor-only image grows by 124 bytes more per shape than before. The index now holds per shape its member
+  list (an `x t` record, 110 bytes) and, per final requesting class, the two reasons why it has no class proxy (`x u` and
+  `x v`, 66 bytes each). In the 100-shape module that is 24,195 more index bytes **[V]**, measured in its generated
+  `Module.scala`.
+* Every executable size is a multiple of 4,096 bytes. A per-shape figure over 99 shapes is therefore accurate to about
+  ± 41 bytes **[V]**.
+
+**Executable size of class proxies [V]** (`m6-size-classes.txt`). Milestone 3 left one cost to milestone 6: every
+requesting class gets both class forms where it can have them (11.2). Measured with the same program, but with **open**
+classes instead of final ones. Each class `C<i>` then has three proxies: its trait proxy, its delegating class proxy
+(S5) and its intercepted subclass (S4). The proxy image creates and calls all three per class, and the descriptor-only
+image calls the target three times. The generated `Shapes.scala` of the final-class modules is the measured snapshot's,
+apart from line ends **[V]**. Sizes in bytes:
+
+| Classes | Proxies | Descriptors only | Difference |
+|---|---|---|---|
+| 1 | 15,716,352 | 15,511,552 | 204,800 |
+| 10 | 15,937,536 | 15,536,128 | 401,408 |
+| 100 | 20,234,240 | 15,904,768 | 4,329,472 |
+| Per class, 1 to 100 classes | 45,635 | 3,972 | **41,663** |
+
+* **Per class, the two class forms add 27,886 bytes** to the trait proxy's 13,777. How the two forms divide that was not
+  measured.
+* **The fixed part grows by 73,728 bytes,** from 131,072 to 204,800, for the runtime of class proxies.
+* **Reachability.** A module's `Proxies` creates proxies through two switches **[V]** (the generated code):
+  * `newProxy` covers every trait shape and every S5 class shape;
+  * `newIntercepted` covers every S4 class.
+
+  A program that creates any delegating proxy of a module therefore carries every S5 class of that module, and one
+  that creates any intercepted instance carries every S4 class **[A]**. A container that intercepts every bean through
+  S4 and gives client proxies to only a few beans would still carry S5 for every requesting class.
+* **Descriptor-only image.** It grows here by 3,972 bytes per class, as before the branch: open classes have no
+  reasons in the index. With final classes it grew by 4,096 bytes per class. This agrees with 132 bytes of reasons per
+  final class.
+
+**Class files [V]** (`m6-classfiles.txt`). On the JVM a generated proxy is a class file of its own; a JDK proxy was a
+class the JDK generated at run time. The size modules have the same sources before and after. Per shape, from 1 to 100
+shapes, in bytes:
+
+| Class files, per shape | Before | After |
+|---|---|---|
+| `Proxy$<n>` | — | 2,639 |
+| `Proxies`, the module's proxy factory | 50 | 113 |
+| `Module`, which holds the index | 226 | 468 |
+| Descriptor classes | 5,563 | 5,459 |
+| Total | 5,839 | 8,679 |
+
+The same per class for the open classes, all three forms:
+
+| Class files, per open class (trait proxy, S5, S4) | After |
+|---|---|
+| `Intercepted$<n>` (S4) | 3,342 |
+| `Proxy$<n>`, trait shape and class shape (S5) | 5,316 |
+| `Proxies` | 369 |
+| `Module` | 595 |
+| Descriptor classes | 5,471 |
+| Total | 15,093 |
+
+* The class files grow by 2.8 KB per shape, almost all of it the proxy class. The index grows by the records named
+  above.
+* An open class with both class forms adds 6.4 KB more: 15.1 KB per class against 8.7 KB for a final class.
+* The descriptor classes shrink by 104 bytes per shape. A likely reason is that the JVM method keys of proxyable traits
+  (`x b` records in the spec) went with the key tables **[A]**. They are gone from the synthetic module's specs **[V]**.
+* The 14.4 budget "generated class file per class" is measured on the synthetic module, which has no proxy shapes. Its
+  generated code changed only in the ABI lines and those keys **[V]** (its generated sources compared before and after),
+  so the budget was not measured again.
+* **The reasons, 11.2's open issue.** They take:
+  * 264 bytes in the phase-5 application module (two final classes);
+  * 1,100 bytes in the fixture module (6 `x u` and 6 `x v` records);
+  * 13,200 bytes in the 100-shape module, where all 200 reasons have the same text, "it is final: no generated class
+    can extend it".
+
+  The index's string table would store each text once **[A]**.
+
+**Programs without proxies [V]** (`m6-no-proxy-executables.txt`), executable sizes in bytes:
+
+| Program | Before | After |
+|---|---|---|
+| Synthetic module, registry dump | 28,000,256 | 28,012,544 |
+| Annotation checks | 15,634,432 | 15,634,432 |
+
+* The synthetic program grows by 12,288 bytes (+0.04 %), the annotation checks not at all. The synthetic module's
+  generated code changed only as stated above. The 12 KB were not analysed **[A]**.
+* For phase 5, 11.8 reported 8 KB for the synthetic module.
+
+**First use of a shape [V]** (`m6-size-and-first-use.txt`). 100 shapes, in five fresh JVMs and one native run. The
+values are medians over shapes 2 to 100; the HotSpot ranges span the five JVMs. Both sides ran after 10:13, when the C2
+slowdown above began. Each JVM lives for well under the three seconds after which that slowdown set in, so it probably
+did not affect these values **[A]**.
+
+| | HotSpot before | HotSpot after | Native before | Native after |
+|---|---|---|---|---|
+| First proxy of a shape | 805 to 969 µs | 97 to 110 µs | 10.6 µs | 2.3 µs |
+| Its first call | 44 to 54 µs | 216 to 263 µs | 4.2 µs | 8.5 µs |
+| Its second call | 2.3 µs | 2.2 to 2.3 µs | 0.1 µs | 0.1 µs |
+| A second proxy of the shape | 17 to 21 µs | 9.8 to 10.4 µs | 0.2 µs | 0.1 µs |
+| The first shape: first proxy; its first call | 14.1 to 15.4 ms; 2.3 to 2.8 ms | 1.7 to 1.9 ms; 3.8 to 4.6 ms | 88 µs; 31 µs | 5.4 µs; 50 µs |
+| All 100 shapes: proxy and first call | 109 to 126 ms | 40 to 48 ms | 1.64 ms | 1.20 ms |
+
+* On HotSpot, the JDK generated a proxy class at the first proxy of each shape, which took about 0.8 ms. That step is
+  gone: the generated class loads in about 0.1 ms.
+* The first call now costs more: about 0.24 ms instead of 0.05 ms. This was not profiled **[A]**. Candidates are the
+  initialisation of the shape's runtime and of its member table on the first dispatch.
+* Proxy and first call together take about a third of the time per shape: 0.33 ms instead of 0.89 ms.
+* Registry, factory and descriptors take about as long as before. On HotSpot it was 120 to 129 ms before and 113 to
+  127 ms after. In the native image it was 1.76 ms before and 1.60 ms after, one run each.
+
+**Not measured:**
+
+* an AOT cache (13.6), as in 11.8;
+* per-call cost or size on Scala.js and Scala Native, which 14.4 does not ask for;
+* the 14.4 budgets of the synthetic and the realistic module, which have no proxy shapes;
+* where the handler's time goes: nothing was profiled.
+
+**Contradictions to the architecture document [D].** The following describe JDK proxies and should take this section's
+numbers in the next revision:
+
+* 11.8, its tables and its allocation paragraph;
+* the allocation criterion of section 19 (above);
+* 14.4's rows "Proxy overhead" and "Proxy shapes".
+
+The JDK proxy whose handler uses `Method.invoke` can stay the baseline. The benchmarks build it themselves, and it is
+no part of the framework.
+
+### 11.7 Closing summary
+
+**What the branch delivers [V].**
+
+* **Generated proxies.** Proxies for traits (milestone 2) and for classes, as S4 and S5 (milestone 3). They run on the
+  JVM, in a native image without reachability metadata, on Scala.js and on Scala Native, from the same generated
+  sources (milestone 5, 11.5).
+* **No JDK proxies.** None, no `java.lang.reflect`, and no reachability metadata, in the API, the runtime or the
+  generated code. ABI 4 (milestone 4).
+* **Faster and smaller than phase 5's JDK proxies (11.6),** with one exception: three interceptors in a native image.
+  With three interceptors on C2 they are as fast as before.
+* **The checks pass.** On `cbea661`: verify-static, `jsConformance`, the plugin's scripted tests and both sample builds
+  (11.5). The commit of milestone 6 adds only measurement projects that root does not aggregate; verify-static was run
+  again on it, and its result follows in a separate commit.
+
+**Against the brief.** The brief's milestones 1 to 6 are done. As the brief demands:
+
+* **No excluded technique.** The branch uses no run-time bytecode generation, Byte Buddy, CGLIB, Javassist, GraalVM
+  run-time class loading, `sun.misc.Unsafe` or `java.lang.reflect` invocation, and it proposes no explicit
+  `Context[T]`. The forbidden-API scan confirms there is no `java.lang.reflect` **[V]**.
+* **Read-only material untouched.** The architecture document, the earlier reports and evidence, `spikes/**` and the
+  CDI repository are as they were.
+* **Nothing published.** No push and no merge into `master`. `publishLocal` went only into a scratch Ivy home.
+
+Where results contradict the architecture document, the sections above say so rather than working around it:
+
+* 11.3: 7.5, 11.3, ADR-007, and 5.4, 10.1 and ADR-028 on ABI 3;
+* 11.4: section 1, N6, 3.1, 11.1, 11.6, 13.7 and ADR-023 on JVM-only proxies;
+* 11.5: the Scala.js core's report;
+* 11.6: 11.8, section 19 and 14.4;
+* section 5, from milestone 1: 11.1, 11.2, 11.3, 11.5, R14 to R16, ADR-023, and RR-26 and ADR-C17 of the CDI draft.
+
+**Decisions for the owner.**
+
+1. **Three decisions taken in milestone 3** (11.2):
+   * R138 and R139 are reported only for a class without a trait shape.
+   * Every requesting class gets both class forms where it can have them. Their cost is in 11.6: 27.9 KB per class in a
+     native image and 6.4 KB per class in class files. A program that creates any delegating proxy of a module
+     carries every S5 class of it, used or not. The alternative is to let the request say which form a class needs
+     (for CDI, S5 only for normal scopes) **[A]**. That would change the annotation model.
+   * Only a public primary constructor is supported.
+2. **The reasons in the index.** They currently cost 132 bytes per final requesting class, the same text every time.
+   ABI 4 is not released yet, so the index could still store each text once in its string table without another ABI
+   version **[A]**.
+3. **The allocation criterion of section 19** speaks of "the JDK proxy's own argument array and boxing", and no JDK
+   proxy is left. The proposed restatement: nothing beyond the generated override's argument array and boxes. Under it,
+   phase 5's verdicts stay as they were (11.6).
+4. **Section 19's overhead criterion,** "does not exceed the values of 11.8", is missed in one place: three interceptors
+   in a native image (14.0 ns against 12.4 ns). On C2 with three interceptors and a contextual target, 24.4 ± 3.6 ns
+   against 22.0 is within the error. Either 11.8 takes the new values, or that path is profiled first.
+5. **Proxies and the Scala.js core.** Do proxies join the Scala.js core's support promise before 1.0? They run there now
+   (11.4).
+6. **The architecture document's next revision** should take over the statements listed above. Until then it describes
+   JDK proxies.
+
+**Open issues.**
+
+* **Not profiled:**
+  * three interceptors in a native image;
+  * the first call of a shape on HotSpot, about 0.24 ms;
+  * the 56 bytes per call that trait proxies over `Exotic` still allocate on C2, while class proxies allocate nothing.
+* **S5:**
+  * private state reached through another instance of the class;
+  * described ancestor classes from other modules;
+  * placeholders for value-class, opaque-type and `using` parameters. The fixture's S5 classes have none.
+* **The inertness check.** The negative check has twelve classes, one per rule of 11.2. A closed rule set, with a
+  negative test for each expression form, is not written (section 7).
+* **`TrieMap` on Scala Native:** not tried (11.4).
+* **Still open from section 7:**
+  * RR-19, the report of self-invocations;
+  * serialisation of proxies;
+  * `js.Object` subclasses;
+  * extension methods and `given` members of proxied classes.
+* **Not run:**
+  * Linux;
+  * CI, because nothing is pushed;
+  * the CI-only steps with Scala 3.10.1;
+  * the corpus run.
