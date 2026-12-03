@@ -1,5 +1,5 @@
 scala-ee-reflection-manifest 1
-m com_anjunar_ap0_ext 3
+m com_anjunar_ap0_ext 4
 d ext.Accounts
 d ext.Box
 d ext.Box$
@@ -11,4 +11,4 @@ d ext.Ranking
 d ext.Target
 d ext.Vault
 d ext.Vault$
-z 6F58289B
+z 1C037021

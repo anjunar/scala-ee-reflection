@@ -50,7 +50,7 @@ try {
 
 $text = $lines -join "`n"
 $expected = @(
-  'modules: hello_hello (ABI 3)',         # organization defaults to the project's normalized name
+  'modules: hello_hello (ABI 4)',         # organization defaults to the project's normalized name
   'classes: sample.Greeting, sample.Main',
   'text = Hello',
   'greet = Hi, world!'

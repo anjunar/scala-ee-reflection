@@ -1,5 +1,5 @@
-# Decoded model of module com_anjunar_ap0_phase1 (ABI 3, format 2): 66 classes
-index (4902 bytes encoded)
+# Decoded model of module com_anjunar_ap0_phase1 (ABI 4, format 2): 66 classes
+index (4965 bytes encoded)
   metaAnnotations scala/annotation/static# carrier 16 [scala/annotation/meta/field#, scala/annotation/meta/getter#, scala/annotation/meta/beanGetter#, scala/annotation/meta/beanSetter#, scala/annotation/meta/param#, scala/annotation/meta/setter#]
   slot 0 p1/Account# Class p1.Account p1.Account
     annotations []
@@ -13,7 +13,7 @@ index (4902 bytes encoded)
   slot 3 p1/Animal# Trait p1.Animal p1.Animal
     annotations []
     baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
-    notProxyable it is a Scala sealed trait: the JVM does not know sealed, so the JDK would implement it and break exhaustive matches
+    notProxyable it is a sealed trait: the generated proxy class, in another file, cannot extend it
   slot 4 p1/Annotated# Class p1.Annotated p1.Annotated
     annotations [p1/Note#]
     baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
@@ -72,7 +72,7 @@ index (4902 bytes encoded)
   slot 22 p1/Expr# Trait p1.Expr p1.Expr
     annotations []
     baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
-    notProxyable it is a Scala sealed trait: the JVM does not know sealed, so the JDK would implement it and break exhaustive matches
+    notProxyable it is a sealed trait: the generated proxy class, in another file, cannot extend it
   slot 23 p1/Exprs. Object p1.Exprs p1.Exprs$
     annotations []
     baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
@@ -151,7 +151,7 @@ index (4902 bytes encoded)
   slot 48 p1/Shaped# Trait p1.Shaped p1.Shaped
     annotations []
     baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
-    proxyable
+    notProxyable its member p1.Shaped.sides is a val: a generated proxy cannot delegate a val per call; declare it as def (decision D3)
   slot 49 p1/Shelf# Class p1.Shelf p1.Shelf
     annotations []
     baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
@@ -371,7 +371,7 @@ class p1/Catalog.Limits.Deep# (252 bytes encoded)
       parameter level: scala/Int# class #1
   property level. level Val: scala/Int# class #1 get 0 set -
     field constructorParameter 0
-class p1/Catalog.Visitor# (312 bytes encoded)
+class p1/Catalog.Visitor# (264 bytes encoded)
   fullName p1.Catalog.Visitor; binaryName p1.Catalog$Visitor; kind Trait; runtimeClass #0
   classes #0 _root_.p1.Catalog.Visitor, #1 _root_.p1.Catalog.Entry
   parent java/lang/Object#
@@ -384,7 +384,6 @@ class p1/Catalog.Visitor# (312 bytes encoded)
     modifiers abstract
     clause plain
       parameter e: p1/Catalog.Entry# class #1
-    proxyKeys visit(Lp1/Catalog$Entry;)Ljava/lang/String;
 class p1/Column# (319 bytes encoded)
   fullName p1.Column; binaryName p1.Column; kind Class; runtimeClass #0
   classes #0 _root_.p1.Column, #1 _root_.java.lang.String
@@ -1078,7 +1077,7 @@ class p1/Shape# (283 bytes encoded)
     modifiers abstract
     clause plain
       parameter factor: scala/Double# class #1
-class p1/Shaped# (288 bytes encoded)
+class p1/Shaped# (245 bytes encoded)
   fullName p1.Shaped; binaryName p1.Shaped; kind Trait; runtimeClass #0
   classes #0 _root_.p1.Shaped, #1 _root_.scala.Int, #2 _root_.java.lang.String
   parent java/lang/Object#
@@ -1088,10 +1087,8 @@ class p1/Shaped# (288 bytes encoded)
   base scala/Any#
   modifiers abstract
   property sides. sides Val: scala/Int# class #1 get 0 set -
-    proxyKeys sides()I
   property label. label Val: java/lang/String# class #2 get 1 set -
     field
-    proxyKeys label()Ljava/lang/String;
 class p1/Shelf# (251 bytes encoded)
   fullName p1.Shelf; binaryName p1.Shelf; kind Class; runtimeClass #0
   classes #0 _root_.p1.Shelf, #1 _root_.scala.Array[_root_.scala.Array[_root_.p1.Pair[?]]]
@@ -1182,7 +1179,7 @@ class p1/Singletons# (229 bytes encoded)
   constructor `<init>`(). index 0 primary
     clause plain
   property token(). token Def: p1/hidden/Tokens.shared.type class #1 get 0 set -
-class p1/Sink# (269 bytes encoded)
+class p1/Sink# (240 bytes encoded)
   fullName p1.Sink; binaryName p1.Sink; kind Trait; runtimeClass #0
   classes #0 _root_.p1.Sink[?], #1 _root_.java.lang.Object
   typeParameter A Contravariant >: scala/Nothing# <: scala/Any#
@@ -1196,8 +1193,7 @@ class p1/Sink# (269 bytes encoded)
     modifiers abstract
     clause plain
       parameter a: p1/Sink#{0} class #1
-    proxyKeys put(Ljava/lang/Object;)V
-class p1/Source# (246 bytes encoded)
+class p1/Source# (217 bytes encoded)
   fullName p1.Source; binaryName p1.Source; kind Trait; runtimeClass #0
   classes #0 _root_.p1.Source[?], #1 _root_.java.lang.Object
   typeParameter A Covariant >: scala/Nothing# <: scala/Any#
@@ -1208,7 +1204,6 @@ class p1/Source# (246 bytes encoded)
   base scala/Any#
   modifiers abstract
   property next(). next Def: p1/Source#{0} class #1 get 0 set -
-    proxyKeys next()Ljava/lang/Object;
 class p1/Square# (276 bytes encoded)
   fullName p1.Square; binaryName p1.Square; kind Class; runtimeClass #0
   classes #0 _root_.p1.Square, #1 _root_.scala.Int

@@ -1,5 +1,5 @@
 scala-ee-reflection-manifest 1
-m com_anjunar_ap0_phase5_lib 3
+m com_anjunar_ap0_phase5_lib 4
 d p5.lib.Clock
 d p5.lib.Delegate
 d p5.lib.JNamed
@@ -14,4 +14,10 @@ d p5.lib.Scoped
 d p5.lib.Session
 p p5.lib.Clock
 p p5.lib.JNamed
-z 60CBC169
+r p5.lib.Clock p5/lib/Clock# 1 p5/lib/Clock#zone(). p5/lib/Clock#zone().
+r p5.lib.Clock p5/lib/Clock# 0 p5/lib/Clock#now(). p5/lib/Clock#now().
+r p5.lib.JNamed p5/lib/JNamed# 1 p5/lib/JNamed#getName(). p5/lib/JNamed#getName().
+r p5.lib.JNamed p5/lib/JNamed# 2 p5/lib/JNamed#getName(). p5/lib/JNamed#setName().
+r p5.lib.JNamed p5/lib/JNamed# 0 p5/lib/JNamed#count(). p5/lib/JNamed#count().
+r p5.lib.JNamed p5/lib/JNamed# 0 p5/lib/JNamed#greet(). p5/lib/JNamed#greet().
+z 9817EB93

@@ -1,7 +1,6 @@
 package p5.checks
 
 import java.io.IOException
-import java.lang.reflect.{InvocationHandler, Proxy, UndeclaredThrowableException}
 import java.util.concurrent.atomic.AtomicInteger
 
 import scala.collection.mutable.ArrayBuffer
@@ -9,42 +8,31 @@ import scala.concurrent.{ExecutionContext, Future}
 
 import com.anjunar.scalaee.reflection.*
 import com.anjunar.scalaee.reflection.intercept.*
-import com.anjunar.scalaee.reflection.runtime.proxy.ProxyTesting
+import com.anjunar.scalaee.reflection.spi.{GeneratedProxy, InterceptedProxy}
 import com.acme.proxy.*
 import p5.app.{AppService, ClockGreeter, Decorated, Inventory, InventoryImpl, Ledger, LogNotifier, Notifier, Producers}
-import p5.lib.{Clock, JNamed}
+import p5.lib.Clock
 
-/** The production path: `registry.proxies`, proxies created by the modules' generated call sites (image A of check 9). */
+/** The conformance suite through `registry.proxies`: proxies are instances of the classes the generator wrote into the
+  * modules (docs/proxies/generated-proxies.md), the same on every platform. Since milestone 5 it runs on the JVM, in a
+  * native image, on Scala.js and on Scala Native; the platform seam `Platform` (src/main/scalajvm, scalajs, scalanative)
+  * holds what differs: threads (check 3) and the Java interface of check 12.
+  */
 object Phase5Checks:
   def main(args: Array[String]): Unit =
-    Checks.run(Reflection.registry.proxies, "generated module call sites (constant interface arrays)", (d: ClassDescriptor[?]) => d.proxyShape)
+    Checks.run(Reflection.registry.proxies, (d: ClassDescriptor[?]) => d.proxyShape)
 
-/** Check 9, image B: interface arrays built at run time, so only `reachability-metadata.json` registers the shapes; the
-  * generated call sites are unreachable from this entry point (the test seam of the runtime, never used in production).
-  */
-object Phase5DynamicMain:
-  def main(args: Array[String]): Unit =
-    val factory = ProxyTesting.factoryWith(Reflection.registry, DynamicArrays)
-    Checks.run(factory, "non-constant interface arrays (JSON registration)", (d: ClassDescriptor[?]) => factory.shapeOf(d))
-
-/** Test device for check 9: `Proxy.newProxyInstance` with an array the image builder cannot see; not part of the runtime. */
-object DynamicArrays extends ProxyTesting.Creation:
-  def create(interfaces: Array[Class[?]], handler: InvocationHandler): AnyRef =
-    val copy = new Array[Class[?]](interfaces.length)
-    var i    = 0
-    while i < copy.length do
-      copy(i) = interfaces(i)
-      i += 1
-    Proxy.newProxyInstance(copy(0).getClassLoader, copy, handler)
-
-/** The phase-5 conformance suite: the checks of AP0-P (17.9) with generated key tables, call sites and registrations,
-  * and the phase-5 additions (19). One result line per check on standard output, identical on the JVM and in the native
-  * images; details on standard error.
+/** The phase-5 conformance suite: the checks of AP0-P (17.9) and the phase-5 additions (19), with generated proxy
+  * classes (docs/proxies/generated-proxies.md, milestone 2), and checks 17 to 20 for class proxies (milestone 3: the
+  * intercepted subclass S4 and the delegating class proxy S5). One result line per check on standard output, identical
+  * on the JVM and in the native image; details on standard error.
   */
 object Checks:
 
-  private var passed = 0
-  private var failed = 0
+  private var passed      = 0
+  private var failed      = 0
+  private var comparisons = 0
+  private val skipped     = ArrayBuffer.empty[String]
 
   private def check(n: Int, title: String)(body: => String): Unit =
     val label = f"$n%02d $title"
@@ -58,10 +46,16 @@ object Checks:
         e.printStackTrace()
         failed += 1
 
+  /** A check that this platform cannot run (milestone 5: Java sources on Scala.js and Scala Native). */
+  private def skip(n: Int, title: String, reason: String): Unit =
+    println("[SKIP] " + f"$n%02d $title" + ": " + reason)
+    skipped += f"$n%02d"
+
   private def expect(cond: Boolean, what: => String): Unit = if !cond then throw new AssertionError(what)
 
-  private def same(actual: Any, expected: Any, what: String): Unit =
+  private[checks] def same(actual: Any, expected: Any, what: String): Unit =
     if actual != expected then throw new AssertionError(what + ": expected <" + expected + "> but got <" + actual + ">")
+    comparisons += 1
 
   private def thrown(body: => Any): Throwable =
     try
@@ -69,21 +63,16 @@ object Checks:
       null
     catch case t: Throwable => t
 
-  private def descriptor(name: String): ClassDescriptor[?] =
+  private[checks] def descriptor(name: String): ClassDescriptor[?] =
     Reflection.registry.find(name).getOrElse(throw new AssertionError("not described: " + name))
 
   private val noInterceptors: Member => Seq[Interceptor] = _ => Nil
 
   private def names(s: ProxyShape): String = s.interfaces.map(_.name).mkString("[", ", ", "]")
 
-  /** `proxyShapeOf`: `ClassDescriptor.proxyShape` in the production main; the dynamic main of check 9 must not reach it
-    * (it asks `registry.proxies`, whose generated call sites would register the shapes for the image builder, and the
-    * negative control would pass), so it passes its own factory's `shapeOf`.
-    */
-  def run(factory: ProxyFactory, creation: String, proxyShapeOf: ClassDescriptor[?] => Option[ProxyShape]): Unit =
+  def run(factory: ProxyFactory, proxyShapeOf: ClassDescriptor[?] => Option[ProxyShape]): Unit =
     val t0 = System.nanoTime()
-    System.err.println("# creation path: " + creation)
-    println("Phase-5 conformance suite (JDK proxies, ADR-023; generated key tables, call sites and registrations)")
+    println("Phase-5 conformance suite (generated proxy classes, docs/proxies/generated-proxies.md)")
 
     val shapes       = factory.shapes
     val repoShape    = factory.shapeOf(descriptor("com.acme.proxy.UserRepoImpl")).get
@@ -94,7 +83,8 @@ object Checks:
 
     // ---------------------------------------------------------------- 01
     check(1, "method mapping") {
-      val alice = new UserRepoImpl("alice")
+      val before = comparisons
+      val alice  = new UserRepoImpl("alice")
       val p     = factory.newProxy(repoShape, TargetSource.fixed(alice), noInterceptors)
       val r     = p.asInstanceOf[UserRepo]
       val a     = p.asInstanceOf[Auditable]
@@ -112,22 +102,20 @@ object Checks:
         same(a.find(2), alice.find(2), "find(Int) through Auditable")
         same(a.audit(), "alice.audit", "audit")
         same(r.label, "alice.label", "def label")
-        same(r.version, 7, "abstract val")
-        same(r.origin, "UserRepo.origin", "concrete val")
+        same(r.version, 7, "abstract parameterless def (implemented by a val)")
+        same(r.origin, "UserRepo.origin", "concrete parameterless def")
         r.note = "changed"
-        same(alice.note, "changed", "var setter reached the target")
-        same(r.note, "changed", "var getter")
+        same(alice.note, "changed", "abstract var: the setter reached the target")
+        same(r.note, "changed", "abstract var: the getter")
         same(r.async().value.map(_.get), Some("alice.async"), "Future result")
       round()
-      val repoMisses = ProxyTesting.misses(factory, repoShape)
       round()
-      same(ProxyTesting.misses(factory, repoShape), repoMisses, "second round: identity hits only")
 
       val impl        = new ExoticImpl
       val x           = factory.newProxy(exoticShape, TargetSource.fixed(impl), noInterceptors).asInstanceOf[Exotic]
       var evaluations = 0
       same(x.length(new Meters(2.0)).value, 4.0, "value class parameter and result")
-      same(x.unit.value, 1.5, "value class val")
+      same(x.unit.value, 1.5, "value-class parameterless def")
       same(x.lazily({ evaluations += 1; 21 }), 42, "by-name")
       same(evaluations, 2, "by-name argument evaluated by the target, twice, not by the proxy")
       same(x.sum(1, 2, 3), 6, "repeated")
@@ -159,19 +147,12 @@ object Checks:
       same(g.greeting, "Hello", "def implemented by a case-class field")
       same(g.shout("Ann"), "HELLO, ANN", "concrete trait method")
 
-      val lines  = ArrayBuffer.empty[String]
-      val counts = ArrayBuffer.empty[String]
-      var total  = 0
-      for s <- Seq(repoShape, exoticShape, greeterShape) do
-        val resolved = ProxyTesting.mappings(factory).filter(_.startsWith("Proxy[" + s.interfaces.map(_.binaryName).mkString(", ") + "] "))
-        lines ++= resolved
-        total += resolved.size
-        same(ProxyTesting.misses(factory, s), resolved.size, "misses for " + names(s))
-        counts += s.interfaces.map(_.name).mkString(",") + " " + resolved.size
-      lines.foreach(l => System.err.println("# mapped " + l))
-      val digest = Integer.toHexString(lines.mkString("\n").hashCode)
-      total.toString + " JVM methods of 3 proxy classes mapped, each result equal to the direct call; one miss per method (" +
-        counts.mkString(", ") + "), then identity hits only; mapping digest " + digest
+      for q <- Seq[AnyRef](p, x, g) do
+        expect(q.isInstanceOf[GeneratedProxy], "an instance of a generated proxy class: " + q.getClass.getName)
+        System.err.println("# proxy class " + q.getClass.getName)
+      val calls = comparisons - before
+      calls.toString + " calls through the generated proxy classes of 3 shapes (" + names(repoShape) + " twice, " + names(exoticShape) +
+        ", " + names(greeterShape) + "), each result equal to the direct call; every proxy an instance of a generated class"
     }
 
     // ---------------------------------------------------------------- 02
@@ -300,24 +281,27 @@ object Checks:
       val caught = factory.newProxy(greeterShape, TargetSource.fixed(target), _ => Seq(outer, failing)).asInstanceOf[Greeter]
       same(caught.greet("e"), "outer saw refused by the interceptor", "an earlier interceptor sees a later one's exception")
 
-      val callerThread = Thread.currentThread().getName
-      val otherThread = new Interceptor:
-        def aroundInvoke(c: InvocationContext): Any =
-          var result: Any      = null
-          var error: Throwable = null
-          val task: Runnable = () =>
-            try result = c.proceed()
-            catch case t: Throwable => error = t
-          val worker = new Thread(task, "p5-proceed-worker")
-          worker.start()
-          worker.join()
-          if error != null then throw error
-          result
-      val threaded = factory.newProxy(greeterShape, TargetSource.fixed(target), _ => Seq(otherThread)).asInstanceOf[Greeter]
-      same(threaded.greet("v"), "Hello, v", "proceed from another thread")
-      same(target.lastThread, "p5-proceed-worker", "the application method ran on the other thread")
-      expect(callerThread != target.lastThread, "caller and worker thread differ")
-      "order A>B><B<A; interceptor function evaluated once per member and proxy; proceed zero, one and three times; proceedWith validated (ArgumentTypeException, ArgumentCountException), also for a property write; exceptions propagate through the chain; shared attributes; proceed on another thread ran the method there (A-15); self-invocation not intercepted"
+      // A-15: proceed on another thread, where there are threads (not on Scala.js; milestone 5).
+      val threads =
+        if Platform.threads then
+          val callerThread = Thread.currentThread().getName
+          val otherThread = new Interceptor:
+            def aroundInvoke(c: InvocationContext): Any =
+              var result: Any      = null
+              var error: Throwable = null
+              val task: Runnable = () =>
+                try result = c.proceed()
+                catch case t: Throwable => error = t
+              Platform.runOnThread("p5-proceed-worker")(task)
+              if error != null then throw error
+              result
+          val threaded = factory.newProxy(greeterShape, TargetSource.fixed(target), _ => Seq(otherThread)).asInstanceOf[Greeter]
+          same(threaded.greet("v"), "Hello, v", "proceed from another thread")
+          same(target.lastThread, "p5-proceed-worker", "the application method ran on the other thread")
+          expect(callerThread != target.lastThread, "caller and worker thread differ")
+          "proceed on another thread ran the method there (A-15)"
+        else "proceed on another thread not tried: no threads on " + Platform.name + " (A-15)"
+      "order A>B><B<A; interceptor function evaluated once per member and proxy; proceed zero, one and three times; proceedWith validated (ArgumentTypeException, ArgumentCountException), also for a property write; exceptions propagate through the chain; shared attributes; " + threads + "; self-invocation not intercepted"
     }
 
     // ---------------------------------------------------------------- 04
@@ -396,14 +380,13 @@ object Checks:
         same(unchecked.getMessage, "alice: unchecked", "unchecked message")
         expect(declared.getClass eq classOf[IOException], "declared checked unchanged, got " + declared)
         same(declared.getMessage, "alice: declared checked", "declared message")
-        expect(undeclared.isInstanceOf[UndeclaredThrowableException], "undeclared checked wrapped, got " + undeclared)
-        val cause = undeclared.getCause
-        expect(cause != null && (cause.getClass eq classOf[IOException]) && cause.getMessage == "alice: undeclared checked", "cause, got " + cause)
-        unchecked.getClass.getSimpleName + ", " + declared.getClass.getSimpleName + ", UndeclaredThrowableException(IOException)"
+        expect(undeclared.getClass eq classOf[IOException], "undeclared checked unchanged, got " + undeclared)
+        same(undeclared.getMessage, "alice: undeclared checked", "undeclared message")
+        unchecked.getClass.getSimpleName + ", " + declared.getClass.getSimpleName + ", " + undeclared.getClass.getSimpleName
       val plain       = results(factory.newProxy(repoShape, TargetSource.fixed(alice), noInterceptors).asInstanceOf[UserRepo])
       val intercepted = results(factory.newProxy(repoShape, TargetSource.fixed(alice), _ => Seq(passes)).asInstanceOf[UserRepo])
       same(plain, intercepted, "same with an interceptor")
-      "unchecked and @throws-declared checked exceptions arrive unchanged; an undeclared IOException arrives as UndeclaredThrowableException with the IOException as cause; identical with and without interceptor"
+      "unchecked, @throws-declared and undeclared checked exceptions arrive unchanged (" + plain + "): a generated proxy wraps nothing; identical with and without interceptor"
     }
 
     // ---------------------------------------------------------------- 07
@@ -426,7 +409,7 @@ object Checks:
       same(c.lookup("A"), 42, "abstract method")
       same(c.describe("A"), "remote A", "concrete trait method answered by the handler; the trait body (local:A=42) did not run")
       same(c.fetch("A").value.map(_.get), Some(7), "Future")
-      same(c.region, "eu-west", "abstract val")
+      same(c.region, "eu-west", "abstract parameterless def")
       expect(c.equals(c) && c.hashCode == System.identityHashCode(c), "identity object methods")
       same(seen.mkString(" "), "lookup:Method(A) describe:Method(A) fetch:Method(A) region:Property()", "handler calls")
       "handler answered " + seen.mkString(" ") + "; concrete trait method not executed (Q-16); object methods by identity"
@@ -447,25 +430,25 @@ object Checks:
       val reordered = factory.newProxy(new ProxyShape(repoShape.id, Seq(userRepo, auditable)), TargetSource.fixed(new UserRepoImpl("o")), noInterceptors)
       val canonical = factory.newProxy(repoShape, TargetSource.fixed(new UserRepoImpl("o")), noInterceptors)
       expect(reordered.getClass eq canonical.getClass, "the order a caller lists the interfaces in does not matter (canonical order)")
-      "[Auditable, Greeter] and [Auditable] rejected with UnregisteredProxyShapeException before the JDK is asked; shapeOf returns None; [UserRepo, Auditable] is canonicalised to the registered [Auditable, UserRepo]"
+      "[Auditable, Greeter] and [Auditable] rejected with UnregisteredProxyShapeException before any proxy class is created; shapeOf returns None; [UserRepo, Auditable] is canonicalised to the registered [Auditable, UserRepo]"
     }
 
     // ---------------------------------------------------------------- 09
-    check(9, "native registration") {
+    check(9, "every registered shape instantiated") {
       val created = ArrayBuffer.empty[String]
       for s <- shapes do
         val p =
           if s.id == catalogShape.id then factory.newTargetless(s, (_, _, _) => null)
           else factory.newProxy(s, TargetSource.fixed(new AnyRef), noInterceptors)
-        expect(factory.isProxy(p), "proxy for " + s)
+        expect(factory.isProxy(p) && p.isInstanceOf[GeneratedProxy], "generated proxy for " + s)
         created += names(s)
       created.size.toString + " registered shapes instantiated: " + created.mkString(" ") +
-        "; which registration made them available is decided by the harness (JVM, call-site image, JSON image, negative control)"
+        "; each a class the generator wrote, so no registration and no reachability metadata (the harness builds the image without any)"
     }
 
     // ---------------------------------------------------------------- 10
-    check(10, "no Method.invoke, no invokeDefault") {
-      "the other checks reached every application method through generated dispatchers; static proof: forbiddenApiCheck (ADR-007 proxy boundary, constant interface arrays); JVM proof: agent trace; native proof: these lines from images built with --exact-reachability-metadata and no hand-written metadata"
+    check(10, "no java.lang.reflect") {
+      "the other checks reached every application method through generated proxy classes and dispatchers; static proof: forbiddenApiCheck (no java.lang.reflect in api, runtime and generated code); JVM proof: agent trace (no reflection, no proxy entry); native proof: these lines from an image built with --exact-reachability-metadata and no metadata at all"
     }
 
     // ---------------------------------------------------------------- 11
@@ -487,26 +470,10 @@ object Checks:
     }
 
     // ---------------------------------------------------------------- 12
-    check(12, "Java interfaces as members of shapes") {
-      val shape = factory.shapeOf(descriptor("com.acme.proxy.NamedCounter")).getOrElse(throw new AssertionError("no shape for NamedCounter"))
-      same(shape.interfaces.map(_.binaryName), Seq("com.acme.proxy.Counter", "p5.lib.JNamed"), "[Counter, JNamed]")
-      val target = new NamedCounter("alpha")
-      val seen   = ArrayBuffer.empty[String]
-      val record = new Interceptor:
-        def aroundInvoke(c: InvocationContext): Any =
-          seen += c.member.declaringClass.name + "." + c.member.name + (c.member match { case _: Property[?, ?] => ":Property"; case _ => ":Method" })
-          c.proceed()
-      val p = factory.newProxy(shape, TargetSource.fixed(target), _ => Seq(record))
-      val n = p.asInstanceOf[JNamed]
-      same(n.getName(), "alpha", "bean getter")
-      n.setName("beta")
-      same(target.getName(), "beta", "bean setter reached the target")
-      same(n.count("be"), 4, "method of the Java interface")
-      same(n.greet(), "hi beta", "default method of the Java interface, dispatched to the target")
-      same(p.asInstanceOf[Counter].increment(5), 5, "Scala trait of the same shape")
-      same(seen.mkString(" "), "JNamed.name:Property JNamed.name:Property JNamed.count:Method JNamed.greet:Method Counter.increment:Method", "members as interceptors see them")
-      "a Java interface of another module in the shape [Counter, JNamed]: bean property read and written, method, default method; interceptors see JNamed's descriptors (A-19)"
-    }
+    // Java sources compile for the JVM only (milestone 5): on Scala.js and Scala Native this check is skipped.
+    Platform.javaInterfaces match
+      case Some(body) => check(12, "Java interfaces as members of shapes")(body(factory))
+      case None       => skip(12, "Java interfaces as members of shapes", "the Java interface p5.lib.JNamed is compiled for the JVM only, so the shape [Counter, JNamed] exists there only")
 
     // ---------------------------------------------------------------- 13
     check(13, "value classes at the boundary") {
@@ -522,12 +489,12 @@ object Checks:
       val p       = factory.newProxy(finderShape, TargetSource.fixed(impl), _ => Seq(record))
       val users   = p.asInstanceOf[UserFinder]
       val generic = p.asInstanceOf[Finder[UserId]]
-      same(users.load(new UserId(5)), "user 5", "through UserFinder: load(J), the underlying long converted")
-      same(generic.load(new UserId(6)), "user 6", "through Finder[UserId]: the bridge load(Ljava/lang/Object;), the boxed UserId passed on")
+      same(users.load(new UserId(5)), "user 5", "through UserFinder: the proxy's load(UserId)")
+      same(generic.load(new UserId(6)), "user 6", "through Finder[UserId]: the compiler's bridge in the proxy class")
       same(generic.exists(new UserId(1)), true, "a member only the generic trait declares")
-      same(users.first().value, 7L, "a value-class result: first()J, unboxed for the proxy")
+      same(users.first().value, 7L, "a value-class result, cast back by the proxy")
       same(seen.mkString(" "), "load(UserId) load:String load(UserId) load:String exists(UserId) exists:Boolean first:UserId", "interceptors see the boxed value class")
-      "a value-class parameter through its own key (underlying) and through a generic bridge (boxed), a value-class result: converted at the boundary; interceptors see UserId (11.2)"
+      "a value-class parameter through the trait and through a generic trait's bridge, a value-class result: boxed in descriptor representation; interceptors see UserId (11.2)"
     }
 
     // ---------------------------------------------------------------- 14
@@ -569,6 +536,162 @@ object Checks:
       "an optional request registers the shape of a class with a proxyable trait as any request does; without one it is an info (negative check, RR-21)"
     }
 
-    println("RESULT: " + passed + " passed, " + failed + " failed")
+    // Generated proxies, milestone 3: class proxies (decisions D1 to D4).
+
+    // ---------------------------------------------------------------- 17
+    check(17, "intercepted subclass (S4)") {
+      val billing = descriptor("com.acme.proxy.Billing").asInstanceOf[ClassDescriptor[Billing]]
+      same(factory.interceptable(billing), Right(()), "interceptable(Billing)")
+      val trace   = new StringBuilder
+      val targets = ArrayBuffer.empty[Any]
+      def form(p: Any): String = p match
+        case _: Meters       => "Meters"
+        case _: Function0[?] => "Function0"
+        case s: Seq[?]       => "Seq" + s.size
+        case other           => String.valueOf(other)
+      val tracing = new Interceptor:
+        def aroundInvoke(c: InvocationContext): Any =
+          trace.append(c.member.name).append(c.parameters.map(form).mkString("(", ",", ") "))
+          targets += c.target
+          c.proceed()
+      var evaluations = 0
+      val b = factory.newIntercepted(billing, Seq("EUR", () => { evaluations += 1; 2 }, Seq("a", "b"), new Rates(3)), _ => Seq(tracing))
+      same(b.opened, "EUR/2[a,b]", "the constructor ran once with the arguments (by-name, repeated, using)")
+      same(trace.toString, "", "the constructor's own call of describe() is not intercepted: the handle is not set yet")
+      expect(factory.isProxy(b) && b.isInstanceOf[InterceptedProxy] && (b.getClass ne classOf[Billing]), "an instance of the generated subclass: " + b.getClass.getName)
+      same(b.charge(10), "EUR/2[a,b] 30", "charge")
+      same(trace.toString, "charge(10) describe() total() ", "self-invocation is intercepted: the proxy is the instance")
+      expect(targets.forall(_.asInstanceOf[AnyRef] eq b), "the target of every invocation is the instance itself")
+      trace.setLength(0)
+      same(b.audit(), "audit 30", "a final method runs as declared")
+      same(trace.toString, "total() ", "the final method is not intercepted; the overridable method it calls is")
+      trace.setLength(0)
+      var n = 0
+      same(b.lazily({ n += 1; 5 }), 10, "by-name")
+      same(n, 2, "the by-name argument is evaluated by the class, twice, not by the subclass")
+      same(b.sum(1, 2, 3), 6, "repeated")
+      same(b.length(new Meters(1.5)).value, 3.0, "value class")
+      same(b.first(Seq("x", "y")), "x", "generic method (type argument Any at the terminal call)")
+      same(b.longest(Seq("ab", "abc")), "abc", "bounded type parameter (CharSequence at the terminal call)")
+      same(b.reveal(), 7, "a protected member, called from the class's own code")
+      same(b.logged(), "logged EUR", "a member with an interceptor binding")
+      same(trace.toString, "lazily(Function0) sum(Seq3) length(Meters) first(Seq2) longest(Seq2) reveal() logged() ",
+        "arguments in descriptor representation; the protected member and the val are not intercepted")
+      same(evaluations, 2, "the constructor's by-name argument is evaluated by the class whenever it reads it (opened, charge)")
+      same(b.hashCode, System.identityHashCode(b), "the class's own hashCode")
+      expect(b.toString.startsWith(b.getClass.getName + "@"), "the class's own toString: " + b.toString)
+      "constructed with the class's own arguments (by-name, repeated, using); the constructor's own call not intercepted; self-invocation intercepted with the instance as target; final, protected and val members not; arguments in descriptor representation; equals, hashCode and toString the class's own (decision D1)"
+    }
+
+    // ---------------------------------------------------------------- 18
+    check(18, "self-invocation suppressed with proceedToTarget") {
+      val billing = descriptor("com.acme.proxy.Billing").asInstanceOf[ClassDescriptor[Billing]]
+      val calls   = new StringBuilder
+      var depth   = 0
+      val suppress = new Interceptor:
+        def aroundInvoke(c: InvocationContext): Any =
+          if depth > 0 then c.proceedToTarget()
+          else
+            depth += 1
+            try c.proceed()
+            finally depth -= 1
+      val counting = new Interceptor:
+        def aroundInvoke(c: InvocationContext): Any =
+          calls.append(c.member.name).append(' ')
+          c.proceed()
+      val b = factory.newIntercepted(billing, Seq("USD", () => 1, Seq.empty[String], new Rates(2)), _ => Seq(suppress, counting))
+      same(b.charge(5), "USD/1[] 10", "charge")
+      same(calls.toString, "charge ", "describe() and total, called by charge, went through proceedToTarget: the rest of the chain skipped")
+      same(b.total, 10L, "total")
+      same(calls.toString, "charge total ", "a call from outside runs the whole chain")
+      "an interceptor that tracks its own state suppresses self-invocation with proceedToTarget, as CDI does (RR-27); the subclass keeps no thread state"
+    }
+
+    // ---------------------------------------------------------------- 19
+    check(19, "delegating class proxy (S5)") {
+      val tariffD = descriptor("com.acme.proxy.Tariff")
+      val shape   = factory.classShape(tariffD).fold(r => throw new AssertionError(r), identity)
+      same(shape.interfaces.map(_.binaryName), Seq("com.acme.proxy.Tariff"), "the class's own shape")
+      same(factory.shapeFor(Seq(tariffD)).map(_.id), Some(shape.id), "shapeFor(Tariff)")
+      val basic   = new Tariff(10, "basic")
+      val premium = new Tariff(20, "premium")
+      var current = basic
+      val source = new TargetSource[AnyRef]:
+        def target(): AnyRef = current
+      val seen = new StringBuilder
+      val record = new Interceptor:
+        def aroundInvoke(c: InvocationContext): Any =
+          seen.append(c.member.name).append(' ')
+          c.proceed()
+      val p = factory.newProxy(shape, source, _ => Seq(record)).asInstanceOf[Tariff]
+      expect(factory.isProxy(p) && p.isInstanceOf[GeneratedProxy] && !p.isInstanceOf[InterceptedProxy], "a generated delegating proxy: " + p.getClass.getName)
+      same(p.price(3), 30L, "price on the target")
+      same(p.adjust(5), 15L, "adjust")
+      same(basic.price(1), 15L, "the target's state changed")
+      same(p.label, "basic@15", "a parameterless def")
+      current = premium
+      same(p.label, "premium@20", "switched target observed")
+      same(p.changes(), 0, "changes")
+      same(seen.toString, "price adjust label label changes ", "every call through the chain")
+      same(p.toString, "Proxy[com.acme.proxy.Tariff]@" + Integer.toHexString(System.identityHashCode(p)), "toString by the ObjectMethods policy, not the class's own")
+
+      val channelD = descriptor("com.acme.proxy.Channel")
+      val cshape   = factory.classShape(channelD).fold(r => throw new AssertionError(r), identity)
+      val sent     = ArrayBuffer.empty[String]
+      val email = new Channel:
+        def send(message: String): String =
+          sent += message
+          if message.isEmpty then "" else "ok"
+        def name: String = "email"
+      val c = factory.newProxy(cshape, TargetSource.fixed(email), noInterceptors).asInstanceOf[Channel]
+      same(c.broadcast("a", "", "b"), 2, "a concrete member of the abstract class runs on the target")
+      same(sent.mkString(","), "a,,b", "its calls of send reached the target")
+      same(c.name, "email", "an abstract parameterless def")
+      val handler: ProxyHandler = (_, m, args) =>
+        m.name match
+          case "send" => "handled " + args.head
+          case "name" => "remote"
+          case _      => 0
+      val t = factory.newTargetless(cshape, handler).asInstanceOf[Channel]
+      same(t.send("x"), "handled x", "target-less: an abstract member")
+      same(t.broadcast("y"), 0, "target-less: the handler answers a concrete member too, the class's body does not run")
+
+      val storeD = descriptor("com.acme.proxy.Store").asInstanceOf[ClassDescriptor[Store[String]]]
+      val held   = factory.newProxy(factory.classShape(storeD).fold(r => throw new AssertionError(r), identity), TargetSource.fixed(new Store[String]("held")), noInterceptors)
+      same(held.asInstanceOf[Store[String]].get, "held", "a generic class's delegating proxy")
+      seen.setLength(0)
+      val s = factory.newIntercepted(storeD, Seq("first"), _ => Seq(record))
+      same(s.put("second"), "first", "a generic class's intercepted subclass")
+      same(s.all("x"), Seq("second", "x"), "repeated of a type parameter")
+      same(seen.toString, "put all ", "intercepted")
+      "the class's own shape over a contextual target, interceptors on every call, identity toString; an abstract class's proxy over a target and target-less; a generic class with both forms (decisions D2, D4)"
+    }
+
+    // ---------------------------------------------------------------- 20
+    check(20, "class proxies: reasons and validation") {
+      val billing = descriptor("com.acme.proxy.Billing")
+      val channel = descriptor("com.acme.proxy.Channel")
+      val tariff  = descriptor("com.acme.proxy.Tariff")
+      val noS5 = factory.classShape(billing)
+      expect(noS5.left.exists(_.contains("has no delegating class proxy (S5): the initialiser of com.acme.proxy.Billing initialises opened with code")), "Billing: " + noS5)
+      val abstractS4 = factory.interceptable(channel)
+      expect(abstractS4.left.exists(_.contains("has no intercepted subclass (S4): it is abstract")), "Channel: " + abstractS4)
+      val finalS4 = factory.interceptable(descriptor("com.acme.proxy.UserRepoImpl"))
+      expect(finalS4.left.exists(_.contains("it is final")), "UserRepoImpl: " + finalS4)
+      val notRequested = factory.classShape(descriptor("com.acme.proxy.Meters"))
+      expect(notRequested.left.exists(_.contains("it requests no proxy")), "Meters: " + notRequested)
+      val ofTrait = factory.classShape(descriptor("com.acme.proxy.Greeter"))
+      expect(ofTrait.left.exists(_.contains("not a class")), "Greeter: " + ofTrait)
+      val count = thrown(factory.newIntercepted(billing, Seq("EUR"), noInterceptors))
+      expect(count.isInstanceOf[ArgumentCountException], "one argument for four -> ArgumentCountException, got " + count)
+      val wrong = thrown(factory.newIntercepted(tariff, Seq("ten", "x"), noInterceptors))
+      expect(wrong.isInstanceOf[ArgumentTypeException], "a String for a Long -> ArgumentTypeException, got " + wrong)
+      val missing = thrown(factory.newIntercepted(channel, Nil, noInterceptors))
+      expect(missing.isInstanceOf[UnregisteredProxyShapeException] && missing.getMessage.contains("it is abstract"), "Channel -> UnregisteredProxyShapeException with the reason, got " + missing)
+      System.err.println("# " + missing.getMessage)
+      "classShape and interceptable give the generator's reason (D4 initialiser, abstract, final, no request, a trait); newIntercepted validates the constructor arguments before the class runs, and refuses a class without subclass with its reason"
+    }
+
+    println("RESULT: " + passed + " passed, " + failed + " failed" + (if skipped.isEmpty then "" else ", " + skipped.size + " skipped (" + skipped.mkString(", ") + ")"))
     System.err.println("# total " + (System.nanoTime() - t0) / 1000 + " us")
-    if failed > 0 then System.exit(1)
+    if failed > 0 then Platform.exit(1)

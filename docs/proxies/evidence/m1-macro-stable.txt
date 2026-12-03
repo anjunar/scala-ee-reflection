@@ -1,0 +1,34 @@
+Milestone 1: can a generated member delegate a val per call? (docs/proxies/milestone1/macro)
+@uncheckedStable def and lazy val: see m1-compiler-rules.txt and the first probe below (rejected). Here: a macro that builds the
+proxy class with Symbol.newClass and gives the member Flags.StableRealizable, which the Quotes API does not list as valid.
+
+## first probe: @uncheckedStable override def (Scala 3.9.0)
+Gen.scala: final class TProxy(target: () => T) extends T: @uncheckedStable override def v: Int = target().v ...
+-> [E164] error overriding value v in trait T of type Int; method v of type => Int needs to be a stable, immutable value
+   (the same for the concrete trait val c and for the class vals p and q; 4 errors)
+
+# scala-cli run --scala 3.9.0 . (macro-built proxy member with Flags.StableRealizable)
+v=1 d=10
+v=2 d=20 (after switching the target)
+
+# the same with -Xcheck-macros
+-- Error: milestone1\macro\Main.scala:6:28 
+6 |    val p = StableProxy.make(() => current)
+  |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |Exception occurred while executing macro expansion.
+  |java.lang.AssertionError: Received invalid flags. Expected flags Flags.Override | Flags.StableRealizable to only contain a subset of Flags.Artifact | Flags.Deferred | Flags.Final | Flags.Given | Flags.Implicit | Flags.JavaStatic | Flags.Local | Flags.Method | Flags.Override | Flags.Private | Flags.PrivateLocal | Flags.Protected | Flags.Synthetic.
+  |	at m1m.StableProxy$.decls$1(Macro.scala:9)
+  |	at m1m.StableProxy$.$anonfun$2(Macro.scala:12)
+  |	at scala.quoted.runtime.impl.QuotesImpl$reflect$Symbol$.newClass(QuotesImpl.scala:2768)
+  |	at scala.quoted.runtime.impl.QuotesImpl$reflect$Symbol$.newClass(QuotesImpl.scala:2758)
+  |	at m1m.StableProxy$.impl(Macro.scala:12)
+  |
+  |-----------------------------------------------------------------------------
+  |Inline stack trace
+  |- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+  |This location contains code that was inlined from Macro.scala:4
+4 |  inline def make(inline target: () => T): T = ${ impl('target) }
+  |                                               ^^^^^^^^^^^^^^^^^^
+   -----------------------------------------------------------------------------
+1 error found
+Compilation failed

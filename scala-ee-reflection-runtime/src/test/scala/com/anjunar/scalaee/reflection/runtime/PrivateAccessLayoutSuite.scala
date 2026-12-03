@@ -51,7 +51,7 @@ class PrivateAccessLayoutSuite extends munit.FunSuite:
     val text = SpecCodec.encodeClass(spec(recorded))
     val module = new MetadataModule:
       def id: String           = "com_acme_accounts"
-      def abiVersion: Int      = 3
+      def abiVersion: Int      = Abi.Version
       def index: Array[String] = Array[String](SpecCodec.encodeIndex(Vector(IndexEntry(accountId, "test.Account", classOf[Account].getName, ClassKind.Class, Nil, Seq("java/lang/Object#")))))
       def load(slot: Int): ClassMetadata = new AccountMetadata(text, accessor)
     RegistryAssembly.assemble(Vector(module))

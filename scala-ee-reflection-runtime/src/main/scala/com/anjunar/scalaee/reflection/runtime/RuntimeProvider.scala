@@ -92,7 +92,7 @@ private[runtime] object RegistryAssembly:
     val slots        = ArrayBuffer.empty[Slot]
     val notInherited = scala.collection.mutable.HashSet.empty[String]
     val metaEntries  = ArrayBuffer.empty[(MetaAnnotationEntry, Slot)]
-    val shapes       = ArrayBuffer.empty[(MetadataModule, Seq[ProxyShapeSpec])]
+    val shapes       = ArrayBuffer.empty[(MetadataModule, Seq[ProxyShapeSpec], Seq[InterceptedSpec])]
     for m <- modules do
       val index   = SpecCodec.decodeModuleIndex(m.index, "module '" + m.id + "'")
       val entries = index.entries
@@ -104,8 +104,8 @@ private[runtime] object RegistryAssembly:
         s += 1
       // Phase 2: an annotation class without descriptor and the slot of this module that carries its meta-annotations.
       index.metaAnnotations.foreach(e => metaEntries += ((e, slots(first + e.carrier))))
-      // Phase 5: the proxy shapes the module registers (11.4).
-      if index.proxyShapes.nonEmpty then shapes += ((m, index.proxyShapes))
+      // Phase 5: the proxy shapes the module registers (11.4), and its intercepted classes (milestone 3).
+      if index.proxyShapes.nonEmpty || index.intercepted.nonEmpty then shapes += ((m, index.proxyShapes, index.intercepted))
     // A stable sort: the descriptors of one class stay in module id order.
     val sorted = slots.sortBy(_.entry.id).toVector
     val kept   = Vector.newBuilder[Slot]

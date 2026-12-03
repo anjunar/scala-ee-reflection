@@ -1,0 +1,45 @@
+# Milestone 6: the measurement driver's log (one sbt --server -batch process per step, private empty action cache)
+2026-12-03T09:57:34 # measure6: before 04d60c4, after cbea661
+2026-12-03T09:57:36   load before call-overhead-before: CPU 8 %, java processes 1, native-image processes 0
+2026-12-03T09:59:15 STEP call-overhead-before       ok in 99 s: ap0Phase5Checks/callOverhead
+2026-12-03T09:59:17   load before call-overhead-after: CPU 3 %, java processes 1, native-image processes 0
+2026-12-03T10:00:50 STEP call-overhead-after        ok in 93 s: ap0Phase5Checks/callOverhead
+2026-12-03T10:00:52   load before jmh-graal-before: CPU 0 %, java processes 1, native-image processes 0
+2026-12-03T10:04:20 STEP jmh-graal-before           ok in 209 s: ap0Phase5Jmh/Jmh/run -prof gc
+2026-12-03T10:04:22   load before jmh-graal-after: CPU 0 %, java processes 1, native-image processes 0
+2026-12-03T10:10:15 STEP jmh-graal-after            ok in 353 s: ap0Phase5Jmh/Jmh/run -prof gc
+2026-12-03T10:10:17   load before jmh-c2-before: CPU 0 %, java processes 1, native-image processes 0
+2026-12-03T10:13:43 STEP jmh-c2-before              ok in 206 s: ap0Phase5Jmh/Jmh/run -prof gc -jvmArgsAppend -XX:-UseJVMCICompiler
+2026-12-03T10:13:45   load before jmh-c2-after: CPU 9 %, java processes 1, native-image processes 0
+2026-12-03T10:19:46 STEP jmh-c2-after               ok in 361 s: ap0Phase5Jmh/Jmh/run -prof gc -jvmArgsAppend -XX:-UseJVMCICompiler
+2026-12-03T10:19:48   load before size-before: CPU 5 %, java processes 1, native-image processes 0
+2026-12-03T10:25:07 STEP size-before                ok in 320 s: ap0Phase5Size100/sizeMeasure
+2026-12-03T10:25:09   load before no-proxy-images-before: CPU 26 %, java processes 2, native-image processes 0
+2026-12-03T10:27:56 STEP no-proxy-images-before     ok in 166 s: ap0Synthetic/registryDumpNative; ap0AnnChecks/annotationChecks
+2026-12-03T10:27:58   load before size-after: CPU 0 %, java processes 1, native-image processes 0
+2026-12-03T10:33:22 STEP size-after                 ok in 324 s: ap0Phase5Size100/sizeMeasure
+2026-12-03T10:33:23   load before no-proxy-images-after: CPU 5 %, java processes 2, native-image processes 0
+2026-12-03T10:35:58 STEP no-proxy-images-after      ok in 155 s: ap0Synthetic/registryDumpNative; ap0AnnChecks/annotationChecks
+2026-12-03T10:36:00   load at the end: CPU 0 %, java processes 1, native-image processes 0
+2026-12-03T10:36:00 # done
+2026-12-03T10:36:09 # measure6, round 2
+2026-12-03T10:36:11   load before jmh-c2-after-2: CPU 51 %, java processes 2, native-image processes 0
+2026-12-03T10:42:13 STEP jmh-c2-after-2             ok in 362 s: ap0Phase5Jmh/Jmh/run -prof gc -jvmArgsAppend -XX:-UseJVMCICompiler
+2026-12-03T10:42:15   load before jmh-c2-before-2: CPU 28 %, java processes 2, native-image processes 0
+2026-12-03T10:45:47 STEP jmh-c2-before-2            ok in 212 s: ap0Phase5Jmh/Jmh/run -prof gc -jvmArgsAppend -XX:-UseJVMCICompiler
+2026-12-03T10:45:49   load before size-classes: CPU 9 %, java processes 1, native-image processes 0
+2026-12-03T10:50:50 STEP size-classes               ok in 301 s: ap0Phase5SizeClasses100/sizeMeasureClasses; ap0Phase5Size1/Compile/managedSources; ap0Phase5Size100/Compile/managedSources
+2026-12-03T10:50:50   sz1 Shapes.scala identical to the snapshot's: False
+2026-12-03T10:50:50   sz100 Shapes.scala identical to the snapshot's: False
+2026-12-03T10:50:52   load at the end: CPU 7 %, java processes 1, native-image processes 0
+2026-12-03T10:50:52 # round 2 done
+2026-12-03T10:51:00 # C2 with P-core affinity
+2026-12-03T10:51:02   load before jmh-c2-before-pcores: CPU 15 %, java processes 2
+2026-12-03T10:54:28 STEP jmh-c2-before-pcores       ok in 207 s (affinity 0xFFFF): ap0Phase5Jmh/Jmh/run -prof gc -jvmArgsAppend -XX:-UseJVMCICompiler
+2026-12-03T10:54:30   load before jmh-c2-after-pcores: CPU 6 %, java processes 1
+2026-12-03T11:00:20 STEP jmh-c2-after-pcores        ok in 351 s (affinity 0xFFFF): ap0Phase5Jmh/Jmh/run -prof gc -jvmArgsAppend -XX:-UseJVMCICompiler
+2026-12-03T11:00:20 # C2 with P-core affinity done
+
+# Note: the two lines 'Shapes.scala identical to the snapshot's: False' compare bytes. The files differ only in line
+# ends (the snapshot worktree is checked out with CRLF, the branch's worktree with LF); diff --strip-trailing-cr finds
+# no difference for sz1 and sz100.

@@ -1,0 +1,30 @@
+Milestone 1: scripts/verify-static.ps1 -Evidence <scratch dir> on the branch (Windows 11, Scala 3.9.0), run from PowerShell.
+Started at 607d1e6; the branch then differed from master only under docs/proxies/ (commit 9223884 landed during the run, docs only).
+Step lines and the end of the summary; the result files' line counts and hashes are in the summary, not copied.
+
+# verify-static.ps1, 2026-12-03T06:20:24, root C:\Users\Patrick\IdeaProjects\scala-ee-reflection\.claude\worktrees\generated-proxies-4e08e0
+# git 607d1e6 Merge architecture draft 0.9, revision 9: phase 5 follow-up, Scala.js before 1.0
+# Scala 3.9.0 (SCALA_EE_SCALA_VERSION for an sbt server this script starts)
+STEP unit           ok     in 50 s: scalaEeReflectionApi/test; scalaEeReflectionRuntime/test; scalaEeReflectionCompiler/test
+UNIT test summaries: 9/0 failed, 9/0 failed, 5/0 failed, 5/0 failed, 1/0 failed, 1/0 failed
+STEP golden         ok     in 126 s: ap0GoldenTest
+STEP scan           ok     in 17 s: forbiddenApiCheck; ap0Synthetic/forbiddenApiCheck
+STEP large          ok     in 10 s: ap0LargeClass/largeCheck
+STEP agent          ok     in 8 s: ap0Native/agentTrace
+STEP conformance    ok     in 52 s: all ap0Native/nativeCompare ap0Native/registryDump
+STEP synthetic      ok     in 65 s: ap0Synthetic/registryDumpNative
+STEP calls          ok     in 92 s: ap0SyntheticDiff/differentialCalls
+STEP no-module      ok     in 60 s: ap0Synthetic/noModuleCheck
+STEP ext            ok     in 73 s: ap0ExtApp/extChecks
+STEP annotations    ok     in 45 s: ap0AnnChecks/annotationChecks
+STEP phase1         ok     in 80 s: ap0Phase1Checks/phase1Checks
+STEP concurrency    ok     in 123 s: ap0Phase1Checks/concurrencyCheck; ap0SyntheticDiff/concurrencyCheck
+STEP allocation     ok     in 9 s: ap0Phase1Checks/allocationCheck
+STEP isolation      ok     in 20 s: ap0IsolationCheck
+STEP no-module-lookup ok     in 44 s: noModuleLookup
+STEP duplicates     ok     in 111 s: ap0DupConflict/duplicateChecks
+STEP phase5-static  ok     in 23 s: ap0Phase5Negative/phase5NegativeCheck; ap0Phase5Keys/test
+STEP phase5         ok     in 149 s: ap0Phase5Checks/phase5Checks; ap0Phase5Checks/phase5Native; ap0Phase5Checks/phase5Agent
+STEP link-check     ok     in 41 s: linkCheck
+# done 2026-12-03T06:40:24; failed steps: none
+exit 0

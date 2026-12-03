@@ -1,0 +1,441 @@
+Milestone 1, compiler rules: what a generated subclass can and cannot do (docs/proxies/milestone1/rules).
+Each case: Lib.scala (and Lib2.scala for cases 17 to 20) plus one file of cases/, compiled with scala-cli 1.16.0 --server=false,
+Scala 3.9.0 and 3.10.1 (cases 1 to 16), without options, with -source:future, and with -feature -Werror; cases 17 to 20 with 3.9.0.
+Diagnostics filtered to their summary lines. Date 2026-12-03, Windows 11, Oracle GraalVM 25.3.4.1.
+
+=== 3.9.0 cases/01-lazy-val.scala []
+-- [E164] Declaration Error: milestone1\rules\cases\01-lazy-val.scala:3:20 
+  |              error overriding value v in trait T of type Int;
+  |                lazy value v of type Int may not override a non-lazy value
+1 error found
+Compilation failed
+=== 3.9.0 cases/01-lazy-val.scala [-source:future]
+-- [E164] Declaration Error: milestone1\rules\cases\01-lazy-val.scala:3:20 
+  |              error overriding value v in trait T of type Int;
+  |                lazy value v of type Int may not override a non-lazy value
+1 error found
+Compilation failed
+=== 3.9.0 cases/01-lazy-val.scala [-feature -Werror]
+-- [E164] Declaration Error: milestone1\rules\cases\01-lazy-val.scala:3:20 
+  |              error overriding value v in trait T of type Int;
+  |                lazy value v of type Int may not override a non-lazy value
+1 error found
+Compilation failed
+=== 3.9.0 cases/02-var-pair.scala []
+OK (no diagnostics)
+=== 3.9.0 cases/02-var-pair.scala [-source:future]
+OK (no diagnostics)
+=== 3.9.0 cases/02-var-pair.scala [-feature -Werror]
+OK (no diagnostics)
+=== 3.9.0 cases/03-concrete-var.scala []
+-- [E164] Declaration Error: milestone1\rules\cases\03-concrete-var.scala:3:15 
+  |              error overriding variable r in class C of type Int;
+  |                method r of type => Int cannot override a mutable variable
+1 error found
+Compilation failed
+=== 3.9.0 cases/03-concrete-var.scala [-source:future]
+-- [E164] Declaration Error: milestone1\rules\cases\03-concrete-var.scala:3:15 
+  |              error overriding variable r in class C of type Int;
+  |                method r of type => Int cannot override a mutable variable
+there was 1 feature warning; re-run with -feature for details
+1 warning found
+1 error found
+Compilation failed
+=== 3.9.0 cases/03-concrete-var.scala [-feature -Werror]
+-- [E164] Declaration Error: milestone1\rules\cases\03-concrete-var.scala:3:15 
+  |              error overriding variable r in class C of type Int;
+  |                method r of type => Int cannot override a mutable variable
+1 error found
+Compilation failed
+=== 3.9.0 cases/04-final-def.scala []
+-- [E164] Declaration Error: milestone1\rules\cases\04-final-def.scala:3:15 
+  |error overriding method f in class C of type (): Int;
+  |  method f of type (): Int cannot override final member method f in class C
+1 error found
+Compilation failed
+=== 3.9.0 cases/04-final-def.scala [-source:future]
+-- [E164] Declaration Error: milestone1\rules\cases\04-final-def.scala:3:15 
+  |error overriding method f in class C of type (): Int;
+  |  method f of type (): Int cannot override final member method f in class C
+there was 1 feature warning; re-run with -feature for details
+1 warning found
+1 error found
+Compilation failed
+=== 3.9.0 cases/04-final-def.scala [-feature -Werror]
+-- [E164] Declaration Error: milestone1\rules\cases\04-final-def.scala:3:15 
+  |error overriding method f in class C of type (): Int;
+  |  method f of type (): Int cannot override final member method f in class C
+1 error found
+Compilation failed
+=== 3.9.0 cases/05-sealed.scala []
+-- [E112] Syntax Error: milestone1\rules\cases\05-sealed.scala:2:12 
+  |            Cannot extend sealed class S in a different source file
+  | longer explanation available when compiling with `-explain`
+1 error found
+Compilation failed
+=== 3.9.0 cases/05-sealed.scala [-source:future]
+-- [E112] Syntax Error: milestone1\rules\cases\05-sealed.scala:2:12 
+  |            Cannot extend sealed class S in a different source file
+  | longer explanation available when compiling with `-explain`
+1 error found
+Compilation failed
+=== 3.9.0 cases/05-sealed.scala [-feature -Werror]
+-- [E112] Syntax Error: milestone1\rules\cases\05-sealed.scala:2:12 
+  |            Cannot extend sealed class S in a different source file
+  | longer explanation available when compiling with `-explain`
+1 error found
+Compilation failed
+=== 3.9.0 cases/06-case.scala []
+OK (no diagnostics)
+=== 3.9.0 cases/06-case.scala [-source:future]
+there was 1 feature warning; re-run with -feature for details
+1 warning found
+=== 3.9.0 cases/06-case.scala [-feature -Werror]
+OK (no diagnostics)
+=== 3.9.0 cases/07-final-class.scala []
+-- [E093] Syntax Error: milestone1\rules\cases\07-final-class.scala:2:12 
+  |            class FProxy cannot extend final class F
+  | longer explanation available when compiling with `-explain`
+1 error found
+Compilation failed
+=== 3.9.0 cases/07-final-class.scala [-source:future]
+-- [E093] Syntax Error: milestone1\rules\cases\07-final-class.scala:2:12 
+  |            class FProxy cannot extend final class F
+  | longer explanation available when compiling with `-explain`
+1 error found
+Compilation failed
+=== 3.9.0 cases/07-final-class.scala [-feature -Werror]
+-- [E093] Syntax Error: milestone1\rules\cases\07-final-class.scala:2:12 
+  |            class FProxy cannot extend final class F
+  | longer explanation available when compiling with `-explain`
+1 error found
+Compilation failed
+=== 3.9.0 cases/08-value-class.scala []
+-- [E093] Syntax Error: milestone1\rules\cases\08-value-class.scala:2:12 
+  |            class VProxy cannot extend final class V
+  | longer explanation available when compiling with `-explain`
+1 error found
+Compilation failed
+=== 3.9.0 cases/08-value-class.scala [-source:future]
+-- [E093] Syntax Error: milestone1\rules\cases\08-value-class.scala:2:12 
+  |            class VProxy cannot extend final class V
+  | longer explanation available when compiling with `-explain`
+1 error found
+Compilation failed
+=== 3.9.0 cases/08-value-class.scala [-feature -Werror]
+-- [E093] Syntax Error: milestone1\rules\cases\08-value-class.scala:2:12 
+  |            class VProxy cannot extend final class V
+  | longer explanation available when compiling with `-explain`
+1 error found
+Compilation failed
+=== 3.9.0 cases/09-object.scala []
+-- [E170] Type Error: milestone1\rules\cases\09-object.scala:2:27 
+  |                           m1r.O.type is not a class type
+  | longer explanation available when compiling with `-explain`
+1 error found
+Compilation failed
+=== 3.9.0 cases/09-object.scala [-source:future]
+-- [E170] Type Error: milestone1\rules\cases\09-object.scala:2:27 
+  |                           m1r.O.type is not a class type
+  | longer explanation available when compiling with `-explain`
+1 error found
+Compilation failed
+=== 3.9.0 cases/09-object.scala [-feature -Werror]
+-- [E170] Type Error: milestone1\rules\cases\09-object.scala:2:27 
+  |                           m1r.O.type is not a class type
+  | longer explanation available when compiling with `-explain`
+1 error found
+Compilation failed
+=== 3.9.0 cases/10-private-ctor.scala []
+-- [E173] Reference Error: milestone1\rules\cases\10-private-ctor.scala:2:30 
+  |constructor Priv cannot be accessed as a member of m1r.Priv from class PrivProxy.
+  |  private constructor Priv can only be accessed from class PrivProxy in package m1r.
+1 error found
+Compilation failed
+=== 3.9.0 cases/10-private-ctor.scala [-source:future]
+-- [E173] Reference Error: milestone1\rules\cases\10-private-ctor.scala:2:30 
+  |constructor Priv cannot be accessed as a member of m1r.Priv from class PrivProxy.
+  |  private constructor Priv can only be accessed from class PrivProxy in package m1r.
+there was 1 feature warning; re-run with -feature for details
+1 warning found
+1 error found
+Compilation failed
+=== 3.9.0 cases/10-private-ctor.scala [-feature -Werror]
+-- [E173] Reference Error: milestone1\rules\cases\10-private-ctor.scala:2:30 
+  |constructor Priv cannot be accessed as a member of m1r.Priv from class PrivProxy.
+  |  private constructor Priv can only be accessed from class PrivProxy in package m1r.
+1 error found
+Compilation failed
+=== 3.9.0 cases/11-adhoc-no-import.scala []
+OK (no diagnostics)
+=== 3.9.0 cases/11-adhoc-no-import.scala [-source:future]
+there was 1 feature warning; re-run with -feature for details
+1 warning found
+=== 3.9.0 cases/11-adhoc-no-import.scala [-feature -Werror]
+OK (no diagnostics)
+=== 3.9.0 cases/12-adhoc-import.scala []
+OK (no diagnostics)
+=== 3.9.0 cases/12-adhoc-import.scala [-source:future]
+OK (no diagnostics)
+=== 3.9.0 cases/12-adhoc-import.scala [-feature -Werror]
+OK (no diagnostics)
+=== 3.9.0 cases/13-open.scala []
+OK (no diagnostics)
+=== 3.9.0 cases/13-open.scala [-source:future]
+OK (no diagnostics)
+=== 3.9.0 cases/13-open.scala [-feature -Werror]
+OK (no diagnostics)
+=== 3.9.0 cases/14-protected-delegate.scala []
+-- [E173] Reference Error: milestone1\rules\cases\14-protected-delegate.scala:4:48 
+  |method prot cannot be accessed as a member of m1r.C from class CProxyProt.
+  |  protected method prot can only be accessed from class CProxyProt in package m1r.
+1 error found
+Compilation failed
+=== 3.9.0 cases/14-protected-delegate.scala [-source:future]
+-- [E173] Reference Error: milestone1\rules\cases\14-protected-delegate.scala:4:48 
+  |method prot cannot be accessed as a member of m1r.C from class CProxyProt.
+  |  protected method prot can only be accessed from class CProxyProt in package m1r.
+1 error found
+Compilation failed
+=== 3.9.0 cases/14-protected-delegate.scala [-feature -Werror]
+-- [E173] Reference Error: milestone1\rules\cases\14-protected-delegate.scala:4:48 
+  |method prot cannot be accessed as a member of m1r.C from class CProxyProt.
+  |  protected method prot can only be accessed from class CProxyProt in package m1r.
+1 error found
+Compilation failed
+=== 3.9.0 cases/15-protected-super.scala []
+OK (no diagnostics)
+=== 3.9.0 cases/15-protected-super.scala [-source:future]
+OK (no diagnostics)
+=== 3.9.0 cases/15-protected-super.scala [-feature -Werror]
+OK (no diagnostics)
+=== 3.9.0 cases/16-abstract-class.scala []
+OK (no diagnostics)
+=== 3.9.0 cases/16-abstract-class.scala [-source:future]
+OK (no diagnostics)
+=== 3.9.0 cases/16-abstract-class.scala [-feature -Werror]
+OK (no diagnostics)
+=== 3.10.1 cases/01-lazy-val.scala []
+-- [E164] Declaration Error: milestone1\rules\cases\01-lazy-val.scala:3:20 
+  |              error overriding value v in trait T of type Int;
+  |                lazy value v of type Int may not override a non-lazy value
+1 error found
+Compilation failed
+=== 3.10.1 cases/01-lazy-val.scala [-source:future]
+-- [E164] Declaration Error: milestone1\rules\cases\01-lazy-val.scala:3:20 
+  |              error overriding value v in trait T of type Int;
+  |                lazy value v of type Int may not override a non-lazy value
+1 error found
+Compilation failed
+=== 3.10.1 cases/01-lazy-val.scala [-feature -Werror]
+-- [E164] Declaration Error: milestone1\rules\cases\01-lazy-val.scala:3:20 
+  |              error overriding value v in trait T of type Int;
+  |                lazy value v of type Int may not override a non-lazy value
+1 error found
+Compilation failed
+=== 3.10.1 cases/02-var-pair.scala []
+OK (no diagnostics)
+=== 3.10.1 cases/02-var-pair.scala [-source:future]
+OK (no diagnostics)
+=== 3.10.1 cases/02-var-pair.scala [-feature -Werror]
+OK (no diagnostics)
+=== 3.10.1 cases/03-concrete-var.scala []
+-- [E164] Declaration Error: milestone1\rules\cases\03-concrete-var.scala:3:15 
+  |              error overriding variable r in class C of type Int;
+  |                method r of type => Int cannot override a mutable variable
+1 error found
+Compilation failed
+=== 3.10.1 cases/03-concrete-var.scala [-source:future]
+-- [E164] Declaration Error: milestone1\rules\cases\03-concrete-var.scala:3:15 
+  |              error overriding variable r in class C of type Int;
+  |                method r of type => Int cannot override a mutable variable
+there was 1 feature warning; re-run with -feature for details
+1 warning found
+1 error found
+Compilation failed
+=== 3.10.1 cases/03-concrete-var.scala [-feature -Werror]
+-- [E164] Declaration Error: milestone1\rules\cases\03-concrete-var.scala:3:15 
+  |              error overriding variable r in class C of type Int;
+  |                method r of type => Int cannot override a mutable variable
+1 error found
+Compilation failed
+=== 3.10.1 cases/04-final-def.scala []
+-- [E164] Declaration Error: milestone1\rules\cases\04-final-def.scala:3:15 
+  |error overriding method f in class C of type (): Int;
+  |  method f of type (): Int cannot override final member method f in class C
+1 error found
+Compilation failed
+=== 3.10.1 cases/04-final-def.scala [-source:future]
+-- [E164] Declaration Error: milestone1\rules\cases\04-final-def.scala:3:15 
+  |error overriding method f in class C of type (): Int;
+  |  method f of type (): Int cannot override final member method f in class C
+there was 1 feature warning; re-run with -feature for details
+1 warning found
+1 error found
+Compilation failed
+=== 3.10.1 cases/04-final-def.scala [-feature -Werror]
+-- [E164] Declaration Error: milestone1\rules\cases\04-final-def.scala:3:15 
+  |error overriding method f in class C of type (): Int;
+  |  method f of type (): Int cannot override final member method f in class C
+1 error found
+Compilation failed
+=== 3.10.1 cases/05-sealed.scala []
+-- [E112] Syntax Error: milestone1\rules\cases\05-sealed.scala:2:12 
+  |            Cannot extend sealed class S in a different source file
+  | longer explanation available when compiling with `-explain`
+1 error found
+Compilation failed
+=== 3.10.1 cases/05-sealed.scala [-source:future]
+-- [E112] Syntax Error: milestone1\rules\cases\05-sealed.scala:2:12 
+  |            Cannot extend sealed class S in a different source file
+  | longer explanation available when compiling with `-explain`
+1 error found
+Compilation failed
+=== 3.10.1 cases/05-sealed.scala [-feature -Werror]
+-- [E112] Syntax Error: milestone1\rules\cases\05-sealed.scala:2:12 
+  |            Cannot extend sealed class S in a different source file
+  | longer explanation available when compiling with `-explain`
+1 error found
+Compilation failed
+=== 3.10.1 cases/06-case.scala []
+OK (no diagnostics)
+=== 3.10.1 cases/06-case.scala [-source:future]
+there was 1 feature warning; re-run with -feature for details
+1 warning found
+=== 3.10.1 cases/06-case.scala [-feature -Werror]
+OK (no diagnostics)
+=== 3.10.1 cases/07-final-class.scala []
+-- [E093] Syntax Error: milestone1\rules\cases\07-final-class.scala:2:12 
+  |            class FProxy cannot extend final class F
+  | longer explanation available when compiling with `-explain`
+1 error found
+Compilation failed
+=== 3.10.1 cases/07-final-class.scala [-source:future]
+-- [E093] Syntax Error: milestone1\rules\cases\07-final-class.scala:2:12 
+  |            class FProxy cannot extend final class F
+  | longer explanation available when compiling with `-explain`
+1 error found
+Compilation failed
+=== 3.10.1 cases/07-final-class.scala [-feature -Werror]
+-- [E093] Syntax Error: milestone1\rules\cases\07-final-class.scala:2:12 
+  |            class FProxy cannot extend final class F
+  | longer explanation available when compiling with `-explain`
+1 error found
+Compilation failed
+=== 3.10.1 cases/08-value-class.scala []
+-- [E093] Syntax Error: milestone1\rules\cases\08-value-class.scala:2:12 
+  |            class VProxy cannot extend final class V
+  | longer explanation available when compiling with `-explain`
+1 error found
+Compilation failed
+=== 3.10.1 cases/08-value-class.scala [-source:future]
+-- [E093] Syntax Error: milestone1\rules\cases\08-value-class.scala:2:12 
+  |            class VProxy cannot extend final class V
+  | longer explanation available when compiling with `-explain`
+1 error found
+Compilation failed
+=== 3.10.1 cases/08-value-class.scala [-feature -Werror]
+-- [E093] Syntax Error: milestone1\rules\cases\08-value-class.scala:2:12 
+  |            class VProxy cannot extend final class V
+  | longer explanation available when compiling with `-explain`
+1 error found
+Compilation failed
+=== 3.10.1 cases/09-object.scala []
+-- [E170] Type Error: milestone1\rules\cases\09-object.scala:2:27 
+  |                           m1r.O.type is not a class type
+  | longer explanation available when compiling with `-explain`
+1 error found
+Compilation failed
+=== 3.10.1 cases/09-object.scala [-source:future]
+-- [E170] Type Error: milestone1\rules\cases\09-object.scala:2:27 
+  |                           m1r.O.type is not a class type
+  | longer explanation available when compiling with `-explain`
+1 error found
+Compilation failed
+=== 3.10.1 cases/09-object.scala [-feature -Werror]
+-- [E170] Type Error: milestone1\rules\cases\09-object.scala:2:27 
+  |                           m1r.O.type is not a class type
+  | longer explanation available when compiling with `-explain`
+1 error found
+Compilation failed
+=== 3.10.1 cases/10-private-ctor.scala []
+-- [E173] Reference Error: milestone1\rules\cases\10-private-ctor.scala:2:30 
+  |constructor Priv cannot be accessed as a member of m1r.Priv from class PrivProxy.
+  |  private constructor Priv can only be accessed from class PrivProxy in package m1r.
+1 error found
+Compilation failed
+=== 3.10.1 cases/10-private-ctor.scala [-source:future]
+-- [E173] Reference Error: milestone1\rules\cases\10-private-ctor.scala:2:30 
+  |constructor Priv cannot be accessed as a member of m1r.Priv from class PrivProxy.
+  |  private constructor Priv can only be accessed from class PrivProxy in package m1r.
+there was 1 feature warning; re-run with -feature for details
+1 warning found
+1 error found
+Compilation failed
+=== 3.10.1 cases/10-private-ctor.scala [-feature -Werror]
+-- [E173] Reference Error: milestone1\rules\cases\10-private-ctor.scala:2:30 
+  |constructor Priv cannot be accessed as a member of m1r.Priv from class PrivProxy.
+  |  private constructor Priv can only be accessed from class PrivProxy in package m1r.
+1 error found
+Compilation failed
+=== 3.10.1 cases/11-adhoc-no-import.scala []
+OK (no diagnostics)
+=== 3.10.1 cases/11-adhoc-no-import.scala [-source:future]
+there was 1 feature warning; re-run with -feature for details
+1 warning found
+=== 3.10.1 cases/11-adhoc-no-import.scala [-feature -Werror]
+OK (no diagnostics)
+=== 3.10.1 cases/12-adhoc-import.scala []
+OK (no diagnostics)
+=== 3.10.1 cases/12-adhoc-import.scala [-source:future]
+OK (no diagnostics)
+=== 3.10.1 cases/12-adhoc-import.scala [-feature -Werror]
+OK (no diagnostics)
+=== 3.10.1 cases/13-open.scala []
+OK (no diagnostics)
+=== 3.10.1 cases/13-open.scala [-source:future]
+OK (no diagnostics)
+=== 3.10.1 cases/13-open.scala [-feature -Werror]
+OK (no diagnostics)
+=== 3.10.1 cases/14-protected-delegate.scala []
+-- [E173] Reference Error: milestone1\rules\cases\14-protected-delegate.scala:4:48 
+  |method prot cannot be accessed as a member of m1r.C from class CProxyProt.
+  |  protected method prot can only be accessed from class CProxyProt in package m1r.
+1 error found
+Compilation failed
+=== 3.10.1 cases/14-protected-delegate.scala [-source:future]
+-- [E173] Reference Error: milestone1\rules\cases\14-protected-delegate.scala:4:48 
+  |method prot cannot be accessed as a member of m1r.C from class CProxyProt.
+  |  protected method prot can only be accessed from class CProxyProt in package m1r.
+1 error found
+Compilation failed
+=== 3.10.1 cases/14-protected-delegate.scala [-feature -Werror]
+-- [E173] Reference Error: milestone1\rules\cases\14-protected-delegate.scala:4:48 
+  |method prot cannot be accessed as a member of m1r.C from class CProxyProt.
+  |  protected method prot can only be accessed from class CProxyProt in package m1r.
+1 error found
+Compilation failed
+=== 3.10.1 cases/15-protected-super.scala []
+OK (no diagnostics)
+=== 3.10.1 cases/15-protected-super.scala [-source:future]
+OK (no diagnostics)
+=== 3.10.1 cases/15-protected-super.scala [-feature -Werror]
+OK (no diagnostics)
+=== 3.10.1 cases/16-abstract-class.scala []
+OK (no diagnostics)
+=== 3.10.1 cases/16-abstract-class.scala [-source:future]
+OK (no diagnostics)
+=== 3.10.1 cases/16-abstract-class.scala [-feature -Werror]
+OK (no diagnostics)
+=== 3.9.0 cases/17-private.scala
+-- [E037] Declaration Error: milestone1\rules\cases\17-private.scala:4:15 
+  |               method hidden overrides nothing
+  | longer explanation available when compiling with `-explain`
+1 error found
+Compilation failed
+=== 3.9.0 cases/18-pkg-private.scala
+OK (no diagnostics)
+=== 3.9.0 cases/19-protected-ctor.scala
+OK (no diagnostics)
+=== 3.9.0 cases/20-byname-repeated-using.scala
+OK (no diagnostics)

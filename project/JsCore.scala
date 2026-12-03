@@ -15,7 +15,7 @@ import sbt.util.Logger
   */
 object JsCore {
 
-  @transient val jsConformance = taskKey[Unit]("Scala.js core: the conformance, annotation, phase-1, phase-2 and extension checks and the registry dumps on the JVM and on Node.js (fastLinkJS, fullLinkJS), lines compared")
+  @transient val jsConformance = taskKey[Unit]("Scala.js core: the conformance, annotation, phase-1, phase-2, extension, property-shape and phase-5 checks and the registry dumps on the JVM and on Node.js (fastLinkJS, fullLinkJS), lines compared")
   @transient val jsSize        = taskKey[Unit]("Scala.js core: fullLinkJS size per described class of the synthetic module (bare, reach, meta, meta-reach), as docs/platforms/spike.md 6")
 
   /** One suite: the checks main on the JVM and its two Scala.js links. `dumpClasspath` is the JVM classpath of the
@@ -40,6 +40,9 @@ object JsCore {
     "13.7, class names in messages: on Scala.js the class of a number is the smallest box that holds it (3 and 2.0 are java.lang.Byte)"
   private val NumberText = "13.7, number formatting: on Scala.js a Double with an integral value prints without a fraction (1.0 is 1)"
   private val Statics    = "p1.Counters is not in the Scala.js build of the phase-1 fixture (Statics.scala; its @static field fails fullLinkJS)"
+  private val JavaShape  =
+    "7.4: Scala.js compiles no Java sources, so the Java interface p5.lib.JNamed and Counter, which implements it, and with them the shape [Counter, JNamed] exist on the JVM only (check 12 skipped)"
+  private val NoThreads  = "13.7, A-15: Scala.js has no threads, so proceed on another thread is not tried"
 
   /** The differences 13.7 documents that these checks meet; each must occur in every link it names. The checks of
     * phase 1 and the extension checks print class names of boxed numbers and texts of doubles, which 14.1 says result
@@ -52,7 +55,11 @@ object JsCore {
     Pinned("phase1", Both, "[PASS] 47 ", Seq("Counters: instances static: Int @static(); created: Long" -> "Counters: not described"), Statics),
     Pinned("ext", Both, "[ran]     generic class with the val form: ", Seq("-> 3 (Integer)" -> "-> 3 (Byte)"), BoxedClass),
     Pinned("ext", Both, "[ran]     (a) hydrate 1000 Order rows ", Seq("sum of amounts 249750.0" -> "sum of amounts 249750", "customer-0, 0.0, true" -> "customer-0, 0, true"), NumberText),
-    Pinned("ext", Both, "[ran]     (b) hydrate 1000 OrderRecord rows ", Seq("customer-0, 0.0, true" -> "customer-0, 0, true"), NumberText)
+    Pinned("ext", Both, "[ran]     (b) hydrate 1000 OrderRecord rows ", Seq("customer-0, 0.0, true" -> "customer-0, 0, true"), NumberText),
+    // Generated proxies, milestone 5 (docs/proxies/generated-proxies.md, 11.4).
+    Pinned("phase5", Both, "[PASS] 03 ", Seq("proceed on another thread ran the method there (A-15)" -> "proceed on another thread not tried: no threads on Scala.js (A-15)"), NoThreads),
+    Pinned("phase5", Both, "[PASS] 09 ", Seq("14 registered shapes" -> "13 registered shapes", " [Counter, JNamed]" -> ""), JavaShape),
+    Pinned("phase5", Both, "RESULT: ", Seq("RESULT: 20 passed, 0 failed" -> "RESULT: 19 passed, 0 failed, 1 skipped (12)"), JavaShape)
   )
 
   /** Classes the Scala.js build of a fixture leaves out: their blocks are removed from the JVM's registry dump and their
@@ -66,7 +73,8 @@ object JsCore {
       "phase1-dump",
       Seq("p1/Counters#", "p1/Counters."),
       "p1/Statics.scala is not in the Scala.js build of the phase-1 fixture: Scala 3's Scala.js back end emits a class initializer for its @static field, which fullLinkJS refuses"
-    )
+    ),
+    Absent("phase5-dump", Seq("p5/lib/JNamed#", "com/acme/proxy/Counter#", "com/acme/proxy/NamedCounter#"), JavaShape)
   )
 
   /** The JVM's dump without the classes `ids`, and the ids it did not hold. */

@@ -3,7 +3,9 @@ package neg
 import p5.lib.{Logged, Remote, RequestScoped}
 
 // Every case of 11.4 and 11.5 that the generator diagnoses (phase 5). The generator runs over this class directory in
-// `ap0Phase5Negative/phase5NegativeCheck`; the expected diagnostics are listed there.
+// `ap0Phase5Negative/phase5NegativeCheck`; the expected diagnostics are listed there. Since milestone 2 of
+// docs/proxies/generated-proxies.md the proxies are generated classes: UsesCm, IntBox, Io and NameBox, which a JDK proxy
+// could not serve, are proxyable now and registered.
 
 /** A Scala sealed trait requests a target-less shape: not proxyable (R131). */
 @Remote
@@ -17,14 +19,18 @@ final class SealedImpl extends Sealed:
 final class Plain:
   def x(): Int = 1
 
-/** A value class without descriptor in a signature: not proxyable (R131), so its implementation has no shape (R130). */
+/** A value class without descriptor in a signature: not proxyable for a JDK proxy (R131); a generated proxy class
+  * passes the value-class instance on, so it is proxyable now.
+  */
 trait UsesCm:
   def f(c: neglib.Cm): neglib.Cm
 @RequestScoped
 final class UsesCmImpl extends UsesCm:
   def f(c: neglib.Cm): neglib.Cm = c
 
-/** A generic member fixed to a primitive: `get()I` beside `get()Ljava/lang/Object;`, which the JDK refuses (R131). */
+/** A generic member fixed to a primitive: `get()I` beside `get()Ljava/lang/Object;`, which the JDK refused (R131); the
+  * Scala compiler writes the bridge of a generated proxy class, so it is proxyable now.
+  */
 trait Box[T]:
   def get(): T
 trait IntBox extends Box[Int]:
@@ -42,7 +48,9 @@ final class SvcImpl extends Svc:
   @Logged
   def extra(): Int = 2
 
-/** An implementation that declares a checked exception its trait method lacks (R134). */
+/** An implementation that declares a checked exception its trait method lacks: a JDK proxy wrapped it (R134); a
+  * generated proxy passes it on unchanged, so there is no diagnostic.
+  */
 trait Io:
   def read(): String
 @RequestScoped
@@ -94,10 +102,10 @@ final class Name(val value: String) extends AnyVal
 trait GBox[T]:
   def get(): T
 
-/** A value-class result that shares its JVM key with a generic member: the proxy class of `[NameBox]` has
+/** A value-class result that shares its JVM key with a generic member: the JDK proxy class of `[NameBox]` had
   * `get()Ljava/lang/String;` (expects the underlying `String`) and `get()Ljava/lang/Object;` (of `GBox`, expects the boxed
-  * `Name`), and the JDK passes the same `Method`, `NameBox.get()String`, to both, so no handler can tell them apart, not
-  * even through `Method.getReturnType` (phase-5 follow-up, `KeyTableSuite`): not proxyable (R131).
+  * `Name`), and the JDK passed the same `Method` to both (phase-5 follow-up): not proxyable (R131). A generated proxy
+  * class overrides `get(): Name` once and the compiler writes the bridge, so it is proxyable now.
   */
 trait NameBox extends GBox[Name]:
   override def get(): Name
@@ -133,3 +141,147 @@ final class PlainOptionalBound:
 @p5.lib.MixedScope
 final class PlainMixed:
   def x(): Int = 1
+
+// Generated proxies (docs/proxies/generated-proxies.md, milestone 2): what a proxy class written in Scala source cannot
+// do. Each trait requests its own target-less shape, so each case is one R131.
+
+/** Decision D3: a `val` (R131). */
+@Remote
+trait WithVal:
+  val v: Int
+
+/** Decision D3: a concrete `var` (R131): no `def` can override its getter or its setter. (An abstract `var` is
+  * proxyable: the proxy class implements its accessors.)
+  */
+@Remote
+trait WithVar:
+  var n: Int = 0
+
+/** Decision D3: a `lazy val` (R131). */
+@Remote
+trait WithLazy:
+  lazy val l: Int = 1
+
+/** Decision D4: an initialiser that runs a statement (R131). */
+@Remote
+trait WithInit:
+  println("initialising")
+  def a(): Int
+
+/** Decision D4: a value initialised with code (R131). */
+@Remote
+trait WithComputed:
+  private val start = System.nanoTime()
+  def a(): Long
+
+/** Decision D4: an inert initialiser, a literal and allocations of the fixed list: proxyable, registered. */
+@Remote
+trait WithInert:
+  private val limit = 3
+  private val cache = new java.util.concurrent.ConcurrentHashMap[String, Integer]()
+  private val seen  = scala.collection.mutable.ArrayBuffer.empty[String]
+  def a(): Int
+
+/** A final member (R131): a call to it would not reach the proxy. */
+@Remote
+trait WithFinal:
+  final def f(): Int = 1
+  def a(): Int
+
+/** Trait parameters (R131). */
+@Remote
+trait WithParams(x: Int):
+  def a(): Int
+
+/** An abstract type member (R131). */
+@Remote
+trait WithType:
+  type T
+  def a(): T
+
+trait SelfPart:
+  def part(): Int
+
+/** A self type the proxy class need not satisfy (R131). (With an annotated trait as self type, the annotation model
+  * of 8.7 counts that trait's annotations as inherited: an observation of milestone 2, not changed here.)
+  */
+@Remote
+trait WithSelf:
+  this: SelfPart =>
+  def a(): Int
+
+/** A higher-kinded type parameter (R131). */
+@Remote
+trait WithHigherKinded[F[_]]:
+  def a(): F[Int]
+
+// Generated proxies, milestone 3: classes without trait that request a proxy. Each gets an intercepted subclass (S4)
+// where it can, so R138 says why it has no delegating class proxy (S5); R139 says why an abstract class has no S4; R130
+// when neither form is possible.
+
+/** Decision D3: a public `val` (R138). */
+@RequestScoped
+class OpenVal(val v: Int):
+  def x(): Int = v
+
+/** Decision D4: an initialiser that runs a statement (R138). */
+@RequestScoped
+class OpenInit:
+  println("initialising")
+  def x(): Int = 1
+
+class NegBase(t: Long):
+  def base(): Long = t
+
+/** Decision D4: code passed to the superclass constructor (R138). */
+@RequestScoped
+class OpenSuperArg extends NegBase(System.nanoTime()):
+  def x(): Int = 1
+
+/** A final member (R138): a delegating proxy cannot override it, and the call would run on the proxy. */
+@RequestScoped
+class OpenFinalMember:
+  final def f(): Int = 1
+  def x(): Int       = 2
+
+/** Decision D4: a Java superclass (R138). */
+@RequestScoped
+class OpenJavaSuper extends JBase:
+  def x(): Int = 2
+
+/** A package-private member (R138). */
+@RequestScoped
+class OpenPackagePrivate:
+  private[neg] def hidden(): Int = 1
+  def x(): Int                   = 2
+
+/** Decision D3: a `lazy val` (R138). */
+@RequestScoped
+class OpenLazy:
+  lazy val l: Int = 1
+
+/** Decision D3: a concrete `var` (R138). */
+@RequestScoped
+class OpenVar:
+  var n: Int = 0
+
+/** An inline method (R138): its body is inlined at the call site and would run on the proxy. */
+@RequestScoped
+class OpenInline:
+  inline def i(): Int = 1
+  def x(): Int        = 2
+
+/** A final member with an interceptor binding (R138, and R133: neither class proxy overrides it). */
+@RequestScoped
+class OpenFinalLogged:
+  @Logged final def f(): Int = 1
+
+/** An abstract class: a delegating class proxy, but no intercepted subclass (R139). */
+@RequestScoped
+abstract class OpenAbstract:
+  def a(): Int
+
+/** A private primary constructor: no generated class can extend it, so neither form (R130). */
+@RequestScoped
+class ClosedCtor private (x: Int):
+  def a(): Int = x

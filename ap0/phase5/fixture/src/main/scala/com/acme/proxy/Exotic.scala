@@ -10,7 +10,7 @@ object Outer:
 /** The parameter and result forms of A-13. */
 trait Exotic:
   def length(m: Meters): Meters
-  val unit: Meters
+  def unit: Meters
   def lazily(x: => Int): Int
   def sum(xs: Int*): Int
   def either(x: Int | String): String

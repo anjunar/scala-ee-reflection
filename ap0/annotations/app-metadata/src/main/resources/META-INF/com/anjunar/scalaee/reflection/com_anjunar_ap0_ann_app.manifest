@@ -1,9 +1,9 @@
 scala-ee-reflection-manifest 1
-m com_anjunar_ap0_ann_app 3
+m com_anjunar_ap0_ann_app 4
 d ann.app.C
 d ann.app.D
 d ann.app.Person
 d ann.app.Plain
 d ann.app.PlainAudited
 h ann.lib.Audited 4fa185142fc5f057
-z 1684207A
+z E854F23C

@@ -6,7 +6,7 @@ import scala.collection.mutable
 
 import com.anjunar.scalaee.reflection.*
 import com.anjunar.scalaee.reflection.intercept.ProxyFactory
-import com.anjunar.scalaee.reflection.spi.{MetaAnnotationEntry, MetadataModule, ProxyShapeSpec}
+import com.anjunar.scalaee.reflection.spi.{InterceptedSpec, MetaAnnotationEntry, MetadataModule, ProxyShapeSpec}
 
 /** The immutable registry (9.3, 9.4, 9.7). Index maps are filled in the constructor and never changed afterwards;
   * they are published through the final fields of this instance. Descriptors are created on first access to their slot;
@@ -17,7 +17,7 @@ private[runtime] final class Registry(
     slots: Vector[Slot],
     notInherited: Set[String] = Set.empty,
     metaEntries: Vector[(MetaAnnotationEntry, Slot)] = Vector.empty,
-    moduleShapes: Vector[(MetadataModule, Seq[ProxyShapeSpec])] = Vector.empty
+    moduleShapes: Vector[(MetadataModule, Seq[ProxyShapeSpec], Seq[InterceptedSpec])] = Vector.empty
 ) extends ClassRegistry:
 
   val types: InterningTypeFactory = new InterningTypeFactory
@@ -258,9 +258,9 @@ private[runtime] final class Registry(
 
   def modules: Seq[ModuleInfo] = moduleInfos
 
-  /** The proxy factory (11.6; phase 5), created on first use and published through a volatile field (7.7): the shapes
-    * of every module from their indexes, and on the JVM the modules' call sites, found then (ProxyPlatform). A program
-    * that never asks for it pays nothing at registry assembly.
+  /** The proxy factory (11.6; phase 5, generated proxies), created on first use and published through a volatile field
+    * (7.7): the shapes of every module from their indexes. A module's proxy classes are reached on the first proxy of
+    * one of its shapes. A program that never asks for it pays nothing at registry assembly.
     */
   @volatile private var proxyFactory: ProxyFactory = null
 
@@ -269,9 +269,9 @@ private[runtime] final class Registry(
     if existing ne null then existing
     else
       this.synchronized {
-        if proxyFactory eq null then proxyFactory = proxy.ProxyPlatform.factory(this, new proxy.ProxyShapes(this, moduleShapes))
+        if proxyFactory eq null then proxyFactory = new proxy.GeneratedProxyFactory(this, new proxy.ProxyShapes(this, moduleShapes))
         proxyFactory
       }
 
-  /** The shapes of every module (phase 5), for the proxy factory and its tests. */
-  private[runtime] def proxyShapeSpecs: Vector[(MetadataModule, Seq[ProxyShapeSpec])] = moduleShapes
+  /** The shapes and intercepted classes of every module (phase 5, milestone 3), for the proxy factory and its tests. */
+  private[runtime] def proxyShapeSpecs: Vector[(MetadataModule, Seq[ProxyShapeSpec], Seq[InterceptedSpec])] = moduleShapes

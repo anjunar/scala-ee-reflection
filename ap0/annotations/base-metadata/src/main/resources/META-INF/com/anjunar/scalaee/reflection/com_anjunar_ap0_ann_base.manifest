@@ -1,5 +1,5 @@
 scala-ee-reflection-manifest 1
-m com_anjunar_ap0_ann_base 3
+m com_anjunar_ap0_ann_base 4
 d ann.base.Base
 d ann.base.HasName
 d ann.base.Left
@@ -14,4 +14,16 @@ p ann.base.Left
 p ann.base.Repo
 p ann.base.Right
 p ann.base.Root
-z D5589517
+r ann.base.HasName ann/base/HasName# 1 ann/base/HasName#name(). ann/base/HasName#name().
+r ann.base.Left ann/base/Left# 0 ann/base/Left#m(). ann/base/Left#m().
+r ann.base.Left ann/base/Root# 0 ann/base/Root#over(). ann/base/Root#over().
+r ann.base.Left ann/base/Root# 0 ann/base/Root#over(+1). ann/base/Root#over(+1).
+r ann.base.Repo ann/base/Repo# 0 ann/base/Repo#save(). ann/base/Repo#save().
+r ann.base.Repo ann/base/Repo# 0 ann/base/Repo#id(). ann/base/Repo#id().
+r ann.base.Right ann/base/Right# 0 ann/base/Right#m(). ann/base/Right#m().
+r ann.base.Right ann/base/Right# 0 ann/base/Right#over(). ann/base/Right#over().
+r ann.base.Right ann/base/Root# 0 ann/base/Root#over(+1). ann/base/Root#over(+1).
+r ann.base.Root ann/base/Root# 0 ann/base/Root#m(). ann/base/Root#m().
+r ann.base.Root ann/base/Root# 0 ann/base/Root#over(). ann/base/Root#over().
+r ann.base.Root ann/base/Root# 0 ann/base/Root#over(+1). ann/base/Root#over(+1).
+z 17D3A3D4

@@ -196,13 +196,13 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
-      # Phase 5 (docs/phase5/report.md): JDK proxies and interception with generated key tables, call sites and
-      # reachability-metadata.json. The golden test and the forbidden-API scan of the phase-5 fixtures are part of
-      # ap0GoldenTest and forbiddenApiCheck above.
-      - name: Phase 5 - proxy diagnostics (11.4, 11.5) and the key tables against Class.getMethods() (JVM)
-        run: sbt --server -batch ap0Phase5Negative/phase5NegativeCheck ap0Phase5Keys/test
+      # Phase 5 (docs/phase5/report.md): proxies and interception; since milestone 2 of docs/proxies/generated-proxies.md
+      # with generated proxy classes and no reachability metadata. The golden test and the forbidden-API scan of the
+      # phase-5 fixtures are part of ap0GoldenTest and forbiddenApiCheck above.
+      - name: Phase 5 - proxy diagnostics (11.4, 11.5) and the negative module's generated proxy classes compiled
+        run: sbt --server -batch ap0Phase5Negative/phase5NegativeCheck ap0Phase5NegativeGenerated/compile
 
-      - name: Phase 5 - proxy conformance on the JVM and in native images (call sites only, JSON only, negative control), agent trace
+      - name: Phase 5 - proxy conformance on the JVM and in a native image without reachability metadata, agent trace
         timeout-minutes: 40
         run: sbt --server -batch ap0Phase5Checks/phase5Checks ap0Phase5Checks/phase5Native ap0Phase5Checks/phase5Agent
 
@@ -291,7 +291,7 @@ jobs:
       matrix:
         os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 120
+    timeout-minutes: 135
     env:
       SBT_OPTS: -Xmx4g -Xss4M
     steps:
@@ -326,9 +326,11 @@ jobs:
       # Q-23: one ABI version per generator release; Q-1: the SPI's package, and with it the service name, changed. A
       # runtime and a module from different sides of the rename do not find each other: 2a6ab68's (ABI 3) synthetic
       # module is not found by this runtime, and 2a6ab68's runtime finds none of this build's modules (docs/rename-q1.md).
-      - name: ABI compatibility across the rename of Q-1, with 2a6ab68
+      # D5 (generated proxies): this build declares ABI 4; it and 607d1e6 (ABI 3, after the rename) reject each other's
+      # modules (docs/proxies/generated-proxies.md, 11.3).
+      - name: ABI compatibility across the rename of Q-1, with 2a6ab68, and with 607d1e6 (ABI 3)
         if: ${{ !cancelled() && (success() || contains(fromJSON('["failure", "cancelled"]'), steps.incremental.outcome)) }}
-        timeout-minutes: 40
+        timeout-minutes: 55
         shell: pwsh
         run: scripts/verify-abi-compat.ps1 -Batch -Evidence target/evidence/abi-compat
 
@@ -486,9 +488,9 @@ jobs:
           retention-days: 14
 
       # Phase 5 (docs/phase5/report.md): proxies with Scala 3.10.1.
-      - name: Phase 5 checks with Scala 3.10.1 (JVM and native images)
+      - name: Phase 5 checks with Scala 3.10.1 (JVM and native image)
         timeout-minutes: 40
-        run: sbt --server -batch ap0Phase5Negative/phase5NegativeCheck ap0Phase5Keys/test ap0Phase5Checks/phase5Checks ap0Phase5Checks/phase5Native ap0Phase5Checks/phase5Agent
+        run: sbt --server -batch ap0Phase5Negative/phase5NegativeCheck ap0Phase5NegativeGenerated/compile ap0Phase5Checks/phase5Checks ap0Phase5Checks/phase5Native ap0Phase5Checks/phase5Agent
 
       - name: Upload the check reports
         if: always()
@@ -570,7 +572,7 @@ jobs:
   link-check:
     name: link check, Scala.js and Scala Native (ubuntu-latest)
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     env:
       SBT_OPTS: -Xmx4g -Xss4M
     defaults:
@@ -602,12 +604,20 @@ jobs:
       - name: Link check (fastLinkJS, nativeLink; JVM, Node.js and native lines compared)
         run: sbt --server -batch linkCheck
 
+      # Generated proxies, milestone 5: the phase-5 suite on Scala.js and Scala Native, its lines compared with the JVM's
+      # (every line identical but for the differences the platforms declare; project/Phase5.scala).
+      - name: Phase-5 suite on Scala.js and Scala Native
+        if: ${{ !cancelled() }}
+        run: sbt --server -batch phase5Platforms
+
       - name: Upload the reports
         if: always()
         uses: actions/upload-artifact@v7
         with:
           name: link-check-reports
-          path: target/out/jvm/scala-3.9.0/scala-ee-reflection/ap0/link-check/
+          path: |
+            target/out/jvm/scala-3.9.0/scala-ee-reflection/ap0/link-check/
+            target/out/jvm/scala-3.9.0/scala-ee-reflection/ap0/phase5-platforms/
           if-no-files-found: warn
           retention-days: 14
 

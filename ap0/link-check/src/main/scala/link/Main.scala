@@ -26,8 +26,9 @@ object Main:
     println("invoke: " + greet.invoke(ada, "hello"))
     println("annotatedWith[Entity]: " + registry.annotatedWith[Entity].map(_.fullName).mkString(", "))
     println("subtypesOf[Repository[?]]: " + registry.subtypesOf[Repository[?]].map(_.fullName).mkString(", "))
-    // Phase 5 (13.7): proxy shapes and their lookups are platform-neutral; creating a proxy needs the JVM, and neither
-    // Scala.js nor Scala Native links java.lang.reflect.Proxy.
+    // Phase 5 (13.7): proxy shapes and their lookups are platform-neutral. Since the generated proxies, proxies are
+    // created and called on every platform as well; the phase-5 suite does that on Scala.js and Scala Native
+    // (phase5Platforms, docs/proxies/generated-proxies.md, milestone 5).
     val proxies = registry.proxies
     println("proxy shapes: " + proxies.shapes.map(_.interfaces.map(_.fullName).mkString("[", ", ", "]")).mkString(" "))
     println("proxyShape of link.GreetingImpl: " + Reflection.of[GreetingImpl].proxyShape.map(_.interfaces.map(_.fullName).mkString("[", ", ", "]")).getOrElse("none"))

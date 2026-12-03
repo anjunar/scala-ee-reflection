@@ -55,7 +55,7 @@ try {
 }
 
 $expected = @(
-  'modules: hello_hello (ABI 3)',
+  'modules: hello_hello (ABI 4)',
   'classes: sample.Greeting, sample.Label, sample.Main',
   'annotatedWith[Label]: sample.Greeting greeting',
   'text = Hello',

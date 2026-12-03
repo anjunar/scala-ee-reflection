@@ -37,8 +37,8 @@ def checks = Seq(
       sys.error("framework on app / Compile / fullClasspath: " + framework.mkString(", ") + "; expected " + expected.mkString(", "))
   },
   // The JAR of lib holds the generated metadata as Scala.js IR next to the classes (the Scala.js compiler writes class
-  // files as well), and the build manifest; no module list (only a linked program has one, 9.3), no proxy call sites and
-  // no native-image metadata (JVM only, 11.1).
+  // files as well), and the build manifest; no module list (only a linked program has one, 9.3), no proxy classes (the
+  // module requests no proxy shape) and no native-image metadata (generated proxies need none).
   checkJar := {
     val jar     = fileConverter.value.toPath((lib / Compile / packageBin).value).toFile
     val entries = entriesOf(jar)

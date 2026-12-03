@@ -4,8 +4,9 @@ import java.io.IOException
 
 import scala.concurrent.Future
 
-/** Overloads, inherited and overridden generic members, abstract and concrete `val`, an abstract `var`, exceptions and
-  * a `Future` result.
+/** Overloads, inherited and overridden generic members, parameterless members (a concrete one), an abstract `var`,
+  * exceptions and a `Future` result. `version` and `origin` are `def`s: a generated proxy cannot delegate a `val` per
+  * call (decision D3 of docs/proxies/generated-proxies.md; until milestone 2 they were `val`s).
   */
 trait UserRepo extends Base[String]:
   override def save(item: String): String
@@ -14,8 +15,8 @@ trait UserRepo extends Base[String]:
   def find(name: String): String
   def find(id: Long, deep: Boolean): String
   def label: String
-  val version: Int
-  val origin: String = "UserRepo.origin"
+  def version: Int
+  def origin: String = "UserRepo.origin"
   var note: String
   /** Throws an `IOException` without declaring it. */
   def risky(): String

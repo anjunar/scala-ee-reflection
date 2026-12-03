@@ -1,0 +1,112 @@
+Milestone 1, prototype of the build-time inertness check (strategy S5), TASTy Inspector 3.9.0 over the TASTy of
+docs/proxies/milestone1/inert/Fixture.scala (the runtime fixture plus cases for the check).
+scala-cli run inspect/Inspect.scala -- <classes directory of inert/>
+
+Allocates [class]
+  construction: NOT inert
+    - Allocates: val cache = new ConcurrentHashMap[Int, String]()
+  delegable: find
+AuthoredService [class]
+  construction: NOT inert
+    - AuthoredService: val size = repo.all().size
+    - AuthoredService: statement World.record("AuthoredService.<init> size=".+(AuthoredService.this....
+  delegable: find
+Clock [trait, NoInits]
+  construction: inert
+  delegable: now
+DerivedArg [class, NoInits]
+  construction: NOT inert
+    - DerivedArg: argument name.toUpperCase() to PlainBase
+  delegable: m
+  not delegable: label (val)
+Eager [class]
+  construction: NOT inert
+    - Eager: val first = Eager.this.compute(seed)
+  delegable: compute
+  not delegable: first (val)
+FixedClock [final class, NoInits]
+  construction: inert
+  delegable: now
+Greeter [class, NoInits]
+  construction: NOT inert
+    - Named: statement World.record("Named.<init> ".+(Named.this.name))
+  delegable: greet
+  not delegable: name (val)
+InertService [class, NoInits]
+  construction: inert
+  delegable: find, now
+LiteralVal [trait]
+  construction: inert
+  delegable: 
+  not delegable: origin (val)
+MemRepo [final class, NoInits]
+  construction: inert
+  delegable: all, find
+Named [trait]
+  construction: NOT inert
+    - Named: statement World.record("Named.<init> ".+(Named.this.name))
+  delegable: 
+  not delegable: name (val)
+NoisyBase [class]
+  construction: NOT inert
+    - NoisyBase: statement World.record("NoisyBase ".+(seed))
+  delegable: 
+PlainBase [class, NoInits]
+  construction: inert
+  delegable: 
+  not delegable: label (val)
+Point [case class, NoInits]
+  construction: inert
+  delegable: plus
+  not delegable: x (val), y (val)
+ProxyConstruction [final class, NoInits]
+  construction: inert
+  delegable: 
+Pure [trait, NoInits]
+  construction: inert
+  delegable: pure
+QuietChild [class, NoInits]
+  construction: NOT inert
+    - NoisyBase: statement World.record("NoisyBase ".+(seed))
+  delegable: m
+ReadsObject [class]
+  construction: NOT inert
+    - ReadsObject: val limit = Config.limit
+  delegable: m
+ReportService [class]
+  construction: NOT inert
+    - ReportService: val title = "Report ".+(name)
+    - ReportService: val maxRows = limit.*(10)
+    - ReportService: statement World.record("ReportService.<init> ".+(ReportService.this.title))
+    - ReportService: statement World.registered.+=(this)
+  delegable: render
+  not delegable: header (final), title (val)
+Store [class]
+  construction: inert
+  delegable: add, first, size
+StoresOnly [class]
+  construction: inert
+  delegable: next
+  not delegable: repo (val)
+Tracing [trait]
+  construction: NOT inert
+    - Tracing: val traceId = World.nextId()
+    - Tracing: statement World.record("Tracing.<init> traceId=".+(Tracing.this.traceId))
+  delegable: trace
+  not delegable: traceId (val)
+UserRepository [trait, NoInits]
+  construction: inert
+  delegable: all, find
+UserService [class]
+  construction: NOT inert
+    - UserService: val cache = UserService.this.buildCache(repo)
+    - UserService: val createdAt = clock.now()
+    - UserService: statement World.record("UserService.<init> cache=".+(UserService.this.cache.s...
+    - Tracing: val traceId = World.nextId()
+    - Tracing: statement World.record("Tracing.<init> traceId=".+(Tracing.this.traceId))
+  delegable: describe, find, revealed, trace
+  not delegable: createdAt (val), hits (var), hits_= (var), report (lazy val), traceId (val), version (final)
+UsesPureTraits [class, NoInits]
+  construction: inert
+  delegable: find, pure
+  not delegable: origin (val)

@@ -16,8 +16,8 @@ class ErrorModelSuite extends munit.FunSuite:
     val model = Seq(
       "UnknownTypeException", "MemberNotFoundException", "ReadOnlyPropertyException", "ArgumentCountException", "ArgumentTypeException",
       "AmbiguousOverloadException", "NotInvocableException", "AnnotationInstanceUnavailable", "MetadataAbiException", "RegistryConflictException",
-      // Phase 5 (11.3, 11.4).
-      "UnregisteredProxyShapeException", "UnmappedProxyMethodException"
+      // Phase 5 (11.4).
+      "UnregisteredProxyShapeException"
     )
     model.foreach { n =>
       val c = Class.forName("com.anjunar.scalaee.reflection." + n, false, getClass.getClassLoader)
@@ -27,4 +27,9 @@ class ErrorModelSuite extends munit.FunSuite:
 
   test("InaccessibleMemberException is not part of the error model") {
     assert(!exists("com.anjunar.scalaee.reflection.InaccessibleMemberException"))
+  }
+
+  test("UnmappedProxyMethodException is not part of the error model since generated proxies (milestone 4)") {
+    // A generated proxy class overrides each member in Scala source: no java.lang.reflect.Method reaches a key table.
+    assert(!exists("com.anjunar.scalaee.reflection.UnmappedProxyMethodException"))
   }

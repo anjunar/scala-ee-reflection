@@ -1,0 +1,105 @@
+# Milestone 6: loop harness (ap0Phase5Checks/callOverhead), HotSpot with Graal JIT and C2, native image
+# before: 04d60c4 Merge architecture draft 0.9: CI run of the phase 5 follow-up as evidence E-47
+# after:  cbea661 Merge master (04d60c4, the Scala.js core) into generated proxies
+## before
+# HotSpot, Graal JIT, exit code 0
+platform: JVM Java HotSpot(TM) 64-Bit Server VM 25.0.4.1+1-LTS-jvmci-25.3-b22
+method Exotic.++(Int): Int, 20000000 calls per round, 7 rounds, first 2 warm-up; ns per call: median [min, max] of the measured rounds, loop included
+  direct                               0.05  [  0.05,   0.05]
+  jdk proxy, direct handler            0.75  [  0.73,   0.78]
+  proxy, fixed, 0 interceptors         6.22  [  6.07,   6.27]
+  proxy, fixed, 1 interceptor          6.49  [  6.43,   6.56]
+  proxy, fixed, 3 interceptors         7.18  [  7.12,   7.32]
+  proxy, context, 0 interceptors       6.16  [  6.09,   6.19]
+  proxy, context, 1 interceptor        6.49  [  6.42,   6.55]
+  proxy, context, 3 interceptors       7.20  [  7.08,   7.35]
+checksum 200000010000000
+# HotSpot, C2, exit code 0
+platform: JVM Java HotSpot(TM) 64-Bit Server VM 25.0.4.1+1-LTS-jvmci-25.3-b22
+method Exotic.++(Int): Int, 20000000 calls per round, 7 rounds, first 2 warm-up; ns per call: median [min, max] of the measured rounds, loop included
+  direct                               0.19  [  0.19,   0.20]
+  jdk proxy, direct handler            4.99  [  4.95,   5.38]
+  proxy, fixed, 0 interceptors         8.37  [  8.28,   9.19]
+  proxy, fixed, 1 interceptor         11.37  [ 11.24,  11.87]
+  proxy, fixed, 3 interceptors        21.87  [ 21.62,  22.30]
+  proxy, context, 0 interceptors       8.45  [  8.29,   9.03]
+  proxy, context, 1 interceptor       11.40  [ 11.25,  11.69]
+  proxy, context, 3 interceptors      21.91  [ 21.77,  22.02]
+checksum 200000010000000
+# native image, exit code 0
+platform: native image
+method Exotic.++(Int): Int, 20000000 calls per round, 7 rounds, first 2 warm-up; ns per call: median [min, max] of the measured rounds, loop included
+  direct                               0.84  [  0.83,   0.85]
+  jdk proxy, direct handler            1.49  [  1.46,   1.51]
+  proxy, fixed, 0 interceptors        10.61  [ 10.42,  10.64]
+  proxy, fixed, 1 interceptor         11.85  [ 11.81,  11.88]
+  proxy, fixed, 3 interceptors        12.35  [ 12.13,  12.78]
+  proxy, context, 0 interceptors      10.66  [ 10.40,  10.86]
+  proxy, context, 1 interceptor       11.92  [ 11.66,  11.96]
+  proxy, context, 3 interceptors      12.38  [ 12.27,  12.72]
+checksum 200000010000000
+
+## after
+# HotSpot, Graal JIT, exit code 0
+platform: JVM Java HotSpot(TM) 64-Bit Server VM 25.0.4.1+1-LTS-jvmci-25.3-b22
+checksum 200000010000000
+method Exotic.++(Int): Int, 20000000 calls per round, 7 rounds, first 2 warm-up; ns per call: median [min, max] of the measured rounds, loop included
+  direct                               0.05  [  0.05,   0.06]
+  jdk proxy, direct handler            0.05  [  0.05,   0.06]
+  proxy, fixed, 0 interceptors         4.62  [  4.52,   4.65]
+  proxy, fixed, 1 interceptor          4.97  [  4.94,   4.99]
+  proxy, fixed, 3 interceptors         5.63  [  5.61,   5.68]
+  proxy, context, 0 interceptors       4.61  [  4.56,   4.76]
+  proxy, context, 1 interceptor        4.93  [  4.87,   5.05]
+  proxy, context, 3 interceptors       5.66  [  5.60,   5.71]
+checksum 599999970000000
+method Tariff.price(Int): Long, the same rounds
+  class, direct                        0.05  [  0.05,   0.05]
+  S4 intercepted, 0 interceptors       2.99  [  2.97,   3.02]
+  S4 intercepted, 1 interceptor        3.32  [  3.29,   3.36]
+  S4 intercepted, 3 interceptors       3.74  [  3.70,   3.84]
+  S5 delegating, 0 interceptors        5.31  [  5.29,   5.38]
+  S5 delegating, 1 interceptor         5.64  [  5.56,   5.80]
+  S5 delegating, 3 interceptors       13.21  [  6.24,  13.34]
+# HotSpot, C2, exit code 0
+platform: JVM Java HotSpot(TM) 64-Bit Server VM 25.0.4.1+1-LTS-jvmci-25.3-b22
+checksum 200000010000000
+method Exotic.++(Int): Int, 20000000 calls per round, 7 rounds, first 2 warm-up; ns per call: median [min, max] of the measured rounds, loop included
+  direct                               0.19  [  0.19,   0.19]
+  jdk proxy, direct handler            0.55  [  0.55,   0.60]
+  proxy, fixed, 0 interceptors         6.58  [  6.51,   6.76]
+  proxy, fixed, 1 interceptor         10.87  [ 10.77,  11.23]
+  proxy, fixed, 3 interceptors        22.08  [ 21.87,  22.45]
+  proxy, context, 0 interceptors       6.71  [  6.54,   7.54]
+  proxy, context, 1 interceptor       11.03  [ 10.78,  12.39]
+  proxy, context, 3 interceptors      22.07  [ 21.93,  22.25]
+checksum 599999970000000
+method Tariff.price(Int): Long, the same rounds
+  class, direct                        0.28  [  0.28,   0.29]
+  S4 intercepted, 0 interceptors       5.95  [  5.91,   6.13]
+  S4 intercepted, 1 interceptor       10.86  [ 10.67,  11.05]
+  S4 intercepted, 3 interceptors      21.59  [ 21.47,  21.76]
+  S5 delegating, 0 interceptors        7.09  [  7.00,   7.10]
+  S5 delegating, 1 interceptor        11.42  [ 11.35,  11.57]
+  S5 delegating, 3 interceptors       22.49  [ 22.30,  22.76]
+# native image, exit code 0
+platform: native image
+checksum 200000010000000
+method Exotic.++(Int): Int, 20000000 calls per round, 7 rounds, first 2 warm-up; ns per call: median [min, max] of the measured rounds, loop included
+  direct                               0.67  [  0.66,   0.68]
+  jdk proxy, direct handler            2.21  [  2.08,   2.32]
+  proxy, fixed, 0 interceptors         8.04  [  7.81,   8.13]
+  proxy, fixed, 1 interceptor         11.68  [ 11.58,  11.95]
+  proxy, fixed, 3 interceptors        14.03  [ 13.94,  14.20]
+  proxy, context, 0 interceptors       7.98  [  7.92,   8.24]
+  proxy, context, 1 interceptor       10.74  [ 10.59,  10.79]
+  proxy, context, 3 interceptors      14.11  [ 13.84,  14.37]
+checksum 599999970000000
+method Tariff.price(Int): Long, the same rounds
+  class, direct                        0.37  [  0.37,   0.37]
+  S4 intercepted, 0 interceptors       5.03  [  4.94,   5.09]
+  S4 intercepted, 1 interceptor        8.97  [  8.78,   9.14]
+  S4 intercepted, 3 interceptors      11.78  [ 11.59,  12.06]
+  S5 delegating, 0 interceptors        9.79  [  9.77,   9.93]
+  S5 delegating, 1 interceptor        12.03  [ 11.84,  12.14]
+  S5 delegating, 3 interceptors       14.38  [ 14.25,  14.70]

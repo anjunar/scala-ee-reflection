@@ -1,5 +1,5 @@
 scala-ee-reflection-manifest 1
-m com_anjunar_ap0_phase1 3
+m com_anjunar_ap0_phase1 4
 d p1.Account
 d p1.Add
 d p1.Aliases$
@@ -67,9 +67,12 @@ d p1.Zero$
 d p1.hidden.Gate$
 d p1.hidden.Tokens$
 p p1.Catalog$Visitor
-p p1.Shaped
 p p1.Sink
 p p1.Source
-q p1.Animal it%20is%20a%20Scala%20sealed%20trait:%20the%20JVM%20does%20not%20know%20sealed,%20so%20the%20JDK%20would%20implement%20it%20and%20break%20exhaustive%20matches
-q p1.Expr it%20is%20a%20Scala%20sealed%20trait:%20the%20JVM%20does%20not%20know%20sealed,%20so%20the%20JDK%20would%20implement%20it%20and%20break%20exhaustive%20matches
-z 1F5A77A0
+q p1.Animal it%20is%20a%20sealed%20trait:%20the%20generated%20proxy%20class,%20in%20another%20file,%20cannot%20extend%20it
+q p1.Expr it%20is%20a%20sealed%20trait:%20the%20generated%20proxy%20class,%20in%20another%20file,%20cannot%20extend%20it
+q p1.Shaped its%20member%20p1.Shaped.sides%20is%20a%20val:%20a%20generated%20proxy%20cannot%20delegate%20a%20val%20per%20call;%20declare%20it%20as%20def%20(decision%20D3)
+r p1.Catalog$Visitor p1/Catalog.Visitor# 0 p1/Catalog.Visitor#visit(). p1/Catalog.Visitor#visit().
+r p1.Sink p1/Sink# 0 p1/Sink#put(). p1/Sink#put().
+r p1.Source p1/Source# 1 p1/Source#next(). p1/Source#next().
+z 6A054640

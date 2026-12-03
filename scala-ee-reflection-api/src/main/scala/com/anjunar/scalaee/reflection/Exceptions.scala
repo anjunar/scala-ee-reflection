@@ -53,9 +53,3 @@ final class NotInvocableException(message: String) extends ReflectionException(m
   * shape is requested.
   */
 final class UnregisteredProxyShapeException(message: String) extends ReflectionException(message)
-
-/** A proxy passed a `java.lang.reflect.Method` that no key table of its shape maps (11.3): a member the compiler adds
-  * after TASTy is written, such as the setter that initialises a concrete trait `val`, called reflectively. The message
-  * names the shape and the method's JVM key.
-  */
-final class UnmappedProxyMethodException(message: String) extends ReflectionException(message)

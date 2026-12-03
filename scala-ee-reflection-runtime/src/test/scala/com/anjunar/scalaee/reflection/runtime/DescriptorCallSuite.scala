@@ -81,7 +81,7 @@ class DescriptorCallSuite extends munit.FunSuite:
 
   private val module = new MetadataModule:
     def id: String           = "com_acme_calc"
-    def abiVersion: Int      = 3
+    def abiVersion: Int      = Abi.Version
     def index: Array[String] = Array[String](SpecCodec.encodeIndex(Vector(IndexEntry(Id, "test.Calc", classOf[Calc].getName, ClassKind.Class, Seq.empty, Seq("java/lang/Object#")))))
     def load(slot: Int): ClassMetadata = metadata
 

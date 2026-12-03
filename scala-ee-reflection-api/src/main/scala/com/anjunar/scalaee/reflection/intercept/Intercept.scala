@@ -2,10 +2,11 @@ package com.anjunar.scalaee.reflection.intercept
 
 import com.anjunar.scalaee.reflection.{ClassDescriptor, Member}
 
-/** The run-time API of proxies and interception (architecture document 11.6; phase 5). Platform-neutral: these types
-  * name no `java.lang.reflect` type, so they link on Scala.js and Scala Native, where proxies cannot be created
-  * (11.1, 13.7) and [[ProxyFactory.newProxy]] fails. Reflection contains no scope, transaction or security semantics
-  * (G9): it provides the mechanism, downstream frameworks decide bindings, ordering and lifetimes (11.7).
+/** The run-time API of proxies and interception (architecture document 11.6; phase 5). Platform-neutral: a proxy is an
+  * instance of a class the generator writes in Scala source (docs/proxies/generated-proxies.md), so proxies are created
+  * the same way on the JVM, in a native image, on Scala.js and on Scala Native. Reflection contains no scope,
+  * transaction or security semantics (G9): it provides the mechanism, downstream frameworks decide bindings, ordering
+  * and lifetimes (11.7).
   */
 
 /** Supplies the target of a contextual proxy (11.2). Called once per invocation, before the interceptor chain, also when
@@ -56,19 +57,29 @@ trait InvocationContext:
     */
   def proceedWith(parameters: Seq[Any]): Any
 
+  /** Calls the member on the target with this context's arguments, without the interceptors after this one, and returns
+    * its result (generated proxies, decision D1; CDI requirement RR-27). On an intercepted instance
+    * ([[ProxyFactory.newIntercepted]]) the class's own implementation runs; on a delegating proxy the target's member, as
+    * the last [[proceed]] would. A framework that does not intercept self-invocation keeps its own state of which
+    * instances are inside an intercepted call and calls this for the nested ones; Reflection keeps no such state.
+    */
+  def proceedToTarget(): Any
+
   /** Attributes shared by every interceptor of this invocation. Thread-safe; created on first use. */
   def attributes: scala.collection.concurrent.Map[String, Any]
 
 /** Code that runs around the invocation of a proxied member (11.6). Interceptors run in the order of the sequence the
-  * caller of [[ProxyFactory.newProxy]] supplies; exceptions propagate unchanged through the chain, subject to the JDK's
-  * rule for undeclared checked exceptions (11.5).
+  * caller of [[ProxyFactory.newProxy]] supplies; exceptions propagate unchanged through the chain and the proxy, checked
+  * exceptions a trait member does not declare included (a generated proxy wraps nothing; 11.5 described the JDK's
+  * `UndeclaredThrowableException`, which is gone with the JDK proxies).
   */
 trait Interceptor:
   def aroundInvoke(context: InvocationContext): Any
 
-/** Answers every call of a target-less proxy (11.1, 11.6): abstract and concrete trait members alike, since a proxy
-  * cannot execute a trait's own body (11.5, Q-16). `arguments` are in descriptor representation, as for
-  * [[InvocationContext.parameters]]; the result is returned in descriptor representation too.
+/** Answers every call of a target-less proxy (11.1, 11.6): abstract and concrete trait members alike, since a generated
+  * proxy overrides every member of its shape and never runs a trait's own body (11.5, Q-16). `arguments` are in
+  * descriptor representation, as for [[InvocationContext.parameters]]; the result is returned in descriptor
+  * representation too.
   */
 trait ProxyHandler:
   def invoke(proxy: AnyRef, member: Member, arguments: Seq[Any]): Any
@@ -91,8 +102,8 @@ enum ObjectMethods:
     */
   case TargetToString
 
-/** A registered proxy shape (11.4): the ordered interfaces of one JDK proxy class, in canonical order (by JVM binary
-  * name). `id` is the shape's position in [[ProxyFactory.shapes]]; a shape built by a caller (to ask for a combination)
+/** A registered proxy shape (11.4): the ordered interfaces of one generated proxy class, in canonical order (by JVM
+  * binary name). `id` is the shape's position in [[ProxyFactory.shapes]]; a shape built by a caller (to ask for a combination)
   * may carry any id, the factory canonicalises its interfaces and looks the combination up.
   */
 final class ProxyShape(val id: Int, val interfaces: Seq[ClassDescriptor[?]]):
@@ -105,10 +116,8 @@ final class ProxyShape(val id: Int, val interfaces: Seq[ClassDescriptor[?]]):
       i += 1
     b.append("])").toString
 
-/** Creates proxies of registered shapes (11.4, 11.6): `registry.proxies`. Closed world on every platform: a shape that
-  * no module registered raises `UnregisteredProxyShapeException` before the JDK is asked, on the JVM as in a native
-  * image. On Scala.js and Scala Native the shapes are listed and looked up, and `newProxy` and `newTargetless` raise
-  * `UnsupportedOperationException`: those platforms have no JDK proxies (11.1, 13.7).
+/** Creates proxies of registered shapes (11.4, 11.6): `registry.proxies`. Closed world, the same on every platform: a
+  * shape is a generated class, and a shape that no module registered raises `UnregisteredProxyShapeException`.
   */
 trait ProxyFactory:
 
@@ -151,5 +160,40 @@ trait ProxyFactory:
     */
   def newTargetless(shape: ProxyShape, handler: ProxyHandler): AnyRef
 
-  /** Exact: `true` only for a proxy whose handler is this framework's. */
+  /** Exact: `true` only for a proxy whose handler is this framework's, delegating or intercepted ([[newIntercepted]]).
+    * An intercepted instance counts only once its constructor has returned.
+    */
   def isProxy(value: Any): Boolean
+
+  // ---- Class proxies (generated proxies, milestone 3; decisions D1 and D2) ----------------------------------------
+
+  /** The delegating proxy shape of a class (S5, decision D2): a registered shape whose single interface is the class
+    * itself, for [[newProxy]] and [[newTargetless]]. A module registers one for a class of its own that requests a
+    * proxy, when the class can be extended, its construction is proven inert, and every member a caller can reach is
+    * one the proxy delegates (no public `val`, no `final` or package-private member, no concrete `var`). Its proxy is
+    * a subclass constructed with placeholder arguments, which the inertness check proves are only stored. Otherwise
+    * the reason.
+    */
+  def classShape(cls: ClassDescriptor[?]): Either[String, ProxyShape]
+
+  /** Whether instances of `cls` can be created by [[newIntercepted]] (S4, decision D1), or why not: a module registers
+    * an intercepted subclass for a class of its own that requests a proxy, is neither `final`, `sealed` nor abstract,
+    * and has a public primary constructor that its descriptor lists.
+    */
+  def interceptable(cls: ClassDescriptor[?]): Either[String, Unit]
+
+  /** A new instance of `cls` that is its own interception proxy (S4, decision D1): an instance of the class's generated
+    * subclass, constructed once with `arguments` for the primary constructor, in descriptor representation and
+    * validated like [[Constructor.newInstance]] (`ArgumentCountException`, `ArgumentTypeException`).
+    *
+    * After the constructor has returned, every call of an intercepted member runs the interceptors `interceptors` gives
+    * for it (evaluated once per member and instance), then the class's own implementation. Intercepted are the public
+    * methods and parameterless `def`s that are not `final` and that the descriptors of the class and its ancestors list;
+    * `val`s are not (decision D3). Calls the constructor makes are not intercepted. Self-invocation is: a call through
+    * `this` reaches the generated override; an interceptor that must not intercept it calls
+    * [[InvocationContext.proceedToTarget]]. The instance keeps the class's own `equals`, `hashCode` and `toString`.
+    *
+    * @throws UnregisteredProxyShapeException if no module registers an intercepted subclass of `cls` (the message says
+    *                                         why, as [[interceptable]])
+    */
+  def newIntercepted[T](cls: ClassDescriptor[T], arguments: Seq[Any], interceptors: Member => Seq[Interceptor]): T

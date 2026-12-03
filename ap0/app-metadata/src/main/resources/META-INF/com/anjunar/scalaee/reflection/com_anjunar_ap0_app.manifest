@@ -1,5 +1,5 @@
 scala-ee-reflection-manifest 1
-m com_anjunar_ap0_app 3
+m com_anjunar_ap0_app 4
 d com.acme.app.AuditEntry
 d com.acme.app.Conformance$
-z 5861C21D
+z 088AB938

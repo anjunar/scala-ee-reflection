@@ -1,0 +1,10 @@
+# Milestone 6: native executables of programs without proxies (ap0Synthetic/registryDumpNative; ap0AnnChecks/annotationChecks), bytes
+# before: 04d60c4 Merge architecture draft 0.9: CI run of the phase 5 follow-up as evidence E-47
+# after:  cbea661 Merge master (04d60c4, the Scala.js core) into generated proxies
+## before
+ap0-synthetic/ap0/dump-native/synthetic-dump.exe                 28000256
+ap0-ann-checks/ap0/annotations/annotation-checks.exe             15634432
+
+## after
+ap0-synthetic/ap0/dump-native/synthetic-dump.exe                 28012544
+ap0-ann-checks/ap0/annotations/annotation-checks.exe             15634432

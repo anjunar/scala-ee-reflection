@@ -54,21 +54,21 @@ class RegistryAssemblySuite extends munit.FunSuite:
       case 0 => new PointMetadata(specText)
       case _ => noSuchSlot(slot)
 
-  test("a module generated for another ABI is rejected with its id and the supported range, before its index is read (Q-23: exactly 3)") {
-    for version <- Seq(1, 2, 4) do
+  test("a module generated for another ABI is rejected with its id and the supported range, before its index is read (Q-23, D5: exactly 4)") {
+    for version <- Seq(1, 2, 3, 5) do
       val module = new TestModule("com_acme_old", version)
       val e      = intercept[MetadataAbiException](RegistryAssembly.assemble(Vector(module)))
       assert(e.getMessage.contains("'com_acme_old'"), e.getMessage)
       assert(e.getMessage.contains("ABI " + version), e.getMessage)
-      assert(e.getMessage.contains("supports ABI 3 to 3"), e.getMessage)
+      assert(e.getMessage.contains("supports ABI 4 to 4"), e.getMessage)
       assertEquals(module.indexCalls, 0)
   }
 
-  test("ABI 3: the index is decoded at assembly, the specification on first member access") {
-    val module   = new TestModule("com_acme_test", 3)
+  test("ABI 4: the index is decoded at assembly, the specification on first member access") {
+    val module   = new TestModule("com_acme_test", Abi.Version)
     val registry = RegistryAssembly.assemble(Vector(module))
     assertEquals(module.indexCalls, 1)
-    assertEquals(registry.modules, Seq(ModuleInfo("com_acme_test", 3, Seq(SymbolId(pointId)))))
+    assertEquals(registry.modules, Seq(ModuleInfo("com_acme_test", Abi.Version, Seq(SymbolId(pointId)))))
     val d = registry.bySymbol(SymbolId(pointId)).get.asInstanceOf[ClassDescriptor[Point]]
     assertEquals(d.fullName, "test.Point")
     assertEquals(d.runtimeClass, classOf[Point])
@@ -82,7 +82,7 @@ class RegistryAssemblySuite extends munit.FunSuite:
   }
 
   test("a malformed specification fails on first member access with the module and slot, not at assembly") {
-    val module   = new TestModule("com_acme_broken", 3, SpecCodec.encodeClass(pointSpec).replace("label", "lab%el"))
+    val module   = new TestModule("com_acme_broken", Abi.Version, SpecCodec.encodeClass(pointSpec).replace("label", "lab%el"))
     val registry = RegistryAssembly.assemble(Vector(module))
     val d        = registry.bySymbol(SymbolId(pointId)).get
     assertEquals(d.fullName, "test.Point")
@@ -92,26 +92,26 @@ class RegistryAssemblySuite extends munit.FunSuite:
 
   test("an index entry and a specification that name different classes are rejected") {
     val other    = SpecCodec.encodeClass(pointSpec.copy(id = "test/Other#"))
-    val registry = RegistryAssembly.assemble(Vector(new TestModule("com_acme_mixed", 3, other)))
+    val registry = RegistryAssembly.assemble(Vector(new TestModule("com_acme_mixed", Abi.Version, other)))
     val e        = intercept[MetadataAbiException](registry.bySymbol(SymbolId(pointId)).get.properties)
     assert(e.getMessage.contains("index names test/Point#, metadata class describes test/Other#"), e.getMessage)
   }
 
   test("two modules with the same id, and two modules describing the same class, are conflicts") {
-    intercept[RegistryConflictException](RegistryAssembly.assemble(Vector(new TestModule("a", 3), new TestModule("a", 3))))
-    intercept[RegistryConflictException](RegistryAssembly.assemble(Vector(new TestModule("a", 3), new TestModule("b", 3))))
+    intercept[RegistryConflictException](RegistryAssembly.assemble(Vector(new TestModule("a", Abi.Version), new TestModule("a", Abi.Version))))
+    intercept[RegistryConflictException](RegistryAssembly.assemble(Vector(new TestModule("a", Abi.Version), new TestModule("b", Abi.Version))))
   }
 
   test("UnknownTypeException names the plugin; on an empty registry it says that no module was found (9.4, R12)") {
     val empty = intercept[UnknownTypeException](RegistryAssembly.assemble(Vector.empty).resolve[java.util.UUID])
     assert(empty.getMessage.contains("no metadata module was found") && empty.getMessage.contains("ReflectionPlugin"), empty.getMessage)
-    val some = intercept[UnknownTypeException](RegistryAssembly.assemble(Vector(new TestModule("com_acme_one", 3))).resolve[java.util.UUID])
+    val some = intercept[UnknownTypeException](RegistryAssembly.assemble(Vector(new TestModule("com_acme_one", Abi.Version))).resolve[java.util.UUID])
     assert(some.getMessage.contains("modules: com_acme_one") && some.getMessage.contains("ReflectionPlugin"), some.getMessage)
   }
 
   /** A module that contributes index entries only: the queries of 9.4 below read the index, no specification. */
   final class IndexOnly(val id: String, entries: Seq[IndexEntry]) extends MetadataModule:
-    def abiVersion: Int                 = 3
+    def abiVersion: Int                 = Abi.Version
     def index: Array[String]            = Array[String](SpecCodec.encodeIndex(entries))
     def load(slot: Int): ClassMetadata  = noSuchSlot(slot)
 

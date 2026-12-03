@@ -1,4 +1,4 @@
-# Decoded model of module com_anjunar_ap0_ext (ABI 3, format 2): 11 classes
+# Decoded model of module com_anjunar_ap0_ext (ABI 4, format 2): 11 classes
 index (685 bytes encoded)
   slot 0 ext/Accounts# Class ext.Accounts ext.Accounts
     annotations []

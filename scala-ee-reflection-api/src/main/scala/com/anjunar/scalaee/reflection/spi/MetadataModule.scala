@@ -9,19 +9,25 @@ import com.anjunar.scalaee.reflection.ClassRegistry
   * ADR-024: specifications and the module index are text in string constants, read by [[SpecCodec]]; generated code
   * contains only what executes. The format of that text is part of the ABI; its version is [[SpecCodec.FormatVersion]].
   *
-  * ABI 3 is the ABI of this generator release, the phase-1 SPI: private access through the class author's
-  * `PrivateAccess` (ADR-027, [[ClassMetadata.accessorLayout]]), [[ByNameCall]] for by-name parameters, `update`,
-  * `…WithDefaults`, `newArray`, `enumCase` and their `x` records of format 2.
+  * ABI 3 was the phase-1 SPI: private access through the class author's `PrivateAccess` (ADR-027,
+  * [[ClassMetadata.accessorLayout]]), [[ByNameCall]] for by-name parameters, `update`, `…WithDefaults`, `newArray`,
+  * `enumCase` and their `x` records of format 2; phase 5 added JDK proxies under it.
+  *
+  * ABI 4 is the ABI of this generator release (generated proxies, decision D5): proxies are classes the generator
+  * writes in Scala source, the same on every platform. A module with proxies contributes [[ProxyModule]] through
+  * [[MetadataModule.proxies]]; its proxy classes implement [[GeneratedProxy]], its intercepted subclasses
+  * [[InterceptedProxy]], and they call [[ProxyHandle]]. The index records the members of each shape (`x s`, `x t`), the
+  * intercepted classes (`x i`) and why a class has no class proxy (`x u`, `x v`).
   *
   * One version per generator release, not per module content (Q-23, decided 2026-12-02): every module this generator
-  * emits declares ABI 3, whatever its classes use, and the runtime accepts exactly 3 until 1.0; a module of another
+  * emits declares ABI 4, whatever its classes use, and the runtime accepts exactly 4 until 1.0; a module of another
   * version is rejected at start-up with a message that names it and the supported range. Nothing has been published,
-  * so the ABI 2 modules of earlier builds are given up. (Phase 1 had briefly let a module declare the lowest version its
+  * so the ABI 3 modules of earlier builds are given up. (Phase 1 had briefly let a module declare the lowest version its
   * code needed, 2 to 4; docs/phase1/completion.md, section 13.)
   */
 object Abi:
   /** The ABI of this release. Generated code writes the literal value, not a reference to this constant. */
-  final val Version = 3
+  final val Version = 4
 
 /** The metadata of one build module, found at run time through `java.util.ServiceLoader` (9.2, 9.3, ADR-005).
   *
@@ -45,7 +51,7 @@ object Abi:
   * {{{
   * final class Module extends _root_.com.anjunar.scalaee.reflection.spi.MetadataModule:
   *   override def id: _root_.java.lang.String = "com_anjunar_ap0_domain"
-  *   override def abiVersion: _root_.scala.Int = 3
+  *   override def abiVersion: _root_.scala.Int = 4
   *   override def index: _root_.scala.Array[_root_.java.lang.String] =
   *     _root_.scala.Array[_root_.java.lang.String]("anjunar-index 2\n...")
   *   override def load(slot: _root_.scala.Int): _root_.com.anjunar.scalaee.reflection.spi.ClassMetadata =
@@ -87,6 +93,13 @@ abstract class MetadataModule:
     * call repeatedly.
     */
   def load(slot: Int): ClassMetadata
+
+  /** The module's proxy classes ([[ProxyModule]]; generated proxies), or `null` for a module without proxy shapes. An
+    * addition with a default (ADR-028): a module that lists shapes in its index overrides it with
+    * `(new Proxies(): AnyRef).asInstanceOf[ProxyModule]`, the detour through `AnyRef` for the reason given for [[load]].
+    * Called by the runtime on the first proxy of one of the module's shapes, not at registry assembly.
+    */
+  def proxies: ProxyModule = null
 
   /** Default case of [[load]]. */
   protected final def noSuchSlot(slot: Int): Nothing =

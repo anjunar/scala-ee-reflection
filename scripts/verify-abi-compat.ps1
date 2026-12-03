@@ -1,37 +1,46 @@
 # Generated code and runtimes of different builds (architecture document 5.4, 19 phase 1; docs/phase1/completion.md,
 # milestone 5; docs/rename-q1.md).
 #
-# One ABI version per generator release (Q-23, decided 2026-12-02): every module of this generator declares ABI 3, and
-# this runtime accepts exactly 3. The rename of Q-1 (docs/rename-q1.md) moved the SPI from `anjunar.reflection.spi` to
-# `com.anjunar.scalaee.reflection.spi`, and with it the service name under which the runtime looks for modules
-# (META-INF/services/<SPI class name>). Since then a runtime and a module from different sides of the rename never meet:
-# the runtime does not find the module at all, so its ABI check never sees it. The rejection message of a module of
-# another ABI version ("supports ABI 3 to 3") is pinned by RegistryAssemblySuite until a later release changes the ABI.
+# One ABI version per generator release (Q-23, decided 2026-12-02): every module of this generator declares ABI 4
+# (generated proxies, decision D5 of 2026-12-03), and this runtime accepts exactly 4. The rename of Q-1
+# (docs/rename-q1.md) moved the SPI from `anjunar.reflection.spi` to `com.anjunar.scalaee.reflection.spi`, and with it
+# the service name under which the runtime looks for modules (META-INF/services/<SPI class name>). Since then a runtime
+# and a module from different sides of the rename never meet: the runtime does not find the module at all, so its ABI
+# check never sees it. Runtimes and modules from the same side of the rename but of different ABI versions do meet, and
+# reject each other (section D); RegistryAssemblySuite pins the message ("supports ABI 4 to 4").
 #
-# What this script checks, against -OldCommit (default 2a6ab68, the last commit before the rename, also ABI 3, so that
-# only the names differ; 591cabe, ABI 2, gives the same results):
+# What this script checks, against -OldCommit (default 2a6ab68, the last commit before the rename, ABI 3; 591cabe,
+# ABI 2, gives the same results) and -AbiCommit (default 607d1e6, the last ABI 3 commit after the rename, from which the
+# generated proxies of ABI 4 were cut):
 #
-#   A1 this runtime accepts this build's synthetic module (ABI 3).
+#   A1 this runtime accepts this build's synthetic module (ABI 4).
 #   A2 this runtime does not find the old build's synthetic module: with it on the class path in place of this build's,
 #      the registry assembles without error and holds no module and no class.
 #   B0 the old runtime accepts its own synthetic module (control: the old probe and class path work).
 #   B  the old runtime does not find this build's ext, phase-1 and domain modules: it assembles an empty registry.
 #   C  why: the old synthetic JAR registers its module only under META-INF/services/anjunar.reflection.spi.MetadataModule,
 #      this build's JARs only under META-INF/services/com.anjunar.scalaee.reflection.spi.MetadataModule.
+#   D0 the ABI 3 runtime accepts its own synthetic module (control).
+#   D1 this runtime rejects the ABI 3 build's synthetic module, with its id and "this runtime supports ABI 4 to 4".
+#   D2 the ABI 3 runtime rejects this build's ext, phase-1 and domain modules ("this runtime supports ABI 3 to 3").
 #
 # AbiProbe.java assembles the registry on a given class path and prints whether it was accepted or rejected. For the old
 # runtime the script writes a copy of it with the old package names into the evidence directory (abi-probe-old/).
 #
-# Each build runs with a private, empty action cache. -Old is a checkout of -OldCommit; without it a detached worktree is
-# created next to the temporary directory and removed at the end. -Batch runs every sbt call as one sbt process, as CI
-# does; without it the thin client talks to one server per build (scripts/SbtClient.ps1).
+# Each build runs with a private, empty action cache. -Old and -AbiOld are checkouts of -OldCommit and -AbiCommit;
+# without them a detached worktree is created next to the temporary directory and removed at the end. -Batch runs every
+# sbt call as one sbt process, as CI does; without it the thin client talks to one server per build
+# (scripts/SbtClient.ps1).
 #
-# Usage (PowerShell): scripts/verify-abi-compat.ps1 -Evidence <dir> [-Root <checkout>] [-OldCommit 2a6ab68] [-Old <checkout>] [-Batch]
+# Usage (PowerShell): scripts/verify-abi-compat.ps1 -Evidence <dir> [-Root <checkout>] [-OldCommit 2a6ab68] [-Old <checkout>]
+#                       [-AbiCommit 607d1e6] [-AbiOld <checkout>] [-Batch]
 param(
   [Parameter(Mandatory)][string]$Evidence,
   [string]$Root = (Split-Path -Parent $PSScriptRoot),
   [string]$OldCommit = '2a6ab68',
   [string]$Old = '',
+  [string]$AbiCommit = '607d1e6',
+  [string]$AbiOld = '',
   [switch]$Batch
 )
 
@@ -87,6 +96,15 @@ function Test-Probe([string]$Label, [string]$Probe, [string[]]$Classpath, [strin
   Result $ok "$Text`: $first$(if ($Empty) { " ($($out.Count - 1) described classes)" })"
 }
 
+# A rejected registry: the first line is "rejected: <MetadataAbiException>: <message>" and contains every fragment.
+function Test-Rejected([string]$Label, [string]$Probe, [string[]]$Classpath, [string[]]$Fragments, [string]$Text) {
+  $out = @(Invoke-Java $Label $Classpath @($Probe))
+  $first = if ($out.Count -gt 0) { [string]$out[0] } else { '<no output>' }
+  $ok = $first.StartsWith('rejected: ') -and $first.Contains('MetadataAbiException') -and
+    @($Fragments | Where-Object { -not $first.Contains($_) }).Count -eq 0
+  Result $ok "$Text`: $first"
+}
+
 # The service files a JAR carries for MetadataModule, old or new name.
 function Get-Services([string]$Jar) {
   $zip = [IO.Compression.ZipFile]::OpenRead($Jar)
@@ -94,7 +112,7 @@ function Get-Services([string]$Jar) {
   finally { $zip.Dispose() }
 }
 
-Add-Line "# verify-abi-compat.ps1, $(Get-Date -Format s); new: $(git -C $Root rev-parse --short HEAD) ($Root); old: $OldCommit; sbt $(if ($Batch) { 'with -Batch' } else { 'through the thin client' })"
+Add-Line "# verify-abi-compat.ps1, $(Get-Date -Format s); new: $(git -C $Root rev-parse --short HEAD) ($Root); old: $OldCommit; ABI 3: $AbiCommit; sbt $(if ($Batch) { 'with -Batch' } else { 'through the thin client' })"
 $created = $false
 if (-not $Old) {
   $Old = Join-Path ([IO.Path]::GetTempPath()) ('scala-ee-abi-old-' + (Get-Date -Format 'yyyyMMddHHmmss'))
@@ -103,6 +121,14 @@ if (-not $Old) {
 }
 $Old = (Resolve-Path $Old).Path
 Add-Line "# old checkout $Old at $(git -C $Old rev-parse --short HEAD) $(git -C $Old log -1 --format=%s)"
+$createdAbi = $false
+if (-not $AbiOld) {
+  $AbiOld = Join-Path ([IO.Path]::GetTempPath()) ('scala-ee-abi-3-' + (Get-Date -Format 'yyyyMMddHHmmss'))
+  git -C $Root worktree add --detach $AbiOld $AbiCommit 2>&1 | Out-Null
+  $createdAbi = $true
+}
+$AbiOld = (Resolve-Path $AbiOld).Path
+Add-Line "# ABI 3 checkout $AbiOld at $(git -C $AbiOld rev-parse --short HEAD) $(git -C $AbiOld log -1 --format=%s)"
 
 # The probe for the old runtime: AbiProbe.java with the package names before the rename.
 $newProbe = Join-Path $Root 'scripts/AbiProbe.java'
@@ -117,6 +143,9 @@ try {
   $env:SBT_LOCAL_CACHE = Join-Path ([IO.Path]::GetTempPath()) ('scala-ee-abi-old-cache-' + (Get-Date -Format 'yyyyMMddHHmmss'))
   Invoke-Sbt $Old 'old-build' 'ap0SyntheticDiff/memoryRun'
   Stop-Server $Old 'old-shutdown'
+  $env:SBT_LOCAL_CACHE = Join-Path ([IO.Path]::GetTempPath()) ('scala-ee-abi-3-cache-' + (Get-Date -Format 'yyyyMMddHHmmss'))
+  Invoke-Sbt $AbiOld 'abi3-build' 'ap0SyntheticDiff/memoryRun'
+  Stop-Server $AbiOld 'abi3-shutdown'
   $env:SBT_LOCAL_CACHE = Join-Path ([IO.Path]::GetTempPath()) ('scala-ee-abi-new-cache-' + (Get-Date -Format 'yyyyMMddHHmmss'))
   Invoke-Sbt $Root 'new-build' 'ap0SyntheticDiff/memoryRun; ap0Ext/package; ap0Phase1/package; ap0Domain/package'
 
@@ -130,7 +159,7 @@ try {
   Add-Line "# new synthetic module: $newSynthetic"
 
   # ---- A: this runtime ------------------------------------------------------------------------------------------------
-  Test-Probe 'a-new' $newProbe $newCp 'ModuleInfo\(com_anjunar_ap0_synthetic,3,' 'A1 this runtime accepts this build''s synthetic module (ABI 3)'
+  Test-Probe 'a-new' $newProbe $newCp 'ModuleInfo\(com_anjunar_ap0_synthetic,4,' 'A1 this runtime accepts this build''s synthetic module (ABI 4)'
   $mixedCp = @($newCp | ForEach-Object { if ($_ -eq $newSynthetic) { $oldSynthetic } else { $_ } })
   Test-Probe 'a-old' $newProbe $mixedCp '' 'A2 this runtime does not find the old build''s synthetic module' -Empty
 
@@ -152,11 +181,29 @@ try {
     $services = @(Get-Services $jar)
     Result ($services.Count -eq 1 -and $services[0] -eq $NewService) "C $(Split-Path -Leaf $jar) registers its module under: $($services -join ', ')"
   }
+
+  # ---- D: the ABI 3 build after the rename -------------------------------------------------------------------------
+  # Same package and service names, so runtime and module meet and their ABI checks decide. The probe is this build's:
+  # the API members it uses are unchanged since the rename.
+  $abiOut = Join-Path $AbiOld 'target/out/jvm/scala-3.9.0'
+  $abiCp  = Get-Classpath (Join-Path $abiOut 'ap0-synthetic-diff/ap0/memory/memory.args')
+  $abiSynthetic = @($abiCp | Where-Object { $_ -match 'ap0-synthetic_3-[^\\/]*\.jar$' })[0]
+  Add-Line "# ABI 3 synthetic module: $abiSynthetic"
+  Test-Probe 'd-control' $newProbe $abiCp 'ModuleInfo\(com_anjunar_ap0_synthetic,3,' 'D0 the ABI 3 runtime accepts its own synthetic module'
+  $abiMixedCp = @($newCp | ForEach-Object { if ($_ -eq $newSynthetic) { $abiSynthetic } else { $_ } })
+  Test-Rejected 'd-new' $newProbe $abiMixedCp @("'com_anjunar_ap0_synthetic'", 'was generated for ABI 3', 'this runtime supports ABI 4 to 4') 'D1 this runtime rejects the ABI 3 build''s synthetic module'
+  $abiBase = @($abiCp | Where-Object { $_ -notmatch 'ap0-' })
+  Add-Line "# ABI 3 runtime class path: $(($abiBase | ForEach-Object { Split-Path -Leaf $_ }) -join ', ')"
+  foreach ($name in 'ext', 'phase1', 'domain') {
+    $jar = Join-Path $newOut "ap0-$name/ap0-$($name)_3-0.1.0-SNAPSHOT.jar"
+    Test-Rejected "d-$name" $newProbe (@($jar) + $abiBase) @("'com_anjunar_ap0_$name'", 'was generated for ABI 4', 'this runtime supports ABI 3 to 3') "D2 the ABI 3 runtime rejects this build's $name module"
+  }
 }
 finally {
   Stop-Server $Root 'new-shutdown'
   $env:SBT_LOCAL_CACHE = $savedCache
   if ($created) { git -C $Root worktree remove --force $Old 2>&1 | Out-Null }
+  if ($createdAbi) { git -C $Root worktree remove --force $AbiOld 2>&1 | Out-Null }
 }
 
 Add-Line "# done $(Get-Date -Format s); failures: $script:Failures"

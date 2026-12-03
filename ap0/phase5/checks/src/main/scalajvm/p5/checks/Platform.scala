@@ -1,0 +1,23 @@
+package p5.checks
+
+import com.anjunar.scalaee.reflection.intercept.ProxyFactory
+
+/** The platform seam of the phase-5 suite (generated proxies, milestone 5), JVM side; the native image runs the same
+  * classes. Threads exist, and the Java interface `p5.lib.JNamed` is compiled, so check 12 runs.
+  */
+object Platform:
+  val name: String = "JVM"
+
+  /** Whether a call can be proceeded on another thread (check 3, A-15). */
+  val threads: Boolean = true
+
+  /** Runs `task` on a new thread named `threadName` and waits for it. */
+  def runOnThread(threadName: String)(task: Runnable): Unit =
+    val worker = new Thread(task, threadName)
+    worker.start()
+    worker.join()
+
+  /** Check 12, which needs Java sources: the JVM compiles them. */
+  val javaInterfaces: Option[ProxyFactory => String] = Some(JavaInterfaces.check)
+
+  def exit(code: Int): Unit = System.exit(code)

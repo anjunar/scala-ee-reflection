@@ -14,14 +14,10 @@ import sbt.util.Logger
   * descriptors of the class's own fields and methods. For generated code it additionally forbids `invokedynamic`
   * (ADR-006: no lambdas in generated code) and `ServiceLoader`.
   *
-  * Phase 5 (11.1, ADR-007; from the AP0-P spike's scan): `java.lang.reflect` stays forbidden everywhere except at the
-  * proxy boundary, the runtime's proxy package (`com/anjunar/scalaee/reflection/runtime/proxy/`) and the generated proxy
-  * call sites (`com/anjunar/scalaee/reflection/generated/<id>/Proxies`), where exactly the allowances of ADR-007 are
-  * accepted: `Proxy.newProxyInstance` with a constant interface array, `Proxy.isProxyClass`, `Proxy.getInvocationHandler`,
-  * implementing `InvocationHandler`, and `getName`, `getParameterTypes`, `getParameterCount`, `getDeclaringClass` on
-  * `Method`. The type `InvocationHandler` appears in the signature of the JVM-only SPI class `spi.ProxyModule` (10.1).
-  * `Method.invoke` and `InvocationHandler.invokeDefault` are forbidden everywhere. Every `Proxy.newProxyInstance` call
-  * must receive an array literal of class constants, and the runtime contains none (13.1 rule 7).
+  * Generated proxies (docs/proxies/generated-proxies.md, milestone 4): `java.lang.reflect` is forbidden everywhere,
+  * without exception. Phase 5 allowed a part of it at a proxy boundary (the runtime's proxy package and the generated
+  * call sites of JDK proxies, ADR-007); proxies are classes the generator writes in Scala source since milestone 2, so
+  * that allowance is gone.
   */
 object ForbiddenApiScan {
 
@@ -85,44 +81,11 @@ object ForbiddenApiScan {
 
   private final case class Finding(target: String, cls: String, reference: String, reason: String, exempt: Boolean)
 
-  /** ADR-007: allowed only at the proxy boundary (phase 5). */
-  private val boundaryAllowed: Set[String] = Set(
-    "java/lang/reflect/Proxy",
-    "java/lang/reflect/Proxy.newProxyInstance",
-    "java/lang/reflect/Proxy.isProxyClass",
-    "java/lang/reflect/Proxy.getInvocationHandler",
-    "java/lang/reflect/InvocationHandler",
-    "java/lang/reflect/Method",
-    "java/lang/reflect/Method.getName",
-    "java/lang/reflect/Method.getParameterTypes",
-    "java/lang/reflect/Method.getParameterCount",
-    "java/lang/reflect/Method.getDeclaringClass"
-  )
-
-  /** ADR-007: the type `InvocationHandler` in the signature of the JVM-only SPI class of the proxy call sites (10.1). */
-  private val spiSignature: Map[String, Set[String]] = Map(
-    "com/anjunar/scalaee/reflection/spi/ProxyModule" -> Set("java/lang/reflect/InvocationHandler")
-  )
-
-  /** Forbidden everywhere, also at the boundary. */
-  private val neverAllowed: Set[String] = Set("java/lang/reflect/Method.invoke", "java/lang/reflect/InvocationHandler.invokeDefault")
-
-  private val RuntimeProxyPackage = "com/anjunar/scalaee/reflection/runtime/proxy/"
-
-  private def isBoundary(cls: String): Boolean =
-    cls.startsWith(RuntimeProxyPackage) || (cls.startsWith("com/anjunar/scalaee/reflection/generated/") && cls.endsWith("/Proxies"))
-
-  /** Whether a finding for `reference` in class `cls` is an allowance of ADR-007 at the proxy boundary. */
-  private def allowedAtBoundary(cls: String, reference: String): Boolean =
-    !neverAllowed.contains(reference) && reference.startsWith("java/lang/reflect/") &&
-      ((isBoundary(cls) && boundaryAllowed.contains(reference)) || spiSignature.get(cls).exists(_.contains(reference)))
-
   def run(targets: Seq[Target], reportFile: File, log: Logger): Unit = {
     val findings = mutable.ArrayBuffer.empty[Finding]
     val summary  = mutable.ArrayBuffer.empty[String]
     val notes    = mutable.ArrayBuffer.empty[String]
-    val boundary  = mutable.ArrayBuffer.empty[String]
-    val creations = mutable.ArrayBuffer.empty[String]
+    var reflect  = 0
     for (t <- targets) {
       val files =
         if (!t.classDirectory.isDirectory) Nil
@@ -150,16 +113,9 @@ object ForbiddenApiScan {
         indy += indyHere
         if (refs.exists(_.startsWith("java/lang/invoke/LambdaMetafactory"))) lambdaClasses += 1
         if (refs.exists(_.startsWith("java/lang/invoke/StringConcatFactory"))) concatClasses += 1
-        for (r <- refs.distinct; reason <- check(r))
-          if (allowedAtBoundary(name, r)) boundary += s"${t.label}: $name -> $r"
-          else findings += Finding(t.label, name, r, if (neverAllowed.contains(r)) "forbidden everywhere, also at the proxy boundary (ADR-007)" else reason, exempt)
-        // Phase 5 (13.1 rule 7, 13.5): every proxy creation receives a constant interface array; the runtime creates none.
-        for (c <- ClassFileReferences.proxyCreations(bytes).asScala) {
-          creations += s"${t.label}: $name.$c"
-          if (c.contains("NON-CONSTANT"))
-            findings += Finding(t.label, name, c, "Proxy.newProxyInstance without a constant interface array (ADR-007)", exempt = false)
-          if (name.startsWith("com/anjunar/scalaee/reflection/runtime/"))
-            findings += Finding(t.label, name, c, "the runtime creates proxies only through the generated call sites (13.1 rule 7)", exempt = false)
+        for (r <- refs.distinct; reason <- check(r)) {
+          if (r.startsWith("java/lang/reflect/") && !exempt) reflect += 1
+          findings += Finding(t.label, name, r, reason, exempt)
         }
         if (t.generated && indyHere > 0)
           findings += Finding(t.label, name, s"$indyHere invokedynamic constant(s)", "lambda or indy in generated code (ADR-006)", exempt = false)
@@ -176,9 +132,7 @@ object ForbiddenApiScan {
     text.append("Forbidden-API scan (ADR-007, architecture section 13.5)\n")
     summary.foreach(s => text.append(s).append('\n'))
     notes.distinct.foreach(n => text.append("note: ").append(n).append('\n'))
-    boundary.distinct.foreach(b => text.append("proxy boundary (ADR-007): ").append(b).append('\n'))
-    creations.foreach(c => text.append("proxy creation: ").append(c).append('\n'))
-    text.append(s"Method.invoke or InvocationHandler.invokeDefault referenced: ${findings.exists(f => neverAllowed.contains(f.reference))}\n")
+    text.append(s"java.lang.reflect references outside compile-time-only code: $reflect (allowed: none, generated proxies)\n")
     exempted.foreach(f => text.append(s"exempt (compile time only): ${f.target}: ${f.cls} -> ${f.reference}: ${f.reason}\n"))
     violations.foreach(f => text.append(s"VIOLATION: ${f.target}: ${f.cls} -> ${f.reference}: ${f.reason}\n"))
     text.append(s"result: ${if (violations.isEmpty) "PASS" else "FAIL"} (${violations.size} violations, ${exempted.size} exempt findings)\n")
