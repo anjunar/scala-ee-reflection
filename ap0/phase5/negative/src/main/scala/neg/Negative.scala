@@ -104,3 +104,13 @@ trait NameBox extends GBox[Name]:
 @p5.lib.Scoped
 final class NameBoxImpl extends NameBox:
   def get(): Name = new Name("n")
+
+/** Phase-5 follow-up: result and parameter requests that find no proxyable trait (R136, R137). */
+object NegProducers:
+  @p5.lib.Produced def plain: Plain             = new Plain
+  @p5.lib.Produced def number: Int              = 1
+  @p5.lib.Produced def sealedOne: Sealed        = new SealedImpl
+  @p5.lib.Produced def generic[T](t: T): T      = t
+
+final class NegDecorator(@p5.lib.Delegate val plain: Plain, @p5.lib.Delegate val sealedOne: Sealed):
+  def handle(@p5.lib.Delegate cm: UsesCm): Int = 1

@@ -2098,7 +2098,9 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
   // ---------------------------------------------------------------------------------------------------------------
   // Proxies (phase 5; architecture document 11.3, 11.4, 11.5)
 
-  private val ProxiedClass = "com.anjunar.scalaee.reflection.annotation.proxied"
+  private val ProxiedClass          = "com.anjunar.scalaee.reflection.annotation.proxied"
+  private val ProxiedResultClass    = "com.anjunar.scalaee.reflection.annotation.proxiedResult"
+  private val ProxiedParameterClass = "com.anjunar.scalaee.reflection.annotation.proxiedParameter"
   private val ThrowsClass  = "scala.throws"
 
   /** The symbols of the classes this run describes, by `SymbolId` (set by [[describeAll]]). */
@@ -2459,18 +2461,27 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
   /** Whether an annotation class requests a proxy shape: it carries `@proxied`, or an annotation whose class does,
     * transitively through meta-annotations (11.4; CDI requirement RR-2); cycles end the search.
     */
-  private val requestingCache = mutable.HashMap.empty[Symbol, Boolean]
-  private def requesting(a: Symbol): Boolean =
-    requestingCache.get(a) match
+  private def requesting(a: Symbol): Boolean = carriesMarker(ProxiedClass, a)
+
+  /** Whether an annotation class requests the shape of a member's result type (`@proxiedResult`) or of a parameter's
+    * type (`@proxiedParameter`), as [[requesting]] (phase-5 follow-up, CDI RR-3 and RR-22).
+    */
+  private def requestingResult(a: Symbol): Boolean    = carriesMarker(ProxiedResultClass, a)
+  private def requestingParameter(a: Symbol): Boolean = carriesMarker(ProxiedParameterClass, a)
+
+  /** Whether annotation class `a` carries the marker `marker`, directly or through annotation classes that do. */
+  private val carriesCache = mutable.HashMap.empty[(String, Symbol), Boolean]
+  private def carriesMarker(marker: String, a: Symbol): Boolean =
+    carriesCache.get((marker, a)) match
       case Some(r) => r
       case None =>
-        requestingCache(a) = false
+        carriesCache((marker, a)) = false
         val r =
-          try a.annotations.exists { t => val c = t.tpe.typeSymbol; c.fullName == ProxiedClass || requesting(c) }
+          try a.annotations.exists { t => val c = t.tpe.typeSymbol; c.fullName == marker || carriesMarker(marker, c) }
           catch
             case e: VirtualMachineError => throw e
             case _: Throwable           => false
-        requestingCache(a) = r
+        carriesCache((marker, a)) = r
         r
 
   /** One request: the annotation class, and the class or member it sits on. */
@@ -2492,13 +2503,15 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
       case Some(r) => r
       case None =>
         val found = ArrayBuffer.empty[Request]
-        def visit(on: Symbol): Unit =
+        // On a member, `@proxiedResult` takes precedence: such an annotation requests the result type's shape there
+        // ([[typeRequests]]), not the class's (phase-5 follow-up).
+        def visit(on: Symbol, member: Boolean): Unit =
           on.annotations.foreach { t =>
             val a = t.tpe.typeSymbol
-            if requesting(a) then found += Request(a, on)
+            if requesting(a) && !(member && requestingResult(a)) then found += Request(a, on)
           }
-        visit(b)
-        b.declarations.filter(m => m.isTerm && !m.isClassConstructor && !m.flags.is(Flags.Module)).foreach(visit)
+        visit(b, member = false)
+        b.declarations.filter(m => m.isTerm && !m.isClassConstructor && !m.flags.is(Flags.Module)).foreach(visit(_, member = true))
         val r = found.toList
         requestsOnCache(b) = r
         r
@@ -2578,6 +2591,16 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
             case _: Throwable           => Nil
         if requests.nonEmpty then requested1(c, requests)
     }
+    // 2b. Result types (`@proxiedResult`) and parameter types (`@proxiedParameter`) of the module's classes and objects
+    // (phase-5 follow-up, CDI requirements RR-3 and RR-22).
+    ids.foreach { cid =>
+      val c = symbolsById(cid)
+      if !c.flags.is(Flags.JavaDefined) && !isAnnotationClass(c) then
+        try typeRequests(c)
+        catch
+          case e: VirtualMachineError => throw e
+          case _: Throwable           => ()
+    }
     // 3. reflectionProxyShapes: combinations known only at assembly (12.2).
     requested.foreach(fromSetting)
 
@@ -2623,6 +2646,64 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
               }
             }
         }
+
+  /** The requests of a class's or object's own members for the shapes of their result types (`@proxiedResult`) and of
+    * their parameters' types, constructors included (`@proxiedParameter`); phase-5 follow-up.
+    */
+  private def typeRequests(c: Symbol): Unit =
+    val tasty = tastyOf(c)
+    def names(as: List[Symbol]): String = as.map(a => "@" + fullNameOf(a)).mkString(", ")
+    c.declarations.foreach { m =>
+      if m.isTerm && !m.flags.is(Flags.Module) then
+        if !m.isClassConstructor then
+          val results = m.annotations.map(_.tpe.typeSymbol).filter(requestingResult).distinct
+          if results.nonEmpty then
+            val result = signatureTypes(m)._2
+            requestType(result, m, tasty, Diagnostic.ResultNotProxyable,
+              fullNameOf(c) + "." + m.name + " carries " + names(results) + ", which requests the proxy shape of its result type " + result.show,
+              "requested by the result type of " + fullNameOf(c) + "." + m.name)
+        if m.isDefDef then
+          val params = m.paramSymss.flatten.filter(_.isTerm)
+          val types  = signatureTypes(m)._1
+          if params.size == types.size then
+            params.zip(types).foreach { (p, tpe) =>
+              val requests = p.annotations.map(_.tpe.typeSymbol).filter(requestingParameter).distinct
+              if requests.nonEmpty then
+                val owner = if m.isClassConstructor then fullNameOf(c) else fullNameOf(c) + "." + m.name
+                requestType(tpe, p, tasty, Diagnostic.ParameterNotProxyable,
+                  "parameter " + p.name + " of " + owner + " carries " + names(requests) + ", which requests the proxy shape of its type " + tpe.show,
+                  "requested by parameter " + p.name + " of " + owner)
+            }
+    }
+
+  /** Registers the shape of a requested type (R132 if the JDK would refuse it), or reports why it has none. */
+  private def requestType(t: TypeRepr, on: Symbol, tasty: String, code: String, what: String, requestedBy: String): Unit =
+    shapeOfType(t) match
+      case Right(traits) => register(traits, position(on, tasty), requestedBy)
+      case Left(reason)  => report(code, "warning", on, tasty, what + ", but " + reason + " (11.4)")
+
+  /** The traits a requested type stands for: a proxyable trait or Java interface itself; for a class, the minimal set of
+    * proxyable traits it implements; for an intersection, those of its parts. Or why there are none.
+    */
+  private def shapeOfType(t: TypeRepr): Either[String, List[Symbol]] =
+    t.dealias match
+      case AndType(a, b) =>
+        for
+          x <- shapeOfType(a)
+          y <- shapeOfType(b)
+        yield (x ++ y).distinct
+      case _: ParamRef => Left("it is a type parameter, not a class or trait type")
+      case other =>
+        val s = other.typeSymbol
+        if s.isTypeParam || s.isAbstractType then Left("it is a type parameter or abstract type, not a class or trait type")
+        else if !s.isClassDef then Left("it is not a class or trait type")
+        else if traitLike(s) then verdictOf(s).left.map(r => fullNameOf(s) + " is not proxyable: " + r).map(_ => List(s))
+        else
+          val (minimal, left) = minimalSet(s)
+          if minimal.nonEmpty then Right(minimal)
+          else
+            Left(fullNameOf(s) + " implements no proxyable trait or Java interface" +
+              left.map((x, r) => "; " + fullNameOf(x) + " is not proxyable: " + r).mkString + undescribedTraits(s))
 
   /** One entry of `reflectionProxyShapes`: trait names, or the name of one class whose shape is meant. */
   private def fromSetting(names: List[String]): Unit =

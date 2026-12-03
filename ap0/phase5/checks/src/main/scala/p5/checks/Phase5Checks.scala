@@ -11,7 +11,7 @@ import com.anjunar.scalaee.reflection.*
 import com.anjunar.scalaee.reflection.intercept.*
 import com.anjunar.scalaee.reflection.runtime.proxy.ProxyTesting
 import com.acme.proxy.*
-import p5.app.{AppService, ClockGreeter}
+import p5.app.{AppService, ClockGreeter, Decorated, Ledger, LogNotifier, Notifier, Producers}
 import p5.lib.{Clock, JNamed}
 
 /** The production path: `registry.proxies`, proxies created by the modules' generated call sites (image A of check 9). */
@@ -465,7 +465,7 @@ object Checks:
 
     // ---------------------------------------------------------------- 10
     check(10, "no Method.invoke, no invokeDefault") {
-      "checks 01-08 and 11-14 reached every application method through generated dispatchers; static proof: forbiddenApiCheck (ADR-007 proxy boundary, constant interface arrays); JVM proof: agent trace; native proof: these lines from images built with --exact-reachability-metadata and no hand-written metadata"
+      "the other checks reached every application method through generated dispatchers; static proof: forbiddenApiCheck (ADR-007 proxy boundary, constant interface arrays); JVM proof: agent trace; native proof: these lines from images built with --exact-reachability-metadata and no hand-written metadata"
     }
 
     // ---------------------------------------------------------------- 11
@@ -542,6 +542,22 @@ object Checks:
       expect(audited.left.exists(_.contains("No proxy shape [com.acme.proxy.Auditable, com.acme.proxy.Greeter] is registered")), "AuditedGreeter: " + audited)
       same(factory.proxyability(descriptor("com.acme.proxy.FriendlyGreeter")).map(_.id), Right(greeterShape.id), "FriendlyGreeter")
       "proxyShape of classes and traits; proxyability gives the reason where there is no shape (RR-4)"
+    }
+
+    // ---------------------------------------------------------------- 15
+    check(15, "shapes requested by result and parameter types") {
+      val ledgerShape   = factory.shapeFor(Seq(descriptor("p5.app.Ledger"))).getOrElse(throw new AssertionError("[Ledger] is not registered"))
+      val notifierShape = factory.shapeFor(Seq(descriptor("p5.app.Notifier"))).getOrElse(throw new AssertionError("[Notifier] is not registered"))
+      same(proxyShapeOf(descriptor("p5.app.Ledger")).map(_.id), Some(ledgerShape.id), "proxyShape of Ledger: a shape of its own, requested by Producers.ledger")
+      same(proxyShapeOf(descriptor("p5.app.LedgerImpl")).map(_.id), Some(ledgerShape.id), "LedgerImpl: its minimal set is the registered [Ledger]")
+      val ledger = factory.newProxy(ledgerShape, TargetSource.fixed(Producers.ledger), noInterceptors)
+      same(ledger.asInstanceOf[Ledger].balance(), 100L, "Ledger.balance through [Ledger] (@Produced, @proxiedResult)")
+      val notifier = factory.newProxy(notifierShape, TargetSource.fixed(new LogNotifier), noInterceptors)
+      same(new Decorated(notifier.asInstanceOf[Notifier]).send("x"), "[sent x]", "the decorator's delegate through [Notifier] (@Delegate, @proxiedParameter)")
+      val service = factory.newProxy(proxyShapeOf(descriptor("p5.app.AppService")).get, TargetSource.fixed(Producers.service()), noInterceptors)
+      same(service.asInstanceOf[Clock].zone, "UTC", "[Auditable, Clock]: the result type of Producers.service (@Session: @proxied and, through @Produced, @proxiedResult)")
+      same(factory.shapes.count(_.interfaces.exists(_.name.startsWith("Producers"))), 0, "no shape for Producers: on a member @proxiedResult takes precedence over @proxied")
+      "[Ledger] from a producer's result type, [Notifier] from a decorator's constructor parameter, the result type of a member annotated @Session; created and called (CDI RR-3, RR-22)"
     }
 
     println("RESULT: " + passed + " passed, " + failed + " failed")

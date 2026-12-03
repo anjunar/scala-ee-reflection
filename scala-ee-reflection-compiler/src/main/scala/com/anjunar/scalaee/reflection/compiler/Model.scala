@@ -190,6 +190,17 @@ object Diagnostic:
   /** An entry of `reflectionProxyShapes` names no class, trait or Java interface on the classpath (12.2). */
   val ProxyShapeSetting = "R135"
 
+  /** A member carries an annotation whose class carries `@proxiedResult`, but its result type has no proxyable trait or
+    * Java interface: it is not a class or trait, a class without proxyable trait, or a trait that is not proxyable (with
+    * the reason of 11.4). No shape is registered (phase-5 follow-up, CDI RR-3).
+    */
+  val ResultNotProxyable = "R136"
+
+  /** A parameter carries an annotation whose class carries `@proxiedParameter`, but its type has no proxyable trait or
+    * Java interface, as for R136 (phase-5 follow-up, CDI RR-22).
+    */
+  val ParameterNotProxyable = "R137"
+
 /** A proxy shape the module registers (11.4; phase 5): its interfaces in canonical order (JVM binary name). */
 final case class ProxyShapeOut(interfaces: Vector[ShapeInterface]):
   def key: String = interfaces.map(_.binaryName).mkString(",")

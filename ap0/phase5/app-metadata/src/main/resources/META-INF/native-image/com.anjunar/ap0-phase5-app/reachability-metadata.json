@@ -1,6 +1,8 @@
 {
   "reflection": [
     { "type": { "proxy": ["com.acme.proxy.Auditable", "p5.lib.Clock"] } },
-    { "type": { "proxy": ["com.acme.proxy.Greeter", "p5.lib.Clock"] } }
+    { "type": { "proxy": ["com.acme.proxy.Greeter", "p5.lib.Clock"] } },
+    { "type": { "proxy": ["p5.app.Ledger"] } },
+    { "type": { "proxy": ["p5.app.Notifier"] } }
   ]
 }
