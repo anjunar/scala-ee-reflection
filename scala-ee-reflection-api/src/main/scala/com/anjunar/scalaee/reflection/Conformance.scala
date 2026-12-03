@@ -230,22 +230,7 @@ object TypeAlgebra:
 
   /** `t` with every type parameter in `bindings` replaced (6.8 `substitute`). */
   def substitute(t: Type, bindings: Map[Type.Param, Type]): Type =
-    if bindings.isEmpty then t
-    else
-      def go(t: Type): Type = t match
-        case p: Type.Param         => bindings.getOrElse(p, p)
-        case Type.Applied(c, as)   => Type.Applied(go(c), as.map(go))
-        case Type.Wildcard(lo, hi) => Type.Wildcard(go(lo), go(hi))
-        case Type.Union(ms)        => Type.union(ms.map(go))
-        case Type.Intersection(ms) => Type.intersection(ms.map(go))
-        case Type.Opaque(s, as)    => Type.Opaque(s, as.map(go))
-        case Type.Member(p, n)     => Type.Member(go(p), n)
-        case Type.Lambda(ps, body) => Type.Lambda(ps, go(body))
-        case Type.ByName(u)        => Type.ByName(go(u))
-        case Type.Repeated(e)      => Type.Repeated(go(e))
-        case Type.Annotated(u, as) => Type.Annotated(go(u), as)
-        case other                 => other
-      go(t)
+    if bindings.isEmpty then t else Type.mapParams(t, p => bindings.getOrElse(p, p))
 
   /** Matches `pattern`, a type in which the parameters that `isVariable` accepts are variables, against `target`
     * (CDI's RR-7; phase 4). Gives the bindings of the variables such that `pattern` with them substituted is `target`
@@ -307,6 +292,7 @@ object TypeAlgebra:
     def isProper(t: Type): Boolean = t match
       case Type.Class(s)        => !isConstructor(s)
       case _: Type.Lambda       => false
+      case _: Type.Bound        => false
       case Type.Unsupported(d)  => !d.startsWith("type lambda")
       case Type.Annotated(u, _) => isProper(u)
       case p: Type.Param        => lookup.typeParameter(p.owner, p.index).forall(tp => isProper(tp.upperBound))
@@ -384,7 +370,8 @@ object TypeAlgebra:
       case (_, q: Type.Param)             => viaLowerBound(a, q, d)
 
       // Higher-kinded and path-dependent types: equality only (equal types were answered above).
-      case (_: Type.Lambda, _) | (_, _: Type.Lambda) => unknown("type lambda", "equality only: " + a.show + " against " + b.show)
+      case (_: Type.Lambda | _: Type.Bound, _) | (_, _: Type.Lambda | _: Type.Bound) =>
+        unknown("type lambda", "equality only: " + a.show + " against " + b.show)
       case (_: Type.Member, _) | (_, _: Type.Member) => unknown("path-dependent type", "equality only: " + a.show + " against " + b.show)
 
       // Opaque types: nominal.
@@ -584,7 +571,8 @@ object TypeAlgebra:
       case Type.Intersection(ms) => ms.exists(mentions(_, owner))
       case Type.Opaque(_, as)    => as.exists(mentions(_, owner))
       case Type.Member(q, _)     => mentions(q, owner)
-      case Type.Lambda(_, body)  => mentions(body, owner)
+      case Type.Lambda(ps, body) =>
+        mentions(body, owner) || ps.exists(p => mentions(p.lowerBound, owner) || mentions(p.upperBound, owner))
       case Type.ByName(u)        => mentions(u, owner)
       case Type.Repeated(e)      => mentions(e, owner)
       case Type.Annotated(u, _)  => mentions(u, owner)
@@ -621,16 +609,16 @@ object TypeAlgebra:
                   case other => other
               case Type.Applied(c, as) =>
                 val vs = variances(c)
-                Type.Applied(
-                  go(c, 0, false),
-                  as.indices.map { i =>
-                    val pv = vs.flatMap(_.lift(i)) match
-                      case Some(Variance.Covariant)     => 1
-                      case Some(Variance.Contravariant) => -1
-                      case _                            => 0
-                    go(as(i), if v == 0 || pv == 0 then 0 else v * pv, true)
-                  }
-                )
+                val arguments = as.indices.map { i =>
+                  val pv = vs.flatMap(_.lift(i)) match
+                    case Some(Variance.Covariant)     => 1
+                    case Some(Variance.Contravariant) => -1
+                    case _                            => 0
+                  go(as(i), if v == 0 || pv == 0 then 0 else v * pv, true)
+                }
+                go(c, 0, false) match
+                  case l: Type.Lambda if l.parameters.length == arguments.length => Type.reduce(l, arguments)
+                  case constructor                                               => Type.Applied(constructor, arguments)
               case Type.Opaque(s, as) =>
                 val vs = info(s).map(_.parameters.map(_.variance))
                 Type.Opaque(
@@ -647,7 +635,8 @@ object TypeAlgebra:
               case Type.Union(ms)        => Type.union(ms.map(go(_, v, false)))
               case Type.Intersection(ms) => Type.intersection(ms.map(go(_, v, false)))
               case Type.Member(p, n)     => Type.Member(go(p, 0, false), n)
-              case Type.Lambda(ps, body) => Type.Lambda(ps, go(body, 0, false))
+              case Type.Lambda(ps, body) =>
+                Type.Lambda(ps.map(p => p.copy(lowerBound = go(p.lowerBound, 0, false), upperBound = go(p.upperBound, 0, false))), go(body, 0, false))
               case Type.ByName(u)        => Type.ByName(go(u, v, false))
               case Type.Repeated(e)      => Type.Repeated(go(e, v, false))
               case Type.Annotated(u, as) => Type.Annotated(go(u, v, asArgument), as)

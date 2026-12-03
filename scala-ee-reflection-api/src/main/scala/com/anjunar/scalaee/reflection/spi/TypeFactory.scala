@@ -45,6 +45,9 @@ class TypeFactory:
 
   final def lambda(parameters: Seq[TypeParameterInfo], body: Type): Type = intern(Type.Lambda(parameters, body))
 
+  /** `Type.Bound`: parameter `index` of the lambda `level` lambdas out (phase 4). */
+  final def bound(level: Int, index: Int): Type = intern(Type.Bound(level, index))
+
   final def byName(underlying: Type): Type = intern(Type.ByName(underlying))
 
   final def repeated(element: Type): Type = intern(Type.Repeated(element))

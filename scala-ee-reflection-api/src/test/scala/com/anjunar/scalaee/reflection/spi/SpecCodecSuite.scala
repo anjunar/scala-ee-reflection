@@ -253,9 +253,9 @@ class SpecCodecSuite extends munit.FunSuite:
   }
 
   test("malformed: another format version is named in the error") {
-    val text = SpecCodec.encodeClass(objectSpec).replace(SpecCodec.ClassHeader, "anjunar-spec 3")
-    val e    = malformed(text, "anjunar-spec 3")
-    assert(e.getMessage.contains("this runtime reads 'anjunar-spec 2'"), e.getMessage)
+    val text = SpecCodec.encodeClass(objectSpec).replace(SpecCodec.ClassHeader, "anjunar-spec 4")
+    val e    = malformed(text, "anjunar-spec 4")
+    assert(e.getMessage.contains("this runtime reads 'anjunar-spec 2' and 'anjunar-spec 3'"), e.getMessage)
     malformed(SpecCodec.encodeIndex(Vector.empty), "header 'anjunar-index 2', this runtime reads 'anjunar-spec 2'")
     malformed("garbage\n", "missing header 'anjunar-spec 2'")
   }
@@ -291,6 +291,54 @@ class SpecCodecSuite extends munit.FunSuite:
     broken(_.replace("Object 0\n", "Object 0\nPP x 0\n"), "a tag is one character")
     // An extension record is skipped.
     assertEquals(decode(SpecCodec.seal(body + "x anything at all\n")), objectSpec)
+  }
+
+  test("format 3 (phase 4): a lambda's parameters as D records, the header 3 exactly where a D record is written") {
+    // [+X, Y <: X] =>> Either[X, [Z] =>> Map[Y, Z]]: Bound(0, i) in the outer lambda, Bound(1, 1) from inside the inner one.
+    val inner  = Type.Lambda(Seq(TypeParameterInfo("Z", Variance.Invariant, NothingT, AnyT)), ap(c("scala/collection/immutable/Map#"), Type.Bound(1, 1), Type.Bound(0, 0)))
+    val lambda = Type.Lambda(
+      Seq(TypeParameterInfo("X", Variance.Covariant, NothingT, AnyT), TypeParameterInfo("Y", Variance.Invariant, NothingT, Type.Bound(0, 0))),
+      ap(c("scala/util/Either#"), Type.Bound(0, 0), inner)
+    )
+    val spec = objectSpec.copy(parents = Seq(ap(c("a/HK#"), lambda)))
+    val text = SpecCodec.encodeClass(spec)
+    assert(text.startsWith(SpecCodec.LambdaClassHeader + "\n"), text)
+    assert(text.contains("\nD 0 0\n") && text.contains("\nD 1 1\n"), text)
+    assertEquals(decode(text), spec)
+    // Parameter names survive the round trip although they are not part of equality.
+    decode(text).parents.head match
+      case Type.Applied(_, Seq(Type.Lambda(ps, _))) => assertEquals(ps.map(_.name), Seq("X", "Y"))
+      case other                                    => fail("not a lambda: " + other)
+    // A lambda without references to its parameters, and every specification without a lambda, stay format 2.
+    val constant = Type.Lambda(Seq(TypeParameterInfo("_$1", Variance.Invariant, NothingT, AnyT)), ap(c("scala/collection/Iterable#"), Type.unbounded))
+    assert(SpecCodec.encodeClass(objectSpec.copy(parents = Seq(constant))).startsWith(SpecCodec.ClassHeader + "\n"))
+    assert(SpecCodec.encodeClass(rich).startsWith(SpecCodec.ClassHeader + "\n"))
+    // A D record under the header of format 2 is refused.
+    val body = text.substring(0, text.lastIndexOf("z ")).replace(SpecCodec.LambdaClassHeader, SpecCodec.ClassHeader)
+    malformed(SpecCodec.seal(body), "type record 'D' (a type lambda's parameter) needs format 3")
+  }
+
+  test("type lambdas (phase 4): names are not part of equality; show names the bound parameters; substitution reduces") {
+    val a = Type.Lambda(Seq(TypeParameterInfo("A", Variance.Covariant, NothingT, AnyT)), ap(c("scala/util/Either#"), Str, Type.Bound(0, 0)))
+    val b = Type.Lambda(Seq(TypeParameterInfo("B", Variance.Covariant, NothingT, AnyT)), ap(c("scala/util/Either#"), Str, Type.Bound(0, 0)))
+    val v = Type.Lambda(Seq(TypeParameterInfo("A", Variance.Invariant, NothingT, AnyT)), ap(c("scala/util/Either#"), Str, Type.Bound(0, 0)))
+    assertEquals(a, b)
+    assertEquals(a.hashCode, b.hashCode)
+    assertNotEquals(a, v, "the variance is part of equality")
+    assertEquals(Type.canonicalKey(a), Type.canonicalKey(b))
+    assertEquals(a.show, "[+A] =>> Either[String, A]")
+    // F[Int] with F := [A] =>> Either[String, A] is Either[String, Int] (6.6 rule 4).
+    val f: Type.Param = Type.Param(SymbolId("a/HK#"), 0)
+    assertEquals(ap(f, IntT).substitute(SymbolId("a/HK#"), Seq(a)), ap(c("scala/util/Either#"), Str, IntT))
+    assertEquals(ap(f, IntT).substitute(Map(f -> a)), ap(c("scala/util/Either#"), Str, IntT))
+    // Reducing the outer lambda of a nested one: the inner body's reference to it becomes the argument, and a type
+    // argument that is itself a lambda keeps its own Bounds.
+    val nested = Type.Lambda(Seq(TypeParameterInfo("X", Variance.Invariant, NothingT, AnyT)),
+      Type.Lambda(Seq(TypeParameterInfo("Y", Variance.Invariant, NothingT, AnyT)), ap(c("scala/collection/immutable/Map#"), Type.Bound(1, 0), Type.Bound(0, 0))))
+    val g: Type.Param = Type.Param(SymbolId("a/G#"), 0)
+    assertEquals(ap(g, a).substitute(Map(g -> nested)),
+      Type.Lambda(Seq(TypeParameterInfo("Y", Variance.Invariant, NothingT, AnyT)), ap(c("scala/collection/immutable/Map#"), a, Type.Bound(0, 0))))
+    assertEquals(nested.show, "[X] =>> [Y] =>> Map[X, Y]")
   }
 
   test("malformed index: undefined symbols, symbols after entries, wrong annotation count") {

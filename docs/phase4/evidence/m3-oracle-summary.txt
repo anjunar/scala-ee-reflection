@@ -1,0 +1,6 @@
+# Phase 4, milestone 3: oracleCheck summary (JVM against Node.js)
+Conformance oracle (phase 4, milestones 1 and 2): main.js (fastLinkJS) on Node.js against the JVM
+lines: jvm 27, js 27
+jvm: result: PASS
+platforms: the lines of the JVM and Node.js are identical
+result: PASS

@@ -217,6 +217,21 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
+      # Phase 4 (docs/phase4/report.md): TypeToken against the generator for every form of the type model (6.3), type
+      # information and conformance through the registry; on the JVM and in a native image, result lines compared.
+      - name: Phase 4 - type-system checks (JVM and native image)
+        timeout-minutes: 30
+        run: sbt --server -batch ap0Phase4Checks/phase4Native
+
+      - name: Upload the phase-4 reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: phase4-reports-${{ matrix.os }}
+          path: target/out/jvm/scala-3.9.0/ap0-phase4-checks/ap0/phase4/
+          if-no-files-found: warn
+          retention-days: 14
+
       - name: Upload the check reports
         if: always()
         uses: actions/upload-artifact@v7

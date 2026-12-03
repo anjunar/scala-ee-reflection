@@ -159,7 +159,7 @@ class ext/OrderRecord# (826 bytes encoded)
     field
   property total(). total Def: scala/Double# class #3 get 5 set -
   property toString(). toString Def: java/lang/String# class #2 get 6 set -
-class ext/Ranking# (808 bytes encoded)
+class ext/Ranking# (605 bytes encoded)
   fullName ext.Ranking; binaryName ext.Ranking; kind Class; runtimeClass #0
   classes #0 _root_.ext.Ranking, #1 _root_.java.lang.Comparable[?], #2 _root_.java.lang.Object
   parent java/lang/Object#
@@ -174,8 +174,8 @@ class ext/Ranking# (808 bytes encoded)
     clause plain
       parameter a: ext/Ranking#max().{0} class #1
       parameter b: ext/Ranking#max().{0} class #1
-  method sizeOf(). sizeOf index - returns scala/Int# (not invocable: type parameter bound <unsupported: type lambda [_$1 >: scala.Nothing <: scala.Any] =>> scala.collection.Iterable[_ >: scala.Nothing <: scala.Any]> is outside the renderable subset)
-    typeParameter F Invariant >: scala/Nothing# <: unsupported:type lambda [_$1 >: scala.Nothing <: scala.Any] =>> scala.collection.Iterable[_ >: scala.Nothing <: scala.Any]
+  method sizeOf(). sizeOf index - returns scala/Int# (not invocable: type parameter bound [_$1] =>> Iterable[?] is outside the renderable subset)
+    typeParameter F Invariant >: scala/Nothing# <: [=>:scala/Nothing#<:scala/Any#]=>>scala/collection/Iterable#[?>:scala/Nothing#<:scala/Any#]
     clause plain
       parameter items: ext/Ranking#sizeOf().{0}[scala/Int#] class #2
 class ext/Target# (390 bytes encoded)

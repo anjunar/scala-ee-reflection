@@ -1,0 +1,28 @@
+# Phase 4, milestone 3: oracleCheck, JVM lines (Windows 11, JDK 25, Scala 3.9.0), dde1bf5 plus the milestone-3 changes (type lambdas converted, Type.Bound)
+oracle: 230 corpus types, 52900 ordered pairs, 121 type infos, 4 method type parameters
+compiler: yes 2042, no 50858, failed 0
+algebra, full lookup: yes 2019, no 48977, unknown 1904 (3.6 %), of which the compiler says yes 23; disagreements 0
+  unknown cause (full): type constructor: 799 (compiler yes 10), e.g. scala.Any <: scala.collection.immutable.List (type constructor: scala/collection/immutable/List#: equality only)
+  unknown cause (full): unsupported type: 458 (compiler yes 6), e.g. scala.Any <: oracle.Animal {   val name: java.lang.String } (unsupported type: refinement oracle.Animal {   val name: java.lang.String })
+  unknown cause (full): type lambda: 440 (compiler yes 2), e.g. scala.Any <: [X >: scala.Nothing <: scala.Any] =>> scala.collection.immutable.Map[java.lang.String, X] (type lambda: equality only: Any against [+X] =>> Map[String, X])
+  unknown cause (full): intersection: 88 (compiler yes 2), e.g. oracle.Pet & oracle.Named <: oracle.Units.Meters (intersection: Named & Pet against Meters)
+  unknown cause (full): intersection against a union: 59 (compiler yes 0), e.g. oracle.Pet & oracle.Named <: oracle.Dog | oracle.Cat (intersection against a union: Named & Pet against Cat | Dog)
+  unknown cause (full): type parameter: 42 (compiler yes 0), e.g. Bounded.this.T <: scala.collection.immutable.List (type parameter: Bounded#0 through its upper bound: type constructor: scala/collection/immutable/List#: equality only)
+  unknown cause (full): opaque type: 12 (compiler yes 0), e.g. oracle.Units.Meters <: scala.collection.immutable.List (opaque type: Meters through its upper bound: type constructor: scala/collection/immutable/List#: equality only)
+  unknown cause (full): generic tuple: 3 (compiler yes 2), e.g. scala.*:[scala.Int, scala.*:[java.lang.String, scala.Tuple$package.EmptyTuple]] <: scala.Tuple2[scala.Int, java.lang.String] (generic tuple: scala/`*:`# against scala/Tuple2#)
+  unknown cause (full): wildcard of an F-bounded type parameter: 3 (compiler yes 1), e.g. oracle.Fb[_ >: scala.Nothing <: scala.Any] <: oracle.Fb[oracle.FbLeaf] (wildcard of an F-bounded type parameter: ? against FbLeaf)
+algebra, described lookup: yes 1485, no 32589, unknown 18826 (35.6 %), of which the compiler says yes 557; disagreements 0
+  unknown cause (described): no type information: 16990 (compiler yes 539), e.g. scala.Null <: java.lang.String (no type information: java/lang/String#)
+  unknown cause (described): type parameter: 620 (compiler yes 0), e.g. scala.Singleton <: Bounded.this.T (type parameter: Bounded#0 through its lower bound: no type information: scala/Singleton#)
+  unknown cause (described): unsupported type: 458 (compiler yes 6), e.g. scala.Any <: oracle.Animal {   val name: java.lang.String } (unsupported type: refinement oracle.Animal {   val name: java.lang.String })
+  unknown cause (described): type lambda: 440 (compiler yes 2), e.g. scala.Any <: [X >: scala.Nothing <: scala.Any] =>> scala.collection.immutable.Map[java.lang.String, X] (type lambda: equality only: Any against [+X] =>> Map[String, X])
+  unknown cause (described): opaque type: 192 (compiler yes 7), e.g. oracle.Units.Name <: scala.AnyVal (opaque type: Name through its upper bound: no type information: java/lang/String#)
+  unknown cause (described): intersection: 69 (compiler yes 2), e.g. oracle.Pet & oracle.Named <: oracle.Units.Meters (intersection: Named & Pet against Meters)
+  unknown cause (described): intersection against a union: 41 (compiler yes 0), e.g. oracle.Pet & oracle.Named <: oracle.Dog | oracle.Cat (intersection against a union: Named & Pet against Cat | Dog)
+  unknown cause (described): singleton types: 12 (compiler yes 0), e.g. oracle.Singleton1 <: scala.Tuple$package.EmptyTuple (singleton types: Singleton1.type against EmptyTuple.type)
+  unknown cause (described): wildcard of an F-bounded type parameter: 3 (compiler yes 1), e.g. oracle.Fb[_ >: scala.Nothing <: scala.Any] <: oracle.Fb[oracle.FbLeaf] (wildcard of an F-bounded type parameter: ? against FbLeaf)
+  unknown cause (described): type constructor: 1 (compiler yes 0), e.g. [X >: scala.Nothing <: scala.Any] =>> scala.collection.immutable.Map[java.lang.String, X] <: scala.Any (type constructor: [+X] =>> Map[String, X] against Any)
+baseType, full lookup: 1394 checks, equal 1394, none 0, different 0
+asSeenFrom, full lookup: 92 member types, equal 92, none 0, different 0
+  equal by levels of inheritance between receiver and owner: 0: 29, 1: 37, 2: 22, 3: 4
+result: PASS

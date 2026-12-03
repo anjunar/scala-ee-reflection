@@ -63,7 +63,7 @@ object Main:
               val cause = reason.takeWhile(_ != ':')
               causes(cause) = causes.getOrElse(cause, 0) + 1
               if expected == 'Y' then causeYes(cause) = causeYes.getOrElse(cause, 0) + 1
-              if !examples.contains(cause) then examples(cause) = s"${c.labels(i)} <: ${c.labels(j)} ($reason)"
+              if !examples.contains(cause) then examples(cause) = s"${c.labels(i)} <: ${c.labels(j)} ($reason)".replace('\n', ' ')
       val decided = yes + no + unknown
       out += f"algebra, $label lookup: yes $yes, no $no, unknown $unknown (${percent(unknown, decided)}), of which the compiler says yes $unknownWhereYes; disagreements $wrong"
       causes.toSeq.sortBy((k, v) => (-v, k)).foreach { (k, v) =>

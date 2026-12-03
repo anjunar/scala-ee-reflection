@@ -4,7 +4,7 @@ import scala.annotation.tailrec
 import scala.collection.mutable.ArrayBuffer
 import scala.quoted.*
 
-import com.anjunar.scalaee.reflection.{ConstantKind, SymbolId, TypeToken, Type as RType}
+import com.anjunar.scalaee.reflection.{AnnotationData, AnnotationValue, ConstantKind, IntegralWidth, SymbolId, TypeParameterInfo, TypeToken, Variance, Type as RType}
 
 /** Derives `TypeToken[T]` at the call site (architecture document 7.1, ADR-019). */
 object TypeTokenMacro:
@@ -71,7 +71,6 @@ private final class TokenDerivation(q: Quotes) extends TypeConversion[Quotes](q)
 final class TypeLifter(hole: Int => Expr[RType]) extends ToExpr[RType]:
 
   def apply(t: RType)(using Quotes): Expr[RType] =
-    import quotes.reflect.report
     t match
       case RType.Class(s)            => '{ RType.Class(SymbolId(${ Expr(s.value) })) }
       case RType.Applied(c, args)    => '{ RType.Applied(${ apply(c) }, RType.seq(${ all(args) }*)) }
@@ -84,10 +83,47 @@ final class TypeLifter(hole: Int => Expr[RType]) extends ToExpr[RType]:
       case RType.Constant(v, k)      => constant(v, k)
       case RType.Opaque(s, args)     => '{ RType.Opaque(SymbolId(${ Expr(s.value) }), RType.seq(${ all(args) }*)) }
       case RType.Member(p, n)        => '{ RType.Member(${ apply(p) }, ${ Expr(n) }) }
+      case RType.Lambda(ps, body)    => '{ RType.Lambda(Seq(${ Varargs(ps.map(param)) }*), ${ apply(body) }) }
+      case RType.Bound(l, i)         => '{ RType.Bound(${ Expr(l) }, ${ Expr(i) }) }
       case RType.ByName(u)           => '{ RType.ByName(${ apply(u) }) }
       case RType.Repeated(e)         => '{ RType.Repeated(${ apply(e) }) }
+      case RType.Annotated(u, as)    => '{ RType.Annotated(${ apply(u) }, Seq(${ Varargs(as.map(data)) }*)) }
       case RType.Unsupported(d)      => '{ RType.Unsupported(${ Expr(d) }) }
-      case other                     => report.errorAndAbort(s"TypeToken: ${other.show} is not produced by the conversion")
+
+  private def param(p: TypeParameterInfo)(using Quotes): Expr[TypeParameterInfo] =
+    '{ TypeParameterInfo(${ Expr(p.name) }, ${ variance(p.variance) }, ${ apply(p.lowerBound) }, ${ apply(p.upperBound) }) }
+
+  private def variance(v: Variance)(using Quotes): Expr[Variance] = v match
+    case Variance.Invariant     => '{ Variance.Invariant }
+    case Variance.Covariant     => '{ Variance.Covariant }
+    case Variance.Contravariant => '{ Variance.Contravariant }
+
+  private def data(a: AnnotationData)(using Quotes): Expr[AnnotationData] =
+    '{
+      AnnotationData(
+        SymbolId(${ Expr(a.annotationType.value) }),
+        Seq(${ Varargs(a.names.map(n => Expr(n))) }*),
+        Seq(${ Varargs(a.values.map(value)) }*)
+      )
+    }
+
+  private def value(v: AnnotationValue)(using Quotes): Expr[AnnotationValue] = v match
+    case AnnotationValue.Bool(b)        => '{ AnnotationValue.Bool(${ Expr(b) }) }
+    case AnnotationValue.Integral(n, w) => '{ AnnotationValue.Integral(${ Expr(n) }, ${ width(w) }) }
+    case AnnotationValue.Floating(d, f) => '{ AnnotationValue.Floating(${ Expr(d) }, ${ Expr(f) }) }
+    case AnnotationValue.Str(s)         => '{ AnnotationValue.Str(${ Expr(s) }) }
+    case AnnotationValue.ClassRef(t)    => '{ AnnotationValue.ClassRef(${ apply(t) }) }
+    case AnnotationValue.EnumCase(e, n) => '{ AnnotationValue.EnumCase(SymbolId(${ Expr(e.value) }), ${ Expr(n) }) }
+    case AnnotationValue.Arr(es)        => '{ AnnotationValue.Arr(Seq(${ Varargs(es.map(value)) }*)) }
+    case AnnotationValue.Nested(d)      => '{ AnnotationValue.Nested(${ data(d) }) }
+    case AnnotationValue.Unevaluated(s) => '{ AnnotationValue.Unevaluated(${ Expr(s) }) }
+
+  private def width(w: IntegralWidth)(using Quotes): Expr[IntegralWidth] = w match
+    case IntegralWidth.Byte  => '{ IntegralWidth.Byte }
+    case IntegralWidth.Short => '{ IntegralWidth.Short }
+    case IntegralWidth.Char  => '{ IntegralWidth.Char }
+    case IntegralWidth.Int   => '{ IntegralWidth.Int }
+    case IntegralWidth.Long  => '{ IntegralWidth.Long }
 
   private def all(ts: Seq[RType])(using Quotes): Expr[Seq[RType]] = Varargs(ts.map(t => apply(t)))
 

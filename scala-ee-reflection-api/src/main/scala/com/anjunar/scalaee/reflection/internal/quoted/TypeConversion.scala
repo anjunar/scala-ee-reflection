@@ -2,7 +2,7 @@ package com.anjunar.scalaee.reflection.internal.quoted
 
 import scala.quoted.*
 
-import com.anjunar.scalaee.reflection.{ClassKind, Modifiers, SymbolId, TypeInfo, TypeInfoLevel, TypeParameterInfo, Variance, Type as RType}
+import com.anjunar.scalaee.reflection.{AnnotationData, AnnotationValue, ClassKind, IntegralWidth, Modifiers, SymbolId, TypeInfo, TypeInfoLevel, TypeParameterInfo, Variance, Type as RType}
 
 /** Converts compiler types (`scala.quoted` `TypeRepr`) to the canonical [[com.anjunar.scalaee.reflection.Type]] and compiler
   * symbols to [[SymbolId]]s (architecture document 4.2, 6.2, 6.6).
@@ -16,8 +16,10 @@ import com.anjunar.scalaee.reflection.{ClassKind, Modifiers, SymbolId, TypeInfo,
   *  1. Unions and intersections are flattened, deduplicated and ordered canonically.
   *  1. Applications of type lambdas and of parameterised aliases are reduced by dealiasing.
   *  1. `ByName` and `Repeated` are produced only where the compiler reports them (top of a parameter type).
-  *  1. Compiler-internal annotations are dropped; other annotated types are not supported in AP0.
-  *  1. Type parameters become `Param(owner, index)`.
+  *  1. Compiler-internal annotations are dropped; other annotations on types become [[RType.Annotated]] with their
+  *     structural data (phase 4), several on one type in source order.
+  *  1. Type parameters become `Param(owner, index)`; the parameters of a type lambda that is not an eta-expanded
+  *     constructor become `Bound(level, index)` inside its [[RType.Lambda]] (phase 4).
   *
   * Every other form becomes [[RType.Unsupported]] with a description.
   *
@@ -58,7 +60,11 @@ class TypeConversion[Q <: Quotes](val quotes: Q):
             case AppliedType(_, List(element)) => RType.Repeated(toType(element))
             case _                             => RType.Unsupported(s"repeated parameter ${tpe.show}")
         case Some(a) if isInternal(a) => toType(underlying)
-        case Some(_)                  => RType.Unsupported(s"annotated type ${tpe.show}")
+        case Some(a) =>
+          val data = annotationData(a)
+          toType(underlying) match
+            case RType.Annotated(u, as) => RType.Annotated(u, as :+ data)
+            case u                      => RType.Annotated(u, Seq(data))
     case _: OrType          => RType.union(orMembers(tpe).map(toType))
     case _: AndType         => RType.intersection(andMembers(tpe).map(toType))
     case ConstantType(c)    => constant(c)
@@ -74,19 +80,35 @@ class TypeConversion[Q <: Quotes](val quotes: Q):
     case lambda: TypeLambda =>
       etaReduced(lambda) match
         case Some(constructor) => toType(constructor)
-        case None              => RType.Unsupported(s"type lambda ${tpe.show}")
+        case None              => typeLambda(lambda)
     case _: Refinement    => RType.Unsupported(s"refinement ${tpe.show}")
     case _: MatchType     => RType.Unsupported(s"match type ${tpe.show}")
     case _: RecursiveType => RType.Unsupported(s"recursive type ${tpe.show}")
     case pr: ParamRef =>
       binders.collectFirst { case (b, owner) if b == pr.binder => RType.Param(owner, pr.paramNum) } match
         case Some(p) => p
-        case None    => paramRef(pr.binder, pr.paramNum, tpe)
+        case None =>
+          val level = lambdas.indexWhere(_ == pr.binder)
+          if level >= 0 then RType.Bound(level, pr.paramNum) else paramRef(pr.binder, pr.paramNum, tpe)
     case _ =>
       // A compiler-internal form without an extractor (`LazyRef`, the reference that closes the cycle of an F-bound
       // such as `T <: Fb[T]`) dealiases to what it stands for.
       val d = tpe.dealias
       if d != tpe then toType(d) else RType.Unsupported(s"type form not handled: ${tpe.show}")
+
+  /** The type lambdas being converted, innermost first: a reference to a parameter of the `n`-th is `Bound(n, index)`. */
+  private var lambdas: List[TypeRepr] = Nil
+
+  /** `[X] =>> F[X, Int]` as [[RType.Lambda]] (6.3; phase 4): the parameters' bounds and the body are converted inside
+    * the lambda, so that they may refer to its parameters (`[X <: Ordered[X]] =>> ...`).
+    */
+  private def typeLambda(lambda: TypeLambda): RType =
+    val saved = lambdas
+    lambdas = lambda :: lambdas
+    try
+      val ps = lambdaParameters(lambda)
+      RType.Lambda(ps, toType(lambda.resType))
+    finally lambdas = saved
 
   /** Type lambdas whose parameters stand for the parameters of a declaration while its info is converted. */
   private var binders: List[(TypeRepr, SymbolId)] = Nil
@@ -228,7 +250,17 @@ class TypeConversion[Q <: Quotes](val quotes: Q):
         case _ =>
           val d = tr.dealias
           if d == tr then RType.Unsupported(s"alias ${tr.show} does not dealias") else toType(d)
+    else if !sym.isTypeParam && memberPrefix(tr.qualifier) then RType.Member(toType(tr.qualifier), sym.name)
     else abstractType(tr, sym)
+
+  /** The prefix of an abstract type member that the conversion keeps as [[RType.Member]] (6.3, 6.10; phase 4): a stable
+    * path of vals and objects (`Paths.o.T`) or a class (the projection `Outer#T`). A member of `this` and a reference
+    * through a method's parameter go to [[abstractType]] as before.
+    */
+  private def memberPrefix(q: TypeRepr): Boolean = q match
+    case tr: TermRef => tr.termSymbol.exists && !tr.termSymbol.flags.is(Flags.Param)
+    case tr: TypeRef => tr.typeSymbol.isClassDef && !tr.typeSymbol.flags.is(Flags.Module)
+    case _           => false
 
   private def applied(tpe: TypeRepr, tycon: TypeRepr, args: List[TypeRepr]): RType =
     val sym = tycon.typeSymbol
@@ -275,6 +307,139 @@ class TypeConversion[Q <: Quotes](val quotes: Q):
     val name = annotation.tpe.typeSymbol.fullName
     name.startsWith("scala.annotation.internal.") || name == "scala.annotation.unchecked.uncheckedVariance" ||
       name.startsWith("scala.annotation.retains") || name.startsWith("scala.caps.")
+
+  // ---------------------------------------------------------------------------------------------------------------
+  // Annotations on types (phase 4)
+
+  /** The structural data of an annotation written on a type, `T @a(...)` (6.3 [[RType.Annotated]], 8.1): the annotation
+    * class and the arguments written at the use site, by the name of the parameter of the constructor the use site
+    * calls, as [[AnnotationValue]]s by the subset of 8.6: literals and constants, `classOf`, enum cases and stable
+    * objects (as `EnumCase`), arrays and varargs of these, nested annotations; anything else is `Unevaluated` with its
+    * source text. Omitted arguments (calls of default getters) are not part of the occurrence.
+    *
+    * The generator converts the annotations of declarations by the same rules in its own code, which also decides
+    * whether a typed instance can be generated (phase 2); the two agree on the structural data.
+    */
+  final def annotationData(term: Term): AnnotationData =
+    val cls                = term.tpe.typeSymbol
+    val (args, bindings)   = annotationCall(term)
+    val names = calledConstructor(term)
+      .map(c => c.paramSymss.filterNot(ps => ps.nonEmpty && ps.head.isTypeParam).flatten)
+      .getOrElse(cls.primaryConstructor.paramSymss.flatten.filterNot(_.isTypeParam))
+      .map(_.name)
+    val named = args.zipWithIndex.flatMap { (a, i) =>
+      a match
+        case NamedArg(n, v) => if isDefaultArgument(v, bindings) then None else Some(n -> annotationValue(v, bindings))
+        case v              => if isDefaultArgument(v, bindings) then None else Some(names.lift(i).getOrElse("arg" + i) -> annotationValue(v, bindings))
+    }
+    AnnotationData(symbolId(cls), named.map(_._1), named.map(_._2))
+
+  private def annotationCall(t: Term): (List[Term], Map[Symbol, Term]) = t match
+    case Block(stats, e) =>
+      val (as, b) = annotationCall(e)
+      (as, valBindings(stats) ++ b)
+    case Inlined(_, Nil, e) => annotationCall(e)
+    case Typed(e, _)        => annotationCall(e)
+    case Apply(fn, args) =>
+      val (as, b) = annotationCall(fn)
+      (as ++ args, b)
+    case TypeApply(fn, _) => annotationCall(fn)
+    case _                => (Nil, Map.empty)
+
+  private def calledConstructor(t: Term): Option[Symbol] = t match
+    case Block(_, e)           => calledConstructor(e)
+    case Inlined(_, Nil, e)    => calledConstructor(e)
+    case Typed(e, _)           => calledConstructor(e)
+    case Apply(fn, _)          => calledConstructor(fn)
+    case TypeApply(fn, _)      => calledConstructor(fn)
+    case s @ Select(New(_), _) => Some(s.symbol).filter(c => c.exists && c.isClassConstructor)
+    case _                     => None
+
+  private def newClass(t: Term): Option[Symbol] = t match
+    case Block(_, e)        => newClass(e)
+    case Inlined(_, Nil, e) => newClass(e)
+    case Typed(e, _)        => newClass(e)
+    case Apply(fn, _)       => newClass(fn)
+    case TypeApply(fn, _)   => newClass(fn)
+    case Select(q, _)       => newClass(q)
+    case New(tpt)           => Some(tpt.tpe.typeSymbol)
+    case _                  => None
+
+  private def valBindings(stats: List[Statement]): Map[Symbol, Term] =
+    stats.collect { case v: ValDef if v.rhs.isDefined => v.symbol -> v.rhs.get }.toMap
+
+  private def isDefaultArgument(arg: Term, bindings: Map[Symbol, Term]): Boolean = arg match
+    case NamedArg(_, v)                          => isDefaultArgument(v, bindings)
+    case Typed(e, _)                             => isDefaultArgument(e, bindings)
+    case i: Ident if bindings.contains(i.symbol) => isDefaultArgument(bindings(i.symbol), bindings)
+    case _                                       => arg.symbol.exists && arg.symbol.name.contains("$default$")
+
+  private def isAnnotationClass(cls: Symbol): Boolean =
+    cls.isClassDef && cls.typeRef.baseClasses.exists(_.fullName == "scala.annotation.Annotation")
+
+  private def annotationValue(t: Term, bindings: Map[Symbol, Term]): AnnotationValue = t match
+    case Literal(c)                              => constantValue(c, t)
+    case Typed(Repeated(es, _), _)               => AnnotationValue.Arr(es.map(annotationValue(_, bindings)))
+    case Repeated(es, _)                         => AnnotationValue.Arr(es.map(annotationValue(_, bindings)))
+    case Typed(e, _)                             => annotationValue(e, bindings)
+    case NamedArg(_, e)                          => annotationValue(e, bindings)
+    case Inlined(_, Nil, e)                      => annotationValue(e, bindings)
+    case Block(stats, e)                         => annotationValue(e, valBindings(stats) ++ bindings)
+    case i: Ident if bindings.contains(i.symbol) => annotationValue(bindings(i.symbol), bindings)
+    case TypeApply(fn, List(tpt)) if fn.symbol.name == "classOf" && fn.symbol.owner.fullName == "scala.Predef$" =>
+      AnnotationValue.ClassRef(toType(tpt.tpe))
+    case ArrayElements(es)                       => AnnotationValue.Arr(es.map(annotationValue(_, bindings)))
+    case _ if newClass(t).exists(isAnnotationClass) =>
+      AnnotationValue.Nested(annotationData(t))
+    case _ =>
+      referenceValue(t).getOrElse {
+        // A reference to a constant (`final val Max = 10`) has a constant type even where the tree was not folded.
+        t.tpe.widenTermRefByName match
+          case ConstantType(c) => constantValue(c, t)
+          case _               => AnnotationValue.Unevaluated(t.show)
+      }
+
+  private object ArrayElements:
+    private def isArray(s: Term): Boolean = s.symbol.exists && s.symbol.owner.fullName == "scala.Array$"
+    private def expand(args: List[Term]): List[Term] = args.flatMap {
+      case Typed(Repeated(es, _), _) => es
+      case Repeated(es, _)           => es
+      case a                         => List(a)
+    }
+    def unapply(t: Term): Option[List[Term]] = t match
+      case Apply(Apply(TypeApply(sel @ Select(_, "apply"), _), args), _) if isArray(sel) => Some(expand(args))
+      case Apply(sel @ Select(_, "apply"), args) if isArray(sel)                         => Some(expand(args))
+      case Apply(TypeApply(sel @ Select(_, "empty"), _), _) if isArray(sel)              => Some(Nil)
+      case TypeApply(sel @ Select(_, "empty"), _) if isArray(sel)                        => Some(Nil)
+      case _                                                                            => None
+
+  /** An enum case (Scala or Java) or a stable object: `EnumCase(enum class or object, name)` (8.6, phase 2's P1). */
+  private def referenceValue(t: Term): Option[AnnotationValue] = t match
+    case _: Ident | _: Select =>
+      val s = t.symbol
+      if s.isNoSymbol || !s.isTerm then None
+      else if s.flags.is(Flags.Module) then Some(AnnotationValue.EnumCase(symbolId(s), s.name))
+      else if s.flags.is(Flags.Enum) && !s.isDefDef && !s.isClassDef then
+        val companion = s.owner
+        val enumClass =
+          if companion.flags.is(Flags.Module) && !companion.companionClass.isNoSymbol then companion.companionClass
+          else t.tpe.widen.typeSymbol
+        Some(AnnotationValue.EnumCase(symbolId(enumClass), s.name))
+      else None
+    case _ => None
+
+  private def constantValue(c: Constant, t: Term): AnnotationValue = c match
+    case ClassOfConstant(tpe) => AnnotationValue.ClassRef(toType(tpe))
+    case BooleanConstant(v)   => AnnotationValue.Bool(v)
+    case ByteConstant(v)      => AnnotationValue.Integral(v.toLong, IntegralWidth.Byte)
+    case ShortConstant(v)     => AnnotationValue.Integral(v.toLong, IntegralWidth.Short)
+    case CharConstant(v)      => AnnotationValue.Integral(v.toLong, IntegralWidth.Char)
+    case IntConstant(v)       => AnnotationValue.Integral(v.toLong, IntegralWidth.Int)
+    case LongConstant(v)      => AnnotationValue.Integral(v, IntegralWidth.Long)
+    case FloatConstant(v)     => AnnotationValue.Floating(v.toDouble, true)
+    case DoubleConstant(v)    => AnnotationValue.Floating(v, false)
+    case StringConstant(v)    => AnnotationValue.Str(v)
+    case _                    => AnnotationValue.Unevaluated(t.show)
 
   /** `Param(owner, index)` for a type parameter of a class or method, `None` for any other symbol. */
   final def typeParamRef(symbol: Symbol): Option[RType] =

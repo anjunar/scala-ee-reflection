@@ -8,7 +8,7 @@ import com.anjunar.scalaee.reflection.*
   * Written at compile time on the JVM, read at run time on the JVM and on Node.js. Test infrastructure only: tokens
   * separated by U+001F, types in prefix notation.
   *
-  * Annotated types carry their annotations as count only; the corpus contains none with arguments.
+  * Annotated types carry their annotations' classes only; the corpus contains none with arguments.
   */
 object OracleCodec:
 
@@ -40,6 +40,7 @@ object OracleCodec:
       case Type.Opaque(s, as)       => tok("O").tok(s.value).int(as.size); as.foreach(tpe); this
       case Type.Member(p, n)        => tok("M").tpe(p).tok(n)
       case Type.Lambda(ps, body)    => tok("L").int(ps.size); ps.foreach(param); tpe(body)
+      case Type.Bound(l, i)         => tok("D").int(l).int(i)
       case Type.ByName(u)           => tok("B").tpe(u)
       case Type.Repeated(e)         => tok("R").tpe(e)
       case Type.Annotated(u, as)    => tok("N").tpe(u).int(as.size); as.foreach(a => tok(a.annotationType.value)); this
@@ -104,6 +105,9 @@ object OracleCodec:
       case "L" =>
         val ps = seq(param())
         Type.Lambda(ps, tpe())
+      case "D" =>
+        val l = int()
+        Type.Bound(l, int())
       case "B" => Type.ByName(tpe())
       case "R" => Type.Repeated(tpe())
       case "N" =>

@@ -65,7 +65,13 @@ import com.anjunar.scalaee.reflection.*
   * B t               Type.ByName           R t             Type.Repeated
   * X str             Type.Unsupported      N t n data*     Type.Annotated: n times (sym:type n (str:name value)*)
   * L t n (str:name variance t:lower t:upper)*              Type.Lambda (body, parameters)
+  * D nat:level nat:index                                    Type.Bound (format 3 only)
   * }}}
+  *
+  * A lambda's bounds and body refer to its parameters through `D` records. `D` is the one record format 3 adds to
+  * format 2 (phase 4, milestone 3): a specification is written with the header `anjunar-spec 3` exactly when its type
+  * table holds a `D` record, and with `anjunar-spec 2` otherwise, so that every specification without one is
+  * byte-identical to format 2. The reader accepts both headers and rejects `D` under `anjunar-spec 2`.
   *
   * ''variance'' is `=`, `+` or `-`. ''const'' is a tag and a value: `z 1`/`z 0` (Boolean), `b`, `h`, `c`, `i`, `j`
   * followed by a decimal number (Byte, Short, Char as its code, Int, Long), `f` and `d` followed by the decimal form
@@ -261,6 +267,10 @@ object SpecCodec:
   final val FormatVersion = 2
 
   final val ClassHeader = "anjunar-spec 2"
+
+  /** Format 3 (phase 4): format 2 plus the type record `D` ([[Type.Bound]]), used only by specifications that need it. */
+  final val LambdaFormatVersion = 3
+  final val LambdaClassHeader   = "anjunar-spec 3"
   final val IndexHeader = "anjunar-index 2"
 
   /** Class-file limit of a string constant, in bytes of modified UTF-8 (one byte per character of this ASCII text). */
@@ -274,7 +284,7 @@ object SpecCodec:
     val types = new TypeTable
     types.collectClass(spec)
     val w = new Writer(spec.id)
-    w.header(ClassHeader)
+    w.header(if types.entries.exists(_.isInstanceOf[Type.Bound]) then LambdaClassHeader else ClassHeader)
     w.tag('c'); w.str(spec.id); w.str(spec.fullName); w.str(spec.binaryName); w.word(spec.kind.toString); w.nat(spec.runtimeClass); w.end()
     types.entries.foreach(t => writeType(w, t, types))
     spec.typeParameters.foreach(tp => typeParameter(w, tp, types))
@@ -762,6 +772,7 @@ object SpecCodec:
       case Type.Lambda(ps, body)    =>
         w.tag('L'); w.nat(types(body)); w.nat(ps.size)
         ps.foreach(p => { w.str(p.name); w.word(variance(p.variance)); w.nat(types(p.lowerBound)); w.nat(types(p.upperBound)) })
+      case Type.Bound(l, i)         => w.tag('D'); w.nat(l); w.nat(i)
       case Type.ByName(u)           => w.tag('B'); w.nat(types(u))
       case Type.Repeated(e)         => w.tag('R'); w.nat(types(e))
       case Type.Annotated(u, as)    => w.tag('N'); w.nat(types(u)); w.nat(as.size); as.foreach(a => annotationData(w, a, types))
@@ -947,7 +958,7 @@ object SpecCodec:
     */
   def decodeClass(chunks: Array[String], types: TypeFactory, classCount: Int, source: String): ClassSpec =
     val r = new Reader(join(chunks), "class specification of " + source)
-    r.header(ClassHeader)
+    val format = r.header(ClassHeader, LambdaClassHeader)
     if r.peek != 'c' then r.fail("the first record must be the class record 'c'")
     r.record()
     val id = r.str()
@@ -959,7 +970,7 @@ object SpecCodec:
     val runtimeClass = r.cls(classCount)
     r.end()
 
-    val table = new TypeReader(r, types)
+    val table = new TypeReader(r, types, format)
     while isTypeTag(r.peek) do table.read()
 
     val classTypeParametersBuilder = Vector.newBuilder[TypeParameterSpec]
@@ -1582,8 +1593,8 @@ object SpecCodec:
       sb.toString
 
   private def isTypeTag(c: Char): Boolean = c match
-    case 'C' | 'A' | 'P' | 'W' | 'U' | 'I' | 'S' | 'K' | 'O' | 'M' | 'L' | 'B' | 'R' | 'N' | 'X' => true
-    case _                                                                                       => false
+    case 'C' | 'A' | 'P' | 'W' | 'U' | 'I' | 'S' | 'K' | 'O' | 'M' | 'L' | 'D' | 'B' | 'R' | 'N' | 'X' => true
+    case _                                                                                             => false
 
   private def typeParameter(r: Reader, table: TypeReader): TypeParameterSpec =
     r.expect('g')
@@ -1716,7 +1727,7 @@ object SpecCodec:
     case _   => r.fail("variance must be =, + or -, not '" + w + "'")
 
   /** The type table being read: entry `n` is the `n`-th type record; a reference must name an earlier entry. */
-  private final class TypeReader(r: Reader, types: TypeFactory):
+  private final class TypeReader(r: Reader, types: TypeFactory, format: Int = FormatVersion):
     private var table = new Array[Type](32)
     private var size  = 0
 
@@ -1777,6 +1788,10 @@ object SpecCodec:
             ps += TypeParameterInfo(name, v, lower, ref())
             i += 1
           types.lambda(ps.result(), body)
+        case 'D' =>
+          if format < LambdaFormatVersion then r.fail("type record 'D' (a type lambda's parameter) needs format " + LambdaFormatVersion)
+          val level = r.nat()
+          types.bound(level, r.nat())
         case 'B' => types.byName(ref())
         case 'R' => types.repeated(ref())
         case 'N' =>
@@ -1830,11 +1845,15 @@ object SpecCodec:
 
     def atEnd: Boolean = pos >= limit
 
-    def header(expected: String): Unit =
-      if !text.startsWith(expected) || limit <= expected.length || chars(expected.length) != '\n' then
+    /** Checks the header, which must be `expected` or `alternative`, and the end record; the format version read. */
+    def header(expected: String, alternative: String = ""): Int =
+      def matches(h: String) = h.nonEmpty && text.startsWith(h) && limit > h.length && chars(h.length) == '\n'
+      val found = if matches(expected) then expected else if matches(alternative) then alternative else ""
+      if found.isEmpty then
         val first = { val e = text.indexOf('\n'); if e < 0 then text else text.substring(0, e) }
+        val reads = if alternative.isEmpty then "'" + expected + "'" else "'" + expected + "' and '" + alternative + "'"
         if first.startsWith("anjunar-") then
-          throw new MetadataAbiException("Unsupported " + what + ": header '" + first.take(80) + "', this runtime reads '" + expected + "'")
+          throw new MetadataAbiException("Unsupported " + what + ": header '" + first.take(80) + "', this runtime reads " + reads)
         fail("missing header '" + expected + "'")
       // The end record: everything before it must hash to the value it carries. Checked before any record is read,
       // so that a truncated, reordered, partially lost or altered text never yields a model.
@@ -1857,9 +1876,10 @@ object SpecCodec:
       if checksum(chars, last) != stored then
         broken("checksum mismatch: the text was changed, or chunks were lost, duplicated or reordered")
       limit = last
-      pos = expected.length + 1
+      pos = found.length + 1
       lineStart = pos
       line = 2
+      found.substring(found.lastIndexOf(' ') + 1).toInt
 
     /** The tag of the next record without consuming it; `0` at the end of the text. */
     def peek: Char =
