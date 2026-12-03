@@ -7,9 +7,9 @@ Date 2026-12-03. Companion to `docs/ARCHITECTURE.md`, draft 0.9, revision 11.
 Revision 11 folds in the generated proxies (`docs/proxies/generated-proxies.md`, evidence in `docs/proxies/evidence/`,
 branch `claude/generated-proxies-4e08e0`, merged into `master` as `0d22ece`; evidence E-50) and phase 4 in its
 milestones 1 to 4 (`docs/phase4/report.md`, evidence in `docs/phase4/evidence/`, branch `claude/phase4-e7aa20`, merged
-as `a0f5bba`; evidence E-51). Neither is CI-verified: both were verified on Windows only; the first CI run with them,
-run 47146317219 on `master` at `5345ed4`, had not finished when this revision was written, and nothing of them is marked
-CI-verified. Appendix C of the architecture document lists the changes by section.
+as `a0f5bba`; evidence E-51). Both were verified on Windows first; the first CI run with them, run 47146317219 on
+`master` at `5345ed4`, is green in all eleven jobs on Linux and Windows (E-52, cited in the addendum of revision 11).
+Appendix C of the architecture document lists the changes by section.
 
 * **Generated proxies, ADR-029.** The owner decided on 2026-12-03: "Ja, Klassen-Proxies! damit wir auf jeder Plattform
   den gleichen Mechanismus haben", and D1 to D5 of milestone 1 as recommended ("Ja, wie empfohlen"; below). ADR-029
