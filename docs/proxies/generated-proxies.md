@@ -5,7 +5,7 @@
 | Date | 2026-12-03 |
 | Branch | `claude/generated-proxies-4e08e0`, cut from `master` at 607d1e6 (`master` has not moved since) |
 | Brief | Replace the JDK interface proxies of phase 5 with proxies the generator writes, for traits and classes, the same mechanism on the JVM, in a native image, on Scala.js and on Scala Native (the owner's decision of 2026-12-03). Milestone 1 settles the class question and has a stop criterion. |
-| State | **Stopped after milestone 1, as the brief requires.** Milestones 2 to 6 are not started; nothing outside `docs/proxies/` changed. |
+| State | Stopped after milestone 1, as the brief required. **The owner decided D1 to D5 as recommended on 2026-12-03** ("Ja, wie empfohlen"); milestones 2 to 6 follow on this branch (section 11). |
 | Evidence | `docs/proxies/evidence/m1-*.txt`; the experiments in `docs/proxies/milestone1/` (README there) |
 
 Marks: **[V]** verified here, with the evidence file named; **[D]** from documentation, a specification or the
@@ -329,6 +329,9 @@ arguments" (RR-26). It keeps Weld's semantics: self-invocation not intercepted (
 | CDI ADR-C17 | An interception proxy per instance, a second hop | With S4 the instance is the interception proxy, as CDI's own revision anticipates **[D]** |
 
 ## 6. Decisions for the owner
+
+**Decided on 2026-12-03: D1 to D5 as recommended, each option (a), (a), (a), (b) and yes** **[D]** (the owner, in the
+session of this work: "Ja, wie empfohlen").
 
 **D1, the interception model.**
 
