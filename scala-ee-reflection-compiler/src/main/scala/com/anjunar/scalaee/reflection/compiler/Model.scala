@@ -158,7 +158,8 @@ object Diagnostic:
   val ManifestUnreadable = "R121"
 
   /** Classes outside the selection (reflectionScope Annotated, reflectionInclude, reflectionExclude, `@unreflected`),
-    * not described; one info for all of them.
+    * not described; one info for all of them. Since phase 6 also each member left out by `@unreflected`, one info per
+    * member.
     */
   val OutOfScope = "R122"
 

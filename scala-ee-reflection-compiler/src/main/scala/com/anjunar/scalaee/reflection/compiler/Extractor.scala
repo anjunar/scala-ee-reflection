@@ -948,6 +948,23 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
       if isPublic(m) then Visibility.Public else if m.flags.is(Flags.Protected) then Visibility.Protected else Visibility.Private
     def privateReason(m: Symbol): Option[String] = if isPublic(m) then None else PrivateLayout.notInvocable(using q)(m)
 
+    // 9.1 (phase 6): a member that carries `@unreflected` is not described, nor is a constructor `val` or `var` whose
+    // parameter carries it (8.4), nor the setter of a left-out property; one R122 info per member.
+    val primaryParameterSymbols: Map[String, Symbol] =
+      if kind == ClassKind.Object || kind == ClassKind.Trait then Map.empty
+      else cd.constructor.termParamss.flatMap(_.params).map(p => p.name -> p.symbol).toMap
+    def unreflectedMember(m: Symbol): Boolean =
+      carries(m, UnreflectedClass) || (m.flags.is(Flags.ParamAccessor) && primaryParameterSymbols.get(m.name).exists(carries(_, UnreflectedClass)))
+    val leftOut = mutable.LinkedHashSet.empty[Symbol]
+    (cd.constructor :: cd.body).foreach {
+      case d: ValDef if unreflectedMember(d.symbol) && (describable(d.symbol) || reached(d.symbol)) && !d.symbol.flags.is(Flags.Module) => leftOut += d.symbol
+      case d: DefDef if unreflectedMember(d.symbol) && (describable(d.symbol) || reached(d.symbol))                                      => leftOut += d.symbol
+      case _                                                                                                                            => ()
+    }
+    leftOut.foreach(m => report(Diagnostic.OutOfScope, "info", m, tasty, "member " + id(m) + " of " + fullNameOf(s) + " is not described: @unreflected (9.1)"))
+    val leftOutNames = leftOut.iterator.filterNot(_.isClassConstructor).map(_.name).toSet
+    def kept(m: Symbol): Boolean = !leftOut(m) && !(m.name.endsWith("_=") && leftOutNames(m.name.stripSuffix("_=")))
+
     // Class tokens: position 0 is the described class itself; every other erased class gets the next position on
     // first use (10.3, 6.9). The environment replaces type parameters by their upper bounds (10.5).
     val tokens = new ClassTokens
@@ -969,7 +986,7 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
       if kind != ClassKind.Object && kind != ClassKind.Trait then
         val primary     = cd.constructor
         val secondaries = cd.body.collect { case d: DefDef if d.symbol.isClassConstructor && d.symbol != primary.symbol => d }
-        (primary :: secondaries).filter(d => isPublic(d.symbol) || reached(d.symbol)).zipWithIndex.map { (d, i) =>
+        (primary :: secondaries).filter(d => (isPublic(d.symbol) || reached(d.symbol)) && kept(d.symbol)).zipWithIndex.map { (d, i) =>
           positions += id(d.symbol) -> position(d.symbol, tasty)
           recordDefaults(d)
           // A self type that asks for more than the class (`class Namer { this: Typer => }`): only a subclass can be
@@ -999,6 +1016,8 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
     val setters    = ArrayBuffer.empty[DefDef]
     val varSetters = mutable.HashMap.empty[String, Symbol]
     cd.body.foreach {
+      case d: ValDef if !kept(d.symbol) => ()
+      case d: DefDef if !kept(d.symbol) => ()
       // The value of a nested object is not a property: the object is a declaration of its own (`nested`, milestone 3c).
       case v: ValDef if (describable(v.symbol) || reached(v.symbol)) && !v.symbol.flags.is(Flags.Module) =>
         val vf = v.symbol.flags
@@ -1420,7 +1439,7 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
       val meths = ArrayBuffer.empty[MethodSpec]
       val seen  = mutable.HashSet.empty[String]
       flatten.foreach { b =>
-        b.declarations.filter(m => m.isTerm && !m.isClassConstructor && !m.flags.is(Flags.Module) && describable(m) && !m.name.endsWith("_=")).foreach { m =>
+        b.declarations.filter(m => m.isTerm && !m.isClassConstructor && !m.flags.is(Flags.Module) && describable(m) && !m.name.endsWith("_=") && !carries(m, UnreflectedClass)).foreach { m =>
           // Scala's member lookup: `m` is the member of `cls` unless a class before `b` in the linearisation declares a
           // matching member (`overridingSymbol` looks at one class's declarations only, so every earlier class is asked;
           // final corpus run: `IterableOps#drop` hides `IterableOnceOps#drop`).
@@ -1620,6 +1639,10 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
     * `ancestor` itself, or `sourceOverride` (for a parameter, its method).
     */
   private def copiesOf(ancestor: Symbol, into: Symbol, tasty: String, site: AnnotationSite, sourceOverride: Option[String] = None): List[AnnotationSpec] =
+    // Phase 6 (CDI RR-23): nothing is copied from a Java-defined element. Its Java annotations are not modelled
+    // (ADR-022), and its Scala ones are the class-file reader's: the `@throws[Exception]` of `AutoCloseable.close`, which
+    // made every `close()` of a Scala class a warning (R102) though nobody wrote it.
+    if enclosingClass(ancestor).flags.is(Flags.JavaDefined) then return Nil
     val source = sourceOverride.getOrElse(id(ancestor))
     val copies = sourceOrdered(List(ancestor)).collect {
       // A copy has the site of the kind of element it is copied into and no targets (the format records targets of

@@ -33,6 +33,8 @@ object Phase4Checks:
     generics()
     topLevel()
     valueClasses()
+    unreflectedMembers()
+    compilerThrows()
     out += (if failures == 0 then "result: PASS" else s"result: FAIL ($failures)")
     out.result().foreach(println)
 
@@ -382,3 +384,28 @@ object Phase4Checks:
       try { method("heavier").invoke(target, null, Grams(2.0)); "" }
       catch case e: ArgumentTypeException => e.getMessage
     check(s"value class: the message names the value class: $message", message.contains("value class p4.Grams does not accept null"))
+
+  // `@unreflected` on members (9.1): left out of the descriptor.
+  private def unreflectedMembers(): Unit =
+    val p = Reflection.of[Partly]
+    check("@unreflected: the class is described with its other members", p.property("shown").isDefined && p.methodsNamed("visible").nonEmpty)
+    check("@unreflected on a constructor val: no property secret", p.property("secret").isEmpty)
+    check("@unreflected on a var: no property hidden, no setter method", p.property("hidden").isEmpty && p.methodsNamed("hidden_=").isEmpty)
+    check("@unreflected on a method: no method internal", p.methodsNamed("internal").isEmpty)
+    check("@unreflected on a getter: no property level, its setter not a method either", p.property("level").isEmpty && p.methodsNamed("level_=").isEmpty)
+    check(s"@unreflected on a secondary constructor: one constructor left: ${p.constructors.size}", p.constructors.size == 1 && p.primaryConstructor.isDefined)
+    check("@unreflected: the primary constructor keeps the parameter", p.primaryConstructor.get.newInstance(1, "s").shown == 1)
+
+  // CDI RR-23: nothing is copied from a Java-defined ancestor element (8.7, ADR-022), so the `@throws[Exception]` the
+  // class-file reader puts on `AutoCloseable.close` is no annotation of `Closer.close` and reports no R102. A `@throws`
+  // written in source stays a declared annotation.
+  private def compilerThrows(): Unit =
+    val c      = Reflection.of[Closer]
+    val close  = c.methodsNamed("close").head
+    val target = new Closer
+    close.invoke(target)
+    check("RR-23: Closer.close (an override of AutoCloseable.close) is invocable", target.closed)
+    val inherited = close.annotations.map(_.annotationType.value)
+    check(s"RR-23: Closer.close has no annotation copied from AutoCloseable.close: $inherited", inherited.isEmpty)
+    val read = Reflection.of[Thrower].methodsNamed("read").head.declaredAnnotations.map(_.annotationType.value)
+    check(s"RR-23: a @throws written in source stays declared: $read", read == Vector("scala/throws#"))
