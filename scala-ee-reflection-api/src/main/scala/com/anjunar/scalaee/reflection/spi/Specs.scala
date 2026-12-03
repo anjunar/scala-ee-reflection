@@ -317,6 +317,10 @@ final case class AnnotationSpec(
   *                    intact (11.4; phase 5, generated proxies). Encoded as an `x p` record after the entry.
   * @param notProxyable why a trait or Java interface is not proxyable (11.4; CDI requirement RR-4), for the runtime's
   *                    `proxyability`. Encoded as an `x q` record after the entry. Neither is set for other classes.
+  * @param notDelegable why a class of the module that requests a proxy has no delegating class proxy (S5; generated
+  *                    proxies, milestone 3), for the runtime's `classShape`. Encoded as an `x u` record after the entry.
+  * @param notInterceptable why a class of the module that requests a proxy has no intercepted subclass (S4), for the
+  *                    runtime's `interceptable`. Encoded as an `x v` record after the entry.
   */
 final case class IndexEntry(
     id: String,
@@ -329,7 +333,9 @@ final case class IndexEntry(
     adopted: Boolean = false,
     fingerprint: String = "",
     proxyable: Boolean = false,
-    notProxyable: Option[String] = None
+    notProxyable: Option[String] = None,
+    notDelegable: Option[String] = None,
+    notInterceptable: Option[String] = None
 )
 
 /** A decoded module index: the entries in slot order, and the annotation classes used in the module's specifications
@@ -339,13 +345,18 @@ final case class IndexEntry(
   * `proxyShapes` are the proxy shapes the module registers (11.4; phase 5): those its classes and traits request through
   * annotations meta-annotated `@proxied`, and those declared with `reflectionProxyShapes`. Shape `n` is case `n` of the
   * module's generated `ProxyModule`, each with the members its generated proxy class overrides. Encoded as `x s` and
-  * `x t` records before the first entry.
+  * `x t` records before the first entry. A shape whose single interface is a class is the class's delegating proxy
+  * (S5; generated proxies, milestone 3).
+  *
+  * `intercepted` are the module's classes with an intercepted subclass (S4): entry `n` is case `n` of the generated
+  * `ProxyModule.newIntercepted`. Encoded as `x i` and `x t` records after the shapes, before the first entry.
   */
 final case class ModuleIndex(
     entries: Vector[IndexEntry],
     notInherited: Seq[String],
     metaAnnotations: Seq[MetaAnnotationEntry] = Nil,
-    proxyShapes: Seq[ProxyShapeSpec] = Nil
+    proxyShapes: Seq[ProxyShapeSpec] = Nil,
+    intercepted: Seq[InterceptedSpec] = Nil
 )
 
 /** The meta-annotations of an annotation class that has no descriptor (8.5; phase 2), stored once per module that uses
@@ -369,6 +380,13 @@ final case class MetaAnnotationEntry(annotationType: String, carrier: Int, metaT
   * `members(n)`. Encoded as an `x t` record after the shape's `x s`.
   */
 final case class ProxyShapeSpec(interfaces: Seq[String], members: Seq[ProxyMemberSpec] = Nil)
+
+/** A class of the module with a generated intercepted subclass (S4; generated proxies, milestone 3, decision D1): the
+  * `SymbolId` of the class, and the members the subclass intercepts, in the order of the index each override passes to
+  * [[ProxyHandle.invoke]] and the subclass's terminal switch ([[InterceptedProxy]]) takes. The subclass is constructed
+  * with the arguments of the class's primary constructor. Encoded as an `x i` record, then an `x t` record.
+  */
+final case class InterceptedSpec(cls: String, members: Seq[ProxyMemberSpec] = Nil)
 
 /** One member of a proxy shape: the described trait or Java interface whose specification lists it (`owner`, a
   * `SymbolId`; for a member of an ancestor without descriptor, the trait it is flattened into), what the override does

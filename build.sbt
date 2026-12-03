@@ -1358,7 +1358,7 @@ lazy val ap0Phase5Negative = project
         ("warning R136", "neg.NegProducers.generic carries @p5.lib.Produced, which requests the proxy shape of its result type T, but it is a type parameter"),
         ("warning R137", "parameter plain of neg.NegDecorator carries @p5.lib.Delegate, which requests the proxy shape of its type"),
         ("warning R137", "parameter sealedOne of neg.NegDecorator carries @p5.lib.Delegate"),
-        ("info R130", "neg.PlainOptional carries @p5.lib.OptionalScoped, which requests a proxy, but it implements no proxyable trait or Java interface: a generated trait proxy needs one (11.5). The request is optional"),
+        ("info R130", "neg.PlainOptional carries @p5.lib.OptionalScoped, which requests a proxy, but it implements no proxyable trait or Java interface: a generated trait proxy needs one (11.5). It has no delegating class proxy (S5): it is final: no generated class can extend it; and no intercepted subclass (S4): it is final: no generated class can extend it. The request is optional"),
         ("info R130", "neg.PlainStereotyped carries @p5.lib.OptionalStereotype, which requests a proxy"),
         ("warning R130", "neg.PlainOptionalBound carries @p5.lib.OptionalScoped, @p5.lib.Logged (on neg.PlainOptionalBound.x), which requests a proxy"),
         ("warning R130", "neg.PlainMixed carries @p5.lib.MixedScope, which requests a proxy"),
@@ -1373,10 +1373,25 @@ lazy val ap0Phase5Negative = project
         ("warning R131", "trait neg.WithParams carries @p5.lib.Remote, which requests a proxy, but it is not proxyable: it has trait parameters"),
         ("warning R131", "trait neg.WithType carries @p5.lib.Remote, which requests a proxy, but it is not proxyable: it has the abstract type member neg.WithType.T"),
         ("warning R131", "trait neg.WithSelf carries @p5.lib.Remote, which requests a proxy, but it is not proxyable: it declares the self type neg.SelfPart, which a generated proxy class need not satisfy"),
-        ("warning R131", "trait neg.WithHigherKinded carries @p5.lib.Remote, which requests a proxy, but it is not proxyable: its type parameter F is higher-kinded")
+        ("warning R131", "trait neg.WithHigherKinded carries @p5.lib.Remote, which requests a proxy, but it is not proxyable: its type parameter F is higher-kinded"),
+        // Generated proxies, milestone 3: class proxies (decisions D1 to D4). Classes without trait: R138 and R139 say
+        // which form is missing and why, R130 when both are.
+        ("info R138", "neg.OpenVal carries @p5.lib.RequestScoped, which requests a proxy, but it has no delegating class proxy (S5): its member neg.OpenVal.v is a val: a delegating proxy cannot delegate a val per call; declare it as def (decision D3)"),
+        ("info R138", "neg.OpenInit carries @p5.lib.RequestScoped, which requests a proxy, but it has no delegating class proxy (S5): the initialiser of neg.OpenInit runs a statement (line "),
+        ("info R138", "neg.OpenSuperArg carries @p5.lib.RequestScoped, which requests a proxy, but it has no delegating class proxy (S5): the constructor of neg.OpenSuperArg passes code to its superclass (line "),
+        ("info R138", "neg.OpenFinalMember carries @p5.lib.RequestScoped, which requests a proxy, but it has no delegating class proxy (S5): its member neg.OpenFinalMember.f is final: a delegating proxy cannot override it"),
+        ("info R138", "neg.OpenJavaSuper carries @p5.lib.RequestScoped, which requests a proxy, but it has no delegating class proxy (S5): its superclass neg.JBase is a Java class, whose constructor cannot be read"),
+        ("info R138", "neg.OpenPackagePrivate carries @p5.lib.RequestScoped, which requests a proxy, but it has no delegating class proxy (S5): its member neg.OpenPackagePrivate.hidden is package-private"),
+        ("info R138", "neg.OpenLazy carries @p5.lib.RequestScoped, which requests a proxy, but it has no delegating class proxy (S5): its member neg.OpenLazy.l is a lazy val"),
+        ("info R138", "neg.OpenVar carries @p5.lib.RequestScoped, which requests a proxy, but it has no delegating class proxy (S5): its member neg.OpenVar.n is a concrete var"),
+        ("info R138", "neg.OpenInline carries @p5.lib.RequestScoped, which requests a proxy, but it has no delegating class proxy (S5): its member neg.OpenInline.i is an inline method"),
+        ("info R138", "neg.OpenFinalLogged carries @p5.lib.RequestScoped, @p5.lib.Logged (on neg.OpenFinalLogged.f), which requests a proxy, but it has no delegating class proxy (S5): its member neg.OpenFinalLogged.f is final"),
+        ("warning R133", "neg.OpenFinalLogged.f carries @p5.lib.Logged, but its class proxies do not override it"),
+        ("info R139", "neg.OpenAbstract carries @p5.lib.RequestScoped, which requests a proxy, but it has no intercepted subclass (S4): it is abstract"),
+        ("warning R130", "neg.ClosedCtor carries @p5.lib.RequestScoped, which requests a proxy, but it implements no proxyable trait or Java interface: a generated trait proxy needs one (11.5). It has no delegating class proxy (S5): its primary constructor is private, so no generated class can call it; and no intercepted subclass (S4): its primary constructor is private")
       )
       val found      = expected.map { case (prefix, fragment) => (prefix, fragment, diagnostics.find(d => d.startsWith(prefix) && d.contains(fragment))) }
-      val proxyLines = diagnostics.filter(d => Seq("R130", "R131", "R132", "R133", "R134", "R135", "R136", "R137").exists(code => d.contains(" " + code + " ")))
+      val proxyLines = diagnostics.filter(d => Seq("R130", "R131", "R132", "R133", "R134", "R135", "R136", "R137", "R138", "R139").exists(code => d.contains(" " + code + " ")))
       val unexpected = proxyLines.filterNot(d => found.exists(_._3.contains(d)))
       val nativeImage = out / "resources" / "META-INF" / "native-image"
       val proxies     = out / "scala" / "com" / "anjunar" / "scalaee" / "reflection" / "generated" / "com_anjunar_ap0_phase5_negative" / "Proxies.scala"
@@ -1384,10 +1399,16 @@ lazy val ap0Phase5Negative = project
       // proxy class can implement where a JDK proxy could not: neg.IntBox and neg.NameBox (a primitive or value-class
       // result beside a generic one), neg.Io (an undeclared checked exception), neg.UsesCm (a value class without
       // descriptor).
-      val registered  = Seq("neg.Fine", "neg.IntBox", "neg.Io", "neg.NameBox", "neg.Svc", "neg.UsesCm", "neg.WithInert")
+      // Milestone 3: the delegating class proxy of neg.OpenAbstract among the shapes, and the intercepted subclasses of
+      // the classes R138 names.
+      val registered  = Seq("neg.Fine", "neg.IntBox", "neg.Io", "neg.NameBox", "neg.OpenAbstract", "neg.Svc", "neg.UsesCm", "neg.WithInert")
+      val subclassed  = Seq("neg.OpenFinalLogged", "neg.OpenFinalMember", "neg.OpenInit", "neg.OpenInline", "neg.OpenJavaSuper", "neg.OpenLazy",
+        "neg.OpenPackagePrivate", "neg.OpenSuperArg", "neg.OpenVal", "neg.OpenVar")
       val proxyText   = if (proxies.exists) IO.read(proxies) else ""
       val shapes      = "// Proxy shape \\d+: \\[([^\\]]*)\\]".r.findAllMatchIn(proxyText).map(_.group(1)).toSeq
-      val onlyFine    = shapes == registered && "new `Proxy\\$".r.findAllMatchIn(proxyText).size == registered.size && !nativeImage.exists
+      val subclasses  = "// Intercepted class \\d+: (\\S+)".r.findAllMatchIn(proxyText).map(_.group(1)).toSeq
+      val onlyFine    = shapes == registered && "new `Proxy\\$".r.findAllMatchIn(proxyText).size == registered.size && !nativeImage.exists &&
+        subclasses == subclassed && "new `Intercepted\\$".r.findAllMatchIn(proxyText).size == subclassed.size
       val ok = !output.startsWith("error") && found.forall(_._3.isDefined) && unexpected.isEmpty && onlyFine
       val report = Seq(
         "Phase 5 negative check (11.4, 11.5): the generator on the class directory of ap0/phase5/negative",
@@ -1395,7 +1416,8 @@ lazy val ap0Phase5Negative = project
       ) ++ (if (output.startsWith("error")) output.linesIterator.drop(1).take(40).map("  " + _).toSeq else Nil) ++ Seq(
       ) ++ found.map { case (p, f, d) => (if (d.isDefined) "found    " else "MISSING  ") + p + " ... " + f + d.fold("")(" -> " + _) } ++
         unexpected.map("UNEXPECTED " + _) ++
-        Seq("registered exactly the proxyable " + registered.map("[" + _ + "]").mkString(", ") + " (generated proxy classes, no reachability metadata): " + onlyFine + "; found " + shapes.map("[" + _ + "]").mkString(", ")) ++
+        Seq("registered exactly the proxyable " + registered.map("[" + _ + "]").mkString(", ") + " and the intercepted subclasses of " + subclassed.mkString(", ") +
+          " (generated classes, no reachability metadata): " + onlyFine + "; found " + shapes.map("[" + _ + "]").mkString(", ") + " and " + subclasses.mkString(", ")) ++
         Seq("all diagnostics:") ++ diagnostics.map("  " + _) ++
         Seq("result: " + (if (ok) "PASS" else "FAIL"))
       IO.write(out / "phase5-negative.txt", report.mkString("", "\n", "\n"))

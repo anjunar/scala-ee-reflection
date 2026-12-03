@@ -8,7 +8,7 @@ import scala.concurrent.{ExecutionContext, Future}
 
 import com.anjunar.scalaee.reflection.*
 import com.anjunar.scalaee.reflection.intercept.*
-import com.anjunar.scalaee.reflection.spi.GeneratedProxy
+import com.anjunar.scalaee.reflection.spi.{GeneratedProxy, InterceptedProxy}
 import com.acme.proxy.*
 import p5.app.{AppService, ClockGreeter, Decorated, Inventory, InventoryImpl, Ledger, LogNotifier, Notifier, Producers}
 import p5.lib.{Clock, JNamed}
@@ -21,8 +21,9 @@ object Phase5Checks:
     Checks.run(Reflection.registry.proxies, (d: ClassDescriptor[?]) => d.proxyShape)
 
 /** The phase-5 conformance suite: the checks of AP0-P (17.9) and the phase-5 additions (19), with generated proxy
-  * classes (docs/proxies/generated-proxies.md, milestone 2). One result line per check on standard output, identical on
-  * the JVM and in the native image; details on standard error.
+  * classes (docs/proxies/generated-proxies.md, milestone 2), and checks 17 to 20 for class proxies (milestone 3: the
+  * intercepted subclass S4 and the delegating class proxy S5). One result line per check on standard output, identical
+  * on the JVM and in the native image; details on standard error.
   */
 object Checks:
 
@@ -538,6 +539,162 @@ object Checks:
       val p = factory.newProxy(shape, TargetSource.fixed(new InventoryImpl), noInterceptors)
       same(p.asInstanceOf[Inventory].count(), 3, "Inventory.count through the proxy")
       "an optional request registers the shape of a class with a proxyable trait as any request does; without one it is an info (negative check, RR-21)"
+    }
+
+    // Generated proxies, milestone 3: class proxies (decisions D1 to D4).
+
+    // ---------------------------------------------------------------- 17
+    check(17, "intercepted subclass (S4)") {
+      val billing = descriptor("com.acme.proxy.Billing").asInstanceOf[ClassDescriptor[Billing]]
+      same(factory.interceptable(billing), Right(()), "interceptable(Billing)")
+      val trace   = new StringBuilder
+      val targets = ArrayBuffer.empty[Any]
+      def form(p: Any): String = p match
+        case _: Meters       => "Meters"
+        case _: Function0[?] => "Function0"
+        case s: Seq[?]       => "Seq" + s.size
+        case other           => String.valueOf(other)
+      val tracing = new Interceptor:
+        def aroundInvoke(c: InvocationContext): Any =
+          trace.append(c.member.name).append(c.parameters.map(form).mkString("(", ",", ") "))
+          targets += c.target
+          c.proceed()
+      var evaluations = 0
+      val b = factory.newIntercepted(billing, Seq("EUR", () => { evaluations += 1; 2 }, Seq("a", "b"), new Rates(3)), _ => Seq(tracing))
+      same(b.opened, "EUR/2[a,b]", "the constructor ran once with the arguments (by-name, repeated, using)")
+      same(trace.toString, "", "the constructor's own call of describe() is not intercepted: the handle is not set yet")
+      expect(factory.isProxy(b) && b.isInstanceOf[InterceptedProxy] && (b.getClass ne classOf[Billing]), "an instance of the generated subclass: " + b.getClass.getName)
+      same(b.charge(10), "EUR/2[a,b] 30", "charge")
+      same(trace.toString, "charge(10) describe() total() ", "self-invocation is intercepted: the proxy is the instance")
+      expect(targets.forall(_.asInstanceOf[AnyRef] eq b), "the target of every invocation is the instance itself")
+      trace.setLength(0)
+      same(b.audit(), "audit 30", "a final method runs as declared")
+      same(trace.toString, "total() ", "the final method is not intercepted; the overridable method it calls is")
+      trace.setLength(0)
+      var n = 0
+      same(b.lazily({ n += 1; 5 }), 10, "by-name")
+      same(n, 2, "the by-name argument is evaluated by the class, twice, not by the subclass")
+      same(b.sum(1, 2, 3), 6, "repeated")
+      same(b.length(new Meters(1.5)).value, 3.0, "value class")
+      same(b.first(Seq("x", "y")), "x", "generic method (type argument Any at the terminal call)")
+      same(b.longest(Seq("ab", "abc")), "abc", "bounded type parameter (CharSequence at the terminal call)")
+      same(b.reveal(), 7, "a protected member, called from the class's own code")
+      same(b.logged(), "logged EUR", "a member with an interceptor binding")
+      same(trace.toString, "lazily(Function0) sum(Seq3) length(Meters) first(Seq2) longest(Seq2) reveal() logged() ",
+        "arguments in descriptor representation; the protected member and the val are not intercepted")
+      same(evaluations, 2, "the constructor's by-name argument is evaluated by the class whenever it reads it (opened, charge)")
+      same(b.hashCode, System.identityHashCode(b), "the class's own hashCode")
+      expect(b.toString.startsWith(b.getClass.getName + "@"), "the class's own toString: " + b.toString)
+      "constructed with the class's own arguments (by-name, repeated, using); the constructor's own call not intercepted; self-invocation intercepted with the instance as target; final, protected and val members not; arguments in descriptor representation; equals, hashCode and toString the class's own (decision D1)"
+    }
+
+    // ---------------------------------------------------------------- 18
+    check(18, "self-invocation suppressed with proceedToTarget") {
+      val billing = descriptor("com.acme.proxy.Billing").asInstanceOf[ClassDescriptor[Billing]]
+      val calls   = new StringBuilder
+      var depth   = 0
+      val suppress = new Interceptor:
+        def aroundInvoke(c: InvocationContext): Any =
+          if depth > 0 then c.proceedToTarget()
+          else
+            depth += 1
+            try c.proceed()
+            finally depth -= 1
+      val counting = new Interceptor:
+        def aroundInvoke(c: InvocationContext): Any =
+          calls.append(c.member.name).append(' ')
+          c.proceed()
+      val b = factory.newIntercepted(billing, Seq("USD", () => 1, Seq.empty[String], new Rates(2)), _ => Seq(suppress, counting))
+      same(b.charge(5), "USD/1[] 10", "charge")
+      same(calls.toString, "charge ", "describe() and total, called by charge, went through proceedToTarget: the rest of the chain skipped")
+      same(b.total, 10L, "total")
+      same(calls.toString, "charge total ", "a call from outside runs the whole chain")
+      "an interceptor that tracks its own state suppresses self-invocation with proceedToTarget, as CDI does (RR-27); the subclass keeps no thread state"
+    }
+
+    // ---------------------------------------------------------------- 19
+    check(19, "delegating class proxy (S5)") {
+      val tariffD = descriptor("com.acme.proxy.Tariff")
+      val shape   = factory.classShape(tariffD).fold(r => throw new AssertionError(r), identity)
+      same(shape.interfaces.map(_.binaryName), Seq("com.acme.proxy.Tariff"), "the class's own shape")
+      same(factory.shapeFor(Seq(tariffD)).map(_.id), Some(shape.id), "shapeFor(Tariff)")
+      val basic   = new Tariff(10, "basic")
+      val premium = new Tariff(20, "premium")
+      var current = basic
+      val source = new TargetSource[AnyRef]:
+        def target(): AnyRef = current
+      val seen = new StringBuilder
+      val record = new Interceptor:
+        def aroundInvoke(c: InvocationContext): Any =
+          seen.append(c.member.name).append(' ')
+          c.proceed()
+      val p = factory.newProxy(shape, source, _ => Seq(record)).asInstanceOf[Tariff]
+      expect(factory.isProxy(p) && p.isInstanceOf[GeneratedProxy] && !p.isInstanceOf[InterceptedProxy], "a generated delegating proxy: " + p.getClass.getName)
+      same(p.price(3), 30L, "price on the target")
+      same(p.adjust(5), 15L, "adjust")
+      same(basic.price(1), 15L, "the target's state changed")
+      same(p.label, "basic@15", "a parameterless def")
+      current = premium
+      same(p.label, "premium@20", "switched target observed")
+      same(p.changes(), 0, "changes")
+      same(seen.toString, "price adjust label label changes ", "every call through the chain")
+      same(p.toString, "Proxy[com.acme.proxy.Tariff]@" + Integer.toHexString(System.identityHashCode(p)), "toString by the ObjectMethods policy, not the class's own")
+
+      val channelD = descriptor("com.acme.proxy.Channel")
+      val cshape   = factory.classShape(channelD).fold(r => throw new AssertionError(r), identity)
+      val sent     = ArrayBuffer.empty[String]
+      val email = new Channel:
+        def send(message: String): String =
+          sent += message
+          if message.isEmpty then "" else "ok"
+        def name: String = "email"
+      val c = factory.newProxy(cshape, TargetSource.fixed(email), noInterceptors).asInstanceOf[Channel]
+      same(c.broadcast("a", "", "b"), 2, "a concrete member of the abstract class runs on the target")
+      same(sent.mkString(","), "a,,b", "its calls of send reached the target")
+      same(c.name, "email", "an abstract parameterless def")
+      val handler: ProxyHandler = (_, m, args) =>
+        m.name match
+          case "send" => "handled " + args.head
+          case "name" => "remote"
+          case _      => 0
+      val t = factory.newTargetless(cshape, handler).asInstanceOf[Channel]
+      same(t.send("x"), "handled x", "target-less: an abstract member")
+      same(t.broadcast("y"), 0, "target-less: the handler answers a concrete member too, the class's body does not run")
+
+      val storeD = descriptor("com.acme.proxy.Store").asInstanceOf[ClassDescriptor[Store[String]]]
+      val held   = factory.newProxy(factory.classShape(storeD).fold(r => throw new AssertionError(r), identity), TargetSource.fixed(new Store[String]("held")), noInterceptors)
+      same(held.asInstanceOf[Store[String]].get, "held", "a generic class's delegating proxy")
+      seen.setLength(0)
+      val s = factory.newIntercepted(storeD, Seq("first"), _ => Seq(record))
+      same(s.put("second"), "first", "a generic class's intercepted subclass")
+      same(s.all("x"), Seq("second", "x"), "repeated of a type parameter")
+      same(seen.toString, "put all ", "intercepted")
+      "the class's own shape over a contextual target, interceptors on every call, identity toString; an abstract class's proxy over a target and target-less; a generic class with both forms (decisions D2, D4)"
+    }
+
+    // ---------------------------------------------------------------- 20
+    check(20, "class proxies: reasons and validation") {
+      val billing = descriptor("com.acme.proxy.Billing")
+      val channel = descriptor("com.acme.proxy.Channel")
+      val tariff  = descriptor("com.acme.proxy.Tariff")
+      val noS5 = factory.classShape(billing)
+      expect(noS5.left.exists(_.contains("has no delegating class proxy (S5): the initialiser of com.acme.proxy.Billing initialises opened with code")), "Billing: " + noS5)
+      val abstractS4 = factory.interceptable(channel)
+      expect(abstractS4.left.exists(_.contains("has no intercepted subclass (S4): it is abstract")), "Channel: " + abstractS4)
+      val finalS4 = factory.interceptable(descriptor("com.acme.proxy.UserRepoImpl"))
+      expect(finalS4.left.exists(_.contains("it is final")), "UserRepoImpl: " + finalS4)
+      val notRequested = factory.classShape(descriptor("com.acme.proxy.Meters"))
+      expect(notRequested.left.exists(_.contains("it requests no proxy")), "Meters: " + notRequested)
+      val ofTrait = factory.classShape(descriptor("com.acme.proxy.Greeter"))
+      expect(ofTrait.left.exists(_.contains("not a class")), "Greeter: " + ofTrait)
+      val count = thrown(factory.newIntercepted(billing, Seq("EUR"), noInterceptors))
+      expect(count.isInstanceOf[ArgumentCountException], "one argument for four -> ArgumentCountException, got " + count)
+      val wrong = thrown(factory.newIntercepted(tariff, Seq("ten", "x"), noInterceptors))
+      expect(wrong.isInstanceOf[ArgumentTypeException], "a String for a Long -> ArgumentTypeException, got " + wrong)
+      val missing = thrown(factory.newIntercepted(channel, Nil, noInterceptors))
+      expect(missing.isInstanceOf[UnregisteredProxyShapeException] && missing.getMessage.contains("it is abstract"), "Channel -> UnregisteredProxyShapeException with the reason, got " + missing)
+      System.err.println("# " + missing.getMessage)
+      "classShape and interceptable give the generator's reason (D4 initialiser, abstract, final, no request, a trait); newIntercepted validates the constructor arguments before the class runs, and refuses a class without subclass with its reason"
     }
 
     println("RESULT: " + passed + " passed, " + failed + " failed")

@@ -845,6 +845,15 @@ private[runtime] final class ConstructorImpl[T](owner: ClassDescriptorImpl[T], s
     if (index < 0) || (values.length != checks.count) || (checks.firstFailure(values) >= 0) then reject(values)
     metadata.construct(index, values).asInstanceOf[T]
 
+  /** `args` in descriptor representation, validated like the arguments of `newInstance`, whether or not the generated
+    * dispatcher can call the constructor: the arguments of a generated intercepted subclass's constructor (generated
+    * proxies, milestone 3), which calls the class's constructor itself.
+    */
+  private[runtime] def validatedArguments(args: Seq[Any]): Array[Any] =
+    val values = ArgumentArrays.array(args)
+    if (values.length != checks.count) || (checks.firstFailure(values) >= 0) then Validation.arguments(signature(owner, "<init>", params), params, values)
+    values
+
   /** The checks of `newInstance` in the order of draft 0.7, with their messages; returns only if all of them pass. */
   private def reject(values: Array[Any]): Unit =
     val where = signature(owner, "<init>", params)

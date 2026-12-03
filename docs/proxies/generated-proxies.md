@@ -426,3 +426,101 @@ steps with Scala 3.10.1, and Linux.
 
 * `9223884`: milestone 1, the experiments and their evidence.
 * The commit that follows it: this report and `m1-verify-static.txt`.
+
+## 11. Milestones 2 to 6
+
+The owner decided D1 to D5 as recommended on 2026-12-03 (`0f68abf`). This section reports each milestone as it lands.
+
+### 11.1 Milestone 2: generated trait proxies
+
+Commits `666a4cd` (the milestone) and `ace136c` (follow-up).
+
+* The generator writes one class per proxy shape, `Proxy$<n>`, into `Proxies.scala` of the module, and
+  `Proxies extends spi.ProxyModule` creates them (`newProxy`). The module class returns it from
+  `MetadataModule.proxies`. There is no service file, no reachability metadata and no `java.lang.reflect` on this path
+  **[V]** (`m2-verify-static.txt`).
+* The phase-5 suite runs through the generated classes on the JVM and in a native image built with
+  `--exact-reachability-metadata` and no metadata at all, with identical result lines **[V]**.
+* Decision D3 applies to traits: a `val`, `lazy val` or concrete `var` makes a trait not proxyable (R131); an abstract
+  `var` is implemented by a getter and setter pair. Decision D4 applies to trait initialisers.
+
+**Deviation, found by verify-static [V]** (`m2-link-check-before-fix.txt`). After `666a4cd` every step passed except the
+link check. That check still assumed the JDK-proxy design: it expected no `Proxies.class` in the Scala.js and Scala
+Native JARs. Generated proxies are ordinary classes on every platform, so the premise is obsolete. `ace136c` changes the
+check to require no JDK proxy references and no native-image metadata, and lists the proxy classes it finds. The rerun
+passed.
+
+### 11.2 Milestone 3: class proxies
+
+Two class forms, per decisions D1, D2 and D4. The experiment `docs/proxies/milestone3/forms/forms-class.scala` gave the
+same output on the JVM, on Scala.js (fast and full link) and on Scala Native 0.5.13 **[V]** (`m3-class-forms.txt`).
+
+* **S4, the intercepted subclass (D1).** The generated class is `Intercepted$<n>`. It is constructed with the class's
+  own primary-constructor arguments, so the proxy is the instance. Its handle is a body `val`, which is `null` while
+  the class's constructor runs. An override calls `super` directly then, so calls the constructor makes are not
+  intercepted. Afterwards every override passes its call to the handle. The interceptor chain ends in
+  `InterceptedProxy.$reflectionSuper`, a switch of `super` calls from an `Array[Any]` in descriptor representation.
+  `equals`, `hashCode` and `toString` stay the class's own.
+* **S5, the delegating class proxy (D2).** The class's own proxy shape, created like a trait shape's proxy (`newProxy`,
+  `newTargetless`). Its parent call passes placeholders (`null.asInstanceOf[T]`; a repeated parameter left out). It is
+  generated only when construction is inert (D4) and every member a caller can reach is a `def` that the proxy
+  overrides.
+* **API.** On `ProxyFactory`: `classShape(cls)`, `interceptable(cls)` and `newIntercepted(cls, arguments, interceptors)`.
+  `newIntercepted` validates the arguments against the primary constructor's descriptor before the class runs. On
+  `InvocationContext`: `proceedToTarget()` runs the terminal call and skips the rest of the chain. With its own state,
+  an interceptor suppresses self-invocation with it, as RR-27 asks. The runtime keeps no thread state.
+* **SPI and index.** `spi.InterceptedProxy`; `ProxyModule.newIntercepted(entry, h, args)`, a switch over the module's
+  intercepted classes. The index gains new records:
+  * `x i <class>` plus an `x t` member list per intercepted class;
+  * `x u <reason>` per requesting class without S5;
+  * `x v <reason>` per requesting class without S4.
+
+  `classShape` and `interceptable` return those reasons at run time.
+* **Diagnostics.**
+  * R138 (info): a requesting class without trait shape has no S5, and why.
+  * R139 (info): the same for S4.
+  * R130 is now issued only when a class gets no proxy at all (no trait shape, no S5, no S4), and it names both reasons.
+  * R133 also covers members that no class proxy overrides.
+
+**What the generator decides [V]** (`m3-phase5-checks.txt`, negative check):
+
+| | S4: intercepted subclass | S5: delegating class proxy |
+|---|---|---|
+| Class | public at a stable path; not final, sealed, abstract, a value class or an object; no unsatisfied self type, no higher-kinded type parameter; public primary constructor listed by its descriptor | the same, but abstract classes are allowed (the proxy implements the abstract members) |
+| Construction | the class's own, with its arguments | inert (D4): the class body, the arguments to the superclass constructors and the trait initialisers hold only literals, constructor parameters and allocations of the fixed list. A Java superclass other than `Object` counts as not inert. A default argument getter that runs code blocks S5 |
+| Members | overrides the public, non-final, non-inline methods and parameterless `def`s that the descriptors list. Not overridden: `val`, `var` accessors, `final`, `inline`, protected and private members, and a method whose terminal call cannot be written (a type parameter bounded by another one) | every public member must be a delegable `def`. A `val`, `lazy val`, concrete `var`, `final`, `inline`, package-private or undescribed public member blocks S5 (D3) |
+| Members of ancestors | of this run's described classes and traits, and of other modules' proxyable traits as their manifests record them. A described ancestor class of another module blocks both forms | the same |
+
+**Checks [V].**
+
+* Phase-5 suite: 20 checks, identical on the JVM and in the native image (`m3-phase5-checks.txt`). Checks 17 to 20 are
+  new:
+  * 17: S4 with by-name, repeated, `using`, value-class and generic parameters, the constructor's own call, self-invocation, final and protected members;
+  * 18: `proceedToTarget`;
+  * 19: S5 over a contextual target, an abstract class target-less, a generic class with both forms;
+  * 20: reasons and argument validation.
+* Negative check: all expected diagnostics, now including the class cases. The generated code for the odd ones compiles:
+  Java superclass, `inline`, package-private, `lazy val`, concrete `var`.
+* Unit tests: 15 suites, 104 tests.
+* Golden test: only the phase-5 goldens change.
+
+**Decisions taken here [A], for the owner to confirm:**
+
+* **R138 and R139 only for a class without trait shape.** A final bean with a trait shape would otherwise get two infos
+  that change nothing. Its index entry records the reasons all the same.
+* **Both forms for every requesting class that can have them.** The framework chooses. The cost in code size is
+  measured in milestone 6.
+* **Public primary constructor only.** A protected primary constructor would also work, because a generated subclass may
+  call it. It is not supported, to keep one rule for S4 and S5.
+
+**Open issues [A]:**
+
+* **Private state reached through another instance.** S5 overrides every public member. A private member that the
+  class's own code calls on another instance of the class (`other.secret`) would run on the proxy's placeholder state.
+  The check does not read method bodies, as RR-19 noted.
+* **Described ancestor classes of other modules.** A module records member lists for its proxyable traits only, so a
+  class that extends another module's described class gets no class proxy. Recording members for classes too would
+  lift this.
+* **Index size.** Each requesting class's reasons are stored in full. In the phase-5 application module that adds
+  264 bytes for two final classes (`ap0/phase5/app-metadata/model.txt`). Milestone 6 measures this. With ABI 4 the
+  reasons could share the index's string table.

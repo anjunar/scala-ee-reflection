@@ -201,21 +201,55 @@ object Diagnostic:
     */
   val ParameterNotProxyable = "R137"
 
+  /** A class of the module without trait shape requests a proxy, but gets no delegating class proxy (S5; generated
+    * proxies, milestone 3, decision D2): it cannot be extended, its construction is not proven inert, or a member a
+    * caller can reach cannot be delegated. An info: its intercepted subclass serves; R130 says when nothing does. A
+    * class with a trait shape gets no R138; its index entry records the reason all the same.
+    */
+  val NoClassShape = "R138"
+
+  /** A class of the module without trait shape requests a proxy, but gets no intercepted subclass (S4; milestone 3,
+    * decision D1): it is abstract, it cannot be extended, or its primary constructor is not public. An info, as R138.
+    */
+  val NotInterceptable = "R139"
+
 /** A proxy shape the module registers (11.4; phase 5): its interfaces in canonical order (JVM binary name), and its
   * generated proxy class (generated proxies): the members in index order, the class's type parameters with their bounds
   * (`X0 <: _root_.java.lang.Comparable[X0]`), its parents and the source of its overrides, one per member.
+  * `extendsClass` for a class's own shape (S5; milestone 3), whose single parent is the class with placeholder
+  * constructor arguments.
   */
 final case class ProxyShapeOut(
     interfaces: Vector[ShapeInterface],
     members: Vector[ProxyMemberOut] = Vector.empty,
     typeParameters: Vector[String] = Vector.empty,
     parents: Vector[String] = Vector.empty,
-    overrides: Vector[String] = Vector.empty
+    overrides: Vector[String] = Vector.empty,
+    extendsClass: Boolean = false
 ):
   def key: String = interfaces.map(_.binaryName).mkString(",")
 
-/** One member of a proxy class: the described trait whose specification lists it, the kind (`ProxyMemberSpec`) and the
-  * member's id there.
+/** A class of the module with a generated intercepted subclass (S4; generated proxies, milestone 3): the class, the
+  * members the subclass intercepts in index order, the subclass's type parameters (`X0`, … with bounds), its
+  * constructor's parameter clauses after the handle's (`(c0: _root_.scala.Int, c1: => _root_.java.lang.String)`), its
+  * parent with the constructor arguments (`_root_.com.acme.Billing[X0](c0, c1)`), the source of its overrides and of
+  * the cases of its terminal switch, one per member, and the type arguments and argument clauses (the handle's `(h)`
+  * first) with which `ProxyModule.newIntercepted` creates it from an `Array[Any]` named `args`.
+  */
+final case class InterceptedOut(
+    cls: ShapeInterface,
+    members: Vector[ProxyMemberOut],
+    typeParameters: Vector[String],
+    constructorClauses: String,
+    parent: String,
+    overrides: Vector[String],
+    superCases: Vector[String],
+    creationTypeArguments: String,
+    creationClauses: String
+)
+
+/** One member of a proxy class: the described class or trait whose specification lists it, the kind
+  * (`ProxyMemberSpec`) and the member's id there.
   */
 final case class ProxyMemberOut(owner: String, kind: Int, member: String)
 

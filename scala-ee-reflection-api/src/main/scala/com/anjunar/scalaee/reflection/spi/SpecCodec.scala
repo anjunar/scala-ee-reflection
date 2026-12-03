@@ -223,15 +223,23 @@ import com.anjunar.scalaee.reflection.*
   * x s nat*                                                    a proxy shape the module registers: its interfaces in
   *                                                             canonical order (extension of phase 5, 11.4; before the
   *                                                             first entry); shape n is the n-th such record
+  * x i nat:class                                               a class with an intercepted subclass (S4; generated
+  *                                                             proxies, milestone 3); after the shapes, before the
+  *                                                             first entry; entry n is the n-th such record
   * x t (nat:owner nat:kind str:member)*                        the members of the preceding shape's generated proxy
-  *                                                             class, in the order of their index (generated proxies):
-  *                                                             the described trait whose specification lists the
-  *                                                             member, kind 0 a method, 1 a property read, 2 a property
-  *                                                             write, and the id of the method or property
+  *                                                             class, or of the preceding intercepted subclass, in the
+  *                                                             order of their index (generated proxies): the described
+  *                                                             class or trait whose specification lists the member,
+  *                                                             kind 0 a method, 1 a property read, 2 a property write,
+  *                                                             and the id of the method or property
   * x p                                                         the preceding entry's trait or Java interface is
   *                                                             proxyable (extension of phase 5, after `x a`)
   * x q str:reason                                              the preceding entry's trait or Java interface is not
   *                                                             proxyable, and why (extension of phase 5, after `x a`)
+  * x u str:reason                                              the preceding entry's class requests a proxy but has no
+  *                                                             delegating class proxy (S5), and why (milestone 3)
+  * x v str:reason                                              the preceding entry's class requests a proxy but has no
+  *                                                             intercepted subclass (S4), and why (milestone 3)
   * }}}
   *
   * =Chunks=
@@ -579,7 +587,8 @@ object SpecCodec:
       entries: Seq[IndexEntry],
       notInherited: Seq[String] = Nil,
       metaAnnotations: Seq[MetaAnnotationEntry] = Nil,
-      proxyShapes: Seq[ProxyShapeSpec] = Nil
+      proxyShapes: Seq[ProxyShapeSpec] = Nil,
+      intercepted: Seq[InterceptedSpec] = Nil
   ): String =
     val symbols = mutable.LinkedHashMap.empty[String, Int]
     def symbol(s: String): Unit = if !symbols.contains(s) then symbols(s) = symbols.size
@@ -589,6 +598,17 @@ object SpecCodec:
     notInherited.foreach(symbol)
     metaAnnotations.foreach { m => symbol(m.annotationType); m.metaTypes.foreach(symbol) }
     proxyShapes.foreach { s => s.interfaces.foreach(symbol); s.members.foreach(m => symbol(m.owner)) }
+    intercepted.foreach { s => symbol(s.cls); s.members.foreach(m => symbol(m.owner)) }
+    if intercepted.map(_.cls).distinct.size != intercepted.size then throw new IllegalArgumentException("a class with two intercepted subclasses")
+    def memberList(members: Seq[ProxyMemberSpec], w: Writer): Unit =
+      if members.nonEmpty then
+        w.tag('x'); w.word("t")
+        members.foreach { m =>
+          if m.kind < ProxyMemberSpec.Invoke || m.kind > ProxyMemberSpec.Set then throw new IllegalArgumentException("a proxy member of kind " + m.kind)
+          if m.member.isEmpty then throw new IllegalArgumentException("a proxy member without id")
+          w.nat(symbols(m.owner)); w.nat(m.kind); w.str(m.member)
+        }
+        w.end()
     val w = new Writer("")
     w.header(IndexHeader)
     symbols.keys.foreach { s => w.tag('s'); w.str(s); w.end() }
@@ -606,14 +626,12 @@ object SpecCodec:
       if s.interfaces.distinct.size != s.interfaces.size then throw new IllegalArgumentException("a proxy shape names an interface twice: " + s.interfaces.mkString(", "))
       w.tag('x'); w.word("s"); s.interfaces.foreach(i => w.nat(symbols(i))); w.end()
       // x t: the members of the shape's generated proxy class (generated proxies).
-      if s.members.nonEmpty then
-        w.tag('x'); w.word("t")
-        s.members.foreach { m =>
-          if m.kind < ProxyMemberSpec.Invoke || m.kind > ProxyMemberSpec.Set then throw new IllegalArgumentException("a proxy member of kind " + m.kind)
-          if m.member.isEmpty then throw new IllegalArgumentException("a proxy member without id")
-          w.nat(symbols(m.owner)); w.nat(m.kind); w.str(m.member)
-        }
-        w.end()
+      memberList(s.members, w)
+    }
+    // x i: the classes with an intercepted subclass, each followed by its members (milestone 3).
+    intercepted.foreach { s =>
+      w.tag('x'); w.word("i"); w.nat(symbols(s.cls)); w.end()
+      memberList(s.members, w)
     }
     entries.foreach { e =>
       w.tag('e'); w.word(e.kind.toString); w.nat(symbols(e.id)); w.str(e.fullName); w.str(e.binaryName); w.nat(e.annotations.size)
@@ -634,6 +652,15 @@ object SpecCodec:
       e.notProxyable.foreach { reason =>
         if reason.isEmpty then throw new IllegalArgumentException(e.id + ": not proxyable without a reason")
         w.tag('x'); w.word("q"); w.str(reason); w.end()
+      }
+      // x u, x v: why a class that requests a proxy has no delegating class proxy, no intercepted subclass (milestone 3).
+      e.notDelegable.foreach { reason =>
+        if reason.isEmpty then throw new IllegalArgumentException(e.id + ": not delegable without a reason")
+        w.tag('x'); w.word("u"); w.str(reason); w.end()
+      }
+      e.notInterceptable.foreach { reason =>
+        if reason.isEmpty then throw new IllegalArgumentException(e.id + ": not interceptable without a reason")
+        w.tag('x'); w.word("v"); w.str(reason); w.end()
       }
     }
     w.result
@@ -1400,8 +1427,10 @@ object SpecCodec:
     val entries      = mutable.ArrayBuffer.empty[IndexEntry]
     var notInherited = Vector.empty[String]
     val metas        = Vector.newBuilder[MetaAnnotationEntry]
-    val shapes       = Vector.newBuilder[ProxyShapeSpec]
-    var shapeMembersSet = false
+    val shapes       = mutable.ArrayBuffer.empty[ProxyShapeSpec]
+    val intercepted  = mutable.ArrayBuffer.empty[InterceptedSpec]
+    // The record the next `x t` belongs to: 's' a shape, 'i' an intercepted class, ' ' none (or its list was read).
+    var memberOwner  = ' '
     var seenEntry    = false
     var copiesSet    = false
     var adoptedSet   = false
@@ -1468,18 +1497,26 @@ object SpecCodec:
             // ---- Phase 5 (11.4) ----
             case "s" =>
               if seenEntry then r.fail("a proxy shape after the first entry")
+              if intercepted.nonEmpty then r.fail("a proxy shape after an intercepted class")
               val interfaces = symbolList()
               if interfaces.isEmpty then r.fail("a proxy shape without interfaces")
               if interfaces.distinct.size != interfaces.size then r.fail("a proxy shape names an interface twice")
               shapes += ProxyShapeSpec(interfaces)
-              shapeMembersSet = false
+              memberOwner = 's'
+              r.end()
+            case "i" =>
+              if seenEntry then r.fail("an intercepted class after the first entry")
+              val cls = symbol()
+              if intercepted.exists(_.cls == cls) then r.fail("a second intercepted subclass of " + cls)
+              intercepted += InterceptedSpec(cls)
+              memberOwner = 'i'
               r.end()
             case "t" =>
               if seenEntry then r.fail("proxy members after the first entry")
-              val all = shapes.result()
-              if all.isEmpty then r.fail("proxy members without a preceding shape")
-              if shapeMembersSet then r.fail("a second member list for one proxy shape")
-              shapeMembersSet = true
+              if memberOwner == ' ' then
+                r.fail(if shapes.isEmpty && intercepted.isEmpty then "proxy members without a preceding shape" else "a second member list for one proxy shape or intercepted class")
+              val owner = memberOwner
+              memberOwner = ' '
               val members = Vector.newBuilder[ProxyMemberSpec]
               while r.more do
                 val owner = symbol()
@@ -1492,9 +1529,8 @@ object SpecCodec:
                 members += ProxyMemberSpec(owner, kind, member)
               val list = members.result()
               if list.isEmpty then r.fail("an empty member list")
-              shapes.clear()
-              all.init.foreach(shapes += _)
-              shapes += all.last.copy(members = list)
+              if owner == 's' then shapes(shapes.length - 1) = shapes.last.copy(members = list)
+              else intercepted(intercepted.length - 1) = intercepted.last.copy(members = list)
               r.end()
             case "p" =>
               if !seenEntry then r.fail("a proxyable flag without a preceding entry")
@@ -1510,11 +1546,28 @@ object SpecCodec:
               if reason.isEmpty then r.fail("an empty reason against proxying")
               entries(entries.length - 1) = e.copy(notProxyable = Some(reason))
               r.end()
+            // ---- Generated proxies, milestone 3 ----
+            case "u" =>
+              if !seenEntry then r.fail("a reason against a delegating class proxy without a preceding entry")
+              val e = entries.last
+              if e.notDelegable.isDefined then r.fail("a second reason against a delegating class proxy for one entry")
+              val reason = r.str()
+              if reason.isEmpty then r.fail("an empty reason against a delegating class proxy")
+              entries(entries.length - 1) = e.copy(notDelegable = Some(reason))
+              r.end()
+            case "v" =>
+              if !seenEntry then r.fail("a reason against an intercepted subclass without a preceding entry")
+              val e = entries.last
+              if e.notInterceptable.isDefined then r.fail("a second reason against an intercepted subclass for one entry")
+              val reason = r.str()
+              if reason.isEmpty then r.fail("an empty reason against an intercepted subclass")
+              entries(entries.length - 1) = e.copy(notInterceptable = Some(reason))
+              r.end()
             case _ => r.skip() // an extension this reader does not know
         case t   => r.fail("unexpected record '" + t + "' (expected a symbol 's' or an entry 'e')")
     val metaList = metas.result()
     metaList.foreach(m => if m.carrier >= entries.size then r.fail("meta-annotations of " + m.annotationType + " carried by slot " + m.carrier + " of " + entries.size))
-    ModuleIndex(entries.toVector, notInherited, metaList, shapes.result())
+    ModuleIndex(entries.toVector, notInherited, metaList, shapes.toVector, intercepted.toVector)
 
   private def join(chunks: Array[String]): String =
     if chunks == null then throw new MetadataAbiException("encoded text is missing (null)")

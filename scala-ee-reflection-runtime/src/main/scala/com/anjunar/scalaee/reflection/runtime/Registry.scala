@@ -6,7 +6,7 @@ import scala.collection.mutable
 
 import com.anjunar.scalaee.reflection.*
 import com.anjunar.scalaee.reflection.intercept.ProxyFactory
-import com.anjunar.scalaee.reflection.spi.{MetaAnnotationEntry, MetadataModule, ProxyShapeSpec}
+import com.anjunar.scalaee.reflection.spi.{InterceptedSpec, MetaAnnotationEntry, MetadataModule, ProxyShapeSpec}
 
 /** The immutable registry (9.3, 9.4, 9.7). Index maps are filled in the constructor and never changed afterwards;
   * they are published through the final fields of this instance. Descriptors are created on first access to their slot;
@@ -17,7 +17,7 @@ private[runtime] final class Registry(
     slots: Vector[Slot],
     notInherited: Set[String] = Set.empty,
     metaEntries: Vector[(MetaAnnotationEntry, Slot)] = Vector.empty,
-    moduleShapes: Vector[(MetadataModule, Seq[ProxyShapeSpec])] = Vector.empty
+    moduleShapes: Vector[(MetadataModule, Seq[ProxyShapeSpec], Seq[InterceptedSpec])] = Vector.empty
 ) extends ClassRegistry:
 
   val types: InterningTypeFactory = new InterningTypeFactory
@@ -273,5 +273,5 @@ private[runtime] final class Registry(
         proxyFactory
       }
 
-  /** The shapes of every module (phase 5), for the proxy factory and its tests. */
-  private[runtime] def proxyShapeSpecs: Vector[(MetadataModule, Seq[ProxyShapeSpec])] = moduleShapes
+  /** The shapes and intercepted classes of every module (phase 5, milestone 3), for the proxy factory and its tests. */
+  private[runtime] def proxyShapeSpecs: Vector[(MetadataModule, Seq[ProxyShapeSpec], Seq[InterceptedSpec])] = moduleShapes

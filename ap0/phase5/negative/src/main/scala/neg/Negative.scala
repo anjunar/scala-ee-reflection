@@ -214,3 +214,74 @@ trait WithSelf:
 @Remote
 trait WithHigherKinded[F[_]]:
   def a(): F[Int]
+
+// Generated proxies, milestone 3: classes without trait that request a proxy. Each gets an intercepted subclass (S4)
+// where it can, so R138 says why it has no delegating class proxy (S5); R139 says why an abstract class has no S4; R130
+// when neither form is possible.
+
+/** Decision D3: a public `val` (R138). */
+@RequestScoped
+class OpenVal(val v: Int):
+  def x(): Int = v
+
+/** Decision D4: an initialiser that runs a statement (R138). */
+@RequestScoped
+class OpenInit:
+  println("initialising")
+  def x(): Int = 1
+
+class NegBase(t: Long):
+  def base(): Long = t
+
+/** Decision D4: code passed to the superclass constructor (R138). */
+@RequestScoped
+class OpenSuperArg extends NegBase(System.nanoTime()):
+  def x(): Int = 1
+
+/** A final member (R138): a delegating proxy cannot override it, and the call would run on the proxy. */
+@RequestScoped
+class OpenFinalMember:
+  final def f(): Int = 1
+  def x(): Int       = 2
+
+/** Decision D4: a Java superclass (R138). */
+@RequestScoped
+class OpenJavaSuper extends JBase:
+  def x(): Int = 2
+
+/** A package-private member (R138). */
+@RequestScoped
+class OpenPackagePrivate:
+  private[neg] def hidden(): Int = 1
+  def x(): Int                   = 2
+
+/** Decision D3: a `lazy val` (R138). */
+@RequestScoped
+class OpenLazy:
+  lazy val l: Int = 1
+
+/** Decision D3: a concrete `var` (R138). */
+@RequestScoped
+class OpenVar:
+  var n: Int = 0
+
+/** An inline method (R138): its body is inlined at the call site and would run on the proxy. */
+@RequestScoped
+class OpenInline:
+  inline def i(): Int = 1
+  def x(): Int        = 2
+
+/** A final member with an interceptor binding (R138, and R133: neither class proxy overrides it). */
+@RequestScoped
+class OpenFinalLogged:
+  @Logged final def f(): Int = 1
+
+/** An abstract class: a delegating class proxy, but no intercepted subclass (R139). */
+@RequestScoped
+abstract class OpenAbstract:
+  def a(): Int
+
+/** A private primary constructor: no generated class can extend it, so neither form (R130). */
+@RequestScoped
+class ClosedCtor private (x: Int):
+  def a(): Int = x

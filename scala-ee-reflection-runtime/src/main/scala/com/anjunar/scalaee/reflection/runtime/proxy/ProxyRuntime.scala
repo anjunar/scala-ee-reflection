@@ -8,21 +8,26 @@ import scala.collection.immutable.ArraySeq
 
 import com.anjunar.scalaee.reflection.*
 import com.anjunar.scalaee.reflection.intercept.*
-import com.anjunar.scalaee.reflection.runtime.{ArgumentArrays, ClassDescriptorImpl, MethodImpl, ParameterImpl, PropertyImpl, Registry, Validation}
-import com.anjunar.scalaee.reflection.spi.{Abi, ClassMetadata, GeneratedProxy, ProxyHandle, ProxyMemberSpec, ProxyModule}
+import com.anjunar.scalaee.reflection.runtime.{ArgumentArrays, ClassDescriptorImpl, ConstructorImpl, MethodImpl, ParameterImpl, PropertyImpl, Registry, Validation}
+import com.anjunar.scalaee.reflection.spi.{Abi, ClassMetadata, GeneratedProxy, InterceptedProxy, MetadataModule, ProxyHandle, ProxyMemberSpec, ProxyModule}
 
 // =====================================================================================================================
 // The proxy runtime (architecture document 11.2 to 11.6) for generated proxies (docs/proxies/generated-proxies.md):
 // one implementation for the JVM, the native image, Scala.js and Scala Native. A proxy is an instance of a class the
-// generator wrote in Scala source; it passes every call to a ProxyHandle with the member's position in its shape. No
-// java.lang.reflect, no key tables, no value-class conversion: the generated override receives and returns the
-// member's own types.
+// generator wrote in Scala source; it passes every call to a ProxyHandle with the member's position in its member
+// list. No java.lang.reflect, no key tables, no value-class conversion: the generated override receives and returns
+// the member's own types.
+//
+// Two forms (milestone 3): a delegating proxy of a shape (traits, or a class: S5) passes the call on to a target
+// through the generated dispatcher; an intercepted instance (S4) is a generated subclass of a class whose terminal call
+// is the class's own implementation, through the subclass's `$reflectionSuper` switch.
 // =====================================================================================================================
 
 /** Closed-world proxy factory (11.4, 11.6). */
 private[runtime] final class GeneratedProxyFactory(registry: Registry, data: ProxyShapes) extends ProxyFactory:
 
-  private val runtimes = new AtomicReferenceArray[ShapeRuntime](data.entries.size)
+  private val runtimes    = new AtomicReferenceArray[ShapeRuntime](data.entries.size)
+  private val interceptedRuntimes = new AtomicReferenceArray[InterceptedRuntime](data.intercepted.size)
 
   private[proxy] def runtimeOf(shape: ProxyShape): ShapeRuntime = runtime(data.registered(shape))
 
@@ -32,6 +37,13 @@ private[runtime] final class GeneratedProxyFactory(registry: Registry, data: Pro
     else
       val created = new ShapeRuntime(e, registry)
       if runtimes.compareAndSet(e.shape.id, null, created) then created else runtimes.get(e.shape.id)
+
+  private def runtime(e: InterceptedEntry): InterceptedRuntime =
+    val existing = interceptedRuntimes.get(e.id)
+    if existing ne null then existing
+    else
+      val created = new InterceptedRuntime(e, registry)
+      if interceptedRuntimes.compareAndSet(e.id, null, created) then created else interceptedRuntimes.get(e.id)
 
   def shapes: Seq[ProxyShape]                                           = data.shapes
   def shapeOf(cls: ClassDescriptor[?]): Option[ProxyShape]              = data.shapeOf(cls)
@@ -50,55 +62,86 @@ private[runtime] final class GeneratedProxyFactory(registry: Registry, data: Pro
     r.create(new RuntimeHandle(r, null, null, handler, ObjectMethods.Identity))
 
   def isProxy(value: Any): Boolean = value match
-    case p: GeneratedProxy => p.`$reflectionProxyHandle`.isInstanceOf[RuntimeHandle]
+    case p: GeneratedProxy => p.`$reflectionProxyHandle`.isInstanceOf[FrameworkHandle]
     case _                 => false
 
-/** A registered shape at run time: the module's proxy classes ([[ProxyModule]]), found and checked on the first proxy
-  * of the shape, and its members, each resolved on its first call: the descriptor, the generated dispatcher and index
-  * of the trait that declares it.
-  */
-private[runtime] final class ShapeRuntime(val entry: ShapeEntry, registry: Registry):
+  def classShape(cls: ClassDescriptor[?]): Either[String, ProxyShape] = data.classShape(cls)
 
-  private val specs   = entry.spec.members
+  def interceptable(cls: ClassDescriptor[?]): Either[String, Unit] = data.interceptedEntry(cls).map(_ => ())
+
+  def newIntercepted[T](cls: ClassDescriptor[T], arguments: Seq[Any], interceptors: Member => Seq[Interceptor]): T =
+    if arguments == null then throw new IllegalArgumentException("arguments is null")
+    val e = data.interceptedEntry(cls) match
+      case Right(entry) => entry
+      case Left(why)    => throw new UnregisteredProxyShapeException(why)
+    val r      = runtime(e)
+    val values = r.arguments(arguments)
+    r.create(new InterceptedHandle(r, interceptors), values).asInstanceOf[T]
+
+/** The members of one generated proxy class, shape or intercepted subclass, and the module's proxy classes
+  * ([[ProxyModule]]), found and checked on first use; each member resolved on its first call: the descriptor, the
+  * generated dispatcher and index of the class or trait that declares it.
+  */
+private[runtime] abstract class MemberTable(val label: String, metadataModule: MetadataModule, specs: Seq[ProxyMemberSpec], registry: Registry):
+
   private val members = new AtomicReferenceArray[ProxyMember](specs.size)
 
   /** The module's proxy classes, checked like a metadata module (ADR-028). */
-  private val module: ProxyModule =
-    val m = entry.module.proxies
+  protected val module: ProxyModule =
+    val m = metadataModule.proxies
     if m == null then
       throw new MetadataAbiException(
-        "Metadata module '" + entry.module.id + "' registers proxy shape " + entry.label + ", but returns no proxy classes (MetadataModule.proxies)"
+        "Metadata module '" + metadataModule.id + "' registers " + label + ", but returns no proxy classes (MetadataModule.proxies)"
       )
     if m.abiVersion != Abi.Version then
       throw new MetadataAbiException(
         s"Proxy module '${m.id}' (${m.getClass.getName}) was generated for ABI ${m.abiVersion}; this runtime supports ABI ${Abi.Version} to ${Abi.Version}. " +
           "Rebuild the module with a generator that matches this runtime."
       )
-    if m.id != entry.module.id then
-      throw new MetadataAbiException("Metadata module '" + entry.module.id + "' returns the proxy classes of module '" + m.id + "'")
+    if m.id != metadataModule.id then
+      throw new MetadataAbiException("Metadata module '" + metadataModule.id + "' returns the proxy classes of module '" + m.id + "'")
     m
 
-  def memberCount: Int = specs.size
+  final def memberCount: Int = specs.size
 
-  def create(handle: RuntimeHandle): AnyRef = module.newProxy(entry.local, handle)
-
-  /** Member `index` of the shape, resolved on its first call. */
-  def member(index: Int): ProxyMember =
+  /** Member `index` of the list, resolved on its first call. */
+  final def member(index: Int): ProxyMember =
     val existing = members.get(index)
     if existing ne null then existing
     else
       if index < 0 || index >= specs.size then
-        throw new MetadataAbiException("Proxy shape " + entry.label + " has no member " + index + " (" + specs.size + " members)")
+        throw new MetadataAbiException(label + " has no member " + index + " (" + specs.size + " members)")
       val s = specs(index)
       val owner = registry.bySymbol(SymbolId(s.owner)) match
         case Some(d: ClassDescriptorImpl[?]) => d
         case _ =>
-          throw new MetadataAbiException("Proxy shape " + entry.label + ": member " + index + " belongs to " + SymbolId(s.owner).fullName + ", which no module describes")
+          throw new MetadataAbiException(label + ": member " + index + " belongs to " + SymbolId(s.owner).fullName + ", which no module describes")
       val created = ProxyMember.of(index, s.kind, owner, s.member)
       if members.compareAndSet(index, null, created) then created else members.get(index)
 
-/** One member of a shape: the descriptor of the trait that declares it, the generated dispatcher and index to call, the
-  * target check, and the validation of replaced arguments (`proceedWith`).
+/** A registered shape at run time. */
+private[runtime] final class ShapeRuntime(val entry: ShapeEntry, registry: Registry)
+    extends MemberTable("proxy shape " + entry.label, entry.module, entry.spec.members, registry):
+
+  def create(handle: RuntimeHandle): AnyRef = module.newProxy(entry.local, handle)
+
+/** A registered intercepted class at run time (S4, milestone 3): its members and its primary constructor, by which the
+  * arguments are validated.
+  */
+private[runtime] final class InterceptedRuntime(val entry: InterceptedEntry, registry: Registry)
+    extends MemberTable("intercepted subclass of " + entry.cls.fullName, entry.module, entry.spec.members, registry):
+
+  private val constructor: ConstructorImpl[?] = entry.cls.primaryConstructor match
+    case Some(c: ConstructorImpl[?]) => c
+    case _ => throw new MetadataAbiException(label + ": the descriptor of " + entry.cls.fullName + " lists no primary constructor")
+
+  /** The constructor arguments, validated against the primary constructor's parameters (10.3). */
+  def arguments(args: Seq[Any]): Array[Any] = constructor.validatedArguments(args)
+
+  def create(handle: InterceptedHandle, args: Array[Any]): AnyRef = module.newIntercepted(entry.local, handle, args)
+
+/** One member of a proxy class: the descriptor of the class or trait that declares it, the generated dispatcher and
+  * index to call, the target check, and the validation of replaced arguments (`proceedWith`).
   */
 private[proxy] final class ProxyMember(
     val slot: Int,
@@ -160,32 +203,17 @@ private[proxy] object ProxyMember:
         if spec.setter < 0 then throw new MetadataAbiException(name + " is a proxy member that writes, but it is read-only")
         new ProxyMember(slot, kind, owner, p, metadata, spec.setter, Vector.empty, p.runtimeClass, name + "_=")
 
-/** The domain-neutral handler of 11.2 behind every proxy of this runtime. Per call: the member of the shape (resolved
-  * once), the target resolved once, the interceptor chain, the generated dispatcher. Exactly one of `source`
-  * (contextual proxy) and `targetless` is non-null.
+/** The handles of this runtime: what [[GeneratedProxyFactory.isProxy]] recognises. The interceptor chains per member,
+  * evaluated once per member and proxy (11.6), and the terminal call of an invocation.
   */
-private[runtime] final class RuntimeHandle(
-    val shape: ShapeRuntime,
-    source: TargetSource[AnyRef],
-    interceptorsOf: Member => Seq[Interceptor],
-    targetless: ProxyHandler,
-    objectMethods: ObjectMethods
-) extends ProxyHandle:
+private[runtime] abstract class FrameworkHandle(memberCount: Int, interceptorsOf: Member => Seq[Interceptor]) extends ProxyHandle:
 
-  /** Interceptors per member, evaluated once per member and proxy (11.6). */
-  private val chains = new AtomicReferenceArray[Array[Interceptor]](shape.memberCount)
+  private val chains = new AtomicReferenceArray[Array[Interceptor]](memberCount)
 
-  def invoke(proxy: AnyRef, member: Int, args: Array[Any]): Any =
-    val pm = shape.member(member)
-    if targetless ne null then targetless.invoke(proxy, pm.member, ProxyArguments.seq(args))
-    else
-      val target = source.target()
-      pm.checkTarget(target)
-      val chain = chainOf(pm)
-      if chain.length == 0 then pm.call(target, args)
-      else chain(0).aroundInvoke(new Invocation(pm, target, args, chain, 0, null))
+  /** The call after the last interceptor: the target's member, or the class's own implementation. */
+  def terminal(pm: ProxyMember, target: AnyRef, args: Array[Any]): Any
 
-  private def chainOf(pm: ProxyMember): Array[Interceptor] =
+  protected final def chainOf(pm: ProxyMember): Array[Interceptor] =
     val existing = chains.get(pm.slot)
     if existing ne null then existing
     else
@@ -207,6 +235,34 @@ private[runtime] final class RuntimeHandle(
           chain
       }
 
+  /** The member's interceptors around `terminal`, on `target`. */
+  protected final def run(pm: ProxyMember, target: AnyRef, args: Array[Any]): Any =
+    val chain = chainOf(pm)
+    if chain.length == 0 then terminal(pm, target, args)
+    else chain(0).aroundInvoke(new Invocation(pm, target, args, chain, 0, null, this))
+
+/** The domain-neutral handler of 11.2 behind every delegating proxy of this runtime. Per call: the member of the shape
+  * (resolved once), the target resolved once, the interceptor chain, the generated dispatcher. Exactly one of `source`
+  * (contextual proxy) and `targetless` is non-null.
+  */
+private[runtime] final class RuntimeHandle(
+    val shape: ShapeRuntime,
+    source: TargetSource[AnyRef],
+    interceptorsOf: Member => Seq[Interceptor],
+    targetless: ProxyHandler,
+    objectMethods: ObjectMethods
+) extends FrameworkHandle(shape.memberCount, interceptorsOf):
+
+  def invoke(proxy: AnyRef, member: Int, args: Array[Any]): Any =
+    val pm = shape.member(member)
+    if targetless ne null then targetless.invoke(proxy, pm.member, ProxyArguments.seq(args))
+    else
+      val target = source.target()
+      pm.checkTarget(target)
+      run(pm, target, args)
+
+  def terminal(pm: ProxyMember, target: AnyRef, args: Array[Any]): Any = pm.call(target, args)
+
   private def delegates(toString: Boolean): Boolean =
     (source ne null) && (objectMethods == ObjectMethods.Target || (toString && objectMethods == ObjectMethods.TargetToString))
 
@@ -225,6 +281,22 @@ private[runtime] final class RuntimeHandle(
     if delegates(true) then target().toString
     else shape.entry.label + "@" + Integer.toHexString(System.identityHashCode(proxy))
 
+/** The handle of an intercepted instance (S4, milestone 3): the target is the instance itself, the terminal call its
+  * class's own implementation through the generated subclass's `$reflectionSuper`. The subclass does not override
+  * `equals`, `hashCode` and `toString`; the three methods below answer by identity should generated code ever call them.
+  */
+private[runtime] final class InterceptedHandle(val intercepted: InterceptedRuntime, interceptorsOf: Member => Seq[Interceptor])
+    extends FrameworkHandle(intercepted.memberCount, interceptorsOf):
+
+  def invoke(proxy: AnyRef, member: Int, args: Array[Any]): Any = run(intercepted.member(member), proxy, args)
+
+  def terminal(pm: ProxyMember, target: AnyRef, args: Array[Any]): Any =
+    target.asInstanceOf[InterceptedProxy].`$reflectionSuper`(pm.slot, args)
+
+  def proxyEquals(proxy: AnyRef, other: Any): Boolean = proxy eq other.asInstanceOf[AnyRef]
+  def proxyHashCode(proxy: AnyRef): Int               = System.identityHashCode(proxy)
+  def proxyToString(proxy: AnyRef): String            = intercepted.entry.label + "@" + Integer.toHexString(System.identityHashCode(proxy))
+
 /** An [[InvocationContext]]: an immutable value. `proceed` creates the context of the next interceptor; nothing is bound
   * to a thread, so `proceed` works from any thread, any number of times (A-15). The attributes are created on first use
   * and shared by every context of the invocation (held by the first).
@@ -235,7 +307,8 @@ private[proxy] final class Invocation(
     args: Array[Any],
     chain: Array[Interceptor],
     position: Int,
-    first: Invocation
+    first: Invocation,
+    handle: FrameworkHandle
 ) extends InvocationContext:
 
   @volatile private var attrs: TrieMap[String, Any] = null
@@ -248,10 +321,12 @@ private[proxy] final class Invocation(
 
   def proceedWith(parameters: Seq[Any]): Any = next(pm.validate(parameters))
 
+  def proceedToTarget(): Any = handle.terminal(pm, target, args)
+
   private def next(arguments: Array[Any]): Any =
     val n = position + 1
-    if n < chain.length then chain(n).aroundInvoke(new Invocation(pm, target, arguments, chain, n, if first eq null then this else first))
-    else pm.call(target, arguments)
+    if n < chain.length then chain(n).aroundInvoke(new Invocation(pm, target, arguments, chain, n, if first eq null then this else first, handle))
+    else handle.terminal(pm, target, arguments)
 
   def attributes: scala.collection.concurrent.Map[String, Any] =
     if first ne null then first.attributes

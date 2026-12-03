@@ -35,6 +35,46 @@ object ProxyHandle:
 trait GeneratedProxy:
   def `$reflectionProxyHandle`: ProxyHandle
 
+/** Implemented by every generated intercepted subclass (S4; generated proxies, milestone 3, decision D1): a subclass of
+  * a module's class, constructed with the class's own constructor arguments, so that the proxy is the instance. Its
+  * handle is a body `val`, `null` while the class's constructor runs: an override then calls `super` directly, so calls
+  * the constructor makes are not intercepted. Afterwards every override passes its call to the handle, which runs the
+  * interceptors and ends in [[`$reflectionSuper`]].
+  *
+  * {{{
+  * final class `Intercepted$0`(`$h0`: ProxyHandle, c0: _root_.com.acme.Repo, c1: _root_.java.lang.String)
+  *     extends _root_.com.acme.Billing(c0, c1), _root_.com.anjunar.scalaee.reflection.spi.InterceptedProxy:
+  *   private val `$h`: ProxyHandle = `$h0`
+  *   override def `$reflectionProxyHandle`: ProxyHandle = `$h`
+  *   override def charge(p0: _root_.scala.Int): _root_.java.lang.String =
+  *     if `$h` eq null then super.charge(p0)
+  *     else
+  *       val a = new _root_.scala.Array[_root_.scala.Any](1)
+  *       a(0) = p0
+  *       `$h`.invoke(this, 0, a).asInstanceOf[_root_.java.lang.String]
+  *   override def `$reflectionSuper`(member: _root_.scala.Int, a: _root_.scala.Array[_root_.scala.Any]): _root_.scala.Any =
+  *     (member: @_root_.scala.annotation.switch) match
+  *       case 0 => super.charge(a(0).asInstanceOf[_root_.scala.Int])
+  *       case _ => noSuchMember(member)
+  * }}}
+  */
+trait InterceptedProxy extends GeneratedProxy:
+
+  /** The class's own implementation of member `member` of the subclass's member list, with `args` in descriptor
+    * representation (10.3): the terminal call of the interceptor chain. Method type parameters are given as their upper
+    * bounds, which erasure makes exact.
+    */
+  def `$reflectionSuper`(member: Int, args: Array[Any]): Any
+
+  /** Default case of [[`$reflectionSuper`]]. */
+  protected final def noSuchMember(member: Int): Nothing =
+    throw new IndexOutOfBoundsException("Intercepted subclass " + getClass.getName + " has no member " + member)
+
+  /** An argument whose type is an array of a type parameter, as the dispatcher's helper (10.5): the array erases to
+    * `Object` and may be a primitive array, which a cast to `Array[Any]` would reject; this compiles to no cast.
+    */
+  protected final def `$reflectionArray`[A](x: Any): Array[A] = x.asInstanceOf[Array[A]]
+
 /** The proxy classes of one build module (architecture document 10.1, 11.1; generated proxies).
   *
   * ==What a module contributes==
@@ -88,6 +128,20 @@ abstract class ProxyModule:
   /** A new proxy of shape `shape` (its position among the index's shapes) that passes every call to `h`. */
   def newProxy(shape: Int, h: ProxyHandle): AnyRef
 
+  /** A new instance of the intercepted subclass `entry` (its position among the index's intercepted classes,
+    * [[InterceptedSpec]]; milestone 3), constructed with `h` and the primary constructor's arguments `args` in
+    * descriptor representation, already validated by the runtime. A module without intercepted classes keeps the
+    * default.
+    */
+  def newIntercepted(entry: Int, h: ProxyHandle, args: Array[Any]): AnyRef = noSuchIntercepted(entry)
+
   /** Default case of [[newProxy]]. */
   protected final def noSuchShape(shape: Int): Nothing =
     throw new IndexOutOfBoundsException("Proxy module '" + id + "' has no proxy shape " + shape)
+
+  /** Default case of [[newIntercepted]]. */
+  protected final def noSuchIntercepted(entry: Int): Nothing =
+    throw new IndexOutOfBoundsException("Proxy module '" + id + "' has no intercepted class " + entry)
+
+  /** A constructor argument whose type is an array of a type parameter (as [[InterceptedProxy]]'s helper). */
+  protected final def `$reflectionArray`[A](x: Any): Array[A] = x.asInstanceOf[Array[A]]

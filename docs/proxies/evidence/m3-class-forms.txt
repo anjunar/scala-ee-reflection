@@ -1,0 +1,39 @@
+Milestone 3, experiment 1: the source forms of generated class proxies, 2026-12-03.
+Source: docs/proxies/milestone3/forms/forms-class.scala (Scala 3.9.0).
+Runs: scala-cli run (JVM, GraalVM 25.3 / JDK 25), --js (fastLinkJS), --js --js-mode release (fullLinkJS),
+--native --native-version 0.5.13 (LLVM 23.1.6, LLVM_BIN set). The native-image run follows with the phase-5 suite.
+
+What it shows:
+* S5: a delegating subclass built with `null.asInstanceOf[T]` for every constructor parameter compiles and constructs
+  without effect for a plain reference, a primitive (0), a value class (`UserId`: no NullPointerException; the
+  erased parameter receives the unboxed placeholder), an opaque type, a class type parameter, a by-name parameter
+  (never read), and a `using` parameter; a repeated parameter is left out (empty).
+* S4: an intercepted subclass with the real constructor arguments (by-name forwarded, repeated as `c2*`); the handle is a
+  body val, so the call `name()` from the constructor runs the class's own implementation (`first = svc repo`, nothing
+  seen); afterwards every override reaches the handle, self-invocation included (`label` calls `name`: members 6 and 0).
+* The terminal `super` calls from an `Array[Any]` in descriptor representation: repeated as one `Seq` (`a(0)...*`),
+  by-name as a `Function0` applied inside the by-name argument, a value class as its boxed instance, method type
+  parameters given as their upper bounds (`super.gen[Any]`, `super.bounded[CharSequence]`), a `using` clause passed
+  explicitly.
+* The creation of the S4 instance from an `Array[Any]` of constructor arguments; the by-name constructor argument is
+  read once, when the body reads it.
+
+JVM:
+S5 placeholders built: true | delegated describe | 42 | [member 0, member 1]
+S4 constructed: effects 1, first = svc repo (constructor call not intercepted: true)
+S4 name: svc repo
+S4 sum: 10
+S4 later: 15 (by-name constructor argument read 1 time(s))
+S4 id: 42
+S4 gen: g 7
+S4 bounded: 3
+S4 label (self-invocation of name inside): label svc repo
+S4 curried: abab
+S4 seen: [intercepted 0, intercepted 1, intercepted 2, intercepted 3, intercepted 4, intercepted 4, intercepted 5, intercepted 6, intercepted 0, intercepted 7]
+
+Scala.js, fastLinkJS: the same eleven lines, identical.
+Scala.js, fullLinkJS: the same eleven lines, identical.
+Scala Native 0.5.13: the same eleven lines, identical.
+
+Compiler output on all runs: one warning E222 only, because the experiment's @main lies in a file whose name contains a
+dash (`forms-class$package`); it concerns the experiment's file name, not the forms.

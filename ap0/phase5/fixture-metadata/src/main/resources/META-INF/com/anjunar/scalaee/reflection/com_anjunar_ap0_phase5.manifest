@@ -3,6 +3,8 @@ m com_anjunar_ap0_phase5 3
 d com.acme.proxy.Auditable
 d com.acme.proxy.AuditedGreeter
 d com.acme.proxy.Base
+d com.acme.proxy.Billing
+d com.acme.proxy.Channel
 d com.acme.proxy.Counter
 d com.acme.proxy.Exotic
 d com.acme.proxy.ExoticImpl
@@ -13,7 +15,10 @@ d com.acme.proxy.Meters
 d com.acme.proxy.NamedCounter
 d com.acme.proxy.Outer$
 d com.acme.proxy.Outer$Inner
+d com.acme.proxy.Rates
 d com.acme.proxy.RemoteCatalog
+d com.acme.proxy.Store
+d com.acme.proxy.Tariff
 d com.acme.proxy.UserFinder
 d com.acme.proxy.UserFinderImpl
 d com.acme.proxy.UserId
@@ -86,4 +91,4 @@ r com.acme.proxy.UserRepo com/acme/proxy/UserRepo# 0 com/acme/proxy/UserRepo#fai
 r com.acme.proxy.UserRepo com/acme/proxy/UserRepo# 0 com/acme/proxy/UserRepo#async(). com/acme/proxy/UserRepo#async().
 r com.acme.proxy.UserRepo com/acme/proxy/Base# 0 com/acme/proxy/Base#describe(). com/acme/proxy/Base#describe().
 r com.acme.proxy.UserRepo com/acme/proxy/Base# 0 com/acme/proxy/Base#kind(). com/acme/proxy/Base#kind().
-z A352E330
+z B75C8D70

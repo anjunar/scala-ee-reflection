@@ -198,37 +198,45 @@ object Generator:
     // Phase 5 (11.4): a trait or Java interface is proxyable (its members carry their keys), or not, with the reason.
     val entries = classes.map { c =>
       val e = fingerprints.get(c.id).fold(c.entry)(f => c.entry.copy(adopted = true, fingerprint = f))
-      extractor.proxyability.get(c.id) match
+      val p = extractor.proxyability.get(c.id) match
         case Some(None)    => e.copy(proxyable = true)
         case Some(Some(r)) => e.copy(notProxyable = Some(r))
         case None          => e
+      // Generated proxies, milestone 3: why a requesting class has no delegating class proxy (S5) or no intercepted
+      // subclass (S4).
+      extractor.classReasons.get(c.id).fold(p)((s5, s4) => p.copy(notDelegable = s5, notInterceptable = s4))
     }
     // Phase 5 (11.4): the module's proxy shapes, sorted by their interfaces' binary names, with the members of their
-    // generated proxy classes.
+    // generated proxy classes. Milestone 3: a class's own shape (S5) among them, and the intercepted subclasses (S4).
     val shapes     = extractor.proxyShapes.values.toVector
     val shapeSpecs = shapes.map(s => com.anjunar.scalaee.reflection.spi.ProxyShapeSpec(
       s.interfaces.map(_.id), s.members.map(m => com.anjunar.scalaee.reflection.spi.ProxyMemberSpec(m.owner, m.kind, m.member))))
+    val intercepted      = extractor.intercepted.values.toVector
+    val interceptedSpecs = intercepted.map(i => com.anjunar.scalaee.reflection.spi.InterceptedSpec(
+      i.cls.id, i.members.map(m => com.anjunar.scalaee.reflection.spi.ProxyMemberSpec(m.owner, m.kind, m.member))))
     val notInherited = extractor.notInherited.toList
     // 8.5, phase 2: annotation classes without descriptor, with the slot of the class that carries their meta-annotations.
     val metaEntries = extractor.metaAnnotations.toList.flatMap { (tpe, carrier, metas) =>
       val slot = classes.indexWhere(_.id == carrier)
       if slot < 0 then None else Some(com.anjunar.scalaee.reflection.spi.MetaAnnotationEntry(tpe, slot, metas))
     }.sortBy(_.annotationType)
-    val indexText = SpecCodec.encodeIndex(entries, notInherited, metaEntries, shapeSpecs)
-    if SpecCodec.decodeModuleIndex(Array(indexText), opts.moduleId) != com.anjunar.scalaee.reflection.spi.ModuleIndex(entries.toVector, notInherited, metaEntries, shapeSpecs) then
+    val indexText = SpecCodec.encodeIndex(entries, notInherited, metaEntries, shapeSpecs, interceptedSpecs)
+    if SpecCodec.decodeModuleIndex(Array(indexText), opts.moduleId) !=
+        com.anjunar.scalaee.reflection.spi.ModuleIndex(entries.toVector, notInherited, metaEntries, shapeSpecs, interceptedSpecs) then
       throw new GeneratorException("round trip of the encoded module index changed it")
     val indexChunks = SpecCodec.chunks(indexText, opts.layout.chunkSize)
     bytes += indexText.length
 
     val files = mutable.LinkedHashMap.empty[Path, String]
     // A module without described classes and without proxy shapes contributes nothing, not even a service entry.
-    if classes.nonEmpty || shapes.nonEmpty then
+    val hasProxies = shapes.nonEmpty || intercepted.nonEmpty
+    if classes.nonEmpty || hasProxies then
       classes.groupBy(c => (c.packageName, c.fileStem, c.tasty)).toList.sortBy(_._1._3).foreach { case ((pkg, stem, tasty), cs) =>
         val dir = pkg.split('.').filter(_.nonEmpty).foldLeft(opts.sourcesOut)(_.resolve(_))
         files(dir.resolve(stem + "$$Reflection.scala")) = Emitter.classFile(tasty, pkg, cs.sortBy(_.id), encoded, opts.layout, Emitter.abiVersion(classes))
       }
       val moduleDir = Emitter.modulePackage(opts.moduleId).split('.').foldLeft(opts.sourcesOut)(_.resolve(_))
-      files(moduleDir.resolve("Module.scala")) = Emitter.moduleFile(opts.moduleId, classes, indexChunks, opts.layout, Emitter.abiVersion(classes), shapes.nonEmpty)
+      files(moduleDir.resolve("Module.scala")) = Emitter.moduleFile(opts.moduleId, classes, indexChunks, opts.layout, Emitter.abiVersion(classes), hasProxies)
       files(opts.resourcesOut.resolve("META-INF").resolve("services").resolve("com.anjunar.scalaee.reflection.spi.MetadataModule")) =
         Emitter.serviceFile(opts.moduleId)
       // Phase 3 (9.2, Q-24): the build manifest for downstream generators and for the build's module list.
@@ -243,8 +251,8 @@ object Generator:
       files(BuildManifest.path(opts.moduleId).split('/').foldLeft(opts.resourcesOut)(_.resolve(_))) = manifest.render
       // Generated proxies (10.1): the proxy classes, the same on every platform. No service file and no native-image
       // registration: the module class returns them, and they are ordinary classes.
-      if shapes.nonEmpty then
-        files(moduleDir.resolve("Proxies.scala")) = Emitter.proxiesFile(opts.moduleId, shapes, opts.layout, Emitter.abiVersion(classes))
+      if hasProxies then
+        files(moduleDir.resolve("Proxies.scala")) = Emitter.proxiesFile(opts.moduleId, shapes, intercepted, opts.layout, Emitter.abiVersion(classes))
 
     val (written, unchanged) = write(files)
     val keep    = files.keySet.map(_.toAbsolutePath.normalize).toSet

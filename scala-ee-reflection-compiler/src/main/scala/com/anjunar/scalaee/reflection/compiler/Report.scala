@@ -29,6 +29,11 @@ object Report:
       // Generated proxies: the members of the shape's proxy class, in index order.
       s.members.zipWithIndex.foreach((m, k) => line(4, "member " + k + " " + Seq("invoke", "get", "set")(m.kind) + " " + m.owner + " " + m.member))
     }
+    // Milestone 3: the classes with an intercepted subclass (S4) and the members it intercepts.
+    index.intercepted.zipWithIndex.foreach { (s, i) =>
+      line(2, "intercepted " + i + " " + s.cls)
+      s.members.zipWithIndex.foreach((m, k) => line(4, "member " + k + " " + Seq("invoke", "get", "set")(m.kind) + " " + m.owner + " " + m.member))
+    }
     index.entries.zipWithIndex.foreach { (e, slot) =>
       line(2, "slot " + slot + " " + e.id + " " + e.kind + " " + e.fullName + " " + e.binaryName)
       line(4, "annotations " + e.annotations.mkString("[", ", ", "]"))
@@ -36,6 +41,8 @@ object Report:
       if e.copiedAnnotations.nonEmpty then line(4, "copiedAnnotations " + e.copiedAnnotations.mkString("[", ", ", "]"))
       if e.proxyable then line(4, "proxyable")
       e.notProxyable.foreach(r => line(4, "notProxyable " + r))
+      e.notDelegable.foreach(r => line(4, "notDelegable " + r))
+      e.notInterceptable.foreach(r => line(4, "notInterceptable " + r))
     }
     classes.foreach { (spec, tokens, bytes) =>
       def rel(id: String): String = if id.startsWith(spec.id) && id.length > spec.id.length then id.substring(spec.id.length) else id

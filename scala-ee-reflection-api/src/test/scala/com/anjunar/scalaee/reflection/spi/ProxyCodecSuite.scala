@@ -99,3 +99,49 @@ class ProxyCodecSuite extends munit.FunSuite:
     fails("s a/A#\nx s 0\nx t 1 0 a/A#f().\ne Trait 0 a.A a.A 0\n", "symbol 1 is not defined")
     fails("s a/A#\ne Trait 0 a.A a.A 0\nx s 0\nx t 0 0 a/A#f().\n", "a proxy shape after the first entry")
   }
+
+  // ---- class proxies (milestone 3): x i, x u, x v -------------------------------------------------------------------
+
+  private val Billing  = "com/acme/Billing#"
+  private val Ledger   = "com/acme/Ledger#"
+  private val billing  = IndexEntry(Billing, "com.acme.Billing", "com.acme.Billing", ClassKind.Class, Nil, Seq("java/lang/Object#"),
+    notDelegable = Some("its initialiser runs a statement (line 12)"))
+  private val ledger   = IndexEntry(Ledger, "com.acme.Ledger", "com.acme.Ledger", ClassKind.Class, Nil, Seq("java/lang/Object#"),
+    notInterceptable = Some("it is final"))
+  private val classShape  = ProxyShapeSpec(Seq(Ledger), Seq(ProxyMemberSpec(Ledger, ProxyMemberSpec.Invoke, Ledger + "add().")))
+  private val intercepted = Seq(
+    InterceptedSpec(Billing, Seq(ProxyMemberSpec(Billing, ProxyMemberSpec.Invoke, Billing + "charge()."), ProxyMemberSpec(Billing, ProxyMemberSpec.Get, Billing + "name()."))),
+    InterceptedSpec("lib/Plain#")
+  )
+
+  test("intercepted classes round-trip as x i records after the shapes; the reasons of a class as x u and x v") {
+    val text  = SpecCodec.encodeIndex(Vector(billing, ledger), Nil, Nil, Seq(classShape), intercepted)
+    val index = SpecCodec.decodeModuleIndex(Array(text), "test")
+    assertEquals(index, ModuleIndex(Vector(billing, ledger), Nil, Nil, Seq(classShape), intercepted))
+    val records = text.linesIterator.filter(_.startsWith("x ")).toVector
+    assertEquals(records.map(_.take(3)), Vector("x s", "x t", "x i", "x t", "x i", "x u", "x v"))
+    // A class of another module joins the symbol table, as a shape's interface does.
+    assert(text.linesIterator.filter(_.startsWith("s ")).toVector.contains("s lib/Plain#"))
+  }
+
+  test("the writer refuses a class with two intercepted subclasses and a class reason that is empty") {
+    intercept[IllegalArgumentException](SpecCodec.encodeIndex(Vector(billing), Nil, Nil, Nil, Seq(InterceptedSpec(Billing), InterceptedSpec(Billing))))
+    intercept[IllegalArgumentException](SpecCodec.encodeIndex(Vector(billing.copy(notDelegable = Some("")))))
+    intercept[IllegalArgumentException](SpecCodec.encodeIndex(Vector(ledger.copy(notInterceptable = Some("")))))
+  }
+
+  test("misplaced or malformed class-proxy records fail") {
+    def fails(body: String, fragment: String): Unit =
+      val e = intercept[MetadataAbiException](SpecCodec.decodeModuleIndex(Array(SpecCodec.seal(SpecCodec.IndexHeader + "\n" + body)), "idx"))
+      assert(e.getMessage.contains(fragment), e.getMessage)
+    fails("s a/A#\ne Class 0 a.A a.A 0\nx i 0\n", "an intercepted class after the first entry")
+    fails("s a/A#\ns a/B#\nx i 0\nx s 1\ne Class 0 a.A a.A 0\n", "a proxy shape after an intercepted class")
+    fails("s a/A#\nx i 0\nx i 0\ne Class 0 a.A a.A 0\n", "a second intercepted subclass of a/A#")
+    fails("s a/A#\nx i 0\nx t 0 0 a/A#f().\nx t 0 0 a/A#f().\ne Class 0 a.A a.A 0\n", "a second member list")
+    fails("s a/A#\nx i 3\ne Class 0 a.A a.A 0\n", "symbol 3 is not defined")
+    fails("s a/A#\nx u why\n", "a reason against a delegating class proxy without a preceding entry")
+    fails("s a/A#\nx v why\n", "a reason against an intercepted subclass without a preceding entry")
+    fails("s a/A#\ne Class 0 a.A a.A 0\nx u why\nx u again\n", "a second reason against a delegating class proxy")
+    fails("s a/A#\ne Class 0 a.A a.A 0\nx v why\nx v again\n", "a second reason against an intercepted subclass")
+    fails("s a/A#\ne Class 0 a.A a.A 0\nx u %\n", "an empty reason against a delegating class proxy")
+  }

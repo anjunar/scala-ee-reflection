@@ -338,6 +338,8 @@ object Emitter:
       fallback: String = "noSuchMember(index)"
   ): Unit =
     def signature(ps: Seq[(String, String)]): String = ps.map((n, t) => n + ": " + t).mkString(", ")
+    // The name of range method `r`: inside the backquotes of a quoted name (`` `$reflectionSuper` ``).
+    def ranged(r: Int): String = if name.endsWith("`") then name.dropRight(1) + r + "`" else name + r
     val size = if range > 0 then range else layout.dispatchRange
     if cases.nonEmpty then
       val sorted   = cases.sortBy(_._1)
@@ -350,10 +352,10 @@ object Emitter:
         val inner  = params.map((n, t) => if n == "target" then ("t", described.get) else (n, t))
         val ranges = sorted.groupBy(_._1 / size).toVector.sortBy(_._1)
         val call   = inner.map(_._1).mkString(", ")
-        switch(sb, selector + " / " + size, ranges.map((r, _) => (r, name + r + "(" + call + ")")), fallback, ascribed)
+        switch(sb, selector + " / " + size, ranges.map((r, _) => (r, ranged(r) + "(" + call + ")")), fallback, ascribed)
         ranges.foreach { (r, rangeCases) =>
           sb ++= "\n"
-          sb ++= "  private def " ++= name ++= r.toString ++= "(" ++= signature(inner) ++= "): " ++= result ++= " =\n"
+          sb ++= "  private def " ++= ranged(r) ++= "(" ++= signature(inner) ++= "): " ++= result ++= " =\n"
           switch(sb, selector, rangeCases, fallback)
         }
 
@@ -426,11 +428,15 @@ object Emitter:
     * and `Proxies extends spi.ProxyModule`, whose `newProxy` creates them (spi.ProxyModule shows the shape). Above
     * `layout.dispatchRange` shapes the switch is split into ranges (10.7).
     */
-  def proxiesFile(moduleId: String, shapes: Seq[ProxyShapeOut], layout: Layout, abi: Int): String =
+  def proxiesFile(moduleId: String, shapes: Seq[ProxyShapeOut], intercepted: Seq[InterceptedOut], layout: Layout, abi: Int): String =
     val sb = new StringBuilder
     sb ++= header(abi) ++= "\n"
     sb ++= "// Source: module " ++= moduleId ++= "\n"
     sb ++= "package " ++= modulePackage(moduleId) ++= "\n"
+    // Milestone 3: class proxies extend the module's classes, which need not be `open` (adhoc extension, SIP-33).
+    if intercepted.nonEmpty || shapes.exists(_.extendsClass) then
+      sb ++= "\n"
+      sb ++= "import _root_.scala.language.adhocExtensions\n"
     shapes.zipWithIndex.foreach { (s, i) =>
       sb ++= "\n"
       sb ++= "// Proxy shape " ++= i.toString ++= ": [" ++= s.interfaces.map(_.binaryName).mkString(", ") ++= "]\n"
@@ -444,6 +450,25 @@ object Emitter:
       sb ++= "  override def hashCode(): _root_.scala.Int = `$h`.proxyHashCode(this)\n"
       sb ++= "  override def toString(): _root_.java.lang.String = `$h`.proxyToString(this)\n"
     }
+    // Milestone 3 (decision D1): the intercepted subclasses. The handle is a body val, so it is null while the class's
+    // constructor runs, and an override then calls `super` directly; equals, hashCode and toString stay the class's own.
+    intercepted.zipWithIndex.foreach { (s, i) =>
+      sb ++= "\n"
+      sb ++= "// Intercepted class " ++= i.toString ++= ": " ++= s.cls.binaryName ++= "\n"
+      sb ++= "final class `Intercepted$" ++= i.toString ++= "`"
+      if s.typeParameters.nonEmpty then sb ++= s.typeParameters.mkString("[", ", ", "]")
+      sb ++= "(`$h0`: " ++= Spi ++= "ProxyHandle)" ++= s.constructorClauses ++= "\n"
+      sb ++= "    extends " ++= s.parent ++= ", " ++= Spi ++= "InterceptedProxy:\n"
+      sb ++= "  private val `$h`: " ++= Spi ++= "ProxyHandle = `$h0`\n"
+      sb ++= "  override def `$reflectionProxyHandle`: " ++= Spi ++= "ProxyHandle = `$h`\n"
+      s.overrides.foreach(o => sb ++= o)
+      val cases = s.superCases.zipWithIndex.map((c, k) => (k, c))
+      if cases.isEmpty then
+        sb ++= "  override def `$reflectionSuper`(member: _root_.scala.Int, a: _root_.scala.Array[_root_.scala.Any]): _root_.scala.Any = noSuchMember(member)\n"
+      else
+        dispatch(sb, "`$reflectionSuper`", Seq(("member", "_root_.scala.Int"), ("a", "_root_.scala.Array[_root_.scala.Any]")), None, "_root_.scala.Any",
+          cases, layout, selector = "member", fallback = "noSuchMember(member)")
+    }
     sb ++= "\n"
     sb ++= "final class Proxies extends " ++= Spi ++= "ProxyModule:\n"
     sb ++= "\n"
@@ -451,6 +476,13 @@ object Emitter:
     sb ++= "\n"
     sb ++= "  override def abiVersion: _root_.scala.Int = " ++= abi.toString ++= "\n"
     val cases = shapes.indices.map(i => (i, "new `Proxy$" + i + "`(h)"))
-    dispatch(sb, "newProxy", Seq(("shape", "_root_.scala.Int"), ("h", Spi + "ProxyHandle")), None, "_root_.scala.AnyRef", cases, layout,
-      selector = "shape", fallback = "noSuchShape(shape)")
+    if cases.isEmpty then
+      sb ++= "\n"
+      sb ++= "  override def newProxy(shape: _root_.scala.Int, h: " ++= Spi ++= "ProxyHandle): _root_.scala.AnyRef = noSuchShape(shape)\n"
+    else
+      dispatch(sb, "newProxy", Seq(("shape", "_root_.scala.Int"), ("h", Spi + "ProxyHandle")), None, "_root_.scala.AnyRef", cases, layout,
+        selector = "shape", fallback = "noSuchShape(shape)")
+    val created = intercepted.zipWithIndex.map((s, i) => (i, "new `Intercepted$" + i + "`" + s.creationTypeArguments + s.creationClauses))
+    dispatch(sb, "newIntercepted", Seq(("entry", "_root_.scala.Int"), ("h", Spi + "ProxyHandle"), ("args", "_root_.scala.Array[_root_.scala.Any]")), None,
+      "_root_.scala.AnyRef", created, layout, selector = "entry", fallback = "noSuchIntercepted(entry)")
     sb.toString

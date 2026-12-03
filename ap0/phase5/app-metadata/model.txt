@@ -1,5 +1,5 @@
 # Decoded model of module com_anjunar_ap0_phase5_app (ABI 3, format 2): 10 classes
-index (1457 bytes encoded)
+index (1721 bytes encoded)
   proxyShape 0 [com/acme/proxy/Auditable#, p5/lib/Clock#]
     member 0 invoke com/acme/proxy/Auditable# com/acme/proxy/Auditable#find().
     member 1 invoke com/acme/proxy/Auditable# com/acme/proxy/Auditable#audit().
@@ -21,6 +21,8 @@ index (1457 bytes encoded)
   slot 0 p5/app/AppService# Class p5.app.AppService p5.app.AppService
     annotations [p5/lib/RequestScoped#]
     baseClasses [com/acme/proxy/Auditable#, p5/lib/Clock#, java/lang/Object#, scala/Matchable#, scala/Any#]
+    notDelegable it is final: no generated class can extend it
+    notInterceptable it is final: no generated class can extend it
   slot 1 p5/app/ClockGreeter# Class p5.app.ClockGreeter p5.app.ClockGreeter
     annotations []
     baseClasses [p5/lib/Clock#, com/acme/proxy/Greeter#, java/lang/Object#, scala/Matchable#, scala/Any#]
@@ -34,6 +36,8 @@ index (1457 bytes encoded)
   slot 4 p5/app/InventoryImpl# Class p5.app.InventoryImpl p5.app.InventoryImpl
     annotations [p5/lib/OptionalScoped#]
     baseClasses [p5/app/Inventory#, java/lang/Object#, scala/Matchable#, scala/Any#]
+    notDelegable it is final: no generated class can extend it
+    notInterceptable it is final: no generated class can extend it
   slot 5 p5/app/Ledger# Trait p5.app.Ledger p5.app.Ledger
     annotations []
     baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]

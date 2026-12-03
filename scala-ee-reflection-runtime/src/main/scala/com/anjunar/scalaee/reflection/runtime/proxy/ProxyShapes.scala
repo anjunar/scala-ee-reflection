@@ -5,12 +5,13 @@ import scala.collection.mutable
 import com.anjunar.scalaee.reflection.*
 import com.anjunar.scalaee.reflection.intercept.*
 import com.anjunar.scalaee.reflection.runtime.{ClassDescriptorImpl, Registry}
-import com.anjunar.scalaee.reflection.spi.{MetadataModule, ProxyShapeSpec}
+import com.anjunar.scalaee.reflection.spi.{InterceptedSpec, MetadataModule, ProxyShapeSpec}
 
 /** One shape a module registers (11.4), resolved against the registry: its interfaces' descriptors in canonical order,
   * the module that registers it, the shape's position in that module's index, which is the case of the module's
   * generated `newProxy`, and its specification with the members of its proxy class. `key` is the joined binary names,
-  * by which a request is looked up.
+  * by which a request is looked up. A shape whose single interface is a class is the class's delegating proxy (S5;
+  * generated proxies, milestone 3).
   */
 private[runtime] final class ShapeEntry(val shape: ProxyShape, val module: MetadataModule, val local: Int, val key: String, val spec: ProxyShapeSpec):
   val interfaces: Vector[ClassDescriptorImpl[?]] = shape.interfaces.iterator.map(_.asInstanceOf[ClassDescriptorImpl[?]]).toVector
@@ -18,16 +19,25 @@ private[runtime] final class ShapeEntry(val shape: ProxyShape, val module: Metad
   /** `Proxy[a.B, c.D]`, the default `toString` of a proxy of this shape (11.2). */
   val label: String = "Proxy[" + key.replace(",", ", ") + "]"
 
+/** One class with an intercepted subclass (S4; generated proxies, milestone 3), resolved against the registry: its
+  * descriptor, the module that registers it, its position among the module's intercepted classes, which is the case of
+  * the module's generated `newIntercepted`, and its specification with the members the subclass intercepts. `id` is its
+  * position among the intercepted classes of every module.
+  */
+private[runtime] final class InterceptedEntry(val id: Int, val cls: ClassDescriptorImpl[?], val module: MetadataModule, val local: Int, val spec: InterceptedSpec):
+  val label: String = "Intercepted[" + cls.binaryName + "]"
+
 /** The platform-neutral part of the proxy factory (11.4, 11.6; phase 5): the shapes of every module, resolved against
   * the registry, and the questions that need no proxy: which shape a class has, whether a trait is proxyable and why
-  * not, and which registered shape a request names. Everything comes from the module indexes (`x s`, `x p`, `x q`): no
-  * metadata class is loaded.
+  * not, and which registered shape a request names. Everything comes from the module indexes (`x s`, `x p`, `x q`,
+  * and since milestone 3 `x i`, `x u`, `x v`): no metadata class is loaded.
   *
   * A shape whose interface no module describes (a module missing from the class path) is left out and remembered with
   * the reason; a request for it fails with that reason. Two modules that register the same combination list it once,
-  * the first in module id order.
+  * the first in module id order. An intercepted class is registered by the module that owns it; two modules that
+  * register one list it once.
   */
-private[runtime] final class ProxyShapes(registry: Registry, moduleShapes: Vector[(MetadataModule, Seq[ProxyShapeSpec])]):
+private[runtime] final class ProxyShapes(registry: Registry, moduleShapes: Vector[(MetadataModule, Seq[ProxyShapeSpec], Seq[InterceptedSpec])]):
 
   private val broken = mutable.ArrayBuffer.empty[(String, String)]
 
@@ -35,7 +45,7 @@ private[runtime] final class ProxyShapes(registry: Registry, moduleShapes: Vecto
     val out  = Vector.newBuilder[ShapeEntry]
     val seen = mutable.HashSet.empty[String]
     var id   = 0
-    moduleShapes.foreach { (module, specs) =>
+    moduleShapes.foreach { (module, specs, _) =>
       var local = 0
       while local < specs.size do
         val ids         = specs(local).interfaces
@@ -47,6 +57,8 @@ private[runtime] final class ProxyShapes(registry: Registry, moduleShapes: Vecto
           val names = descriptors.map(_.binaryName)
           if names != names.sorted then
             throw new MetadataAbiException("Metadata module '" + module.id + "', proxy shape " + local + " is not in canonical order: " + names.mkString(", "))
+          if descriptors.size > 1 && descriptors.exists(d => !isInterface(d)) then
+            throw new MetadataAbiException("Metadata module '" + module.id + "', proxy shape " + local + " combines a class with other types: " + names.mkString(", "))
           val key = names.mkString(",")
           if seen.add(key) then
             out += new ShapeEntry(new ProxyShape(id, descriptors.toVector), module, local, key, specs(local))
@@ -55,7 +67,29 @@ private[runtime] final class ProxyShapes(registry: Registry, moduleShapes: Vecto
     }
     out.result()
 
-  private val byKey: Map[String, ShapeEntry] = entries.iterator.map(e => e.key -> e).toMap
+  /** The intercepted classes of every module (milestone 3), by the binary name of the class. */
+  val intercepted: Vector[InterceptedEntry] =
+    val out  = Vector.newBuilder[InterceptedEntry]
+    val seen = mutable.HashSet.empty[String]
+    var id   = 0
+    moduleShapes.foreach { (module, _, specs) =>
+      var local = 0
+      while local < specs.size do
+        registry.bySymbol(SymbolId(specs(local).cls)) match
+          case Some(d) if !isInterface(d) =>
+            if seen.add(d.binaryName) then
+              out += new InterceptedEntry(id, impl(d), module, local, specs(local))
+              id += 1
+          case Some(d) =>
+            throw new MetadataAbiException("Metadata module '" + module.id + "', intercepted class " + local + " is not a class: " + d.fullName)
+          case None =>
+            broken += (fullNameOf(specs(local).cls) -> ("module '" + module.id + "' registers its intercepted subclass, but no module on the class path describes it"))
+        local += 1
+    }
+    out.result()
+
+  private val byKey: Map[String, ShapeEntry]               = entries.iterator.map(e => e.key -> e).toMap
+  private val byClass: Map[String, InterceptedEntry]       = intercepted.iterator.map(e => e.cls.binaryName -> e).toMap
 
   def shapes: Seq[ProxyShape] = entries.map(_.shape)
 
@@ -129,3 +163,31 @@ private[runtime] final class ProxyShapes(registry: Registry, moduleShapes: Vecto
         byKey.get(names.mkString(",")) match
           case Some(e) => Right(e.shape)
           case None    => Left(cls.fullName + ": " + unregistered(names))
+
+  // ---- Class proxies (milestone 3) ---------------------------------------------------------------------------------
+
+  /** Why a class has no class proxy of one form: what its index entry records (`x u`, `x v`), or that it requests none. */
+  private def classReason(cls: ClassDescriptor[?], recorded: Option[String], form: String): String =
+    val why = recorded.getOrElse(
+      broken.find(_._1 == cls.fullName).map(_._2)
+        .getOrElse("it requests no proxy: a module generates class proxies for its own classes that carry an annotation whose class carries @proxied (11.4)")
+    )
+    cls.fullName + " has no " + form + ": " + why
+
+  /** The delegating class proxy of `cls` (S5, decision D2), or why it has none. */
+  def classShape(cls: ClassDescriptor[?]): Either[String, ProxyShape] =
+    if cls == null then Left("no class (null)")
+    else if isInterface(cls) then Left(cls.fullName + " is a " + cls.kind.toString.toLowerCase + ", not a class: its proxy shape is the trait's own (shapeOf)")
+    else
+      byKey.get(cls.binaryName) match
+        case Some(e) => Right(e.shape)
+        case None    => Left(classReason(cls, impl(cls).slot.entry.notDelegable, "delegating class proxy (S5)"))
+
+  /** The intercepted subclass of `cls` (S4, decision D1), or why it has none. */
+  def interceptedEntry(cls: ClassDescriptor[?]): Either[String, InterceptedEntry] =
+    if cls == null then Left("no class (null)")
+    else if isInterface(cls) then Left(cls.fullName + " is a " + cls.kind.toString.toLowerCase + ", not a class: only a class has an intercepted subclass")
+    else
+      byClass.get(cls.binaryName) match
+        case Some(e) => Right(e)
+        case None    => Left(classReason(cls, impl(cls).slot.entry.notInterceptable, "intercepted subclass (S4)"))
