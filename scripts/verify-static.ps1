@@ -19,7 +19,11 @@
 # while work continues in the main checkout. Project names that differ between checkouts can be passed in.
 #
 # Usage (PowerShell; the thin client does not work from Git Bash on this machine):
-#   scripts/verify-static.ps1 -Evidence <dir> [-Root <checkout>] [-FreshCache] [-Skip native] [-Compare <dir>]
+#   scripts/verify-static.ps1 -Evidence <dir> [-Root <checkout>] [-FreshCache] [-Skip native] [-Compare <dir>] [-Batch]
+#
+# -Batch (phase 6, docs/phase6/platforms.md, work item 7): every step is one sbt process (`sbt --server -batch`, through
+# scripts/SbtClient.ps1, as the scenario scripts and CI do) instead of a call of the thin client to one server. Slower,
+# because every step loads the build, but it works where the thin client does not start its server.
 param(
   [Parameter(Mandatory)][string]$Evidence,
   [string]$Root = (Split-Path -Parent $PSScriptRoot),
@@ -30,6 +34,7 @@ param(
   [string]$ExtTarget = 'ap0-ext-app',
   [string[]]$Extra = @(),
   [switch]$KeepServer,
+  [switch]$Batch,
   # The Scala version of the build (phase 1b, milestone 4): passed to the sbt server it starts as SCALA_EE_SCALA_VERSION,
   # which build.sbt reads; it names the output directory. A server that is already running keeps its version: use
   # -FreshCache, or a checkout of its own, to change it.
@@ -37,6 +42,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'SbtClient.ps1')
 $Root = (Resolve-Path $Root).Path
 Set-Location $Root
 New-Item -ItemType Directory -Force $Evidence | Out-Null
@@ -50,12 +56,21 @@ function Add-Line([string]$Line) { Add-Content -Encoding utf8 $Summary $Line; Wr
 
 function Invoke-Sbt([string]$Log, [string]$Commands) {
   $sw = [Diagnostics.Stopwatch]::StartNew()
-  $out = @(& sbt --client $Commands 2>&1 | ForEach-Object { "$_" } |
-    Where-Object { $_ -notmatch '^WARNING' -and $_ -notmatch 'jsonRpcNotify' -and $_.Trim() -ne '' -and $_ -notmatch '\[0J$' })
-  $sw.Stop()
-  ($out + "client wall time: $([math]::Round($sw.Elapsed.TotalSeconds, 2)) s") | Set-Content -Encoding utf8 (Join-Path $Evidence "log-$Log.txt")
+  if ($Batch) {
+    # Invoke-SbtCommands writes the log, with the exit code; Set-Location $Root above makes it run in the checkout.
+    $logFile = Join-Path $Evidence "log-$Log.txt"
+    $out = @(Invoke-SbtCommands -Batch -NoThrow -TimeoutMinutes 120 -Commands $Commands -LogFile $logFile)
+    $sw.Stop()
+    $exitOk = @(Get-Content $logFile | Where-Object { $_ -match 'exit code: 0$' }).Count -gt 0
+  } else {
+    $out = @(& sbt --client $Commands 2>&1 | ForEach-Object { "$_" } |
+      Where-Object { $_ -notmatch '^WARNING' -and $_ -notmatch 'jsonRpcNotify' -and $_.Trim() -ne '' -and $_ -notmatch '\[0J$' })
+    $sw.Stop()
+    ($out + "client wall time: $([math]::Round($sw.Elapsed.TotalSeconds, 2)) s") | Set-Content -Encoding utf8 (Join-Path $Evidence "log-$Log.txt")
+    $exitOk = $true
+  }
   $text = $out -join "`n"
-  $ok = -not ($text -match '\[error\] \(' -or $text -match 'failed to connect to server' -or $text -match '\[error\] Total time')
+  $ok = $exitOk -and -not ($text -match '\[error\] \(' -or $text -match 'failed to connect to server' -or $text -match '\[error\] Total time')
   Add-Line ("STEP {0,-14} {1} in {2} s: {3}" -f $Log, $(if ($ok) { 'ok    ' } else { 'FAILED' }), [math]::Round($sw.Elapsed.TotalSeconds), $Commands)
   if (-not $ok) { $script:Failures += $Log }
   return $text
@@ -76,7 +91,7 @@ Add-Line "# Scala $ScalaVersion (SCALA_EE_SCALA_VERSION for an sbt server this s
 if (-not $env:LLVM_BIN -and (Test-Path 'C:/Program Files/LLVM/bin/clang.exe')) { $env:LLVM_BIN = 'C:/Program Files/LLVM/bin' }
 
 if ($FreshCache) {
-  & sbt --client shutdown 2>&1 | Out-Null
+  if (-not $Batch) { & sbt --client shutdown 2>&1 | Out-Null }
   $env:SBT_LOCAL_CACHE = Join-Path ([IO.Path]::GetTempPath()) ('scala-ee-verify-' + (Get-Date -Format 'yyyyMMddHHmmss'))
   Add-Line "# sbt server started with a private, empty action cache: $env:SBT_LOCAL_CACHE"
 }
@@ -92,6 +107,11 @@ try {
   Invoke-Sbt 'scan' 'forbiddenApiCheck; ap0Synthetic/forbiddenApiCheck' | Out-Null
   Copy-Result 'scala-ee-reflection/ap0/forbidden-api-scan.txt' 'forbidden-api-scan.txt'
   Copy-Result 'ap0-synthetic/ap0/forbidden-api-scan.txt' 'forbidden-api-scan-synthetic.txt'
+  # Phase 6 (docs/phase6/platforms.md, work item 5): collection types on the runtime path against the pinned list (R7, 14.4).
+  if (Test-Path (Join-Path $Root 'project/collection-usage.txt')) {
+    Invoke-Sbt 'collections' 'collectionUsageCheck' | Out-Null
+    Copy-Result 'scala-ee-reflection/ap0/collection-usage.txt' 'collection-usage.txt'
+  }
   Invoke-Sbt 'large' 'ap0LargeClass/largeCheck' | Out-Null
   Copy-Result 'ap0-large-class/ap0/large/large-class.txt' 'large-class.txt'
 
@@ -192,6 +212,11 @@ try {
       Copy-Result 'scala-ee-reflection/ap0/phase5-platforms/js.txt' 'phase5-checks-js.txt'
       Copy-Result 'scala-ee-reflection/ap0/phase5-platforms/native.txt' 'phase5-checks-scala-native.txt'
     }
+    # Phase 6 (docs/phase6/platforms.md, work item 1): the check suites of the core as Scala Native executables.
+    if ((Test-Path (Join-Path $Root 'project/NativeCore.scala')) -and $Skip -notcontains 'link') {
+      Invoke-Sbt 'scala-native' 'ap0ScalaNative/scalaNativeConformance' | Out-Null
+      Copy-Result 'ap0-scala-native/ap0/native-core/summary.txt' 'scala-native-core.txt'
+    }
 
     # ---- 6. Further suites: "<project>/<task>=<target dir>/<relative result dir>/<label>" -------------------------
     foreach ($e in $Extra) {
@@ -208,7 +233,7 @@ try {
   }
 }
 finally {
-  if (-not $KeepServer) { & sbt --client shutdown 2>&1 | Out-Null }
+  if (-not $KeepServer -and -not $Batch) { & sbt --client shutdown 2>&1 | Out-Null }
 }
 
 # ---- Result files ------------------------------------------------------------------------------------------------------

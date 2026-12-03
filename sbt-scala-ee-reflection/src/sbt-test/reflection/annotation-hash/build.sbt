@@ -2,7 +2,7 @@
 // descriptor, and records a hash of them in its build manifest. An application whose classpath holds another version of
 // the library (here: the module's JAR next to version 2, as after dependency eviction) gets warning R120 from its
 // generator; with reflectionStrict the warning fails its build. The module itself, generated against version 1, does not.
-ThisBuild / scalaVersion := "3.9.0"
+ThisBuild / scalaVersion := sys.props.getOrElse("scala.version", "3.9.0")
 ThisBuild / organization := "com.example"
 
 lazy val libV1 = project.in(file("lib-v1"))

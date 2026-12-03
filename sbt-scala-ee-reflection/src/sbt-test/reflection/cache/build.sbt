@@ -5,7 +5,7 @@
 // entry. A gRPC remote cache (Bazel's remote API) is the same interface over the network and is not tested here.
 import sbt.util.DiskActionCacheStore
 
-ThisBuild / scalaVersion := "3.9.0"
+ThisBuild / scalaVersion := sys.props.getOrElse("scala.version", "3.9.0")
 ThisBuild / organization := "com.example"
 
 Global / cacheStores := {

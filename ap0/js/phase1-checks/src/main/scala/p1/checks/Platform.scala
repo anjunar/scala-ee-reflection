@@ -8,3 +8,6 @@ private[checks] object Platform:
 
   /** Whether the fixture has p1.Counters with its `@static` field. */
   val staticFields: Boolean = false
+
+  /** Whether an array of references knows its element class (`getClass.getComponentType`): on Scala.js it does. */
+  val arrayComponentTypes: Boolean = true

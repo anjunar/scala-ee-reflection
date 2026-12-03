@@ -21,7 +21,8 @@ Set-Location $Root
 $Ev = if ($Evidence) { $Evidence } else { Join-Path $Root 'docs/phase1/evidence/incremental' }
 New-Item -ItemType Directory -Force $Ev | Out-Null
 $Summary = Join-Path $Ev 'inc-summary.txt'
-$Out = 'target/out/jvm/scala-3.9.0'
+$ScalaV = $(if ($env:SCALA_EE_SCALA_VERSION) { $env:SCALA_EE_SCALA_VERSION } else { '3.9.0' })   # the build's Scala version (build.sbt reads SCALA_EE_SCALA_VERSION; docs/phase6/platforms.md, work item 3)
+$Out = "target/out/jvm/scala-$ScalaV"
 $Dom = 'ap0/domain/src/main/scala/com/acme/domain'
 $App = 'ap0/app/src/main/scala/com/acme/app'
 

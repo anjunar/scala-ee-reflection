@@ -82,6 +82,11 @@ jobs:
       - name: Forbidden-API scans (framework and generated classes, no invokedynamic in generated code)
         run: sbt --server -batch forbiddenApiCheck ap0Synthetic/forbiddenApiCheck
 
+      # Phase 6 (docs/phase6/platforms.md, work item 5): what api and runtime instantiate and call among the collection
+      # classes, against the pinned list project/collection-usage.txt (R7; 14.4 "Runtime code is paid per class").
+      - name: Collection types on the runtime path against the pinned list
+        run: sbt --server -batch collectionUsageCheck
+
       - name: Agent trace (JVM run under native-image-agent records only the two ServiceLoader resources)
         run: sbt --server -batch ap0Native/agentTrace
 
@@ -256,8 +261,9 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
-  # Phase 3, milestone 4 (12.3, 19): generated sources and resources byte-identical across Linux and Windows; the class
-  # files of the second pass are compared and reported, not required to match.
+  # Phase 3, milestone 4 (12.3, 19): generated sources and resources byte-identical across Linux and Windows. Since phase 6
+  # (docs/phase6/platforms.md, work item 4) the class files of the second pass must match as well: the 16 that differed
+  # carried TASTy positions of a CRLF checkout of the api's sources, which .gitattributes now keeps LF everywhere.
   determinism:
     name: generated files identical on Linux and Windows
     needs: checks
@@ -507,6 +513,12 @@ jobs:
         timeout-minutes: 40
         run: sbt --server -batch ap0Phase5Negative/phase5NegativeCheck ap0Phase5NegativeGenerated/compile ap0Phase5Checks/phase5Checks ap0Phase5Checks/phase5Native ap0Phase5Checks/phase5Agent
 
+      # Phase 6 (docs/phase6/platforms.md, work item 3): the checks of phases 3 and 4 that had not run with Scala Next.
+      - name: Phase 3 and 4 checks with Scala 3.10.1 - no-module lookup, duplicates, type system (JVM and native image)
+        if: ${{ !cancelled() }}
+        timeout-minutes: 40
+        run: sbt --server -batch noModuleLookup ap0DupConflict/duplicateChecks ap0Phase4Checks/phase4Native
+
       - name: Upload the check reports
         if: always()
         uses: actions/upload-artifact@v7
@@ -525,6 +537,8 @@ jobs:
             target/out/jvm/scala-3.10.1/ap0-ann-checks/ap0/annotations/*.txt
             target/out/jvm/scala-3.10.1/ap0-phase1-checks/ap0/phase1/*.txt
             target/out/jvm/scala-3.10.1/ap0-synthetic-diff/ap0/concurrency/*.txt
+            target/out/jvm/scala-3.10.1/ap0-dup-conflict/ap0/duplicates/
+            target/out/jvm/scala-3.10.1/ap0-phase4-checks/ap0/phase4/
           if-no-files-found: warn
           retention-days: 14
 
@@ -583,11 +597,17 @@ jobs:
 
   # Phase 3, milestone 7 (13.7, decision on Q-29): the link check. scala-ee-reflection-api and -runtime are a projectMatrix
   # for the JVM, Scala.js and Scala Native; the program ap0LinkCheck is linked with fastLinkJS and nativeLink and run on
-  # the JVM, Node.js and natively, with the lines compared. Linux only; Node.js and clang are on the runner.
+  # the JVM, Node.js and natively, with the lines compared. Node.js and clang are on both runners. Since phase 6
+  # (docs/phase6/platforms.md, work item 6) on Windows as well: the conformance oracle of phase 4 and the phase-5 suite on
+  # Scala.js and Scala Native ran on Linux only.
   link-check:
-    name: link check, Scala.js and Scala Native (ubuntu-latest)
-    runs-on: ubuntu-latest
-    timeout-minutes: 60
+    name: link check, Scala.js and Scala Native (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
     env:
       SBT_OPTS: -Xmx4g -Xss4M
     defaults:
@@ -646,12 +666,17 @@ jobs:
   # Scala.js core (docs/platforms/scalajs-core.md; owner's decision of 2026-12-03 on Q-P11): the checks of the core on the
   # JVM and on Node.js, linked with fastLinkJS and with fullLinkJS, with the result lines and registry dumps compared
   # (differences only where 13.7 documents them, pinned in project/JsCore.scala); the fullLinkJS size of the synthetic
-  # module; and the external sample samples/hello-js with the published plugin. Linux only; Node.js is on the runner. The
-  # link check above stays.
+  # module; and the external sample samples/hello-js with the published plugin. Node.js is on both runners. Since phase 6
+  # (docs/phase6/platforms.md, work item 6) on Windows as well, where the size measurement is skipped (the linker's output
+  # does not depend on the system). The link check above stays.
   scalajs-core:
-    name: Scala.js core, conformance on Node.js and sample (ubuntu-latest)
-    runs-on: ubuntu-latest
-    timeout-minutes: 75
+    name: Scala.js core, conformance on Node.js and sample (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 110
     env:
       SBT_OPTS: -Xmx6g -Xss4M
     defaults:
@@ -683,7 +708,7 @@ jobs:
         run: sbt --server -batch ap0JsCore/jsConformance
 
       - name: fullLinkJS size per described class, synthetic module (bare, reach, meta, meta-reach)
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && runner.os == 'Linux' }}
         timeout-minutes: 30
         run: sbt --server -batch ap0JsCore/jsSize
 
@@ -697,7 +722,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: scalajs-core-reports
+          name: scalajs-core-reports-${{ matrix.os }}
           path: |
             target/out/jvm/scala-3.9.0/ap0-js-core/ap0/js-core/summary.txt
             target/out/jvm/scala-3.9.0/ap0-js-core/ap0/js-core/*-stdout.txt
@@ -712,7 +737,232 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: scalajs-core-dumps
+          name: scalajs-core-dumps-${{ matrix.os }}
           path: target/out/jvm/scala-3.9.0/ap0-js-core/ap0/js-core/*-dump-*.txt
           if-no-files-found: warn
           retention-days: 7
+
+  # Scala Native (docs/phase6/platforms.md, work item 1; N6: published and linked, no support promise before 1.0): the
+  # check suites of the core as Scala Native executables (nativeLink, debug mode), run on the JVM and natively with the
+  # result lines and registry dumps compared (differences only where 13.7 documents them, pinned in
+  # project/NativeCore.scala), and the external sample samples/hello-native with the published plugin. Linux only; clang
+  # is on the runner. The scripted test reflection/scalanative runs in the plugin job.
+  scala-native:
+    name: Scala Native, core checks and sample (ubuntu-latest)
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      SBT_OPTS: -Xmx6g -Xss4M
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+
+      - name: GraalVM for JDK 25
+        uses: graalvm/setup-graalvm@v1
+        with:
+          java-version: '25'
+          distribution: 'graalvm'
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          cache: 'sbt'
+
+      - name: sbt launcher
+        uses: sbt/setup-sbt@v1
+        with:
+          sbt-runner-version: 2.1.2
+          disk-cache: false
+
+      - name: Toolchain versions
+        run: clang --version
+
+      - name: Core checks on the JVM and as Scala Native executables, lines and registry dumps compared
+        timeout-minutes: 60
+        run: sbt --server -batch ap0ScalaNative/scalaNativeConformance
+
+      - name: External sample build samples/hello-native with the published plugin (nativeLink, run)
+        if: ${{ !cancelled() }}
+        timeout-minutes: 30
+        shell: pwsh
+        run: scripts/verify-sample-native.ps1 -Evidence target/evidence/sample-native
+
+      - name: Upload the reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: scala-native-reports
+          path: |
+            target/out/jvm/scala-3.9.0/ap0-scala-native/ap0/native-core/summary.txt
+            target/out/jvm/scala-3.9.0/ap0-scala-native/ap0/native-core/*-stdout.txt
+            target/out/jvm/scala-3.9.0/ap0-scala-native/ap0/native-core/*-stderr.txt
+            target/evidence/sample-native/
+          if-no-files-found: warn
+          retention-days: 14
+
+  # Scala Next on the other platforms (docs/phase6/platforms.md, work items 2 and 3): with Scala 3.10.1, the link check,
+  # the phase-5 suite on Scala.js and Scala Native, the conformance oracle of phase 4 on the JVM and on Node.js, the core
+  # checks on Node.js (jsConformance, the phase-4 suite with them) and as Scala Native executables, and the corpus run.
+  # Linux only.
+  scala-next-platforms:
+    name: Scala Next 3.10.1, Scala.js, Scala Native and corpus (ubuntu-latest)
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      SBT_OPTS: -Xmx6g -Xss4M
+      SCALA_EE_SCALA_VERSION: '3.10.1'
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+
+      - name: GraalVM for JDK 25
+        uses: graalvm/setup-graalvm@v1
+        with:
+          java-version: '25'
+          distribution: 'graalvm'
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          cache: 'sbt'
+
+      - name: sbt launcher
+        uses: sbt/setup-sbt@v1
+        with:
+          sbt-runner-version: 2.1.2
+          disk-cache: false
+
+      - name: Toolchain versions
+        run: |
+          node --version
+          clang --version
+
+      - name: Link check, phase-5 suite on Scala.js and Scala Native, conformance oracle (Scala 3.10.1)
+        timeout-minutes: 30
+        run: sbt --server -batch linkCheck phase5Platforms oracleCheck
+
+      - name: Core conformance on Node.js with Scala 3.10.1 (fastLinkJS, fullLinkJS)
+        if: ${{ !cancelled() }}
+        timeout-minutes: 45
+        run: sbt --server -batch ap0JsCore/jsConformance
+
+      - name: Core checks as Scala Native executables with Scala 3.10.1
+        if: ${{ !cancelled() }}
+        timeout-minutes: 60
+        run: sbt --server -batch ap0ScalaNative/scalaNativeConformance
+
+      - name: Corpus run with Scala 3.10.1 - the generator over the Scala 3 standard library, scala3-compiler and scalatest-core
+        if: ${{ !cancelled() }}
+        timeout-minutes: 30
+        run: sbt --server -batch ap0Corpus/corpusRun
+
+      - name: Upload the reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: scala-next-platforms-reports
+          path: |
+            target/out/jvm/scala-3.10.1/scala-ee-reflection/ap0/link-check/
+            target/out/jvm/scala-3.10.1/scala-ee-reflection/ap0/phase5-platforms/
+            target/out/jvm/scala-3.10.1/scala-ee-reflection/ap0/oracle/
+            target/out/jvm/scala-3.10.1/ap0-js-core/ap0/js-core/summary.txt
+            target/out/jvm/scala-3.10.1/ap0-js-core/ap0/js-core/*-stdout.txt
+            target/out/jvm/scala-3.10.1/ap0-scala-native/ap0/native-core/summary.txt
+            target/out/jvm/scala-3.10.1/ap0-scala-native/ap0/native-core/*-stdout.txt
+            target/out/jvm/scala-3.10.1/ap0-corpus/ap0/corpus/corpus.txt
+            target/out/jvm/scala-3.10.1/ap0-corpus/ap0/corpus/*/diagnostics.txt
+          if-no-files-found: warn
+          retention-days: 14
+
+  # Scala Next for the incremental builds and the plugin (docs/phase6/platforms.md, work item 3): with Scala 3.10.1, the
+  # incremental scenarios of 14.3, the ABI compatibility run, the scripted tests of the plugin (their builds read the
+  # system property scala.version, which the plugin's build passes on) and the external sample builds. Linux only.
+  scala-next-scenarios:
+    name: Scala Next 3.10.1, scenarios, scripted tests and samples (ubuntu-latest)
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    env:
+      SBT_OPTS: -Xmx4g -Xss4M
+      SCALA_EE_SCALA_VERSION: '3.10.1'
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+        with:
+          # The ABI compatibility step builds commits 2a6ab68 and 607d1e6 from worktrees.
+          fetch-depth: 0
+
+      - name: GraalVM for JDK 25
+        uses: graalvm/setup-graalvm@v1
+        with:
+          java-version: '25'
+          distribution: 'graalvm'
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          cache: 'sbt'
+
+      - name: sbt launcher
+        uses: sbt/setup-sbt@v1
+        with:
+          sbt-runner-version: 2.1.2
+          disk-cache: false
+
+      - name: scala-cli (compiles a stale generated source in the private-access scenarios)
+        uses: VirtusLab/scala-cli-setup@v1
+
+      - name: GraalVM for JDK 25 back on JAVA_HOME and PATH
+        shell: bash
+        run: |
+          echo "JAVA_HOME=$GRAALVM_HOME" >> "$GITHUB_ENV"
+          echo "$GRAALVM_HOME/bin" >> "$GITHUB_PATH"
+
+      - name: Incremental scenarios (14.3) with Scala 3.10.1
+        id: incremental
+        timeout-minutes: 60
+        shell: pwsh
+        run: scripts/verify-incremental.ps1 -FreshCache -Batch -Evidence target/evidence/incremental
+
+      - name: Effective annotations and private access - incremental scenarios with Scala 3.10.1
+        if: ${{ !cancelled() }}
+        timeout-minutes: 40
+        shell: pwsh
+        run: |
+          $failed = 0
+          scripts/verify-annotations-incremental.ps1 -Batch -Evidence target/evidence/annotations-incremental
+          if ($LASTEXITCODE -ne 0) { $failed++ }
+          scripts/verify-private-incremental.ps1 -Batch -Evidence target/evidence/private-incremental
+          if ($LASTEXITCODE -ne 0) { $failed++ }
+          exit $failed
+
+      - name: ABI compatibility with 2a6ab68 and 607d1e6, all three builds with Scala 3.10.1
+        if: ${{ !cancelled() }}
+        timeout-minutes: 55
+        shell: pwsh
+        run: scripts/verify-abi-compat.ps1 -Batch -Evidence target/evidence/abi-compat
+
+      - name: Scripted tests of the plugin with Scala 3.10.1
+        if: ${{ !cancelled() }}
+        timeout-minutes: 60
+        shell: bash
+        run: sbt --server -batch sbtScalaEeReflection/scripted
+
+      - name: External sample builds with Scala 3.10.1 (JVM, Scala.js, Scala Native)
+        if: ${{ !cancelled() }}
+        timeout-minutes: 45
+        shell: pwsh
+        run: |
+          $failed = 0
+          scripts/verify-sample.ps1 -ScalaVersion 3.10.1 -Evidence target/evidence/sample
+          if ($LASTEXITCODE -ne 0) { $failed++ }
+          scripts/verify-sample-js.ps1 -SkipPublish -ScalaVersion 3.10.1 -Evidence target/evidence/sample-js
+          if ($LASTEXITCODE -ne 0) { $failed++ }
+          scripts/verify-sample-native.ps1 -SkipPublish -ScalaVersion 3.10.1 -Evidence target/evidence/sample-native
+          if ($LASTEXITCODE -ne 0) { $failed++ }
+          exit $failed
+
+      - name: Upload the reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: scala-next-scenarios-reports
+          path: target/evidence/
+          if-no-files-found: warn
+          retention-days: 14
