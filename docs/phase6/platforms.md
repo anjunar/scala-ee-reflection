@@ -297,6 +297,16 @@ and sample scripts already used `-Batch` in CI; the new `verify-sample-native.ps
 
 * `build.sbt` and the scripts kept their own line ends in the working tree before; the Edit tool of this session wrote
   some of them with LF. The index is LF either way; Git converts on checkout.
+* Two small fixes outside this session's area, within the rule for small, local fixes:
+  * the plugin (`ScalaEeReflectionPlugin.passSettings`): `-scalajs-mapSourceURI` on Scala.js (section 5);
+  * the extractor (`Extractor.isExperimental`): a definition annotated `@scala.annotation.internal.preview` is restricted
+    like an `@experimental` one, so it is not described (R114). Found by the first corpus run with 3.10.1 (CI run
+    47153520803): Scala 3.10 marks `scala.annotation.unroll` `@preview`, and the generated `unroll$$Reflection` failed to
+    compile without `-preview` ("Preview definition may only be used when compiling with the `-preview` compiler flag",
+    two errors) **[V]**. With 3.9.0 nothing changes: the corpus run has no `@preview` class there.
+* Windows CI: the runner's Visual Studio 2026 C++ headers refuse its LLVM ("Unexpected compiler version, expected Clang 22
+  or newer", Scala Native's `eh.cpp`, CI run 47153520803). The jobs that link Scala Native on Windows (`plugin` with the
+  scripted test, `link-check`) upgrade LLVM from Chocolatey first.
 
 ### 10.3 Open points
 

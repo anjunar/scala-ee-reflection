@@ -598,6 +598,17 @@ jobs:
           sbt-runner-version: 2.1.2
           disk-cache: false
 
+      # Phase 6 (docs/phase6/platforms.md): Scala Native compiles its C++ runtime with clang against the C++ headers of
+      # Visual Studio on Windows. The runner's Visual Studio 2026 headers refuse its older LLVM ("Unexpected compiler
+      # version, expected Clang 22 or newer", run 47153520803); the current LLVM from Chocolatey replaces it.
+      - name: Native toolchain (Windows) - current LLVM for the Visual Studio headers
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          & 'C:\Program Files\LLVM\bin\clang.exe' --version
+          choco upgrade llvm -y --no-progress
+          & 'C:\Program Files\LLVM\bin\clang.exe' --version
+
       - name: Scripted tests of the plugin (publishLocal of plugin, api, runtime, compiler first)
         id: scripted
         timeout-minutes: 60
@@ -654,6 +665,17 @@ jobs:
         with:
           sbt-runner-version: 2.1.2
           disk-cache: false
+
+      # Phase 6 (docs/phase6/platforms.md): Scala Native compiles its C++ runtime with clang against the C++ headers of
+      # Visual Studio on Windows. The runner's Visual Studio 2026 headers refuse its older LLVM ("Unexpected compiler
+      # version, expected Clang 22 or newer", run 47153520803); the current LLVM from Chocolatey replaces it.
+      - name: Native toolchain (Windows) - current LLVM for the Visual Studio headers
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          & 'C:\Program Files\LLVM\bin\clang.exe' --version
+          choco upgrade llvm -y --no-progress
+          & 'C:\Program Files\LLVM\bin\clang.exe' --version
 
       - name: Toolchain versions
         run: |
@@ -904,6 +926,7 @@ jobs:
             target/out/jvm/scala-3.10.1/ap0-scala-native/ap0/native-core/*-stdout.txt
             target/out/jvm/scala-3.10.1/ap0-corpus/ap0/corpus/corpus.txt
             target/out/jvm/scala-3.10.1/ap0-corpus/ap0/corpus/*/diagnostics.txt
+            target/out/jvm/scala-3.10.1/ap0-corpus/ap0/corpus/*/compile-output.txt
           if-no-files-found: warn
           retention-days: 14
 

@@ -634,7 +634,9 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
   /** The exception in one line; with the system property `com.anjunar.scalaee.reflection.debug` set, its stack trace on stderr. */
   /** The name of a higher-kinded type parameter of `cls` whose bounds refer to a type parameter of `cls`, if any. */
   // Experimental definitions (milestone 8): referenced from generated code, which is not experimental, they fail its
-  // compilation; `@compileTimeOnly` ones as well. A symbol is restricted if it or an owner carries either annotation.
+  // compilation; `@compileTimeOnly` ones as well, and since Scala 3.10 `@preview` ones (`scala.annotation.unroll`
+  // without `-preview`, found by the corpus run with 3.10.1, docs/phase6/platforms.md). A symbol is restricted if it or
+  // an owner carries one of these annotations.
   private val experimentalCache = mutable.HashMap.empty[Symbol, Boolean]
   private def isExperimental(s: Symbol): Boolean =
     if s.isNoSymbol || s.isPackageDef then false
@@ -643,7 +645,7 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
         s,
         s.annotations.exists { a =>
           val n = a.tpe.typeSymbol.fullName
-          n == "scala.annotation.experimental" || n == "scala.annotation.compileTimeOnly"
+          n == "scala.annotation.experimental" || n == "scala.annotation.compileTimeOnly" || n == "scala.annotation.internal.preview"
         } || isExperimental(s.maybeOwner)
       )
 
