@@ -1,8 +1,5 @@
 package ap0.dump
 
-import java.nio.charset.StandardCharsets.UTF_8
-import java.nio.file.{Files, Path}
-
 import scala.util.hashing.MurmurHash3
 
 import com.anjunar.scalaee.reflection.*
@@ -21,13 +18,13 @@ import com.anjunar.scalaee.reflection.*
   */
 object RegistryDump:
 
-  /** Writes the dump to `file` and returns a one-line summary with the digests of the class section and of the whole. */
+  /** Writes the dump to `file` and returns a one-line summary with the digests of the class section and of the whole.
+    * The file is written through `DumpFile`, one per platform (Node.js's `fs` on Scala.js).
+    */
   def write(registry: ClassRegistry, file: String): String =
     val all     = lines(registry)
     val classes = all.filterNot(_.startsWith("module "))
-    val path    = Path.of(file)
-    if path.getParent != null then Files.createDirectories(path.getParent)
-    Files.write(path, all.mkString("", "\n", "\n").getBytes(UTF_8))
+    DumpFile.write(file, all.mkString("", "\n", "\n"))
     "registry dump: " + all.size + " lines, class section digest " + hex(MurmurHash3.stringHash(classes.mkString("\n"))) +
       ", full digest " + hex(MurmurHash3.stringHash(all.mkString("\n"))) + ", " + file
 

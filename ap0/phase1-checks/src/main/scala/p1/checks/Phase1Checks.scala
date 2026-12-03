@@ -27,7 +27,9 @@ object Phase1Checks:
     categories()
     phase1b()
     println(s"Summary: $passed passed, $failed failed")
-    if failed > 0 then System.exit(1)
+    // A failed check ends the main with an exception: exit code 1 on the JVM, in a native image and on Node.js
+    // (System.exit does not exist on Scala.js; docs/platforms/scalajs-core.md, milestone 3).
+    if failed > 0 then throw new IllegalStateException(s"$failed checks failed")
 
   // ---------------------------------------------------------------------------------------------------------------
   // Milestone 1: immutable update (7.4, 10.1)
@@ -552,7 +554,7 @@ object Phase1Checks:
 
   // ---------------------------------------------------------------------------------------------------------------
   // Phase 1b (docs/phase1/phase1b.md): fields, constructor parameters, typed properties, sealed children, trait
-  // descriptors (7.2, 7.3). Fixture: p1/Storage.scala and the classes of milestones 1 to 3.
+  // descriptors (7.2, 7.3). Fixture: p1/Storage.scala, p1/Statics.scala and the classes of milestones 1 to 3.
 
   private def field(f: Field[?, ?]): String =
     f.name + (if f.isMutable then " var" else "") + (if f.isLazy then " lazy" else "") + (if f.isStatic then " static" else "") +
@@ -566,12 +568,14 @@ object Phase1Checks:
       val code    = stored.fields.find(_.name == "code").get
       val id      = stored.fields.find(_.name == "id").get
       val shaped  = Reflection.of[Shaped].fields.map(field).mkString("; ")
-      val counter = Reflection.registry.findObject("p1.Counters").get.fields.map(field).mkString("; ")
+      // The Scala.js build of the fixture leaves p1.Counters out (Statics.scala; docs/platforms/scalajs-core.md, milestone 3).
+      val counter = Reflection.registry.findObject("p1.Counters").fold("not described")(_.fields.map(field).mkString("; "))
+      val counted = if Platform.staticFields then "instances static: Int @static(); created: Long" else "not described"
       expect(
         stored.fields.map(_.name) == Seq("id", "code", "title", "count", "cached") && id.declaredAnnotations.isEmpty &&
           prop(stored, "id").declaredAnnotations.size == 1 && code.annotations.size == 1 && (code.annotations eq code.declaredAnnotations) &&
           // `@static` is a Scala annotation written on the field: the model reports it, as every annotation the user writes.
-          (stored.fields eq stored.fields) && shaped == "label: String" && counter == "instances static: Int @static(); created: Long",
+          (stored.fields eq stored.fields) && shaped == "label: String" && counter == counted,
         fields + " / " + shaped + " / " + counter
       )
       s"Stored: $fields; Shaped: $shaped; Counters: $counter"

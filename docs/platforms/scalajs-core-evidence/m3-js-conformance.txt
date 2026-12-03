@@ -1,0 +1,286 @@
+Milestone 3 and 4: ap0JsCore/jsConformance on Windows 11, GraalVM 25 (JVM side), Node.js v26.4.0, Scala.js 1.23.0, Scala 3.9.0, 2026-12-03.
+Command: sbt --server -batch ap0JsCore/jsConformance (SBT_OPTS -Xmx6g -Xss4M). Outputs: target/out/jvm/scala-3.9.0/ap0-js-core/ap0/js-core/.
+Every suite runs its check main on the JVM and as fastLinkJS and fullLinkJS output on Node.js, and writes a registry dump on each.
+fastLinkJS and fullLinkJS stdout were byte-identical for every suite (cmp). JVM stdout has CRLF line ends on Windows; the comparison and the diffs below ignore them.
+
+== summary.txt
+Scala.js core conformance (docs/platforms/scalajs-core.md, milestone 3): JVM against Node.js, fastLinkJS and fullLinkJS
+conformance            fast lines     12  identical     12  skipped  0  pinned   0  unpinned   0
+conformance-dump       fast lines    192  identical    192  skipped  0  pinned   0  unpinned   0
+conformance            full lines     12  identical     12  skipped  0  pinned   0  unpinned   0
+conformance-dump       full lines    192  identical    192  skipped  0  pinned   0  unpinned   0
+annotations            fast lines     14  identical     14  skipped  0  pinned   0  unpinned   0
+annotations-dump       fast lines    631  identical    631  skipped  0  pinned   0  unpinned   0
+annotations            full lines     14  identical     14  skipped  0  pinned   0  unpinned   0
+annotations-dump       full lines    631  identical    631  skipped  0  pinned   0  unpinned   0
+phase1                 fast lines     53  identical     49  skipped  0  pinned   4  unpinned   0
+phase1-dump            fast lines   2058  identical   2058  skipped  0  pinned   0  unpinned   0
+phase1                 full lines     53  identical     49  skipped  0  pinned   4  unpinned   0
+phase1-dump            full lines   2058  identical   2058  skipped  0  pinned   0  unpinned   0
+phase2                 fast lines     18  identical     18  skipped  9  pinned   0  unpinned   0
+phase2-dump            fast lines   1442  identical   1442  skipped  0  pinned   0  unpinned   0
+phase2                 full lines     18  identical     18  skipped  9  pinned   0  unpinned   0
+phase2-dump            full lines   1442  identical   1442  skipped  0  pinned   0  unpinned   0
+ext                    fast lines     16  identical     13  skipped  0  pinned   3  unpinned   0
+ext-dump               fast lines    363  identical    363  skipped  0  pinned   0  unpinned   0
+ext                    full lines     16  identical     13  skipped  0  pinned   3  unpinned   0
+ext-dump               full lines    363  identical    363  skipped  0  pinned   0  unpinned   0
+synthetic              fast lines      2  identical      2  skipped  0  pinned   0  unpinned   0
+synthetic-dump         fast lines  87622  identical  87622  skipped  0  pinned   0  unpinned   0
+synthetic              full lines      2  identical      2  skipped  0  pinned   0  unpinned   0
+synthetic-dump         full lines  87622  identical  87622  skipped  0  pinned   0  unpinned   0
+property-shape         fast lines     10  identical     10  skipped  0  pinned   0  unpinned   0
+property-shape-dump    fast lines    226  identical    226  skipped  0  pinned   0  unpinned   0
+property-shape         full lines     10  identical     10  skipped  0  pinned   0  unpinned   0
+property-shape-dump    full lines    226  identical    226  skipped  0  pinned   0  unpinned   0
+pinned differences (13.7): 7 listed, 7 occurred
+  phase1 [fast,full] [PASS] 16: 13.7, class names in messages: on Scala.js the class of a number is the smallest box that holds it (3 and 2.0 are java.lang.Byte)
+  phase1 [fast,full] [PASS] 20: 13.7, class names in messages: on Scala.js the class of a number is the smallest box that holds it (3 and 2.0 are java.lang.Byte)
+  phase1 [fast,full] [PASS] 44: 13.7, number formatting: on Scala.js a Double with an integral value prints without a fraction (1.0 is 1); 13.7, class names in messages: on Scala.js the class of a number is the smallest box that holds it (3 and 2.0 are java.lang.Byte)
+  phase1 [fast,full] [PASS] 47: p1.Counters is not in the Scala.js build of the phase-1 fixture (Statics.scala; its @static field fails fullLinkJS)
+  ext [fast,full] [ran]     generic class with the val form:: 13.7, class names in messages: on Scala.js the class of a number is the smallest box that holds it (3 and 2.0 are java.lang.Byte)
+  ext [fast,full] [ran]     (a) hydrate 1000 Order rows: 13.7, number formatting: on Scala.js a Double with an integral value prints without a fraction (1.0 is 1)
+  ext [fast,full] [ran]     (b) hydrate 1000 OrderRecord rows: 13.7, number formatting: on Scala.js a Double with an integral value prints without a fraction (1.0 is 1)
+classes absent on Scala.js: 1 entries
+  phase1-dump p1/Counters#, p1/Counters.: p1/Statics.scala is not in the Scala.js build of the phase-1 fixture: Scala 3's Scala.js back end emits a class initializer for its @static field, which fullLinkJS refuses
+@static on Scala.js: R112 info for p1/Counters.instances (present), generated getter absent; JVM: R112 absent, generated getter present
+result: PASS
+
+== conformance: registry dump lines (JVM / fast / full)
+registry dump: 192 lines, class section digest d5ef4d13, full digest 3d06ef0d, <worktree>\target\out\jvm\scala-3.9.0\ap0-js-core\ap0\js-core\conformance-dump-jvm.txt
+registry dump: 192 lines, class section digest d5ef4d13, full digest 3d06ef0d, <worktree>\target\out\jvm\scala-3.9.0\ap0-js-core\ap0\js-core\conformance-dump-fast.txt
+registry dump: 192 lines, class section digest d5ef4d13, full digest 3d06ef0d, <worktree>\target\out\jvm\scala-3.9.0\ap0-js-core\ap0\js-core\conformance-dump-full.txt
+
+== conformance: stdout on Node.js (fastLinkJS)
+AP0 conformance suite (scala-ee-reflection)
+[PASS] 01 discover compiled classes: 6 classes: AuditEntry, Conformance, Entity, Repository, User, UserRepository (discovered by scala-ee-reflection-compiler from the .tasty files of ap0-domain and ap0-app; metadata generated by the build)
+[PASS] 02 type information and annotations: User is a Class extending Object with properties id, name, tags; @Entity(table = "users") structural and typed
+[PASS] 03 parameterized types: tags: Map[String, Option[List[String]]] equals TypeToken; UserRepository as Repository[?]: [User]; TypeToken[List[A]] with A = User from scope: List[User]; without a token in scope: compile error
+[PASS] 04 constructor invocation: com.acme.domain.User.<init>(id: UUID, name: String, tags: Map[String, Option[List[String]]]) -> User(name = Alice); one argument -> ArgumentCountException: com.acme.domain.User.<init>(id: UUID, name: String, tags: Map[String, Option[List[String]]]): expected 3 argument(s), got 1
+[PASS] 05 property getter and setter: name read "Alice", wrote "Bob"; writing id -> ReadOnlyPropertyException: property com.acme.domain.User.id is read-only
+[PASS] 06 method invocation: greet(String) -> "Hello Bob"; greet(Int) -> "BobBobBob"; greet(Int) with "3" -> ArgumentTypeException: com.acme.domain.User.greet(times: Int): parameter 'times' expects int, got java.lang.String; with null -> ArgumentTypeException
+[PASS] 07 automatic registration: 2 metadata modules through ServiceLoader: com_anjunar_ap0_app (ABI 3, 2 classes), com_anjunar_ap0_domain (ABI 3, 4 classes)
+[PASS] 08 lookup by name and annotation: find(com.acme.domain.User) ok; annotatedWith[Entity] = [AuditEntry, User]; ofInstance, subtypesOf[Repository[?]] and findObject ok
+[PASS] 09 identical behaviour on JVM and native image: registry digest 30e65e80 over 6 classes; the JVM and native result lines are compared by ap0Native/nativeCompare
+[PASS] 10 no run-time reflection or class-path scanning: checks 01-09 raised no reflection error; static proof: forbiddenApiCheck; native proof: this program as a native image built with --exact-reachability-metadata and no metadata file
+RESULT: 10 passed, 0 failed
+
+== annotations: registry dump lines (JVM / fast / full)
+registry dump: 631 lines, class section digest ae8af120, full digest 709e74a0, <worktree>\target\out\jvm\scala-3.9.0\ap0-js-core\ap0\js-core\annotations-dump-jvm.txt
+registry dump: 631 lines, class section digest ae8af120, full digest 709e74a0, <worktree>\target\out\jvm\scala-3.9.0\ap0-js-core\ap0\js-core\annotations-dump-fast.txt
+registry dump: 631 lines, class section digest ae8af120, full digest 709e74a0, <worktree>\target\out\jvm\scala-3.9.0\ap0-js-core\ap0\js-core\annotations-dump-full.txt
+
+== annotations: stdout on Node.js (fastLinkJS)
+Effective annotations (8.7)
+[PASS] 01 class: linearisation, diamond, ancestor without descriptor, @notInherited: C [@Marker(C), @Marker(Audited)<ann/lib/Audited#, @Marker(Repo)<ann/base/Repo#, @Marker(Right)<ann/base/Right#, @Marker(Left)<ann/base/Left#, @Marker(Root)<ann/base/Root#, @Marker(Base)<ann/base/Base#]
+[PASS] 02 class: described ancestor in the same module, declared-only annotation, trait chain: D [@Marker(D), @Local(D), @Marker(C)<ann/app/C#, @Marker(Audited)<ann/lib/Audited#, @Marker(Repo)<ann/base/Repo#, @Marker(Right)<ann/base/Right#, @Marker(Left)<ann/base/Left#, @Marker(Root)<ann/base/Root#, @Marker(Base)<ann/base/Base#]; Right [@Marker(Right), @Marker(Root)<ann/base/Root#]
+[PASS] 03 method: override chain across a diamond, renamed parameter matched by position: m [@Marker(C.m), @Marker(Right.m)<ann/base/Right#m()., @Marker(Left.m)<ann/base/Left#m()., @Marker(Root.m)<ann/base/Root#m().]; z [@Named(Right.m.r)<ann/base/Right#m()., @Named(Left.m.l)<ann/base/Left#m()., @Named(Root.m.x)<ann/base/Root#m().]
+[PASS] 04 method: overriding member of a described class in the same module: m [@Marker(D.m), @Marker(C.m)<ann/app/C#m()., @Marker(Right.m)<ann/base/Right#m()., @Marker(Left.m)<ann/base/Left#m()., @Marker(Root.m)<ann/base/Root#m().]; q [@Named(D.m.q), @Named(Right.m.r)<ann/base/Right#m()., @Named(Left.m.l)<ann/base/Left#m()., @Named(Root.m.x)<ann/base/Root#m().]
+[PASS] 05 overloads: each overload follows its own chain: over(Int) [@Marker(Right.over(Int))<ann/base/Right#over()., @Marker(Root.over(Int))<ann/base/Root#over().]; over(String) [@Marker(Root.over(String))<ann/base/Root#over(+1).]
+[PASS] 06 property: a val that overrides a def; @notInherited on a member: prop [@Marker(Base.prop)<ann/base/Base#prop().]; local [@Marker(Base.local)<ann/base/Base#local().]
+[PASS] 07 several parameter lists; generic trait with a using clause; generic method: curried [@Marker(Base.curried)<ann/base/Base#curried().]; save [@Marker(Repo.save)<ann/base/Repo#save().]; id [@Marker(Repo.id)<ann/base/Repo#id().]
+[PASS] 08 members of an ancestor without descriptor: copied with their source: audit [@Marker(Audited.audit)<ann/lib/Audited#audit().]; who [@Named(Audited.audit.who)<ann/lib/Audited#audit().]
+[PASS] 09 repeated annotations in source order; annotation[A] nearest, annotationsOf[A] nearest first: repeated [@Marker(C.rep1), @Marker(C.rep2), @Named(C.rep3)]; C annotationsOf[Marker] C,Audited,Repo,Right,Left,Root,Base
+[PASS] 10 case class: the constructor parameter is a site of the property; the accessor overrides a trait def: name [@Marker(Person.name), @Marker(HasName.name)<ann/base/HasName#name().]; constructor parameter [@Marker(Person.name)]
+[PASS] 11 registry: annotatedWith uses the effective class annotations, declaredAnnotatedWith the declared ones: annotatedWith[Marker] 11 classes, declaredAnnotatedWith[Marker] 9
+[PASS] 12 provenance: declared = effective minus the inherited occurrences, every source named: 14 classes, 106 annotated elements: declared ones are not inherited and name their element; the rest are inherited with another source
+RESULT: 12 passed, 0 failed
+
+== phase1: registry dump lines (JVM / fast / full)
+registry dump: 2107 lines, class section digest b7ecd903, full digest 9fa80962, <worktree>\target\out\jvm\scala-3.9.0\ap0-js-core\ap0\js-core\phase1-dump-jvm.txt
+registry dump: 2058 lines, class section digest ff006fbb, full digest 51712f71, <worktree>\target\out\jvm\scala-3.9.0\ap0-js-core\ap0\js-core\phase1-dump-fast.txt
+registry dump: 2058 lines, class section digest ff006fbb, full digest 51712f71, <worktree>\target\out\jvm\scala-3.9.0\ap0-js-core\ap0\js-core\phase1-dump-full.txt
+
+== phase1: stdout on Node.js (fastLinkJS)
+Phase 1: update, defaults, arrays, by-name parameters
+[PASS] 01 update: every property of a case class is updatable; the copy has the new value, the target is unchanged: x=true,y=true,label=true Point(7,2,origin) Point(7,2,moved)
+[PASS] 02 update: a generic case class, copy at the upper bound: Pair(a,3)
+[PASS] 03 update: not updatable where copy has two clauses, is private, or the class is no case class: NotInvocableException: property p1.Tagged.name is not updatable: it is not a parameter of a public copy method of a case class (7.4)
+[PASS] 04 update: the value is validated like setAny (type, null for a primitive), the target too: ArgumentTypeException: property p1.Point.x: value expects int, got java.lang.String | ArgumentTypeException: property p1.Point.x: value of type int does not accept null | ArgumentTypeException: property p1.Point.x: target is null
+[PASS] 05 defaults: parameters report hasDefault: base=true,label=true,prefix=true,times=true,x=false
+[PASS] 06 defaults: a constructor with every argument omitted, one named, one positional: 10/d 10/x 4/d
+[PASS] 07 defaults: methods, Omitted, a default that depends on an earlier clause, a using clause, a generic method: Hello t,Hello tHello t,Hello tHello tHello t,109,10,113,15,a,b,9
+[PASS] 08 defaults: each omitted argument is computed exactly once, in parameter order: consecutive
+[PASS] 09 defaults: an object's method and a secondary constructor: 1/m 5x5
+[PASS] 10 defaults: errors: missing value, unknown name, given twice, too many, wrong type of a given value: ArgumentCountException: p1.Defaults.plain(x: Int): no argument for parameter 'x', which has no default | ArgumentCountException: p1.Defaults.plain(x: Int): no argument for parameter 'x', which has no default | MemberNotFoundException: p1.Defaults.greet(prefix: String, times: Int): no parameter named 'tims' (parameters: prefix, times) | ArgumentCountException: p1.Defaults.greet(prefix: String, times: Int): parameter 'prefix' is given twice | ArgumentCountException: p1.Defaults.greet(prefix: String, times: Int): expected at most 2 argument(s), got 3 | ArgumentTypeException: p1.Defaults.greet(prefix: String, times: Int): parameter 'times' expects int, got java.lang.String
+[PASS] 11 newArray: by opt-in (@arrays on Point) and for an array element type of a signature (Pair in Shelf): Point[] 3 Pair[] 2
+[PASS] 12 newArray: an object has none; a class neither used in an array signature nor opted in has none: NotInvocableException: p1.Defaults.newArray is not available: objects have no array creation | NotInvocableException: p1.Window.newArray is not available: array creation is generated only for classes that are the element type of an array in a described signature of their own module, and for classes annotated with @com.anjunar.scalaee.reflection.annotation.arrays (7.2)
+[PASS] 13 by-name: parameters report isByName and the run-time class Function0: init:true:scala.Function0,x:true:scala.Function0,cond:false:boolean,body:true:scala.Function0
+[PASS] 14 by-name: the callee evaluates the Function0 as often as it reads the parameter: value=21 twice=42 never=0 calls=4
+[PASS] 15 by-name: in a second clause, and two by-name parameters: skipped ran ababab
+[PASS] 16 by-name: an argument that is not a Function0 is rejected before the call: ArgumentTypeException: p1.Lazy.twice(x: => Int): parameter 'x' expects scala.Function0, got java.lang.Byte
+[PASS] 17 by-name with a default: the default getter runs whenever the callee reads the parameter: evaluated twice
+[PASS] 18 resolveMethod: one candidate, the most specific of several (subclasses, boxes), null for references: p1.Overloads.pick(x: Int) -> Int | p1.Overloads.pick(x: String) -> String | p1.Overloads.pick(x: CharSequence) -> CharSequence | p1.Overloads.pick(x: Any) -> Any | p1.Overloads.pick(x: String) -> String
+[PASS] 19 resolveMethod: ambiguous candidates are listed (AmbiguousOverloadException): AmbiguousOverloadException: p1.Overloads.pair: 2 overloads accept (java.lang.String, java.lang.String) and none is most specific; candidates: p1.Overloads.pair(a: Object, b: String); p1.Overloads.pair(a: String, b: Object)
+[PASS] 20 resolveMethod: no method of that name, or no overload accepts the arguments (MemberNotFoundException): MemberNotFoundException: p1.Overloads has no method named 'nope' | MemberNotFoundException: p1.Overloads.pair: no overload accepts (java.lang.Byte, java.lang.Byte); overloads: p1.Overloads.pair(a: Object, b: String); p1.Overloads.pair(a: String, b: Object)
+[PASS] 21 UnknownTypeException: a type no module describes; the message names the modules and the plugin: UnknownTypeException: UUID (java/util/UUID#) is not registered; modules: com_anjunar_ap0_phase1. The module that declares it must be built with the sbt plugin sbt-scala-ee-reflection (enablePlugins(ScalaEeReflectionPlugin)), and its settings must include it: reflectionScope (Annotated describes only classes that carry @reflect or an annotation marked @reflect, and the types their signatures reach), reflectionInclude, reflectionExclude, @unreflected. Only public classes, traits, objects and enums, top-level or nested in objects, are described, not inner classes of class instances, local or anonymous classes, nor the wrappers of top-level definitions (7.4).
+[PASS] 22 ReadOnlyPropertyException: set on a val: ReadOnlyPropertyException: property p1.Overloads.constant is read-only
+[PASS] 23 ArgumentCountException and ArgumentTypeException: count, class, null for a primitive, target: ArgumentCountException: p1.Overloads.pick(x: Int): expected 1 argument(s), got 2 | ArgumentTypeException: p1.Overloads.pick(x: Int): parameter 'x' expects int, got java.lang.String | ArgumentTypeException: p1.Overloads.pick(x: Int): parameter 'x' of type int does not accept null | ArgumentTypeException: p1.Overloads.pick(x: Int): target must be a p1.Overloads, got java.lang.String
+[PASS] 24 NotInvocableException carries the reason recorded at build time: inline method, abstract class: NotInvocableException: p1.Overloads.twice(x: Int) is not invocable: inline method | NotInvocableException: p1.Shape.<init>() is not invocable: abstract class
+[PASS] 25 AnnotationInstanceUnavailable: the annotation is present, its argument outside the subset: Map(text -> Unevaluated(p1.Texts.computed)) AnnotationInstanceUnavailable: No typed instance was generated for @p1/Note# on ClassDescriptor(p1.Annotated)
+[PASS] 26 milestone 8: a context-function property is described but not readable; an operator; an implicit clause: NotInvocableException: property p1.Corners.scaled is not readable through generated code: its type ContextFunction1[Int, Int] is a context function type | :\ -> 42 | withImplicit -> 42
+[PASS] 27 class modifiers: sealed trait, open class, value class, final case class, abstract class: Animal[abstract sealed] Dog[open] Meter[final value] Point[final case] Shape[abstract]
+[PASS] 28 method modifiers: override, final, infix, extension, inline, abstract: Dog.describe[override] Dog.bark[final] Animal.meets[infix] Dog$.wag[extension] Overloads.twice[inline] Shape.scale[abstract]
+[PASS] 29 parameter lists keep the structure; the call takes the flattened arguments; an extension method's receiver is the first parameter: Regular(times)Using(loud) -> WOOFWOOF; wag(rex) -> rex wags
+[PASS] 30 companion links: class to object and back; a class without described companion has none: Some(p1/Dog.) Some(p1/Dog#) None
+[PASS] 31 invocability and override chain: abstract class constructor, invocable method, overridden member of a described ancestor: NotInvocable(abstract class) Invocable overridden=Vector(p1.Animal.describe(prefix: String)) typeParameters(pick)=Vector(A<:Any)
+[PASS] 32 inherited members of a described base class, with types as seen from the subclass; overridden ones left out: show:String doubled:Int stamp:String<IntBox revision:Int<IntBox value:Int<Box | stamped(String):String<IntBox tagged(tagged()#0):String<IntBox put(Int):Box[Int]<Box | put(4) -> Box(4), value -> 3
+[PASS] 33 members of an ancestor without descriptor are flattened into the first described subclass: declared view, writable var: declared=show,doubled,stamp,revision,stamped,tagged revision=7 stamped -> rev v1; put on a Box: ArgumentTypeException: p1.IntBox.put: target must be a p1.IntBox, got p1.Box
+[PASS] 34 a library trait flattened: Ordered's comparisons on Version, its compare overridden: compare <<Version ><Version <=<Version >=<Version compareTo<Version; 1 < 2 -> true; compareTo(3, 2) -> 1
+[PASS] 35 a described ancestor's member reached through the subclass: declaringClass, invocation, resolveMethod: p1.Dog.meets(other: Animal) (inherited from p1.Animal) -> rex meets fido; resolveMethod finds it: true; cached: true
+[PASS] 36 a case class nested in an object: names, enclosing, construction, properties, update, lookup by instance: p1/Catalog.Entry# Entry p1.Catalog.Entry p1.Catalog$Entry enclosing=Some(p1.Catalog) describe -> a=1; updated(value = 2) -> Entry(a,2); ofInstance -> Some(p1.Catalog.Entry)
+[PASS] 37 objects nested in objects, a class nested two objects deep; an inner class of a class is not described: Catalog.nested=Entry:Class Holder:Class Limits:Object Visitor:Trait; Limits.size -> 16; Deep(3).level -> 3 (enclosing Some(p1.Catalog.Limits)); Holder.Inner described: false; Catalog properties: Vector()
+[PASS] 38 enum cases in declaration order: singleton values through generated code, ordinals as Scala's, valueOf: Red:0 Amber:1 Custom:2(EnumCase) Green:3 Blink:4(EnumCase); Scala ordinals List(0, 1, 2, 3, 4); values Vector(Red, Amber, Green); valueOf: Green->Some(Green), Custom->None, Nope->None; ofInstance(Red) -> Some(p1.Signal)
+[PASS] 39 a case with parameters is a class nested in the companion: construction, defaults, update; singleton cases with arguments: p1/Signal.Custom# p1.Signal.Custom p1.Signal$Custom enclosing=None; new(1, 2, 3) -> Custom(1,2,3); Blink() with defaults -> Blink(2); updated(g = 9) -> Custom(1,9,3); Planet.Earth.mass -> 5.97; heavier(Mercury) -> true
+[PASS] 40 properties of every kind: constructor val and var, val, var, lazy val, def, def with a name_= setter: fixed:Val mutable:Var/w stored:Val counter:Var/w once:LazyVal derived:Def paired:Def/w | after set: fixed=1 mutable=5 stored=s counter=7 derived=6 paired=9 | lazy val read twice: List(42, 42), initialised 1 time(s)
+[PASS] 41 type parameters with variance and bounds, base types with arguments, a generic method at its upper bound: Source[Covariant A <: Any] Sink[Contravariant A <: Any] Store[Invariant A <: CharSequence]; Names.baseType(Source) = Some(Source[String]); typeArgumentsOf[Store] = Some(ArraySeq(String)); Some(first: String from Store); longestVector(B <: CharSequence)(List(a, abc, ab)) -> 3
+[PASS] 42 type aliases dealiased; not described: top-level wrapper, local and anonymous classes, non-public members: Person: name: String, scores: Map[String, List[Int]]; wrappers described: 0; local or anonymous classes described: 0; Guarded members: visible
+[PASS] 43 errors that depend on milestone 3: inner class, newArray of a nested class, read-only inherited val, generic flattened member, enum constructor: UnknownTypeException: Inner (p1/Catalog.Holder#Inner#) is not registered; modules: com_anjunar_ap0_phase1. The module that declares it must be built with the sbt plugin sbt-scala-ee-reflection (enablePlugins(ScalaEeReflectionPlugin)), and its settings must include it: reflectionScope (Annotated describes only classes that carry @reflect or an annotation marked @reflect, and the types their signatures reach), reflectionInclude, reflectionExclude, @unreflected. Only public classes, traits, objects and enums, top-level or nested in objects, are described, not inner classes of class instances, local or anonymous classes, nor the wrappers of top-level definitions (7.4). | NotInvocableException: p1.Catalog.Entry.newArray is not available: array creation is generated only for classes that are the element type of an array in a described signature of their own module, and for classes annotated with @com.anjunar.scalaee.reflection.annotation.arrays (7.2) | ReadOnlyPropertyException: property p1.Box.value is read-only | NotInvocableException: p1.IntBox.tagged(t: tagged()#0) is not invocable: generic member of an ancestor without descriptor: described, not invoked in phase 1 | NotInvocableException: p1.Signal.<init>() is not invocable: abstract class | MemberNotFoundException: p1.IntBox has no method named 'nope'
+[PASS] 44 repeated parameters take one Seq; a value class as parameter, result and property type: xs: Int* repeated=true class scala.collection.immutable.Seq; a: Meter class p1.Meter; total(Seq(1, 2, 3)) -> 6; joined(-, Seq(a, b)) -> a-b; longer -> Meter(2.5); unit -> Meter(1); a Double for a Meter: ArgumentTypeException: p1.Measures.longer(a: Meter, b: Meter): parameter 'a' expects p1.Meter, got java.lang.Byte
+[PASS] 45 final corpus run: a member of an inaccessible class type, a singleton of one, an ambiguous flattened overload: leaked: NotInvocableException: property p1.Exposes.leaked is not readable through generated code: it is or uses an experimental, compile-time-only or inaccessible definition; token class java.lang.Object -> secret; Probe.exists: (Function1[Int, exists()#0],DummyImplicit) Invocable; (Function1[Int, Boolean])<flattened NotInvocable(overloaded with p1/Probe#exists()., which has as many parameters: the call could be ambiguous)
+[PASS] 46 final corpus run: an override in an intermediate ancestor without descriptor hides the overridden member: level@p1/Layer1#level(). bottom@p1/Layer0#bottom(). shift@p1/Layer1#shift().; level -> 1; shift(1) -> 2
+[PASS] 47 fields: storage of every kind with mutability, laziness and the field's own annotations; none for defs, plain parameters, abstract and inline vals: Stored: id: Long; code var: String @Column(name = Str(code)); title: String @Column(name = Str(title)); count var: Int; cached lazy: String; Shaped: label: String; Counters: not described
+[PASS] 48 fields: flattened and inherited with types as seen from the class; an overriding val keeps both fields; private fields are not inherited: IntBox: revision var: Int from IntBox, value: Int from Box (declared: revision); Square: side: Int, sides: Int, label: String from Shaped; Raised: level@p1/Raised#level., level@p1/Plain#level.; Account: balance var private: Int, owner: String; Savings: owner: String from Account
+[PASS] 49 constructorParameter: constructor vals and vars of every clause; none for body vals and private constructors; an inherited property's is its base class's: x=x#0 label=label#2 tag=tag#1 code=none code=code#1 title=none value=value#0 mass=mass#0 balance=balance#0
+[PASS] 50 typed: the value type is checked against the property's type as seen from the descriptor; the result is the same member: x as Int: true; x as String: false; x as Any: false; IntBox.value as Int: true; Box.value as Int: false; Person.scores as Map[String, List[Int]]: true; get through the typed property: Some(4)
+[PASS] 51 sealedChildren in declaration order, objects included, undescribed children left out; TraitDescriptor for every trait: Expr [p1/Num#, p1/Add#, p1/Zero.]; Animal [p1/Dog#]; Signal [p1/Signal.Custom#, p1/Signal.Blink#]; Point []; traits Animal,Expr,Shaped,Sink,Source,Visitor
+Summary: 51 passed, 0 failed
+
+== phase1: diff JVM stdout -> Node.js stdout
+17c17
+< [PASS] 16 by-name: an argument that is not a Function0 is rejected before the call: ArgumentTypeException: p1.Lazy.twice(x: => Int): parameter 'x' expects scala.Function0, got java.lang.Integer
+---
+> [PASS] 16 by-name: an argument that is not a Function0 is rejected before the call: ArgumentTypeException: p1.Lazy.twice(x: => Int): parameter 'x' expects scala.Function0, got java.lang.Byte
+21c21
+< [PASS] 20 resolveMethod: no method of that name, or no overload accepts the arguments (MemberNotFoundException): MemberNotFoundException: p1.Overloads has no method named 'nope' | MemberNotFoundException: p1.Overloads.pair: no overload accepts (java.lang.Integer, java.lang.Integer); overloads: p1.Overloads.pair(a: Object, b: String); p1.Overloads.pair(a: String, b: Object)
+---
+> [PASS] 20 resolveMethod: no method of that name, or no overload accepts the arguments (MemberNotFoundException): MemberNotFoundException: p1.Overloads has no method named 'nope' | MemberNotFoundException: p1.Overloads.pair: no overload accepts (java.lang.Byte, java.lang.Byte); overloads: p1.Overloads.pair(a: Object, b: String); p1.Overloads.pair(a: String, b: Object)
+45c45
+< [PASS] 44 repeated parameters take one Seq; a value class as parameter, result and property type: xs: Int* repeated=true class scala.collection.immutable.Seq; a: Meter class p1.Meter; total(Seq(1, 2, 3)) -> 6; joined(-, Seq(a, b)) -> a-b; longer -> Meter(2.5); unit -> Meter(1.0); a Double for a Meter: ArgumentTypeException: p1.Measures.longer(a: Meter, b: Meter): parameter 'a' expects p1.Meter, got java.lang.Double
+---
+> [PASS] 44 repeated parameters take one Seq; a value class as parameter, result and property type: xs: Int* repeated=true class scala.collection.immutable.Seq; a: Meter class p1.Meter; total(Seq(1, 2, 3)) -> 6; joined(-, Seq(a, b)) -> a-b; longer -> Meter(2.5); unit -> Meter(1); a Double for a Meter: ArgumentTypeException: p1.Measures.longer(a: Meter, b: Meter): parameter 'a' expects p1.Meter, got java.lang.Byte
+48c48
+< [PASS] 47 fields: storage of every kind with mutability, laziness and the field's own annotations; none for defs, plain parameters, abstract and inline vals: Stored: id: Long; code var: String @Column(name = Str(code)); title: String @Column(name = Str(title)); count var: Int; cached lazy: String; Shaped: label: String; Counters: instances static: Int @static(); created: Long
+---
+> [PASS] 47 fields: storage of every kind with mutability, laziness and the field's own annotations; none for defs, plain parameters, abstract and inline vals: Stored: id: Long; code var: String @Column(name = Str(code)); title: String @Column(name = Str(title)); count var: Int; cached lazy: String; Shaped: label: String; Counters: not described
+
+== phase2: registry dump lines (JVM / fast / full)
+registry dump: 1442 lines, class section digest 38afa9f4, full digest 5ccc53d8, <worktree>\target\out\jvm\scala-3.9.0\ap0-js-core\ap0\js-core\phase2-dump-jvm.txt
+registry dump: 1442 lines, class section digest 38afa9f4, full digest 5ccc53d8, <worktree>\target\out\jvm\scala-3.9.0\ap0-js-core\ap0\js-core\phase2-dump-fast.txt
+registry dump: 1442 lines, class section digest 38afa9f4, full digest 5ccc53d8, <worktree>\target\out\jvm\scala-3.9.0\ap0-js-core\ap0\js-core\phase2-dump-full.txt
+
+== phase2: stdout on Node.js (fastLinkJS)
+Phase 2: annotation sites, structural data, arguments, defaults, meta-annotations
+[PASS] 01 property sites: constructor val (parameter), @field, @getter, @param, @field @getter, @setter on a var: a [ctor-plain:ConstructorParameter]; b [ctor-field:Field[field#]]; c [ctor-getter:Getter[getter#]]; d [ctor-param:ConstructorParameter[param#]]; e [ctor-field-getter:Field[field#,getter#]]; f [ctor-setter:Setter[setter#]]
+[PASS] 02 property sites: body val (field), @getter, @setter, var, lazy val, def with a paired setter, abstract val: i [body-plain:Field]; k [body-getter:Getter[getter#]]; l [body-setter:Setter[setter#]]; m [body-var:Field]; o [lazy:Field]; n [def:Getter, setter-def:Setter]; area [abstract-val:Getter]
+[PASS] 03 fields carry exactly the occurrences whose site is the field: a []; b [ctor-field:Field[field#]]; c []; d []; e [ctor-field-getter:Field[field#,getter#]]; f []; i [body-plain:Field]; k []; l []; m [body-var:Field]; o [lazy:Field]
+[PASS] 04 constructor, constructor parameters, method, method parameter, type parameters of class and method: primary(a[ctor-plain:ConstructorParameter],b[],c[],d[ctor-param:ConstructorParameter[param#]],e[],f[],h[plain-param:ConstructorParameter]); secondary [ctor2:Constructor]; method [method:Method] x[mparam:Parameter] T[method-tparam:TypeParameter]; class A[class-tparam:TypeParameter] effective=declared true
+[PASS] 05 structural data: annotationType, names in constructor order, values; equal occurrences have equal data: name,nullable r1,r2,r3
+[PASS] 06 defaults: values name every parameter, explicit ones and the defaults the build read; isExplicit tells them apart: a0(~length=255:Int,~name="col",~nullable=true); a1(length=10:Int,~name="col",~nullable=true); a1b(~length=255:Int,name="nm",nullable=false); a4b(~level=enum(p2/Level#,Low)); a8b(~c=classOf[String])
+[PASS] 07 a default outside the subset is not known: the value is absent, the instance gets the compiler's default: (n=10:Int) instance n=10
+[PASS] 08 literals and constants of every width, classOf, varargs, arrays (also empty), Java and Scala enum cases, objects: a2(values=Arr("x","y")); a2b(values=Arr()); a3(ints=Arr(1:Int,2:Int,3:Int),names=Arr("p","q")); a3b(ints=Arr(),~names=Arr()); a4(level=enum(p2/Level#,High)); a5(mode=enum(p2/Mode.Strict.,Strict)); a5b(mode=enum(p2/Lax.,Lax)); a8(c=classOf[List[Int]]); a12(unit=enum(java/util/concurrent/TimeUnit#,SECONDS)); a13(b=1:Byte,c=99:Char,d=floating:Double,f=floating:Float,l=3:Long,s=2:Short,z=true)
+[PASS] 09 nested annotations: positional, named out of order (a block in TASTy), through apply, in arrays; explicit arguments only: a6(entity=@Entity#(weight=3:Int,level=enum(p2/Level#,High)),text="n"); a6b(entity=@Entity#(name="z"),text="n2"); a7(entities=Arr(@Entity#(weight=1:Int),@Entity#(weight=2:Int,level=enum(p2/Level#,High))))
+[PASS] 10 Unevaluated: kept as source, no typed instance (AnnotationInstanceUnavailable); findAnnotation still works: (n=Unevaluated(p2.Limits.NotConstant)) (s=Unevaluated(java.lang.System.getProperty("user.dir"))) AnnotationInstanceUnavailable: No typed instance was generated for @p2/Calc# on property p2.Args.a10: Int
+[PASS] 11 typed instances: defaults applied by the compiler, varargs, arrays, enum cases, objects, nested, classOf, Java enum, widths: a0 col,255,true; a1b nm,255,false; a2 x|y; a2b 0; a3 1|2|3/p|q; a3b 0/0; a4 High a4b Low; a5 Strict a5b Lax; a6 n:3,High,e; a6b z,1; a7 1Low|2High; a8 scala.collection.immutable.List a8b java.lang.String; a12 SECONDS; a13 c,1,2,3,true
+[PASS] 12 meta-annotations of described annotation classes: their class annotations, with instances; transitively by query: Service [Stereotype#():Class<Service#]; Repository [Service#(name="repositories"):Class<Repository#] instance repositories; Stereotype []
+[PASS] 13 meta-annotations of an annotation class without descriptor (stored once per module), and of a Scala standard annotation: LibMarker [LibRole#(tier="library"):Class<LibMarker#]; deprecated getter#,setter#,beanGetter#,beanSetter#,field#,deprecatedInheritance#
+[PASS] 14 metaAnnotatedWith: direct and transitive stereotypes, a cycle, a library annotation class; annotatedWith unchanged: Stereotype Direct,OrderRepository,OrderService,Repository,Service; Service OrderRepository,OrderService,Repository; CycleA CycleA,CycleB,Cyclic; CycleB CycleA,CycleB,Cyclic; LibRole UsesLib; annotatedWith[Stereotype] Direct,Service; Unmarked 
+[PASS] 15 Java annotations on described elements are not in the model (ADR-022): a15 0, a16(x) p
+[SKIP] 16 discovery: Java classes, interfaces, enums, records, statics companions and nested static classes; not package-private ones, annotation interfaces or inner classes: not on Scala.js, which compiles no Java sources (ap0-phase2-java; 7.4)
+[SKIP] 17 a Java class: public constructors, bean properties (get/set, is, read-only, URL naming), public fields, overloads, varargs, a generic and an F-bounded method: not on Scala.js, which compiles no Java sources (ap0-phase2-java; 7.4)
+[SKIP] 18 static members on the synthetic companion: constants read-only, mutable static fields, static methods; the target is ignored: not on Scala.js, which compiles no Java sources (ap0-phase2-java; 7.4)
+[SKIP] 19 generic signatures: a generic Java class, its type parameter in properties and parameters, a generic method with wildcards: not on Scala.js, which compiles no Java sources (ap0-phase2-java; 7.4)
+[SKIP] 20 a Java interface: abstract and default methods dispatched to an implementation; static methods and constants on its companion: not on Scala.js, which compiles no Java sources (ap0-phase2-java; 7.4)
+[SKIP] 21 a Java enum: cases and valueOf, a getter, static methods on the companion, ofInstance: not on Scala.js, which compiles no Java sources (ap0-phase2-java; 7.4)
+[SKIP] 22 a Java record: components as properties with their constructor parameters, the canonical constructor as primary, compact-constructor checks, statics: not on Scala.js, which compiles no Java sources (ap0-phase2-java; 7.4)
+[SKIP] 23 inheritance: a Java class extending a described Java class, a Scala class extending one, Scala members with Java types: not on Scala.js, which compiles no Java sources (ap0-phase2-java; 7.4)
+[SKIP] 24 Java annotations on Java classes are not modelled (ADR-022); the generator lists them in its report: not on Scala.js, which compiles no Java sources (ap0-phase2-java; 7.4)
+[PASS] 25 overloaded annotation constructors: a typed instance only where generated code selects the constructor written; data by its parameter names: o1 Over#(group="g") instance g; o2 Over#(parts=Arr(1:Int,2:Int)) none; o3 Over#() instance none; o4 Twin#(n=3:Int) instance 3; o5 Twin#(n="abc") none; o6 Wide#(x="w") none; o7 Curried#(a=1:Int,b=2:Int) none; o8 Holds#(inner=@Over#(parts=Arr(1:Int,2:Int))) none; o9 Holds#(inner=@Over#(group="h")) instance h; A specialized#(types=Arr(enum(scala/Int.,Int),enum(scala/Long.,Long))) none, Over#(parts=Arr(1:Int,2:Int)) none; T specialized#(types=Arr(enum(scala/Int.,Int))) none; U specialized#() instance; AnnotationInstanceUnavailable: No typed instance was generated for @p2/Over# on property p2.Overloads.o2: Int
+Summary: 16 passed, 0 failed
+
+== phase2: diff JVM stdout -> Node.js stdout
+17,25c17,25
+< [PASS] 16 discovery: Java classes, interfaces, enums, records, statics companions and nested static classes; not package-private ones, annotation interfaces or inner classes: Bean:JavaClass,Bean:Object,Nested:JavaClass,Box:JavaClass,Color:JavaEnum,Color:Object,Point:JavaRecord,Point:Object,ScalaBean:Class,Shape:JavaInterface,Shape:Object,Shapes:Object,SpecialBean:JavaClass,Square:JavaClass
+< [PASS] 17 a Java class: public constructors, bean properties (get/set, is, read-only, URL naming), public fields, overloads, varargs, a generic and an F-bounded method: constructors (),(name),(name,active); properties name:JavaBean/rw,active:JavaBean/rw,length:JavaBean/r,URL:JavaBean/r,label:JavaField/rw,fixed:JavaField/r; fields label/mutable,fixed; values bob,false,3,http://bob,L,1; methods greet(prefix,times),greet(prefix),join(parts),max(x$0,x$1)!,twice(x$0),fail(message); greet hi bob2 join bob:a,b twice 2; fail IllegalStateException: boom; max NotInvocable(type parameter bound Comparable[<unsupported: type form not handled: <<Internal compiler type LazyRef(...) does not have a corresponding reflect extractor> does not have a source representation>>] is outside the renderable subset)
+< [PASS] 18 static members on the synthetic companion: constants read-only, mutable static fields, static methods; the target is ignored: kind Object companionClass Bean runtimeClass p2j.Bean; properties CONSTANT:JavaField/r,counter:JavaField/rw; fields CONSTANT/static,counter/static; CONSTANT c counter 41 next 41 util a+b static 41; set CONSTANT ReadOnlyPropertyException
+< [PASS] 19 generic signatures: a generic Java class, its type parameter in properties and parameters, a generic method with wildcards: T T<:Object; value: Box#0 get v; map Function[? >: Box#0 <: Object, ? <: map()#0] -> Box[map()#0] = Box(1)
+< [PASS] 20 a Java interface: abstract and default methods dispatched to an implementation; static methods and constants on its companion: kind JavaInterface abstract true constructors 0; methods area(),describe(); describe shape of area 9; KIND shape square(2) shape of area 4; Square side 3
+< [PASS] 21 a Java enum: cases and valueOf, a getter, static methods on the companion, ofInstance: cases RED0true,GREEN1true,BLUE2true; valueOf(BLUE) Some(b); code g; parse RED; values 3; ofInstance Some(Color)
+< [PASS] 22 a Java record: components as properties with their constructor parameters, the canonical constructor as primary, compact-constructor checks, statics: kind JavaRecord; properties x:JavaRecordComponent/r,y:JavaRecordComponent/r; parameters x,y; x 1 sum 3 other 10; methods sum(); origin Point[x=0, y=0]; bad IllegalArgumentException: negative x
+< [PASS] 23 inheritance: a Java class extending a described Java class, a Scala class extending one, Scala members with Java types: SpecialBean name,active,length,URL,label,fixed greet 2 special x sp subclass true; ScalaBean shout,name,active,length,URL,label,fixed shout SC name sc; Shapes total 5 favourite GREEN
+< [PASS] 24 Java annotations on Java classes are not modelled (ADR-022); the generator lists them in its report: Bean 0 greet 0,0 SpecialBean 0
+---
+> [SKIP] 16 discovery: Java classes, interfaces, enums, records, statics companions and nested static classes; not package-private ones, annotation interfaces or inner classes: not on Scala.js, which compiles no Java sources (ap0-phase2-java; 7.4)
+> [SKIP] 17 a Java class: public constructors, bean properties (get/set, is, read-only, URL naming), public fields, overloads, varargs, a generic and an F-bounded method: not on Scala.js, which compiles no Java sources (ap0-phase2-java; 7.4)
+> [SKIP] 18 static members on the synthetic companion: constants read-only, mutable static fields, static methods; the target is ignored: not on Scala.js, which compiles no Java sources (ap0-phase2-java; 7.4)
+> [SKIP] 19 generic signatures: a generic Java class, its type parameter in properties and parameters, a generic method with wildcards: not on Scala.js, which compiles no Java sources (ap0-phase2-java; 7.4)
+> [SKIP] 20 a Java interface: abstract and default methods dispatched to an implementation; static methods and constants on its companion: not on Scala.js, which compiles no Java sources (ap0-phase2-java; 7.4)
+> [SKIP] 21 a Java enum: cases and valueOf, a getter, static methods on the companion, ofInstance: not on Scala.js, which compiles no Java sources (ap0-phase2-java; 7.4)
+> [SKIP] 22 a Java record: components as properties with their constructor parameters, the canonical constructor as primary, compact-constructor checks, statics: not on Scala.js, which compiles no Java sources (ap0-phase2-java; 7.4)
+> [SKIP] 23 inheritance: a Java class extending a described Java class, a Scala class extending one, Scala members with Java types: not on Scala.js, which compiles no Java sources (ap0-phase2-java; 7.4)
+> [SKIP] 24 Java annotations on Java classes are not modelled (ADR-022); the generator lists them in its report: not on Scala.js, which compiles no Java sources (ap0-phase2-java; 7.4)
+27c27
+< Summary: 25 passed, 0 failed
+---
+> Summary: 16 passed, 0 failed
+
+== ext: registry dump lines (JVM / fast / full)
+registry dump: 363 lines, class section digest 0ed12451, full digest 7c9f155d, <worktree>\target\out\jvm\scala-3.9.0\ap0-js-core\ap0\js-core\ext-dump-jvm.txt
+registry dump: 363 lines, class section digest 0ed12451, full digest 7c9f155d, <worktree>\target\out\jvm\scala-3.9.0\ap0-js-core\ap0\js-core\ext-dump-fast.txt
+registry dump: 363 lines, class section digest 0ed12451, full digest 7c9f155d, <worktree>\target\out\jvm\scala-3.9.0\ap0-js-core\ap0\js-core\ext-dump-full.txt
+
+== ext: stdout on Node.js (fastLinkJS)
+extension checks (static backend)
+[refused] opaque type parameter: Accounts.describe(id: Ids.UserId): NotInvocableException: ext.Accounts.describe(id: UserId) is not invocable: parameter id: UserId is outside the renderable subset
+[refused] opaque type result: Accounts.next(id: Ids.UserId): Ids.UserId: NotInvocableException: ext.Accounts.next(id: UserId) is not invocable: parameter id: UserId is outside the renderable subset
+[refused] opaque type parameter rejects widening: Accounts.describe with an Int: NotInvocableException: ext.Accounts.describe(id: UserId) is not invocable: parameter id: UserId is outside the renderable subset
+[refused] F-bounded type parameter: Ranking.max[A <: Comparable[A]]: NotInvocableException: ext.Ranking.max(a: max()#0, b: max()#0) is not invocable: type parameter bound Comparable[max()#0] is outside the renderable subset
+[refused] higher-kinded type parameter: Ranking.sizeOf[F[_] <: Iterable[?]]: NotInvocableException: ext.Ranking.sizeOf(items: sizeOf()#0[Int]) is not invocable: type parameter bound <unsupported: type lambda [_$1 >: scala.Nothing <: scala.Any] =>> scala.collection.Iterable[_ >: scala.Nothing <: scala.Any]> is outside the renderable subset
+[refused] top-level definitions: ext.TopLevel$package: UnknownTypeException: ext.TopLevel$package is not described
+[ran]     private constructor and private var: Vault: "s3cr3t" -> "changed"; summary "alice:7:7"
+[ran]     private secondary constructor: Vault(): "nobody:6:7"
+[ran]     private method and protected method: Vault.reveal, Vault.hint: "open-bobopen-bob", "o"
+[ran]     visibility of the members of Vault (Member.visibility): ext.Vault.<init>(secret: String, owner: String) Private; ext.Vault.<init>() Private; secret Private; owner Public; created Private; hint Protected; summary Public; reveal Private
+[ran]     generic class with the val form: Box[Any] through its private constructor, var and method: "first" -> 3 (Byte); value Private writable true
+[ran]     private val is read-only (never written, JEP 500): Vault.created: 7 (Long); writable false; set -> ReadOnlyPropertyException: property ext.Vault.created is read-only
+[ran]     (a) hydrate 1000 Order rows through the public primary constructor: sum of amounts 249750; first Order(0, customer-0, 0, true)
+[ran]     (b) hydrate 1000 OrderRecord rows through the private constructor and private var fields: sum of unpaid totals 166333.5; first OrderRecord(0, customer-0, 0, true, v1); version writable false, set -> ReadOnlyPropertyException: property ext.OrderRecord.version is read-only
+RESULT: no unexpected failure
+
+== ext: diff JVM stdout -> Node.js stdout
+12c12
+< [ran]     generic class with the val form: Box[Any] through its private constructor, var and method: "first" -> 3 (Integer); value Private writable true
+---
+> [ran]     generic class with the val form: Box[Any] through its private constructor, var and method: "first" -> 3 (Byte); value Private writable true
+14,15c14,15
+< [ran]     (a) hydrate 1000 Order rows through the public primary constructor: sum of amounts 249750.0; first Order(0, customer-0, 0.0, true)
+< [ran]     (b) hydrate 1000 OrderRecord rows through the private constructor and private var fields: sum of unpaid totals 166333.5; first OrderRecord(0, customer-0, 0.0, true, v1); version writable false, set -> ReadOnlyPropertyException: property ext.OrderRecord.version is read-only
+---
+> [ran]     (a) hydrate 1000 Order rows through the public primary constructor: sum of amounts 249750; first Order(0, customer-0, 0, true)
+> [ran]     (b) hydrate 1000 OrderRecord rows through the private constructor and private var fields: sum of unpaid totals 166333.5; first OrderRecord(0, customer-0, 0, true, v1); version writable false, set -> ReadOnlyPropertyException: property ext.OrderRecord.version is read-only
+
+== synthetic: registry dump lines (JVM / fast / full)
+registry dump: 87612 lines, class section digest 22c86670, full digest f211d974, <worktree>\target\out\jvm\scala-3.9.0\ap0-js-core\ap0\js-core\synthetic-dump-jvm.txt
+registry dump: 87612 lines, class section digest 22c86670, full digest f211d974, <worktree>\target\out\jvm\scala-3.9.0\ap0-js-core\ap0\js-core\synthetic-dump-fast.txt
+registry dump: 87612 lines, class section digest 22c86670, full digest f211d974, <worktree>\target\out\jvm\scala-3.9.0\ap0-js-core\ap0\js-core\synthetic-dump-full.txt
+
+== synthetic: stdout on Node.js (fastLinkJS)
+synthetic module: 1112 described classes in modules com_anjunar_ap0_synthetic
+C0500: 16 members; greet(String, Int) -> xfive hundredfive hundred; score -> 1.5; @Tag Map(name -> Str(c0500), weight -> Integral(500,Int))
+
+== property-shape: registry dump lines (JVM / fast / full)
+registry dump: 226 lines, class section digest 0a8a6bc5, full digest 78454060, <worktree>\target\out\jvm\scala-3.9.0\ap0-js-core\ap0\js-core\property-shape-dump-jvm.txt
+registry dump: 226 lines, class section digest 0a8a6bc5, full digest 78454060, <worktree>\target\out\jvm\scala-3.9.0\ap0-js-core\ap0\js-core\property-shape-dump-fast.txt
+registry dump: 226 lines, class section digest 0a8a6bc5, full digest 78454060, <worktree>\target\out\jvm\scala-3.9.0\ap0-js-core\ap0\js-core\property-shape-dump-full.txt
+
+== property-shape: stdout on Node.js (fastLinkJS)
+Property-shaped members: declared type, type argument, reading, writing, annotations
+[PASS] 01 the declared type of `val name: Property[String]`: the applied type, its type constructor and its type argument: Property[String], constructor pshape/Property#, arguments [String java/lang/String#], kind Val
+[PASS] 02 every shape: constructor val, body vals, var, lazy val, def, applied and nested type arguments: name: Property[String] Val; age: Property[Int] Val; tags: Property[List[String]] Val; nickname: Property[Option[String]] Var writable; score: Property[Double] LazyVal; display: Property[String] Def; nested: Property[Property[Boolean]] Val
+[PASS] 03 reading: the container instance itself, its run-time class, and its value through the container: name=Ada, age=42, tags=List(a, b), nickname=None, score=15/10 is true, display=Ada (42), nested=Property(true); runtime class pshape.Property
+[PASS] 04 writing: the var takes another container; a val holding a container is read-only: nickname=Some(A); name: ReadOnlyPropertyException; setAny(String): ArgumentTypeException
+[PASS] 05 typed: the member at Property[String], not at Property[Int] or String: Property[String] true, Property[Int] false, String false; typed read Ada
+[PASS] 06 annotations: on the constructor parameter, on the field of a body val, on the getter (@getter): name [Label(value=given name):ConstructorParameter]; age [Required():Field]; tags [Label(value=labels):Getter]; nickname []; parameter name Label; field age Required; typed @Label on tags labels
+[PASS] 07 a type parameter as the type argument: Box[A].content is Property[A]; IntBox, which fixes A, sees Property[Int]: Box: Property[Box#0]; IntBox: Property[Int] from Box, value 7
+[PASS] 08 the container class is described as well: its type parameter, get (a property) and set, instances through its constructor: type parameters T Invariant; properties get:Property#0 Def toString:String Def; methods set(Property#0):Unit; new Property(x)
+Summary: 8 passed, 0 failed

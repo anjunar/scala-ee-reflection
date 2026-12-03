@@ -1,0 +1,92 @@
+# Scala.js core, milestone 3: Scala 3's Scala.js back end and @static fields (reproduced with scala-cli, 2026-12-03)
+# Each case is one file compiled for Scala.js 1.23.0 (scala-cli --power run/compile .); only the first lines of the result.
+# 'IRVersionNotSupportedException' in c and e is scala-cli's own linker (1.22) refusing the 1.23 javalib: compilation succeeded.
+
+== static-a
+//> using scala 3.9.0
+//> using platform js
+//> using jsVersion 1.23.0
+import scala.annotation.static
+class Counters
+object Counters:
+  @static val instances: Int = 7
+object Main:
+  def main(args: Array[String]): Unit =
+    println(Counters.instances)
+
+== static-b
+//> using scala 3.9.0
+//> using platform js
+//> using jsVersion 1.23.0
+import scala.annotation.static
+class Counters
+object Counters:
+  @static val instances: Int = 7
+object Main:
+  def main(args: Array[String]): Unit =
+    val t: Counters.type = Counters
+    println(t.instances)
+
+== static-c
+//> using scala 3.9.0
+//> using platform js
+//> using jsVersion 1.23.0
+import scala.annotation.static
+class Counters
+object Counters:
+  @static def twice(x: Int): Int = 2 * x
+object Main:
+  def main(args: Array[String]): Unit = println(Counters.twice(3))
+
+== static-d
+//> using scala 3.9.0
+//> using platform js
+//> using jsVersion 1.23.0
+import scala.annotation.static
+class Counters
+object Counters:
+  @static var count: Int = 1
+object Main:
+  def main(args: Array[String]): Unit =
+    Counters.count = 5
+
+== static-e
+//> using scala 3.9.0
+//> using platform js
+//> using jsVersion 1.23.0
+import scala.annotation.static
+class Counters
+object Counters:
+  @static val instances: Int = 7
+  def read: Int = instances
+object Main:
+  def main(args: Array[String]): Unit = println(Counters.read)
+
+== static-next
+//> using scala 3.10.1
+//> using platform js
+//> using jsVersion 1.23.0
+import scala.annotation.static
+class Counters
+object Counters:
+  @static val instances: Int = 7
+object Main:
+  def main(args: Array[String]): Unit =
+    println(Counters.instances)
+
+== results (scala-cli output, first lines)
+static-a     Scala 3.9.0: Error: Unexpected error when compiling static-a_6a85a5686d: java.lang.AssertionError: assertion failed:
+             Trying to access the this of another class: tree.symbol = class Counters, class symbol = module class Main$
+             at dotty.tools.backend.sjs.JSCodeGen.genStatOrExpr(JSCodeGen.scala:1908) ... genAssignableField(JSCodeGen.scala:4838)
+static-b     Scala 3.9.0: the same AssertionError (read through a value of type Counters.type, as generated getters do)
+static-c     Scala 3.9.0: compiled (a @static def called from outside)
+static-d     Scala 3.9.0: the same AssertionError (a @static var written from outside)
+static-e     Scala 3.9.0: compiled (the @static val read inside its object)
+static-next  Scala 3.10.1: the same AssertionError as static-a
+
+== the same failure in this build before the generator change (sbt, ap0JsPhase1 / Reflect, the generated p1/Counters$$Reflection.scala)
+[error] ## Exception when compiling 55 sources to <worktree>/target/out/sjs1/scala-3.9.0/ap0-phase1/reflect-classes
+[error] java.lang.AssertionError: assertion failed: Trying to access the this of another class: tree.symbol = class Counters, class symbol = class Counters$$$Reflection
+[error] dotty.tools.backend.sjs.JSCodeGen.genStatOrExpr(JSCodeGen.scala:1908)
+[error] dotty.tools.backend.sjs.JSCodeGen.genAssignableField(JSCodeGen.scala:4838)
+generated getter: case 0 => t.instances   (t: _root_.p1.Counters.type; object Counters: @static val instances: Int = 7)
