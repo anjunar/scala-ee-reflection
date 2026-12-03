@@ -433,7 +433,8 @@ steps with Scala 3.10.1, and Linux.
 * `eb355ba`: milestone 5 (11.4), with the measurement harness of milestone 6.
 * `cbea661`: the merge of `master` at `04d60c4`, the Scala.js core (11.5).
 * `a30b49c`: milestone 6 (11.6) and the closing report (11.7).
-* The commit that follows it: the checks of `a30b49c` (11.8).
+* `aeb6d49`: the checks of `a30b49c` (11.8).
+* The commit that follows it: the merge of `master` at `abd3541`, architecture revision 10 (11.9).
 
 ## 11. Milestones 2 to 6
 
@@ -1166,3 +1167,17 @@ Where results contradict the architecture document, the sections above say so ra
 
 Not run again, because milestone 6 changed nothing they read: `jsConformance`, the plugin's scripted tests, the sample
 builds and the ABI compatibility script (11.3, 11.5).
+
+### 11.9 Second merge of `master`: architecture revision 10
+
+`master` moved again after `aeb6d49`, to `abd3541`: architecture draft 0.9, revision 10 (`9ed18a4`). The commit changes
+only `docs/ARCHITECTURE.md` and `docs/architecture-0.9-decisions.md`. Git merged it without a conflict, and no code,
+build or script changed, so no check was run again **[V]**.
+
+Revision 10 notes the owner's decision on generated proxies, with D1 to D5, in its status, 11.1, 13.7, N6 and 18. It
+says that section 11 describes the JDK proxies as built until this work reports, and that the ADR waits for it. The
+contradictions listed in 11.3 to 11.6 therefore still stand, and revision 10 expects them. For example:
+
+* 11.1 still states ADR-023, which allows only `java.lang.reflect.Proxy`;
+* the link-check paragraph of 13.7 still says that creating a proxy on Scala.js or Scala Native fails with
+  `UnsupportedOperationException`.
