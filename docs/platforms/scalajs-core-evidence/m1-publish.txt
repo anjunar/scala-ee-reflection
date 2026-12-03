@@ -1,0 +1,122 @@
+# Milestone 1: publishLocal of every row into <scratch>/ivy/local
+# command: sbt --server -batch -Dsbt.ivy.home=<scratch>/ivy "scalaEeReflectionApi/publishLocal; ...Runtime; ...ApiJS; ...RuntimeJS; ...ApiNative; ...RuntimeNative; scalaEeReflectionCompiler/publishLocal; sbtScalaEeReflection/publishLocal"
+Publishing to <scratch>\ivy\local\com.anjunar\scala-ee-reflection-api_3\0.1.0-SNAPSHOT
+published <scratch>\ivy\local\com.anjunar\scala-ee-reflection-api_3\0.1.0-SNAPSHOT\poms\scala-ee-reflection-api_3.pom
+published <scratch>\ivy\local\com.anjunar\scala-ee-reflection-api_3\0.1.0-SNAPSHOT\jars\scala-ee-reflection-api_3.jar
+published <scratch>\ivy\local\com.anjunar\scala-ee-reflection-api_3\0.1.0-SNAPSHOT\srcs\scala-ee-reflection-api_3-sources.jar
+published <scratch>\ivy\local\com.anjunar\scala-ee-reflection-api_3\0.1.0-SNAPSHOT\docs\scala-ee-reflection-api_3-javadoc.jar
+Publishing to <scratch>\ivy\local\com.anjunar\scala-ee-reflection-runtime_3\0.1.0-SNAPSHOT
+published <scratch>\ivy\local\com.anjunar\scala-ee-reflection-runtime_3\0.1.0-SNAPSHOT\poms\scala-ee-reflection-runtime_3.pom
+published <scratch>\ivy\local\com.anjunar\scala-ee-reflection-runtime_3\0.1.0-SNAPSHOT\jars\scala-ee-reflection-runtime_3.jar
+published <scratch>\ivy\local\com.anjunar\scala-ee-reflection-runtime_3\0.1.0-SNAPSHOT\srcs\scala-ee-reflection-runtime_3-sources.jar
+published <scratch>\ivy\local\com.anjunar\scala-ee-reflection-runtime_3\0.1.0-SNAPSHOT\docs\scala-ee-reflection-runtime_3-javadoc.jar
+Publishing to <scratch>\ivy\local\com.anjunar\scala-ee-reflection-api_sjs1_3\0.1.0-SNAPSHOT
+published <scratch>\ivy\local\com.anjunar\scala-ee-reflection-api_sjs1_3\0.1.0-SNAPSHOT\poms\scala-ee-reflection-api_sjs1_3.pom
+published <scratch>\ivy\local\com.anjunar\scala-ee-reflection-api_sjs1_3\0.1.0-SNAPSHOT\jars\scala-ee-reflection-api_sjs1_3.jar
+published <scratch>\ivy\local\com.anjunar\scala-ee-reflection-api_sjs1_3\0.1.0-SNAPSHOT\srcs\scala-ee-reflection-api_sjs1_3-sources.jar
+published <scratch>\ivy\local\com.anjunar\scala-ee-reflection-api_sjs1_3\0.1.0-SNAPSHOT\docs\scala-ee-reflection-api_sjs1_3-javadoc.jar
+Publishing to <scratch>\ivy\local\com.anjunar\scala-ee-reflection-runtime_sjs1_3\0.1.0-SNAPSHOT
+published <scratch>\ivy\local\com.anjunar\scala-ee-reflection-runtime_sjs1_3\0.1.0-SNAPSHOT\poms\scala-ee-reflection-runtime_sjs1_3.pom
+published <scratch>\ivy\local\com.anjunar\scala-ee-reflection-runtime_sjs1_3\0.1.0-SNAPSHOT\jars\scala-ee-reflection-runtime_sjs1_3.jar
+published <scratch>\ivy\local\com.anjunar\scala-ee-reflection-runtime_sjs1_3\0.1.0-SNAPSHOT\srcs\scala-ee-reflection-runtime_sjs1_3-sources.jar
+published <scratch>\ivy\local\com.anjunar\scala-ee-reflection-runtime_sjs1_3\0.1.0-SNAPSHOT\docs\scala-ee-reflection-runtime_sjs1_3-javadoc.jar
+Publishing to <scratch>\ivy\local\com.anjunar\scala-ee-reflection-api_native0.5_3\0.1.0-SNAPSHOT
+published <scratch>\ivy\local\com.anjunar\scala-ee-reflection-api_native0.5_3\0.1.0-SNAPSHOT\poms\scala-ee-reflection-api_native0.5_3.pom
+published <scratch>\ivy\local\com.anjunar\scala-ee-reflection-api_native0.5_3\0.1.0-SNAPSHOT\jars\scala-ee-reflection-api_native0.5_3.jar
+published <scratch>\ivy\local\com.anjunar\scala-ee-reflection-api_native0.5_3\0.1.0-SNAPSHOT\srcs\scala-ee-reflection-api_native0.5_3-sources.jar
+published <scratch>\ivy\local\com.anjunar\scala-ee-reflection-api_native0.5_3\0.1.0-SNAPSHOT\docs\scala-ee-reflection-api_native0.5_3-javadoc.jar
+Publishing to <scratch>\ivy\local\com.anjunar\scala-ee-reflection-runtime_native0.5_3\0.1.0-SNAPSHOT
+published <scratch>\ivy\local\com.anjunar\scala-ee-reflection-runtime_native0.5_3\0.1.0-SNAPSHOT\poms\scala-ee-reflection-runtime_native0.5_3.pom
+published <scratch>\ivy\local\com.anjunar\scala-ee-reflection-runtime_native0.5_3\0.1.0-SNAPSHOT\jars\scala-ee-reflection-runtime_native0.5_3.jar
+published <scratch>\ivy\local\com.anjunar\scala-ee-reflection-runtime_native0.5_3\0.1.0-SNAPSHOT\srcs\scala-ee-reflection-runtime_native0.5_3-sources.jar
+published <scratch>\ivy\local\com.anjunar\scala-ee-reflection-runtime_native0.5_3\0.1.0-SNAPSHOT\docs\scala-ee-reflection-runtime_native0.5_3-javadoc.jar
+Publishing to <scratch>\ivy\local\com.anjunar\scala-ee-reflection-compiler_3\0.1.0-SNAPSHOT
+published <scratch>\ivy\local\com.anjunar\scala-ee-reflection-compiler_3\0.1.0-SNAPSHOT\poms\scala-ee-reflection-compiler_3.pom
+published <scratch>\ivy\local\com.anjunar\scala-ee-reflection-compiler_3\0.1.0-SNAPSHOT\jars\scala-ee-reflection-compiler_3.jar
+published <scratch>\ivy\local\com.anjunar\scala-ee-reflection-compiler_3\0.1.0-SNAPSHOT\srcs\scala-ee-reflection-compiler_3-sources.jar
+published <scratch>\ivy\local\com.anjunar\scala-ee-reflection-compiler_3\0.1.0-SNAPSHOT\docs\scala-ee-reflection-compiler_3-javadoc.jar
+Publishing to <scratch>\ivy\local\com.anjunar\sbt-scala-ee-reflection_sbt2_3\0.1.0-SNAPSHOT
+published <scratch>\ivy\local\com.anjunar\sbt-scala-ee-reflection_sbt2_3\0.1.0-SNAPSHOT\poms\sbt-scala-ee-reflection_sbt2_3.pom
+published <scratch>\ivy\local\com.anjunar\sbt-scala-ee-reflection_sbt2_3\0.1.0-SNAPSHOT\jars\sbt-scala-ee-reflection_sbt2_3.jar
+published <scratch>\ivy\local\com.anjunar\sbt-scala-ee-reflection_sbt2_3\0.1.0-SNAPSHOT\srcs\sbt-scala-ee-reflection_sbt2_3-sources.jar
+published <scratch>\ivy\local\com.anjunar\sbt-scala-ee-reflection_sbt2_3\0.1.0-SNAPSHOT\docs\sbt-scala-ee-reflection_sbt2_3-javadoc.jar
+
+# POM of scala-ee-reflection-runtime_sjs1_3, dependencies
+    <dependencies>
+        <dependency>
+            <groupId>com.anjunar</groupId>
+            <artifactId>scala-ee-reflection-api_sjs1_3</artifactId>
+            <version>0.1.0-SNAPSHOT</version>
+        </dependency>
+        <dependency>
+            <groupId>org.scala-lang</groupId>
+            <artifactId>scala3-library_sjs1_3</artifactId>
+            <version>3.9.0</version>
+        </dependency>
+        <dependency>
+            <groupId>org.scala-js</groupId>
+            <artifactId>scalajs-library_2.13</artifactId>
+            <version>1.23.0</version>
+        </dependency>
+        <dependency>
+            <groupId>org.scala-js</groupId>
+            <artifactId>scalajs-test-bridge_2.13</artifactId>
+            <version>1.23.0</version>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+# POM of scala-ee-reflection-runtime_native0.5_3, dependencies
+    <dependencies>
+        <dependency>
+            <groupId>com.anjunar</groupId>
+            <artifactId>scala-ee-reflection-api_native0.5_3</artifactId>
+            <version>0.1.0-SNAPSHOT</version>
+        </dependency>
+        <dependency>
+            <groupId>org.scala-lang</groupId>
+            <artifactId>scala3-library_3</artifactId>
+            <version>3.9.0</version>
+        </dependency>
+        <dependency>
+            <groupId>org.scala-native</groupId>
+            <artifactId>test-interface_native0.5_3</artifactId>
+            <version>0.5.13</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.scala-native</groupId>
+            <artifactId>scala3lib_native0.5_3</artifactId>
+            <version>3.9.0+0.5.13</version>
+        </dependency>
+        <dependency>
+            <groupId>org.scala-native</groupId>
+            <artifactId>nativelib_native0.5_3</artifactId>
+            <version>0.5.13</version>
+        </dependency>
+        <dependency>
+            <groupId>org.scala-native</groupId>
+            <artifactId>clib_native0.5_3</artifactId>
+            <version>0.5.13</version>
+        </dependency>
+        <dependency>
+            <groupId>org.scala-native</groupId>
+            <artifactId>posixlib_native0.5_3</artifactId>
+            <version>0.5.13</version>
+        </dependency>
+        <dependency>
+            <groupId>org.scala-native</groupId>
+            <artifactId>windowslib_native0.5_3</artifactId>
+            <version>0.5.13</version>
+        </dependency>
+        <dependency>
+            <groupId>org.scala-native</groupId>
+            <artifactId>javalib_native0.5_3</artifactId>
+            <version>0.5.13</version>
+        </dependency>
+        <dependency>
+            <groupId>org.scala-native</groupId>
+            <artifactId>auxlib_native0.5_3</artifactId>
+            <version>0.5.13</version>
+        </dependency>
+    </dependencies>

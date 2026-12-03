@@ -1,0 +1,11 @@
+[info] + reflection/adopt 
+[info] + reflection/annotation-hash 
+[info] + reflection/basic 
+[info] + reflection/cache 
+[info] + reflection/export-jars-false 
+[info] + reflection/publish 
+[info] + reflection/scalajs 
+[info] + reflection/scope-annotated 
+[info] + reflection/stale-tasty 
+[info] + reflection/three-levels 
+[success] elapsed time: 254 s (0:04:14.0), cache 97%, 79 disk cache hits, 2 onsite tasks

@@ -1,0 +1,23 @@
+# Milestone 1: sbtScalaEeReflection/scripted on the build of 68d416d (before the plugin change of milestone 2)
+# command: sbt --server -batch -Dsbt.ivy.home=<scratch>/ivy sbtScalaEeReflection/scripted
+[info] Publishing to <scratch>\ivy\local\com.anjunar\scala-ee-reflection-runtime_native0.5_3\0.1.0-SNAPSHOT
+[info] Publishing to <scratch>\ivy\local\com.anjunar\scala-ee-reflection-runtime_3\0.1.0-SNAPSHOT
+[info] Publishing to <scratch>\ivy\local\com.anjunar\scala-ee-reflection-runtime_sjs1_3\0.1.0-SNAPSHOT
+[info] Publishing to <scratch>\ivy\local\com.anjunar\sbt-scala-ee-reflection_sbt2_3\0.1.0-SNAPSHOT
+[info] Publishing to <scratch>\ivy\local\com.anjunar\scala-ee-reflection-compiler_3\0.1.0-SNAPSHOT
+[info] Publishing to <scratch>\ivy\local\com.anjunar\scala-ee-reflection-api_3\0.1.0-SNAPSHOT
+[info] Publishing to <scratch>\ivy\local\com.anjunar\scala-ee-reflection-api_native0.5_3\0.1.0-SNAPSHOT
+[info] Publishing to <scratch>\ivy\local\com.anjunar\scala-ee-reflection-api_sjs1_3\0.1.0-SNAPSHOT
+[info] Running 9 / 9 (100,00%) scripted tests with LauncherBased(C:\Users\Patrick\AppData\Local\Coursier\Cache\v1\https\repo1.maven.org\maven2\org\scala-sbt\sbt-launch\2.1.2\sbt-launch-2.1.2.jar)
+[info] + reflection/adopt 
+[info] + reflection/annotation-hash 
+[info] + reflection/basic 
+[info] + reflection/cache 
+[info] + reflection/export-jars-false 
+[info] [info] Publishing to <scratch>\ivy\local\scalaee.scripted\lib_3\0.1.0
+[info] [info] Publishing to Maven repo: C:\Users\Patrick\AppData\Local\Temp\sbt_93ee07c3\repository\scalaee\scripted\lib_3\0.1.0
+[info] + reflection/publish 
+[info] + reflection/scope-annotated 
+[info] + reflection/stale-tasty 
+[info] + reflection/three-levels 
+[success] elapsed time: 257 s (0:04:17.0), cache 97%, 79 disk cache hits, 2 onsite tasks

@@ -1,0 +1,9 @@
+# Milestone 1: scripts/verify-sample.ps1 -IvyHome <scratch>/ivy (samples/hello on the JVM with the published artifacts)
+# verify-sample.ps1, 2026-12-03T05:35:53: samples/hello, copied to C:\Users\Patrick\AppData\Local\Temp\scala-ee-sample-9fb54b63
+plugins.sbt: addSbtPlugin("com.anjunar" % "sbt-scala-ee-reflection" % sys.props.getOrElse("plugin.version", "0.1.0-SNAPSHOT"))
+build.sbt:   lazy val hello = project.in(file(".")).enablePlugins(ScalaEeReflectionPlugin)
+[info] reflectionGenerate[hello_hello]: classes=2 written=5 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=783 generator-ms=771 in 852 ms (class loader, new, layout ${OUT}/jvm/scala-3.9.0/hello/src_managed/reflect;${OUT}/jvm/scala-3.9.0/hello/resource_managed/reflect;${OUT}/jvm/scala-3.9.0/hello/reflect-diagnostics/reflect;${OUT}/jvm/scala-3.9.0/hello/reflect-archive/hello_hello.zip)
+[info] reflectionGenerate[hello_hello]: declared the output archive (3089 bytes) in 9 ms; body 864 ms
+text = Hello
+greet = Hi, world!
+PASS: every expected line printed
