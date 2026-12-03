@@ -264,7 +264,8 @@ final case class InterceptedOut(
     superCases: Vector[String],
     creationTypeArguments: String,
     creationClauses: String,
-    creationByNames: Vector[(String, String)] = Vector.empty
+    creationByNames: Vector[(String, String)] = Vector.empty,
+    constructor: Option[String] = None
 )
 
 /** One member of a proxy class: the described class or trait whose specification lists it, the kind

@@ -541,3 +541,23 @@ trait Named:
 @RequestScoped
 case class CaseNamed(n: String) extends Named:
   def name(): String = n
+
+// ---- Phase 6a, CDI RR-28: the constructor the class proxies call --------------------------------------------------
+
+/** Two constructors chosen: no class proxies (R130). */
+@RequestScoped
+class TwoInjected(a: Int):
+  @p5.lib.Inject def this(s: String) = this(s.length)
+  @p5.lib.Inject def this(b: Boolean) = this(if b then 1 else 0)
+  def x(): Int = a
+
+/** A chosen secondary constructor that runs code: no S5 (R138), its S4. */
+@RequestScoped
+class InjectedCode(a: Int):
+  @p5.lib.Inject def this(s: String) = this(s.length)
+  def x(): Int = a
+
+/** A protected primary constructor is not described, so no class proxies: R130 suggests @proxiedConstructor. */
+@RequestScoped
+class ProtectedCtor protected (a: Int):
+  def x(): Int = a

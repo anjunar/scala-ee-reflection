@@ -219,7 +219,7 @@ object Generator:
       s.interfaces.map(_.id), s.members.map(m => com.anjunar.scalaee.reflection.spi.ProxyMemberSpec(m.owner, m.kind, m.member))))
     val intercepted      = extractor.intercepted.values.toVector
     val interceptedSpecs = intercepted.map(i => com.anjunar.scalaee.reflection.spi.InterceptedSpec(
-      i.cls.id, i.members.map(m => com.anjunar.scalaee.reflection.spi.ProxyMemberSpec(m.owner, m.kind, m.member))))
+      i.cls.id, i.members.map(m => com.anjunar.scalaee.reflection.spi.ProxyMemberSpec(m.owner, m.kind, m.member)), i.constructor))
     val notInherited = extractor.notInherited.toList
     // 8.5, phase 2: annotation classes without descriptor, with the slot of the class that carries their meta-annotations.
     val metaEntries = extractor.metaAnnotations.toList.flatMap { (tpe, carrier, metas) =>

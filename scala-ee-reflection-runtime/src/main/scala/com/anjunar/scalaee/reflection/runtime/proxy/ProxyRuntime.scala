@@ -138,11 +138,18 @@ private[runtime] final class ShapeRuntime(val entry: ShapeEntry, registry: Regis
 private[runtime] final class InterceptedRuntime(val entry: InterceptedEntry, registry: Registry)
     extends MemberTable("intercepted subclass of " + entry.cls.fullName, entry.module, entry.spec.members, registry):
 
-  private val constructor: ConstructorImpl[?] = entry.cls.primaryConstructor match
-    case Some(c: ConstructorImpl[?]) => c
-    case _ => throw new MetadataAbiException(label + ": the descriptor of " + entry.cls.fullName + " lists no primary constructor")
+  // The primary constructor, or since phase 6a (RR-28) the one a `@proxiedConstructor` annotation chose (`x K`).
+  private val constructor: ConstructorImpl[?] =
+    val chosen = entry.spec.constructor match
+      case None    => entry.cls.primaryConstructor
+      case Some(k) => entry.cls.constructors.find(_.id == SymbolId(k))
+    chosen match
+      case Some(c: ConstructorImpl[?]) => c
+      case _ =>
+        throw new MetadataAbiException(label + ": the descriptor of " + entry.cls.fullName + " lists no " +
+          entry.spec.constructor.fold("primary constructor")(k => "constructor " + k))
 
-  /** The constructor arguments, validated against the primary constructor's parameters (10.3). */
+  /** The constructor arguments, validated against the parameters of the constructor the subclass calls (10.3). */
   def arguments(args: Seq[Any]): Array[Any] = constructor.validatedArguments(args)
 
   def create(handle: InterceptedHandle, args: Array[Any]): AnyRef = module.newIntercepted(entry.local, handle, args)

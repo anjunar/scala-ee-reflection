@@ -32,3 +32,12 @@ final class TicketImpl(c: String) extends Ticket:
 @p5.lib.Scoped
 class Visit(name: String) extends java.io.Serializable:
   def visitor(): String = name
+
+/** Phase 6a (CDI RR-28): a private primary constructor and a secondary one that carries `@Inject`, which carries
+  * `@proxiedConstructor`: both class proxies call the secondary constructor, `newIntercepted` with its arguments.
+  */
+@p5.lib.Scoped
+class Checkout private (cart: String, discount: Int):
+  @p5.lib.Inject def this(cart: String) = this(cart, 10)
+  def total(price: Int): Int = price - discount
+  def owner(): String       = cart

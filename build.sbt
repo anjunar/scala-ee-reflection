@@ -1595,7 +1595,11 @@ lazy val ap0Phase5Negative = project
         ("warning R131", "trait neg.JsFacade carries @p5.lib.Remote, which requests a proxy, but it is not proxyable: it is a JavaScript type (it extends scala.scalajs.js.Any)"),
         ("warning R130", "neg.JsBacked carries @p5.lib.RequestScoped, which requests a proxy, but it implements no proxyable trait or Java interface: a generated trait proxy needs one (11.5). It has no delegating class proxy (S5): it is a JavaScript type (it extends scala.scalajs.js.Any)"),
         ("info R151", "neg.TicketImpl carries @p5.lib.RequestScoped, which requests a proxy, and neg.Ticket declares java.io.Serializable, but generated proxies are not serializable"),
-        ("info R151", "neg.Visit carries @p5.lib.RequestScoped, which requests a proxy, and neg.Visit declares java.io.Serializable, but generated proxies are not serializable")
+        ("info R151", "neg.Visit carries @p5.lib.RequestScoped, which requests a proxy, and neg.Visit declares java.io.Serializable, but generated proxies are not serializable"),
+        // Phase 6a, CDI RR-28: the constructor the class proxies call.
+        ("warning R130", "neg.TwoInjected carries @p5.lib.RequestScoped, which requests a proxy, but it implements no proxyable trait or Java interface: a generated trait proxy needs one (11.5). It has no delegating class proxy (S5): its constructors this(s), this(b) all carry @proxiedConstructor: a generated class calls one constructor"),
+        ("info R138", "neg.InjectedCode carries @p5.lib.RequestScoped, which requests a proxy, but it has no delegating class proxy (S5): its constructor neg/InjectedCode#`<init>`(+1)., which @proxiedConstructor chose, runs code (line 557)"),
+        ("warning R130", "neg.ProtectedCtor carries @p5.lib.RequestScoped, which requests a proxy, but it implements no proxyable trait or Java interface: a generated trait proxy needs one (11.5). It has no delegating class proxy (S5): its primary constructor is not public: a generated class is constructed through a constructor its descriptor lists; a public constructor that carries @proxiedConstructor can be chosen instead (phase 6a)")
       )
       val found      = expected.map { case (prefix, fragment) => (prefix, fragment, diagnostics.find(d => d.startsWith(prefix) && d.contains(fragment))) }
       val proxyLines = diagnostics.filter(d => Seq("R130", "R131", "R132", "R133", "R134", "R135", "R136", "R137", "R138", "R139", "R150", "R151").exists(code => d.contains(" " + code + " ")))
@@ -1611,7 +1615,7 @@ lazy val ap0Phase5Negative = project
       val registered  = Seq("neg.ClassExtension", "neg.Counter", "neg.Fine", "neg.InertAll", "neg.IntBox", "neg.Io", "neg.NameBox", "neg.Named", "neg.OpenAbstract",
         "neg.SelfAbstract", "neg.SelfAliased", "neg.Svc", "neg.Ticket", "neg.UsesCm", "neg.Visit", "neg.WithConcreteExtension", "neg.WithExtension", "neg.WithGiven",
         "neg.WithInert")
-      val subclassed  = Seq("neg.CaseNamed", "neg.ClassExtension", "neg.ClassGiven", "neg.CompanionPeek", "neg.OpenFinalLogged", "neg.OpenFinalMember", "neg.OpenInit", "neg.OpenInline", "neg.OpenJavaSuper", "neg.OpenLazy",
+      val subclassed  = Seq("neg.CaseNamed", "neg.ClassExtension", "neg.ClassGiven", "neg.CompanionPeek", "neg.InjectedCode", "neg.OpenFinalLogged", "neg.OpenFinalMember", "neg.OpenInit", "neg.OpenInline", "neg.OpenJavaSuper", "neg.OpenLazy",
         "neg.OpenPackagePrivate", "neg.OpenSuperArg", "neg.OpenVal", "neg.OpenVar", "neg.PeerState", "neg.SelfAliased", "neg.TracedOpen", "neg.Visit")
       val proxyText   = if (proxies.exists) IO.read(proxies) else ""
       val shapes      = "// Proxy shape \\d+: \\[([^\\]]*)\\]".r.findAllMatchIn(proxyText).map(_.group(1)).toSeq

@@ -179,3 +179,18 @@ class ProxyCodecSuite extends munit.FunSuite:
     fails("s a/A#\ns why\nx Q 1\n", "a reason against proxying without a preceding entry")
     fails("s a/A#\ns why\ne Class 0 a.A a.A 0\nx V 1\nx v again\n", "a second reason against an intercepted subclass")
   }
+
+  test("the constructor an intercepted subclass calls round-trips as x K after its members; a reader skips nothing it needs") {
+    val chosen = Seq(InterceptedSpec(Billing, Seq(ProxyMemberSpec(Billing, ProxyMemberSpec.Invoke, Billing + "charge().")), Some(Billing + "`<init>`(+1).")))
+    val text   = SpecCodec.encodeIndex(Vector(billing), Nil, Nil, Nil, chosen)
+    assertEquals(SpecCodec.decodeModuleIndex(Array(text), "test").intercepted, chosen)
+    assertEquals(text.linesIterator.filter(_.startsWith("x ")).map(_.take(3)).toVector, Vector("x i", "x t", "x K", "x U"))
+    // Without a chosen constructor nothing is written.
+    assert(!SpecCodec.encodeIndex(Vector(billing), Nil, Nil, Nil, intercepted).linesIterator.exists(_.startsWith("x K")))
+    def fails(body: String, fragment: String): Unit =
+      val e = intercept[MetadataAbiException](SpecCodec.decodeModuleIndex(Array(SpecCodec.seal(SpecCodec.IndexHeader + "\n" + body)), "idx"))
+      assert(e.getMessage.contains(fragment), e.getMessage)
+    fails("s a/A#\nx K k\ne Class 0 a.A a.A 0\n", "a constructor without a preceding intercepted class")
+    fails("s a/A#\nx i 0\nx K k\nx K l\ne Class 0 a.A a.A 0\n", "a second constructor for one intercepted subclass")
+    fails("s a/A#\nx i 0\ne Class 0 a.A a.A 0\nx K k\n", "an intercepted subclass's constructor after the first entry")
+  }

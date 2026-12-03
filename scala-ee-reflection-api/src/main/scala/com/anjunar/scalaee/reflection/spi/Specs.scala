@@ -384,9 +384,11 @@ final case class ProxyShapeSpec(interfaces: Seq[String], members: Seq[ProxyMembe
 /** A class of the module with a generated intercepted subclass (S4; generated proxies, milestone 3, decision D1): the
   * `SymbolId` of the class, and the members the subclass intercepts, in the order of the index each override passes to
   * [[ProxyHandle.invoke]] and the subclass's terminal switch ([[InterceptedProxy]]) takes. The subclass is constructed
-  * with the arguments of the class's primary constructor. Encoded as an `x i` record, then an `x t` record.
+  * with the arguments of the class's primary constructor, or since phase 6a (CDI requirement RR-28) of the constructor
+  * `constructor` names, the one a `@proxiedConstructor` annotation chose. Encoded as an `x i` record, then an `x t`
+  * record, then for a chosen constructor an `x K` record.
   */
-final case class InterceptedSpec(cls: String, members: Seq[ProxyMemberSpec] = Nil)
+final case class InterceptedSpec(cls: String, members: Seq[ProxyMemberSpec] = Nil, constructor: Option[String] = None)
 
 /** One member of a proxy shape: the described trait or Java interface whose specification lists it (`owner`, a
   * `SymbolId`; for a member of an ancestor without descriptor, the trait it is flattened into), what the override does

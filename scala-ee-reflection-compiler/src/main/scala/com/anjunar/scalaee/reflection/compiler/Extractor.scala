@@ -2205,6 +2205,7 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
   private val ProxiedClass          = "com.anjunar.scalaee.reflection.annotation.proxied"
   private val ProxiedResultClass    = "com.anjunar.scalaee.reflection.annotation.proxiedResult"
   private val ProxiedParameterClass = "com.anjunar.scalaee.reflection.annotation.proxiedParameter"
+  private val ProxiedConstructorClass = "com.anjunar.scalaee.reflection.annotation.proxiedConstructor"
 
   /** The symbols of the classes this run describes, by `SymbolId` (set by [[describeAll]]). */
   private val symbolsById = mutable.HashMap.empty[String, Symbol]
@@ -3365,13 +3366,19 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
   /** Why no generated class can extend class `c`, if none can: neither form. */
   private def extensionProblem(c: Symbol): Option[String] =
     val f = c.flags
-    def ctorProblem: Option[String] =
-      val k = c.primaryConstructor
-      if !k.exists then Some("it has no primary constructor")
-      else if k.flags.is(Flags.Private) || k.flags.is(Flags.PrivateLocal) then Some("its primary constructor is private, so no generated class can call it")
-      else if !isPublic(k) then Some("its primary constructor is not public: a generated class is constructed through the primary constructor its descriptor lists")
-      else if primarySpec(c).isEmpty && symbolsById.contains(id(c)) then Some("its descriptor lists no primary constructor")
-      else None
+    def ctorProblem: Option[String] = chosenConstructor(c) match
+      case Left(r) => Some(r)
+      case Right(k) =>
+        // Phase 6a (RR-28): the constructor @proxiedConstructor chose, else the primary one.
+        val primary = k == c.primaryConstructor
+        val which   = if primary then "its primary constructor" else "its constructor " + id(k) + ", which @proxiedConstructor chose,"
+        if !k.exists then Some("it has no primary constructor")
+        else if k.flags.is(Flags.Private) || k.flags.is(Flags.PrivateLocal) then Some(which + " is private, so no generated class can call it")
+        else if !isPublic(k) then Some(which + " is not public: a generated class is constructed through a constructor its descriptor lists" +
+          (if primary then "; a public constructor that carries @proxiedConstructor can be chosen instead (phase 6a)" else ""))
+        else if constructorSpec(c).isEmpty && symbolsById.contains(id(c)) then
+          Some(if primary then "its descriptor lists no primary constructor" else "its descriptor does not list its constructor " + id(k) + ", which @proxiedConstructor chose")
+        else None
     if f.is(Flags.Module) then Some("it is an object")
     else if f.is(Flags.Final) then Some("it is final: no generated class can extend it")
     else if javaScriptTypeProblem(c).isDefined then javaScriptTypeProblem(c)
@@ -3387,6 +3394,25 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
   /** The primary constructor as the class's descriptor lists it. */
   private def primarySpec(c: Symbol): Option[com.anjunar.scalaee.reflection.spi.ConstructorSpec] =
     out.classes.find(_.id == id(c)).flatMap(_.spec.constructors.find(_.primary))
+
+  /** The constructor the class proxies of class `c` call (phase 6a, CDI requirement RR-28): the one that carries
+    * `@proxiedConstructor`, directly or through an annotation class (such as a container's `@Inject`), else the primary
+    * constructor; or why there is none.
+    */
+  private def chosenConstructor(c: Symbol): Either[String, Symbol] =
+    val marked = c.declarations.filter(k => k.isClassConstructor && k.annotations.exists { a =>
+      val s = a.tpe.typeSymbol
+      s.fullName == ProxiedConstructorClass || carriesMarker(ProxiedConstructorClass, s)
+    })
+    def shown(k: Symbol): String = "this(" + k.paramSymss.flatten.filter(_.isTerm).map(_.name).mkString(", ") + ")"
+    marked match
+      case Nil      => Right(c.primaryConstructor)
+      case k :: Nil => Right(k)
+      case ks       => Left("its constructors " + ks.map(shown).mkString(", ") + " all carry @proxiedConstructor: a generated class calls one constructor")
+
+  /** The specification of the constructor [[chosenConstructor]] chose, from the descriptor of class `c` in this run. */
+  private def constructorSpec(c: Symbol): Option[com.anjunar.scalaee.reflection.spi.ConstructorSpec] =
+    chosenConstructor(c).toOption.flatMap(k => out.classes.find(_.id == id(c)).flatMap(_.spec.constructors.find(_.id == id(k))))
 
   /** The public members of class `c` that its descriptor and those of its described ancestors list, each with the
     * declaration a class proxy's override overrides and, where generated code cannot call it, why; members another
@@ -3553,7 +3579,7 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
             case Some(None)      => ()
       }
       val (typeParameters, names) = classTypeParameterSources(c)
-      val placeholders = if primarySpec(c).isEmpty then symbolPlaceholders(c, names) else primarySpec(c).get.clauses.map { cl =>
+      val placeholders = if constructorSpec(c).isEmpty then symbolPlaceholders(c, names) else constructorSpec(c).get.clauses.map { cl =>
         val args = cl.parameters.collect {
           case p if !p.tpe.isInstanceOf[Type.Repeated] =>
             val t = p.tpe match
@@ -3581,7 +3607,7 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
     */
   private def symbolPlaceholders(c: Symbol, names: (String, Int) => Option[String]): String =
     def fail(reason: String): Nothing = throw new NotProxyable(reason)
-    val k       = c.primaryConstructor
+    val k       = chosenConstructor(c).fold(r => fail(r), identity)
     val clauses = k.paramSymss.filter(cl => cl.isEmpty || cl.head.isTerm)
     def types(t: TypeRepr): List[List[TypeRepr]] = t match
       case pt: PolyType   => types(pt.resType)
@@ -3620,7 +3646,7 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
             !e.sym.flags.is(Flags.Inline) && !e.sym.flags.is(Flags.Deferred) && !e.sym.name.endsWith("_=") => e
       }
       val (typeParameters, names) = classTypeParameterSources(c)
-      val ctor = primarySpec(c).get
+      val ctor = constructorSpec(c).get
       // The bounds of the class's type parameters: its type arguments where `newIntercepted` creates it.
       val bounds = classTypeParameters(c).map { case (tp, _, hi) =>
         if hi.typeSymbol == defn.AnyClass then "_root_.scala.Any"
@@ -3670,7 +3696,7 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
           Right((
             InterceptedOut(shapeInterface(c), members.toVector, typeParameters, declared.toString, classParent(c) + passed.toString,
               overrides.toVector, cases.toVector, if bounds.isEmpty then "" else bounds.mkString("[", ", ", "]"), created.toString,
-              byNames.result()),
+              byNames.result(), Some(ctor.id).filterNot(_ => ctor.primary)),
             usable.map(_._1.e.sym).toSet
           ))
     catch case e: NotProxyable => Left(e.reason)
@@ -3796,13 +3822,51 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
     * superclass other than `Object` cannot be read, so it counts as not inert.
     */
   private def constructionProblem(c: Symbol): Option[String] =
-    This(c).tpe.baseClasses.iterator.flatMap { b =>
+    chosenConstructorProblem(c).orElse(This(c).tpe.baseClasses.iterator.flatMap { b =>
       if PlatformClasses(b.fullName) then None
       else if traitLike(b) then initialiserProblem(b)
       else if b.flags.is(Flags.JavaDefined) then
         Some("its superclass " + fullNameOf(b) + " is a Java class, whose constructor cannot be read, so it is not known to be inert (decision D4)")
       else classBodyProblem(b)
-    }.nextOption()
+    }.nextOption())
+
+  /** Why the constructor [[chosenConstructor]] chose, if it is a secondary one, may have an effect (phase 6a, RR-28): its
+    * body must be the call of another constructor of the class with inert arguments (its own parameters, literals, the
+    * allowlist of decision D4), nothing else.
+    */
+  private def chosenConstructorProblem(c: Symbol): Option[String] =
+    chosenConstructor(c).toOption.filter(k => k.exists && k != c.primaryConstructor).flatMap { k =>
+      val which = "its constructor " + id(k) + ", which @proxiedConstructor chose,"
+      val tree =
+        try Some(k.tree)
+        catch
+          case e: VirtualMachineError => throw e
+          case _: Throwable           => None
+      def inert(t: Term): Boolean = t match
+        case Typed(e, _)        => inert(e)
+        case Inlined(_, Nil, e) => inert(e)
+        case i: Ident if i.symbol.flags.is(Flags.Param) && i.symbol.owner == k => true
+        case other => inertValue(other)
+      def selfCall(t: Term): Option[List[Term]] = t match
+        case Apply(fn, as) if fn.symbol.isClassConstructor => Some(selfArgs(fn) ++ as)
+        case _                                             => None
+      def selfArgs(t: Term): List[Term] = t match
+        case Apply(fn, as)    => selfArgs(fn) ++ as
+        case TypeApply(fn, _) => selfArgs(fn)
+        case _                => Nil
+      tree match
+        case Some(d: DefDef) =>
+          val stats = d.rhs match
+            case Some(Block(ss, Literal(UnitConstant()))) => ss
+            case Some(Block(ss, e))                     => ss :+ e
+            case Some(e)                                => List(e)
+            case None                                   => Nil
+          stats match
+            case List(call: Term) if selfCall(call).exists(_.forall(inert)) => None
+            case _ =>
+              Some(which + " runs code" + stats.headOption.fold("")(lineOf) + ", and a delegating proxy runs it with placeholder arguments (decision D4: only the call of another constructor with its parameters, literals and empty collections, atomics and locks of a fixed list is inert)")
+        case _ => Some(which + " cannot be read, so it is not known to be inert (decision D4)")
+    }
 
   /** Why the construction of class `b` itself (its body and the arguments it passes to its superclass) may have an
     * effect. A reference to one of its constructor parameters is inert: placeholders are only stored.

@@ -858,6 +858,26 @@ object Checks:
           "a trait proxy, a delegating class proxy (S5) and an intercepted instance (S4) of serialisable types do not serialise: their handle is not serialisable (documented, R151)"
         }
 
+    check(27, "class proxies through the constructor @proxiedConstructor chose") {
+      val d = descriptor("com.acme.proxy.Checkout").asInstanceOf[ClassDescriptor[Checkout]]
+      same(factory.interceptable(d), Right(()), "interceptable(Checkout)")
+      val seen  = new StringBuilder
+      val trace = new Interceptor:
+        def aroundInvoke(ctx: InvocationContext): Any =
+          seen.append(ctx.member.name).append(' ')
+          ctx.proceed()
+      val c = factory.newIntercepted(d, Seq("c1"), _ => Seq(trace))
+      same(c.total(100), 90, "S4 constructed through the @Inject constructor, which passes the discount")
+      same(c.owner(), "c1", "owner")
+      same(seen.toString, "total owner ", "both calls intercepted")
+      expect(thrown(factory.newIntercepted(d, Seq("c1", 5), noInterceptors)).isInstanceOf[ArgumentCountException],
+        "the primary constructor's arguments are refused: the subclass calls the chosen constructor")
+      val p = factory.newProxy(factory.classShape(d).fold(r => throw new AssertionError(r), identity), TargetSource.fixed(new Checkout("c2")), noInterceptors)
+        .asInstanceOf[Checkout]
+      same(p.total(50), 40, "S5, constructed through the @Inject constructor with placeholders, delegates")
+      "a class with a private primary constructor and an @Inject secondary one: newIntercepted takes the secondary constructor's arguments; its S5 delegates (RR-28)"
+    }
+
     println("RESULT: " + passed + " passed, " + failed + " failed" + (if skipped.isEmpty then "" else ", " + skipped.size + " skipped (" + skipped.mkString(", ") + ")"))
     System.err.println("# total " + (System.nanoTime() - t0) / 1000 + " us")
     if failed > 0 then Platform.exit(1)

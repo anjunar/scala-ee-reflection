@@ -238,6 +238,10 @@ import com.anjunar.scalaee.reflection.*
   *                                                             class or trait whose specification lists the member,
   *                                                             kind 0 a method, 1 a property read, 2 a property write,
   *                                                             and the id of the method or property
+  * x K str:constructor                                         the preceding intercepted subclass calls this
+  *                                                             constructor of its class, not the primary one (phase 6a,
+  *                                                             CDI RR-28; after its `x t`). A reader of before skips
+  *                                                             it and validates against the primary constructor
   * x p                                                         the preceding entry's trait or Java interface is
   *                                                             proxyable (extension of phase 5, after `x a`)
   * x q str:reason                                              the preceding entry's trait or Java interface is not
@@ -653,6 +657,11 @@ object SpecCodec:
     intercepted.foreach { s =>
       w.tag('x'); w.word("i"); w.nat(symbols(s.cls)); w.end()
       memberList(s.members, w)
+      // x K: the constructor the subclass calls, where it is not the primary one (phase 6a, RR-28).
+      s.constructor.foreach { k =>
+        if k.isEmpty then throw new IllegalArgumentException("an empty constructor id for the intercepted subclass of " + s.cls)
+        w.tag('x'); w.word("K"); w.str(k); w.end()
+      }
     }
     entries.foreach { e =>
       w.tag('e'); w.word(e.kind.toString); w.nat(symbols(e.id)); w.str(e.fullName); w.str(e.binaryName); w.nat(e.annotations.size)
@@ -1691,6 +1700,14 @@ object SpecCodec:
               if list.isEmpty then r.fail("an empty member list")
               if owner == 's' then shapes(shapes.length - 1) = shapes.last.copy(members = list)
               else intercepted(intercepted.length - 1) = intercepted.last.copy(members = list)
+              r.end()
+            case "K" => // phase 6a (RR-28): the constructor an intercepted subclass calls
+              if seenEntry then r.fail("an intercepted subclass's constructor after the first entry")
+              if intercepted.isEmpty then r.fail("a constructor without a preceding intercepted class")
+              if intercepted.last.constructor.isDefined then r.fail("a second constructor for one intercepted subclass")
+              val k = r.str()
+              if k.isEmpty then r.fail("an empty constructor id")
+              intercepted(intercepted.length - 1) = intercepted.last.copy(constructor = Some(k))
               r.end()
             case "p" =>
               if !seenEntry then r.fail("a proxyable flag without a preceding entry")
