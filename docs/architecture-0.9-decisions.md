@@ -1,6 +1,33 @@
 # Architecture draft 0.9: decisions for the project owner
 
-Date 2026-12-02. Companion to `docs/ARCHITECTURE.md`, draft 0.9, revision 7.
+Date 2026-12-03. Companion to `docs/ARCHITECTURE.md`, draft 0.9, revision 8.
+
+## Revision 8: summary
+
+Revision 8 folds in phase 5 (`docs/phase5/report.md`, evidence in `docs/phase5/evidence/`, merged into `master` as
+`a6944ac`; evidence E-45) and applies the owner's decisions of 2026-12-03 on the nine proposals of its section 11, all
+as recommended (below, after the questions of phase 3). Appendix C of the architecture document lists the changes by
+section.
+
+* **Phase 5, as built.** Section 11 of the architecture document as built: the proxy runtime and interception API on
+  ABI 3, with `ObjectMethods.TargetToString`, `ProxyFactory.shapeFor` and `proxyability` (11.6); the JVM-only SPI class
+  `ProxyModule` and the generated `Proxies` classes (10.1); key tables as full JVM method descriptors and the index's
+  proxy data as format-2 extension records (10.9, 11.3); shape requests, transitive through meta-annotations and
+  inherited as effective annotations, and `reflectionProxyShapes` (11.4, 12.2); R130 to R135 (12.5); the measurements
+  of 11.8, now phase 5's; the requirements of the CDI draft in a new 11.9. The phase-5 criteria of 19 are marked;
+  A-19 is resolved.
+* **Deviations.** The twelve of the report's section 10 are folded in where they correct the document: the stored key
+  form (11.3), value-class array keys verified (11.3), requests (11.4), proxyable-trait rows (11.4), the index (11.4),
+  the API (11.6), value-class conversion (11.2), the generic-array rule now generated (10.5), the proxy class (10.1),
+  ADR-007 and 13.5 naming `ProxyModule` and `Proxies`, R130 (11.5), and the state of section 11 (11.1).
+* **Decisions.** Items 1, 5, 6, 7, 8 and 9 are recorded where they belong (11.3, 11.4, 11.6, 14.4, 11.8, 19); item 7
+  closes Q-40. Items 2, 3 and 4, `Method.getReturnType` at the proxy boundary, `@proxiedResult` and
+  `@proxiedParameter`, and `@proxied(optional = true)`, are being built as a follow-up of phase 5; the document records
+  them as decided and in progress, not as built. 16.4 lists all nine.
+* **Not decided, opened as questions.** JDK interfaces as members of proxy shapes (Q-43); a reason code instead of the
+  reason text in the index (Q-44).
+* **CI.** The first run with phase 5's steps, run 47007701403 on `f40e476`, is green in all ten jobs, the proxy checks and
+  native images on Linux and Windows and with Scala 3.10.1 included. It is evidence E-46.
 
 ## Revision 7: summary
 
@@ -435,3 +462,56 @@ largest part of a described module's JAR, 37 to 46 % compressed, and nothing rea
 modules compile; tools that scan TASTy do, and the first run of the adoption test adopted a `$$Reflection` class because
 a glob matched it. `Module.tasty` stays, because the Scala 3 compiler needs it to compile the module list of Scala.js
 and Scala Native.
+
+## Decisions on the proposals of phase 5 (revision 8)
+
+The phase-5 report put nine proposals to the owner (`docs/phase5/report.md`, section 11; E-45). Each was accepted as
+recommended on 2026-12-03; the decision leads each paragraph. Items 2, 3 and 4 are being built as a follow-up of phase 5.
+
+**1 — The stored form of a key.** **Decided on 2026-12-03:** full JVM method descriptors (`find(I)Ljava/lang/String;`);
+the key is the descriptor without its return type (architecture 11.3, 10.9). *The question:* 11.3 stored the key only;
+the return type lets the generator apply the JDK's return-type rule across the traits of a shape and the runtime convert
+a value-class result, at about 28 bytes per key in a proxyable trait's class file.
+
+**2 — A value-class result under a shared generic key.** **Decided on 2026-12-03, option (b):** `Method.getReturnType` is
+allowed at the proxy boundary beside `getParameterTypes`, so that a miss can pick the entry by the full descriptor; this
+widens ADR-007 by one read-only accessor of the same kind, used once per `Method`, and is built with a native-image
+check. In progress (architecture 11.3, ADR-007). *The question:* a member returning a value class under a key that a
+generic member it overrides shares with another return type (`NameBox extends GBox[Name]`) makes the JDK pass two
+`Method`s with one key; option (a), built in phase 5, keeps such traits non-proxyable.
+
+**3 — Shapes from producer result types and parameter annotations.** **Decided on 2026-12-03:** two meta-annotations,
+`@proxiedResult`, whose annotation on a method, `val` or `def` requests the shape of the result type, and
+`@proxiedParameter`, whose annotation on a parameter requests the shape of the parameter's type. In progress (architecture
+11.4). *The question:* 11.4 gives a member annotation one meaning, intercepting the declaring class; the CDI draft needs
+producer results (RR-3) and `@Delegate` parameters (RR-22).
+
+**4 — A class without proxyable trait that requests a shape.** **Decided on 2026-12-03, option (b):** `@proxied(optional
+= true)`, whose requests report R130 as an info; an interceptor binding stays a warning. In progress (architecture 11.5,
+12.5). *The question:* 11.5 requires R130, while the CDI draft asks for no diagnostic for such a class (RR-21); options
+were keeping the warning, the optional flag, or dropping R130.
+
+**5 — Request inheritance.** **Decided on 2026-12-03:** kept; a downstream annotation that must not be inherited carries
+`@notInherited` (architecture 11.4). *The question:* phase 5 built requests inherited from base classes and traits as
+effective annotations are (8.7), while CDI reads type-level annotations from classes only.
+
+**6 — `ProxyTesting`.** **Decided on 2026-12-03:** kept as a documented test seam until a test kit exists in phase 6
+(architecture 11.6, 18). *The question:* a public object of the runtime with a factory of another creation function,
+used by the native-image check with JSON-only registration and by unit tests.
+
+**7 — The native budget's measurement (Q-40).** **Decided on 2026-12-03:** the budget stays on metadata alone, measured as
+the median of three builds of the realistic module, and a change between two commits is judged by the executables with
+metadata (architecture 14.4; Q-40 closed). *The question:* the third executable, "without metadata, application
+reachable", moved by 102 KB and 410 KB between builds of one commit, so metadata alone moved between 397.3 and 426.8
+bytes per member for code that was the same; the executables with and without metadata were stable to about 30 KB.
+
+**8 — Allocation with interceptors on C2.** **Decided on 2026-12-03:** (a) the allocation criterion of 19 is stated as met
+without interceptors and with one on both JITs, and for every chain on the Graal JIT, with the C2 figure for longer
+chains recorded in 11.8; (b) a phase-6 experiment looks for a context form that C2 can scalar-replace through a
+recursive chain, with a JMH check (architecture 11.8, 18, 19). *The question:* with three interceptors on C2 the three
+context values, 120 bytes, escape; the contexts are values by design (11.6).
+
+**9 — The comparison with 11.8.** **Decided on 2026-12-03:** 11.8's table is replaced by phase 5's measurements, made
+beside AP0-P on one day, and stays "indicative" (architecture 11.8). *The question:* against AP0-P's old figures the
+native path without interceptors was 0.35 ns over and C2 with three interceptors 22 ns against 13 for two, while AP0-P
+itself measured up to 11.24 ns and 24.4 ns on the same day.
