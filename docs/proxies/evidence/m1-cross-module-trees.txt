@@ -1,0 +1,13 @@
+Milestone 1: are trees and the compiler's NoInits flag available for superclasses and traits of another module?
+xmod/lib compiled on its own; xmod/app compiled against it; the inspector (inspect/Flags.scala) reads only app's TASTy, with lib's
+classes directory on the class path (TastyInspector.inspectAllTastyFiles(appFiles, Nil, List(libDir))). 'tree available' means
+Symbol.tree returned a ClassDef with a non-empty body.
+
+A1 base xapp.A1: NoInits=true, tree available
+A1 base xlib.QuietTrait: NoInits=true, tree available
+A1 base xlib.QuietBase: NoInits=true, tree available
+A2 base xapp.A2: NoInits=true, tree available
+A2 base xlib.LiteralTrait: NoInits=false, tree available
+A2 base xlib.LiteralBase: NoInits=false, tree available
+A3 base xapp.A3: NoInits=true, tree available
+A3 base xlib.NoisyBase: NoInits=false, tree available

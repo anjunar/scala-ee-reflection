@@ -1,0 +1,46 @@
+Milestone 1, runtime scenarios on the JVM (docs/proxies/milestone1/run: shared, jvm, java).
+scala-cli 1.16.0 run --server=false --scala 3.9.0 shared jvm --jar javaclasses.jar --main-class m1.JvmMain
+(javaclasses.jar: javac -d javaclasses java/m1/*.java, then jar cf). Compiler warnings E230 ($ in the hand-written class names) filtered.
+Second run of 2026-12-03, after correcting the Eager case: in the first run the proxy's own `var seen = null` initialiser
+reset the value recorded during Eager's constructor, so its line said nothing; now compute records into World.
+
+== S1 delegating proxy, placeholder arguments (client proxy)
+UserService: new proxy: threw NullPointerException
+  effects of UserService (one real instance, then the proxy): Tracing.<init> traceId=1 | UserService.<init> cache=2 | Tracing.<init> traceId=2
+  effects of ReportService proxy: ReportService.<init> Report null
+  registered globally during proxy construction: 1 (the proxy itself: true)
+  render(3) delegated: Report sales rows=3
+  title (a val, not delegable): Report null  (target: Report sales)
+  header() (final, not delegable): Report null (max 0)  (target: Report sales (max 50))
+  effects of InertService proxy: 
+  find(0) ua, find(9) u9, now() 42
+  Store[String] proxy: first b, size 2
+  after switching the target: first x, size 3, resolutions 5
+  effects of Greeter proxy (trait parameter): Named.<init> null
+  greet(Bob) delegated: Ann greets Bob; name (trait val parameter): null
+  Point proxy: plus(Point(10,10)) Point(11,12); x,y 0,0; matches Point(1, 2): false
+== S2 the author's proxy constructor (calls the primary constructor first)
+  effects of AuthoredService (one real instance, then the proxy): AuthoredService.<init> size=2 | AuthoredService.<init> size=0
+  find(3) delegated: u3
+== S4 the proxy is the instance (interception subclass, real arguments)
+  effects of UserService$Intercepted construction: Tracing.<init> traceId=3 | UserService.<init> cache=2
+  find(1) ub; createdAt 42; version() v2
+  describe() UserService(ua)  (self-invocation of find)
+  revealed() secret:2  (protected secret() intercepted through super)
+  effects of calls: intercepted find | intercepted describe | intercepted find | intercepted revealed | intercepted secret
+  hits 2; trace [3] x; is a UserService: true
+  effects of Eager$Intercepted construction (Eager's body calls compute): compute(5) sees parameter field h0 set, body val h null
+  Eager: first 10; compute(1) after construction: 2
+  effects of compute(1): compute(1) sees parameter field h0 set, body val h set | intercepted compute
+  Store[Int] intercepted: first 2, size 2
+  Point intercepted: plus Point(2,3), equals Point(1, 2): true, copy() class is the case class: true
+  effects of Greeter$Intercepted construction: Named.<init> Ann
+  greet(Bob) Ann greets Bob; name Ann
+== Java class (JVM and native image only)
+  effects of the real instance: JavaService field initialiser | JavaService(String) body Jo
+  effects of the delegating proxy (protected no-arg constructor): JavaService field initialiser
+  hello(Al) Jo says hello to Al; callsProt() prot Jo; finalHello() (final, on the proxy) final null
+  effects of the intercepted instance: JavaService field initialiser | JavaService(String) body Jo
+  hello(Al) Jo says hello to Al; callsProt() prot Jo; finalHello() final Jo
+  intercepted: intercepted hello | intercepted prot
+done
