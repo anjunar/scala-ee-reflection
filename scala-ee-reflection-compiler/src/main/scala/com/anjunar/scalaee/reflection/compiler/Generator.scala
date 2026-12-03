@@ -42,12 +42,9 @@ final case class Options(
     // Q-17: whether an unreadable TASTy file of the class directory is an error (the default) or, for a class directory
     // that holds library classes, as in the corpus run, a warning like an adopted file's.
     ownUnreadableIsError: Boolean = true,
-    // Phase 5 (11.4, 12.2): reflectionProxyShapes, each a list of trait names (or one class name); the platform the
-    // module is compiled for (proxy call sites and the native-image registration only for the JVM); the directory of
-    // reachability-metadata.json under META-INF/native-image (`<organization>/<module>`).
-    requestedShapes: List[List[String]] = Nil,
-    platform: String = "jvm",
-    nativeImageDir: Option[String] = None
+    // Phase 5 (11.4, 12.2): reflectionProxyShapes, each a list of trait names (or one class name). The generated code is
+    // the same on every platform (generated proxies), so there is no platform option.
+    requestedShapes: List[List[String]] = Nil
 )
 
 final case class Result(classes: Int, written: Int, unchanged: Int, deleted: Int, diagnostics: List[Diagnostic], millis: Long, encodedBytes: Long):

@@ -748,7 +748,8 @@ lazy val root = project
           // P7 (docs/phase2/report.md, D15): the phase-2 fixtures.
           ForbiddenApiScan.Target("ap0-phase2 (generated)", (ap0Phase2 / Reflect / classDirectory).value, generated = true),
           ForbiddenApiScan.Target("ap0-phase2-java (generated)", (ap0Phase2Java / Reflect / classDirectory).value, generated = true),
-          // Phase 5: generated key tables and proxy call sites (Proxies: the ADR-007 proxy boundary, constant interface arrays).
+          // Phase 5 and generated proxies: the proxy classes (Proxies.scala), held to the rules of generated code like the
+          // rest; no java.lang.reflect anywhere (milestone 4).
           ForbiddenApiScan.Target("ap0-phase5-lib (generated)", (ap0Phase5Lib / Reflect / classDirectory).value, generated = true),
           ForbiddenApiScan.Target("ap0-phase5 (generated)", (ap0Phase5 / Reflect / classDirectory).value, generated = true),
           ForbiddenApiScan.Target("ap0-phase5-app (generated)", (ap0Phase5App / Reflect / classDirectory).value, generated = true),
@@ -1332,7 +1333,6 @@ lazy val ap0Phase5Negative = project
         "--resources-out", (out / "resources").toString,
         "--module-id", "com_anjunar_ap0_phase5_negative",
         "--diagnostics", (out / "diagnostics.txt").toString,
-        "--native-image-dir", "com.anjunar/ap0-phase5-negative",
         "--proxy-shapes", "neg.A1,neg.B1;neg.JSealed;neg.Missing"
       )
       val output      = GeneratorRunner.runForked(goldenGenerator.value, args)

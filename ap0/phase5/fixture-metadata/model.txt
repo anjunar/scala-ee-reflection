@@ -1,4 +1,4 @@
-# Decoded model of module com_anjunar_ap0_phase5 (ABI 3, format 2): 24 classes
+# Decoded model of module com_anjunar_ap0_phase5 (ABI 4, format 2): 24 classes
 index (6951 bytes encoded)
   metaAnnotations scala/volatile# carrier 7 [scala/annotation/meta/field#]
   proxyShape 0 [com/acme/proxy/Auditable#, com/acme/proxy/UserRepo#]

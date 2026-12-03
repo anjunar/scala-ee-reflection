@@ -299,10 +299,25 @@ object Emitter:
       }
       sb ++= ")"
     }
-    byNames.result().zipWithIndex.foldRight(sb.toString) { case (((position, valueType), k), inner) =>
-      "(new " + Spi + "ByNameCall[" + valueType + ", " + AnyType + "] { def call(byName" + k + ": => " + valueType + "): " + AnyType + " = " +
-        inner + " }).apply(args(" + position + ").asInstanceOf[_root_.scala.Function0[" + valueType + "]])"
+    byNameCalls(sb.toString, byNames.result().map((position, valueType) => ("args(" + position + ")", valueType)), AnyType)
+
+  /** `inner`, an expression that passes the by-name parameters `byName0`, `byName1`, … on, wrapped once per by-name
+    * parameter, the first outermost, in an anonymous subclass of the SPI's `ByNameCall[<value type>, <result>]` whose
+    * `call` takes `byName<k>`, applied to the `Function0` in `slot` (an expression such as `args(3)`). ADR-006: generated
+    * code creates no closure; it forwards by-name parameters, which needs none. Used by the dispatchers ([[call]]) and
+    * by the intercepted subclasses of generated proxies (their terminal `super` calls and their creation, milestone 4).
+    */
+  private[compiler] def byNameCalls(inner: String, byNames: Seq[(String, String)], result: String): String =
+    byNames.zipWithIndex.foldRight(inner) { case (((slot, valueType), k), in) =>
+      "(new " + Spi + "ByNameCall[" + valueType + ", " + result + "] { def call(byName" + k + ": => " + valueType + "): " + result + " = " +
+        in + " }).apply(" + slot + ".asInstanceOf[_root_.scala.Function0[" + valueType + "]])"
     }
+
+  /** Where the terminal `super` call of an intercepted subclass passes a by-name argument, it is made from inside a
+    * `ByNameCall` ([[byNameCalls]]), so it names its class: the extractor writes this placeholder, [[proxiesFile]]
+    * puts in the name of the intercepted class (`` `Intercepted$0`.super.lazily(byName0) ``).
+    */
+  private[compiler] val InterceptedSelf = "`$reflectionIntercepted`"
 
   private val AnyType     = "_root_.scala.Any"
   private val IndexParam  = ("index", "_root_.scala.Int")
@@ -462,7 +477,7 @@ object Emitter:
       sb ++= "  private val `$h`: " ++= Spi ++= "ProxyHandle = `$h0`\n"
       sb ++= "  override def `$reflectionProxyHandle`: " ++= Spi ++= "ProxyHandle = `$h`\n"
       s.overrides.foreach(o => sb ++= o)
-      val cases = s.superCases.zipWithIndex.map((c, k) => (k, c))
+      val cases = s.superCases.zipWithIndex.map((c, k) => (k, c.replace(InterceptedSelf, "`Intercepted$" + i + "`")))
       if cases.isEmpty then
         sb ++= "  override def `$reflectionSuper`(member: _root_.scala.Int, a: _root_.scala.Array[_root_.scala.Any]): _root_.scala.Any = noSuchMember(member)\n"
       else
@@ -482,7 +497,8 @@ object Emitter:
     else
       dispatch(sb, "newProxy", Seq(("shape", "_root_.scala.Int"), ("h", Spi + "ProxyHandle")), None, "_root_.scala.AnyRef", cases, layout,
         selector = "shape", fallback = "noSuchShape(shape)")
-    val created = intercepted.zipWithIndex.map((s, i) => (i, "new `Intercepted$" + i + "`" + s.creationTypeArguments + s.creationClauses))
+    val created = intercepted.zipWithIndex.map((s, i) =>
+      (i, byNameCalls("new `Intercepted$" + i + "`" + s.creationTypeArguments + s.creationClauses, s.creationByNames, "_root_.scala.AnyRef")))
     dispatch(sb, "newIntercepted", Seq(("entry", "_root_.scala.Int"), ("h", Spi + "ProxyHandle"), ("args", "_root_.scala.Array[_root_.scala.Any]")), None,
       "_root_.scala.AnyRef", created, layout, selector = "entry", fallback = "noSuchIntercepted(entry)")
     sb.toString

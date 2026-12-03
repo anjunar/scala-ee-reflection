@@ -14,7 +14,7 @@ class BuildPiecesSuite extends munit.FunSuite:
 
   private val manifest = BuildManifest(
     "com_acme_domain",
-    3,
+    4,
     Vector("com.acme.domain.User", "com.acme.domain.Outer$Inner", "com.acme.a b"),
     Vector("lib.Audited" -> "3f1c0a9be2d47c10", "lib.Named" -> "0011223344556677")
   )
@@ -25,7 +25,7 @@ class BuildPiecesSuite extends munit.FunSuite:
     assert(text.contains("d com.acme.a%20b\n"), text)
     val back = BuildManifest.parse(text).toOption.get
     assertEquals(back.moduleId, "com_acme_domain")
-    assertEquals(back.abiVersion, 3)
+    assertEquals(back.abiVersion, 4)
     assertEquals(back.described.toSet, manifest.described.toSet)
     assertEquals(back.annotationHashes.toMap, manifest.annotationHashes.toMap)
     assertEquals(BuildManifest.parse(back.render).toOption.get.render, text)
@@ -35,7 +35,7 @@ class BuildPiecesSuite extends munit.FunSuite:
     assert(BuildManifest.parse(text.replace("User", "Usar")).left.exists(_.contains("end record")))
     assert(BuildManifest.parse(text.linesIterator.toVector.dropRight(1).mkString("", "\n", "\n")).left.exists(_.contains("no end record")))
     assert(BuildManifest.parse("scala-ee-reflection-manifest 2\n").left.exists(_.contains("not a manifest")))
-    assert(BuildManifest.parse(text.replace("\nm com_acme_domain 3", "")).isLeft)
+    assert(BuildManifest.parse(text.replace("\nm com_acme_domain 4", "")).isLeft)
 
   test("a record of a later version is skipped"):
     val lines = manifest.render.linesIterator.toVector.dropRight(1) :+ "q something new"

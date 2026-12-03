@@ -1,5 +1,5 @@
 scala-ee-reflection-manifest 1
-m com_anjunar_ap0_phase1 3
+m com_anjunar_ap0_phase1 4
 d p1.Account
 d p1.Add
 d p1.Aliases$
@@ -75,4 +75,4 @@ q p1.Shaped its%20member%20p1.Shaped.sides%20is%20a%20val:%20a%20generated%20pro
 r p1.Catalog$Visitor p1/Catalog.Visitor# 0 p1/Catalog.Visitor#visit(). p1/Catalog.Visitor#visit().
 r p1.Sink p1/Sink# 0 p1/Sink#put(). p1/Sink#put().
 r p1.Source p1/Source# 1 p1/Source#next(). p1/Source#next().
-z 8D0297E4
+z 6A054640

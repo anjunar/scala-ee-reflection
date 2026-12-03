@@ -1,5 +1,5 @@
 scala-ee-reflection-manifest 1
-m com_anjunar_ap0_phase2_java 3
+m com_anjunar_ap0_phase2_java 4
 d p2j.Bean
 d p2j.Bean$
 d p2j.Bean$Nested
@@ -17,4 +17,4 @@ d p2j.Square
 p p2j.Shape
 r p2j.Shape p2j/Shape# 0 p2j/Shape#area(). p2j/Shape#area().
 r p2j.Shape p2j/Shape# 0 p2j/Shape#describe(). p2j/Shape#describe().
-z 3FE89CEC
+z 0BDE17BC

@@ -291,7 +291,7 @@ jobs:
       matrix:
         os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 120
+    timeout-minutes: 135
     env:
       SBT_OPTS: -Xmx4g -Xss4M
     steps:
@@ -326,9 +326,11 @@ jobs:
       # Q-23: one ABI version per generator release; Q-1: the SPI's package, and with it the service name, changed. A
       # runtime and a module from different sides of the rename do not find each other: 2a6ab68's (ABI 3) synthetic
       # module is not found by this runtime, and 2a6ab68's runtime finds none of this build's modules (docs/rename-q1.md).
-      - name: ABI compatibility across the rename of Q-1, with 2a6ab68
+      # D5 (generated proxies): this build declares ABI 4; it and 607d1e6 (ABI 3, after the rename) reject each other's
+      # modules (docs/proxies/generated-proxies.md, 11.3).
+      - name: ABI compatibility across the rename of Q-1, with 2a6ab68, and with 607d1e6 (ABI 3)
         if: ${{ !cancelled() && (success() || contains(fromJSON('["failure", "cancelled"]'), steps.incremental.outcome)) }}
-        timeout-minutes: 40
+        timeout-minutes: 55
         shell: pwsh
         run: scripts/verify-abi-compat.ps1 -Batch -Evidence target/evidence/abi-compat
 

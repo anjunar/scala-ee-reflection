@@ -524,3 +524,76 @@ same output on the JVM, on Scala.js (fast and full link) and on Scala Native 0.5
 * **Index size.** Each requesting class's reasons are stored in full. In the phase-5 application module that adds
   264 bytes for two final classes (`ap0/phase5/app-metadata/model.txt`). Milestone 6 measures this. With ABI 4 the
   reasons could share the index's string table.
+
+**Deviation, found by verify-static [V]** (`m3-verify-static.txt`). verify-static of `165b979` passed every step but
+the forbidden-API scan, which found four `invokedynamic` constants in the phase-5 module's generated code:
+
+* a closure in `Intercepted$0` for the by-name argument of the terminal `super` call (`Billing.lazily`);
+* a closure in `Proxies` for the by-name constructor argument in `newIntercepted`;
+* the `$deserializeLambda$` method that each of those classes gains.
+
+ADR-006 forbids closures in generated code. The commit of milestone 3 had been checked with the phase-5 checks, the
+negative check, the golden test and the unit tests, but not with the scan. Milestone 4 fixes it (11.3).
+
+### 11.3 Milestone 4: no JDK-proxy machinery, ABI 4
+
+**Removed.** Nothing of the JDK-proxy design is left in the API, the runtime, the generator or the build plugin.
+
+* `UnmappedProxyMethodException` is gone from the API. A generated proxy overrides exactly the members of its shape, so
+  there is no `Method` that a key table could fail to map. `ErrorModelSuite` now checks that the class no longer
+  exists.
+* The forbidden-API scan has no proxy boundary any more. Phase 5 allowed part of `java.lang.reflect` (`Proxy`,
+  `InvocationHandler`, some `Method` accessors) in the runtime's proxy package and in the generated call sites, and it
+  checked that every `Proxy.newProxyInstance` call received a constant interface array. Both allowances and that check
+  (`ClassFileReferences.proxyCreations`) are removed. The scan now reports one number: `java.lang.reflect` references
+  outside compile-time-only code, allowed none. It is 0 for the API, the runtime and every generated module **[V]**.
+* The generator's options `--platform` and `--native-image-dir` are removed, and so is the plugin's code that passed
+  them. The generated code is the same on every platform, and there is no native-image registration to place.
+
+**ABI 4 (decision D5).** `spi.Abi.Version` is 4. Every generated module and proxy module declares 4, and the runtime
+accepts exactly 4.
+
+* All goldens changed only in the ABI lines: the file headers, `abiVersion`, the `m` line and the seal of the encoded
+  index, and the header of `model.txt` **[V]**.
+* `RegistryAssemblySuite` pins the rejection of ABI 1, 2, 3 and 5 ("supports ABI 4 to 4").
+* `scripts/verify-abi-compat.ps1` has a new section D against `607d1e6`, the last ABI 3 commit after the rename. That
+  build's runtime and this one must reject each other's modules, while the runtime of `607d1e6` still accepts its own
+  modules as a control. CI runs the script, with the step's timeout raised to 55 minutes and the job's to 135. It has
+  not been run locally on this branch **[A]**: each run builds two old checkouts.
+* `scripts/verify-sample.ps1` now expects `hello_hello (ABI 4)`. It has not been run here either, because it publishes
+  into the local Ivy repository, which the brief rules out.
+
+**Fix for milestone 3 (ADR-006).** By-name arguments of intercepted subclasses now go through the SPI's `ByNameCall`, as
+the dispatchers' calls have since phase 1. The generator wraps the call in an anonymous `ByNameCall` whose `call` method
+receives the argument as a by-name parameter, then forwards that parameter, which needs no closure:
+
+* For the terminal `super` call, the call is made from inside the anonymous class, so it names the intercepted class:
+  ``(new ByNameCall[Int, Any] { def call(byName0: => Int): Any = `Intercepted$0`.super.lazily(byName0) }).apply(a(0)…)``.
+  The compiler reaches the outer class's `super` through a super accessor.
+* For creation, `newIntercepted` wraps the constructor call in the same way.
+
+The helper `Emitter.byNameCalls` now serves the dispatchers and the intercepted subclasses alike. After the fix:
+
+* the scan finds 0 `invokedynamic` constants in the phase-5 module's generated code (46 class files);
+* check 17 (by-name constructor argument and the by-name member `lazily`) gives the same lines on the JVM and in the
+  native image **[V]**.
+
+**Checks [V].**
+
+* Unit tests: 15 suites, 105 tests, 0 failures.
+* Golden test passes.
+* Forbidden-API scan: PASS, with 0 violations and 0 `java.lang.reflect` references.
+* Phase-5 negative check passes, and the generated negative code compiles.
+* Phase-5 checks: 20 of 20, with JVM and native lines identical.
+* Link check: JVM, Scala.js and Scala Native lines are identical, and every module reports ABI 4.
+* verify-static of the commit: `m4-verify-static.txt`.
+
+**Contradictions to the architecture document [D].** It is read-only for this work, and it still describes the
+JDK-proxy design in these places:
+
+* 7.5 lists `UnmappedProxyMethodException` in the error model.
+* 11.3 describes JVM keys and members without a key.
+* ADR-007 allows `java.lang.reflect` at the proxy boundary.
+* 5.4, 10.1 and ADR-028 state that every module declares ABI 3.
+
+The document's next revision should replace these with this section and decision D5.

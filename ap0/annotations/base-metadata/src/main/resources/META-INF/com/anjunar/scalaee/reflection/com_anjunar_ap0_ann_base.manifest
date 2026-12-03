@@ -1,5 +1,5 @@
 scala-ee-reflection-manifest 1
-m com_anjunar_ap0_ann_base 3
+m com_anjunar_ap0_ann_base 4
 d ann.base.Base
 d ann.base.HasName
 d ann.base.Left
@@ -26,4 +26,4 @@ r ann.base.Right ann/base/Root# 0 ann/base/Root#over(+1). ann/base/Root#over(+1)
 r ann.base.Root ann/base/Root# 0 ann/base/Root#m(). ann/base/Root#m().
 r ann.base.Root ann/base/Root# 0 ann/base/Root#over(). ann/base/Root#over().
 r ann.base.Root ann/base/Root# 0 ann/base/Root#over(+1). ann/base/Root#over(+1).
-z B6B9ED0E
+z 17D3A3D4

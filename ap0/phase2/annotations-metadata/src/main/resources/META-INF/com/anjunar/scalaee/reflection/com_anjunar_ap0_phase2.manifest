@@ -1,5 +1,5 @@
 scala-ee-reflection-manifest 1
-m com_anjunar_ap0_phase2 3
+m com_anjunar_ap0_phase2 4
 d p2.Args
 d p2.Arrays
 d p2.Calc
@@ -42,4 +42,4 @@ d p2.UsesLib
 d p2.Wide
 q p2.Mode it%20is%20a%20sealed%20trait:%20the%20generated%20proxy%20class,%20in%20another%20file,%20cannot%20extend%20it
 q p2.Shape its%20member%20p2.Shape.area%20is%20a%20val:%20a%20generated%20proxy%20cannot%20delegate%20a%20val%20per%20call;%20declare%20it%20as%20def%20(decision%20D3)
-z 95A61EB4
+z AA7FF332

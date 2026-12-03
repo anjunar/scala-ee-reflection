@@ -2739,6 +2739,8 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
       superTargs.foreach(ts => if ts.nonEmpty then array ++= ts.mkString("[", ", ", "]"))
       var arrayOk   = superTargs.isDefined
       val arguments = List.newBuilder[String]
+      val byNames   = Vector.newBuilder[(String, String)] // ADR-006: by-name arguments through ByNameCall, no closure
+      var b         = 0
       var k         = 0
       var more      = true
       while more do
@@ -2762,7 +2764,9 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
                 case Type.ByName(u) =>
                   val us = src(u)
                   arguments += "new _root_.scala.Function0[" + us + "] { def apply(): " + us + " = " + name + " }"
-                  cast(u, s => slot + ".asInstanceOf[_root_.scala.Function0[" + s + "]].apply()")
+                  superSource(u) match
+                    case Some(s) => fromArray += "byName" + b; byNames += ((slot, s)); b += 1
+                    case None    => arrayOk = false
                   name + ": => " + us
                 case other =>
                   arguments += name
@@ -2788,8 +2792,12 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
         case other         => other
       usesParameters = false
       val resultSource = srcOf(result)
+      // With by-name arguments the call is made from inside a ByNameCall, so `super` names the intercepted class.
+      val viaArray = byNames.result() match
+        case none if none.isEmpty => array.toString
+        case some => Emitter.byNameCalls(Emitter.InterceptedSelf + "." + array.toString, some, "_root_.scala.Any")
       OverrideSource(sb.toString, arguments.result(), resultSource, result, usesParameters, result.dealias.typeSymbol == defn.UnitClass,
-        direct.toString, if arrayOk then Some(array.toString) else None)
+        direct.toString, if arrayOk then Some(viaArray) else None)
     finally conversion.polyOwner = None
 
   /** The argument of `@targetName` on a member, if it has one. */
@@ -3302,6 +3310,8 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
       val declared = StringBuilder()
       val passed   = StringBuilder()
       val created  = StringBuilder("(h)")
+      val byNames  = Vector.newBuilder[(String, String)] // ADR-006: by-name arguments through ByNameCall, no closure
+      var b = 0
       ctor.clauses.foreach { cl =>
         val prefix = if cl.kind != ClauseKind.Plain then "using " else ""
         val ds = ArrayBuffer.empty[String]
@@ -3312,7 +3322,7 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
           val arg = "args(" + j + ")"
           p.tpe match
             case Type.ByName(u) =>
-              ds += n + ": => " + inside(u); ps += n; cs += arg + ".asInstanceOf[_root_.scala.Function0[" + outside(u) + "]].apply()"
+              ds += n + ": => " + inside(u); ps += n; cs += "byName" + b; byNames += ((arg, outside(u))); b += 1
             case Type.Repeated(e) =>
               ds += n + ": " + inside(e) + "*"; ps += n + "*"; cs += arg + ".asInstanceOf[_root_.scala.collection.immutable.Seq[" + outside(e) + "]]*"
             case t @ Type.Applied(Type.Class(a), Seq(e @ Type.Param(_, _))) if a.value == "scala/Array#" =>
@@ -3335,7 +3345,8 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
           val members   = usable.map((v, _) => ProxyMemberOut(v.e.owner, v.e.kind, v.e.member))
           Right((
             InterceptedOut(shapeInterface(c), members.toVector, typeParameters, declared.toString, classParent(c) + passed.toString,
-              overrides.toVector, cases.toVector, if bounds.isEmpty then "" else bounds.mkString("[", ", ", "]"), created.toString),
+              overrides.toVector, cases.toVector, if bounds.isEmpty then "" else bounds.mkString("[", ", ", "]"), created.toString,
+              byNames.result()),
             usable.map(_._1.e.sym).toSet
           ))
     catch case e: NotProxyable => Left(e.reason)

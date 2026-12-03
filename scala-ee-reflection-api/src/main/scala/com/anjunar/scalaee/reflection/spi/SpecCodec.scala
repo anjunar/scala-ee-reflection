@@ -108,7 +108,7 @@ import com.anjunar.scalaee.reflection.*
   * }}}
   *
   * A reader without them would take private members for public ones and could not compare the layout, so a module with
-  * such a class declares ABI 3 ([[Abi]]); the format version stays 2.
+  * such a class needed ABI 3 ([[Abi]]; since Q-23 every module declares the release's ABI); the format version stays 2.
   *
   * =Extension records of format 2: update, defaults, arrays (10.1, docs/phase1/completion.md, milestone 1)=
   *

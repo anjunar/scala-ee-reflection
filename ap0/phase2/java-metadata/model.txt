@@ -1,4 +1,4 @@
-# Decoded model of module com_anjunar_ap0_phase2_java (ABI 3, format 2): 14 classes
+# Decoded model of module com_anjunar_ap0_phase2_java (ABI 4, format 2): 14 classes
 index (1008 bytes encoded)
   slot 0 p2j/Bean# JavaClass p2j.Bean p2j.Bean
     annotations []

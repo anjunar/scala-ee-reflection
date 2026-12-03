@@ -102,7 +102,7 @@ trait InterceptedProxy extends GeneratedProxy:
   *
   * final class Proxies extends _root_.com.anjunar.scalaee.reflection.spi.ProxyModule:
   *   override def id: _root_.java.lang.String = "com_acme_app"
-  *   override def abiVersion: _root_.scala.Int = 3
+  *   override def abiVersion: _root_.scala.Int = 4
   *   override def newProxy(shape: _root_.scala.Int, h: _root_.com.anjunar.scalaee.reflection.spi.ProxyHandle): _root_.scala.AnyRef =
   *     (shape: @_root_.scala.annotation.switch) match
   *       case 0 => new `Proxy$0`(h)

@@ -1,4 +1,4 @@
-# Decoded model of module com_anjunar_ap0_phase2 (ABI 3, format 2): 40 classes
+# Decoded model of module com_anjunar_ap0_phase2 (ABI 4, format 2): 40 classes
 index (3242 bytes encoded)
   metaAnnotations p2lib/LibMarker# carrier 38 [p2lib/LibRole#]
   metaAnnotations scala/deprecated# carrier 0 [scala/annotation/meta/getter#, scala/annotation/meta/setter#, scala/annotation/meta/beanGetter#, scala/annotation/meta/beanSetter#, scala/annotation/meta/field#, scala/deprecatedInheritance#]

@@ -235,6 +235,10 @@ final case class ProxyShapeOut(
   * parent with the constructor arguments (`_root_.com.acme.Billing[X0](c0, c1)`), the source of its overrides and of
   * the cases of its terminal switch, one per member, and the type arguments and argument clauses (the handle's `(h)`
   * first) with which `ProxyModule.newIntercepted` creates it from an `Array[Any]` named `args`.
+  *
+  * No closures (ADR-006): a by-name argument is passed as a by-name parameter `byName<k>` of a `ByNameCall`
+  * (`Emitter.byNameCalls`). A super case names the class through `Emitter.InterceptedSelf`; the creation clauses name
+  * `byName<k>`, and `creationByNames` lists, per by-name parameter, the `args` slot and the value type.
   */
 final case class InterceptedOut(
     cls: ShapeInterface,
@@ -245,7 +249,8 @@ final case class InterceptedOut(
     overrides: Vector[String],
     superCases: Vector[String],
     creationTypeArguments: String,
-    creationClauses: String
+    creationClauses: String,
+    creationByNames: Vector[(String, String)] = Vector.empty
 )
 
 /** One member of a proxy class: the described class or trait whose specification lists it, the kind

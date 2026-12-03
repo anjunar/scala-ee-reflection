@@ -1,5 +1,5 @@
 scala-ee-reflection-manifest 1
-m com_anjunar_ap0_phase5 3
+m com_anjunar_ap0_phase5 4
 d com.acme.proxy.Auditable
 d com.acme.proxy.AuditedGreeter
 d com.acme.proxy.Base
@@ -91,4 +91,4 @@ r com.acme.proxy.UserRepo com/acme/proxy/UserRepo# 0 com/acme/proxy/UserRepo#fai
 r com.acme.proxy.UserRepo com/acme/proxy/UserRepo# 0 com/acme/proxy/UserRepo#async(). com/acme/proxy/UserRepo#async().
 r com.acme.proxy.UserRepo com/acme/proxy/Base# 0 com/acme/proxy/Base#describe(). com/acme/proxy/Base#describe().
 r com.acme.proxy.UserRepo com/acme/proxy/Base# 0 com/acme/proxy/Base#kind(). com/acme/proxy/Base#kind().
-z B75C8D70
+z CC7640C0
