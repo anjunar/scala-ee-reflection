@@ -1,6 +1,31 @@
 # Architecture draft 0.9: decisions for the project owner
 
-Date 2026-12-03. Companion to `docs/ARCHITECTURE.md`, draft 0.9, revision 9.
+Date 2026-12-03. Companion to `docs/ARCHITECTURE.md`, draft 0.9, revision 10.
+
+## Revision 10: summary
+
+Revision 10 folds in the Scala.js core (`docs/platforms/scalajs-core.md`, evidence in
+`docs/platforms/scalajs-core-evidence/`, merged into `master` as `433a6b2`; evidence E-48) and applies the owner's
+decisions of 2026-12-03 on its proposals P1 to P7, all as proposed (below, after the decision on Q-P11). Appendix C of
+the architecture document lists the changes by section.
+
+* **The Scala.js core, as built.** The Scala.js and Scala Native rows of api and runtime published; the plugin on
+  Scala.js projects, with `samples/hello-js` and the scripted test `reflection/scalajs`; the runtime a compile-scope
+  dependency on Scala.js and Scala Native; seven conformance suites on Node.js, identical to the JVM but for seven pinned
+  lines; property-shaped members; constant types of every kind on Node.js (A-20 resolved); `@static` fields not readable
+  on Scala.js because of a Scala 3 back-end defect; 4,507 bytes per described class with `fullLinkJS`, 237 with gzip;
+  the CI job `scalajs-core`. Folded into N6, 6.3, 12, 13.7, 14 and 18; the phase "Scala.js core" of 18 is done and its
+  criteria in 19 are marked.
+* **Deviations.** The eleven of the report's section 8 are folded in where they correct the document: N6 and 13.7 (D1),
+  the private-access delegation and the phase-1 fixture linked on Scala.js (D2), the `Type.Constant` row, A-20 and 6.3
+  (D3), a `@static` row in 13.7 (D4), pinned lines in 14.1 and R24 (D5), the runtime's scope in 12.2 (D6), ten scripted
+  tests (D7), the Scala.js column and the job in 14.2 (D8), the published artifacts in 13.7 (D9), ADR-007's note on
+  `Reflect.lookupInstantiatableClass` (D10), and the file of `p1.Counters` in 14.1 (D11).
+* **Generated proxies.** The owner's decision of 2026-12-03 that generated proxies for traits and classes, on every
+  platform, replace the JDK proxies, with its decisions D1 to D5, is noted in 11.1, 13.7, N6 and 18; section 11 still
+  describes the JDK proxies as built, and the ADR waits until that work reports.
+* **CI.** The first run with the job `scalajs-core`, on `04d60c4`, had not finished when this revision was written; the
+  report's own runs were local, on Windows.
 
 ## Revision 9: summary
 
@@ -559,3 +584,40 @@ sample build and CI (architecture N6, 13.7, 18). *The question*, raised by the S
 Scala.js and Scala Native goals after 1.0 (decided 2026-12-01); a downstream framework that targets Scala.js needs the
 reflection core there earlier. What existed: the generated code runs unchanged on both platforms, the discovery seam and
 the module list are built, and a link check runs the AP0 domain fixture on Node.js and natively (E-26, E-42, E-45).
+
+## Decisions on the proposals of the Scala.js core (revision 10)
+
+The report of the Scala.js core put seven proposals to the owner (`docs/platforms/scalajs-core.md`, section 10; E-48).
+Each was accepted as proposed on 2026-12-03; the decision leads each paragraph.
+
+**P1 — A `@static` field on Scala.js.** **Decided on 2026-12-03:** described, not readable, with R112 as an info
+(architecture 13.7, 12.5). *The question:* Scala 3's Scala.js back end crashes on any read or write of a `@static` field
+from outside its class, and `fullLinkJS` refuses the class; the author cannot change that, so a warning would fire for
+every such field in every Scala.js build. Alternatives were R112 as a warning, or leaving the property out.
+
+**P2 — The lines that print platform semantics.** **Decided on 2026-12-03:** the seven lines stay and stay pinned, and
+14.1 is corrected (architecture 14.1, 13.7, R24). *The question:* phase-1 checks 16, 20 and 44, three private-access
+lines and phase-1 check 47 differ between the JVM and Node.js exactly as 13.7 describes; rewriting them would change
+lines that are compared with native images today.
+
+**P3 — The runtime's scope on Scala.js and Scala Native.** **Decided on 2026-12-03:** a compile-scope dependency, as
+built (architecture 12.2). *The question:* the linkers read `Compile / fullClasspath`, which holds no `Runtime`
+dependency; the alternative, a configuration of the plugin's own on those platforms, would keep the POM's scope at
+`runtime` with more plugin code.
+
+**P4 — A size budget for Scala.js.** **Decided on 2026-12-03:** none; `jsSize` is reported in CI without a gate
+(architecture 13.7, 14.2). *The question:* the growth per class, 4,507 bytes raw and 237 with gzip, is stable against the
+platforms spike and small compressed.
+
+**P5 — The Scala 3 defect with `@static` on Scala.js.** **Decided on 2026-12-03:** it is to be reported upstream, by the
+owner, with the reproduction in the evidence of E-48 (architecture 13.7). *The question:* a report to scala/scala3 is a
+publication, so only the owner files it.
+
+**P6 — Phase 2's Java checks on Scala.js.** **Decided on 2026-12-03:** `[SKIP]` lines with the reason, counted in the
+summary, as built (architecture 14.1, 13.7). *The question:* Scala.js compiles no Java sources; the alternative was to
+leave the checks out silently.
+
+**P7 — `Type.toString` of constants.** **Decided on 2026-12-03:** it follows the kind, like `show` (architecture 6.3).
+*The question:* the registry dumps printed constant types with `toString`, so `Float` and `Double` constants differed
+between the JVM and Node.js; the change leaves every JVM text as it was. The alternative was to revert it and pin the
+four dump lines.
