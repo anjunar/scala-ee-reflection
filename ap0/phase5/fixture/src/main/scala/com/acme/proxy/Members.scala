@@ -10,10 +10,15 @@ trait Formatter:
   extension (n: Int) def formatted: String
   given ordering: Ordering[String]
 
+/** Its given alias names a stable member of the class itself, so Scala compiles it to a method: an alias with another
+  * right-hand side is a lazy val, whose initialisation looks its field up reflectively, which the agent trace of 13.5
+  * would record.
+  */
 @p5.lib.Scoped
 final class FormatterImpl extends Formatter:
+  private val reversed: Ordering[String] = Ordering.String.reverse
   extension (n: Int) def formatted: String = "#" + n
-  given ordering: Ordering[String]           = Ordering.String.reverse
+  given ordering: Ordering[String]           = reversed
 
 /** A class with an extension method: its intercepted subclass (S4) intercepts it. */
 @p5.lib.Scoped

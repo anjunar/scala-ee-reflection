@@ -68,7 +68,8 @@ object Phase5 {
   /** 13.5, JVM row: the conformance suite under `native-image-agent`, restricted to framework and application callers,
     * records only the `ServiceLoader` resources of the framework's two provider types: no proxy, method, field, JNI or
     * serialization entry (until milestone 2 of the generated proxies it recorded one proxy entry per registered shape
-    * and a third provider type, `ProxyModule`).
+    * and a third provider type, `ProxyModule`). The run sets `p5.checks.agent`, so check 26 (phase 6a), which serialises
+    * on purpose, is skipped here.
     */
   def agentTrace(cp: Seq[File], out: File, log: Logger): Unit = {
     val dir = out / "agent"
@@ -80,7 +81,7 @@ object Phase5 {
       """{"rules":[{"excludeClasses":"**"},{"includeClasses":"com.anjunar.scalaee.reflection.**"},{"includeClasses":"com.acme.**"},{"includeClasses":"p5.**"}]}"""
     )
     def slashes(f: File) = f.getAbsolutePath.replace('\\', '/')
-    val args  = Ap0.argFile(dir / "jvm.args", Seq("-cp", Ap0.classpathString(cp), Main))
+    val args  = Ap0.argFile(dir / "jvm.args", Seq("-Dp5.checks.agent=true", "-cp", Ap0.classpathString(cp), Main))
     val java  = new File(Ap0.javaHome, if (Ap0.isWindows) "bin/java.exe" else "bin/java")
     val agent = s"-agentlib:native-image-agent=config-output-dir=${slashes(dir / "recorded")},caller-filter-file=${slashes(filter)}"
     val (exit, _) = Ap0.exec(Seq(java.getAbsolutePath, agent, "@" + args.getAbsolutePath), dir / "stdout.txt", dir / "stderr.txt")

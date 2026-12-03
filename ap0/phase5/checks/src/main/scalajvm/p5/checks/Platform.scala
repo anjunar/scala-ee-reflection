@@ -21,13 +21,18 @@ object Platform:
   val javaInterfaces: Option[ProxyFactory => String] = Some(JavaInterfaces.check)
 
   /** Check 26 (phase 6a): serialises `value` with an ObjectOutputStream; the exception it fails with, if it fails. In a
-    * native image an unregistered class fails with `MissingSerializationRegistrationError`, an `Error`.
+    * native image an unregistered class fails with `MissingSerializationRegistrationError`, an `Error`. `None` under the
+    * agent trace of 13.5 (`phase5Agent` sets `p5.checks.agent`), which must record nothing but the ServiceLoader
+    * resources and would record the serialisation this check performs on purpose.
     */
-  val serialize: Option[AnyRef => Option[String]] = Some { value =>
-    try
-      new java.io.ObjectOutputStream(new java.io.ByteArrayOutputStream).writeObject(value)
-      None
-    catch case e: Throwable => Some(e.getClass.getName + ": " + e.getMessage)
-  }
+  val serialize: Option[AnyRef => Option[String]] =
+    if java.lang.Boolean.getBoolean("p5.checks.agent") then None
+    else
+      Some { value =>
+        try
+          new java.io.ObjectOutputStream(new java.io.ByteArrayOutputStream).writeObject(value)
+          None
+        catch case e: Throwable => Some(e.getClass.getName + ": " + e.getMessage)
+      }
 
   def exit(code: Int): Unit = System.exit(code)

@@ -841,7 +841,10 @@ object Checks:
     }
 
     Platform.serialize match
-      case None => skip(26, "serialisation of generated proxies", "no Java serialisation on " + Platform.name)
+      case None =>
+        skip(26, "serialisation of generated proxies",
+          if Platform.name == "JVM" then "under the agent trace of 13.5, which would record the serialisation this check performs"
+          else "no Java serialisation on " + Platform.name)
       case Some(serialize) =>
         check(26, "serialisation of generated proxies") {
           val ticketD = descriptor("com.acme.proxy.Ticket")
