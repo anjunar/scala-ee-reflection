@@ -31,6 +31,17 @@ decisions on the proposals of phase 2). Appendix C of the architecture document 
   `determinism` included, except `plugin`, whose scripted tests passed on Linux and Windows and whose sample step failed
   on both when `scripts/SbtClient.ps1` could not write its log under the sample's temporary copy. It is not cited as
   evidence; phase 3 counts as not verified on Linux until a run passes.
+* **Addendum.** The follow-up of phase 3 (`docs/phase3/report.md`, section 16, merged into `master` as `cac4651`)
+  built Q-17, Q-18 and the run-time rules of 9.6: an unreadable TASTy file of the module fails `compile`, which now
+  runs the pass itself; the `$$Reflection` TASTy files stay out of the JAR, 37 % less for the synthetic module; adopted
+  classes carry a structural fingerprint in an `x a` index record, the owning module wins, equal fingerprints share,
+  different ones give a warning on standard error or, with the system property of strict mode, a
+  `RegistryConflictException`. It also fixed the sample step's evidence path. The architecture document records them as
+  built (9.6, 12.1, 12.3, 14.3, R20, 16.4) and opens Q-42, whether registry diagnostics should be exposed through the
+  API. Run 46961188734 is now cited, as E-43, for the jobs that passed: its `determinism` job found generated sources and
+  resources identical on Linux and Windows, which meets that criterion of phase 3, and listed 16 second-pass class files
+  that differ, not investigated. CI run 46975607758 on `cf90778`, with the follow-up, is green in all ten jobs, the
+  sample step and the duplicate checks of 9.6 included; it is evidence E-44.
 
 ## Revision 6: summary
 
@@ -411,15 +422,15 @@ changed or a TASTy file is unreadable; accept it only if the scenarios of 14.3 s
 
 **Q-17 — Mitigation for R20.** **Decided on 2026-12-02:** an unreadable TASTy file in the module's own class directory is
 an error of the generator task by default, which stops the build; R111 stays a warning for library classes; the
-generator still describes the rest (R4); an upstream report to Zinc is the owner's to file. Being built as a follow-up
-of phase 3 (architecture 12.3, 14.3, R20). *The question:* under sbt 2 automatic recompilation is not possible from a
+generator still describes the rest (R4); an upstream report to Zinc is the owner's to file. Built in the follow-up
+of phase 3 (`docs/phase3/report.md`, section 16): `compile` runs the pass and fails with the R111 errors; the corpus run keeps R111 a warning for library classes through the generator option `--own-unreadable` (architecture 12.1, 12.3, 14.3, R20). *The question:* under sbt 2 automatic recompilation is not possible from a
 plugin, because the action cache restores the stale output until `clean`; degradation per annotation is not possible,
 because the inspector rejects the whole file and every file that refers to its classes; a diagnostic alone, the state
 of phase 3, lets a plain `compile` pass with classes missing from the registry, and `run`, `test` and `package` then
 work with a registry that lacks them.
 
 **Q-18 — TASTy of generated classes in the JAR.** **Decided on 2026-12-02:** the `$$Reflection` TASTy files are left out
-of the JAR; `Module.tasty` stays. Being built as a follow-up of phase 3 (architecture 12.1). *The question:* they are the
+of the JAR; `Module.tasty` stays. Built in the follow-up of phase 3, which shrank the synthetic module's JAR by 37 % (architecture 12.1). *The question:* they are the
 largest part of a described module's JAR, 37 to 46 % compressed, and nothing reads them at run time or when downstream
 modules compile; tools that scan TASTy do, and the first run of the adoption test adopted a `$$Reflection` class because
 a glob matched it. `Module.tasty` stays, because the Scala 3 compiler needs it to compile the module list of Scala.js
