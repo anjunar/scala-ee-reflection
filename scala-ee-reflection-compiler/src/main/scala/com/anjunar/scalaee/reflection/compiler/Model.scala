@@ -222,6 +222,11 @@ object Diagnostic:
     */
   val SelfInvocation = "R150"
 
+  /** A type with generated proxies declares `java.io.Serializable`, but the proxies are not serializable (phase 6a): an
+    * info, one per requesting class.
+    */
+  val ProxyNotSerializable = "R151"
+
 /** A proxy shape the module registers (11.4; phase 5): its interfaces in canonical order (JVM binary name), and its
   * generated proxy class (generated proxies): the members in index order, the class's type parameters with their bounds
   * (`X0 <: _root_.java.lang.Comparable[X0]`), its parents and the source of its overrides, one per member.

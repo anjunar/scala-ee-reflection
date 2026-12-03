@@ -107,3 +107,23 @@ class Both(n: Int):
 class GreetingService extends p5.lib.BaseService("hi "):
   def kind(): String             = "greeting"
   def shout(who: String): String = greet(who).toUpperCase
+
+/** Phase 6a (11.7): the placeholders of a delegating class proxy (S5) for constructor parameters of value-class types
+  * over a `Long` and a `Double`, a by-name and a repeated parameter and a `using` clause: the proxy is constructed with
+  * `null.asInstanceOf[T]` for each, the repeated parameter left out.
+  */
+@p5.lib.NormalScoped
+class Thermostat(id: UserId, step: Meters, label: => String, extra: Int*)(using rates: Rates):
+  def describe(): String = id.value.toString + " " + step.value + " " + label + " " + extra.sum + " " + rates.factor
+
+/** Phase 6a (11.7): an opaque type of this module, whose underlying type is visible here only. */
+object Units:
+  opaque type Celsius = Double
+  object Celsius:
+    def apply(d: Double): Celsius = d
+  extension (c: Celsius) def degrees: Double = c
+
+/** Phase 6a (11.7): a constructor parameter of an opaque type in a delegating class proxy (S5). */
+@p5.lib.NormalScoped
+class Heater(target: Units.Celsius):
+  def level(): Double = target.degrees

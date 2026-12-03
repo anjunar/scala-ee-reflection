@@ -136,7 +136,8 @@ object Phase5 {
     *
     *  - check 12 (a Java interface in a shape) is skipped: Java sources compile for neither platform, so the shape
     *    [Counter, JNamed] does not exist there; check 9 lists one registered shape fewer, without it; the RESULT line
-    *    counts one check fewer and the skip;
+    *    counts the checks skipped there;
+    *  - check 26 (serialisation of generated proxies, phase 6a) is skipped: neither platform has Java serialisation;
     *  - on Scala.js, check 3 does not proceed on another thread: there are no threads.
     */
   def platforms(jvmClasspath: Seq[File], jsMain: File, nativeExecutable: File, out: File, log: Logger): Unit = {
@@ -163,7 +164,8 @@ object Phase5 {
     def expected(platform: String, line: String): Either[String, String] = line match {
       case Shapes(title, n, rest) if rest.contains(JavaShape) => Right(s"[PASS] 09 $title: ${n.toInt - 1} registered shapes instantiated: ${rest.replace(JavaShape, "")}")
       case l if l.startsWith("[PASS] 12 ")                    => Left("[SKIP] 12 Java interfaces as members of shapes: ")
-      case Result(n)                                          => Right(s"RESULT: ${n.toInt - 1} passed, 0 failed, 1 skipped (12)")
+      case l if l.startsWith("[PASS] 26 ")                    => Left("[SKIP] 26 serialisation of generated proxies: ")
+      case Result(n)                                          => Right(s"RESULT: ${n.toInt - 2} passed, 0 failed, 2 skipped (12, 26)")
       case l if platform == "js" && l.startsWith("[PASS] 03 ") && l.contains(Threaded) =>
         Right(l.replace(Threaded, "proceed on another thread not tried: no threads on Scala.js (A-15)"))
       case l => Right(l)

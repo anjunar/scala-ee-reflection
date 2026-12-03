@@ -1587,10 +1587,18 @@ lazy val ap0Phase5Negative = project
         ("info R130", "It has no delegating class proxy (S5): the initialiser of neg.InertWhile runs a statement (line 429)"),
         ("info R130", "It has no delegating class proxy (S5): the initialiser of neg.InertTry initialises t with code (line 435)"),
         ("info R130", "It has no delegating class proxy (S5): the initialiser of neg.InertAssignment runs a statement (line 442)"),
-        ("info R130", "It has no delegating class proxy (S5): the default argument x$default$1 of neg.InertDefault runs code: it would be computed on the proxy, whose state is placeholders (decision D4)")
+        ("info R130", "It has no delegating class proxy (S5): the default argument x$default$1 of neg.InertDefault runs code: it would be computed on the proxy, whose state is placeholders (decision D4)"),
+        // Phase 6a, 11.7: extension methods (overridden in extension form), given members, JavaScript types, serialisation.
+        ("warning R131", "trait neg.WithUsingExtension carries @p5.lib.Remote, which requests a proxy, but it is not proxyable: its member neg.WithUsingExtension.bigger is an extension method whose receiver is not one parameter in its first clause"),
+        ("warning R131", "trait neg.WithGivenAlias carries @p5.lib.Remote, which requests a proxy, but it is not proxyable: its member neg.WithGivenAlias.given_Ordering_String is a given alias, which Scala makes final"),
+        ("info R138", "neg.ClassGiven carries @p5.lib.RequestScoped, which requests a proxy, but it has no delegating class proxy (S5): its member neg.ClassGiven.ord is a given alias, which Scala makes final"),
+        ("warning R131", "trait neg.JsFacade carries @p5.lib.Remote, which requests a proxy, but it is not proxyable: it is a JavaScript type (it extends scala.scalajs.js.Any)"),
+        ("warning R130", "neg.JsBacked carries @p5.lib.RequestScoped, which requests a proxy, but it implements no proxyable trait or Java interface: a generated trait proxy needs one (11.5). It has no delegating class proxy (S5): it is a JavaScript type (it extends scala.scalajs.js.Any)"),
+        ("info R151", "neg.TicketImpl carries @p5.lib.RequestScoped, which requests a proxy, and neg.Ticket declares java.io.Serializable, but generated proxies are not serializable"),
+        ("info R151", "neg.Visit carries @p5.lib.RequestScoped, which requests a proxy, and neg.Visit declares java.io.Serializable, but generated proxies are not serializable")
       )
       val found      = expected.map { case (prefix, fragment) => (prefix, fragment, diagnostics.find(d => d.startsWith(prefix) && d.contains(fragment))) }
-      val proxyLines = diagnostics.filter(d => Seq("R130", "R131", "R132", "R133", "R134", "R135", "R136", "R137", "R138", "R139", "R150").exists(code => d.contains(" " + code + " ")))
+      val proxyLines = diagnostics.filter(d => Seq("R130", "R131", "R132", "R133", "R134", "R135", "R136", "R137", "R138", "R139", "R150", "R151").exists(code => d.contains(" " + code + " ")))
       val unexpected = proxyLines.filterNot(d => found.exists(_._3.contains(d)))
       val nativeImage = out / "resources" / "META-INF" / "native-image"
       val proxies     = out / "scala" / "com" / "anjunar" / "scalaee" / "reflection" / "generated" / "com_anjunar_ap0_phase5_negative" / "Proxies.scala"
@@ -1600,10 +1608,11 @@ lazy val ap0Phase5Negative = project
       // descriptor).
       // Milestone 3: the delegating class proxy of neg.OpenAbstract among the shapes, and the intercepted subclasses of
       // the classes R138 names.
-      val registered  = Seq("neg.Counter", "neg.Fine", "neg.InertAll", "neg.IntBox", "neg.Io", "neg.NameBox", "neg.OpenAbstract", "neg.SelfAbstract", "neg.SelfAliased", "neg.Svc",
-        "neg.UsesCm", "neg.WithInert")
-      val subclassed  = Seq("neg.CompanionPeek", "neg.OpenFinalLogged", "neg.OpenFinalMember", "neg.OpenInit", "neg.OpenInline", "neg.OpenJavaSuper", "neg.OpenLazy",
-        "neg.OpenPackagePrivate", "neg.OpenSuperArg", "neg.OpenVal", "neg.OpenVar", "neg.PeerState", "neg.SelfAliased", "neg.TracedOpen")
+      val registered  = Seq("neg.ClassExtension", "neg.Counter", "neg.Fine", "neg.InertAll", "neg.IntBox", "neg.Io", "neg.NameBox", "neg.Named", "neg.OpenAbstract",
+        "neg.SelfAbstract", "neg.SelfAliased", "neg.Svc", "neg.Ticket", "neg.UsesCm", "neg.Visit", "neg.WithConcreteExtension", "neg.WithExtension", "neg.WithGiven",
+        "neg.WithInert")
+      val subclassed  = Seq("neg.CaseNamed", "neg.ClassExtension", "neg.ClassGiven", "neg.CompanionPeek", "neg.OpenFinalLogged", "neg.OpenFinalMember", "neg.OpenInit", "neg.OpenInline", "neg.OpenJavaSuper", "neg.OpenLazy",
+        "neg.OpenPackagePrivate", "neg.OpenSuperArg", "neg.OpenVal", "neg.OpenVar", "neg.PeerState", "neg.SelfAliased", "neg.TracedOpen", "neg.Visit")
       val proxyText   = if (proxies.exists) IO.read(proxies) else ""
       val shapes      = "// Proxy shape \\d+: \\[([^\\]]*)\\]".r.findAllMatchIn(proxyText).map(_.group(1)).toSeq
       val subclasses  = "// Intercepted class \\d+: (\\S+)".r.findAllMatchIn(proxyText).map(_.group(1)).toSeq

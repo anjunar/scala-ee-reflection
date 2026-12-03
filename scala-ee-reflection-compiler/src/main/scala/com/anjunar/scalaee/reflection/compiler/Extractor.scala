@@ -2508,6 +2508,7 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
     // The invocability of the members after the generator's validation (Generator.validate), without its diagnostics.
     val spec = validatedSpec(d)
     val java = s.flags.is(Flags.JavaDefined)
+    javaScriptTypeProblem(s).foreach(fail)
     if s.flags.is(Flags.Sealed) then
       fail("it is " + (if java then "a Java sealed interface" else "a sealed trait") + ": the generated proxy class, in another file, cannot extend it")
     if !isPublic(s) || !staticallyNested(s) || Renderer.path(tid).isEmpty then
@@ -2529,7 +2530,7 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
       if !isPublic(m) then
         if m.flags.is(Flags.Deferred) then fail("its abstract member " + where + " is not public: a generated proxy class cannot implement it")
       else if m.flags.is(Flags.Final) && !m.flags.is(Flags.Inline) then
-        fail("its member " + where + " is final: a generated proxy class cannot override it, so calls to it would not reach the proxy")
+        fail("its member " + where + " is " + finalKind(m) + ": a generated proxy class cannot override it, so calls to it would not reach the proxy")
       else if m.isValDef && !isObjectMethod(m) then
         // Decision D3: a val is read once and keeps its value; a concrete var cannot be overridden by methods. An
         // abstract var is implemented by a getter and setter pair, written without `override`.
@@ -2794,7 +2795,11 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
       val sb = new StringBuilder
       targetNameOf(sym).foreach(n => sb ++= "@_root_.scala.annotation.targetName(" ++= Renderer.quote(n) ++= ") ")
       // An abstract var's accessors are implemented, not overridden: `override` on them is E164 (milestone 2).
-      sb ++= (if abstractVarAccessor(sym) then "def " else "override def ") ++= Renderer.name(sym.name)
+      val defWord = (if abstractVarAccessor(sym) then "def " else "override def ") + Renderer.name(sym.name)
+      // Phase 6a: an extension method is overridden by an extension method only (E164), so its type parameters and its
+      // receiver clause go before `override def`; `tpsText` and `clauses` are assembled after the loop.
+      var tpsText = ""
+      val clauses = ArrayBuffer.empty[(String, Int, Boolean)]
       // Milestone 3: the super calls of an intercepted subclass. `superTargs` are the method's type arguments in the
       // terminal switch, where its type parameters are not in scope: their upper bounds, if those name none of them.
       val superBase         = "super." + Renderer.name(sym.name)
@@ -2812,7 +2817,7 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
                 "M" + i + (if lo.typeSymbol == defn.NothingClass then "" else " >: " + srcOf(lo)) +
                   (if hi.typeSymbol == defn.AnyClass then "" else " <: " + srcOf(hi))
           }
-          sb ++= tps.mkString("[", ", ", "]")
+          tpsText = tps.mkString("[", ", ", "]")
           direct ++= pt.paramNames.indices.map("M" + _).mkString("[", ", ", "]")
           val bounds = pt.paramBounds.map(b => Renderer.sourceWith(toType(b.hi), (o, i) => if o == MethodPoly then None else names(o, i)))
           superTargs = if bounds.forall(_.isDefined) then Some(bounds.map(_.get)) else None
@@ -2860,7 +2865,7 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
                     case _ => cast(other, s => slot + ".asInstanceOf[" + s + "]")
                   name + ": " + src(other)
             }
-            sb ++= "(" ++= prefix ++= ps.mkString(", ") ++= ")"
+            clauses += (("(" + prefix + ps.mkString(", ") + ")", ps.size, prefix.nonEmpty))
             val names0 = mt.paramTypes.indices.map(j => "p" + (k - mt.paramTypes.size + j))
             val passed = names0.zip(mt.paramTypes).map((n, pt) => toType(pt) match
               case Type.Repeated(_) => n + "*"
@@ -2870,6 +2875,16 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
             array ++= "(" ++= pass ++= fromArray.mkString(", ") ++= ")"
             t = mt.resType
           case _ => more = false
+      if sym.flags.is(Flags.ExtensionMethod) then
+        clauses.headOption match
+          case Some((receiver, 1, false)) =>
+            sb ++= "extension " ++= tpsText ++= receiver ++= " " ++= defWord
+            clauses.tail.foreach(c => sb ++= c._1)
+          case _ =>
+            throw new NotProxyable("its member " + where + " is an extension method whose receiver is not one parameter in its first clause, which a generated proxy class cannot override")
+      else
+        sb ++= defWord ++= tpsText
+        clauses.foreach(c => sb ++= c._1)
       val result = t match
         case ByNameType(u) => u
         case other         => other
@@ -2882,6 +2897,45 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
       OverrideSource(sb.toString, arguments.result(), resultSource, result, usesParameters, result.dealias.typeSymbol == defn.UnitClass,
         direct.toString, if arrayOk then Some(viaArray) else None)
     finally conversion.polyOwner = None
+
+  /** Why a trait or class of Scala.js's JavaScript types (`scala.scalajs.js.Any` and its subtypes: facades, `js.Object`
+    * subclasses) has no generated proxy, if it is one (phase 6a, 11.7): a generated proxy is a Scala class, which
+    * cannot extend a JavaScript trait, and a subclass of a JavaScript class would be a JavaScript class, whose members
+    * no handle dispatches.
+    */
+  private def javaScriptTypeProblem(s: Symbol): Option[String] =
+    if This(s).tpe.baseClasses.exists(_.fullName == "scala.scalajs.js.Any") then
+      Some("it is a JavaScript type (it extends scala.scalajs.js.Any): a generated proxy is a Scala class, which cannot extend a JavaScript trait or override the members of a JavaScript class")
+    else None
+
+  /** Whether `s` names `java.io.Serializable` among the parents written in its source: not a case class, enum or object,
+    * to which Scala adds it (phase 6a). A Java type, whose source is not read, does not count.
+    */
+  private def declaresSerializable(s: Symbol): Boolean =
+    !s.flags.is(Flags.Case) && !s.flags.is(Flags.Enum) && !s.flags.is(Flags.Module) &&
+      classTree(s).exists(_.parents.exists { p =>
+        val t = p match
+          case tt: TypeTree => Some(tt.tpe)
+          case tm: Term     => Some(tm.tpe)
+          case _            => None
+        t.exists(_.dealias.typeSymbol.fullName == "java.io.Serializable")
+      })
+
+  /** R151, an info: the types `proxied` of the generated proxies of `c` that declare `java.io.Serializable` (phase 6a,
+    * 11.7). A generated proxy is not serializable: its handle, which holds the interceptors and the target source, is
+    * not, so `ObjectOutputStream` throws `NotSerializableException`.
+    */
+  private def serializableInfo(c: Symbol, proxied: List[Symbol], names: String, tasty: String): Unit =
+    val serializable = proxied.distinct.filter(declaresSerializable)
+    if serializable.nonEmpty then
+      report(Diagnostic.ProxyNotSerializable, "info", c, tasty,
+        fullNameOf(c) + " carries " + names + ", which requests a proxy, and " + serializable.map(fullNameOf).mkString(", ") +
+          " declare" + (if serializable.size == 1 then "s" else "") + " java.io.Serializable, but generated proxies are not serializable: serialising one throws " +
+          "java.io.NotSerializableException, because its handle, which holds the interceptors and the target source, is not; serialise the target instead (phase 6a)")
+
+  /** "final", or for a given alias "a given alias, which Scala makes final" (phase 6a). */
+  private def finalKind(m: Symbol): String =
+    if m.flags.is(Flags.Given) then "a given alias, which Scala makes final" else "final"
 
   /** The argument of `@targetName` on a member, if it has one. */
   private def targetNameOf(m: Symbol): Option[String] =
@@ -3192,7 +3246,8 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
       // A trait's own shape is a delegating proxy: a request of the intercepted form only registers nothing for it.
       if wanted.delegating then
         verdictOf(c) match
-          case Right(_) => register(List(c), where, "requested by " + names)
+          case Right(_) =>
+            if register(List(c), where, "requested by " + names) then serializableInfo(c, List(c), names, tasty)
           case Left(r) =>
             report(Diagnostic.NotProxyable, "warning", c, tasty, "trait " + fullNameOf(c) + " carries " + names + ", which requests a proxy, but it is not proxyable: " + r + " (11.4)")
     else if !wanted.isEmpty then
@@ -3220,6 +3275,7 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
              else " Let it expose a trait for its contextual or intercepted members, or do without the proxy."))
       else
         val traitShape = minimal.nonEmpty && register(minimal, where, "of " + fullNameOf(c) + ", requested by " + names)
+        serializableInfo(c, (if traitShape then minimal else Nil) ++ (if forms.delegating.isRight || forms.intercepted.isRight then List(c) else Nil), names, tasty)
         // A class with a trait shape is served by it; the index still records why it lacks a class form (`x u`, `x v`),
         // and `classShape` and `interceptable` say so at run time. Only without one is a missing form worth an info.
         // Phase 6a: and only for a form the requests need.
@@ -3318,6 +3374,7 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
       else None
     if f.is(Flags.Module) then Some("it is an object")
     else if f.is(Flags.Final) then Some("it is final: no generated class can extend it")
+    else if javaScriptTypeProblem(c).isDefined then javaScriptTypeProblem(c)
     else if f.is(Flags.Sealed) then Some("it is sealed: a generated class, in another file, cannot extend it")
     else if c.typeRef.baseClasses.contains(defn.AnyValClass) then Some("it is a value class")
     else if !isPublic(c) || !staticallyNested(c) || Renderer.path(id(c)).isEmpty then Some("it is not public at a stable path, so no generated class can extend it")
@@ -3480,7 +3537,7 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
             fail("the default argument " + m.name + " of " + fullNameOf(m.owner) + " runs code: it would be computed on the proxy, whose state is placeholders (decision D4)")
         else if m.name.contains("$") then () // compiler artefacts
         else if f.is(Flags.Final) && !f.is(Flags.Inline) then
-          fail("its member " + where + " is final: a delegating proxy cannot override it, and a call to it would run on the proxy, whose state is placeholders")
+          fail("its member " + where + " is " + finalKind(m) + ": a delegating proxy cannot override it, and a call to it would run on the proxy, whose state is placeholders")
         else if f.is(Flags.Inline) then
           fail("its member " + where + " is an inline method: its body is inlined at the call site and would run on the proxy, whose state is placeholders")
         else if m.isValDef && !f.is(Flags.Mutable) then

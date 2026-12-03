@@ -468,3 +468,76 @@ class InertAll(n: Int):
   def value(): Int =
     lit + param + nothing.size + nil.size + listEmpty.size + listNone.size + map.size + buffer.size + atomic.get +
       (if lock.isLocked then 1 else 0) + (if later == null then 0 else 1) + computed
+
+// ---- Phase 6a, 11.7: extension methods, given members, JavaScript types, serialisation --------------------------------
+
+/** Extension methods, abstract and concrete: the proxy overrides each with an extension method (E164 forbids a plain
+  * method), so the trait is proxyable.
+  */
+@Remote
+trait WithExtension:
+  def base(): Int
+  extension (s: String) def shout: String
+
+@Remote
+trait WithConcreteExtension:
+  def base(): Int
+  extension [T](t: T) def whisper(suffix: String): String = t.toString.toLowerCase + suffix
+
+/** An extension method with a leading `using` clause: its receiver is not its first clause (R131). */
+@Remote
+trait WithUsingExtension:
+  extension (using o: Ordering[Int])(x: Int) def bigger(y: Int): Int
+
+/** An abstract given: the proxy overrides it, so the trait is proxyable. */
+@Remote
+trait WithGiven:
+  def base(): Int
+  given ordering: Ordering[Int]
+
+/** A given alias, which Scala makes final (R131). */
+@Remote
+trait WithGivenAlias:
+  def base(): Int
+  given Ordering[String] = Ordering.String
+
+/** A class with an extension method: both class proxies. */
+@RequestScoped
+class ClassExtension:
+  def base(): Int = 1
+  extension (s: String) def shout: String = s.toUpperCase
+
+/** A class with a given alias: no S5 (R138), its S4, which leaves the final given alone. */
+@RequestScoped
+class ClassGiven:
+  def base(): Int = 1
+  given ord: Ordering[Int] = Ordering.Int
+
+/** JavaScript types (the negative library stands in for scala.scalajs.js on the JVM): no proxy (R131, R130). */
+@Remote
+trait JsFacade extends scala.scalajs.js.Any:
+  def call(): Int
+
+@RequestScoped
+class JsBacked extends scala.scalajs.js.Object:
+  def x(): Int = 1
+
+/** A trait that declares java.io.Serializable, in a trait shape: R151, an info. */
+trait Ticket extends java.io.Serializable:
+  def code(): String
+@RequestScoped
+final class TicketImpl extends Ticket:
+  def code(): String = "t"
+
+/** A class that declares java.io.Serializable, with both class proxies: R151. A case class, to which Scala adds
+  * Serializable itself, is not reported.
+  */
+@RequestScoped
+class Visit(name: String) extends java.io.Serializable:
+  def visitor(): String = name
+
+trait Named:
+  def name(): String
+@RequestScoped
+case class CaseNamed(n: String) extends Named:
+  def name(): String = n

@@ -792,6 +792,72 @@ object Checks:
       "a subclass of another module's described class gets both class proxies from that module's member records (RR-29); a producer's result type of another module gets its S5 (RR-3)"
     }
 
+    check(24, "placeholders of a delegating class proxy for value-class, by-name, repeated, using and opaque parameters") {
+      val thermoD = descriptor("com.acme.proxy.Thermostat")
+      expect(factory.interceptable(thermoD).isLeft, "Thermostat requests the delegating form only")
+      val shape  = factory.classShape(thermoD).fold(r => throw new AssertionError("Thermostat has no S5: " + r), identity)
+      val target = new Thermostat(new UserId(7L), new Meters(1.5), "warm", 1, 2)(using new Rates(3))
+      val p      = factory.newProxy(shape, TargetSource.fixed(target), noInterceptors).asInstanceOf[Thermostat]
+      expect(p ne target, "a proxy, not the target")
+      same(p.describe(), "7 1.5 warm 3 3", "S5 constructed with placeholders delegates to the target")
+      val heaterD = descriptor("com.acme.proxy.Heater")
+      val heater = factory.classShape(heaterD) match
+        case Right(s) =>
+          val h = factory.newProxy(s, TargetSource.fixed(new Heater(Units.Celsius(21.5))), noInterceptors).asInstanceOf[Heater]
+          same(h.level(), 21.5, "the S5 of a class with an opaque constructor parameter delegates")
+          "its S5 delegates"
+        case Left(r) => "no S5: " + r
+      "value classes over Long and Double, a by-name and a repeated parameter and a using clause as placeholders: the S5 delegates; Heater (an opaque constructor parameter): " + heater
+    }
+
+    check(25, "extension methods and given members in proxied types") {
+      val formatterD = descriptor("com.acme.proxy.Formatter")
+      val shape      = factory.shapeFor(Seq(formatterD)).getOrElse(throw new AssertionError("no shape [Formatter]"))
+      val seen       = new StringBuilder
+      val trace = new Interceptor:
+        def aroundInvoke(ctx: InvocationContext): Any =
+          seen.append(ctx.member.name).append(' ')
+          ctx.proceed()
+      val f = factory.newProxy(shape, TargetSource.fixed(new FormatterImpl), _ => Seq(trace)).asInstanceOf[Formatter]
+      locally {
+        import f.{*, given}
+        same(5.formatted, "#5", "the extension method through the trait proxy")
+        same(summon[Ordering[String]].compare("a", "b") > 0, true, "the abstract given through the trait proxy")
+      }
+      val labelerD = descriptor("com.acme.proxy.Labeler").asInstanceOf[ClassDescriptor[Labeler]]
+      val l = factory.newIntercepted(labelerD, Seq("p:"), _ => Seq(trace))
+      locally {
+        import l.*
+        same("x".labelled, "p:x", "the extension method of the intercepted subclass (S4)")
+      }
+      val s5 = factory.newProxy(factory.classShape(labelerD).fold(r => throw new AssertionError(r), identity), TargetSource.fixed(new Labeler("q:")), _ => Seq(trace))
+        .asInstanceOf[Labeler]
+      locally {
+        import s5.*
+        same("y".labelled, "q:y", "the extension method of the delegating class proxy (S5)")
+      }
+      same(seen.toString, "formatted ordering labelled labelled ", "each call intercepted")
+      "an extension method and an abstract given of a trait, and a class's extension method in S4 and S5, intercepted and delegated"
+    }
+
+    Platform.serialize match
+      case None => skip(26, "serialisation of generated proxies", "no Java serialisation on " + Platform.name)
+      case Some(serialize) =>
+        check(26, "serialisation of generated proxies") {
+          val ticketD = descriptor("com.acme.proxy.Ticket")
+          val visitD  = descriptor("com.acme.proxy.Visit").asInstanceOf[ClassDescriptor[Visit]]
+          val ticket  = factory.newProxy(factory.shapeFor(Seq(ticketD)).get, TargetSource.fixed(new TicketImpl("t")), noInterceptors)
+          val s5      = factory.newProxy(factory.classShape(visitD).fold(r => throw new AssertionError(r), identity), TargetSource.fixed(new Visit("v")), noInterceptors)
+          val s4      = factory.newIntercepted(visitD, Seq("w"), noInterceptors)
+          same(serialize(new Visit("plain")), None, "the class itself serialises")
+          Seq("trait proxy" -> ticket, "S5" -> s5, "S4" -> s4).foreach { (what, v) =>
+            val failure = serialize(v)
+            System.err.println("# check 26: " + what + ": " + failure)
+            expect(failure.isDefined, "the " + what + " serialised")
+          }
+          "a trait proxy, a delegating class proxy (S5) and an intercepted instance (S4) of serialisable types do not serialise: their handle is not serialisable (documented, R151)"
+        }
+
     println("RESULT: " + passed + " passed, " + failed + " failed" + (if skipped.isEmpty then "" else ", " + skipped.size + " skipped (" + skipped.mkString(", ") + ")"))
     System.err.println("# total " + (System.nanoTime() - t0) / 1000 + " us")
     if failed > 0 then Platform.exit(1)
