@@ -32,6 +32,7 @@ object Phase4Checks:
     types()
     generics()
     topLevel()
+    valueClasses()
     out += (if failures == 0 then "result: PASS" else s"result: FAIL ($failures)")
     out.result().foreach(println)
 
@@ -360,3 +361,24 @@ object Phase4Checks:
     val more = r.findObject("p4.TopLevelMore$package")
     check("top level: thrice(3) through the second wrapper is 9",
       more.map(_.asInstanceOf[ObjectDescriptor[Any]]).exists(m => m.methodsNamed("thrice").head.invoke(m.instance, 3) == 9))
+
+  // `null` for value-class parameters and properties (10.3): rejected like for a primitive, on every platform.
+  private def valueClasses(): Unit =
+    val s      = Reflection.of[Scales]
+    val target = new Scales
+    def method(name: String): Method[Scales] = s.methodsNamed(name).head
+    check("value class: heavier(Grams(1), Grams(2)) is Grams(2.0)", method("heavier").invoke(target, Grams(1.0), Grams(2.0)).toString == "Grams(2.0)")
+    check("value class: null for a Grams parameter is rejected", throwsArgumentType(method("heavier").invoke(target, null, Grams(2.0))))
+    check("value class over a String: null for a Label parameter is rejected", throwsArgumentType(method("tag").invoke(target, null)))
+    check("value class: tag(Label(x)) is [x]", method("tag").invoke(target, Label("x")) == "[x]")
+    check("value class bound: null for G <: Grams is rejected", throwsArgumentType(method("weigh").invoke(target, null)))
+    check("value class bound: weigh(Grams(3)) is 3.0", method("weigh").invoke(target, Grams(3.0)) == 3.0)
+    check("an Option of a value class accepts null", method("maybe").invoke(target, null) == true)
+    val last = s.property("last").get
+    check("value-class property: setAny(null) is rejected", throwsArgumentType(last.setAny(target, null)))
+    last.setAny(target, Grams(4.0))
+    check("value-class property: set to Grams(4.0)", target.last.value == 4.0)
+    val message =
+      try { method("heavier").invoke(target, null, Grams(2.0)); "" }
+      catch case e: ArgumentTypeException => e.getMessage
+    check(s"value class: the message names the value class: $message", message.contains("value class p4.Grams does not accept null"))

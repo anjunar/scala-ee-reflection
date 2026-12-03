@@ -208,6 +208,19 @@ import com.anjunar.scalaee.reflection.*
   * The `x b` record of phase 5 (the JVM keys of a JDK proxy, 11.3) is gone with the JDK proxies: a reader skips it as an
   * unknown extension.
   *
+  * =Extension records of format 2: value-class parameters (10.3; phase 6)=
+  *
+  * {{{
+  * x N nat*                                                        after a constructor's or method's block: the
+  *                                                                 parameters (flattened positions, ascending) whose type
+  *                                                                 is a value class, so that `null` is rejected for them
+  * x N                                                             after a property's records: its type is a value class
+  * }}}
+  *
+  * A reader without them accepts `null` for a value-class parameter, which the generated unboxing then rejects with a
+  * `NullPointerException`, as before; nothing it dispatches changes, so neither the format version nor `abiVersion`
+  * changes.
+  *
   * =Module index=
   *
   * {{{
@@ -326,6 +339,7 @@ object SpecCodec:
       k.clauses.foreach(c => clause(w, c, types))
       visibility(w, k.visibility)
       defaults(w, k.id, k.index, k.defaultsIndex, k.parameters)
+      nullRejecting(w, k.parameters)
       targets(w, k.annotations, -1, -1)
       parameterTargets(w, k.clauses)
       // x w: the known defaults of an annotation class's constructor parameters (phase 2).
@@ -352,6 +366,8 @@ object SpecCodec:
         w.tag('x'); w.word("r"); w.str(r); w.end()
       }
       p.inheritedFrom.foreach { a => w.tag('x'); w.word("i"); w.sym(a); w.end() }
+      if p.rejectsNull then
+        w.tag('x'); w.word("N"); w.end()
       storage(w, p, primary)
       // x s: the sites of the property's annotations, where they differ from the derived rule (phase 2).
       if p.annotations.nonEmpty then
@@ -372,6 +388,7 @@ object SpecCodec:
       inheritance(w, m.overrides, m.copiedAnnotations, m.clauses, types)
       visibility(w, m.visibility)
       defaults(w, m.id, m.index, m.defaultsIndex, m.parameters)
+      nullRejecting(w, m.parameters)
       words(w, Seq(m.modifiers.isAbstract -> "abstract", m.modifiers.isFinal -> "final", m.modifiers.isOverride -> "override",
         m.modifiers.isInline -> "inline", m.modifiers.isExtension -> "extension", m.modifiers.isInfix -> "infix"))
       m.inheritedFrom.foreach { a => w.tag('x'); w.word("i"); w.sym(a); w.end() }
@@ -551,6 +568,21 @@ object SpecCodec:
     val set = flags.collect { case (true, word) => word }
     if set.nonEmpty then
       w.tag('x'); w.word("m"); set.foreach(w.word); w.end()
+
+  /** `x N`: the parameters of the preceding constructor or method that reject `null` (their type is a value class), by
+    * flattened position (10.3; phase 6). Nothing where none does.
+    */
+  private def nullRejecting(w: Writer, parameters: Seq[ParameterSpec]): Unit =
+    var any = false
+    var i   = 0
+    while i < parameters.size do
+      if parameters(i).rejectsNull then
+        if !any then
+          w.tag('x'); w.word("N")
+          any = true
+        w.nat(i)
+      i += 1
+    if any then w.end()
 
   /** `x f`: the parameters of the preceding constructor or method that have a default, by flattened position, and the
     * index of its `…WithDefaults` case (10.1, 10.3): its own index, or `-` where the generated class has none.
@@ -1355,6 +1387,30 @@ object SpecCodec:
               if reason.isEmpty then r.fail("empty reason for an unreadable property")
               properties(properties.length - 1) = p.copy(notReadable = Some(reason))
               r.end()
+            case "N" =>
+              last match
+                case 'v' =>
+                  val p = properties.last
+                  if p.rejectsNull then r.fail("a second null rejection for one property")
+                  if r.more then r.fail("positions in the null rejection of a property")
+                  properties(properties.length - 1) = p.copy(rejectsNull = true)
+                case 'k' | 'm' =>
+                  val positions = mutable.ArrayBuffer.empty[Int]
+                  while r.more do
+                    val p = r.nat()
+                    if positions.nonEmpty && p <= positions.last then r.fail("null rejection positions must ascend")
+                    positions += p
+                  if positions.isEmpty then r.fail("a null rejection record without a position")
+                  if last == 'k' then
+                    val k = constructors.last
+                    if k.parameters.exists(_.rejectsNull) then r.fail("a second null rejection record for " + k.id)
+                    constructors(constructors.length - 1) = k.copy(clauses = withNullRejected(r, k.clauses, positions))
+                  else
+                    val m = methods.last
+                    if m.parameters.exists(_.rejectsNull) then r.fail("a second null rejection record for " + m.id)
+                    methods(methods.length - 1) = m.copy(clauses = withNullRejected(r, m.clauses, positions))
+                case _ => r.fail("a null rejection without a preceding constructor, property or method")
+              r.end()
             case "u" =>
               if last != 'v' then r.fail("an update index without a preceding property")
               if updaterSet then r.fail("a second update index for one property")
@@ -1459,6 +1515,13 @@ object SpecCodec:
 
   /** `clauses` with `hasDefault` set on the parameters at the given flattened positions (ascending). */
   private def withDefaults(r: Reader, clauses: Seq[ParameterClause], positions: collection.Seq[Int]): Vector[ParameterClause] =
+    marked(r, clauses, positions, "default", _.copy(hasDefault = true))
+
+  /** `clauses` with `rejectsNull` set on the parameters at the given flattened positions (ascending; `x N`, phase 6). */
+  private def withNullRejected(r: Reader, clauses: Seq[ParameterClause], positions: collection.Seq[Int]): Vector[ParameterClause] =
+    marked(r, clauses, positions, "null rejection", _.copy(rejectsNull = true))
+
+  private def marked(r: Reader, clauses: Seq[ParameterClause], positions: collection.Seq[Int], what: String, mark: ParameterSpec => ParameterSpec): Vector[ParameterClause] =
     var flat = 0
     var next = 0
     val out = clauses.iterator.map { cl =>
@@ -1466,11 +1529,11 @@ object SpecCodec:
         val marked = next < positions.length && positions(next) == flat
         if marked then next += 1
         flat += 1
-        if marked then p.copy(hasDefault = true) else p
+        if marked then mark(p) else p
       }.toVector
       cl.copy(parameters = ps)
     }.toVector
-    if next < positions.length then r.fail("default position " + positions(next) + " beyond the " + flat + " parameters")
+    if next < positions.length then r.fail(what + " position " + positions(next) + " beyond the " + flat + " parameters")
     out
 
   /** The fields of a copied annotation after its sub-tag: `sym:source` and the annotation. */

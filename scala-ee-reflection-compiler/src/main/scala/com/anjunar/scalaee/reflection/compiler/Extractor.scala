@@ -1006,7 +1006,7 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
           if vf.is(Flags.Mutable) then PropertyKind.Var
           else if vf.is(Flags.Lazy) then PropertyKind.LazyVal
           else PropertyKind.Val
-        properties += RawProperty(v.symbol, v.name, pkind, toType(v.tpt.tpe), vf.is(Flags.Mutable), tokenType(v.tpt.tpe), isExperimental(v.symbol) || mentionsExperimental(v.tpt.tpe))
+        properties += RawProperty(v.symbol, v.name, pkind, toType(v.tpt.tpe), vf.is(Flags.Mutable), tokenType(v.tpt.tpe), isExperimental(v.symbol) || mentionsExperimental(v.tpt.tpe), rejectsNull(v.tpt.tpe))
       case d: DefDef if d.symbol.flags.is(Flags.FieldAccessor) && d.name.endsWith("_=") && reached(d.symbol.owner.fieldMember(d.name.stripSuffix("_="))) =>
         // The setter of a private var the accessor reaches: folded into its property, like a public var's.
         varSetters(d.name.stripSuffix("_=")) = d.symbol
@@ -1016,7 +1016,7 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
           if !d.symbol.flags.is(Flags.FieldAccessor) then setters += d
           else varSetters(d.name.stripSuffix("_=")) = d.symbol
         else if d.paramss.isEmpty then
-          properties += RawProperty(d.symbol, d.name, PropertyKind.Def, toType(d.returnTpt.tpe), false, tokenType(d.returnTpt.tpe), isExperimental(d.symbol) || mentionsExperimental(d.returnTpt.tpe))
+          properties += RawProperty(d.symbol, d.name, PropertyKind.Def, toType(d.returnTpt.tpe), false, tokenType(d.returnTpt.tpe), isExperimental(d.symbol) || mentionsExperimental(d.returnTpt.tpe), rejectsNull(d.returnTpt.tpe))
         else methods += d
       case _ => ()
     }
@@ -1068,6 +1068,7 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
         kind = p.kind,
         tpe = p.tpe,
         runtimeClass = tokens(if p.experimental then Renderer.ObjectClass else Renderer.erasure(p.token, classEnv).getOrElse(Renderer.ObjectClass)),
+        rejectsNull = p.rejectsNull,
         getter = i,
         // 7.4: an inline parameterless def is described, not readable (milestone 8: a deferred one cannot even be called).
         setter = if !p.symbol.flags.is(Flags.Inline) && !p.experimental && (p.writable || (isPublic(p.symbol) && writableDefs(p.name))) then i else -1,
@@ -1314,7 +1315,7 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
   private val Intrinsics = Set("scala.runtime.Arrays$.newArray", "scala.StringContext.f")
 
   /** A property as found in the class body, before setters are paired with parameterless defs. */
-  private final case class RawProperty(symbol: Symbol, name: String, kind: PropertyKind, tpe: Type, writable: Boolean, token: Type, experimental: Boolean)
+  private final case class RawProperty(symbol: Symbol, name: String, kind: PropertyKind, tpe: Type, writable: Boolean, token: Type, experimental: Boolean, rejectsNull: Boolean)
 
   /** The type whose erasure is the class token (6.9): the type itself, except the singleton type of a value that is no
     * object (`TimeUnit.DAYS.type`, an enum case), which erases to its widened type (milestone 8, found by the corpus run).
@@ -1330,6 +1331,41 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
     // for it as it does for a `Double` parameter. The underlying type is read through the alias from outside its scope.
     case d if depth < 8 && opaqueUnderlying(d).isDefined => tokenType(opaqueUnderlying(d).get, depth + 1)
     case _ => toType(t)
+
+  /** Whether a parameter or property of type `t` rejects `null` (10.3; phase 6): its token, the class it erases to seen
+    * through aliases, singleton types, opaque types and the upper bounds of type parameters, is a value class. A cast of
+    * `null` to a value class unboxes it silently to the zero of the underlying type (`Grams(0.0)`), also where a
+    * dispatch case instantiates a type parameter at such a bound, so the rule is the one for primitives: the token
+    * decides.
+    */
+  private def rejectsNull(t: TypeRepr, depth: Int = 0): Boolean =
+    depth < 8 && (t.dealias match
+      case tr: TermRef if !tr.termSymbol.flags.is(Flags.Module) => rejectsNull(tr.widen, depth + 1)
+      case d if opaqueUnderlying(d).isDefined                   => rejectsNull(opaqueUnderlying(d).get, depth + 1)
+      case d if upperBoundOf(d).isDefined                       => rejectsNull(upperBoundOf(d).get, depth + 1)
+      case d @ (_: TypeRef | _: AppliedType)                    => isValueClassSymbol(d.typeSymbol)
+      case _                                                    => false)
+
+  /** The declared upper bound of a reference to a type parameter: a method's (`ParamRef` of a `PolyType`) or one read
+    * from its definition's tree (a class's, or a method's in a `DefDef`); `None` for any other type.
+    */
+  private def upperBoundOf(t: TypeRepr): Option[TypeRepr] = t match
+    case p: ParamRef =>
+      p.binder match
+        case pt: PolyType => Some(pt.paramBounds(p.paramNum).hi)
+        case _            => None
+    case tr: TypeRef if tr.typeSymbol.isTypeParam =>
+      def hi(b: TypeRepr): Option[TypeRepr] = b match
+        case TypeBounds(_, h) => Some(h)
+        case _                => None
+      tr.typeSymbol.tree match
+        case td: TypeDef =>
+          td.rhs match
+            case b: TypeBoundsTree => hi(b.tpe)
+            case b: TypeTree       => hi(b.tpe)
+            case _                 => None
+        case _ => None
+    case _ => None
 
   /** The underlying type of a reference to an opaque type, applied to its arguments; `None` for any other type. */
   private def opaqueUnderlying(t: TypeRepr): Option[TypeRepr] = t match
@@ -1415,6 +1451,7 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
                   field = fieldOf(m, pkind, own),
                   tpe = tpe,
                   runtimeClass = tokens(if restricted then Renderer.ObjectClass else Renderer.erasure(tokenType(memberType), env).getOrElse(Renderer.ObjectClass)),
+                  rejectsNull = rejectsNull(memberType),
                   getter = i,
                   setter = if mutable && !restricted then i else -1,
                   annotations = own,
@@ -1459,7 +1496,8 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
                             tokens(if mentionsExperimental(pt0) then Renderer.ObjectClass else Renderer.erasure(tokenType(pt0), env).getOrElse(Renderer.ObjectClass)),
                             sym.fold(List.empty[AnnotationSpec])(s => annotationsOf(List(s), tasty, AnnotationSite.Parameter)),
                             Nil,
-                            hasDefault = sym.exists(_.flags.is(Flags.HasDefault))
+                            hasDefault = sym.exists(_.flags.is(Flags.HasDefault)),
+                            rejectsNull = rejectsNull(pt0)
                           )
                         }
                       )
@@ -1537,7 +1575,8 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
             tokens(if mentionsExperimental(p.tpt.tpe) then Renderer.ObjectClass else Renderer.erasure(tokenType(p.tpt.tpe), env).getOrElse(Renderer.ObjectClass)),
             annotationsOf(List(p.symbol), tasty, site),
             copies.flatMap(_.get((ci, pi))).getOrElse(Nil),
-            hasDefault = p.symbol.flags.is(Flags.HasDefault)
+            hasDefault = p.symbol.flags.is(Flags.HasDefault),
+            rejectsNull = rejectsNull(p.tpt.tpe)
           )
         }
       )

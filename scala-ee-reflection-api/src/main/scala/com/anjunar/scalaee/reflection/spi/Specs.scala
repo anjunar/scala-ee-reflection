@@ -207,6 +207,10 @@ enum ClauseKind:
   *                     supported subset of 8.6; recorded only for the primary constructor of an annotation class, so
   *                     that `Annotation.values` can name the defaults of omitted arguments (8.1, 8.3; phase 2).
   *                     Encoded as an `x w` record after the constructor's block.
+  * @param rejectsNull  the parameter's token is a value class (a class extending `AnyVal` other than a primitive),
+  *                     reached through aliases, opaque types or a type parameter's upper bound: the runtime rejects
+  *                     `null` for it as for a primitive, which a cast would otherwise unbox silently to the underlying
+  *                     type's zero (10.3; phase 6). Encoded in the executable's `x N` record.
   */
 final case class ParameterSpec(
     name: String,
@@ -215,7 +219,8 @@ final case class ParameterSpec(
     annotations: Seq[AnnotationSpec],
     copiedAnnotations: Seq[AnnotationSpec] = Nil,
     hasDefault: Boolean = false,
-    defaultValue: Option[AnnotationValue] = None
+    defaultValue: Option[AnnotationValue] = None,
+    rejectsNull: Boolean = false
 )
 
 /** A public property.
@@ -241,6 +246,8 @@ final case class ParameterSpec(
   *                     the one with `primary`), of the parameter this property is the `val` or `var` of (7.3
   *                     `Property.constructorParameter`; phase 1b); `-1` for none, also where the primary constructor
   *                     is not described. Encoded as `x p` where it differs from the derived rule.
+  * @param rejectsNull  the property's token is a value class: `setAny` and `updatedAny` reject `null` (10.3; phase 6).
+  *                     Encoded as an `x N` record after the property's records.
   */
 final case class PropertySpec(
     id: String,
@@ -258,7 +265,8 @@ final case class PropertySpec(
     notReadable: Option[String] = None,
     inheritedFrom: Option[String] = None,
     field: Option[FieldSpec] = None,
-    constructorParameter: Int = -1
+    constructorParameter: Int = -1,
+    rejectsNull: Boolean = false
 )
 
 /** One annotation occurrence.

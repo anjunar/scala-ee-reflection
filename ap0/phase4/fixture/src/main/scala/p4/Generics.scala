@@ -50,3 +50,21 @@ final class Wrap[F[_], A](val value: F[A]):
 
 /** A case class with an F-bounded type parameter: `copy` through a helper. */
 final case class Pair[T <: Comparable[T]](left: T, right: T)
+
+/** A value class over a primitive (10.3; phase 6): the runtime rejects `null` for it, which a cast would turn into
+  * `Grams(0.0)`.
+  */
+final class Grams(val value: Double) extends AnyVal:
+  override def toString: String = "Grams(" + value + ")"
+
+/** A value class over a reference type. */
+final class Label(val text: String) extends AnyVal
+
+class Scales:
+  var last: Grams                                = new Grams(0.0)
+  def heavier(a: Grams, b: Grams): Grams         = if a.value >= b.value then a else b
+  def tag(l: Label): String                      = "[" + l.text + "]"
+  /** A type parameter bounded by a value class: its token is the value class, and `null` is rejected as well. */
+  def weigh[G <: Grams](g: G): Double            = g.value
+  /** An Option of a value class is a reference: `null` passes the check. */
+  def maybe(g: Option[Grams]): Boolean           = g == null
