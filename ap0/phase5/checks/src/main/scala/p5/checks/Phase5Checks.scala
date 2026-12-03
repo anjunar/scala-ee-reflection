@@ -878,6 +878,29 @@ object Checks:
       "a class with a private primary constructor and an @Inject secondary one: newIntercepted takes the secondary constructor's arguments; its S5 delegates (RR-28)"
     }
 
+    check(28, "member-annotation index: memberAnnotatedWith and memberMetaAnnotatedWith") {
+      val r = Reflection.registry
+      def names(ds: Seq[ClassDescriptor[?]]): Seq[String] = ds.map(_.fullName)
+      val inject    = names(r.memberAnnotatedWith[p5.lib.Inject])
+      val logged    = names(r.memberAnnotatedWith[p5.lib.Logged])
+      val produced  = names(r.memberAnnotatedWith[p5.lib.Produced])
+      val delegate  = names(r.memberAnnotatedWith[p5.lib.Delegate])
+      val proxied   = names(r.memberAnnotatedWith[com.anjunar.scalaee.reflection.annotation.proxied])
+      val stereo    = names(r.memberMetaAnnotatedWith[p5.lib.Produced])
+      val anyProxy  = names(r.memberMetaAnnotatedWith[com.anjunar.scalaee.reflection.annotation.proxied])
+      System.err.println("# check 28: Inject " + inject + "; Logged " + logged + "; Produced " + produced + "; Delegate " + delegate +
+        "; proxied " + proxied + "; meta Produced " + stereo + "; meta proxied " + anyProxy)
+      same(inject, Seq("com.acme.proxy.Checkout"), "a constructor annotation")
+      same(logged, Seq("com.acme.proxy.Billing", "com.acme.proxy.FriendlyGreeter"), "method annotations, in SymbolId order")
+      same(produced, Seq("p5.app.BasketProducer", "p5.app.Producers", "p5.app.TallyProducer"), "method annotations of objects")
+      same(delegate, Seq("p5.app.Decorated"), "a constructor parameter's (and its property's) annotation")
+      same(proxied, Nil, "no member carries @proxied itself")
+      same(stereo, produced, "meta: @Session carries @Produced, on a member of Producers, which has an @Produced one too")
+      same(anyProxy, Seq("com.acme.proxy.Billing", "com.acme.proxy.FriendlyGreeter", "p5.app.Producers"), "meta: @Logged and @Session carry @proxied")
+      same(r.memberAnnotatedWith[p5.lib.Scoped], Nil, "a class annotation is no member annotation")
+      "constructor, method and parameter annotations through the index (x M), stereotypes through meta-annotations (RR-24)"
+    }
+
     println("RESULT: " + passed + " passed, " + failed + " failed" + (if skipped.isEmpty then "" else ", " + skipped.size + " skipped (" + skipped.mkString(", ") + ")"))
     System.err.println("# total " + (System.nanoTime() - t0) / 1000 + " us")
     if failed > 0 then Platform.exit(1)

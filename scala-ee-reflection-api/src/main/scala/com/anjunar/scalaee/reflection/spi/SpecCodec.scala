@@ -238,6 +238,11 @@ import com.anjunar.scalaee.reflection.*
   *                                                             class or trait whose specification lists the member,
   *                                                             kind 0 a method, 1 a property read, 2 a property write,
   *                                                             and the id of the method or property
+  * x w                                                         the entries record the annotation classes on their
+  *                                                             members with `x M` (phase 6a; before the first entry)
+  * x M nat*                                                   the annotation classes on the preceding entry's
+  *                                                             constructors, properties, methods and parameters, each
+  *                                                             once, sorted (phase 6a, CDI RR-24; after `x c`)
   * x K str:constructor                                         the preceding intercepted subclass calls this
   *                                                             constructor of its class, not the primary one (phase 6a,
   *                                                             CDI RR-28; after its `x t`). A reader of before skips
@@ -610,7 +615,8 @@ object SpecCodec:
       notInherited: Seq[String] = Nil,
       metaAnnotations: Seq[MetaAnnotationEntry] = Nil,
       proxyShapes: Seq[ProxyShapeSpec] = Nil,
-      intercepted: Seq[InterceptedSpec] = Nil
+      intercepted: Seq[InterceptedSpec] = Nil,
+      membersIndexed: Boolean = false
   ): String =
     val symbols = mutable.LinkedHashMap.empty[String, Int]
     def symbol(s: String): Unit = if !symbols.contains(s) then symbols(s) = symbols.size
@@ -621,6 +627,8 @@ object SpecCodec:
     metaAnnotations.foreach { m => symbol(m.annotationType); m.metaTypes.foreach(symbol) }
     proxyShapes.foreach { s => s.interfaces.foreach(symbol); s.members.foreach(m => symbol(m.owner)) }
     intercepted.foreach { s => symbol(s.cls); s.members.foreach(m => symbol(m.owner)) }
+    // Phase 6a (RR-24): the member annotation classes after the symbols of before, so that their numbers do not move.
+    entries.foreach(_.memberAnnotations.foreach(symbol))
     // Phase 6a: each reason text once, as a symbol after every other one (existing numbers do not move), referenced by
     // x Q, x U and x V: a module of final classes that request proxies repeats "it is final: ..." twice per class.
     entries.foreach { e => e.notProxyable.foreach(symbol); e.notDelegable.foreach(symbol); e.notInterceptable.foreach(symbol) }
@@ -663,6 +671,11 @@ object SpecCodec:
         w.tag('x'); w.word("K"); w.str(k); w.end()
       }
     }
+    // x w: the entries record the annotation classes on their members (phase 6a, RR-24).
+    if membersIndexed then
+      w.tag('x'); w.word("w"); w.end()
+    else if entries.exists(_.memberAnnotations.nonEmpty) then
+      throw new IllegalArgumentException("member annotation classes in an index that does not declare them recorded (x w)")
     entries.foreach { e =>
       w.tag('e'); w.word(e.kind.toString); w.nat(symbols(e.id)); w.str(e.fullName); w.str(e.binaryName); w.nat(e.annotations.size)
       e.annotations.foreach(a => w.nat(symbols(a)))
@@ -670,6 +683,9 @@ object SpecCodec:
       w.end()
       if e.copiedAnnotations.nonEmpty then
         w.tag('x'); w.word("c"); e.copiedAnnotations.foreach(a => w.nat(symbols(a))); w.end()
+      // x M: the annotation classes on the class's members and their parameters (phase 6a, RR-24).
+      if e.memberAnnotations.nonEmpty then
+        w.tag('x'); w.word("M"); e.memberAnnotations.foreach(a => w.nat(symbols(a))); w.end()
       // x a: an adopted class and its structural fingerprint (9.6; phase 3 follow-up).
       if e.adopted then
         if e.fingerprint.isEmpty then throw new IllegalArgumentException("adopted entry " + e.id + " without a fingerprint")
@@ -1603,6 +1619,7 @@ object SpecCodec:
     var seenEntry    = false
     var copiesSet    = false
     var adoptedSet   = false
+    var membersIndexed = false
     while !r.atEnd do
       r.peek match
         case 's' =>
@@ -1648,6 +1665,18 @@ object SpecCodec:
               if copiesSet then r.fail("a second list of copied annotation classes for one entry")
               copiesSet = true
               entries(entries.length - 1) = entries.last.copy(copiedAnnotations = symbolList())
+              r.end()
+            case "w" => // phase 6a (RR-24): the entries record their member annotation classes
+              if seenEntry then r.fail("the member-annotation flag after the first entry")
+              membersIndexed = true
+              r.end()
+            case "M" => // phase 6a (RR-24): the annotation classes on the entry's members
+              if !seenEntry then r.fail("member annotation classes without a preceding entry")
+              if !membersIndexed then r.fail("member annotation classes in an index without the x w record")
+              if entries.last.memberAnnotations.nonEmpty then r.fail("a second list of member annotation classes for one entry")
+              val list = symbolList()
+              if list.isEmpty then r.fail("an empty list of member annotation classes")
+              entries(entries.length - 1) = entries.last.copy(memberAnnotations = list)
               r.end()
             case "a" =>
               if !seenEntry then r.fail("an adopted class without a preceding entry")
@@ -1744,7 +1773,7 @@ object SpecCodec:
         case t   => r.fail("unexpected record '" + t + "' (expected a symbol 's' or an entry 'e')")
     val metaList = metas.result()
     metaList.foreach(m => if m.carrier >= entries.size then r.fail("meta-annotations of " + m.annotationType + " carried by slot " + m.carrier + " of " + entries.size))
-    ModuleIndex(entries.toVector, notInherited, metaList, shapes.toVector, intercepted.toVector)
+    ModuleIndex(entries.toVector, notInherited, metaList, shapes.toVector, intercepted.toVector, membersIndexed)
 
   private def join(chunks: Array[String]): String =
     if chunks == null then throw new MetadataAbiException("encoded text is missing (null)")

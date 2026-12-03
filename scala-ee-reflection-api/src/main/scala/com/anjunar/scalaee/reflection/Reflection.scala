@@ -113,6 +113,18 @@ trait ClassRegistry extends TypeLookup:
     */
   def metaAnnotatedWith[A](using TypeToken[A]): Seq[ClassDescriptor[?]]
 
+  /** Classes that have a constructor, property, method or parameter of one of them that carries `A` (phase 6a, CDI
+    * requirement RR-24): the members the class's descriptor lists, inherited ones included, in their effective annotations
+    * ([[AnnotatedElement.annotations]], 8.7). Computed from the module indexes (`x M` records); a class from a module
+    * generated before them has its specification decoded on the first call. In `SymbolId` order.
+    */
+  def memberAnnotatedWith[A](using TypeToken[A]): Seq[ClassDescriptor[?]]
+
+  /** [[memberAnnotatedWith]] for `A` and every annotation class annotated with `A`, transitively, as in
+    * [[metaAnnotatedWith]] (phase 6a, RR-24).
+    */
+  def memberMetaAnnotatedWith[A](using TypeToken[A]): Seq[ClassDescriptor[?]]
+
   /** Described classes that have the class of `T` among their base classes, excluding that class itself (9.4). If `T`
     * has type arguments, only the classes whose type conforms to `T` (6.8; phase 4): `subtypesOf[Repository[User]]`
     * gives `UserRepository extends Repository[User]`, and a class for which the algebra answers `Unknown` is left out;

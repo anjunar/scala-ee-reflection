@@ -72,6 +72,20 @@ object Generator:
 
   private val ModuleIdPattern = "[a-z][a-z0-9_]*".r
 
+  /** The annotation classes of the effective annotations (8.7: written and copied) of a class's described constructors,
+    * properties and methods and of their parameters, each once, sorted (phase 6a, CDI requirement RR-24): the `x M`
+    * record of the class's index entry.
+    */
+  def memberAnnotationTypes(spec: com.anjunar.scalaee.reflection.spi.ClassSpec): Vector[String] =
+    val found = mutable.TreeSet.empty[String]
+    def add(as: Seq[com.anjunar.scalaee.reflection.spi.AnnotationSpec]): Unit = as.foreach(a => found += a.annotationType)
+    def parameters(cs: Seq[com.anjunar.scalaee.reflection.spi.ParameterClause]): Unit =
+      cs.foreach(_.parameters.foreach(p => { add(p.annotations); add(p.copiedAnnotations) }))
+    spec.constructors.foreach { k => add(k.annotations); parameters(k.clauses) }
+    spec.properties.foreach { p => add(p.annotations); add(p.copiedAnnotations) }
+    spec.methods.foreach { m => add(m.annotations); add(m.copiedAnnotations); parameters(m.clauses) }
+    found.toVector
+
   def generate(opts: Options): Result =
     if opts.adopt.isEmpty then generateWith(opts, None)
     else
@@ -203,7 +217,9 @@ object Generator:
     }
     // Phase 5 (11.4): a trait or Java interface is proxyable (its members carry their keys), or not, with the reason.
     val entries = classes.map { c =>
-      val e = fingerprints.get(c.id).fold(c.entry)(f => c.entry.copy(adopted = true, fingerprint = f))
+      // Phase 6a (CDI RR-24): the annotation classes on the class's members, for memberAnnotatedWith.
+      val withMembers = c.entry.copy(memberAnnotations = Generator.memberAnnotationTypes(c.spec))
+      val e = fingerprints.get(c.id).fold(withMembers)(f => withMembers.copy(adopted = true, fingerprint = f))
       val p = extractor.proxyability.get(c.id) match
         case Some(None)    => e.copy(proxyable = true)
         case Some(Some(r)) => e.copy(notProxyable = Some(r))
@@ -226,9 +242,9 @@ object Generator:
       val slot = classes.indexWhere(_.id == carrier)
       if slot < 0 then None else Some(com.anjunar.scalaee.reflection.spi.MetaAnnotationEntry(tpe, slot, metas))
     }.sortBy(_.annotationType)
-    val indexText = SpecCodec.encodeIndex(entries, notInherited, metaEntries, shapeSpecs, interceptedSpecs)
+    val indexText = SpecCodec.encodeIndex(entries, notInherited, metaEntries, shapeSpecs, interceptedSpecs, membersIndexed = true)
     if SpecCodec.decodeModuleIndex(Array(indexText), opts.moduleId) !=
-        com.anjunar.scalaee.reflection.spi.ModuleIndex(entries.toVector, notInherited, metaEntries, shapeSpecs, interceptedSpecs) then
+        com.anjunar.scalaee.reflection.spi.ModuleIndex(entries.toVector, notInherited, metaEntries, shapeSpecs, interceptedSpecs, membersIndexed = true) then
       throw new GeneratorException("round trip of the encoded module index changed it")
     val indexChunks = SpecCodec.chunks(indexText, opts.layout.chunkSize)
     bytes += indexText.length

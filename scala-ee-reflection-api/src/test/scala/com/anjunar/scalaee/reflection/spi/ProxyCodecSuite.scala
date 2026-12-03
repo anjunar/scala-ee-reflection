@@ -194,3 +194,28 @@ class ProxyCodecSuite extends munit.FunSuite:
     fails("s a/A#\nx i 0\nx K k\nx K l\ne Class 0 a.A a.A 0\n", "a second constructor for one intercepted subclass")
     fails("s a/A#\nx i 0\ne Class 0 a.A a.A 0\nx K k\n", "an intercepted subclass's constructor after the first entry")
   }
+
+  test("member annotation classes round-trip as x M after x c under the module flag x w; their symbols come last") {
+    val tagged = Vector(impl.copy(copiedAnnotations = Seq("com/acme/Audited#"), memberAnnotations = Seq("jakarta/inject/Inject#", "com/acme/Audited#")), userRepo)
+    val text   = SpecCodec.encodeIndex(tagged, membersIndexed = true)
+    assertEquals(SpecCodec.decodeModuleIndex(Array(text), "test"), ModuleIndex(tagged, Nil, membersIndexed = true))
+    assertEquals(text.linesIterator.filter(_.startsWith("x ")).map(_.take(3)).toVector, Vector("x w", "x c", "x M", "x p"))
+    // Without member annotations the table is the table of before: an annotation class known from x c keeps its number.
+    val plain = SpecCodec.encodeIndex(tagged.map(_.copy(memberAnnotations = Nil)))
+    assertEquals(text.linesIterator.filter(_.startsWith("s ")).toVector.dropRight(1), plain.linesIterator.filter(_.startsWith("s ")).toVector)
+    assertEquals(text.linesIterator.filter(_.startsWith("s ")).toVector.last, "s jakarta/inject/Inject#")
+    // The flag alone: a module whose classes carry no member annotations still says that it recorded them.
+    assertEquals(SpecCodec.decodeModuleIndex(Array(SpecCodec.encodeIndex(Vector(userRepo), membersIndexed = true)), "test").membersIndexed, true)
+    // A reader that skips the records sees the index of before; the writer refuses member annotations without the flag.
+    val stripped = SpecCodec.seal(text.linesWithSeparators.filterNot(l => l.startsWith("x w") || l.startsWith("x M") || l.startsWith("z ")).mkString)
+    assertEquals(SpecCodec.decodeModuleIndex(Array(stripped), "test"), ModuleIndex(tagged.map(_.copy(memberAnnotations = Nil)), Nil))
+    intercept[IllegalArgumentException](SpecCodec.encodeIndex(tagged))
+    def fails(body: String, fragment: String): Unit =
+      val e = intercept[MetadataAbiException](SpecCodec.decodeModuleIndex(Array(SpecCodec.seal(SpecCodec.IndexHeader + "\n" + body)), "idx"))
+      assert(e.getMessage.contains(fragment), e.getMessage)
+    fails("s a/A#\ne Class 0 a.A a.A 0\nx w\n", "the member-annotation flag after the first entry")
+    fails("s a/A#\nx w\nx M 0\n", "member annotation classes without a preceding entry")
+    fails("s a/A#\ne Class 0 a.A a.A 0\nx M 0\n", "member annotation classes in an index without the x w record")
+    fails("s a/A#\nx w\ne Class 0 a.A a.A 0\nx M 0\nx M 0\n", "a second list of member annotation classes for one entry")
+    fails("s a/A#\nx w\ne Class 0 a.A a.A 0\nx M\n", "an empty list of member annotation classes")
+  }

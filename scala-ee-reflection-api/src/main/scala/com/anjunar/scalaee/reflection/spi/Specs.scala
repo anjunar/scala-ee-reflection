@@ -321,6 +321,10 @@ final case class AnnotationSpec(
   *                    proxies, milestone 3), for the runtime's `classShape`. Encoded as an `x u` record after the entry.
   * @param notInterceptable why a class of the module that requests a proxy has no intercepted subclass (S4), for the
   *                    runtime's `interceptable`. Encoded as an `x v` record after the entry.
+  * @param memberAnnotations `SymbolId`s of the annotation classes of the effective annotations (8.7) of the class's
+  *                    described constructors, properties and methods and of their parameters, each once, sorted (phase
+  *                    6a, CDI requirement RR-24), so that `memberAnnotatedWith` needs no class specification. Encoded as
+  *                    an `x M` record after the entry; a reader of before skips it.
   */
 final case class IndexEntry(
     id: String,
@@ -335,7 +339,8 @@ final case class IndexEntry(
     proxyable: Boolean = false,
     notProxyable: Option[String] = None,
     notDelegable: Option[String] = None,
-    notInterceptable: Option[String] = None
+    notInterceptable: Option[String] = None,
+    memberAnnotations: Seq[String] = Nil
 )
 
 /** A decoded module index: the entries in slot order, and the annotation classes used in the module's specifications
@@ -350,13 +355,18 @@ final case class IndexEntry(
   *
   * `intercepted` are the module's classes with an intercepted subclass (S4): entry `n` is case `n` of the generated
   * `ProxyModule.newIntercepted`. Encoded as `x i` and `x t` records after the shapes, before the first entry.
+  *
+  * `membersIndexed`: the module records the annotation classes on its classes' members ([[IndexEntry.memberAnnotations]];
+  * phase 6a, CDI requirement RR-24), so that an entry without them has none. Encoded as an `x w` record before the first
+  * entry. A module generated before phase 6a has no such record: the registry reads its classes' specifications instead.
   */
 final case class ModuleIndex(
     entries: Vector[IndexEntry],
     notInherited: Seq[String],
     metaAnnotations: Seq[MetaAnnotationEntry] = Nil,
     proxyShapes: Seq[ProxyShapeSpec] = Nil,
-    intercepted: Seq[InterceptedSpec] = Nil
+    intercepted: Seq[InterceptedSpec] = Nil,
+    membersIndexed: Boolean = false
 )
 
 /** The meta-annotations of an annotation class that has no descriptor (8.5; phase 2), stored once per module that uses
