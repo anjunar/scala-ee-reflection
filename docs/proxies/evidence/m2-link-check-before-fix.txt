@@ -1,0 +1,8 @@
+Link check (13.7, Q-29): main.js (fastLinkJS) on Node.js, ap0-link-check.exe (nativeLink), JVM
+lines: jvm 249, js 249, native 249
+js: modules: com_anjunar_ap0_link_check (ABI 3), com_anjunar_ap0_link_check_domain (ABI 3)
+native: modules: com_anjunar_ap0_link_check (ABI 3), com_anjunar_ap0_link_check_domain (ABI 3)
+array class names replaced (13.7): jvm 1, js 1, native 1 lines; identical to the JVM without the replacement: js
+module list in a JAR: none of ap0-link-check_sjs1_3-0.1.0-SNAPSHOT.jar, ap0-link-check-domain_sjs1_3-0.1.0-SNAPSHOT.jar, ap0-link-check_native0.5_3-0.1.0-SNAPSHOT.jar, ap0-link-check-domain_native0.5_3-0.1.0-SNAPSHOT.jar
+proxies (phase 5): references in the Scala.js output: jl_reflect_Proxy 0, jl_reflect_InvocationHandler 0; JARs with proxy call sites or native-image metadata: ap0-link-check_sjs1_3-0.1.0-SNAPSHOT.jar, ap0-link-check_native0.5_3-0.1.0-SNAPSHOT.jar
+result: FAIL, 0 differing lines
