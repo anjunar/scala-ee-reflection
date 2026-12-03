@@ -5,8 +5,9 @@ import pshape.*
 
 /** Property-shaped members (docs/platforms/scalajs-core.md, milestone 4): the declared member type and its type
   * argument, readability and annotations of `val name: Property[String]` and its variants, on the JVM and on Node.js
-  * with identical result lines (`ap0JsCore/jsConformance`, suite `property-shape`). One result line per check; the
-  * summary line counts them. Numbers are printed only as integers (13.7).
+  * with identical result lines (`ap0JsCore/jsConformance`, suite `property-shape`). Check 09 adds constant types of
+  * every kind (A-20), which no other fixture covers beyond `Int`. One result line per check; the summary line counts
+  * them. Numbers are printed only as integers, or as the texts of constant types, which come from their kind (13.7).
   */
 object PropertyShapeChecks:
 
@@ -104,6 +105,27 @@ object PropertyShapeChecks:
       same(properties + " / " + methods, "get:Property#0 Def toString:String Def / set(Property#0):Unit")
       val made = c.primaryConstructor.get.newInstance("x").asInstanceOf[pshape.Property[String]]
       "type parameters " + tps + "; properties " + properties + "; methods " + methods + "; new " + made
+    }
+
+    check(9, "constant types (6.3, A-20): the kind comes from the constant's type, not from the run-time class of its value") {
+      def kind(t: Type) = t match
+        case Type.Constant(_, k) => k.toString
+        case _                   => "not a constant"
+      val constants = Reflection.registry.findObject("pshape.Constants").getOrElse(throw new AssertionError("pshape.Constants is not described"))
+      val types     = constants.properties.map(p => p.name -> p.tpe)
+      val (literal, folded) = types.splitAt(7)
+      val expected = Seq(
+        Type.constant(true), Type.constant('a'), Type.constant(1), Type.constant(1L), Type.constant(1.0f), Type.constant(1.0), Type.constant("1")
+      )
+      expect(literal.map(_._2) == expected, "types " + literal.map(_._2.show) + " are not " + expected.map(_.show))
+      // 1, 1.0f and 1.0 are one number on Scala.js: their constant types differ by kind alone.
+      expect(literal.map(_._2).distinct.size == expected.size, "two described constant types of different kinds are equal")
+      // `1.toByte` and `1.toShort` give a `final val` the type Byte or Short, not a constant type.
+      same(folded.map((n, t) => n + ": " + t.show).mkString(", "), "byte: Byte, short: Short")
+      val numeric = Seq(Type.constant(1.toByte), Type.constant(1.toShort), Type.constant(1), Type.constant(1L), Type.constant(1.0f), Type.constant(1.0))
+      expect(numeric.distinct.size == numeric.size, "Type.constant: two numeric kinds of the number 1 are equal")
+      literal.map((n, t) => n + ": " + t.show + " " + kind(t)).mkString(", ") + "; " + folded.map((n, t) => n + ": " + t.show).mkString(", ") +
+        "; Type.constant of the number 1: " + numeric.map(t => t.show + " " + kind(t)).mkString(", ") + ", " + numeric.distinct.size + " distinct"
     }
 
     println(s"Summary: $passed passed, $failed failed")

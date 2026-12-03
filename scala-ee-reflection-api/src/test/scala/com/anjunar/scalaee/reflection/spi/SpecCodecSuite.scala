@@ -321,6 +321,20 @@ class SpecCodecSuite extends munit.FunSuite:
     malformed(SpecCodec.seal(body + "k ~`<init>`(). - 1 %\n"), "empty reason")
   }
 
+  test("toString writes a constant's value by its kind and every other case as a case class (registry dumps on Scala.js)") {
+    // docs/platforms/scalajs-core.md, milestone 4: the registry dump prints types with toString; Scala.js prints the boxed
+    // 1.0 as 1, so the text of a Float or Double keeps its .0 by the kind. On the JVM the texts are the case-class ones.
+    val constants = Vector(Type.constant(1), Type.constant(1.toByte), Type.constant(1L), Type.constant(1.0), Type.constant(1.0f),
+      Type.constant('a'), Type.constant(2.5), Type.constant(Double.NaN), Type.constant(1e21), Type.constant("1"), Type.constant(true))
+    assertEquals(constants.map(_.toString), Vector("Constant(1,Int)", "Constant(1,Byte)", "Constant(1,Long)", "Constant(1.0,Double)",
+      "Constant(1.0,Float)", "Constant(a,Char)", "Constant(2.5,Double)", "Constant(NaN,Double)", "Constant(1.0E21,Double)",
+      "Constant(1,String)", "Constant(true,Boolean)"))
+    // A malformed constant (a value not boxed as its kind's class) does not fail.
+    assertEquals(Type.Constant(1, ConstantKind.Double).toString, "Constant(1.0,Double)")
+    val nested = Type.Applied(Type.Class(SymbolId("scala/Option#")), Type.seq(Type.constant(1.0), Type.Param(SymbolId("p/C#"), 0)))
+    assertEquals(nested.toString, "Applied(Class(scala/Option#),ArraySeq(Constant(1.0,Double), Param(p/C#,0)))")
+  }
+
   test("constant types carry their kind: equality, interning, show and the codec tag follow the kind, not the boxed value") {
     // The seven constants of probe P14 of docs/platforms/spike.md. On the JVM their boxes already differ; the kind makes
     // the difference independent of boxing, which Scala.js does not keep for numbers.
