@@ -1,6 +1,36 @@
 # Architecture draft 0.9: decisions for the project owner
 
-Date 2026-12-03. Companion to `docs/ARCHITECTURE.md`, draft 0.9, revision 10.
+Date 2026-12-03. Companion to `docs/ARCHITECTURE.md`, draft 0.9, revision 11.
+
+## Revision 11: summary
+
+Revision 11 folds in the generated proxies (`docs/proxies/generated-proxies.md`, evidence in `docs/proxies/evidence/`,
+branch `claude/generated-proxies-4e08e0`, merged into `master` as `0d22ece`; evidence E-50) and phase 4 in its
+milestones 1 to 4 (`docs/phase4/report.md`, evidence in `docs/phase4/evidence/`, branch `claude/phase4-e7aa20`, merged
+as `a0f5bba`; evidence E-51). Both were verified on Windows first; the first CI run with them, run 47146317219 on
+`master` at `5345ed4`, is green in all eleven jobs on Linux and Windows (E-52, cited in the addendum of revision 11).
+Appendix C of the architecture document lists the changes by section.
+
+* **Generated proxies, ADR-029.** The owner decided on 2026-12-03: "Ja, Klassen-Proxies! damit wir auf jeder Plattform
+  den gleichen Mechanismus haben", and D1 to D5 of milestone 1 as recommended ("Ja, wie empfohlen"; below). ADR-029
+  supersedes ADR-023: trait proxies, intercepted subclasses (S4) and delegating class proxies after a build-time
+  inertness check (S5), written by the generator as Scala source, on the JVM, in a native image, on Scala.js and on
+  Scala Native; no `java.lang.reflect`, no key tables, no reachability metadata; ABI 4. Section 11 is rewritten, and the
+  contradictions the report lists are resolved in 1, N5, N6, 3.1, 5.4, 7.5, 10.1, 11, 13.2, 13.7, 16.6, 19, R14 to R19
+  and ADR-007, ADR-023 and ADR-028. Every remaining mention of JDK proxies is historical and says so.
+* **Phase 4, milestones 1 to 4.** The conformance algebra, the compiler as oracle, `TypeToken` for every form, the type
+  document, `typeInfo`, `subtypesOf` by conformance, `subtypeCandidates` and `unify`; four of six criteria met. The
+  deviations D1 to D12 of its report are folded into 6.3, 6.5, 6.8, 6.10, 7.4, 8.1, 9.2, 9.4, 10.9, 16.6 and 19; D11 as
+  P3 (a), the term "library descriptor". The budget table of 14.4 gains a phase-4 column, with the native finding that a
+  build-report diff traced to new collection types on the runtime path.
+* **Decisions of 2026-12-03 under the owner's standing instruction.** The owner instructed on 2026-12-03: "Arbeite das
+  Projekt komplett durch, nimm bei jeder Entscheidung deine eigene Empfehlung und frag nicht nach." Under it the open
+  points (1a) to (6) of the generated proxies' closing summary, P1 to P7 of phase 4 with Q-7 and Q-8, Q-44, Q-45 and
+  the cut of phase 6 are decided (below), each with its reason and the alternative not taken. A new risk R26, the
+  soundness of the inertness rule, is recorded.
+* **Phase 6.** Cut into 6a-T (type and member completeness), 6a-P (proxies complete for CDI) and 6a-X (platforms and CI
+  breadth), in parallel, then 6b (performance and native) and 6c (freeze and 1.0), with criteria per part (18, 19). A
+  section "After 1.0" holds the library descriptors and the extension-method query.
 
 ## Revision 10: summary
 
@@ -621,3 +651,158 @@ leave the checks out silently.
 *The question:* the registry dumps printed constant types with `toString`, so `Float` and `Double` constants differed
 between the JVM and Node.js; the change leaves every JVM text as it was. The alternative was to revert it and pin the
 four dump lines.
+
+## Decision on generated proxies for traits and classes (revision 11)
+
+**Class proxies on every platform.** **Decided by the owner on 2026-12-03:** "Ja, Klassen-Proxies! damit wir auf jeder
+Plattform den gleichen Mechanismus haben." Generated proxies for traits and classes replace the JDK interface proxies of
+phase 5, the same mechanism on the JVM, in a native image, on Scala.js and on Scala Native (architecture ADR-029, which
+supersedes ADR-023; section 11). *The question:* ADR-023 allowed only JDK interface proxies, which exist on the JVM and in
+a native image only, need a trait for every contextual or intercepted bean, do not intercept self-invocation and need
+key tables and a native-image registration per shape (E-45).
+
+Milestone 1 of that work stopped, as its brief required, with five decisions; the owner took them **as recommended on
+2026-12-03** ("Ja, wie empfohlen"; `docs/proxies/generated-proxies.md`, section 10):
+
+* **D1 — Interception: the proxy is the instance (S4).** A generated subclass, constructed once with the class's own
+  arguments, runs the chain and ends in `super`; self-invocation is intercepted, `proceedToTarget` serves CDI's RR-27.
+  *Rejected:* delegating proxies for interception, which cannot intercept self-invocation.
+* **D2 — Client proxies of classes only after a build-time inertness check (S5).** *Rejected:* unchecked placeholders
+  (S1), an author's proxy constructor (S2) and a companion opt-in (S3), which milestone 1 showed to throw or corrupt
+  state silently.
+* **D3 — A reachable `val`, `lazy val` or concrete `var` blocks a delegating proxy.** *Rejected:* the `StableRealizable`
+  macro, which `-Xcheck-macros` rejects, and a compiler plugin that changes user classes.
+* **D4 — A syntactic inertness rule with a fixed allowlist.** *Rejected:* an author's assertion of inertness, which is S2
+  again.
+* **D5 — ABI 4.** *Reason:* the proxy part of the dispatch contract changed, and ADR-028 requires a new version for that, also before 1.0. *Rejected:* keeping ABI 3.
+
+## Decisions of 2026-12-03 under the owner's standing instruction (revision 11)
+
+The owner instructed on 2026-12-03: "Arbeite das Projekt komplett durch, nimm bei jeder Entscheidung deine eigene
+Empfehlung und frag nicht nach." The decisions below were taken under that instruction, each by the recommendation of
+the report that raised it or, where the report gave none, of the session that decided it; the decision leads each
+paragraph, then the reason and the alternative not taken. They can be revisited like any owner decision.
+
+### The open points of the generated proxies
+
+From the closing summary of `docs/proxies/generated-proxies.md` (11.7; E-50).
+
+**(1a) — R138 and R139 for classes that also have a trait shape.** **Decided on 2026-12-03:** reported only for a class
+without a trait shape (architecture 11.4, 12.5). *Reason:* for a class with a proxyable trait the missing class form
+changes nothing a user can act on; the info would be noise in every build. *Rejected:* reporting them for every
+requesting class.
+
+**(1b) — Which class forms a request generates.** **Decided on 2026-12-03:** a request can name its class forms, S4, S5 or
+both, with both as the default; built in 6a-P (architecture 11.4, 11.8). *Reason:* an open class with both forms costs
+27.9 KB of native executable and 6.4 KB of class files more, and a program that creates any delegating proxy of a module
+carries every S5 class of it; CDI needs S5 only for normal scopes. The default keeps today's behaviour. *Rejected:*
+always both forms, which makes every program pay for forms it never uses; and inferring the forms from the scope, which
+would put CDI's semantics into Reflection.
+
+**(1c) — The constructor S4 uses.** **Decided on 2026-12-03:** the public primary constructor only; CDI's RR-28
+(secondary and `@Inject` constructors) is decided in 6a-P against the CDI draft (architecture 11.4, 11.9). *Reason:*
+the primary constructor is the one every Scala class has and the one the inertness rules reason about; a second
+constructor form doubles the generated cases before a consumer has asked for it in code. *Rejected:* supporting every
+public constructor now.
+
+**(2) — The reason texts in the index (Q-44).** **Decided on 2026-12-03:** stored once in the index's string table, under
+ABI 4; built in 6a-P (architecture 10.9, 11.8). *Reason:* the same text costs 132 bytes per final requesting class,
+13,200 bytes in the 100-shape module, and up to 163 bytes per non-proxyable trait; ABI 4 is not released, so the change
+needs no further ABI version. *Rejected:* a reason code expanded by the runtime (Q-44's first form), which moves the
+texts into the runtime of every program and couples the runtime to the generator's wording; and keeping the texts as
+they are.
+
+**(3) — Section 19's allocation criterion.** **Decided on 2026-12-03:** "nothing beyond the generated override's argument
+array and boxes"; under it phase 5's verdicts stand (architecture 11.8, 19). *Reason:* the criterion spoke of the JDK
+proxy's own array and boxing, and no JDK proxy is left; the generated override builds exactly that array. *Rejected:*
+"zero allocation", which the design does not reach with an `Array[Any]` dispatch, and dropping the criterion.
+
+**(4) — Three interceptors in a native image.** **Decided on 2026-12-03:** the path is profiled in 6b; without a fix there,
+11.8's new values become the reference of the overhead criterion (architecture 11.8, 19). *Reason:* 1.7 ns (+14 %) over
+phase 5 with every other variant faster, while the harness's own baselines moved by up to 0.7 ns between runs; a
+regression of that size deserves a profile before it is accepted. *Rejected:* accepting the new values now, without a
+profile; and holding the merge of the generated proxies for it.
+
+**(5) — Proxies and the Scala.js core.** **Decided on 2026-12-03:** proxies join the Scala.js core's support promise before
+1.0; on Scala Native they run like everything else, without a promise (architecture 13.7, N6). *Reason:* the owner's
+reason for class proxies was one mechanism on every platform, and the phase-5 suite already passes on Node.js; leaving
+proxies out of the promise would keep a JVM-only exception that no longer exists. *Rejected:* keeping proxies outside
+the promise until after 1.0.
+
+**(6) — The report's statements.** **Decided on 2026-12-03:** revision 11 of the architecture document adopts them.
+*Rejected:* none; the alternative was a document that describes JDK proxies after they are gone.
+
+### The proposals of phase 4
+
+From `docs/phase4/report.md`, section 11 (E-51).
+
+**P1 — Q-7: signature skeletons by default.** **Decided on 2026-12-03:** `--signature-skeletons` is on by default; the
+default changes in 6a-T (architecture 6.5, 12.4). *Reason:* without them `ArrayBuffer[String] <: Seq[String]` is
+`Unknown`, `unify` against `Repository[String]` is `Undecided`, and 35.6 % of the oracle's pairs are `Unknown`; CDI's
+RR-8 needs them; they cost 2 to 5 % of the encoded specifications in the corpus and about 14 KB of the realistic
+module's native image, under the spread between builds. *Rejected:* keeping them off and letting consumers see
+`Unknown`.
+
+**P2 — Q-8: an index of extension methods.** **Decided on 2026-12-03:** no generated index; a lazy registry query over the
+described extension methods with the conformance algebra, built only when a consumer asks for it, after 1.0
+(architecture 9.4, 18). *Reason:* no consumer has asked, and an index would cost metadata in every module. *Rejected:* a
+generated index by receiver type now.
+
+**P3 — Members of library ancestors (milestone 5).** **Decided on 2026-12-03:** the term **library descriptor** (P3 (a)),
+so that "skeleton" keeps 6.5's meaning; design (b) to (e) of the report accepted: a full descriptor of a library
+ancestor, generated by the first module with a described subclass unless a build manifest lists it, its metadata class
+in that module's generated package, visible and resolved like an adopted class, for every accessible ancestor whose
+members are flattened today. Built after 1.0, as an opt-in build setting; in 1.0 flattening stays as documented
+(architecture 6.5, 7.4, ADR-012, 18). *Reason:* milestone 5 turned out three to five days of work with design questions
+of its own, and its gain is concentrated in modules whose classes extend the standard collections; 1.0's semantics do
+not depend on it. *Rejected:* building it before the freeze, which would delay 1.0 for an optimisation of metadata size;
+and dropping it.
+
+**P4 — The type document as built.** **Decided on 2026-12-03:** `MetadataModule.types` as an additive SPI member under ABI
+4, and the document `anjunar-types 1` with format-3 type records (architecture 9.2, 10.1, 10.9). *Reason:* additive, as
+ADR-028 allows; modules without it answer `Unknown`. *Rejected:* a new ABI version for it.
+
+**P5 — Format 3 only where needed.** **Decided on 2026-12-03:** a specification with a bound lambda parameter is format 3,
+every other stays format 2 (architecture 10.9). *Reason:* readers of format 2 keep reading everything they could.
+*Rejected:* format 3 for every specification of a release.
+
+**P6 — `subtypesOf` and generic subclasses.** **Decided on 2026-12-03:** a generic subclass is not returned for an applied
+type argument; `unify` finds it (architecture 6.8, 9.4). *Reason:* `subtypesOf[Repository[User]]` answers "is every
+instance a `Repository[User]`", and for `GenericRepository[T]` that is false; CDI's bean resolution is `unify`'s job
+(RR-7). *Rejected:* returning generic subclasses from `subtypesOf`, which would make its answer depend on an unstated
+instantiation.
+
+**P7 — The rest of phase 4.** **Decided on 2026-12-03:** milestone 6, the renderer's limits (parameters of opaque types and
+CDI's RR-20, F-bounds, higher-kinded members, top-level definitions), goes into 6a-T, before the freeze; refinements
+stay unsupported. Milestone 5 becomes the library descriptors after 1.0 (P3); milestone 7 is settled by P1 and P2
+(architecture 6.10, 7.4, 16.6, 18, 19). *Reason:* RR-20 is a CDI requirement and the limits are part of the API users
+see at 1.0; milestone 5 is not. *Rejected:* the report's order, milestone 6 then 5, both before 1.0.
+
+### Further decisions
+
+**Q-45 — `optional` on `@proxiedResult` and `@proxiedParameter`.** **Decided on 2026-12-03:** yes, as on `@proxied`;
+built in 6a-P with CDI's RR-21 (architecture 11.4, 12.5). *Reason:* one rule for every request: a producer of normal
+scope whose result type has no proxy form gets R136 as an info, as a class does with R130. *Rejected:* requests of
+different strength by annotation, which CDI would have to explain to its users.
+
+**Q-43 — JDK interfaces in proxy shapes.** Not decided here: it is assigned to 6a-P with CDI's RR-15, because the answer
+depends on what the CDI draft needs from `java.sql.Connection`-like interfaces, and since ABI 4 a shape needs a member
+list written from described members (architecture 11.3, 16.4).
+
+**The cut of phase 6.** **Decided on 2026-12-03:** phase 6 is cut into 6a-T (milestone 6 of phase 4, P1, the value-class
+`null` check, `@unreflected` on members, P8 of phase 2, CDI's RR-13 and RR-23), 6a-P (`ofInstance` for generated
+proxies, decisions (1b), (1c) and (2), CDI's RR-3, RR-12, RR-15, RR-19, RR-21, RR-24, RR-28 and RR-29, the open proxy
+points, the phase-5 leftovers) and 6a-X (Scala Native sample, scripted test and check suites; Scala.js with Scala Next;
+scenarios and the ABI run with 3.10.1; the 16 class files that differ between Linux and Windows; a check of the
+collection types the runtime instantiates), which run in parallel; then 6b (performance, native, build-time
+initialisation and RR-14, the native-image notes of 13.2, megamorphic call sites, Q-2 from measurements, RR-5); then 6c
+(API and ABI freeze, the experimental features of 16.5, MiMa and TASTy-MiMa in CI, a test kit instead of
+`ProxyTesting`, the user guide, the framework-author guide with the RR-10 contract, the compatibility matrix, 1.0)
+(architecture 18, 19). *Reason:* the three 6a parts touch disjoint code and can run on separate branches; measuring
+(6b) needs their code; freezing (6c) needs the measurements. *Rejected:* one phase 6 in sequence, which serialises
+independent work; and freezing before measuring, which would freeze what 6b may need to change.
+
+**R26 — The soundness of the inertness rule.** Recorded as a risk on 2026-12-03 (architecture 16.1): the rule is closed
+by construction, but that its listed forms are inert is reasoned, not proven; a wrong acceptance would run a side effect
+once more per delegating class proxy. Mitigation: the rule stays conservative, the allowlist widens only with a test
+per entry, and the trait route remains.
