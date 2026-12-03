@@ -1,0 +1,715 @@
+# Phase-5 follow-up, decision 2 (b): the attempt that was reverted (git diff against f40e476). Kept for the owner, should
+# option (c) of docs/phase5/report.md section 17 be chosen: the runtime part (entries per return type, the miss by
+# Method.getReturnType) and the codec record x br would be reused there.
+diff --git a/ap0/phase5/checks/src/main/scala/p5/checks/Phase5Checks.scala b/ap0/phase5/checks/src/main/scala/p5/checks/Phase5Checks.scala
+index 79bef83..057cec5 100644
+--- a/ap0/phase5/checks/src/main/scala/p5/checks/Phase5Checks.scala
++++ b/ap0/phase5/checks/src/main/scala/p5/checks/Phase5Checks.scala
+@@ -465,7 +465,7 @@ object Checks:
+ 
+     // ---------------------------------------------------------------- 10
+     check(10, "no Method.invoke, no invokeDefault") {
+-      "checks 01-08 and 11-14 reached every application method through generated dispatchers; static proof: forbiddenApiCheck (ADR-007 proxy boundary, constant interface arrays); JVM proof: agent trace; native proof: these lines from images built with --exact-reachability-metadata and no hand-written metadata"
++      "the other checks reached every application method through generated dispatchers; static proof: forbiddenApiCheck (ADR-007 proxy boundary, constant interface arrays); JVM proof: agent trace; native proof: these lines from images built with --exact-reachability-metadata and no hand-written metadata"
+     }
+ 
+     // ---------------------------------------------------------------- 11
+@@ -544,6 +544,29 @@ object Checks:
+       "proxyShape of classes and traits; proxyability gives the reason where there is no shape (RR-4)"
+     }
+ 
++    // ---------------------------------------------------------------- 15
++    check(15, "value-class result beside its erased generic (Method.getReturnType)") {
++      val shape = proxyShapeOf(descriptor("com.acme.proxy.LabelHolderImpl")).getOrElse(throw new AssertionError("no shape for LabelHolderImpl"))
++      same(shape.interfaces.map(_.binaryName), Seq("com.acme.proxy.LabelHolder"), "[LabelHolder]: proxyable since the follow-up (before: R131)")
++      val seen = ArrayBuffer.empty[String]
++      val record = new Interceptor:
++        def aroundInvoke(c: InvocationContext): Any =
++          c.parameters.foreach(p => seen += c.member.name + "(" + p.getClass.getSimpleName + ")")
++          val r = c.proceed()
++          seen += c.member.name + ":" + (if r == null then "null" else r.getClass.getSimpleName)
++          r
++      val p       = factory.newProxy(shape, TargetSource.fixed(new LabelHolderImpl), _ => Seq(record))
++      System.err.println("# label key table: " + ProxyTesting.keyTable(factory, shape).mkString("; "))
++      val labels  = p.asInstanceOf[LabelHolder]
++      val generic = p.asInstanceOf[Holder[Label]]
++      same(labels.get().text, "held", "through LabelHolder: get()Ljava/lang/String;, the Label unboxed for the proxy")
++      same(generic.get().text, "held", "through Holder[Label]: the bridge get()Ljava/lang/Object;, the boxed Label returned")
++      same(labels.put(new Label("a")), "put a", "put(Ljava/lang/String;)")
++      same(generic.put(new Label("b")), "put b", "the bridge put(Ljava/lang/Object;)")
++      same(seen.mkString(" "), "get:Label get:Label put(Label) put:String put(Label) put:String", "interceptors see the boxed Label")
++      "one JVM key with two return types and two conversions, picked by Method.getReturnType on the miss; interceptors see Label (11.2, 11.3)"
++    }
++
+     println("RESULT: " + passed + " passed, " + failed + " failed")
+     System.err.println("# total " + (System.nanoTime() - t0) / 1000 + " us")
+     if failed > 0 then System.exit(1)
+diff --git a/ap0/phase5/fixture-metadata/model.txt b/ap0/phase5/fixture-metadata/model.txt
+index 2a18c50..0558e9e 100644
+--- a/ap0/phase5/fixture-metadata/model.txt
++++ b/ap0/phase5/fixture-metadata/model.txt
+@@ -1,12 +1,13 @@
+-# Decoded model of module com_anjunar_ap0_phase5 (ABI 3, format 2): 19 classes
+-index (2284 bytes encoded)
++# Decoded model of module com_anjunar_ap0_phase5 (ABI 3, format 2): 23 classes
++index (2703 bytes encoded)
+   metaAnnotations scala/volatile# carrier 5 [scala/annotation/meta/field#]
+   proxyShape 0 [com/acme/proxy/Auditable#, com/acme/proxy/UserRepo#]
+   proxyShape 1 [com/acme/proxy/Counter#, p5/lib/JNamed#]
+   proxyShape 2 [com/acme/proxy/Exotic#]
+   proxyShape 3 [com/acme/proxy/Greeter#]
+-  proxyShape 4 [com/acme/proxy/RemoteCatalog#]
+-  proxyShape 5 [com/acme/proxy/UserFinder#]
++  proxyShape 4 [com/acme/proxy/LabelHolder#]
++  proxyShape 5 [com/acme/proxy/RemoteCatalog#]
++  proxyShape 6 [com/acme/proxy/UserFinder#]
+   slot 0 com/acme/proxy/Auditable# Trait com.acme.proxy.Auditable com.acme.proxy.Auditable
+     annotations []
+     baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
+@@ -40,37 +41,51 @@ index (2284 bytes encoded)
+     annotations []
+     baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
+     proxyable
+-  slot 9 com/acme/proxy/Meters# Class com.acme.proxy.Meters com.acme.proxy.Meters
++  slot 9 com/acme/proxy/Holder# Trait com.acme.proxy.Holder com.acme.proxy.Holder
++    annotations []
++    baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
++    proxyable
++  slot 10 com/acme/proxy/Label# Class com.acme.proxy.Label com.acme.proxy.Label
++    annotations []
++    baseClasses [scala/AnyVal#, scala/Matchable#, scala/Any#]
++  slot 11 com/acme/proxy/LabelHolder# Trait com.acme.proxy.LabelHolder com.acme.proxy.LabelHolder
++    annotations []
++    baseClasses [com/acme/proxy/Holder#, java/lang/Object#, scala/Matchable#, scala/Any#]
++    proxyable
++  slot 12 com/acme/proxy/LabelHolderImpl# Class com.acme.proxy.LabelHolderImpl com.acme.proxy.LabelHolderImpl
++    annotations [p5/lib/Scoped#]
++    baseClasses [com/acme/proxy/LabelHolder#, com/acme/proxy/Holder#, java/lang/Object#, scala/Matchable#, scala/Any#]
++  slot 13 com/acme/proxy/Meters# Class com.acme.proxy.Meters com.acme.proxy.Meters
+     annotations []
+     baseClasses [scala/AnyVal#, scala/Matchable#, scala/Any#]
+-  slot 10 com/acme/proxy/NamedCounter# Class com.acme.proxy.NamedCounter com.acme.proxy.NamedCounter
++  slot 14 com/acme/proxy/NamedCounter# Class com.acme.proxy.NamedCounter com.acme.proxy.NamedCounter
+     annotations [p5/lib/RequestScoped#]
+     baseClasses [p5/lib/JNamed#, com/acme/proxy/Counter#, java/lang/Object#, scala/Matchable#, scala/Any#]
+-  slot 11 com/acme/proxy/Outer. Object com.acme.proxy.Outer com.acme.proxy.Outer$
++  slot 15 com/acme/proxy/Outer. Object com.acme.proxy.Outer com.acme.proxy.Outer$
+     annotations []
+     baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
+-  slot 12 com/acme/proxy/Outer.Inner# Class com.acme.proxy.Outer.Inner com.acme.proxy.Outer$Inner
++  slot 16 com/acme/proxy/Outer.Inner# Class com.acme.proxy.Outer.Inner com.acme.proxy.Outer$Inner
+     annotations []
+     baseClasses [java/io/Serializable#, scala/Product#, scala/Equals#, java/lang/Object#, scala/Matchable#, scala/Any#]
+-  slot 13 com/acme/proxy/RemoteCatalog# Trait com.acme.proxy.RemoteCatalog com.acme.proxy.RemoteCatalog
++  slot 17 com/acme/proxy/RemoteCatalog# Trait com.acme.proxy.RemoteCatalog com.acme.proxy.RemoteCatalog
+     annotations [p5/lib/Remote#]
+     baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
+     proxyable
+-  slot 14 com/acme/proxy/UserFinder# Trait com.acme.proxy.UserFinder com.acme.proxy.UserFinder
++  slot 18 com/acme/proxy/UserFinder# Trait com.acme.proxy.UserFinder com.acme.proxy.UserFinder
+     annotations []
+     baseClasses [com/acme/proxy/Finder#, java/lang/Object#, scala/Matchable#, scala/Any#]
+     proxyable
+-  slot 15 com/acme/proxy/UserFinderImpl# Class com.acme.proxy.UserFinderImpl com.acme.proxy.UserFinderImpl
++  slot 19 com/acme/proxy/UserFinderImpl# Class com.acme.proxy.UserFinderImpl com.acme.proxy.UserFinderImpl
+     annotations [p5/lib/Scoped#]
+     baseClasses [com/acme/proxy/UserFinder#, com/acme/proxy/Finder#, java/lang/Object#, scala/Matchable#, scala/Any#]
+-  slot 16 com/acme/proxy/UserId# Class com.acme.proxy.UserId com.acme.proxy.UserId
++  slot 20 com/acme/proxy/UserId# Class com.acme.proxy.UserId com.acme.proxy.UserId
+     annotations []
+     baseClasses [scala/AnyVal#, scala/Matchable#, scala/Any#]
+-  slot 17 com/acme/proxy/UserRepo# Trait com.acme.proxy.UserRepo com.acme.proxy.UserRepo
++  slot 21 com/acme/proxy/UserRepo# Trait com.acme.proxy.UserRepo com.acme.proxy.UserRepo
+     annotations []
+     baseClasses [com/acme/proxy/Base#, java/lang/Object#, scala/Matchable#, scala/Any#]
+     proxyable
+-  slot 18 com/acme/proxy/UserRepoImpl# Class com.acme.proxy.UserRepoImpl com.acme.proxy.UserRepoImpl
++  slot 22 com/acme/proxy/UserRepoImpl# Class com.acme.proxy.UserRepoImpl com.acme.proxy.UserRepoImpl
+     annotations [p5/lib/RequestScoped#]
+     baseClasses [com/acme/proxy/Auditable#, com/acme/proxy/UserRepo#, com/acme/proxy/Base#, java/lang/Object#, scala/Matchable#, scala/Any#]
+ class com/acme/proxy/Auditable# (373 bytes encoded)
+@@ -473,6 +488,83 @@ class com/acme/proxy/Greeter# (614 bytes encoded)
+     clause plain
+       parameter name: java/lang/String# class #1
+     proxyKeys shout(Ljava/lang/String;)Ljava/lang/String;
++class com/acme/proxy/Holder# (401 bytes encoded)
++  fullName com.acme.proxy.Holder; binaryName com.acme.proxy.Holder; kind Trait; runtimeClass #0
++  classes #0 _root_.com.acme.proxy.Holder[?], #1 _root_.java.lang.Object
++  typeParameter T Invariant >: scala/Nothing# <: scala/Any#
++  parent java/lang/Object#
++  base com/acme/proxy/Holder#[com/acme/proxy/Holder#{0}]
++  base java/lang/Object#
++  base scala/Matchable#
++  base scala/Any#
++  modifiers abstract
++  method get(). get index 0 returns com/acme/proxy/Holder#{0}
++    modifiers abstract
++    clause plain
++    proxyKeys get()Ljava/lang/Object;
++  method put(). put index 1 returns java/lang/String#
++    modifiers abstract
++    clause plain
++      parameter value: com/acme/proxy/Holder#{0} class #1
++    proxyKeys put(Ljava/lang/Object;)Ljava/lang/String;
++class com/acme/proxy/Label# (262 bytes encoded)
++  fullName com.acme.proxy.Label; binaryName com.acme.proxy.Label; kind Class; runtimeClass #0
++  classes #0 _root_.com.acme.proxy.Label, #1 _root_.java.lang.String
++  parent scala/AnyVal#
++  base com/acme/proxy/Label#
++  base scala/AnyVal#
++  base scala/Matchable#
++  base scala/Any#
++  modifiers final value
++  constructor `<init>`(). index 0 primary
++    clause plain
++      parameter text: java/lang/String# class #1
++  property text. text Val: java/lang/String# class #1 get 0 set -
++    field constructorParameter 0
++class com/acme/proxy/LabelHolder# (591 bytes encoded)
++  fullName com.acme.proxy.LabelHolder; binaryName com.acme.proxy.LabelHolder; kind Trait; runtimeClass #0
++  classes #0 _root_.com.acme.proxy.LabelHolder, #1 _root_.com.acme.proxy.Label
++  parent java/lang/Object#
++  parent com/acme/proxy/Holder#[com/acme/proxy/Label#]
++  base com/acme/proxy/LabelHolder#
++  base com/acme/proxy/Holder#[com/acme/proxy/Label#]
++  base java/lang/Object#
++  base scala/Matchable#
++  base scala/Any#
++  modifiers abstract
++  method get(). get index 0 returns com/acme/proxy/Label#
++    modifiers abstract override
++    overrides [com/acme/proxy/Holder#get().]
++    clause plain
++    proxyKeys get()Ljava/lang/String; get()Ljava/lang/Object;
++  method put(). put index 1 returns java/lang/String#
++    modifiers abstract override
++    overrides [com/acme/proxy/Holder#put().]
++    clause plain
++      parameter value: com/acme/proxy/Label# class #1
++    proxyKeys put(Ljava/lang/String;)Ljava/lang/String; put(Ljava/lang/Object;)Ljava/lang/String;
++class com/acme/proxy/LabelHolderImpl# (553 bytes encoded)
++  fullName com.acme.proxy.LabelHolderImpl; binaryName com.acme.proxy.LabelHolderImpl; kind Class; runtimeClass #0
++  classes #0 _root_.com.acme.proxy.LabelHolderImpl, #1 _root_.com.acme.proxy.Label
++  parent java/lang/Object#
++  parent com/acme/proxy/LabelHolder#
++  base com/acme/proxy/LabelHolderImpl#
++  base com/acme/proxy/LabelHolder#
++  base com/acme/proxy/Holder#[com/acme/proxy/Label#]
++  base java/lang/Object#
++  base scala/Matchable#
++  base scala/Any#
++  annotation p5/lib/Scoped# instance 0 () site Class
++  modifiers final
++  constructor `<init>`(). index 0 primary
++    clause plain
++  method get(). get index 0 returns com/acme/proxy/Label#
++    overrides [com/acme/proxy/LabelHolder#get()., com/acme/proxy/Holder#get().]
++    clause plain
++  method put(). put index 1 returns java/lang/String#
++    overrides [com/acme/proxy/LabelHolder#put()., com/acme/proxy/Holder#put().]
++    clause plain
++      parameter value: com/acme/proxy/Label# class #1
+ class com/acme/proxy/Meters# (268 bytes encoded)
+   fullName com.acme.proxy.Meters; binaryName com.acme.proxy.Meters; kind Class; runtimeClass #0
+   classes #0 _root_.com.acme.proxy.Meters, #1 _root_.scala.Double
+diff --git a/ap0/phase5/fixture-metadata/src/main/resources/META-INF/com/anjunar/scalaee/reflection/com_anjunar_ap0_phase5.manifest b/ap0/phase5/fixture-metadata/src/main/resources/META-INF/com/anjunar/scalaee/reflection/com_anjunar_ap0_phase5.manifest
+index 717b619..cd2f68d 100644
+--- a/ap0/phase5/fixture-metadata/src/main/resources/META-INF/com/anjunar/scalaee/reflection/com_anjunar_ap0_phase5.manifest
++++ b/ap0/phase5/fixture-metadata/src/main/resources/META-INF/com/anjunar/scalaee/reflection/com_anjunar_ap0_phase5.manifest
+@@ -9,6 +9,10 @@ d com.acme.proxy.ExoticImpl
+ d com.acme.proxy.Finder
+ d com.acme.proxy.FriendlyGreeter
+ d com.acme.proxy.Greeter
++d com.acme.proxy.Holder
++d com.acme.proxy.Label
++d com.acme.proxy.LabelHolder
++d com.acme.proxy.LabelHolderImpl
+ d com.acme.proxy.Meters
+ d com.acme.proxy.NamedCounter
+ d com.acme.proxy.Outer$
+@@ -25,7 +29,9 @@ p com.acme.proxy.Counter
+ p com.acme.proxy.Exotic
+ p com.acme.proxy.Finder
+ p com.acme.proxy.Greeter
++p com.acme.proxy.Holder
++p com.acme.proxy.LabelHolder
+ p com.acme.proxy.RemoteCatalog
+ p com.acme.proxy.UserFinder
+ p com.acme.proxy.UserRepo
+-z 0EAD301D
++z A6DFFC54
+diff --git a/ap0/phase5/fixture-metadata/src/main/resources/META-INF/native-image/com.anjunar/ap0-phase5/reachability-metadata.json b/ap0/phase5/fixture-metadata/src/main/resources/META-INF/native-image/com.anjunar/ap0-phase5/reachability-metadata.json
+index f6a4a12..c51186d 100644
+--- a/ap0/phase5/fixture-metadata/src/main/resources/META-INF/native-image/com.anjunar/ap0-phase5/reachability-metadata.json
++++ b/ap0/phase5/fixture-metadata/src/main/resources/META-INF/native-image/com.anjunar/ap0-phase5/reachability-metadata.json
+@@ -4,6 +4,7 @@
+     { "type": { "proxy": ["com.acme.proxy.Counter", "p5.lib.JNamed"] } },
+     { "type": { "proxy": ["com.acme.proxy.Exotic"] } },
+     { "type": { "proxy": ["com.acme.proxy.Greeter"] } },
++    { "type": { "proxy": ["com.acme.proxy.LabelHolder"] } },
+     { "type": { "proxy": ["com.acme.proxy.RemoteCatalog"] } },
+     { "type": { "proxy": ["com.acme.proxy.UserFinder"] } }
+   ]
+diff --git a/ap0/phase5/fixture-metadata/src/main/scala/com/anjunar/scalaee/reflection/generated/com_anjunar_ap0_phase5/Module.scala b/ap0/phase5/fixture-metadata/src/main/scala/com/anjunar/scalaee/reflection/generated/com_anjunar_ap0_phase5/Module.scala
+index ed39b5e..f613be9 100644
+--- a/ap0/phase5/fixture-metadata/src/main/scala/com/anjunar/scalaee/reflection/generated/com_anjunar_ap0_phase5/Module.scala
++++ b/ap0/phase5/fixture-metadata/src/main/scala/com/anjunar/scalaee/reflection/generated/com_anjunar_ap0_phase5/Module.scala
+@@ -9,7 +9,7 @@ final class Module extends _root_.com.anjunar.scalaee.reflection.spi.MetadataMod
+   override def abiVersion: _root_.scala.Int = 3
+ 
+   override def index: _root_.scala.Array[_root_.java.lang.String] =
+-    _root_.scala.Array[_root_.java.lang.String]("anjunar-index 2\ns com/acme/proxy/Auditable#\ns java/lang/Object#\ns scala/Matchable#\ns scala/Any#\ns com/acme/proxy/AuditedGreeter#\ns com/acme/proxy/Greeter#\ns com/acme/proxy/Base#\ns com/acme/proxy/Counter#\ns com/acme/proxy/Exotic#\ns com/acme/proxy/ExoticImpl#\ns p5/lib/Scoped#\ns com/acme/proxy/Finder#\ns com/acme/proxy/FriendlyGreeter#\ns java/io/Serializable#\ns scala/Product#\ns scala/Equals#\ns com/acme/proxy/Meters#\ns scala/AnyVal#\ns com/acme/proxy/NamedCounter#\ns p5/lib/RequestScoped#\ns p5/lib/JNamed#\ns com/acme/proxy/Outer.\ns com/acme/proxy/Outer.Inner#\ns com/acme/proxy/RemoteCatalog#\ns p5/lib/Remote#\ns com/acme/proxy/UserFinder#\ns com/acme/proxy/UserFinderImpl#\ns com/acme/proxy/UserId#\ns com/acme/proxy/UserRepo#\ns com/acme/proxy/UserRepoImpl#\ns scala/volatile#\ns scala/annotation/meta/field#\nx m 30 5 31\nx s 0 28\nx s 7 20\nx s 8\nx s 5\nx s 23\nx s 25\ne Trait 0 com.acme.proxy.Auditable com.acme.proxy.Auditable 0 1 2 3\nx p\ne Class 4 com.acme.proxy.AuditedGreeter com.acme.proxy.AuditedGreeter 0 0 5 1 2 3\ne Trait 6 com.acme.proxy.Base com.acme.proxy.Base 0 1 2 3\nx p\ne Trait 7 com.acme.proxy.Counter com.acme.proxy.Counter 0 1 2 3\nx p\ne Trait 8 com.acme.proxy.Exotic com.acme.proxy.Exotic 0 1 2 3\nx p\ne Class 9 com.acme.proxy.ExoticImpl com.acme.proxy.ExoticImpl 1 10 8 1 2 3\ne Trait 11 com.acme.proxy.Finder com.acme.proxy.Finder 0 1 2 3\nx p\ne Class 12 com.acme.proxy.FriendlyGreeter com.acme.proxy.FriendlyGreeter 0 13 14 15 5 1 2 3\ne Trait 5 com.acme.proxy.Greeter com.acme.proxy.Greeter 0 1 2 3\nx p\ne Class 16 com.acme.proxy.Meters com.acme.proxy.Meters 0 17 2 3\ne Class 18 com.acme.proxy.NamedCounter com.acme.proxy.NamedCounter 1 19 20 7 1 2 3\ne Object 21 com.acme.proxy.Outer com.acme.proxy.Outer$ 0 1 2 3\ne Class 22 com.acme.proxy.Outer.Inner com.acme.proxy.Outer$Inner 0 13 14 15 1 2 3\ne Trait 23 com.acme.proxy.RemoteCatalog com.acme.proxy.RemoteCatalog 1 24 1 2 3\nx p\ne Trait 25 com.acme.proxy.UserFinder com.acme.proxy.UserFinder 0 11 1 2 3\nx p\ne Class 26 com.acme.proxy.UserFinderImpl com.acme.proxy.UserFinderImpl 1 10 25 11 1 2 3\ne Class 27 com.acme.proxy.UserId com.acme.proxy.UserId 0 17 2 3\ne Trait 28 com.acme.proxy.UserRepo com.acme.proxy.UserRepo 0 6 1 2 3\nx p\ne Class 29 com.acme.proxy.UserRepoImpl com.acme.proxy.UserRepoImpl 1 19 0 28 6 1 2 3\nz 381F6A84\n")
++    _root_.scala.Array[_root_.java.lang.String]("anjunar-index 2\ns com/acme/proxy/Auditable#\ns java/lang/Object#\ns scala/Matchable#\ns scala/Any#\ns com/acme/proxy/AuditedGreeter#\ns com/acme/proxy/Greeter#\ns com/acme/proxy/Base#\ns com/acme/proxy/Counter#\ns com/acme/proxy/Exotic#\ns com/acme/proxy/ExoticImpl#\ns p5/lib/Scoped#\ns com/acme/proxy/Finder#\ns com/acme/proxy/FriendlyGreeter#\ns java/io/Serializable#\ns scala/Product#\ns scala/Equals#\ns com/acme/proxy/Holder#\ns com/acme/proxy/Label#\ns scala/AnyVal#\ns com/acme/proxy/LabelHolder#\ns com/acme/proxy/LabelHolderImpl#\ns com/acme/proxy/Meters#\ns com/acme/proxy/NamedCounter#\ns p5/lib/RequestScoped#\ns p5/lib/JNamed#\ns com/acme/proxy/Outer.\ns com/acme/proxy/Outer.Inner#\ns com/acme/proxy/RemoteCatalog#\ns p5/lib/Remote#\ns com/acme/proxy/UserFinder#\ns com/acme/proxy/UserFinderImpl#\ns com/acme/proxy/UserId#\ns com/acme/proxy/UserRepo#\ns com/acme/proxy/UserRepoImpl#\ns scala/volatile#\ns scala/annotation/meta/field#\nx m 34 5 35\nx s 0 32\nx s 7 24\nx s 8\nx s 5\nx s 19\nx s 27\nx s 29\ne Trait 0 com.acme.proxy.Auditable com.acme.proxy.Auditable 0 1 2 3\nx p\ne Class 4 com.acme.proxy.AuditedGreeter com.acme.proxy.AuditedGreeter 0 0 5 1 2 3\ne Trait 6 com.acme.proxy.Base com.acme.proxy.Base 0 1 2 3\nx p\ne Trait 7 com.acme.proxy.Counter com.acme.proxy.Counter 0 1 2 3\nx p\ne Trait 8 com.acme.proxy.Exotic com.acme.proxy.Exotic 0 1 2 3\nx p\ne Class 9 com.acme.proxy.ExoticImpl com.acme.proxy.ExoticImpl 1 10 8 1 2 3\ne Trait 11 com.acme.proxy.Finder com.acme.proxy.Finder 0 1 2 3\nx p\ne Class 12 com.acme.proxy.FriendlyGreeter com.acme.proxy.FriendlyGreeter 0 13 14 15 5 1 2 3\ne Trait 5 com.acme.proxy.Greeter com.acme.proxy.Greeter 0 1 2 3\nx p\ne Trait 16 com.acme.proxy.Holder com.acme.proxy.Holder 0 1 2 3\nx p\ne Class 17 com.acme.proxy.Label com.acme.proxy.Label 0 18 2 3\ne Trait 19 com.acme.proxy.LabelHolder com.acme.proxy.LabelHolder 0 16 1 2 3\nx p\ne Class 20 com.acme.proxy.LabelHolderImpl com.acme.proxy.LabelHolderImpl 1 10 19 16 1 2 3\ne Class 21 com.acme.proxy.Meters com.acme.proxy.Meters 0 18 2 3\ne Class 22 com.acme.proxy.NamedCounter com.acme.proxy.NamedCounter 1 23 24 7 1 2 3\ne Object 25 com.acme.proxy.Outer com.acme.proxy.Outer$ 0 1 2 3\ne Class 26 com.acme.proxy.Outer.Inner com.acme.proxy.Outer$Inner 0 13 14 15 1 2 3\ne Trait 27 com.acme.proxy.RemoteCatalog com.acme.proxy.RemoteCatalog 1 28 1 2 3\nx p\ne Trait 29 com.acme.proxy.UserFinder com.acme.proxy.UserFinder 0 11 1 2 3\nx p\ne Class 30 com.acme.proxy.UserFinderImpl com.acme.proxy.UserFinderImpl 1 10 29 11 1 2 3\ne Class 31 com.acme.proxy.UserId com.acme.proxy.UserId 0 18 2 3\ne Trait 32 com.acme.proxy.UserRepo com.acme.proxy.UserRepo 0 6 1 2 3\nx p\ne Class 33 com.acme.proxy.UserRepoImpl com.acme.proxy.UserRepoImpl 1 23 0 32 6 1 2 3\nz 89DA6C35\n")
+ 
+   override def load(slot: _root_.scala.Int): _root_.com.anjunar.scalaee.reflection.spi.ClassMetadata =
+     (slot: @_root_.scala.annotation.switch) match
+@@ -22,14 +22,18 @@ final class Module extends _root_.com.anjunar.scalaee.reflection.spi.MetadataMod
+       case 6 => (new _root_.com.acme.proxy.`Finder$$Reflection`(): _root_.scala.AnyRef).asInstanceOf[_root_.com.anjunar.scalaee.reflection.spi.ClassMetadata]
+       case 7 => (new _root_.com.acme.proxy.`FriendlyGreeter$$Reflection`(): _root_.scala.AnyRef).asInstanceOf[_root_.com.anjunar.scalaee.reflection.spi.ClassMetadata]
+       case 8 => (new _root_.com.acme.proxy.`Greeter$$Reflection`(): _root_.scala.AnyRef).asInstanceOf[_root_.com.anjunar.scalaee.reflection.spi.ClassMetadata]
+-      case 9 => (new _root_.com.acme.proxy.`Meters$$Reflection`(): _root_.scala.AnyRef).asInstanceOf[_root_.com.anjunar.scalaee.reflection.spi.ClassMetadata]
+-      case 10 => (new _root_.com.acme.proxy.`NamedCounter$$Reflection`(): _root_.scala.AnyRef).asInstanceOf[_root_.com.anjunar.scalaee.reflection.spi.ClassMetadata]
+-      case 11 => (new _root_.com.acme.proxy.`Outer$$$Reflection`(): _root_.scala.AnyRef).asInstanceOf[_root_.com.anjunar.scalaee.reflection.spi.ClassMetadata]
+-      case 12 => (new _root_.com.acme.proxy.`Outer$Inner$$Reflection`(): _root_.scala.AnyRef).asInstanceOf[_root_.com.anjunar.scalaee.reflection.spi.ClassMetadata]
+-      case 13 => (new _root_.com.acme.proxy.`RemoteCatalog$$Reflection`(): _root_.scala.AnyRef).asInstanceOf[_root_.com.anjunar.scalaee.reflection.spi.ClassMetadata]
+-      case 14 => (new _root_.com.acme.proxy.`UserFinder$$Reflection`(): _root_.scala.AnyRef).asInstanceOf[_root_.com.anjunar.scalaee.reflection.spi.ClassMetadata]
+-      case 15 => (new _root_.com.acme.proxy.`UserFinderImpl$$Reflection`(): _root_.scala.AnyRef).asInstanceOf[_root_.com.anjunar.scalaee.reflection.spi.ClassMetadata]
+-      case 16 => (new _root_.com.acme.proxy.`UserId$$Reflection`(): _root_.scala.AnyRef).asInstanceOf[_root_.com.anjunar.scalaee.reflection.spi.ClassMetadata]
+-      case 17 => (new _root_.com.acme.proxy.`UserRepo$$Reflection`(): _root_.scala.AnyRef).asInstanceOf[_root_.com.anjunar.scalaee.reflection.spi.ClassMetadata]
+-      case 18 => (new _root_.com.acme.proxy.`UserRepoImpl$$Reflection`(): _root_.scala.AnyRef).asInstanceOf[_root_.com.anjunar.scalaee.reflection.spi.ClassMetadata]
++      case 9 => (new _root_.com.acme.proxy.`Holder$$Reflection`(): _root_.scala.AnyRef).asInstanceOf[_root_.com.anjunar.scalaee.reflection.spi.ClassMetadata]
++      case 10 => (new _root_.com.acme.proxy.`Label$$Reflection`(): _root_.scala.AnyRef).asInstanceOf[_root_.com.anjunar.scalaee.reflection.spi.ClassMetadata]
++      case 11 => (new _root_.com.acme.proxy.`LabelHolder$$Reflection`(): _root_.scala.AnyRef).asInstanceOf[_root_.com.anjunar.scalaee.reflection.spi.ClassMetadata]
++      case 12 => (new _root_.com.acme.proxy.`LabelHolderImpl$$Reflection`(): _root_.scala.AnyRef).asInstanceOf[_root_.com.anjunar.scalaee.reflection.spi.ClassMetadata]
++      case 13 => (new _root_.com.acme.proxy.`Meters$$Reflection`(): _root_.scala.AnyRef).asInstanceOf[_root_.com.anjunar.scalaee.reflection.spi.ClassMetadata]
++      case 14 => (new _root_.com.acme.proxy.`NamedCounter$$Reflection`(): _root_.scala.AnyRef).asInstanceOf[_root_.com.anjunar.scalaee.reflection.spi.ClassMetadata]
++      case 15 => (new _root_.com.acme.proxy.`Outer$$$Reflection`(): _root_.scala.AnyRef).asInstanceOf[_root_.com.anjunar.scalaee.reflection.spi.ClassMetadata]
++      case 16 => (new _root_.com.acme.proxy.`Outer$Inner$$Reflection`(): _root_.scala.AnyRef).asInstanceOf[_root_.com.anjunar.scalaee.reflection.spi.ClassMetadata]
++      case 17 => (new _root_.com.acme.proxy.`RemoteCatalog$$Reflection`(): _root_.scala.AnyRef).asInstanceOf[_root_.com.anjunar.scalaee.reflection.spi.ClassMetadata]
++      case 18 => (new _root_.com.acme.proxy.`UserFinder$$Reflection`(): _root_.scala.AnyRef).asInstanceOf[_root_.com.anjunar.scalaee.reflection.spi.ClassMetadata]
++      case 19 => (new _root_.com.acme.proxy.`UserFinderImpl$$Reflection`(): _root_.scala.AnyRef).asInstanceOf[_root_.com.anjunar.scalaee.reflection.spi.ClassMetadata]
++      case 20 => (new _root_.com.acme.proxy.`UserId$$Reflection`(): _root_.scala.AnyRef).asInstanceOf[_root_.com.anjunar.scalaee.reflection.spi.ClassMetadata]
++      case 21 => (new _root_.com.acme.proxy.`UserRepo$$Reflection`(): _root_.scala.AnyRef).asInstanceOf[_root_.com.anjunar.scalaee.reflection.spi.ClassMetadata]
++      case 22 => (new _root_.com.acme.proxy.`UserRepoImpl$$Reflection`(): _root_.scala.AnyRef).asInstanceOf[_root_.com.anjunar.scalaee.reflection.spi.ClassMetadata]
+       case _ => noSuchSlot(slot)
+diff --git a/ap0/phase5/fixture-metadata/src/main/scala/com/anjunar/scalaee/reflection/generated/com_anjunar_ap0_phase5/Proxies.scala b/ap0/phase5/fixture-metadata/src/main/scala/com/anjunar/scalaee/reflection/generated/com_anjunar_ap0_phase5/Proxies.scala
+index e29c95e..e86d10f 100644
+--- a/ap0/phase5/fixture-metadata/src/main/scala/com/anjunar/scalaee/reflection/generated/com_anjunar_ap0_phase5/Proxies.scala
++++ b/ap0/phase5/fixture-metadata/src/main/scala/com/anjunar/scalaee/reflection/generated/com_anjunar_ap0_phase5/Proxies.scala
+@@ -14,6 +14,7 @@ final class Proxies extends _root_.com.anjunar.scalaee.reflection.spi.ProxyModul
+       case 1 => _root_.java.lang.reflect.Proxy.newProxyInstance(_root_.scala.Predef.classOf[_root_.com.acme.proxy.Counter].getClassLoader, _root_.scala.Array[_root_.java.lang.Class[?]](_root_.scala.Predef.classOf[_root_.com.acme.proxy.Counter], _root_.scala.Predef.classOf[_root_.p5.lib.JNamed]), h)
+       case 2 => _root_.java.lang.reflect.Proxy.newProxyInstance(_root_.scala.Predef.classOf[_root_.com.acme.proxy.Exotic].getClassLoader, _root_.scala.Array[_root_.java.lang.Class[?]](_root_.scala.Predef.classOf[_root_.com.acme.proxy.Exotic]), h)
+       case 3 => _root_.java.lang.reflect.Proxy.newProxyInstance(_root_.scala.Predef.classOf[_root_.com.acme.proxy.Greeter].getClassLoader, _root_.scala.Array[_root_.java.lang.Class[?]](_root_.scala.Predef.classOf[_root_.com.acme.proxy.Greeter]), h)
+-      case 4 => _root_.java.lang.reflect.Proxy.newProxyInstance(_root_.scala.Predef.classOf[_root_.com.acme.proxy.RemoteCatalog].getClassLoader, _root_.scala.Array[_root_.java.lang.Class[?]](_root_.scala.Predef.classOf[_root_.com.acme.proxy.RemoteCatalog]), h)
+-      case 5 => _root_.java.lang.reflect.Proxy.newProxyInstance(_root_.scala.Predef.classOf[_root_.com.acme.proxy.UserFinder].getClassLoader, _root_.scala.Array[_root_.java.lang.Class[?]](_root_.scala.Predef.classOf[_root_.com.acme.proxy.UserFinder]), h)
++      case 4 => _root_.java.lang.reflect.Proxy.newProxyInstance(_root_.scala.Predef.classOf[_root_.com.acme.proxy.LabelHolder].getClassLoader, _root_.scala.Array[_root_.java.lang.Class[?]](_root_.scala.Predef.classOf[_root_.com.acme.proxy.LabelHolder]), h)
++      case 5 => _root_.java.lang.reflect.Proxy.newProxyInstance(_root_.scala.Predef.classOf[_root_.com.acme.proxy.RemoteCatalog].getClassLoader, _root_.scala.Array[_root_.java.lang.Class[?]](_root_.scala.Predef.classOf[_root_.com.acme.proxy.RemoteCatalog]), h)
++      case 6 => _root_.java.lang.reflect.Proxy.newProxyInstance(_root_.scala.Predef.classOf[_root_.com.acme.proxy.UserFinder].getClassLoader, _root_.scala.Array[_root_.java.lang.Class[?]](_root_.scala.Predef.classOf[_root_.com.acme.proxy.UserFinder]), h)
+       case _ => noSuchShape(shape)
+diff --git a/ap0/phase5/keys/src/test/scala/p5/keys/KeyTableSuite.scala b/ap0/phase5/keys/src/test/scala/p5/keys/KeyTableSuite.scala
+index 1eeec99..b0c6660 100644
+--- a/ap0/phase5/keys/src/test/scala/p5/keys/KeyTableSuite.scala
++++ b/ap0/phase5/keys/src/test/scala/p5/keys/KeyTableSuite.scala
+@@ -139,7 +139,7 @@ class KeyTableSuite extends munit.FunSuite:
+       val jvm = proxied(t.cls).filter(j => j.getName == scala.reflect.NameTransformer.encode(m.name) && (j.getDeclaringClass eq t.cls) && j.getParameterCount == generated.size)
+       if jvm.nonEmpty then
+         assert(
+-          jvm.exists(j => j.getParameterTypes.toSeq.zip(generated).forall((jp, gp) => (gp eq jp) || gp.isAssignableFrom(jp) || (gp.getName.endsWith("Meters") && jp == classOf[Double]) || (gp.getName.endsWith("UserId") && jp == classOf[Long]))),
++          jvm.exists(j => j.getParameterTypes.toSeq.zip(generated).forall((jp, gp) => (gp eq jp) || gp.isAssignableFrom(jp) || registry.forClass(gp).exists(_.modifiers.isValueClass))),
+           t.cls.getSimpleName + "." + m.name + ": generated " + generated.map(_.getName).mkString(",") + " does not accept the JVM's " + jvm.map(_.getParameterTypes.map(_.getName).mkString(",")).mkString(" | ")
+         )
+   }
+diff --git a/ap0/phase5/negative/src/main/scala/neg/Negative.scala b/ap0/phase5/negative/src/main/scala/neg/Negative.scala
+index 8e071a3..879aae1 100644
+--- a/ap0/phase5/negative/src/main/scala/neg/Negative.scala
++++ b/ap0/phase5/negative/src/main/scala/neg/Negative.scala
+@@ -88,18 +88,3 @@ trait Thermo:
+ final class ThermoImpl extends Thermo:
+   def temp(c: Units.Celsius): Double = 1.0
+ 
+-/** A value class over a reference type. */
+-final class Name(val value: String) extends AnyVal
+-
+-trait GBox[T]:
+-  def get(): T
+-
+-/** A value-class result that shares its JVM key with a generic member: `get()Ljava/lang/String;` and the bridge
+-  * `get()Ljava/lang/Object;` are both declared in `NameBox`, and only `Method.getReturnType`, which ADR-007 does not
+-  * allow, could tell them apart: not proxyable (R131).
+-  */
+-trait NameBox extends GBox[Name]:
+-  override def get(): Name
+-@p5.lib.Scoped
+-final class NameBoxImpl extends NameBox:
+-  def get(): Name = new Name("n")
+diff --git a/build.sbt b/build.sbt
+index fd06d00..e6526d1 100644
+--- a/build.sbt
++++ b/build.sbt
+@@ -1285,7 +1285,8 @@ lazy val phase5Shapes: Seq[Seq[String]] = Seq(
+   Seq("com.acme.proxy.UserFinder"),
+   Seq("com.acme.proxy.RemoteCatalog"),
+   Seq("com.acme.proxy.Auditable", "p5.lib.Clock"),
+-  Seq("com.acme.proxy.Greeter", "p5.lib.Clock")
++  Seq("com.acme.proxy.Greeter", "p5.lib.Clock"),
++  Seq("com.acme.proxy.LabelHolder")
+ )
+ 
+ lazy val ap0Phase5Checks = project
+@@ -1383,18 +1384,16 @@ lazy val ap0Phase5Negative = project
+         ("warning R131", "entry [neg.JSealed]: not registered: neg.JSealed is not proxyable: it is a Java sealed interface"),
+         ("warning R135", "entry [neg.Missing]: neg.Missing is no class, trait or Java interface on the classpath"),
+         ("warning R131", "trait neg.Thermo of neg.ThermoImpl is left out of its proxy shape: it is not proxyable: its method temp is not invocable through generated code"),
+-        ("warning R130", "neg.ThermoImpl carries @p5.lib.Scoped"),
+-        ("warning R131", "trait neg.NameBox of neg.NameBoxImpl is left out of its proxy shape: it is not proxyable: its member get returns the value class neg.Name under the JVM key get(), which a generic member it overrides shares")
++        ("warning R130", "neg.ThermoImpl carries @p5.lib.Scoped")
+       )
+       val found      = expected.map { case (prefix, fragment) => (prefix, fragment, diagnostics.find(d => d.startsWith(prefix) && d.contains(fragment))) }
+       val proxyLines = diagnostics.filter(d => Seq("R130", "R131", "R132", "R133", "R134", "R135").exists(code => d.contains(" " + code + " ")))
+       val unexpected = proxyLines.filterNot(d => found.exists(_._3.contains(d)))
+       val json       = out / "resources" / "META-INF" / "native-image" / "com.anjunar" / "ap0-phase5-negative" / "reachability-metadata.json"
+       val proxies    = out / "scala" / "com" / "anjunar" / "scalaee" / "reflection" / "generated" / "com_anjunar_ap0_phase5_negative" / "Proxies.scala"
+-      // The proxyable neg.Fine, neg.Io and neg.Svc (their classes warn only), and the proxyable generic base traits of
+-      // IntBoxImpl and NameBoxImpl, whose own traits are
+-      // not proxyable (the minimal set of proxyable traits a class implements, 11.4).
+-      val registered = Seq("neg.Box", "neg.Fine", "neg.GBox", "neg.Io", "neg.Svc")
++      // The proxyable neg.Fine, neg.Io and neg.Svc (their classes warn only), and the proxyable generic base trait of
++      // IntBoxImpl, whose own trait is not proxyable (the minimal set of proxyable traits a class implements, 11.4).
++      val registered = Seq("neg.Box", "neg.Fine", "neg.Io", "neg.Svc")
+       val jsonText   = if (json.exists) IO.read(json) else ""
+       val onlyFine   = registered.forall(n => jsonText.contains("[\"" + n + "\"]")) && "\"proxy\"".r.findAllMatchIn(jsonText).size == registered.size &&
+         proxies.exists && "Proxy.newProxyInstance".r.findAllMatchIn(IO.read(proxies)).size == registered.size
+@@ -1405,7 +1404,7 @@ lazy val ap0Phase5Negative = project
+       ) ++ (if (output.startsWith("error")) output.linesIterator.drop(1).take(40).map("  " + _).toSeq else Nil) ++ Seq(
+       ) ++ found.map { case (p, f, d) => (if (d.isDefined) "found    " else "MISSING  ") + p + " ... " + f + d.fold("")(" -> " + _) } ++
+         unexpected.map("UNEXPECTED " + _) ++
+-        Seq("registered exactly the proxyable [neg.Box], [neg.Fine], [neg.GBox], [neg.Io], [neg.Svc] (call sites, reachability-metadata.json): " + onlyFine) ++
++        Seq("registered exactly the proxyable [neg.Box], [neg.Fine], [neg.Io], [neg.Svc] (call sites, reachability-metadata.json): " + onlyFine) ++
+         Seq("all diagnostics:") ++ diagnostics.map("  " + _) ++
+         Seq("result: " + (if (ok) "PASS" else "FAIL"))
+       IO.write(out / "phase5-negative.txt", report.mkString("", "\n", "\n"))
+diff --git a/project/ForbiddenApiScan.scala b/project/ForbiddenApiScan.scala
+index 051aa14..45e9bea 100644
+--- a/project/ForbiddenApiScan.scala
++++ b/project/ForbiddenApiScan.scala
+@@ -18,8 +18,8 @@ import sbt.util.Logger
+   * proxy boundary, the runtime's proxy package (`com/anjunar/scalaee/reflection/runtime/proxy/`) and the generated proxy
+   * call sites (`com/anjunar/scalaee/reflection/generated/<id>/Proxies`), where exactly the allowances of ADR-007 are
+   * accepted: `Proxy.newProxyInstance` with a constant interface array, `Proxy.isProxyClass`, `Proxy.getInvocationHandler`,
+-  * implementing `InvocationHandler`, and `getName`, `getParameterTypes`, `getParameterCount`, `getDeclaringClass` on
+-  * `Method`. The type `InvocationHandler` appears in the signature of the JVM-only SPI class `spi.ProxyModule` (10.1).
++  * implementing `InvocationHandler`, and `getName`, `getParameterTypes`, `getParameterCount`, `getDeclaringClass` and
++  * `getReturnType` (since the phase-5 follow-up) on `Method`. The type `InvocationHandler` appears in the signature of the JVM-only SPI class `spi.ProxyModule` (10.1).
+   * `Method.invoke` and `InvocationHandler.invokeDefault` are forbidden everywhere. Every `Proxy.newProxyInstance` call
+   * must receive an array literal of class constants, and the runtime contains none (13.1 rule 7).
+   */
+@@ -96,7 +96,9 @@ object ForbiddenApiScan {
+     "java/lang/reflect/Method.getName",
+     "java/lang/reflect/Method.getParameterTypes",
+     "java/lang/reflect/Method.getParameterCount",
+-    "java/lang/reflect/Method.getDeclaringClass"
++    "java/lang/reflect/Method.getDeclaringClass",
++    // Decided on the phase-5 report (section 11, item 2): a miss picks the entry of a key with several return types.
++    "java/lang/reflect/Method.getReturnType"
+   )
+ 
+   /** ADR-007: the type `InvocationHandler` in the signature of the JVM-only SPI class of the proxy call sites (10.1). */
+diff --git a/scala-ee-reflection-api/src/main/scala/com/anjunar/scalaee/reflection/spi/SpecCodec.scala b/scala-ee-reflection-api/src/main/scala/com/anjunar/scalaee/reflection/spi/SpecCodec.scala
+index 57daf3d..c456a3b 100644
+--- a/scala-ee-reflection-api/src/main/scala/com/anjunar/scalaee/reflection/spi/SpecCodec.scala
++++ b/scala-ee-reflection-api/src/main/scala/com/anjunar/scalaee/reflection/spi/SpecCodec.scala
+@@ -210,10 +210,17 @@ import com.anjunar.scalaee.reflection.*
+   *                                                                 to `)`, distinct per member. For a property the keys
+   *                                                                 without parameter read it, those with one write it
+   *                                                                 (after every other record of the member)
++  * x br str*                                                       further JVM methods of the same member whose keys the
++  *                                                                 member's `x b` already names, with another return type
++  *                                                                 (a covariant override, or a value-class result beside
++  *                                                                 the erased generic it overrides: `get()Ljava/lang/String;`
++  *                                                                 beside `get()Ljava/lang/Object;`); right after `x b`
++  *                                                                 (phase-5 follow-up)
+   * }}}
+   *
+-  * A reader without it sees no keys; it reads and dispatches everything as before, so neither the format version nor
+-  * `abiVersion` changes.
++  * A reader without them sees no keys; it reads and dispatches everything as before, so neither the format version nor
++  * `abiVersion` changes. A reader of phase 5 without `x br` sees each key once, with the return type of the member's own
++  * signature.
+   *
+   * =Module index=
+   *
+@@ -575,8 +582,13 @@ object SpecCodec:
+   private def proxyKeys(w: Writer, id: String, keys: Seq[String]): Unit =
+     if keys.nonEmpty then
+       keys.foreach(k => if !wellFormedKey(k) then throw new IllegalArgumentException(id + ": malformed proxy key '" + k + "'"))
+-      if keys.map(k => k.substring(0, k.indexOf(')') + 1)).distinct.size != keys.size then throw new IllegalArgumentException(id + ": two descriptors of one proxy key " + keys.mkString(" "))
+-      w.tag('x'); w.word("b"); keys.foreach(w.str); w.end()
++      if keys.distinct.size != keys.size then throw new IllegalArgumentException(id + ": a proxy descriptor twice " + keys.mkString(" "))
++      // The first descriptor of each key in `x b`, the others (other return types of a key) in `x br`.
++      val seen   = mutable.HashSet.empty[String]
++      val (first, more) = keys.partition(k => seen.add(k.substring(0, k.indexOf(')') + 1)))
++      w.tag('x'); w.word("b"); first.foreach(w.str); w.end()
++      if more.nonEmpty then
++        w.tag('x'); w.word("br"); more.foreach(w.str); w.end()
+ 
+   /** A JVM method descriptor with its name: `name(params)return`, a name before `(` and a return descriptor after `)`. */
+   private def wellFormedKey(k: String): Boolean =
+@@ -1341,6 +1353,29 @@ object SpecCodec:
+                   methods(methods.length - 1) = m.copy(proxyKeys = list)
+                 case _ => r.fail("proxy keys without a preceding property or method")
+               r.end()
++            // ---- Phase-5 follow-up: other return types of keys the member's `x b` names ----
++            case "br" =>
++              val before = last match
++                case 'v' => properties.last.proxyKeys
++                case 'm' => methods.last.proxyKeys
++                case _   => r.fail("proxy return variants without a preceding property or method")
++              if before.isEmpty then r.fail("proxy return variants without a preceding proxy key record")
++              val keys = Vector.newBuilder[String]
++              var n    = 0
++              while r.more do
++                val k = r.str()
++                if !wellFormedKey(k) then r.fail("malformed proxy key '" + k + "'")
++                if !before.exists(b => b.regionMatches(0, k, 0, k.indexOf(')') + 1) && b.indexOf(')') == k.indexOf(')')) then
++                  r.fail("a proxy return variant '" + k + "' of a key the member's x b does not name")
++                keys += k
++                n += 1
++              if n == 0 then r.fail("a proxy return variant record without keys")
++              val all = before ++ keys.result()
++              if all.distinct.size != all.size then r.fail("duplicate proxy descriptors")
++              last match
++                case 'v' => properties(properties.length - 1) = properties.last.copy(proxyKeys = all)
++                case _   => methods(methods.length - 1) = methods.last.copy(proxyKeys = all)
++              r.end()
+             case _ => r.skip() // an extension this reader does not know
+         case 0   => r.fail("unexpected end of text")
+         case t   => r.fail("unexpected record '" + t + "' (expected a constructor 'k', property 'v' or method 'm')")
+diff --git a/scala-ee-reflection-api/src/test/scala/com/anjunar/scalaee/reflection/spi/ProxyCodecSuite.scala b/scala-ee-reflection-api/src/test/scala/com/anjunar/scalaee/reflection/spi/ProxyCodecSuite.scala
+index 0cb9e5c..770f478 100644
+--- a/scala-ee-reflection-api/src/test/scala/com/anjunar/scalaee/reflection/spi/ProxyCodecSuite.scala
++++ b/scala-ee-reflection-api/src/test/scala/com/anjunar/scalaee/reflection/spi/ProxyCodecSuite.scala
+@@ -66,11 +66,36 @@ class ProxyCodecSuite extends munit.FunSuite:
+     assertEquals(decode(stripped), bare)
+   }
+ 
+-  test("the writer refuses malformed keys and two descriptors of one key") {
+-    for bad <- Seq(Seq("find"), Seq("find(I)"), Seq("(I)V"), Seq("find(I)V", "find(I)V"), Seq("find(I)V", "find(I)I")) do
++  test("the writer refuses malformed keys and one descriptor twice") {
++    for bad <- Seq(Seq("find"), Seq("find(I)"), Seq("(I)V"), Seq("find(I)V", "find(I)V")) do
+       intercept[IllegalArgumentException](SpecCodec.encodeClass(repo.copy(methods = Seq(repo.methods(0).copy(proxyKeys = bad)))))
+   }
+ 
++  test("other return types of a key round-trip as x br right after x b; a reader without x br keeps the first of each key") {
++    // A value-class result beside the erased generic it overrides (`NameBox extends GBox[Name]`), and a covariant override.
++    val keys  = Seq("get()Ljava/lang/String;", "get()Ljava/lang/Object;", "find(I)Ljava/lang/String;", "find(I)Ljava/lang/Object;")
++    val spec  = repo.copy(methods = Seq(repo.methods(0).copy(proxyKeys = keys)))
++    val text  = SpecCodec.encodeClass(spec)
++    val lines = text.linesIterator.toVector
++    val b     = lines.indexWhere(_.startsWith("x b get"))
++    assertEquals(lines(b), "x b get()Ljava/lang/String; find(I)Ljava/lang/String;")
++    assertEquals(lines(b + 1), "x br get()Ljava/lang/Object; find(I)Ljava/lang/Object;")
++    assertEquals(decode(text).methods(0).proxyKeys.toSet, keys.toSet)
++    // A reader of phase 5 skips the unknown sub-tag: what it sees is the text without the x br record.
++    val older = resealed(text.linesWithSeparators.filterNot(_.startsWith("x br ")).mkString)
++    assertEquals(decode(older).methods(0).proxyKeys, Seq("get()Ljava/lang/String;", "find(I)Ljava/lang/String;"))
++  }
++
++  test("misplaced or malformed return-variant records fail") {
++    val keys = Seq("get()Ljava/lang/String;", "get()Ljava/lang/Object;")
++    val text = SpecCodec.encodeClass(repo.copy(methods = Seq(repo.methods(0).copy(proxyKeys = keys))))
++    val br   = "x br get()Ljava/lang/Object;\n"
++    malformed(resealed(text.replace(br, "x br other()Ljava/lang/Object;\n")), "of a key the member's x b does not name")
++    malformed(resealed(text.replace(br, "x br get()Ljava/lang/String;\n")), "duplicate proxy descriptors")
++    malformed(resealed(text.replace(br, "x br\n")), "a proxy return variant record without keys")
++    malformed(resealed(text.replace("x b get()Ljava/lang/String;\n" + br, br)), "without a preceding proxy key record")
++  }
++
+   test("misplaced or malformed key records fail") {
+     val text = SpecCodec.encodeClass(repo)
+     val find = "x b find(I)Ljava/lang/String;\n"
+diff --git a/scala-ee-reflection-compiler/src/main/scala/com/anjunar/scalaee/reflection/compiler/Extractor.scala b/scala-ee-reflection-compiler/src/main/scala/com/anjunar/scalaee/reflection/compiler/Extractor.scala
+index 5586aa5..1ecfcd2 100644
+--- a/scala-ee-reflection-compiler/src/main/scala/com/anjunar/scalaee/reflection/compiler/Extractor.scala
++++ b/scala-ee-reflection-compiler/src/main/scala/com/anjunar/scalaee/reflection/compiler/Extractor.scala
+@@ -2301,10 +2301,14 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
+     val head = jvmName(m) + descriptors.mkString("(", "", ")")
+     KeyOf(head, head + ret.descriptor, ret)
+ 
+-  /** The keys of a member and of the members it overrides: one per key, the first (most specific) kept; and all. */
++  /** The JVM methods of a member and of the members it overrides, each descriptor once, the member's own first; and all.
++    * One key may appear with several return types (a covariant override; a value-class result beside the erased generic
++    * it overrides): the runtime tells them apart by `Method.getReturnType` where their conversions differ (11.3; decided
++    * on the phase-5 report, section 11, item 2).
++    */
+   private def keysWithOverridden(m: Symbol): (List[KeyOf], List[KeyOf]) =
+     val all = (m :: m.allOverriddenSymbols.toList).map(keyOf)
+-    (all.foldLeft(List.empty[KeyOf])((acc, k) => if acc.exists(_.key == k.key) then acc else acc :+ k), all)
++    (all.distinctBy(_.descriptor), all)
+ 
+   /** The JDK's rule for methods of one proxy class with the same name and parameters (`java.lang.reflect.Proxy`): if
+     * one return type is primitive or void, all must be the same; otherwise one must be assignable to all the others.
+@@ -2404,17 +2408,6 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
+     val declarations = ArrayBuffer.empty[(String, KeyOf)]
+     def keyed(m: Symbol, memberId: String, append: Boolean): Unit =
+       val (one, all) = keysWithOverridden(m)
+-      // 11.2: a value-class result whose key a generic declaration shares (`get()Ljava/lang/String;` of `NameBox` beside the
+-      // bridge `get()Ljava/lang/Object;` of `Box[Name]`, both in the trait) reaches the handler as two `Method`s that only
+-      // `Method.getReturnType` could tell apart, which ADR-007 does not allow at the proxy boundary.
+-      if isValueClassSymbol(signatureTypes(m)._2.dealias.typeSymbol) then
+-        all.groupBy(_.key).foreach { (key, ks) =>
+-          val returns = ks.map(_.ret.descriptor).distinct
+-          if returns.size > 1 then
+-            fail("its member " + m.name + " returns the value class " + fullNameOf(signatureTypes(m)._2.dealias.typeSymbol) + " under the JVM key " + key +
+-              ", which a generic member it overrides shares with the return types " + returns.mkString(" and ") +
+-              ": the proxy cannot tell the two JVM methods apart (ADR-007 allows no Method.getReturnType)")
+-        }
+       byMember(memberId) = if append then byMember.getOrElse(memberId, Nil) ++ one else one
+       all.foreach(k => declarations += ((label(m), k)))
+     spec.properties.foreach { p =>
+diff --git a/scala-ee-reflection-runtime/src/main/scalajvm/com/anjunar/scalaee/reflection/runtime/proxy/ProxyRuntime.scala b/scala-ee-reflection-runtime/src/main/scalajvm/com/anjunar/scalaee/reflection/runtime/proxy/ProxyRuntime.scala
+index 88b54d6..5c13234 100644
+--- a/scala-ee-reflection-runtime/src/main/scalajvm/com/anjunar/scalaee/reflection/runtime/proxy/ProxyRuntime.scala
++++ b/scala-ee-reflection-runtime/src/main/scalajvm/com/anjunar/scalaee/reflection/runtime/proxy/ProxyRuntime.scala
+@@ -159,6 +159,12 @@ private[proxy] object ProxyKeys:
+       i += 1
+     b.append(')').toString
+ 
++  /** The full descriptor `name(params)return` of `m`: [[of]] and `Method.getReturnType`, which ADR-007 allows at the proxy
++    * boundary since the decision on the phase-5 report (section 11, item 2); called only on a miss, and only for a key
++    * whose JVM methods need different conversions.
++    */
++  def descriptorOf(m: JvmMethod): String = of(m) + m.getReturnType.descriptorString
++
+   /** The key of a stored descriptor `name(params)return`: everything up to `)`. */
+   def keyOf(descriptor: String): String = descriptor.substring(0, descriptor.indexOf(')') + 1)
+ 
+@@ -215,10 +221,14 @@ private[runtime] final class ShapeRuntime(val entry: ShapeEntry, registry: Regis
+   private def miss(m: JvmMethod): KeyEntry =
+     missCount.incrementAndGet()
+     val key   = ProxyKeys.of(m)
+-    val found = tableOf().byKey.get(key)
++    val table = tableOf()
++    var found = table.byKey.get(key)
++    // A key whose JVM methods differ by return type and need different conversions (a value-class result beside the erased
++    // generic it overrides): the return type picks the entry.
++    if found eq MemberTable.ByReturnType then found = table.byDescriptor.get(ProxyKeys.descriptorOf(m))
+     if found eq null then
+       throw new UnmappedProxyMethodException(
+-        "Proxy shape " + entry.label + " has no member for the JVM method " + key + " declared in " + m.getDeclaringClass.getName +
++        "Proxy shape " + entry.label + " has no member for the JVM method " + ProxyKeys.descriptorOf(m) + " declared in " + m.getDeclaringClass.getName +
+           " (a member the compiler adds after TASTy is written, such as the initialiser of a concrete trait val, is never proxied; 11.3)"
+       )
+     val previous = cache.putIfAbsent(m, found)
+@@ -239,6 +249,10 @@ private[runtime] final class ShapeRuntime(val entry: ShapeEntry, registry: Regis
+     while it.hasNext do
+       val e = it.next()
+       b += e.getKey + " -> " + e.getValue.describe
++    val byReturn = tableOf().byDescriptor.entrySet().iterator()
++    while byReturn.hasNext do
++      val e = byReturn.next()
++      b += e.getKey + " -> " + e.getValue.describe
+     b.result().sorted
+ 
+ /** The merged key table of a shape (11.3): the tables of its interfaces and of their described base traits. For a key
+@@ -246,10 +260,16 @@ private[runtime] final class ShapeRuntime(val entry: ShapeEntry, registry: Regis
+   * unrelated traits the first in canonical order (each interface followed by its base traits). `members` counts the
+   * distinct members, the size of a handler's interceptor cache.
+   */
+-private[proxy] final class MemberTable(val byKey: java.util.HashMap[String, KeyEntry], val members: Int)
++/** The merged table of a shape: by key; for a key whose JVM methods need different conversions, [[MemberTable.ByReturnType]]
++  * there and one entry per full descriptor in `byDescriptor`.
++  */
++private[proxy] final class MemberTable(val byKey: java.util.HashMap[String, KeyEntry], val byDescriptor: java.util.HashMap[String, KeyEntry], val members: Int)
+ 
+ private[proxy] object MemberTable:
+ 
++  /** The marker of a key that needs the return type (never called). */
++  val ByReturnType: KeyEntry = KeyEntry.objectMethod(-1, "by return type")
++
+   private final class Candidate(val owner: ClassDescriptorImpl[?], val property: Boolean, val position: Int, val descriptor: String)
+ 
+   def build(shape: ShapeEntry, registry: Registry): MemberTable =
+@@ -284,8 +304,9 @@ private[proxy] object MemberTable:
+           i += 1
+     }
+ 
+-    val byKey   = new java.util.HashMap[String, KeyEntry]()
+-    val members = new java.util.HashMap[String, ProxyMember]()
++    val byKey        = new java.util.HashMap[String, KeyEntry]()
++    val byDescriptor = new java.util.HashMap[String, KeyEntry]()
++    val members      = new java.util.HashMap[String, ProxyMember]()
+     var slots   = 0
+     val it      = candidates.entrySet().iterator()
+     while it.hasNext do
+@@ -305,18 +326,25 @@ private[proxy] object MemberTable:
+         pm = ProxyMember.of(slots, kind, best.owner, best.position, registry)
+         slots += 1
+         members.put(id, pm)
+-      byKey.put(key, KeyEntry.of(pm, best.descriptor, registry))
++      // Every descriptor of the chosen member under this key (one per return type); the return type matters only where
++      // their conversions differ.
++      val descriptors = list.filter(c => (c.owner eq best.owner) && c.property == best.property && c.position == best.position).map(_.descriptor).distinct
++      val entries     = descriptors.map(d => KeyEntry.of(pm, d, registry))
++      if entries.map(_.unboxesResult).distinct.size <= 1 then byKey.put(key, entries.head)
++      else
++        byKey.put(key, ByReturnType)
++        entries.foreach(k => byDescriptor.put(k.descriptor, k))
+ 
+     // equals, hashCode and toString reach the handler like any other method (11.2); the ObjectMethods policy decides.
+     byKey.put("equals(Ljava/lang/Object;)", KeyEntry.objectMethod(KeyEntry.Equals, "equals"))
+     byKey.put("hashCode()", KeyEntry.objectMethod(KeyEntry.HashCode, "hashCode"))
+     byKey.put("toString()", KeyEntry.objectMethod(KeyEntry.ToString, "toString"))
+-    new MemberTable(byKey, slots)
++    new MemberTable(byKey, byDescriptor, slots)
+ 
+ /** Converts between a described value class and its underlying value through the value class's own generated metadata
+   * (11.2): `construct` of its primary constructor and `get` of the property of its parameter.
+   */
+-private[proxy] final class ValueClassCodec(metadata: ClassMetadata, constructIndex: Int, getIndex: Int, val cls: Class[?]):
++private[proxy] final class ValueClassCodec(metadata: ClassMetadata, constructIndex: Int, getIndex: Int, val cls: Class[?], val underlyingDescriptor: String):
+ 
+   /** The descriptor representation (the boxed value class) of the underlying value the proxy passes. */
+   def box(underlying: AnyRef): AnyRef =
+@@ -343,7 +371,9 @@ private[proxy] object ValueClassCodec:
+             throw new MetadataAbiException(
+               "value class " + d.fullName + " is in the signature of a proxied member, but its metadata has no invocable primary constructor or readable underlying property (11.2)"
+             )
+-          new ValueClassCodec(d.state.metadata, constructor.get.index, underlying.get.getter, cls)
++          val underlyingClass = d.properties.find(_.name == underlying.get.name).map(_.runtimeClass).orNull
++          val erased          = if underlyingClass == null then "Ljava/lang/Object;" else underlyingClass.descriptorString
++          new ValueClassCodec(d.state.metadata, constructor.get.index, underlying.get.getter, cls, erased)
+         case _ => null
+ 
+ /** One JVM key of a shape as the handler sees it: the member it reaches and the conversions between the proxy's
+@@ -351,8 +381,8 @@ private[proxy] object ValueClassCodec:
+   * the called JVM method declares the underlying type, and as the boxed value class where the method is the bridge of an
+   * overridden generic member (another key, `load(Ljava/lang/Object;)` beside `load(J)`): it is boxed unless it is an
+   * instance of the value class already. A value-class result is unboxed when the stored descriptor of the key returns
+-  * the underlying type. The generator makes a trait whose value-class result shares its key with a generic declaration
+-  * not proxyable: the JDK passes two `Method`s that the allowed accessors cannot tell apart (docs/phase5/report.md).
++  * the underlying type; where a key has both (a value-class result beside the erased generic it overrides), the table
++  * holds one entry per return type and the miss picks it by `Method.getReturnType` ([[MemberTable]]).
+   * Only keys with value classes copy the argument array.
+   */
+ private[proxy] final class KeyEntry(
+@@ -378,6 +408,9 @@ private[proxy] final class KeyEntry(
+ 
+   def toProxy(result: Any): AnyRef = if unwrap == null then result.asInstanceOf[AnyRef] else unwrap.unbox(result)
+ 
++  /** Whether a value-class result is unboxed for this JVM method. */
++  def unboxesResult: Boolean = unwrap != null
++
+ private[proxy] object KeyEntry:
+   final val Equals   = 1
+   final val HashCode = 2
+@@ -396,7 +429,9 @@ private[proxy] object KeyEntry:
+         wrap(i) = codec
+       i += 1
+     val resultCodec = ValueClassCodec.of(pm.resultClass, registry)
+-    val unwrap      = if resultCodec == null || ProxyKeys.returnOf(descriptor) == resultCodec.cls.descriptorString then null else resultCodec
++    // Unboxed only where the JVM method returns the underlying type; the value class itself, or the erasure of a generic
++    // result it overrides (`get()Ljava/lang/Object;` of `GBox[Name]`), returns the boxed value class.
++    val unwrap = if resultCodec != null && ProxyKeys.returnOf(descriptor) == resultCodec.underlyingDescriptor then resultCodec else null
+     new KeyEntry(0, pm, wrap, unwrap, descriptor)
+ 
+ /** One member of a shape: the descriptor of the trait that declares it, the generated dispatcher and index to call, the

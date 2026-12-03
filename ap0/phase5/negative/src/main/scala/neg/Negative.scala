@@ -94,9 +94,10 @@ final class Name(val value: String) extends AnyVal
 trait GBox[T]:
   def get(): T
 
-/** A value-class result that shares its JVM key with a generic member: `get()Ljava/lang/String;` and the bridge
-  * `get()Ljava/lang/Object;` are both declared in `NameBox`, and only `Method.getReturnType`, which ADR-007 does not
-  * allow, could tell them apart: not proxyable (R131).
+/** A value-class result that shares its JVM key with a generic member: the proxy class of `[NameBox]` has
+  * `get()Ljava/lang/String;` (expects the underlying `String`) and `get()Ljava/lang/Object;` (of `GBox`, expects the boxed
+  * `Name`), and the JDK passes the same `Method`, `NameBox.get()String`, to both, so no handler can tell them apart, not
+  * even through `Method.getReturnType` (phase-5 follow-up, `KeyTableSuite`): not proxyable (R131).
   */
 trait NameBox extends GBox[Name]:
   override def get(): Name

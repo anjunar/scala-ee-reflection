@@ -1,0 +1,71 @@
+# Phase-5 follow-up, decision 2: which java.lang.reflect.Method a JDK proxy passes for one key with two return types.
+# The attempt built option (b) (Method.getReturnType at the boundary, entries per return type); check 15 failed on the JVM
+# with ClassCastException String -> Label for the call through Holder[Label]. This probe (Java 25.0.4.1, Oracle GraalVM
+# 25.3.4.1) over the attempt's fixture classes (com.acme.proxy.Label, Holder[T], LabelHolder extends Holder[Label],
+# reproduced below) shows why; KeyTableSuite's last test asserts the same with its own types on every run.
+
+## Labels.scala (the attempt's fixture, not committed)
+package com.acme.proxy
+
+/** A value class over a reference type (phase-5 follow-up, decision 2 on the phase-5 report). */
+final class Label(val text: String) extends AnyVal
+
+trait Holder[T]:
+  def get(): T
+  def put(value: T): String
+
+/** `get(): Label` erases to `get()Ljava/lang/String;`, beside the bridge `get()Ljava/lang/Object;` of `Holder[Label]`: one
+  * JVM key, two return types, two conversions (the first returns the underlying `String`, the second the boxed `Label`).
+  * The proxy tells them apart by `Method.getReturnType`. `put` has two keys (`put(Ljava/lang/String;)`, the bridge
+  * `put(Ljava/lang/Object;)`) and needs no return type.
+  */
+trait LabelHolder extends Holder[Label]:
+  override def get(): Label
+  override def put(value: Label): String
+
+@p5.lib.Scoped
+final class LabelHolderImpl extends LabelHolder:
+  def get(): Label               = new Label("held")
+  def put(value: Label): String = "put " + value.text
+
+## Q.java
+import java.lang.reflect.*;
+public class Q { public static void main(String[] a) throws Exception {
+  Class<?> lh = Class.forName("com.acme.proxy.LabelHolder");
+  Class<?> h = Class.forName("com.acme.proxy.Holder");
+  for (Class<?>[] shape : new Class<?>[][] { {lh}, {h, lh}, {lh, h} }) {
+    Object p = Proxy.newProxyInstance(lh.getClassLoader(), shape, (proxy, m, args) -> { System.out.println("  handler got " + m); return null; });
+    System.out.println("shape " + java.util.Arrays.toString(shape));
+    System.out.print(" via Holder.get():"); System.out.println(); h.getMethod("get").invoke(p);
+    System.out.print(" via LabelHolder.get():"); System.out.println(); lh.getMethod("get").invoke(p);
+    System.out.print(" via Holder.put(Object):"); System.out.println(); h.getMethod("put", Object.class).invoke(p, (Object) null);
+  }
+}}
+
+## output (run in the attempt's worktree state, 2026-12-03, before the revert)
+shape [interface com.acme.proxy.LabelHolder]
+ via Holder.get():
+  handler got public abstract java.lang.String com.acme.proxy.LabelHolder.get()
+ via LabelHolder.get():
+  handler got public abstract java.lang.String com.acme.proxy.LabelHolder.get()
+ via Holder.put(Object):
+  handler got public abstract java.lang.String com.acme.proxy.Holder.put(java.lang.Object)
+shape [interface com.acme.proxy.Holder, interface com.acme.proxy.LabelHolder]
+ via Holder.get():
+  handler got public abstract java.lang.Object com.acme.proxy.Holder.get()
+ via LabelHolder.get():
+  handler got public abstract java.lang.String com.acme.proxy.LabelHolder.get()
+ via Holder.put(Object):
+  handler got public abstract java.lang.String com.acme.proxy.Holder.put(java.lang.Object)
+shape [interface com.acme.proxy.LabelHolder, interface com.acme.proxy.Holder]
+ via Holder.get():
+  handler got public abstract java.lang.String com.acme.proxy.LabelHolder.get()
+ via LabelHolder.get():
+  handler got public abstract java.lang.String com.acme.proxy.LabelHolder.get()
+ via Holder.put(Object):
+  handler got public abstract java.lang.String com.acme.proxy.Holder.put(java.lang.Object)
+
+The failing check of the attempt (JVM): [FAIL] 15 value-class result beside its erased generic (Method.getReturnType):
+java.lang.ClassCastException: class java.lang.String cannot be cast to class com.acme.proxy.Label; its key table was
+"get() -> by return type; get()Ljava/lang/Object; -> LabelHolder.get(); get()Ljava/lang/String; -> LabelHolder.get()",
+as designed, but both calls arrived with LabelHolder.get()String.

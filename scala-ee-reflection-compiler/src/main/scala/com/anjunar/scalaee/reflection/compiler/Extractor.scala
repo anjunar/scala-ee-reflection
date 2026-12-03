@@ -2404,16 +2404,19 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
     val declarations = ArrayBuffer.empty[(String, KeyOf)]
     def keyed(m: Symbol, memberId: String, append: Boolean): Unit =
       val (one, all) = keysWithOverridden(m)
-      // 11.2: a value-class result whose key a generic declaration shares (`get()Ljava/lang/String;` of `NameBox` beside the
-      // bridge `get()Ljava/lang/Object;` of `Box[Name]`, both in the trait) reaches the handler as two `Method`s that only
-      // `Method.getReturnType` could tell apart, which ADR-007 does not allow at the proxy boundary.
+      // 11.2: a value-class result whose key a generic declaration shares (`get()Ljava/lang/String;` of `NameBox` beside
+      // `get()Ljava/lang/Object;` of `GBox[Name]`): the proxy class has two methods, one expecting the underlying value, the
+      // other the boxed value class, and the JDK passes the same `Method` to both, the one with the most specific return
+      // type (java.lang.reflect.Proxy, "Methods Duplicated in Multiple Proxy Interfaces": the method of the foremost
+      // interface, here the subtrait). No handler can tell the two calls apart, `Method.getReturnType` included; the
+      // phase-5 follow-up tried it (docs/phase5/report.md, section 17).
       if isValueClassSymbol(signatureTypes(m)._2.dealias.typeSymbol) then
         all.groupBy(_.key).foreach { (key, ks) =>
           val returns = ks.map(_.ret.descriptor).distinct
           if returns.size > 1 then
             fail("its member " + m.name + " returns the value class " + fullNameOf(signatureTypes(m)._2.dealias.typeSymbol) + " under the JVM key " + key +
               ", which a generic member it overrides shares with the return types " + returns.mkString(" and ") +
-              ": the proxy cannot tell the two JVM methods apart (ADR-007 allows no Method.getReturnType)")
+              ": the JDK passes the same java.lang.reflect.Method to both proxy methods, so no handler can tell which was called")
         }
       byMember(memberId) = if append then byMember.getOrElse(memberId, Nil) ++ one else one
       all.foreach(k => declarations += ((label(m), k)))
