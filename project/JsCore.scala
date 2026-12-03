@@ -139,8 +139,10 @@ object JsCore {
 
   final case class Outcome(where: String, variant: String, lines: Int, identical: Int, skipped: Int, pinnedUsed: Seq[Pinned], unpinned: Seq[String])
 
-  /** Compares the JVM's lines with one Scala.js output's. */
-  def compare(where: String, variant: String, jvm: Seq[String], js: Seq[String]): Outcome = {
+  /** Compares the JVM's lines with one output of another platform (`platform`, for the messages), with `pins` the
+    * differences that platform declares (Scala Native uses the same comparison with its own, project/NativeCore.scala).
+    */
+  def compare(where: String, variant: String, jvm: Seq[String], js: Seq[String], pins: Seq[Pinned] = pinned, platform: String = "Node.js"): Outcome = {
     val skips  = js.collect { case l @ Skip(n, title, _) => (l, n.toInt, title) }
     val unpinned = Vector.newBuilder[String]
     // A [SKIP] line is paired with the JVM's [PASS] line of the same number and title.
@@ -160,13 +162,13 @@ object JsCore {
     }
     val used      = Vector.newBuilder[Pinned]
     var identical = 0
-    if (jvmRest.size != jsRest.size) unpinned += s"$where/$variant: ${jvmRest.size} lines on the JVM, ${jsRest.size} on Node.js (after pairing ${skips.size} skipped checks)"
+    if (jvmRest.size != jsRest.size) unpinned += s"$where/$variant: ${jvmRest.size} lines on the JVM, ${jsRest.size} on $platform (after pairing ${skips.size} skipped checks)"
     jvmRest.zip(jsRest).zipWithIndex.foreach { case ((j, s), i) =>
       if (j == s || (skips.nonEmpty && summary(j, s))) identical += 1
       else
-        pinned.find(p => p.where == where && p.variants(variant) && p.matches(j, s)) match {
+        pins.find(p => p.where == where && p.variants(variant) && p.matches(j, s)) match {
           case Some(p) => used += p
-          case None    => unpinned += s"$where/$variant line ${i + 1}:\n  jvm  $j\n  js   $s"
+          case None    => unpinned += s"$where/$variant line ${i + 1}:\n  jvm    $j\n  ${if (platform == "Node.js") "js    " else "native"} $s"
         }
     }
     Outcome(where, variant, jvmRest.size, identical, skips.size, used.result(), unpinned.result())

@@ -12,7 +12,7 @@
 # Usage (PowerShell, project root):  scripts/verify-sample.ps1 [-Evidence <dir>] [-SkipPublish] [-IvyHome <dir>]
 # Every sbt call is one sbt process (`sbt --server -batch`), as in CI. -IvyHome publishes into, and resolves from, the
 # local repository of that Ivy home instead of the default one (~/.ivy2/local), for both builds.
-param([string]$Evidence = '', [switch]$SkipPublish, [string]$IvyHome = '')
+param([string]$Evidence = '', [switch]$SkipPublish, [string]$IvyHome = '', [string]$ScalaVersion = '')
 
 $ErrorActionPreference = 'Stop'
 $Root = Split-Path -Parent $PSScriptRoot
@@ -28,6 +28,10 @@ if ($IvyHome) {
   $sbtArgs = @('-Dsbt.ivy.home=' + (Resolve-Path -LiteralPath $IvyHome).Path.Replace('\', '/'))
 }
 
+# -ScalaVersion: the sample compiles with another Scala version (its build reads the system property scala.version;
+# docs/phase6/platforms.md, work item 3). The publish step keeps the arguments without it.
+$runArgs = @($sbtArgs)
+if ($ScalaVersion) { $runArgs += "-Dscala.version=$ScalaVersion" }
 Set-Location $Root
 if (-not $SkipPublish) {
   $null = Invoke-SbtCommands -Batch -TimeoutMinutes 25 -LogFile (Join-Path $Ev 'sample-publish.txt') -SbtArgs $sbtArgs -Commands `
@@ -42,7 +46,7 @@ $saved = $env:SBT_LOCAL_CACHE
 $env:SBT_LOCAL_CACHE = Join-Path $work '.action-cache'
 try {
   Set-Location $work
-  $lines = Invoke-SbtCommands -Batch -TimeoutMinutes 20 -LogFile (Join-Path $Ev 'sample-run.txt') -SbtArgs $sbtArgs -Commands 'run'
+  $lines = Invoke-SbtCommands -Batch -TimeoutMinutes 20 -LogFile (Join-Path $Ev 'sample-run.txt') -SbtArgs $runArgs -Commands 'run'
 } finally {
   $env:SBT_LOCAL_CACHE = $saved
   Set-Location $Root
@@ -66,3 +70,4 @@ $summary | Set-Content -Encoding utf8 (Join-Path $Ev 'sample-summary.txt')
 $summary | Out-Host
 Remove-Item -Recurse -Force -ErrorAction SilentlyContinue $work
 if ($missing.Count -gt 0) { exit 1 }
+exit 0

@@ -2,7 +2,7 @@
 // organisation scalaee.scripted, which nothing else uses) and with publish to a Maven repository in a local directory;
 // app resolves the published module from that directory, finds it at run time through its service file, and its
 // generator reads the published build manifest. Never a remote repository.
-ThisBuild / scalaVersion := "3.9.0"
+ThisBuild / scalaVersion := sys.props.getOrElse("scala.version", "3.9.0")
 ThisBuild / organization := "scalaee.scripted"
 ThisBuild / version      := "0.1.0"
 

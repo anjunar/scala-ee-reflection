@@ -54,6 +54,43 @@ public final class ClassFileReferences {
         return new Result(model.thisClass().asInternalName(), out, indy);
     }
 
+    /** One use of a class in the code of a method: {@code new}, {@code call}, {@code module} or {@code lambda}. */
+    public record Use(String kind, String reference) {}
+
+    /**
+     * What the code of the class instantiates and calls into, for {@code CollectionUsageScan}: the class of every
+     * {@code new}; every invocation as {@code owner.method}; every read of a Scala module instance
+     * ({@code getstatic Owner$.MODULE$}) as its class; and the functional interface of every {@code invokedynamic} call
+     * site, which is the type of a lambda. Descriptors, casts and type tests are left out: they create no instance.
+     *
+     * <p>The instruction types are named in full inside the method body only, so that the Scala compiler, which reads
+     * this file in the mixed metabuild, does not have to resolve them (see the class comment).
+     */
+    public static List<Use> uses(byte[] bytes) {
+        ClassModel model = ClassFile.of().parse(bytes);
+        List<Use> out = new ArrayList<>();
+        for (MethodModel m : model.methods()) {
+            var code = m.code();
+            if (code.isEmpty()) continue;
+            for (var e : code.get()) {
+                if (e instanceof java.lang.classfile.instruction.NewObjectInstruction n) {
+                    out.add(new Use("new", n.className().asInternalName()));
+                } else if (e instanceof java.lang.classfile.instruction.InvokeInstruction i) {
+                    out.add(new Use("call", i.owner().asInternalName() + "." + i.name().stringValue()));
+                } else if (e instanceof java.lang.classfile.instruction.FieldInstruction f) {
+                    if (f.opcode() == java.lang.classfile.Opcode.GETSTATIC && f.name().stringValue().equals("MODULE$"))
+                        out.add(new Use("module", f.owner().asInternalName()));
+                } else if (e instanceof java.lang.classfile.instruction.InvokeDynamicInstruction d) {
+                    String type = d.type().stringValue();
+                    String result = type.substring(type.indexOf(')') + 1);
+                    if (result.startsWith("L") && result.endsWith(";"))
+                        out.add(new Use("lambda", result.substring(1, result.length() - 1)));
+                }
+            }
+        }
+        return out;
+    }
+
     private static void descriptor(String d, List<String> out) {
         int i = d.indexOf('L');
         while (i >= 0) {

@@ -7,23 +7,23 @@
 $ copy-file changes/Circle.scala src/main/scala/lib/Circle.scala
 > compile
 > expectOutputs generated
-$ exists target/out/jvm/scala-3.9.0/lib/src_managed/reflect/lib/Circle$$Reflection.scala
+$ exists target/out/jvm/scala-3*/lib/src_managed/reflect/lib/Circle$$Reflection.scala
 > runMain lib.Check lib.Circle,lib.Square
 
 # Back to the first state: restored from the archive, Circle's generated source deleted, not regenerated.
 $ delete src/main/scala/lib/Circle.scala
 > compile
 > expectOutputs restored
-$ absent target/out/jvm/scala-3.9.0/lib/src_managed/reflect/lib/Circle$$Reflection.scala
+$ absent target/out/jvm/scala-3*/lib/src_managed/reflect/lib/Circle$$Reflection.scala
 > runMain lib.Check lib.Square
 
 # Another machine: no class or generated directory, an empty local store, only the shared store has the entries.
-$ delete target/out/jvm/scala-3.9.0/lib/classes target/out/jvm/scala-3.9.0/lib/reflect-classes target/out/jvm/scala-3.9.0/lib/src_managed target/out/jvm/scala-3.9.0/lib/resource_managed target/out/jvm/scala-3.9.0/lib/reflect-archive target/out/jvm/scala-3.9.0/lib/reflect-diagnostics
+$ delete target/out/jvm/scala-3*/lib/classes target/out/jvm/scala-3*/lib/reflect-classes target/out/jvm/scala-3*/lib/src_managed target/out/jvm/scala-3*/lib/resource_managed target/out/jvm/scala-3*/lib/reflect-archive target/out/jvm/scala-3*/lib/reflect-diagnostics
 > set Global / localCacheDirectory := file("other-machine-cache").getAbsoluteFile
 > compile
 > expectOutputs restored
-$ exists target/out/jvm/scala-3.9.0/lib/src_managed/reflect/lib/Square$$Reflection.scala
-$ exists target/out/jvm/scala-3.9.0/lib/reflect-classes/lib/Square$$Reflection.class
+$ exists target/out/jvm/scala-3*/lib/src_managed/reflect/lib/Square$$Reflection.scala
+$ exists target/out/jvm/scala-3*/lib/reflect-classes/lib/Square$$Reflection.class
 > runMain lib.Check lib.Square
 
 # clean invalidates the cache for the project: the generator runs.

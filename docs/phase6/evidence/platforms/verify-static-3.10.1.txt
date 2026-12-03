@@ -1,0 +1,89 @@
+# verify-static.ps1, 2026-12-03T21:41:43, root <worktree>
+# git f7bf700 verify-static.ps1: the CI jobs' sbt heap unless SBT_OPTS is set
+# Scala 3.10.1 (SCALA_EE_SCALA_VERSION for an sbt server this script starts)
+# SBT_OPTS -Xmx6g -Xss4M
+# sbt server started with a private, empty action cache: <temp>\scala-ee-verify-20261203214143
+STEP unit           ok     in 34 s: scalaEeReflectionApi/test; scalaEeReflectionRuntime/test; scalaEeReflectionCompiler/test
+UNIT test summaries: 9/0 failed, 9/0 failed, 5/0 failed, 5/0 failed, 1/0 failed, 1/0 failed
+STEP golden         ok     in 179 s: ap0GoldenTest
+STEP scan           ok     in 112 s: forbiddenApiCheck; ap0Synthetic/forbiddenApiCheck
+STEP collections    ok     in 49 s: collectionUsageCheck
+STEP large          ok     in 45 s: ap0LargeClass/largeCheck
+STEP agent          ok     in 23 s: ap0Native/agentTrace
+STEP conformance    ok     in 106 s: all ap0Native/nativeCompare ap0Native/registryDump
+STEP synthetic      ok     in 249 s: ap0Synthetic/registryDumpNative
+STEP calls          ok     in 117 s: ap0SyntheticDiff/differentialCalls
+STEP no-module      ok     in 98 s: ap0Synthetic/noModuleCheck
+STEP ext            ok     in 84 s: ap0ExtApp/extChecks
+STEP annotations    ok     in 118 s: ap0AnnChecks/annotationChecks
+STEP phase1         ok     in 124 s: ap0Phase1Checks/phase1Checks
+STEP concurrency    ok     in 249 s: ap0Phase1Checks/concurrencyCheck; ap0SyntheticDiff/concurrencyCheck
+STEP allocation     ok     in 57 s: ap0Phase1Checks/allocationCheck
+STEP isolation      ok     in 74 s: ap0IsolationCheck
+STEP no-module-lookup ok     in 122 s: noModuleLookup
+STEP duplicates     ok     in 142 s: ap0DupConflict/duplicateChecks
+STEP phase5-static  ok     in 31 s: ap0Phase5Negative/phase5NegativeCheck; ap0Phase5NegativeGenerated/compile
+STEP phase5         ok     in 91 s: ap0Phase5Checks/phase5Checks; ap0Phase5Checks/phase5Native; ap0Phase5Checks/phase5Agent
+STEP link-check     ok     in 53 s: linkCheck
+STEP oracle         ok     in 28 s: oracleCheck
+STEP phase4         ok     in 27 s: ap0Phase4Checks/phase4Checks
+STEP phase5-platforms ok     in 44 s: phase5Platforms
+STEP scala-native   ok     in 96 s: ap0ScalaNative/scalaNativeConformance
+EXECUTABLE ap0-ann-checks/ap0/annotations/annotation-checks.exe                       15585280 bytes
+EXECUTABLE ap0-dup-conflict/ap0/duplicates/duplicates-app.exe                         15446016 bytes
+EXECUTABLE ap0-dup-conflict/ap0/duplicates/duplicates-conflict.exe                    14278656 bytes
+EXECUTABLE ap0-ext-app/ap0/ext/ext-checks.exe                                         15581184 bytes
+EXECUTABLE ap0-native/ap0/ap0-conformance.exe                                         16457728 bytes
+EXECUTABLE ap0-phase1-checks/ap0/phase1/concurrency.exe                               16207872 bytes
+EXECUTABLE ap0-phase1-checks/ap0/phase1/phase1-checks.exe                             16285696 bytes
+EXECUTABLE ap0-phase5-checks/ap0/phase5-check9/image.exe                              16703488 bytes
+EXECUTABLE ap0-phase5-checks/ap0/phase5/phase5-checks.exe                             16707584 bytes
+EXECUTABLE ap0-synthetic-diff/ap0/calls/calls.exe                                     28180480 bytes
+EXECUTABLE ap0-synthetic-diff/ap0/concurrency/concurrency.exe                         18886656 bytes
+EXECUTABLE ap0-synthetic/ap0/dump-native/synthetic-dump.exe                           27992064 bytes
+EXECUTABLE ap0-synthetic/ap0/no-module/no-module.exe                                  14729216 bytes
+EXECUTABLE scala-ee-reflection/ap0/no-module-lookup/no-module.exe                     14315520 bytes
+RESULT agent-reachability-metadata.json.txt              10 lines  sha256 1AD5A20675DD7407
+RESULT allocation.txt                                    22 lines  sha256 6EFD796C80785318
+RESULT annotation-checks-jvm.txt                         15 lines  sha256 043C0025015A9DAC
+RESULT annotation-checks-native.txt                      15 lines  sha256 23D2DE39B6382DF5
+RESULT collection-usage.txt                             316 lines  sha256 5A0D0A97E945BE11
+RESULT concurrency-phase1-jvm.txt                        10 lines  sha256 E238099EA04BAC75
+RESULT concurrency-phase1-native.txt                     10 lines  sha256 5517DBDC0E3C2BF1
+RESULT concurrency-synthetic-jvm.txt                     10 lines  sha256 92682893721D9BBE
+RESULT concurrency-synthetic-native.txt                  10 lines  sha256 3DBA47D8E814DE15
+RESULT conformance-compare.txt                            2 lines  sha256 A69B50A415175625
+RESULT conformance-jvm.txt                               12 lines  sha256 AFD5C4984808DE9C
+RESULT conformance-native.txt                            12 lines  sha256 AFD5C4984808DE9C
+RESULT duplicates.txt                                    32 lines  sha256 5C71B8102C389408
+RESULT ext-checks-jvm.txt                                19 lines  sha256 4A0BFF106270A383
+RESULT ext-checks-native.txt                             19 lines  sha256 78CD485A42C9459D
+RESULT fixture-registry-dump-jvm.txt                    192 lines  sha256 EF4D0E8EF75782F6
+RESULT fixture-registry-dump-native.txt                 192 lines  sha256 EF4D0E8EF75782F6
+RESULT forbidden-api-scan-synthetic.txt                   4 lines  sha256 E1AF3A9E1CE3FE6B
+RESULT forbidden-api-scan.txt                            33 lines  sha256 533BE785C8F0A33A
+RESULT golden-test.txt                                   98 lines  sha256 2CA24733C3D78E1F
+RESULT isolation.txt                                      8 lines  sha256 3E81F59899CBEC99
+RESULT large-class.txt                                    3 lines  sha256 BDC91DDE435C9ED0
+RESULT link-check.txt                                     8 lines  sha256 C22263BE3E998568
+RESULT no-module-lookup.txt                               5 lines  sha256 90A76B3027F2E068
+RESULT no-module.txt                                      5 lines  sha256 CB67F649180F9D1A
+RESULT oracle-jvm.txt                                    27 lines  sha256 F77231AEBF05B823
+RESULT oracle.txt                                         5 lines  sha256 8009CA2822C9E09C
+RESULT phase1-checks-jvm.txt                             54 lines  sha256 1FCDFD73F2D4BEC9
+RESULT phase1-checks-native.txt                          54 lines  sha256 BC6E5586D037CDDB
+RESULT phase4-checks-jvm.txt                             61 lines  sha256 456EF310C6B7F539
+RESULT phase5-agent.txt                                  17 lines  sha256 886599F0CB736E28
+RESULT phase5-check9.txt                                 29 lines  sha256 188EDAB9C5A4F12F
+RESULT phase5-checks-js.txt                              22 lines  sha256 AE5574734762529F
+RESULT phase5-checks-jvm.txt                             30 lines  sha256 8334E79DB314882B
+RESULT phase5-checks-native.txt                          30 lines  sha256 00018905264453E8
+RESULT phase5-checks-scala-native.txt                    22 lines  sha256 A397AD7FD8E29BE8
+RESULT phase5-negative.txt                              104 lines  sha256 EB2830CA276A9A8D
+RESULT phase5-platforms.txt                              13 lines  sha256 FA462F5135276A6C
+RESULT scala-native-core.txt                             48 lines  sha256 5BF7984AD69A41D3
+RESULT synthetic-calls-jvm.txt                        21248 lines  sha256 F99A9D7BC81D8A02
+RESULT synthetic-calls-native.txt                     21248 lines  sha256 F99A9D7BC81D8A02
+RESULT synthetic-registry-dump-jvm.txt                87622 lines  sha256 11409081ABE64944
+RESULT synthetic-registry-dump-native.txt             87622 lines  sha256 11409081ABE64944
+# done 2026-12-03T22:21:00; failed steps: none

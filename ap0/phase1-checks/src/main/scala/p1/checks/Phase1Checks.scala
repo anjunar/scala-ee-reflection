@@ -143,8 +143,10 @@ object Phase1Checks:
       val points = Reflection.of[Point].newArray(3)
       val pairs  = Reflection.of[Pair[?]].newArray(2)
       points(0) = Point(1, 1)
-      expect(points.getClass.getComponentType eq classOf[Point], points.getClass.getName)
-      expect(pairs.getClass.getComponentType eq classOf[Pair[?]], pairs.getClass.getName)
+      // Scala Native: every array of references is an ObjectArray without an element class (Platform).
+      if Platform.arrayComponentTypes then
+        expect(points.getClass.getComponentType eq classOf[Point], points.getClass.getName)
+        expect(pairs.getClass.getComponentType eq classOf[Pair[?]], pairs.getClass.getName)
       s"${points.getClass.getSimpleName} ${points.length} ${pairs.getClass.getSimpleName} ${pairs.length}"
     }
     check(12, "newArray: an object has none; a class neither used in an array signature nor opted in has none") {
