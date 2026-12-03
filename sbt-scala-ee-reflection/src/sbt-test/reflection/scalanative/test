@@ -1,0 +1,13 @@
+# Generation and the second pass run on compile; the metadata is Scala Native IR.
+> compile
+$ exists target/out/native0.5/scala-3*/lib/src_managed/reflect/lib/Circle$$Reflection.scala
+$ exists target/out/native0.5/scala-3*/lib/reflect-classes/lib/Circle$$Reflection.nir
+> checkClasspath
+> checkJar
+# nativeLink links the program with its generated module list; the executable runs.
+> app/nativeLink
+> checkLinked
+# `run` links and runs the executable as well.
+> app/run
+# A no-op compile.
+> compile

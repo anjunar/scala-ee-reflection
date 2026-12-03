@@ -1,0 +1,94 @@
+Work item 4 (docs/phase6/platforms.md): the 16 second-pass class files that differed between Linux and Windows.
+
+== 1. CI run 47071783616 (master abd3541), job determinism, scripts/generated-digest.ps1 -Compare linux windows
+# generated-digest.ps1 -Compare <runner>/reports/linux/evidence/digests/ubuntu-latest.txt <runner>/reports/windows/evidence/digests/windows-latest.txt
+identical: 1195 generated sources, 28 generated resources, 1314 class files of the second pass
+differences in generated sources or resources: 0; all differences: 16
+differs: class ap0-ann-base/reflect-classes/ann/base/Local$$Reflection.class
+differs: class ap0-ann-base/reflect-classes/ann/base/Marker$$Reflection.class
+differs: class ap0-domain/reflect-classes/com/acme/domain/Entity$$Reflection.class
+differs: class ap0-phase1/reflect-classes/p1/Column$$Reflection.class
+differs: class ap0-phase1/reflect-classes/p1/Defaults$$Reflection.class
+differs: class ap0-phase1/reflect-classes/p1/Lazy$$Reflection.class
+differs: class ap0-phase1/reflect-classes/p1/Point$$Reflection.class
+differs: class ap0-phase1/reflect-classes/p1/Signal$Blink$$Reflection.class
+differs: class ap0-phase1/reflect-classes/p1/Window$$Reflection.class
+differs: class ap0-phase2/reflect-classes/p2/Arrays$$Reflection.class
+differs: class ap0-phase2/reflect-classes/p2/Calc$$Reflection.class
+differs: class ap0-phase2/reflect-classes/p2/Cls$$Reflection.class
+differs: class ap0-phase2/reflect-classes/p2/Column$$Reflection.class
+differs: class ap0-phase2/reflect-classes/p2/Entity$$Reflection.class
+differs: class ap0-phase2/reflect-classes/p2/Service$$Reflection.class
+differs: class ap0-synthetic/reflect-classes/synth/base/Tag$$Reflection.class
+
+== 2. Local reproduction, same commit 5345ed4, Windows: an LF checkout (core.autocrlf=false, worktree <scratch>/wt-lf)
+==    against a CRLF checkout (the worktree as checked out with core.autocrlf=true), each built with a private, empty
+==    action cache: compile ap0Synthetic/compile ap0GoldenTest, then generated-digest.ps1 in each and -Compare
+# generated-digest.ps1 -Compare <scratch>/digest-lf.txt <scratch>/digest-crlf.txt
+identical: 1200 generated sources, 24 generated resources, 1342 class files of the second pass
+differences in generated sources or resources: 0; all differences: 16
+differs: class ap0-ann-base/reflect-classes/ann/base/Local$$Reflection.class
+differs: class ap0-ann-base/reflect-classes/ann/base/Marker$$Reflection.class
+differs: class ap0-domain/reflect-classes/com/acme/domain/Entity$$Reflection.class
+differs: class ap0-phase1/reflect-classes/p1/Column$$Reflection.class
+differs: class ap0-phase1/reflect-classes/p1/Defaults$$Reflection.class
+differs: class ap0-phase1/reflect-classes/p1/Lazy$$Reflection.class
+differs: class ap0-phase1/reflect-classes/p1/Point$$Reflection.class
+differs: class ap0-phase1/reflect-classes/p1/Signal$Blink$$Reflection.class
+differs: class ap0-phase1/reflect-classes/p1/Window$$Reflection.class
+differs: class ap0-phase2/reflect-classes/p2/Arrays$$Reflection.class
+differs: class ap0-phase2/reflect-classes/p2/Calc$$Reflection.class
+differs: class ap0-phase2/reflect-classes/p2/Cls$$Reflection.class
+differs: class ap0-phase2/reflect-classes/p2/Column$$Reflection.class
+differs: class ap0-phase2/reflect-classes/p2/Entity$$Reflection.class
+differs: class ap0-phase2/reflect-classes/p2/Service$$Reflection.class
+differs: class ap0-synthetic/reflect-classes/synth/base/Tag$$Reflection.class
+
+== The same 16 files as CI. Every one of them expands DefaultArguments.get, an inline method of
+== scala-ee-reflection-api; the classes whose generated code expands it (grep -l DefaultArguments.get in src_managed):
+ap0-ann-base/reflect-classes/ann/base/Local$$Reflection.class
+ap0-ann-base/reflect-classes/ann/base/Marker$$Reflection.class
+ap0-domain/reflect-classes/com/acme/domain/Entity$$Reflection.class
+ap0-phase1/reflect-classes/p1/Column$$Reflection.class
+ap0-phase1/reflect-classes/p1/Defaults$$Reflection.class
+ap0-phase1/reflect-classes/p1/Lazy$$Reflection.class
+ap0-phase1/reflect-classes/p1/Point$$Reflection.class
+ap0-phase1/reflect-classes/p1/Signal$$Reflection.class
+ap0-phase1/reflect-classes/p1/Window$$Reflection.class
+ap0-phase2/reflect-classes/p2/Arrays$$Reflection.class
+ap0-phase2/reflect-classes/p2/Calc$$Reflection.class
+ap0-phase2/reflect-classes/p2/Cls$$Reflection.class
+ap0-phase2/reflect-classes/p2/Column$$Reflection.class
+ap0-phase2/reflect-classes/p2/Entity$$Reflection.class
+ap0-phase2/reflect-classes/p2/Lvl$$Reflection.class
+ap0-phase2/reflect-classes/p2/Service$$Reflection.class
+ap0-synthetic/reflect-classes/synth/base/Tag$$Reflection.class
+== (p2/Lvl and p1/Signal expand it as well and do not differ; p1/Signal$Blink, which differs, is generated in
+== Signal$$Reflection.scala. Not explained further: their expansions may carry no span into the api's source.)
+
+== 3. Cause: the TASTy of p1/Point$$Reflection (TASTY attribute and .tasty file), LF against CRLF checkout,
+==    printed with dotty.tools.dotc.core.tasty.TastyPrinter of scala3-compiler 3.9.0 (cs launch ... -M TastyPrinter).
+==    diff lf-print.txt crlf-print.txt:
+2c2
+< lf.tasty
+---
+> crlf.tasty
+7c7
+<      UUID: 00be1a85-f8cb-5794-00fd-6d16778cbf67
+---
+>      UUID: 00be1a85-f8cb-5794-00fd-4d16778cbf67
+833c833
+<    821: 1326 .. 1384
+---
+>    821: 1346 .. 1404
+== Position 821 is the span of the inlined call's body in the api's own source file
+== scala-ee-reflection-api/src/main/scala/com/anjunar/scalaee/reflection/spi/DefaultArguments.scala, which TASTy
+== records for INLINED trees. In a CRLF checkout each line before it is one character longer (20 lines -> +20).
+== The UUID in the class file's TASTY attribute is a hash of the TASTy, so the class file differs too.
+
+== 4. Fix (commit 4fcfe05): .gitattributes '*.scala text eol=lf' and '*.java text eol=lf'; the worktree renormalised
+==    (git add --renormalize found the index all LF; 1,634 files checked out again with LF). Rebuilt with a private,
+==    empty action cache and compared with the LF checkout of section 2:
+# generated-digest.ps1 -Compare <scratch>/digest-lf.txt <scratch>/digest-fix.txt
+identical: 1200 generated sources, 24 generated resources, 1358 class and IR files of the second pass
+differences that fail the comparison: 0; all differences: 0

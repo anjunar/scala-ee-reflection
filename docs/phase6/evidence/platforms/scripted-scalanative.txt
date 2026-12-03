@@ -1,0 +1,24 @@
+Work items 1 and 3: scripted tests of the plugin, run with sbtScalaEeReflection/scripted <tests>, framework and plugin
+published into a scratch Ivy home (-Dsbt.ivy.home=<scratch>/ivy); Scala 3.9.0. Results:
+[info] + reflection/annotation-hash 
+[info] + reflection/basic 
+[info] + reflection/cache 
+[info] + reflection/scalajs 
+[info] + reflection/scalanative 
+
+== reflection/scalanative, the executable's lines (checkLinked and run):
+[info] [success] elapsed time: 10 s, cache 50%, 7 disk cache hits, 7 onsite tasks
+[info] [success] elapsed time: 5 s, cache 66%, 10 disk cache hits, 5 onsite tasks, 1 error
+[info] [success] elapsed time: 0 s, cache 75%, 6 disk cache hits, 2 onsite tasks
+[info] [info] Total (12069 ms)
+[info] [success] elapsed time: 17 s, cache 66%, 12 disk cache hits, 6 onsite tasks, 2 errors
+[info] [info] Total (3633 ms)
+[info] [success] elapsed time: 9 s, cache 68%, 13 disk cache hits, 6 onsite tasks, 2 errors
+[info] [info] Total (2822 ms)
+[info] modules: com_example_app, com_example_lib
+[info] classes: app.Main, lib.Circle, lib.Shape
+[info] area: 12, scaled radius: 4
+[info] lookup: lib.Circle, subtypesOf[Shape]: lib.Circle
+[info] [success] elapsed time: 8 s, cache 66%, 12 disk cache hits, 6 onsite tasks, 2 errors
+[info] [success] elapsed time: 3 s, cache 80%, 12 disk cache hits, 3 onsite tasks, 1 error
+[success] elapsed time: 256 s (0:04:16.0), cache 51%, 42 disk cache hits, 39 onsite tasks

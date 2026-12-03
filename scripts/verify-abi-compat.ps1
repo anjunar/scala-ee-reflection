@@ -58,6 +58,14 @@ $Sep = [IO.Path]::PathSeparator
 $OldService = 'META-INF/services/anjunar.reflection.spi.MetadataModule'
 $NewService = 'META-INF/services/com.anjunar.scalaee.reflection.spi.MetadataModule'
 function Add-Line([string]$Line) { Add-Content -Encoding utf8 $Summary $Line; Write-Host $Line }
+# The output directory of a checkout's JVM build (docs/phase6/platforms.md, work item 3): every build here runs with the
+# Scala version SCALA_EE_SCALA_VERSION names (3.9.0 without it), which the builds of all three commits read.
+$ScalaV = if ($env:SCALA_EE_SCALA_VERSION) { $env:SCALA_EE_SCALA_VERSION } else { '3.9.0' }
+function Get-Out([string]$Checkout) {
+  $dir = Join-Path $Checkout "target/out/jvm/scala-$ScalaV"
+  if (-not (Test-Path $dir)) { throw "no build output for Scala $ScalaV in $Checkout (does its build read SCALA_EE_SCALA_VERSION?)" }
+  $dir
+}
 function Result([bool]$Ok, [string]$Text) { if (-not $Ok) { $script:Failures++ }; Add-Line ("{0} {1}" -f $(if ($Ok) { 'PASS' } else { 'FAIL' }), $Text) }
 
 # sbt in $Dir with the private cache, through the thin client or with -Batch (scripts/SbtClient.ps1); throws on failure.
@@ -112,7 +120,7 @@ function Get-Services([string]$Jar) {
   finally { $zip.Dispose() }
 }
 
-Add-Line "# verify-abi-compat.ps1, $(Get-Date -Format s); new: $(git -C $Root rev-parse --short HEAD) ($Root); old: $OldCommit; ABI 3: $AbiCommit; sbt $(if ($Batch) { 'with -Batch' } else { 'through the thin client' })"
+Add-Line "# verify-abi-compat.ps1, $(Get-Date -Format s); new: $(git -C $Root rev-parse --short HEAD) ($Root); old: $OldCommit; ABI 3: $AbiCommit; sbt $(if ($Batch) { 'with -Batch' } else { 'through the thin client' }); Scala $ScalaV"
 $created = $false
 if (-not $Old) {
   $Old = Join-Path ([IO.Path]::GetTempPath()) ('scala-ee-abi-old-' + (Get-Date -Format 'yyyyMMddHHmmss'))
@@ -149,8 +157,8 @@ try {
   $env:SBT_LOCAL_CACHE = Join-Path ([IO.Path]::GetTempPath()) ('scala-ee-abi-new-cache-' + (Get-Date -Format 'yyyyMMddHHmmss'))
   Invoke-Sbt $Root 'new-build' 'ap0SyntheticDiff/memoryRun; ap0Ext/package; ap0Phase1/package; ap0Domain/package'
 
-  $oldOut = Join-Path $Old 'target/out/jvm/scala-3.9.0'
-  $newOut = Join-Path $Root 'target/out/jvm/scala-3.9.0'
+  $oldOut = Get-Out $Old
+  $newOut = Get-Out $Root
   $oldCp  = Get-Classpath (Join-Path $oldOut 'ap0-synthetic-diff/ap0/memory/memory.args')
   $newCp  = Get-Classpath (Join-Path $newOut 'ap0-synthetic-diff/ap0/memory/memory.args')
   $oldSynthetic = @($oldCp | Where-Object { $_ -match 'ap0-synthetic_3-[^\\/]*\.jar$' })[0]
@@ -185,7 +193,7 @@ try {
   # ---- D: the ABI 3 build after the rename -------------------------------------------------------------------------
   # Same package and service names, so runtime and module meet and their ABI checks decide. The probe is this build's:
   # the API members it uses are unchanged since the rename.
-  $abiOut = Join-Path $AbiOld 'target/out/jvm/scala-3.9.0'
+  $abiOut = Get-Out $AbiOld
   $abiCp  = Get-Classpath (Join-Path $abiOut 'ap0-synthetic-diff/ap0/memory/memory.args')
   $abiSynthetic = @($abiCp | Where-Object { $_ -match 'ap0-synthetic_3-[^\\/]*\.jar$' })[0]
   Add-Line "# ABI 3 synthetic module: $abiSynthetic"

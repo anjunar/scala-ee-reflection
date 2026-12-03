@@ -2,7 +2,7 @@
 // annotation marked @reflect (a downstream framework's @Entity), written on them or inherited, and the classes of the
 // module their signatures reach; @unreflected keeps a class out; reflectionInclude and reflectionExclude filter by name;
 // reflectionReport lists what was described and what was left out, with sizes.
-ThisBuild / scalaVersion := "3.9.0"
+ThisBuild / scalaVersion := sys.props.getOrElse("scala.version", "3.9.0")
 ThisBuild / organization := "com.example"
 
 // A downstream framework: it marks its annotation once. It needs only the api, not the plugin.

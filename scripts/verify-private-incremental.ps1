@@ -30,7 +30,8 @@ New-Item -ItemType Directory -Force $Evidence | Out-Null
 $Evidence = (Resolve-Path $Evidence).Path
 $Summary = Join-Path $Evidence 'private-incremental-summary.txt'
 Remove-Item -ErrorAction SilentlyContinue $Summary
-$Out = Join-Path $Root 'target/out/jvm/scala-3.9.0'
+$ScalaV = $(if ($env:SCALA_EE_SCALA_VERSION) { $env:SCALA_EE_SCALA_VERSION } else { '3.9.0' })   # the build's Scala version (build.sbt reads SCALA_EE_SCALA_VERSION; docs/phase6/platforms.md, work item 3)
+$Out = Join-Path $Root "target/out/jvm/scala-$ScalaV"
 $Fixture = Join-Path $Root 'ap0/ext/src/main/scala/ext/Fixture.scala'
 $Original = [IO.File]::ReadAllText($Fixture).Replace("`r`n", "`n")
 $Utf8 = [Text.UTF8Encoding]::new($false)
@@ -143,7 +144,7 @@ try {
   $src = Join-Path $Stale 'OrderRecord$$Reflection.scala'
   Copy-Item -LiteralPath (Join-Path $Stale 'OrderRecord$$Reflection.scala.txt') -Destination $src
   $cp = @((Join-Path $Out 'ap0-ext/classes'), (Join-Path $Out 'scala-ee-reflection-api/classes')) -join [IO.Path]::PathSeparator
-  $compile = @(& scala-cli compile --server=false -S 3.9.0 --classpath $cp $src 2>&1 | ForEach-Object { "$_" })
+  $compile = @(& scala-cli compile --server=false -S $ScalaV --classpath $cp $src 2>&1 | ForEach-Object { "$_" })
   $compile | Set-Content -Encoding utf8 (Join-Path $Evidence 'pa-s2-stale-compile.txt')
   $text = $compile -join "`n"
   $s2 = $text.Contains('stale generated metadata for ext.OrderRecord') -and $text.Contains('p4 private archived')

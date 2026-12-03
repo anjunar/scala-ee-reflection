@@ -1,0 +1,44 @@
+Work item 7 (docs/phase6/platforms.md; ARCHITECTURE.md 13.7 "Not measured: the registry bootstrap on Node.js").
+
+Program: synth.Main of the synthetic module (ap0/synthetic, 1,112 described classes, one module), linked by the runner
+ap0JsSynthMeta of jsConformance (Scala 3.9.0, Scala.js 1.23.0), commit a113fac; the runtime is unchanged against master
+5345ed4, so no master comparison was run. The program measures with System.nanoTime from the first line of main and
+prints on standard error: "# registry bootstrap" (Reflection.registry: the generated module list, the index merge),
+"# time to first descriptor with members" (C0500, its members materialised) and "# first invocation" (construct C0500,
+call greet). Node.js 26.4.0, Windows 11; 11 cold runs per output, alternating opt and fastopt, from one PowerShell process
+with ProcessorAffinity 0xFFFF; machine load 2 % at the end. stdout of every run:
+  synthetic module: 1112 described classes in modules com_anjunar_ap0_synthetic | C0500: 16 members; ...
+
+Round Kind    BootUs FirstUs InvokeUs ProcessMs
+    1 opt      12041   17363    20138    229
+    1 fastopt  16117   21626    24404    239
+    2 opt      11787   16586    19525    194
+    2 fastopt  16658   23558    26521    251
+    3 opt      11769   16499    19299    195
+    3 fastopt  16625   22766    25834    240
+    4 opt      13233   18604    21495    219
+    4 fastopt  15897   21814    24657    240
+    5 opt      11546   16290    19061    194
+    5 fastopt  16342   22119    25011    238
+    6 opt      11479   16928    19700    196
+    6 fastopt  16712   23151    26133    248
+    7 opt      11264   16415    19093    192
+    7 fastopt  17018   23668    26503    238
+    8 opt      11590   16916    19793    195
+    8 fastopt  16361   22033    25012    234
+    9 opt      11956   17097    19787    197
+    9 fastopt  15639   20996    23773    236
+   10 opt      11790   17277    20173    196
+   10 fastopt  16190   21922    24815    246
+   11 opt      11836   16506    19200    197
+   11 fastopt  16137   21732    24583    234
+
+opt (fullLinkJS, main.js 6,444,884 bytes): median bootstrap 11787 us (min 11264, max 13233); median first descriptor 16916 us; median first invocation 19700 us; median process 196 ms
+fastopt (fastLinkJS):                     median bootstrap 16342 us (min 15639, max 17018); median first descriptor 22033 us; median first invocation 25011 us; median process 239 ms
+
+For comparison, the same program as the Scala Native executable of scalaNativeConformance (nativeLink, debug mode, not
+optimised; ap0-sn-synth-meta.exe, 12,206,592 bytes), 11 runs:
+native debug bootstrap us:        3440 3405 3278 3365 3125 3248 3110 3212 3366 3112 3298   (median 3278)
+native debug first descriptor us: 3719 3705 3557 3643 3401 3505 3374 3476 3672 3376 3558   (median 3558)
+Documented elsewhere (not measured here): Scala Native release-fast 1.2 to 1.3 ms (E-26), native image 1.7 ms, JVM 10.6 to
+15.7 ms (ARCHITECTURE.md 14.4).

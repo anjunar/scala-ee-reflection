@@ -1,6 +1,6 @@
 // Phase 3, milestone 5 (A-18): exportJars := false. Downstream projects, Runtime and Test then see class directories,
 // not JARs; the generated classes and the service file must be on them as well.
-ThisBuild / scalaVersion := "3.9.0"
+ThisBuild / scalaVersion := sys.props.getOrElse("scala.version", "3.9.0")
 ThisBuild / organization := "com.example"
 ThisBuild / exportJars   := false
 

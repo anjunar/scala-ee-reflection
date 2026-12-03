@@ -1,7 +1,7 @@
 # Generation and the second pass run on compile.
 > compile
-$ exists target/out/jvm/scala-3.9.0/lib/src_managed/reflect/lib/Circle$$Reflection.scala
-$ exists target/out/jvm/scala-3.9.0/lib/reflect-classes/lib/Circle$$Reflection.class
+$ exists target/out/jvm/scala-3*/lib/src_managed/reflect/lib/Circle$$Reflection.scala
+$ exists target/out/jvm/scala-3*/lib/reflect-classes/lib/Circle$$Reflection.class
 # The JAR carries the generated classes and the service file.
 > checkJar
 # At run time the registry finds both modules through ServiceLoader and dispatches through generated code.

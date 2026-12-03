@@ -2,7 +2,7 @@
 // describes those classes in its own metadata module; a class whose own module has a manifest is not adopted (the owning
 // module wins at build time, R123). Two modules that adopt the same version of a class describe it with the same
 // structural fingerprint; at run time the first of them in id order describes it (9.6, phase 3 follow-up).
-ThisBuild / scalaVersion := "3.9.0"
+ThisBuild / scalaVersion := sys.props.getOrElse("scala.version", "3.9.0")
 ThisBuild / organization := "com.example"
 
 lazy val lib   = project

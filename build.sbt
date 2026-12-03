@@ -111,10 +111,13 @@ lazy val sbtScalaEeReflection = project
     // An Ivy home given to this build (`-Dsbt.ivy.home`, or the runner's `-ivy`) is passed on, so that the test builds
     // resolve the artifacts from the local repository `publishLocal` wrote to (scripted passes no system property of
     // its own on); without one, both use the default.
+    // The test builds compile with the Scala version of the framework (SCALA_EE_SCALA_VERSION, the Scala Next axis of
+    // 14.2; docs/phase6/platforms.md, work item 3): their build.sbt reads the system property scala.version.
     scriptedLaunchOpts ++= Seq(
       "-Xmx2g",
       "-Xss4M",
       "-Dplugin.version=" + version.value,
+      "-Dscala.version=" + scalaV,
       "-Dsbt.global.localcache=" + (target.value / "scripted-action-cache" / System.currentTimeMillis.toString).getAbsolutePath
     ) ++ sys.props.get("sbt.ivy.home").map(home => "-Dsbt.ivy.home=" + home),
     scriptedBufferLog := false,
@@ -822,6 +825,10 @@ lazy val root = project
         log
       )
     },
+    // R7, 14.4 (docs/phase6/platforms.md, work item 5): what api and runtime instantiate and call among the collection
+    // classes, against the pinned list project/collection-usage.txt (project/CollectionUsageScan.scala).
+    CollectionUsageScan.collectionUsageCheck := collectionUsage(update = false).value,
+    CollectionUsageScan.collectionUsageUpdate := collectionUsage(update = true).value,
     // L1 golden test (project/Ap0Golden.scala): generated sources and decoded model equal the committed oracle; the
     // edge cases of the synthetic module are compared as a subset. Ap0Golden.goldenUpdate rewrites the oracle.
     Ap0Golden.goldenTest := {
@@ -864,6 +871,25 @@ lazy val root = project
       Ap0Golden.update(goldenModules.value ++ phase2GoldenModules.value ++ phase5GoldenModules.value, goldenGenerator.value, target.value / "ap0" / "golden", streams.value.log)
     }
   )
+
+/** The collection-usage scan of api and runtime (JVM rows; the Scala.js and Scala Native rows compile the same shared
+  * sources, and their platform seams hold no collection code of their own).
+  */
+def collectionUsage(update: Boolean) = Def.task {
+  val _ = (scalaEeReflectionApi / Compile / compile).value
+  val _ = (scalaEeReflectionRuntime / Compile / compile).value
+  CollectionUsageScan.run(
+    Seq(
+      CollectionUsageScan.Target("scala-ee-reflection-api", (scalaEeReflectionApi / Compile / classDirectory).value),
+      CollectionUsageScan.Target("scala-ee-reflection-runtime", (scalaEeReflectionRuntime / Compile / classDirectory).value)
+    ),
+    (ThisBuild / baseDirectory).value / "project" / "collection-usage.txt",
+    target.value / "ap0" / "collection-usage.txt",
+    update,
+    (scalaEeReflectionApi / scalaVersion).value,
+    streams.value.log
+  )
+}
 
 /** The modules of the golden test and their oracles. */
 lazy val goldenModules = Def.task {
@@ -1955,5 +1981,154 @@ lazy val ap0JsCore = project
         target.value / "ap0" / "js-size",
         streams.value.log
       )
+    }
+  )
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Scala Native (docs/phase6/platforms.md, work item 1; N6: published and linked, no support promise before 1.0): the
+// check suites of the core as Scala Native executables, as jsConformance runs them on Node.js. Every fixture below is the
+// JVM fixture's sources compiled for Scala Native under the JVM project's name, so that module ids and registry are the
+// same; each checks main is linked as its own program (a runner: the checks sources, none of its classes described, the
+// module list the plugin generates for the linked program). `ap0ScalaNative/scalaNativeConformance` links them (nativeLink,
+// debug mode), runs every suite on the JVM and natively and compares the lines (project/NativeCore.scala). Not aggregated
+// by root. Not here: Java classes (Scala Native compiles no Java sources: phase 2's Java checks print [SKIP]), the
+// allocation check (ThreadMXBean), timings, ServiceLoader access, native-image checks. Unlike on Scala.js, p1/Statics.scala
+// (a `@static` field) is in the phase-1 fixture, and the concurrency check of 9.7 runs: Scala Native has threads.
+//
+// At most two links at a time, as the Scala Native plugin recommends for several links in one build: ten parallel links
+// of these suites ran the sbt server out of heap in verify-static.ps1 with 3.10.1 (docs/phase6/platforms.md).
+Global / concurrentRestrictions += Tags.limit(NativeTags.Link, 2)
+
+lazy val apiNative: ClasspathDep[ProjectReference]          = ClasspathDependency(LocalProject("scalaEeReflectionApiNative"), None)
+lazy val runtimeNative: ClasspathDep[ProjectReference]      = ClasspathDependency(LocalProject("scalaEeReflectionRuntimeNative"), None)
+lazy val registryDumpNative: ClasspathDep[ProjectReference] = ClasspathDependency(LocalProject("ap0RegistryDumpNative"), None)
+
+/** A fixture compiled for Scala Native: the sources of `sources` (paths from the build root) under the JVM project's name. */
+def snFixture(id: String, dir: String, jvmName: String, sources: Seq[String], described: Boolean, deps: ClasspathDep[ProjectReference]*): Project = {
+  val p = Project(id, file("ap0/scala-native/" + dir))
+    .enablePlugins(ScalaNativePlugin)
+    .dependsOn((apiNative +: deps)*)
+    .settings(
+      name := jvmName,
+      publish / skip := true,
+      Compile / unmanagedSourceDirectories := sources.map(s => (ThisBuild / baseDirectory).value / s)
+    )
+  if (described) p.enablePlugins(ScalaEeReflectionPlugin).settings(reflected) else p
+}
+
+/** A Scala Native program: `main` called with the program's arguments, or, with `--registry-dump <file>`, the registry
+  * dump. The plugin generates the program's module list and describes none of its classes.
+  */
+def snRunner(id: String, dir: String, main: String, sources: Seq[String], excluded: Seq[String], deps: ClasspathDep[ProjectReference]*): Project =
+  Project(id, file("ap0/scala-native/" + dir))
+    .enablePlugins(ScalaNativePlugin, ScalaEeReflectionPlugin)
+    .dependsOn((Seq(apiNative, runtimeNative, registryDumpNative) ++ deps)*)
+    .settings(
+      name := "ap0-sn-" + dir,
+      publish / skip := true,
+      reflected,
+      reflectionExclude := Seq("**"),
+      Compile / unmanagedSourceDirectories := sources.map(s => (ThisBuild / baseDirectory).value / s),
+      excludeSources(excluded*),
+      Compile / mainClass := Some("ap0.sn.NativeMain"),
+      Compile / sourceGenerators += Def.task {
+        val file = (Compile / sourceManaged).value / "ap0" / "sn" / "NativeMain.scala"
+        IO.write(
+          file,
+          s"""package ap0.sn
+             |
+             |/** Generated by the build (docs/phase6/platforms.md, work item 1): the entry point of a Scala Native check program. */
+             |object NativeMain:
+             |  def main(args: Array[String]): Unit =
+             |    args.toSeq match
+             |      case Seq("--registry-dump", file) => ap0.dump.DumpMain.main(Array("--dump", file))
+             |      case _                            => $main.main(args)
+             |""".stripMargin
+        )
+        Seq(file)
+      }.taskValue
+    )
+
+lazy val ap0SnDomain    = snFixture("ap0SnDomain", "domain", "ap0-domain", Seq("ap0/domain/src/main/scala"), described = true)
+lazy val ap0SnApp       = snFixture("ap0SnApp", "app", "ap0-app", Seq("ap0/app/src/main/scala"), described = true, ap0SnDomain, registryDumpNative)
+lazy val ap0SnAnnBase   = snFixture("ap0SnAnnBase", "ann-base", "ap0-ann-base", Seq("ap0/annotations/base/src/main/scala"), described = true)
+lazy val ap0SnAnnLib    = snFixture("ap0SnAnnLib", "ann-lib", "ap0-ann-lib", Seq("ap0/annotations/lib/src/main/scala"), described = false, ap0SnAnnBase)
+lazy val ap0SnAnnApp    = snFixture("ap0SnAnnApp", "ann-app", "ap0-ann-app", Seq("ap0/annotations/app/src/main/scala"), described = true, ap0SnAnnBase, ap0SnAnnLib)
+lazy val ap0SnPhase1    = snFixture("ap0SnPhase1", "phase1", "ap0-phase1", Seq("ap0/phase1/src/main/scala"), described = true)
+lazy val ap0SnPhase2Lib = snFixture("ap0SnPhase2Lib", "phase2-lib", "ap0-phase2-lib", Seq("ap0/phase2/lib/src/main/scala"), described = false)
+lazy val ap0SnPhase2    = snFixture("ap0SnPhase2", "phase2", "ap0-phase2", Seq("ap0/phase2/annotations/src/main/scala"), described = true, ap0SnPhase2Lib)
+lazy val ap0SnExt       = snFixture("ap0SnExt", "ext", "ap0-ext", Seq("ap0/ext/src/main/scala"), described = true)
+lazy val ap0SnSynthetic = snFixture("ap0SnSynthetic", "synthetic", "ap0-synthetic", Seq("ap0/synthetic/src/main/scala"), described = true, runtimeNative, registryDumpNative)
+lazy val ap0SnPropertyShape = snFixture("ap0SnPropertyShape", "property-shape", "ap0-property-shape", Seq("ap0/property-shape/src/main/scala"), described = true)
+lazy val ap0SnPhase4    = snFixture("ap0SnPhase4", "phase4", "ap0-phase4", Seq("ap0/phase4/fixture/src/main/scala"), described = true)
+
+lazy val ap0SnConformance = snRunner("ap0SnConformance", "conformance", "com.acme.app.Conformance", Nil, Nil, ap0SnApp)
+lazy val ap0SnAnnChecks   = snRunner("ap0SnAnnChecks", "ann-checks", "ann.checks.AnnotationChecks", Seq("ap0/annotations/checks/src/main/scala"), Nil, ap0SnAnnApp)
+// Its own Platform.scala (static fields: true, as p1/Statics.scala is in the Scala Native fixture; no array element classes).
+lazy val ap0SnPhase1Checks = snRunner(
+  "ap0SnPhase1Checks", "phase1-checks", "p1.checks.Phase1Checks", Seq("ap0/phase1-checks/src/main/scala", "ap0/scala-native/phase1-checks/src/main/scala"),
+  Seq("ap0/phase1-checks/src/main/scala/p1/checks/Allocation.scala", "ap0/phase1-checks/src/main/scala/p1/checks/Platform.scala"), ap0SnPhase1
+)
+// 9.7, L5 on Scala Native: concurrent first access from 32 threads over the phase-1 fixture.
+lazy val ap0SnConcurrency = snRunner("ap0SnConcurrency", "concurrency", "ap0.dump.Concurrency", Nil, Nil, ap0SnPhase1)
+lazy val ap0SnPhase2Checks = snRunner(
+  "ap0SnPhase2Checks", "phase2-checks", "p2.checks.Phase2Checks", Seq("ap0/phase2/checks/src/main/scala", "ap0/scala-native/phase2-checks/src/main/scala"),
+  Seq("ap0/phase2/checks/src/main/scala/p2/checks/JavaClassChecks.scala"), ap0SnPhase2
+)
+lazy val ap0SnExtChecks = snRunner(
+  "ap0SnExtChecks", "ext-checks", "ext.app.Checks", Seq("ap0/ext-app/src/main/scala"),
+  Seq("ap0/ext-app/src/main/scala/ext/app/Bench.scala", "ap0/ext-app/src/main/scala/ext/app/SpiAccess.scala"), ap0SnExt
+)
+lazy val ap0SnSynthMeta = snRunner("ap0SnSynthMeta", "synth-meta", "synth.Main", Nil, Nil, ap0SnSynthetic)
+lazy val ap0SnPropertyShapeChecks = snRunner(
+  "ap0SnPropertyShapeChecks", "property-shape-checks", "pshape.checks.PropertyShapeChecks", Seq("ap0/property-shape-checks/src/main/scala"), Nil, ap0SnPropertyShape
+)
+// Generated proxies on Scala Native: the fixture rows of phase5Platforms (ap0Phase5LibX and the others), this runner with
+// the registry dump; the platform seam is src/main/scalanative of ap0/phase5/checks.
+lazy val ap0SnPhase5Checks = snRunner(
+  "ap0SnPhase5Checks", "phase5-checks", "p5.checks.Phase5Checks", Seq("ap0/phase5/checks/src/main/scala", "ap0/phase5/checks/src/main/scalanative"),
+  Seq("ap0/phase5/checks/src/main/scala/p5/checks/CallOverhead.scala"),
+  ClasspathDependency(LocalProject("ap0Phase5AppXNative"), None), ClasspathDependency(LocalProject("ap0Phase5XNative"), None),
+  ClasspathDependency(LocalProject("ap0Phase5LibXNative"), None)
+)
+lazy val ap0SnPhase4Checks = snRunner("ap0SnPhase4Checks", "phase4-checks", "p4.checks.Phase4Checks", Seq("ap0/phase4/checks/src/main/scala"), Nil, ap0SnPhase4)
+
+/** One suite of scalaNativeConformance: the checks main on its JVM classpath (with the registry dump, as in jsSuite), and the
+  * runner's executable.
+  */
+def snSuite(label: String, runner: Project, jvm: ProjectReference, jvmMain: String, dump: Boolean = true) = Def.task {
+  val c      = fileConverter.value
+  val dumpJar = c.toPath((ap0RegistryDump / Compile / packageBin).value).toFile.getAbsoluteFile
+  val jvmCp  = (jvm / Runtime / fullClasspath).value.map(e => c.toPath(e.data).toFile.getAbsoluteFile)
+  val exe    = c.toPath((runner / Compile / nativeLink).value).toFile
+  val cp     = (jvmCp :+ dumpJar).distinct
+  NativeCore.Suite(label, cp, jvmMain, cp, exe, dump)
+}
+
+lazy val ap0ScalaNative = project
+  .in(file("ap0/scala-native"))
+  .settings(
+    name := "ap0-scala-native",
+    publish / skip := true,
+    NativeCore.scalaNativeConformance := {
+      val suites = Seq(
+        snSuite("conformance", ap0SnConformance, LocalProject("ap0Native"), Ap0.ConformanceMain).value,
+        snSuite("annotations", ap0SnAnnChecks, LocalProject("ap0AnnChecks"), "ann.checks.AnnotationChecks").value,
+        snSuite("phase1", ap0SnPhase1Checks, LocalProject("ap0Phase1Checks"), "p1.checks.Phase1Checks").value,
+        snSuite("concurrency", ap0SnConcurrency, LocalProject("ap0Phase1Checks"), "ap0.dump.Concurrency", dump = false).value,
+        {
+          val s = snSuite("phase2", ap0SnPhase2Checks, LocalProject("ap0Phase2Checks"), "p2.checks.Phase2Checks").value
+          // The registry dump of the phase-2 checks without ap0-phase2-java, which Scala Native does not compile (7.4).
+          val (java, rest) = s.dumpClasspath.partition(_.getName.startsWith("ap0-phase2-java_"))
+          if (java.isEmpty) sys.error("scalaNativeConformance: ap0-phase2-java is not on the classpath of the phase-2 checks")
+          s.copy(dumpClasspath = rest)
+        },
+        snSuite("ext", ap0SnExtChecks, LocalProject("ap0ExtApp"), "ext.app.Checks").value,
+        snSuite("synthetic", ap0SnSynthMeta, LocalProject("ap0Synthetic"), "synth.Main").value,
+        snSuite("property-shape", ap0SnPropertyShapeChecks, LocalProject("ap0PropertyShapeChecks"), "pshape.checks.PropertyShapeChecks").value,
+        snSuite("phase5", ap0SnPhase5Checks, LocalProject("ap0Phase5Checks"), "p5.checks.Phase5Checks").value,
+        snSuite("phase4", ap0SnPhase4Checks, LocalProject("ap0Phase4Checks"), "p4.checks.Phase4Checks").value
+      )
+      NativeCore.run(suites, target.value / "ap0" / "native-core", streams.value.log)
     }
   )

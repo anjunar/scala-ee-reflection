@@ -1,0 +1,43 @@
+Work item 1 (docs/phase6/platforms.md; docs/proxies/generated-proxies.md 11.4: "Whether TrieMap links on Scala Native was not tried").
+A program that uses scala.collection.concurrent.TrieMap (update, put, putIfAbsent, remove, 8 threads x 1,000 updates,
+snapshot, readOnlySnapshot), linked for Scala Native 0.5.13 with Scala 3.9.0 by scala-cli on Windows 11, LLVM 23:
+
+== TrieMapTry.scala
+//> using scala 3.9.0
+//> using platform native
+//> using nativeVersion 0.5.13
+
+import scala.collection.concurrent.TrieMap
+
+/** docs/phase6/platforms.md, work item 1 (generated proxies 11.4): does TrieMap link and work on Scala Native? */
+object TrieMapTry:
+  def main(args: Array[String]): Unit =
+    val m = TrieMap.empty[String, Any]
+    m.update("a", 1)
+    m.put("b", "two")
+    m.putIfAbsent("a", 99)
+    m.remove("b")
+    val threads = (0 until 8).map(t => new Thread(() => (0 until 1000).foreach(i => m.update(s"$t-$i", i))))
+    threads.foreach(_.start()); threads.foreach(_.join())
+    val snap = m.snapshot()
+    println(s"size ${m.size}, a=${m.get("a")}, b=${m.get("b")}, snapshot ${snap.size}, readOnly ${m.readOnlySnapshot().size}")
+
+== scala-cli --power package --server=false TrieMapTry.scala -o trie.exe -f (tail)
+[info] Linking (multithreadingEnabled=detect) (2304 ms)
+[info] Discovered 979 classes and 6056 methods after classloading
+[info] Checking intermediate code (quick) (98 ms)
+[info] Discovered 949 classes and 4479 methods after optimization
+[info] Optimizing (debug mode) (1244 ms)
+[info] Produced 24 LLVM IR files
+[info] Generating intermediate code (1416 ms)
+[info] Compiling to native code (7621 ms)
+[info] Linking with [dbghelp, kernel32, userenv, advapi32]
+[info] Linking native code (immix gc, none lto) (421 ms)
+[info] Postprocessing (2 ms)
+[info] Total (13147 ms)
+Wrote <scratch>\triemap\trie.exe, run it with
+  .\trie.exe
+
+== ./trie.exe
+size 8001, a=Some(1), b=None, snapshot 8001, readOnly 8001
+exit 0
