@@ -78,7 +78,11 @@ object Emitter:
     if c.spec.javaStatics then "_root_.scala.AnyRef"
     else if c.isObject then p + ".type"
     else if c.spec.typeParameters.isEmpty then p
-    else p + c.spec.typeParameters.map(tp => Renderer.source(tp.upperBound, Env.empty).getOrElse("?")).mkString("[", ", ", "]")
+    // A higher-kinded parameter whose bound refers to the class's parameters: the lambda to `Nothing` of the class
+    // literal (phase 6), since `?` does not type-check there.
+    else
+      val n = c.spec.typeParameters.size
+      p + c.spec.typeParameters.map(tp => Renderer.source(tp.upperBound, Env.empty).orElse(Renderer.literalArgument(c.id, n, tp)).getOrElse("?")).mkString("[", ", ", "]")
 
   private def classOf(text: String): String = "_root_.scala.Predef.classOf[" + text + "]"
 

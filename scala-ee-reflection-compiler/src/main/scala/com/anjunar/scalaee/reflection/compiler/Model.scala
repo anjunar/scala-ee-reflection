@@ -127,7 +127,9 @@ object Diagnostic:
   val NotReadable = "R112"
 
   /** A class whose class literal cannot be written (a higher-kinded type parameter with a bound that refers to the
-    * class's type parameters, milestone 8): not described.
+    * class's type parameters, milestone 8): not described. Since phase 6 only where the lambda to `Nothing` of
+    * `Renderer.literalArgument` cannot be written either (the parameter's own parameters are higher-kinded, or it has a
+    * lower bound).
     */
   val NoClassLiteral = "R113"
 

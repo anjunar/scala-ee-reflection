@@ -1,6 +1,7 @@
 package com.anjunar.scalaee.reflection.compiler
 
-import com.anjunar.scalaee.reflection.{AnnotationValue, ConstantKind, IntegralWidth, Type}
+import com.anjunar.scalaee.reflection.{AnnotationValue, ConstantKind, IntegralWidth, SymbolId, Type}
+import com.anjunar.scalaee.reflection.spi.TypeParameterSpec
 
 /** Renders canonical types and values as Scala source text (ADR-003). Every reference is rooted with `_root_.`.
   *
@@ -89,10 +90,37 @@ object Renderer:
     * object.
     */
   def describedClass(id: String, isObject: Boolean, typeParameterCount: Int): String =
+    describedClass(id, isObject, Vector.fill(typeParameterCount)("?"))
+
+  /** The class-literal argument for the described class itself with the given arguments, one per type parameter
+    * ([[literalArgument]]).
+    */
+  def describedClass(id: String, isObject: Boolean, arguments: Seq[String]): String =
     val p = path(id).getOrElse(throw new IllegalArgumentException("not a class path: " + id))
     if isObject then p + ".type"
-    else if typeParameterCount == 0 then p
-    else p + Vector.fill(typeParameterCount)("?").mkString("[", ", ", "]")
+    else if arguments.isEmpty then p
+    else p + arguments.mkString("[", ", ", "]")
+
+  /** The argument for type parameter `tp` of class `classId` in the class's literal and in the type of a target (phase
+    * 6, milestone 6 of phase 4): `?`, or, for a higher-kinded parameter whose bound refers to the class's own type
+    * parameters (`CC[x] <: IterableOps[x, CC, CC[x]]`), a lambda of its arity to `Nothing`, `[L0_0] =>> Nothing`. With `?`
+    * not even `classOf[C[?, ?]]` type-checks for such a class (the compiler's recursion limit; R113 before phase 6), and
+    * `Nothing` meets every upper bound. `None` where that is not enough: the parameter's own parameters are higher-kinded,
+    * or it has a lower bound.
+    */
+  def literalArgument(classId: String, count: Int, tp: TypeParameterSpec): Option[String] =
+    val owner = SymbolId(classId)
+    def refers(t: Type): Boolean = (0 until count).exists(i => Type.mentions(t, Type.Param(owner, i)))
+    tp.upperBound match
+      case Type.Lambda(ps, body) if refers(tp.upperBound) =>
+        val nested = ps.exists(p => p.upperBound.isInstanceOf[Type.Lambda] || p.lowerBound.isInstanceOf[Type.Lambda])
+        val lower = tp.lowerBound match
+          case Type.Class(s)            => s != Type.NothingSymbol
+          case Type.Lambda(_, Type.Class(s)) => s != Type.NothingSymbol
+          case _                        => true
+        if nested || lower then None
+        else Some(ps.indices.map(lambdaParameter(0, _)).mkString("[", ", ", "] =>> _root_.scala.Nothing"))
+      case _ => Some("?")
 
   /** Context function types (`(C) ?=> T`, `scala/ContextFunctionN#`): a value of such a type in generated code is applied
     * to a given at once, which generated code cannot supply, so they are outside the renderable subset (milestone 8).

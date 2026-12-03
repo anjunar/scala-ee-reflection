@@ -14,3 +14,9 @@ class Partly(val shown: Int, @unreflected val secret: String):
   /** A left-out getter takes its user-written setter with it. */
   @unreflected def level: Int = stored
   def level_=(v: Int): Unit   = stored = v
+
+/** `@unreflected` on the primary constructor leaves it out as well, as a private one would be: no constructor, and the
+  * constructor `val` keeps no constructor parameter (7.3).
+  */
+class Closed @unreflected() (val n: Int):
+  def twice: Int = 2 * n

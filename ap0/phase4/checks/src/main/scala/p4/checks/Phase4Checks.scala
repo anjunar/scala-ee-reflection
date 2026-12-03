@@ -36,6 +36,7 @@ object Phase4Checks:
     unreflectedMembers()
     compilerThrows()
     secondaryConstructorDefaults()
+    selfBoundedHigherKinded()
     out += (if failures == 0 then "result: PASS" else s"result: FAIL ($failures)")
     out.result().foreach(println)
 
@@ -403,6 +404,10 @@ object Phase4Checks:
     check("@unreflected on a getter: no property level, its setter not a method either", p.property("level").isEmpty && p.methodsNamed("level_=").isEmpty)
     check(s"@unreflected on a secondary constructor: one constructor left: ${p.constructors.size}", p.constructors.size == 1 && p.primaryConstructor.isDefined)
     check("@unreflected: the primary constructor keeps the parameter", p.primaryConstructor.get.newInstance(1, "s").shown == 1)
+    val c = Reflection.of[Closed]
+    check(s"@unreflected on the primary constructor: no constructor: ${c.constructors.size}", c.constructors.isEmpty && c.primaryConstructor.isEmpty)
+    check("@unreflected on the primary constructor: property n is read, with no constructor parameter",
+      c.property("n").get.get(new Closed(3)) == 3 && c.property("n").get.constructorParameter.isEmpty)
 
   // CDI RR-23: nothing is copied from a Java-defined ancestor element (8.7, ADR-022), so the `@throws[Exception]` the
   // class-file reader puts on `AutoCloseable.close` is no annotation of `Closer.close` and reports no R102. A `@throws`
@@ -434,3 +439,16 @@ object Phase4Checks:
     check(s"P8: @Span(length = 3) gets the secondary constructor's default: $d", d == Map("length" -> Integral(3, int), "label" -> Str("span")))
     val spec = Reflection.of[Weighed].methodsNamed("secondaryDefaults").head.annotations.head
     check("P8: the default is not explicit", spec.isExplicit("length") && !spec.isExplicit("label"))
+
+  // R113 lifted (phase 6): a trait whose higher-kinded parameter is bounded by the trait itself has a metadata class;
+  // its members are invoked on an instance of a class that is not described through it.
+  private def selfBoundedHigherKinded(): Unit =
+    val d   = Reflection.of[Seqish[Int, Box1]]
+    val box = new Box1(5)
+    check(s"R113 lifted: Seqish is described, runtime class ${d.runtimeClass.getName}", d.runtimeClass.getName == "p4.Seqish")
+    def read(name: String): Any = d.properties.find(_.name == name).get.get(box)
+    check("R113 lifted: Seqish.size is read", read("size") == 1)
+    val again = read("again")
+    check(s"R113 lifted: Seqish.again (of the higher-kinded parameter's type) is read: $again", again.isInstanceOf[Box1[?]] && again.asInstanceOf[Box1[Int]].first == 5)
+    check("R113 lifted: Seqish.sameSize (parameter of the higher-kinded parameter) is invoked", d.methodsNamed("sameSize").head.invoke(box, new Box1(7)) == true)
+    check("R113 lifted: Seqish.first is read", d.properties.find(_.name == "first").exists(_.get(box) == 5))

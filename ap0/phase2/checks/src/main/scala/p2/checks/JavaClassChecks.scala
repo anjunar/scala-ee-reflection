@@ -37,7 +37,8 @@ private[checks] object JavaClassChecks:
       val joined = d.methodsNamed("join").head.invoke(bean, Seq("a", "b"))
       val twice  = d.methodsNamed("twice").head.invoke(bean, "t").asInstanceOf[java.util.List[?]]
       val failed = fails[IllegalStateException](d.methodsNamed("fail").head.invoke(bean, "boom"))
-      val max    = d.methodsNamed("max").head.invocability
+      val maxM   = d.methodsNamed("max").head
+      val max    = maxM.invocability.toString + " " + maxM.invoke(bean, "a", "b")
       val got = Seq(
         "constructors " + d.constructors.map(_.parameters.map(_.name).mkString("(", ",", ")")).mkString(","),
         "properties " + props(d),
@@ -50,10 +51,10 @@ private[checks] object JavaClassChecks:
       ).mkString("; ")
       same(got,
         "constructors (),(name),(name,active); properties name:JavaBean/rw,active:JavaBean/rw,length:JavaBean/r,URL:JavaBean/r,label:JavaField/rw,fixed:JavaField/r; " +
-          "fields label/mutable,fixed; values bob,false,3,http://bob,L,1; methods greet(prefix,times),greet(prefix),join(parts),max(x$0,x$1)!,twice(x$0),fail(message); " +
+          "fields label/mutable,fixed; values bob,false,3,http://bob,L,1; methods greet(prefix,times),greet(prefix),join(parts),max(x$0,x$1),twice(x$0),fail(message); " +
           "greet hi bob2 join bob:a,b twice 2; fail IllegalStateException: boom; " +
-          // Phase 4: the conversion dealiases the compiler's LazyRef, so the F-bound reads Comparable[T] (was Unsupported).
-          "max NotInvocable(type parameter bound Comparable[max()#0] is outside the renderable subset)")
+          // Phase 6 (milestone 6 of phase 4): the F-bounded method is dispatched through a generic helper.
+          "max Invocable b")
       got
     }
     check(18, "static members on the synthetic companion: constants read-only, mutable static fields, static methods; the target is ignored") {

@@ -271,12 +271,13 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
     describedHere = found.iterator.map(f => id(f.cd.symbol)).toSet ++ java.flatMap(j => id(j.cls) :: (if javaStatics(j.cls).nonEmpty then List(id(j.cls.companionModule.moduleClass)) else Nil))
     found.foreach { f =>
       try
-        fBoundedHigherKinded(f.cd.symbol) match
+        noClassLiteral(f.cd.symbol) match
           case Some(tp) =>
             // Not even `classOf[C[?, ...]]` type-checks for such a class (the compiler's recursion limit; milestone 8,
-            // `scala.collection.IterableFactoryDefaults`): it cannot have a metadata class.
+            // `scala.collection.IterableFactoryDefaults`), and since phase 6 the lambda to `Nothing` is written where it
+            // is enough; where it is not, the class cannot have a metadata class.
             report(Diagnostic.NoClassLiteral, "warning", f.cd.symbol, f.tasty,
-              "class " + f.cd.symbol.fullName + " is not described: its higher-kinded type parameter " + tp + " has a bound that refers to the class's type parameters, so no class literal of it can be written")
+              "class " + f.cd.symbol.fullName + " is not described: its higher-kinded type parameter " + tp + " has a bound that refers to the class's type parameters and higher-kinded parameters or a lower bound of its own, so no class literal of it can be written")
           case None if isExperimental(f.cd.symbol) || f.cd.symbol.fullName == "scala.Unit$" =>
             // Experimental definitions can be referenced only from experimental code (milestone 8, scala.CanThrow).
             // scala.Unit: "the Unit companion object is not allowed in source" (Scala 3).
@@ -721,6 +722,19 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
     isExperimental(d.symbol) || d.termParamss.flatMap(_.params).exists(p => mentionsExperimental(p.tpt.tpe)) ||
       (!d.symbol.isClassConstructor && mentionsExperimental(d.returnTpt.tpe))
 
+  /** Phase 6: an `erased` definition, or a method with an erased parameter, exists only at compile time; a dispatch call
+    * to it does not compile ("declared as `erased`, but is in fact used"), as `scala.compiletime.erasedValue` showed once
+    * top-level wrappers were described. Such a member is described with the reason ErasedReason. `erasedValue` itself
+    * carries no `Erased` flag (the compiler treats it as erased by name); a Scala 2 macro stub (`StringContext.s`,
+    * `= macro ???`) carries the flag but is callable, as before phase 6. */
+  private def isErased(s: Symbol): Boolean =
+    id(s) == ErasedValueId ||
+      (!s.flags.is(Flags.Macro) && (s.flags.is(Flags.Erased) || s.paramSymss.exists(_.exists(_.flags.is(Flags.Erased)))))
+
+  private val ErasedValueId = "scala/compiletime/package$package.erasedValue()."
+
+  private val ErasedReason = "erased definition or erased parameter"
+
   private def isLambda(t: TypeRepr): Boolean = t match
     case _: TypeLambda => true
     case _             => false
@@ -751,6 +765,24 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
                 case _ => false
             case _ => false) => tp.name
     }
+
+  /** R113 since phase 6: a higher-kinded type parameter whose bound refers to the class's type parameters
+    * ([[fBoundedHigherKinded]]) for which [[Renderer.literalArgument]] cannot write the lambda to `Nothing` either: its
+    * own parameters are higher-kinded, it has a lower bound, or its bounds are outside the model.
+    */
+  private def noClassLiteral(cls: Symbol): Option[String] =
+    fBoundedHigherKinded(cls).filter { name =>
+      val tps   = cls.declaredTypes.filter(_.isTypeParam)
+      val specs = tps.map { tp =>
+        val (lo, hi) = bounds(tp)
+        TypeParameterSpec(tp.name, Variance.Invariant, lo, hi)
+      }
+      specs.find(_.name == name).forall(tp => Renderer.literalArgument(id(cls), specs.size, tp).forall(_ == "?"))
+    }
+
+  /** The arguments of the described class's literal, one per type parameter ([[Renderer.literalArgument]]). */
+  private def literalArguments(classId: String, typeParameters: List[TypeParameterSpec]): List[String] =
+    typeParameters.map(tp => Renderer.literalArgument(classId, typeParameters.size, tp).getOrElse("?"))
 
   def describeError(e: Throwable): String =
     if System.getProperty("com.anjunar.scalaee.reflection.debug") != null then e.printStackTrace()
@@ -969,7 +1001,7 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
     // Class tokens: position 0 is the described class itself; every other erased class gets the next position on
     // first use (10.3, 6.9). The environment replaces type parameters by their upper bounds (10.5).
     val tokens = new ClassTokens
-    tokens(Renderer.describedClass(classId, kind == ClassKind.Object, typeParameters.size))
+    tokens(Renderer.describedClass(classId, kind == ClassKind.Object, literalArguments(classId, typeParameters)))
     val classEnv = Renderer.Env.empty.withOwner(classId, typeParameters.map(_.upperBound))
 
     val positions = Map.newBuilder[String, String]
@@ -1101,6 +1133,7 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
         updater = if !p.experimental && isPublic(p.symbol) && p.symbol.flags.is(Flags.ParamAccessor) && copyParameters(p.name) then i else -1,
         notReadable =
           if p.symbol.flags.is(Flags.Inline) then Some("inline method")
+          else if isErased(p.symbol) then Some(ErasedReason)
           else if p.experimental then Some("it is or uses an experimental, compile-time-only or inaccessible definition")
           else None,
         field = fieldOf(p.symbol, p.kind, propertyAnnotations),
@@ -1121,6 +1154,7 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
       val interleaved = firstTerm >= 0 && d.paramss.lastIndexWhere(isTypeClause) > firstTerm
       val reason =
         if d.symbol.flags.is(Flags.Inline) then Some("inline method")
+        else if isErased(d.symbol) then Some(ErasedReason)
         else if interleaved then Some("type parameters after a term parameter clause (extension or interleaved method)")
         else if usesExperimental(d) then Some("it is or uses an experimental, compile-time-only or inaccessible definition")
         // Compiler intrinsics that accept only arguments known at compile time (milestone 8): Arrays.newArray crashes the
@@ -1481,6 +1515,7 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
                   copiedAnnotations = copies,
                   notReadable =
                     if m.flags.is(Flags.Inline) then Some("inline method")
+                    else if isErased(m) then Some(ErasedReason)
                     else if restricted then Some("it is or uses an experimental, compile-time-only or inaccessible definition")
                     else None,
                   inheritedFrom = Some(id(b))
@@ -1529,6 +1564,7 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
                 val i = firstMethod + meths.size
                 val reason =
                   if m.flags.is(Flags.Inline) then Some("inline method")
+                  else if isErased(m) then Some(ErasedReason)
                   else if restricted then Some("it is or uses an experimental, compile-time-only or inaccessible definition")
                   else if generic then Some("generic member of an ancestor without descriptor: described, not invoked in phase 1")
                   else None
