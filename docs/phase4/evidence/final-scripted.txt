@@ -1,0 +1,16 @@
+# sbtScalaEeReflection/scripted with a scratch Ivy home, at bf900cc: test outcomes and the end of the log
+[info] + reflection/adopt 
+[info] + reflection/annotation-hash 
+[info] + reflection/basic 
+[info] + reflection/cache 
+[info] + reflection/export-jars-false 
+[info] + reflection/publish 
+[info] + reflection/scalajs 
+[info] + reflection/scope-annotated 
+[info] + reflection/stale-tasty 
+[info] Summary: 7 passed, 0 failed
+[info] Summary: 7 passed, 0 failed
+[info] + reflection/three-levels 
+[success] elapsed time: 470 s (0:07:50.0), cache 96%, 78 disk cache hits, 3 onsite tasks
+sbt --server -batch exit code: 0
+wall time: 485.67 s

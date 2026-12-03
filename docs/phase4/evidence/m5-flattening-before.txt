@@ -1,0 +1,67 @@
+# Phase 4, milestone 5 (not built): flattened members in the models of the corpus run, before skeleton types
+# (Windows 11, JDK 25, Scala 3.9.0; the models of the milestone-4 corpus run; member blocks are identical with and without --signature-skeletons)
+# A member block is a member line of model.txt with its indented lines (parameters, annotations); 'flattened from X' marks a member
+# flattened from the ancestor X without descriptor (7.4). 'bytes once' counts each (ancestor, member) once, by its first copy.
+
+== scala-library
+model bytes 4903107
+member blocks 9163 bytes 2436038
+flattened blocks 119 bytes 29106 classes receiving 10
+distinct flattened (ancestor, member) 116 bytes once 28373 ancestors 9
+top ancestors by flattened copies (copies, receiving classes, distinct members):
+      51     1    51  scala/util/PropertiesTrait#
+      20     1    20  scala/LowPriorityImplicits#
+      14     1    14  scala/io/StdIn#
+      13     1    13  scala/util/hashing/MurmurHash3#
+      12     1    12  scala/collection/convert/JavaCollectionWrappers.JMapWrapperLike#
+       4     4     1  scala/sys/CreatorImpl#
+       3     1     3  scala/collection/convert/JavaCollectionWrappers.JMapWrapper#
+       1     1     1  scala/LowPriorityImplicits2#
+       1     1     1  scala/UniquenessCache#
+flattened bytes by ancestor origin {'scala/': 29106}
+
+== scala3-compiler
+model bytes 7941868
+member blocks 20134 bytes 4344773
+flattened blocks 781 bytes 293801 classes receiving 160
+distinct flattened (ancestor, member) 499 bytes once 182833 ancestors 31
+top ancestors by flattened copies (copies, receiving classes, distinct members):
+     125   125     1  scala/deriving/Mirror.Singleton#
+     108     2    56  scala/collection/IterableOnceOps#
+      93     1    93  dotty/tools/dotc/config/YSettings#
+      92     2    58  dotty/tools/dotc/ast/Trees.Instance#TreeCopier#
+      54     1    54  scala/collection/IterableOps#
+      45     2    23  dotty/tools/tasty/TastyBuffer#
+      42     1    42  scala/collection/Iterator#
+      38     1    38  dotty/tools/dotc/config/XSettings#
+      26     1    26  dotty/tools/dotc/config/OptimizerSettings#
+      23     3     9  dotty/tools/dotc/ast/Trees.Instance#TreeMap#
+      15     1    15  dotty/tools/dotc/parsing/xml/MarkupParserCommon#
+      14     1    14  scala/math/Ordering#
+      14     5     4  dotty/tools/dotc/ast/Trees.Instance#TreeAccumulator#
+      12     2     6  scala/math/Ordered#
+      12     1    12  dotty/tools/tasty/TastyFormat.NameTags#
+flattened bytes by ancestor origin {'scala/': 135992, 'other': 157809}
+
+== scalatest-core
+model bytes 5152103
+member blocks 5645 bytes 4262161
+flattened blocks 4170 bytes 3355893 classes receiving 47
+distinct flattened (ancestor, member) 272 bytes once 122101 ancestors 25
+top ancestors by flattened copies (copies, receiving classes, distinct members):
+    1130    23    54  scala/collection/IterableOnceOps#
+    1078    22    49  scala/collection/SeqOps#
+     866    23    53  scala/collection/IterableOps#
+     484    22    22  scala/collection/IndexedSeqOps#
+     228    23    10  scala/PartialFunction#
+      88    22     4  scala/collection/immutable/IndexedSeq#
+      69    23     3  scala/collection/Iterable#
+      44    22     2  scala/collection/Seq#
+      24     1    24  scala/collection/MapOps#
+      23    23     1  scala/Function1#
+      22    22     1  scala/collection/immutable/Seq#
+      22    22     1  scala/collection/IterableFactoryDefaults#
+      22    22     1  scala/collection/immutable/IndexedSeqOps#
+      19    19     1  scala/deriving/Mirror.Singleton#
+      11     1    11  org/scalactic/TripleEquals#
+flattened bytes by ancestor origin {'other': 16219, 'scala/': 3339674}

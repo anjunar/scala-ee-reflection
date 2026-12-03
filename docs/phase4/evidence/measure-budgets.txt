@@ -1,0 +1,15 @@
+# budgets4.py over the measure5 evidence (before cbea661, after ff2e371; members: synthetic 12,140, realistic 17,659, phase 5 8.5)
+== synthetic before: {'commit': 'cbea661', 'src_lines': '49.7', 'cf_files': '1114', 'cf_bytes': '4890451', 'cf_per': '4398', 'clean': ('1,59', '1,45', '1,69'), 'edit': (2.516, 2.401, 2.819), 'gen_clean': 3.12, 'gen_edit': 1.569, 'meta': 4583424, 'jvm_boot': (104912, 90382), 'native_boot': (1743, 1716, 2097), 'exe_with': 28016640, 'exe_without': 14745600, 'exe_reach': 23433216, 'stdout': 'synthetic module: 1112 described classes in modules com_anjunar_ap0_synthetic | C0500: 16 members; greet(String, Int) ->'}
+   metadata alone per member: 377.5
+   JVM bootstrap added: 14.5 ms (104.9 - 90.4)
+   growth per class: 11934
+== synthetic after: {'commit': 'ff2e371', 'src_lines': '49.7', 'cf_files': '1114', 'cf_bytes': '4891071', 'cf_per': '4398', 'clean': ('1,58', '1,39', '1,65'), 'edit': (2.596, 2.337, 2.757), 'gen_clean': 3.183, 'gen_edit': 1.588, 'meta': 4915200, 'jvm_boot': (105847, 91524), 'native_boot': (1730, 1686, 1947), 'exe_with': 28278784, 'exe_without': 14741504, 'exe_reach': 23363584, 'stdout': 'synthetic module: 1112 described classes in modules com_anjunar_ap0_synthetic | C0500: 16 members; greet(String, Int) ->'}
+   metadata alone per member: 404.9
+   JVM bootstrap added: 14.3 ms (105.8 - 91.5)
+   growth per class: 12174
+== realistic before: meta 7368704 (417.3/member), with 44019712, without 15872000, reach 36651008, native boot 1942 us, first 2164 us, JVM 107134-90215 us; meta 6578176 (372.5/member), with 43921408, without 15863808, reach 37343232, native boot 1939 us, first 2169 us, JVM 110251-90137 us; meta 6959104 (394.1/member), with 43917312, without 15876096, reach 36958208, native boot 1934 us, first 2167 us, JVM 106981-88304 us
+   median metadata alone per member: 394.1; with-executables median 43921408
+== realistic after: meta 7262208 (411.2/member), with 44171264, without 15876096, reach 36909056, native boot 1926 us, first 2144 us, JVM 106503-88224 us; meta 7364608 (417.0/member), with 44134400, without 15859712, reach 36769792, native boot 1894 us, first 2109 us, JVM 108793-90213 us; meta 7348224 (416.1/member), with 44146688, without 15867904, reach 36798464, native boot 1921 us, first 2138 us, JVM 109967-91997 us
+   median metadata alone per member: 416.1; with-executables median 44146688
+== realistic signature: meta 6979584 (395.2/member), with 44134400, without 15863808, reach 37154816, native boot 1907 us, first 2142 us, JVM 103617-90561 us; meta 7356416 (416.6/member), with 44130304, without 15876096, reach 36773888, native boot 1857 us, first 2091 us, JVM 104828-91203 us; meta 7495680 (424.5/member), with 44130304, without 15863808, reach 36634624, native boot 2051 us, first 2296 us, JVM 105611-88886 us
+   median metadata alone per member: 416.6; with-executables median 44130304

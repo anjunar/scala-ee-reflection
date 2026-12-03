@@ -43,7 +43,7 @@ index (1008 bytes encoded)
   slot 13 p2j/Square# JavaClass p2j.Square p2j.Square
     annotations []
     baseClasses [p2j/Shape#, java/lang/Object#, scala/Matchable#, scala/Any#]
-class p2j/Bean# (1379 bytes encoded)
+class p2j/Bean# (989 bytes encoded)
   fullName p2j.Bean; binaryName p2j.Bean; kind JavaClass; runtimeClass #0
   classes #0 _root_.p2j.Bean, #1 _root_.java.lang.String, #2 _root_.scala.Boolean, #3 _root_.scala.Int, #4 _root_.scala.collection.immutable.Seq[?], #5 _root_.java.lang.Comparable[?], #6 _root_.java.lang.Object
   parent java/lang/Object#
@@ -78,8 +78,8 @@ class p2j/Bean# (1379 bytes encoded)
   method join(). join index 2 returns java/lang/String#
     clause plain
       parameter parts: java/lang/String#* class #4
-  method max(). max index - returns p2j/Bean#max().{0} (not invocable: type parameter bound Comparable[<unsupported: type form not handled: <<Internal compiler type LazyRef(...) does not have a corresponding reflect extractor> does not have a source representation>>] is outside the renderable subset)
-    typeParameter T Invariant >: scala/Nothing# <: java/lang/Comparable#[unsupported:type form not handled: <<Internal compiler type LazyRef(...) does not have a corresponding reflect extractor> does not have a source representation>]
+  method max(). max index - returns p2j/Bean#max().{0} (not invocable: type parameter bound Comparable[max()#0] is outside the renderable subset)
+    typeParameter T Invariant >: scala/Nothing# <: java/lang/Comparable#[p2j/Bean#max().{0}]
     clause plain
       parameter x$0: p2j/Bean#max().{0} class #5
       parameter x$1: p2j/Bean#max().{0} class #5
@@ -282,3 +282,14 @@ java annotations (not modelled, ADR-022): 3
   p2j/Bean# @java/lang/Deprecated# at p2j/Bean.class
   p2j/Bean#greet(). @java/lang/Deprecated# at p2j/Bean.class
   p2j/SpecialBean# @p2j/Marker# at p2j/SpecialBean.class
+types (5 declarations, 591 bytes encoded)
+  skeleton java/io/Serializable# JavaInterface abstract
+    bases java/io/Serializable#, scala/Any#
+  skeleton java/lang/Comparable# JavaInterface abstract [T Invariant scala/Nothing# .. java/lang/Object#]
+    bases java/lang/Comparable#[java/lang/Comparable#{0}], java/lang/Object#, scala/Matchable#, scala/Any#
+  skeleton java/lang/Enum# JavaClass abstract [E Invariant scala/Nothing# .. java/lang/Enum#[java/lang/Enum#{0}]]
+    bases java/lang/Enum#[java/lang/Enum#{0}], java/io/Serializable#, java/lang/Comparable#[java/lang/Enum#{0}], java/lang/constant/Constable#, java/lang/Object#, scala/Matchable#, scala/Any#
+  skeleton java/lang/Record# JavaClass abstract
+    bases java/lang/Record#, java/lang/Object#, scala/Matchable#, scala/Any#
+  skeleton java/lang/constant/Constable# JavaInterface abstract
+    bases java/lang/constant/Constable#, java/lang/Object#, scala/Matchable#, scala/Any#

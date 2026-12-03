@@ -52,7 +52,8 @@ private[checks] object JavaClassChecks:
         "constructors (),(name),(name,active); properties name:JavaBean/rw,active:JavaBean/rw,length:JavaBean/r,URL:JavaBean/r,label:JavaField/rw,fixed:JavaField/r; " +
           "fields label/mutable,fixed; values bob,false,3,http://bob,L,1; methods greet(prefix,times),greet(prefix),join(parts),max(x$0,x$1)!,twice(x$0),fail(message); " +
           "greet hi bob2 join bob:a,b twice 2; fail IllegalStateException: boom; " +
-          "max NotInvocable(type parameter bound Comparable[<unsupported: type form not handled: <<Internal compiler type LazyRef(...) does not have a corresponding reflect extractor> does not have a source representation>>] is outside the renderable subset)")
+          // Phase 4: the conversion dealiases the compiler's LazyRef, so the F-bound reads Comparable[T] (was Unsupported).
+          "max NotInvocable(type parameter bound Comparable[max()#0] is outside the renderable subset)")
       got
     }
     check(18, "static members on the synthetic companion: constants read-only, mutable static fields, static methods; the target is ignored") {

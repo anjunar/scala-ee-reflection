@@ -1,0 +1,15 @@
+2026-12-03T15:44:41 # measure4: before cbea661, after ff2e371
+2026-12-03T15:44:41 # process affinity: 0xFFFF
+2026-12-03T15:44:42 # machine load: 4 % CPU; java processes: 1
+2026-12-03T15:55:54 STEP synthetic-before               returned in 672 s
+2026-12-03T15:59:42 STEP realistic-before-1             ok in 227 s: ap0Realistic/measureNative
+2026-12-03T16:01:56 STEP realistic-before-2             ok in 135 s: ap0Realistic/measureNative
+2026-12-03T16:04:09 STEP realistic-before-3             ok in 132 s: ap0Realistic/measureNative
+2026-12-03T16:14:31 STEP synthetic-after                returned in 622 s
+2026-12-03T16:18:11 STEP realistic-after-1              ok in 220 s: ap0Realistic/measureNative
+2026-12-03T16:20:25 STEP realistic-after-2              ok in 134 s: ap0Realistic/measureNative
+2026-12-03T16:22:41 STEP realistic-after-3              ok in 136 s: ap0Realistic/measureNative
+2026-12-03T16:25:00 STEP realistic-signature-1          ok in 139 s: ap0Realistic/measureNative
+2026-12-03T16:27:14 STEP realistic-signature-2          ok in 133 s: ap0Realistic/measureNative
+2026-12-03T16:29:27 STEP realistic-signature-3          ok in 134 s: ap0Realistic/measureNative
+2026-12-03T16:29:27 # done

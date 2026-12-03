@@ -51,8 +51,14 @@ enum Type:
   /** Path-dependent type or type projection. */
   case Member(prefix: Type, name: String)
 
-  /** Higher-kinded type. */
+  /** A type lambda, `[X] =>> Either[String, X]` (6.3): the body and the parameters' bounds refer to the parameters as
+    * [[Bound]]. Parameter names are not part of equality, so alpha-equivalent lambdas are equal. An eta-expanded
+    * constructor (`[A] =>> List[A]`) is never a `Lambda`: the conversion reduces it to the constructor (6.6 rule 4).
+    */
   case Lambda(parameters: Seq[TypeParameterInfo], body: Type)
+
+  /** Parameter `index` of an enclosing [[Lambda]], `level` lambdas out: level 0 is the innermost (6.3; phase 4). */
+  case Bound(level: Int, index: Int)
 
   /** Only at the top of a parameter type. */
   case ByName(underlying: Type)
@@ -71,7 +77,9 @@ enum Type:
   override def hashCode(): Int =
     var h = cachedHash
     if h == 0 then
-      h = MurmurHash3.caseClassHash(this)
+      h = this match
+        case Lambda(ps, body) => Type.lambdaHash(ps, body)
+        case _                => MurmurHash3.caseClassHash(this)
       if h == 0 then h = 1
       cachedHash = h
     h
@@ -110,20 +118,23 @@ enum Type:
     * milestone 3b: member types of a base class as seen from a subclass). Parameters of other owners stay.
     */
   def substitute(owner: SymbolId, arguments: Seq[Type]): Type =
-    def go(t: Type): Type = t match
-      case Param(o, i) if o == owner && i < arguments.length => arguments(i)
-      case Applied(c, as)       => Applied(go(c), as.map(go))
-      case Wildcard(lo, hi)     => Wildcard(go(lo), go(hi))
-      case Union(ms)            => Type.union(ms.map(go))
-      case Intersection(ms)     => Type.intersection(ms.map(go))
-      case Opaque(s, as)        => Opaque(s, as.map(go))
-      case Member(p, n)         => Member(go(p), n)
-      case Lambda(ps, body)     => Lambda(ps, go(body))
-      case ByName(u)            => ByName(go(u))
-      case Repeated(e)          => Repeated(go(e))
-      case Annotated(u, as)     => Annotated(go(u), as)
-      case other                => other
-    if arguments.isEmpty then this else go(this)
+    if arguments.isEmpty then this
+    else Type.mapParams(this, p => if p.owner == owner && p.index < arguments.length then arguments(p.index) else p)
+
+  /** Structural equality after normalisation (6.8). */
+  def =:=(other: Type): Boolean = this == other
+
+  /** Three-valued conformance (6.8, ADR-009; [[TypeAlgebra.conforms]]). A [[ClassRegistry]] is a [[TypeLookup]]. */
+  def conformsTo(other: Type)(using lookup: TypeLookup): Conformance = TypeAlgebra.conforms(this, other, lookup)
+
+  /** `conformsTo(other) == Conformance.Yes`. */
+  def <:<(other: Type)(using lookup: TypeLookup): Boolean = conformsTo(other).isYes
+
+  /** This type with every type parameter in `bindings` replaced (6.8). */
+  def substitute(bindings: Map[Param, Type]): Type = TypeAlgebra.substitute(this, bindings)
+
+  /** The base type of this type for class `base` (6.8; [[TypeAlgebra.baseType]]). */
+  def baseType(base: SymbolId)(using lookup: TypeLookup): Option[Type] = TypeAlgebra.baseType(this, base, lookup)
 
 object Type:
 
@@ -166,7 +177,17 @@ object Type:
       case Intersection(ms) if !isUnion => ms.foreach(add)
       case other                        => out += other
     members.foreach(add)
-    out.result().distinct.sortBy(canonicalKey)
+    // Duplicates dropped by a loop, not `distinct` (`at` says why); the first of equal members stays.
+    val all    = out.result()
+    val unique = Vector.newBuilder[Type]
+    var i      = 0
+    while i < all.length do
+      val t = all(i)
+      var j = 0
+      while j < i && all(j) != t do j += 1
+      if j == i then unique += t
+      i += 1
+    unique.result().sortBy(canonicalKey)
 
   /** Total order used for unions and intersections: the full rendering with symbol identities. */
   def canonicalKey(t: Type): String = t match
@@ -180,31 +201,157 @@ object Type:
     case Constant(v, k)      => "const:" + constantText(v, k) + kindSuffix(k)
     case Opaque(s, args)     => s.value + args.map(canonicalKey).mkString("[", ",", "]")
     case Member(p, n)        => canonicalKey(p) + "#" + n
-    case Lambda(ps, body)    => ps.map(p => p.name).mkString("[", ",", "]=>>") + canonicalKey(body)
+    case Lambda(ps, body)    =>
+      ps.map(p => varianceMark(p.variance) + ">:" + canonicalKey(p.lowerBound) + "<:" + canonicalKey(p.upperBound)).mkString("[", ",", "]=>>") +
+        canonicalKey(body)
+    case Bound(l, i)         => s"^$l.$i"
     case ByName(u)           => "=>" + canonicalKey(u)
     case Repeated(e)         => canonicalKey(e) + "*"
     case Annotated(u, as)    => canonicalKey(u) + as.map(a => "@" + a.annotationType.value).mkString
     case Unsupported(d)      => "unsupported:" + d
 
-  def show(t: Type): String = t match
-    case Class(s)         => s.simpleName
-    case Applied(c, args) => show(c) + args.map(show).mkString("[", ", ", "]")
-    case Param(o, i)      => s"${o.simpleName}#$i"
-    case Wildcard(lo, hi) =>
-      val lower = if lo == Class(NothingSymbol) then "" else s" >: ${show(lo)}"
-      val upper = if hi == Class(AnySymbol) then "" else s" <: ${show(hi)}"
-      "?" + lower + upper
-    case Union(ms)        => ms.map(show).mkString(" | ")
-    case Intersection(ms) => ms.map(show).mkString(" & ")
-    case Singleton(p)     => p.simpleName + ".type"
-    case Constant(v, k)   => constantText(v, k)
-    case Opaque(s, args)  => s.simpleName + (if args.isEmpty then "" else args.map(show).mkString("[", ", ", "]"))
-    case Member(p, n)     => show(p) + "#" + n
-    case Lambda(ps, body) => ps.map(_.name).mkString("[", ", ", "] =>> ") + show(body)
-    case ByName(u)        => "=> " + show(u)
-    case Repeated(e)      => show(e) + "*"
-    case Annotated(u, as) => show(u) + as.map(a => " @" + a.annotationType.simpleName).mkString
-    case Unsupported(d)   => s"<unsupported: $d>"
+  def show(t: Type): String = showIn(t, Nil)
+
+  /** `env`: the parameters of the enclosing lambdas, innermost first, which name the [[Bound]]s. */
+  private def showIn(t: Type, env: List[Seq[TypeParameterInfo]]): String =
+    def show(t: Type): String = showIn(t, env)
+    t match
+      case Class(s)         => s.simpleName
+      case Applied(c, args) => show(c) + args.map(show).mkString("[", ", ", "]")
+      case Param(o, i)      => s"${o.simpleName}#$i"
+      case Wildcard(lo, hi) =>
+        val lower = if lo == Class(NothingSymbol) then "" else s" >: ${show(lo)}"
+        val upper = if hi == Class(AnySymbol) then "" else s" <: ${show(hi)}"
+        "?" + lower + upper
+      case Union(ms)        => ms.map(show).mkString(" | ")
+      case Intersection(ms) => ms.map(show).mkString(" & ")
+      case Singleton(p)     => p.simpleName + ".type"
+      case Constant(v, k)   => constantText(v, k)
+      case Opaque(s, args)  => s.simpleName + (if args.isEmpty then "" else args.map(show).mkString("[", ", ", "]"))
+      case Member(p, n)     => show(p) + "#" + n
+      case Lambda(ps, body) =>
+        val inner = ps :: env
+        ps.map { p =>
+          val lower = if p.lowerBound == Class(NothingSymbol) then "" else " >: " + showIn(p.lowerBound, inner)
+          val upper = if p.upperBound == Class(AnySymbol) then "" else " <: " + showIn(p.upperBound, inner)
+          (if p.variance == Variance.Invariant then "" else varianceMark(p.variance)) + p.name + lower + upper
+        }.mkString("[", ", ", "] =>> ") + showIn(body, inner)
+      case Bound(l, i)      => at(env, l).flatMap(at(_, i)).fold(s"^$l.$i")(_.name)
+      case ByName(u)        => "=> " + show(u)
+      case Repeated(e)      => show(e) + "*"
+      case Annotated(u, as) => show(u) + as.map(a => " @" + a.annotationType.simpleName).mkString
+      case Unsupported(d)   => s"<unsupported: $d>"
+
+  private def varianceMark(v: Variance): String = v match
+    case Variance.Invariant     => "="
+    case Variance.Covariant     => "+"
+    case Variance.Contravariant => "-"
+
+  /** `xs(i)` if `i` is an index of `xs`. The runtime's code uses this, loops and builders of types it already has
+    * instead of `lift`, `indices` or `distinct`: a collection type or a `PartialFunction` the runtime newly makes
+    * reachable becomes a possible receiver of the collection calls in application code that the dispatchers inline,
+    * and is paid per described class in a native image (14.4; phase 1b's `Vector.range`, phase 4's `Range` and `lift`).
+    */
+  private[reflection] def at[A](xs: Seq[A], i: Int): Option[A] = if i >= 0 && i < xs.length then Some(xs(i)) else None
+
+  /** `t` with every [[Param]] replaced by `f(param)`, applications of a lambda that result reduced (6.6 rule 4): a
+    * higher-kinded parameter `F` replaced by `[X] =>> Either[String, X]` turns `F[Int]` into `Either[String, Int]`.
+    */
+  private[reflection] def mapParams(t: Type, f: Param => Type): Type =
+    def go(t: Type): Type = t match
+      case p: Param             => f(p)
+      case Applied(c, as)       =>
+        val args = as.map(go)
+        go(c) match
+          case l: Lambda if l.parameters.length == args.length => reduce(l, args)
+          case other                                           => Applied(other, args)
+      case Wildcard(lo, hi)     => Wildcard(go(lo), go(hi))
+      case Union(ms)            => Type.union(ms.map(go))
+      case Intersection(ms)     => Type.intersection(ms.map(go))
+      case Opaque(s, as)        => Opaque(s, as.map(go))
+      case Member(p, n)         => Member(go(p), n)
+      case Lambda(ps, body)     => Lambda(ps.map(p => p.copy(lowerBound = go(p.lowerBound), upperBound = go(p.upperBound))), go(body))
+      case ByName(u)            => ByName(go(u))
+      case Repeated(e)          => Repeated(go(e))
+      case Annotated(u, as)     => Annotated(go(u), as)
+      case other                => other
+    go(t)
+
+  /** Whether the type parameter `p` occurs in `t`, in a lambda's bounds and in annotation arguments included (phase 4). */
+  def mentions(t: Type, p: Param): Boolean =
+    def data(d: AnnotationData): Boolean = d.values.exists(value)
+    def value(v: AnnotationValue): Boolean = v match
+      case AnnotationValue.ClassRef(c) => go(c)
+      case AnnotationValue.Arr(es)     => es.exists(value)
+      case AnnotationValue.Nested(d)   => data(d)
+      case _                           => false
+    def go(t: Type): Boolean = t match
+      case q: Param         => q == p
+      case Applied(c, as)   => go(c) || as.exists(go)
+      case Wildcard(lo, hi) => go(lo) || go(hi)
+      case Union(ms)        => ms.exists(go)
+      case Intersection(ms) => ms.exists(go)
+      case Opaque(_, as)    => as.exists(go)
+      case Member(q, _)     => go(q)
+      case Lambda(ps, body) => go(body) || ps.exists(q => go(q.lowerBound) || go(q.upperBound))
+      case ByName(u)        => go(u)
+      case Repeated(e)      => go(e)
+      case Annotated(u, as) => go(u) || as.exists(data)
+      case _                => false
+    go(t)
+
+  /** The body of `lambda` with its parameters replaced by `arguments` (beta reduction on de Bruijn levels): `Bound`s of
+    * the lambda become the arguments, those of lambdas further out move one level in, and free `Bound`s inside the
+    * arguments move out by the number of lambdas they are placed under.
+    */
+  private[reflection] def reduce(lambda: Lambda, arguments: Seq[Type]): Type =
+    def go(t: Type, depth: Int): Type = t match
+      case Bound(l, i) if l == depth && i < arguments.length => shift(arguments(i), depth, 0)
+      case Bound(l, i) if l > depth                          => Bound(l - 1, i)
+      case Applied(c, as)   => Applied(go(c, depth), as.map(go(_, depth)))
+      case Wildcard(lo, hi) => Wildcard(go(lo, depth), go(hi, depth))
+      case Union(ms)        => Type.union(ms.map(go(_, depth)))
+      case Intersection(ms) => Type.intersection(ms.map(go(_, depth)))
+      case Opaque(s, as)    => Opaque(s, as.map(go(_, depth)))
+      case Member(p, n)     => Member(go(p, depth), n)
+      case Lambda(ps, body) =>
+        Lambda(ps.map(p => p.copy(lowerBound = go(p.lowerBound, depth + 1), upperBound = go(p.upperBound, depth + 1))), go(body, depth + 1))
+      case ByName(u)        => ByName(go(u, depth))
+      case Repeated(e)      => Repeated(go(e, depth))
+      case Annotated(u, as) => Annotated(go(u, depth), as)
+      case other            => other
+    go(lambda.body, 0)
+
+  /** `t` with its free `Bound`s (level at least `cutoff`) moved `by` levels out. */
+  private def shift(t: Type, by: Int, cutoff: Int): Type =
+    if by == 0 then t
+    else
+      def go(t: Type, c: Int): Type = t match
+        case Bound(l, i) if l >= c => Bound(l + by, i)
+        case Applied(k, as)   => Applied(go(k, c), as.map(go(_, c)))
+        case Wildcard(lo, hi) => Wildcard(go(lo, c), go(hi, c))
+        case Union(ms)        => Type.union(ms.map(go(_, c)))
+        case Intersection(ms) => Type.intersection(ms.map(go(_, c)))
+        case Opaque(s, as)    => Opaque(s, as.map(go(_, c)))
+        case Member(p, n)     => Member(go(p, c), n)
+        case Lambda(ps, body) =>
+          Lambda(ps.map(p => p.copy(lowerBound = go(p.lowerBound, c + 1), upperBound = go(p.upperBound, c + 1))), go(body, c + 1))
+        case ByName(u)        => ByName(go(u, c))
+        case Repeated(e)      => Repeated(go(e, c))
+        case Annotated(u, as) => Annotated(go(u, c), as)
+        case other            => other
+      go(t, cutoff)
+
+  /** The hash code of a lambda: parameter names left out, as in equality (6.3). */
+  private def lambdaHash(ps: Seq[TypeParameterInfo], body: Type): Int =
+    var h = 0x4c616d62
+    ps.foreach { p =>
+      h = MurmurHash3.mix(h, p.variance.ordinal)
+      h = MurmurHash3.mix(h, p.lowerBound.hashCode)
+      h = MurmurHash3.mix(h, p.upperBound.hashCode)
+    }
+    h = MurmurHash3.mix(h, body.hashCode)
+    MurmurHash3.finalizeHash(h, ps.length)
 
   /** The text of a constant, chosen by its kind (the JVM's text of draft 0.7 for every kind). Unboxing by kind fails
     * with a `ClassCastException` on the JVM if `value` is not boxed as its kind's class.
@@ -252,7 +399,21 @@ object Type:
     * class and bits (`NaN` equals `NaN`, `0.0` differs from `-0.0`), which Scala's cooperative `==` would not; constants
     * of different kinds also differ by their [[ConstantKind]].
     */
-  private def sameElements(a: Product, b: Product): Boolean =
+  private def sameElements(a: Type, b: Type): Boolean = (a, b) match
+    case (Lambda(ps, x), Lambda(qs, y)) =>
+      // Names are not part of equality (6.3).
+      ps.length == qs.length && x == y && {
+        // A loop, not `ps.indices.forall`: see `at`.
+        var i    = 0
+        var same = true
+        while same && i < ps.length do
+          same = ps(i).variance == qs(i).variance && ps(i).lowerBound == qs(i).lowerBound && ps(i).upperBound == qs(i).upperBound
+          i += 1
+        same
+      }
+    case _ => sameProducts(a, b)
+
+  private def sameProducts(a: Product, b: Product): Boolean =
     val n = a.productArity
     var i = 0
     var same = true

@@ -107,6 +107,10 @@ object Ap0Corpus {
         // The class directory holds library classes: a file the inspector cannot read stays an R111 warning, as for an
         // adopted class (Q-17, decided 2026-12-02).
         "--own-unreadable", "warning"
+      ) ++ (
+        // Phase 4 (Q-7): AP0_SIGNATURE_SKELETONS=true measures the type information with the skeletons of every class
+        // the signatures use; the default run records only ancestors without descriptor.
+        if (sys.env.get("AP0_SIGNATURE_SKELETONS").contains("true")) Seq("--signature-skeletons", "true") else Nil
       )
       val t0 = System.nanoTime()
       val (genExit, genOut) = fork(generatorClasspath, Seq("-Xmx6g", "-Xss16m", "-Dcom.anjunar.scalaee.reflection.debug=true"), "com.anjunar.scalaee.reflection.compiler.Main", genArgs, dir / "generator.args", dir / "generator-output.txt")

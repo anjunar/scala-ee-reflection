@@ -217,6 +217,21 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
+      # Phase 4 (docs/phase4/report.md): TypeToken against the generator for every form of the type model (6.3), type
+      # information and conformance through the registry; on the JVM and in a native image, result lines compared.
+      - name: Phase 4 - type-system checks (JVM and native image)
+        timeout-minutes: 30
+        run: sbt --server -batch ap0Phase4Checks/phase4Native
+
+      - name: Upload the phase-4 reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: phase4-reports-${{ matrix.os }}
+          path: target/out/jvm/scala-3.9.0/ap0-phase4-checks/ap0/phase4/
+          if-no-files-found: warn
+          retention-days: 14
+
       - name: Upload the check reports
         if: always()
         uses: actions/upload-artifact@v7
@@ -610,6 +625,12 @@ jobs:
         if: ${{ !cancelled() }}
         run: sbt --server -batch phase5Platforms
 
+      # Phase 4, milestones 1 and 2 (6.8, ADR-009): the conformance algebra against the compiler's subtype check over the
+      # oracle corpus, on the JVM and on Node.js, lines compared (project/Oracle.scala).
+      - name: Phase 4 - conformance oracle on the JVM and on Node.js
+        if: ${{ !cancelled() }}
+        run: sbt --server -batch oracleCheck
+
       - name: Upload the reports
         if: always()
         uses: actions/upload-artifact@v7
@@ -618,6 +639,7 @@ jobs:
           path: |
             target/out/jvm/scala-3.9.0/scala-ee-reflection/ap0/link-check/
             target/out/jvm/scala-3.9.0/scala-ee-reflection/ap0/phase5-platforms/
+            target/out/jvm/scala-3.9.0/scala-ee-reflection/ap0/oracle/
           if-no-files-found: warn
           retention-days: 14
 

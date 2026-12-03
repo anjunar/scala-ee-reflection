@@ -29,6 +29,8 @@ import java.nio.file.Paths
   *                                `;`, the trait names of one shape by `,` (a single class name: that class's shape)
   *       [--platform jvm|js|native]   the platform the module is compiled for (default jvm); it changes one validation
   *                                only: a `@static` field is not readable on Scala.js (R112)
+  *       [--signature-skeletons false|true]  phase 4, for measuring Q-7: the type information also holds the skeletons
+  *                                of the classes the signatures use (default false: only of ancestors without descriptor)
   * }}}
   *
   * The generated code is the same for every platform: the proxy classes are Scala source. Of phase 5's options that
@@ -97,7 +99,7 @@ object Main:
       case List(k, v) if k.startsWith("--") => k.drop(2) -> v
       case other                           => throw new GeneratorException("bad option: " + other.mkString(" "))
     }.toMap
-    val known = Set("classes", "classpath", "sources-out", "resources-out", "module-id", "diagnostics", "report", "chunk-size", "dispatch-range", "load-range", "archive", "strict", "scope", "include", "exclude", "adopt", "own-unreadable", "proxy-shapes", "platform")
+    val known = Set("classes", "classpath", "sources-out", "resources-out", "module-id", "diagnostics", "report", "chunk-size", "dispatch-range", "load-range", "archive", "strict", "scope", "include", "exclude", "adopt", "own-unreadable", "proxy-shapes", "platform", "signature-skeletons")
     map.keys.find(k => !known(k)).foreach(k => throw new GeneratorException("unknown option --" + k))
     def required(k: String) = map.getOrElse(k, throw new GeneratorException("missing option --" + k))
     Options(
@@ -123,7 +125,8 @@ object Main:
       adopt = map.get("adopt").map(Selection.globs).getOrElse(Nil),
       ownUnreadableIsError = choice(map, "own-unreadable", "error" -> true, "warning" -> false),
       requestedShapes = map.get("proxy-shapes").toList.flatMap(_.split(';').toList).map(_.split(',').toList.map(_.trim).filter(_.nonEmpty)).filter(_.nonEmpty),
-      platform = choice(map, "platform", "jvm" -> "jvm", "js" -> "js", "native" -> "native")
+      platform = choice(map, "platform", "jvm" -> "jvm", "js" -> "js", "native" -> "native"),
+      signatureSkeletons = choice(map, "signature-skeletons", "false" -> false, "true" -> true)
     )
 
   /** The value of an option that takes one of a few words; the first is the default. */

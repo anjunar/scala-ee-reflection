@@ -1,0 +1,98 @@
+# Phase 4: why the synthetic executable with metadata grew from 28,004,352 to 28,917,760 bytes. The build of
+# measure-phase1's synthetic-with-metadata, from copies of each side's class path (cbea661 and 519e71d), rebuilt with
+# --emit build-report (ni-diag.ps1); the sizes reproduce the measurement's after-executable to the byte.
+before: GraalVM Native Image: Generating 'synthetic.exe' (executable)...
+before:     6.714 types,  11.025 fields, and  49.458 methods found reachable
+before:   14,44MiB (54,06%) for code area:    25.583 compilation units
+before:   11,56MiB (43,29%) for image heap:  140.699 objects and 6 resources
+before:  C:\Users\Patrick\AppData\Local\Temp\claude\699344be4e8649ed\c839fdb6-b260-48b3-97d6-2a54f677186f\scratchpad\ni-diag\before\out\synthetic.exe (executable, 26,71MiB)
+after:  GraalVM Native Image: Generating 'synthetic.exe' (executable)...
+after:      6.851 types,  11.285 fields, and  50.218 methods found reachable
+after:    15,18MiB (55,03%) for code area:    25.930 compilation units
+after:    11,69MiB (42,38%) for image heap:  141.978 objects and 6 resources
+after:   C:\Users\Patrick\AppData\Local\Temp\claude\699344be4e8649ed\c839fdb6-b260-48b3-97d6-2a54f677186f\scratchpad\ni-diag\after\out\synthetic.exe (executable, 27,58MiB)
+
+## Code area by package, class and method (tree 1 is the code area)
+== tree 1: total 14732472 -> 15483840 (+751368)
+      +148885  com.anjunar
+       +55900  synth.p7
+       +55900  synth.p4
+       +55900  synth.p6
+       +55900  synth.p3
+       +55900  synth.p5
+       +55900  synth.p1
+       +55900  synth.p8
+       +55900  synth.p0
+       +55900  synth.p9
+       +55900  synth.p2
+       +31170  scala.collection
+        +8701  java.util
+        +1710  scala.Option
+        +1530  scala.PartialFunction$Lifted
+   classes, largest changes:
+       -47750  scala.collection.immutable.LazyList  (184931 -> 137181)
+       +42575  com.anjunar.scalaee.reflection.TypeAlgebra$Run  (0 -> 42575)
+       +42222  scala.collection.StrictOptimizedIterableOps  (377 -> 42599)
+       -27285  scala.collection.immutable.LazyList$  (33975 -> 6690)
+       -22895  scala.collection.immutable.LazyList$$$Lambda/0x6f02e8d48b01803ca137ec85307bd2d00  (30982 -> 8087)
+       +19871  com.anjunar.scalaee.reflection.TypeAlgebra$  (0 -> 19871)
+       +15885  scala.collection.immutable.HashSet  (10642 -> 26527)
+       +14836  scala.collection.immutable.BitmapIndexedSetNode  (17347 -> 32183)
+       +13081  com.anjunar.scalaee.reflection.spi.SpecCodec$  (99245 -> 112326)
+       +11911  com.anjunar.scalaee.reflection.Type$  (10009 -> 21920)
+       +11736  scala.collection.immutable.LazyList$LazyIterator  (1976 -> 13712)
+        -9809  scala.collection.immutable.BitmapIndexedMapNode  (39706 -> 29897)
+        +8958  scala.collection.immutable.Range  (0 -> 8958)
+        +5249  scala.collection.immutable.List  (10667 -> 15916)
+        +4964  scala.collection.AbstractSeq  (4736 -> 9700)
+        -3454  scala.collection.IterableOnceOps  (10714 -> 7260)
+        +3110  com.anjunar.scalaee.reflection.TypeInfo$ClassInfo  (0 -> 3110)
+        +2828  scala.collection.immutable.Vector  (21877 -> 24705)
+        +2741  com.anjunar.scalaee.reflection.TypeAlgebra$Run$$Lambda/0x933f0fe576be2e90c551773d2789eb260  (0 -> 2741)
+        +2724  scala.collection.immutable.HashMapBuilder  (6593 -> 9317)
+        -2676  com.anjunar.scalaee.reflection.runtime.Registry$$Lambda/0x7a1e3c03c0ad28a335ab55dab369c96a0  (2676 -> 0)
+        +2620  scala.collection.immutable.MapBuilderImpl  (13290 -> 15910)
+        +2612  scala.collection.View$DistinctBy  (0 -> 2612)
+        +2239  com.anjunar.scalaee.reflection.TypeInfo$AliasInfo  (0 -> 2239)
+        +2219  com.anjunar.scalaee.reflection.runtime.Registry$$Lambda/0xb3f3ce5a54fe43641b502d7c2b9cbdb10  (0 -> 2219)
+   methods, largest changes:
+       -31068  scala.collection.immutable.LazyList$ :: dropImpl$$anonfun$1(ObjectRef, IntRef): LazyList  (31068 -> 0)
+       +27217  scala.collection.StrictOptimizedIterableOps :: collect(PartialFunction): Object  (0 -> 27217)
+       -22897  scala.collection.immutable.LazyList$$$Lambda/0x6f02e8d48b01803ca137ec85307bd2d00 :: apply(): Object  (30986 -> 8089)
+       -18401  scala.collection.immutable.LazyList :: drop(int): Object  (29419 -> 11018)
+       -17101  scala.collection.immutable.LazyList :: tail(): LazyList  (25671 -> 8570)
+       +15882  scala.collection.immutable.HashSet :: foreach(Function1): void  (491 -> 16373)
+       +15479  scala.collection.immutable.BitmapIndexedSetNode :: foreach(Function1): void  (454 -> 15933)
+       -15114  scala.collection.immutable.LazyList :: foldLeft(Object, Function2): Object  (27074 -> 11960)
+       +15073  scala.collection.StrictOptimizedIterableOps :: map$(StrictOptimizedIterableOps, Function1): Object  (0 -> 15073)
+       -14910  scala.collection.immutable.LazyList :: head(): Object  (23398 -> 8488)
+       -14726  scala.collection.immutable.LazyList :: length(): int  (29358 -> 14632)
+       +12738  com.anjunar.scalaee.reflection.TypeAlgebra$Run :: check(Type, Type, int): Conformance  (0 -> 12738)
+       -12698  scala.collection.immutable.LazyList :: tail(): Object  (25354 -> 12656)
+       -11826  scala.collection.immutable.LazyList :: addString(StringBuilder, String, String, String): StringBuilder  (11939 -> 113)
+       +11796  scala.collection.immutable.LazyList :: isEmpty(): boolean  (1536 -> 13332)
+       +11735  scala.collection.immutable.LazyList$LazyIterator :: hasNext(): boolean  (1679 -> 13414)
+       +11366  scala.collection.immutable.LazyList :: evaluated(): LazyList  (1556 -> 12922)
+       +10087  scala.collection.immutable.LazyList :: initState(): void  (1228 -> 11315)
+        -9810  scala.collection.immutable.BitmapIndexedMapNode :: foreach(Function1): void  (20408 -> 10598)
+        +9728  scala.collection.immutable.LazyList :: iterator(): Iterator  (1576 -> 11304)
+        +8888  com.anjunar.scalaee.reflection.TypeAlgebra$ :: <clinit>(): void  (0 -> 8888)
+        +8325  com.anjunar.scalaee.reflection.spi.SpecCodec$ :: decodeTypes(String[], TypeFactory, String): Vector  (0 -> 8325)
+        +7260  scala.collection.immutable.LazyList :: knownSize(): int  (1249 -> 8509)
+        +3870  com.anjunar.scalaee.reflection.spi.SpecCodec$ :: typeParameters$12(SpecCodec$Reader, SpecCodec$TypeReader): Vector  (0 -> 3870)
+        +3614  com.anjunar.scalaee.reflection.Type$ :: showIn(Type, List): String  (0 -> 3614)
+
+## One synthetic package
+classes of synth.p5 in the code area: 210; code before 669340, after 725240
+  application classes: 100 classes, 290900 -> 346800 bytes (+55900)
+  generated $$Reflection classes: 110 classes, 378440 -> 378440 bytes (+0)
+methods of synth.p5 whose code changed (summed over the package):
+    +36900  pick(List, int): Option
+    +19000  merge(C####, Seq): double
+one class, synth.p5.C0501:
+  merge(C0501, Seq): double: 589 -> 779
+  pick(List, int): Option: 501 -> 870
+
+## The two methods, ap0/synthetic/src/main/scala/synth/p0/C0000.scala (same in every class)
+  def merge(other: C0000, weights: Seq[Double]): Double = score + other.score + weights.sum
+  def pick[A](items: List[A], index: Int): Option[A] = items.lift(index)

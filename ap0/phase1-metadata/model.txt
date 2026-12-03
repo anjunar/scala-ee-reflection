@@ -1406,3 +1406,38 @@ class p1/hidden/Tokens. (220 bytes encoded)
   modifiers final
   property shared. shared Val: p1/hidden/Secret# class #1 get 0 set -
     field
+types (19 declarations, 1581 bytes encoded)
+  skeleton java/io/Serializable# JavaInterface abstract
+    bases java/io/Serializable#, scala/Any#
+  skeleton java/lang/Comparable# JavaInterface abstract [T Invariant scala/Nothing# .. java/lang/Object#]
+    bases java/lang/Comparable#[java/lang/Comparable#{0}], java/lang/Object#, scala/Matchable#, scala/Any#
+  alias p1/Aliases.Name# = java/lang/String#
+  alias p1/Aliases.Scores# = scala/collection/immutable/Map#[java/lang/String#,scala/collection/immutable/List#[scala/Int#]]
+  skeleton p1/Layer0# Trait abstract
+    bases p1/Layer0#, java/lang/Object#, scala/Matchable#, scala/Any#
+  skeleton p1/Layer1# Trait abstract
+    bases p1/Layer1#, p1/Layer0#, java/lang/Object#, scala/Matchable#, scala/Any#
+  skeleton p1/Probing# Trait abstract
+    bases p1/Probing#, java/lang/Object#, scala/Matchable#, scala/Any#
+  alias p1/Sealed.MirroredMonoType# = p1/Sealed#
+  skeleton p1/Stamped# Trait abstract
+    bases p1/Stamped#, java/lang/Object#, scala/Matchable#, scala/Any#
+  value p1/hidden/Tokens.shared.: p1/hidden/Secret#
+  skeleton scala/Equals# Trait abstract
+    bases scala/Equals#, scala/Any#
+  skeleton scala/Product# Trait abstract
+    bases scala/Product#, scala/Equals#, scala/Any#
+  skeleton scala/annotation/Annotation# Class abstract
+    bases scala/annotation/Annotation#, java/lang/Object#, scala/Matchable#, scala/Any#
+  skeleton scala/annotation/StaticAnnotation# Trait abstract
+    bases scala/annotation/StaticAnnotation#, scala/annotation/Annotation#, java/lang/Object#, scala/Matchable#, scala/Any#
+  skeleton scala/deriving/Mirror# Trait abstract sealed
+    bases scala/deriving/Mirror#, java/lang/Object#, scala/Matchable#, scala/Any#
+  skeleton scala/deriving/Mirror.Product# Trait abstract
+    bases scala/deriving/Mirror.Product#, scala/deriving/Mirror#, java/lang/Object#, scala/Matchable#, scala/Any#
+  skeleton scala/deriving/Mirror.Singleton# Trait abstract
+    bases scala/deriving/Mirror.Singleton#, scala/deriving/Mirror.Product#, scala/deriving/Mirror#, java/lang/Object#, scala/Matchable#, scala/Any#
+  skeleton scala/math/Ordered# Trait abstract [A Invariant scala/Nothing# .. scala/Any#]
+    bases scala/math/Ordered#[scala/math/Ordered#{0}], java/lang/Comparable#[scala/math/Ordered#{0}], java/lang/Object#, scala/Matchable#, scala/Any#
+  skeleton scala/reflect/Enum# Trait abstract
+    bases scala/reflect/Enum#, java/io/Serializable#, scala/Product#, scala/Equals#, scala/Any#

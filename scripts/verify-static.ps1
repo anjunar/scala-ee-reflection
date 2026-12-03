@@ -173,6 +173,18 @@ try {
       Invoke-Sbt 'link-check' 'linkCheck' | Out-Null
       Copy-Result 'scala-ee-reflection/ap0/link-check/summary.txt' 'link-check.txt'
     }
+    # Phase 4 (docs/phase4/report.md), milestones 1 and 2: the conformance oracle on the JVM and on Node.js.
+    if ((Test-Path (Join-Path $Root 'ap0/oracle')) -and $Skip -notcontains 'link') {
+      Invoke-Sbt 'oracle' 'oracleCheck' | Out-Null
+      Copy-Result 'scala-ee-reflection/ap0/oracle/summary.txt' 'oracle.txt'
+      Copy-Result 'scala-ee-reflection/ap0/oracle/jvm.txt' 'oracle-jvm.txt'
+    }
+    # Phase 4, milestones 3 and 4: TypeToken against the generator, type information and conformance through the
+    # registry (JVM here; the native image in CI's phase4Native and with -Extra).
+    if (Test-Path (Join-Path $Root 'ap0/phase4/checks')) {
+      Invoke-Sbt 'phase4' 'ap0Phase4Checks/phase4Checks' | Out-Null
+      Copy-Result 'ap0-phase4-checks/ap0/phase4/phase4-checks-jvm.txt' 'phase4-checks-jvm.txt'
+    }
     # Generated proxies, milestone 5: the phase-5 suite on Scala.js and Scala Native, compared with the JVM's lines.
     if ((Test-Path (Join-Path $Root 'ap0/phase5/checks/src/main/scalajs')) -and $Skip -notcontains 'link') {
       Invoke-Sbt 'phase5-platforms' 'phase5Platforms' | Out-Null

@@ -14,7 +14,17 @@ import com.anjunar.scalaee.reflection.spi.*
   */
 object Report:
 
-  def render(moduleId: String, abi: Int, index: ModuleIndex, classes: Seq[(ClassSpec, Vector[String], Int)], indexBytes: Int, javaAnnotations: Seq[JavaAnnotationUse] = Nil): String =
+  def render(
+      moduleId: String,
+      abi: Int,
+      index: ModuleIndex,
+      classes: Seq[(ClassSpec, Vector[String], Int)],
+      indexBytes: Int,
+      javaAnnotations: Seq[JavaAnnotationUse] = Nil,
+      typeInfos: Seq[com.anjunar.scalaee.reflection.TypeInfo] = Nil,
+      typeBytes: Int = 0,
+      typeProblems: Seq[(String, String)] = Nil
+  ): String =
     val sb = new StringBuilder
     // One record per line: line ends and other control characters in names, types and reasons are escaped.
     def line(indent: Int, text: String): Unit = sb ++= " " * indent ++= escapeControl(text) ++= "\n"
@@ -130,6 +140,27 @@ object Report:
     if javaAnnotations.nonEmpty then
       line(0, "java annotations (not modelled, ADR-022): " + javaAnnotations.size)
       javaAnnotations.distinct.sortBy(j => (j.element, j.annotationType, j.position)).foreach(j => line(2, j.element + " @" + j.annotationType + " at " + j.position))
+    // Phase 4 (6.5, 9.4): the module's type information, decoded; printed only where a module has some.
+    if typeInfos.nonEmpty || typeProblems.nonEmpty then
+      import com.anjunar.scalaee.reflection.{TypeInfo, TypeParameterInfo}
+      def key(t: Type): String = Type.canonicalKey(t)
+      def params(ps: Seq[TypeParameterInfo]): String =
+        if ps.isEmpty then ""
+        else ps.map(p => p.name + " " + p.variance + " " + key(p.lowerBound) + " .. " + key(p.upperBound)).mkString(" [", ", ", "]")
+      line(0, "types (" + typeInfos.size + " declarations, " + typeBytes + " bytes encoded)")
+      typeInfos.foreach {
+        case c: TypeInfo.ClassInfo =>
+          val m = c.modifiers
+          val mods = Seq(m.isAbstract -> "abstract", m.isFinal -> "final", m.isSealed -> "sealed", m.isCase -> "case", m.isOpen -> "open", m.isValueClass -> "value")
+            .collect { case (true, w) => " " + w }.mkString
+          line(2, "skeleton " + c.symbol.value + " " + c.kind + mods + params(c.typeParameters))
+          if c.parents.nonEmpty then line(4, "parents " + c.parents.map(key).mkString(", "))
+          line(4, "bases " + c.baseTypes.map(key).mkString(", "))
+        case o: TypeInfo.OpaqueInfo => line(2, "opaque " + o.symbol.value + params(o.typeParameters) + " <: " + key(o.upperBound) + " = " + key(o.underlying))
+        case a: TypeInfo.AliasInfo  => line(2, "alias " + a.symbol.value + params(a.typeParameters) + " = " + key(a.alias))
+        case v: TypeInfo.ValueInfo  => line(2, "value " + v.symbol.value + ": " + key(v.widened))
+      }
+      typeProblems.foreach((s, r) => line(2, "no type information for " + s + ": " + r))
     sb.toString
 
   private def idx(i: Int): String = if i < 0 then "-" else i.toString

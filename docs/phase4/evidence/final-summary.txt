@@ -1,0 +1,25 @@
+2026-12-03T11:53:28 # final checks at bf900cc
+2026-12-03T12:11:24 STEP verify-static                ok in 1077 s (exit 0)
+2026-12-03T12:34:43 STEP incremental                  ok in 1398 s (exit 0)
+2026-12-03T12:39:55 STEP annotations-incremental      ok in 312 s (exit 0)
+2026-12-03T12:42:23 STEP private-incremental          ok in 149 s (exit 0)
+2026-12-03T12:49:16 STEP abi-compat                   ok in 413 s (exit 0)
+2026-12-03T12:51:17 STEP sample                       ok in 120 s (exit 0)
+2026-12-03T12:53:38 STEP sample-js                    ok in 141 s (exit 0)
+2026-12-03T12:53:52   size-realistic exception: sbt --server -batch "ap0LargeModule/largeCheck ap0Realistic/largeCheck ap0Realistic/registryDumpNative" failed (sbt --server -batch exit code: 1); see C:\Users\Patrick\AppData\Local\Temp\claude\699344be4e8649ed\c839fdb6-b260-48b3-97d6-2a54f677186f\scratchpad\final\size-realistic.txt
+2026-12-03T12:53:52 STEP size-realistic               FAILED in 15 s: ap0LargeModule/largeCheck ap0Realistic/largeCheck ap0Realistic/registryDumpNative
+2026-12-03T12:59:57 STEP corpus                       ok in 365 s: ap0Corpus/corpusRun
+2026-12-03T13:02:14 STEP js-core                      ok in 137 s: ap0JsCore/jsConformance
+2026-12-03T13:02:27   link-platforms exception: sbt --server -batch "linkCheck phase5Platforms" failed (sbt --server -batch exit code: 1); see C:\Users\Patrick\AppData\Local\Temp\claude\699344be4e8649ed\c839fdb6-b260-48b3-97d6-2a54f677186f\scratchpad\final\link-platforms.txt
+2026-12-03T13:02:27 STEP link-platforms               FAILED in 13 s: linkCheck phase5Platforms
+2026-12-03T13:10:33   scripted exception: sbt --server -batch "sbtScalaEeReflection/scripted" failed (sbt --server -batch exit code: 0); see C:\Users\Patrick\AppData\Local\Temp\claude\699344be4e8649ed\c839fdb6-b260-48b3-97d6-2a54f677186f\scratchpad\final\scripted.txt
+2026-12-03T13:10:33 STEP scripted                     FAILED in 486 s: sbtScalaEeReflection/scripted
+2026-12-03T13:25:32 STEP verify-static-3.10.1         ok in 900 s (exit 0)
+2026-12-03T13:25:32 # done
+2026-12-03T13:40:01 STEP size-realistic-rerun         ok in 847 s
+# notes (added when copying): the three FAILED steps are faults of the check script, not of the build:
+#   size-realistic and link-platforms: the script passed several sbt commands without ';' (sbt: 'Expected whitespace character');
+#   linkCheck and phase5Platforms ran and passed inside verify-static (steps link-check and phase5-platforms of both Scala versions);
+#   size-realistic was re-run with separators: size-realistic-rerun ok (final-size-realistic.txt).
+#   scripted: sbt exit code 0, 10 of 10 tests passed; SbtClient.ps1 flags any '[error] (' line, and the negative test
+#   reflection/stale-tasty prints one by design (final-scripted.txt).

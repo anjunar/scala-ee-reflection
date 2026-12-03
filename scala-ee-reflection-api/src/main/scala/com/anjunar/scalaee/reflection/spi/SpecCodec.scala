@@ -65,7 +65,13 @@ import com.anjunar.scalaee.reflection.*
   * B t               Type.ByName           R t             Type.Repeated
   * X str             Type.Unsupported      N t n data*     Type.Annotated: n times (sym:type n (str:name value)*)
   * L t n (str:name variance t:lower t:upper)*              Type.Lambda (body, parameters)
+  * D nat:level nat:index                                    Type.Bound (format 3 only)
   * }}}
+  *
+  * A lambda's bounds and body refer to its parameters through `D` records. `D` is the one record format 3 adds to
+  * format 2 (phase 4, milestone 3): a specification is written with the header `anjunar-spec 3` exactly when its type
+  * table holds a `D` record, and with `anjunar-spec 2` otherwise, so that every specification without one is
+  * byte-identical to format 2. The reader accepts both headers and rejects `D` under `anjunar-spec 2`.
   *
   * ''variance'' is `=`, `+` or `-`. ''const'' is a tag and a value: `z 1`/`z 0` (Boolean), `b`, `h`, `c`, `i`, `j`
   * followed by a decimal number (Byte, Short, Char as its code, Int, Long), `f` and `d` followed by the decimal form
@@ -261,7 +267,14 @@ object SpecCodec:
   final val FormatVersion = 2
 
   final val ClassHeader = "anjunar-spec 2"
+
+  /** Format 3 (phase 4): format 2 plus the type record `D` ([[Type.Bound]]), used only by specifications that need it. */
+  final val LambdaFormatVersion = 3
+  final val LambdaClassHeader   = "anjunar-spec 3"
   final val IndexHeader = "anjunar-index 2"
+
+  /** The type-information document of a module (phase 4, [[encodeTypes]]); its type records are those of format 3. */
+  final val TypesHeader = "anjunar-types 1"
 
   /** Class-file limit of a string constant, in bytes of modified UTF-8 (one byte per character of this ASCII text). */
   final val MaxChunk = 65535
@@ -274,7 +287,7 @@ object SpecCodec:
     val types = new TypeTable
     types.collectClass(spec)
     val w = new Writer(spec.id)
-    w.header(ClassHeader)
+    w.header(if types.entries.exists(_.isInstanceOf[Type.Bound]) then LambdaClassHeader else ClassHeader)
     w.tag('c'); w.str(spec.id); w.str(spec.fullName); w.str(spec.binaryName); w.word(spec.kind.toString); w.nat(spec.runtimeClass); w.end()
     types.entries.foreach(t => writeType(w, t, types))
     spec.typeParameters.foreach(tp => typeParameter(w, tp, types))
@@ -682,6 +695,64 @@ object SpecCodec:
         start = cut + 1
     out.result()
 
+  /** The type-information document of a module (phase 4; 6.5, 9.4; [[MetadataModule.types]]): what the registry knows
+    * about declarations without descriptor that the module's classes need for conformance, as [[TypeInfo]]s in
+    * `SymbolId` order, each symbol once. One type table for the whole document (type records as in a class
+    * specification, `D` included), then per declaration:
+    *
+    *  - `c symbol kind`: a skeleton class (6.5), followed by its type parameters (`g`), its declared parents (`p`, only
+    *    where known), its base types (`b`) and its modifiers (`m`, only where one is set);
+    *  - `o symbol upper underlying`: an opaque type alias, followed by its type parameters (`g`);
+    *  - `a symbol alias`: a transparent type alias, followed by its type parameters (`g`);
+    *  - `v symbol widened`: a stable value whose singleton type a signature uses.
+    *
+    * Only skeletons: a class with a descriptor gets its [[TypeInfo]] from the descriptor.
+    */
+  def encodeTypes(infos: Seq[TypeInfo]): String =
+    val types = new TypeTable
+    def params(ps: Seq[TypeParameterInfo]): Unit = ps.foreach { p => types.add(p.lowerBound); types.add(p.upperBound) }
+    var last = ""
+    infos.foreach { i =>
+      val s = i.symbol.value
+      if s.isEmpty then throw new IllegalArgumentException("type information without a symbol")
+      if s <= last then throw new IllegalArgumentException("type information out of SymbolId order or twice: " + s)
+      last = s
+      i match
+        case c: TypeInfo.ClassInfo =>
+          if c.level != TypeInfoLevel.Skeleton then throw new IllegalArgumentException(s + ": the type information of a module holds skeletons only")
+          params(c.typeParameters); c.parents.foreach(types.add); c.baseTypes.foreach(types.add)
+        case o: TypeInfo.OpaqueInfo => params(o.typeParameters); types.add(o.upperBound); types.add(o.underlying)
+        case a: TypeInfo.AliasInfo  => params(a.typeParameters); types.add(a.alias)
+        case v: TypeInfo.ValueInfo  => types.add(v.widened)
+    }
+    val w = new Writer("")
+    w.header(TypesHeader)
+    types.entries.foreach(t => writeType(w, t, types))
+    def typeParameters(ps: Seq[TypeParameterInfo]): Unit =
+      ps.foreach(p => { w.tag('g'); w.str(p.name); w.word(variance(p.variance)); w.nat(types(p.lowerBound)); w.nat(types(p.upperBound)); w.end() })
+    infos.foreach {
+      case c: TypeInfo.ClassInfo =>
+        w.tag('c'); w.str(c.symbol.value); w.word(c.kind.toString); w.end()
+        typeParameters(c.typeParameters)
+        if c.parents.nonEmpty then
+          w.tag('p'); c.parents.foreach(t => w.nat(types(t))); w.end()
+        w.tag('b'); c.baseTypes.foreach(t => w.nat(types(t))); w.end()
+        val m   = c.modifiers
+        val set = Seq(m.isAbstract -> "abstract", m.isFinal -> "final", m.isSealed -> "sealed", m.isCase -> "case", m.isOpen -> "open", m.isValueClass -> "value")
+          .collect { case (true, word) => word }
+        if set.nonEmpty then
+          w.tag('m'); set.foreach(w.word); w.end()
+      case o: TypeInfo.OpaqueInfo =>
+        w.tag('o'); w.str(o.symbol.value); w.nat(types(o.upperBound)); w.nat(types(o.underlying)); w.end()
+        typeParameters(o.typeParameters)
+      case a: TypeInfo.AliasInfo =>
+        w.tag('a'); w.str(a.symbol.value); w.nat(types(a.alias)); w.end()
+        typeParameters(a.typeParameters)
+      case v: TypeInfo.ValueInfo =>
+        w.tag('v'); w.str(v.symbol.value); w.nat(types(v.widened)); w.end()
+    }
+    w.result
+
   private def typeParameter(w: Writer, tp: TypeParameterSpec, types: TypeTable): Unit =
     w.tag('g'); w.str(tp.name); w.word(variance(tp.variance)); w.nat(types(tp.lowerBound)); w.nat(types(tp.upperBound)); w.end()
 
@@ -762,6 +833,7 @@ object SpecCodec:
       case Type.Lambda(ps, body)    =>
         w.tag('L'); w.nat(types(body)); w.nat(ps.size)
         ps.foreach(p => { w.str(p.name); w.word(variance(p.variance)); w.nat(types(p.lowerBound)); w.nat(types(p.upperBound)) })
+      case Type.Bound(l, i)         => w.tag('D'); w.nat(l); w.nat(i)
       case Type.ByName(u)           => w.tag('B'); w.nat(types(u))
       case Type.Repeated(e)         => w.tag('R'); w.nat(types(e))
       case Type.Annotated(u, as)    => w.tag('N'); w.nat(types(u)); w.nat(as.size); as.foreach(a => annotationData(w, a, types))
@@ -947,7 +1019,7 @@ object SpecCodec:
     */
   def decodeClass(chunks: Array[String], types: TypeFactory, classCount: Int, source: String): ClassSpec =
     val r = new Reader(join(chunks), "class specification of " + source)
-    r.header(ClassHeader)
+    val format = r.header(ClassHeader, LambdaClassHeader)
     if r.peek != 'c' then r.fail("the first record must be the class record 'c'")
     r.record()
     val id = r.str()
@@ -959,7 +1031,7 @@ object SpecCodec:
     val runtimeClass = r.cls(classCount)
     r.end()
 
-    val table = new TypeReader(r, types)
+    val table = new TypeReader(r, types, format)
     while isTypeTag(r.peek) do table.read()
 
     val classTypeParametersBuilder = Vector.newBuilder[TypeParameterSpec]
@@ -1407,6 +1479,85 @@ object SpecCodec:
     annotationFields(r, table).copy(source = source)
 
   /** Decodes the module index in `chunks`; the entries in slot order. */
+  /** Decodes a module's type-information document ([[encodeTypes]]): the declarations in `SymbolId` order.
+    *
+    * @param types  creates (and, in the runtime, interns) every type
+    * @param source names the document in error messages, for example the module id
+    */
+  def decodeTypes(chunks: Array[String], types: TypeFactory, source: String): Vector[TypeInfo] =
+    val r = new Reader(join(chunks), "type information of " + source)
+    r.header(TypesHeader)
+    val table = new TypeReader(r, types, LambdaFormatVersion)
+    while isTypeTag(r.peek) do table.read()
+    def typeParameters(): Vector[TypeParameterInfo] =
+      val b = Vector.newBuilder[TypeParameterInfo]
+      while r.peek == 'g' do
+        val tp = typeParameter(r, table)
+        b += TypeParameterInfo(tp.name, tp.variance, tp.lowerBound, tp.upperBound)
+      b.result()
+    def refs(): Vector[Type] =
+      val b = Vector.newBuilder[Type]
+      while r.more do b += table.ref()
+      r.end()
+      b.result()
+    val out  = Vector.newBuilder[TypeInfo]
+    var last = ""
+    def symbol(): SymbolId =
+      val s = r.str()
+      if s <= last then r.fail("declarations out of SymbolId order or twice: " + s)
+      last = s
+      SymbolId(s)
+    while !r.atEnd do
+      r.peek match
+        case 'c' =>
+          r.record()
+          val s    = symbol()
+          val kind = classKind(r, r.word())
+          r.end()
+          val tps = typeParameters()
+          val parents =
+            if r.peek == 'p' then
+              r.record()
+              refs()
+            else Vector.empty
+          r.expect('b')
+          val bases     = refs()
+          var modifiers = Modifiers.Empty
+          if r.peek == 'm' then
+            r.record()
+            while r.more do
+              r.word() match
+                case "abstract" => modifiers = modifiers.copy(isAbstract = true)
+                case "final"    => modifiers = modifiers.copy(isFinal = true)
+                case "sealed"   => modifiers = modifiers.copy(isSealed = true)
+                case "case"     => modifiers = modifiers.copy(isCase = true)
+                case "open"     => modifiers = modifiers.copy(isOpen = true)
+                case "value"    => modifiers = modifiers.copy(isValueClass = true)
+                case w          => r.fail("unknown class modifier '" + w + "'")
+            r.end()
+          out += TypeInfo.ClassInfo(s, kind, TypeInfoLevel.Skeleton, tps, parents, bases, modifiers)
+        case 'o' =>
+          r.record()
+          val s          = symbol()
+          val upper      = table.ref()
+          val underlying = table.ref()
+          r.end()
+          out += TypeInfo.OpaqueInfo(s, typeParameters(), upper, underlying)
+        case 'a' =>
+          r.record()
+          val s     = symbol()
+          val alias = table.ref()
+          r.end()
+          out += TypeInfo.AliasInfo(s, typeParameters(), alias)
+        case 'v' =>
+          r.record()
+          val s       = symbol()
+          val widened = table.ref()
+          r.end()
+          out += TypeInfo.ValueInfo(s, widened)
+        case t => r.fail("unknown record '" + t + "'")
+    out.result()
+
   def decodeIndex(chunks: Array[String], source: String): Vector[IndexEntry] = decodeModuleIndex(chunks, source).entries
 
   /** Decodes the module index in `chunks`: the entries in slot order and the module's `@notInherited` annotation
@@ -1582,8 +1733,8 @@ object SpecCodec:
       sb.toString
 
   private def isTypeTag(c: Char): Boolean = c match
-    case 'C' | 'A' | 'P' | 'W' | 'U' | 'I' | 'S' | 'K' | 'O' | 'M' | 'L' | 'B' | 'R' | 'N' | 'X' => true
-    case _                                                                                       => false
+    case 'C' | 'A' | 'P' | 'W' | 'U' | 'I' | 'S' | 'K' | 'O' | 'M' | 'L' | 'D' | 'B' | 'R' | 'N' | 'X' => true
+    case _                                                                                             => false
 
   private def typeParameter(r: Reader, table: TypeReader): TypeParameterSpec =
     r.expect('g')
@@ -1716,7 +1867,7 @@ object SpecCodec:
     case _   => r.fail("variance must be =, + or -, not '" + w + "'")
 
   /** The type table being read: entry `n` is the `n`-th type record; a reference must name an earlier entry. */
-  private final class TypeReader(r: Reader, types: TypeFactory):
+  private final class TypeReader(r: Reader, types: TypeFactory, format: Int = FormatVersion):
     private var table = new Array[Type](32)
     private var size  = 0
 
@@ -1777,6 +1928,10 @@ object SpecCodec:
             ps += TypeParameterInfo(name, v, lower, ref())
             i += 1
           types.lambda(ps.result(), body)
+        case 'D' =>
+          if format < LambdaFormatVersion then r.fail("type record 'D' (a type lambda's parameter) needs format " + LambdaFormatVersion)
+          val level = r.nat()
+          types.bound(level, r.nat())
         case 'B' => types.byName(ref())
         case 'R' => types.repeated(ref())
         case 'N' =>
@@ -1830,11 +1985,15 @@ object SpecCodec:
 
     def atEnd: Boolean = pos >= limit
 
-    def header(expected: String): Unit =
-      if !text.startsWith(expected) || limit <= expected.length || chars(expected.length) != '\n' then
+    /** Checks the header, which must be `expected` or `alternative`, and the end record; the format version read. */
+    def header(expected: String, alternative: String = ""): Int =
+      def matches(h: String) = h.nonEmpty && text.startsWith(h) && limit > h.length && chars(h.length) == '\n'
+      val found = if matches(expected) then expected else if matches(alternative) then alternative else ""
+      if found.isEmpty then
         val first = { val e = text.indexOf('\n'); if e < 0 then text else text.substring(0, e) }
+        val reads = if alternative.isEmpty then "'" + expected + "'" else "'" + expected + "' and '" + alternative + "'"
         if first.startsWith("anjunar-") then
-          throw new MetadataAbiException("Unsupported " + what + ": header '" + first.take(80) + "', this runtime reads '" + expected + "'")
+          throw new MetadataAbiException("Unsupported " + what + ": header '" + first.take(80) + "', this runtime reads " + reads)
         fail("missing header '" + expected + "'")
       // The end record: everything before it must hash to the value it carries. Checked before any record is read,
       // so that a truncated, reordered, partially lost or altered text never yields a model.
@@ -1857,9 +2016,10 @@ object SpecCodec:
       if checksum(chars, last) != stored then
         broken("checksum mismatch: the text was changed, or chunks were lost, duplicated or reordered")
       limit = last
-      pos = expected.length + 1
+      pos = found.length + 1
       lineStart = pos
       line = 2
+      found.substring(found.lastIndexOf(' ') + 1).toInt
 
     /** The tag of the next record without consuming it; `0` at the end of the text. */
     def peek: Char =

@@ -101,6 +101,14 @@ abstract class MetadataModule:
     */
   def proxies: ProxyModule = null
 
+  /** The module's type information ([[SpecCodec.decodeTypes]]; phase 4, 6.5, 9.4), in chunks as [[index]]: the
+    * skeletons of the ancestors of its classes that have no descriptor, and the opaque types, aliases and stable values
+    * its classes declare or their signatures use. `null` for a module without any (or of an earlier generator). An
+    * addition with a default (ADR-028). Read on the first query that needs type information (`typeInfo`, conformance
+    * through the registry), not at registry assembly; must not load any metadata class or application class.
+    */
+  def types: Array[String] = null
+
   /** Default case of [[load]]. */
   protected final def noSuchSlot(slot: Int): Nothing =
     throw new IndexOutOfBoundsException(s"Metadata module '$id' has no slot $slot")

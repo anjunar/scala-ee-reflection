@@ -6,7 +6,7 @@ import scala.collection.mutable
 
 import com.anjunar.scalaee.reflection.*
 import com.anjunar.scalaee.reflection.intercept.ProxyFactory
-import com.anjunar.scalaee.reflection.spi.{InterceptedSpec, MetaAnnotationEntry, MetadataModule, ProxyShapeSpec}
+import com.anjunar.scalaee.reflection.spi.{InterceptedSpec, MetaAnnotationEntry, MetadataModule, ProxyShapeSpec, SpecCodec}
 
 /** The immutable registry (9.3, 9.4, 9.7). Index maps are filled in the constructor and never changed afterwards;
   * they are published through the final fields of this instance. Descriptors are created on first access to their slot;
@@ -249,10 +249,74 @@ private[runtime] final class Registry(
 
   def subtypesOf[T](using token: TypeToken[T]): Seq[ClassDescriptor[?]] =
     val symbol    = symbolOf(token)
-    val all       = descriptorsOf(byBaseClass.get(symbol.value))
     val arguments = token.tpe.typeArguments
-    if arguments.forall(_ == Type.unbounded) then all
-    else all.filter(_.baseTypes.contains(token.tpe))
+    // Without type arguments, or with unbounded wildcards only, every class with the base class conforms: no
+    // specification is decoded (9.4).
+    if arguments.forall(_ == Type.unbounded) then descriptorsOf(byBaseClass.get(symbol.value))
+    else subtypeCandidates(token.tpe).collect { case SubtypeCandidate(d, Conformance.Yes) => d }
+
+  def subtypeCandidates(tpe: Type): Seq[SubtypeCandidate] =
+    val symbol = tpe.classSymbol.getOrElse(throw new UnknownTypeException(s"${tpe.show} does not denote a class or object"))
+    descriptorsOf(byBaseClass.get(symbol.value)).flatMap { d =>
+      val answer = TypeAlgebra.conforms(d.tpe, tpe, this)
+      if answer.isNo then None else Some(SubtypeCandidate(d, answer))
+    }
+
+  // ---------------------------------------------------------------------------------------------------------------
+  // Type information (phase 4; 6.5, 9.4)
+
+  /** The [[TypeInfo]] of each described class, built from its descriptor on first use. */
+  private val describedInfos = new java.util.concurrent.ConcurrentHashMap[String, TypeInfo]()
+
+  /** The modules' type information by symbol, decoded on the first query that needs it and published through a volatile
+    * field (9.7); where two modules record the same symbol, the first in module order wins.
+    */
+  @volatile private var moduleTypes: collection.Map[String, TypeInfo] = null
+
+  private def moduleTypeInfo: collection.Map[String, TypeInfo] =
+    val existing = moduleTypes
+    if existing ne null then existing
+    else
+      this.synchronized {
+        if moduleTypes eq null then
+          val m = mutable.HashMap.empty[String, TypeInfo]
+          moduleList.foreach { module =>
+            val chunks = module.types
+            if chunks != null then
+              SpecCodec.decodeTypes(chunks, types, "module " + module.id).foreach(i => if !m.contains(i.symbol.value) then m(i.symbol.value) = i)
+          }
+          moduleTypes = m
+        moduleTypes
+      }
+
+  def typeInfo(symbol: SymbolId): Option[TypeInfo] =
+    bySymbolId.get(symbol.value) match
+      case Some(slot) =>
+        val cached = describedInfos.get(symbol.value)
+        if cached != null then Some(cached)
+        else
+          val d = descriptor(slot)
+          val info = TypeInfo.ClassInfo(
+            d.id, d.kind, TypeInfoLevel.Full,
+            d.typeParameters.map(tp => TypeParameterInfo(tp.name, tp.variance, tp.lowerBound, tp.upperBound)),
+            d.superTypes, d.baseTypes, d.modifiers
+          )
+          val previous = describedInfos.putIfAbsent(symbol.value, info)
+          Some(if previous == null then info else previous)
+      case None => moduleTypeInfo.get(symbol.value)
+
+  /** Type parameters of classes, opaque types and aliases through [[typeInfo]]; those of a described method or
+    * constructor (`Type.Param(method, index)`) through its class's descriptor.
+    */
+  override def typeParameter(owner: SymbolId, index: Int): Option[TypeParameterInfo] =
+    val value = owner.value
+    if value.endsWith(").") then
+      bySymbolId.get(SymbolIds.owner(value)).flatMap { slot =>
+        val d = descriptor(slot)
+        val executable: Option[Executable] = d.declared.methods.find(_.id == owner).orElse(d.declared.constructors.find(_.id == owner))
+        executable.flatMap(e => Type.at(e.typeParameters, index)).map(tp => TypeParameterInfo(tp.name, tp.variance, tp.lowerBound, tp.upperBound))
+      }
+    else super.typeParameter(owner, index)
 
   def packageOf(name: String): Seq[ClassDescriptor[?]] = descriptorsOf(byPackage.get(name))
 

@@ -1,0 +1,153 @@
+# Phase 4: the synthetic module's executable with metadata after ff2e371 (no new collection types on the runtime path)
+# Three builds of the same program (synth.Main, the class path of measureNative's synthetic-with-metadata, copied),
+# one at a time, native-image 25.3 with -J-Xmx8g --exact-reachability-metadata -H:+ReportExceptionStackTraces
+# --emit build-report: before = cbea661 (base), after = 519e71d (first measurement), fix = ff2e371.
+# Synthetic JAR and its generated classes identical in all three (the generator is unchanged).
+
+## Executable sizes
+before    28004352 bytes
+after     28917760 bytes
+fix       28274688 bytes
+
+## Classes with code in 'after' (519e71d) and none in 'before', outside synth.*
+new (code after, none before):
+       363  ap0.dump.RegistryDump$$anon$1
+       496  com.anjunar.scalaee.reflection.Conformance
+      1392  com.anjunar.scalaee.reflection.Conformance$$anon$1
+      1546  com.anjunar.scalaee.reflection.Conformance$Unknown
+      1796  com.anjunar.scalaee.reflection.SubtypeCandidate
+       413  com.anjunar.scalaee.reflection.Type$Bound
+     19871  com.anjunar.scalaee.reflection.TypeAlgebra$
+     42575  com.anjunar.scalaee.reflection.TypeAlgebra$Run
+       148  com.anjunar.scalaee.reflection.TypeInfo
+      2239  com.anjunar.scalaee.reflection.TypeInfo$AliasInfo
+      3110  com.anjunar.scalaee.reflection.TypeInfo$ClassInfo
+      2201  com.anjunar.scalaee.reflection.TypeInfo$OpaqueInfo
+      1839  com.anjunar.scalaee.reflection.TypeInfo$ValueInfo
+       114  com.anjunar.scalaee.reflection.TypeInfoLevel
+      1392  com.anjunar.scalaee.reflection.TypeInfoLevel$$anon$2
+      1647  com.anjunar.scalaee.reflection.TypeLookup
+       334  com.anjunar.scalaee.reflection.runtime.Registry$$anon$1
+      1070  scala.collection.EvidenceIterableFactoryDefaults
+      1459  scala.collection.Iterator$$anon$8
+       710  scala.collection.SeqFactory$Delegate
+      2612  scala.collection.View$DistinctBy
+      1067  scala.collection.immutable.ArraySeq$
+       967  scala.collection.immutable.IndexedSeq
+      8958  scala.collection.immutable.Range
+      1650  scala.collection.immutable.Range$
+       386  scala.collection.immutable.RangeIterator
+       205  scala.runtime.java8.JFunction1$mcZI$sp
+gone (code before, none after):
+
+## Classes with code in 'fix' (ff2e371) and none in 'before', outside synth.*
+new (code after, none before):
+       363  ap0.dump.RegistryDump$$anon$1
+       496  com.anjunar.scalaee.reflection.Conformance
+      1392  com.anjunar.scalaee.reflection.Conformance$$anon$1
+      1546  com.anjunar.scalaee.reflection.Conformance$Unknown
+      1796  com.anjunar.scalaee.reflection.SubtypeCandidate
+       413  com.anjunar.scalaee.reflection.Type$Bound
+     19033  com.anjunar.scalaee.reflection.TypeAlgebra$
+     40951  com.anjunar.scalaee.reflection.TypeAlgebra$Run
+       148  com.anjunar.scalaee.reflection.TypeInfo
+      2239  com.anjunar.scalaee.reflection.TypeInfo$AliasInfo
+      3110  com.anjunar.scalaee.reflection.TypeInfo$ClassInfo
+      2201  com.anjunar.scalaee.reflection.TypeInfo$OpaqueInfo
+      1839  com.anjunar.scalaee.reflection.TypeInfo$ValueInfo
+       114  com.anjunar.scalaee.reflection.TypeInfoLevel
+      1392  com.anjunar.scalaee.reflection.TypeInfoLevel$$anon$2
+       677  com.anjunar.scalaee.reflection.TypeLookup
+       334  com.anjunar.scalaee.reflection.runtime.Registry$$anon$1
+gone (code before, none after):
+
+## synth.p5 (100 application classes, 110 generated), before against after (519e71d)
+classes of synth.p5 in the code area: 210; code before 669340, after 725240
+  application classes: 100 classes, 290900 -> 346800 bytes (+55900)
+  generated $$Reflection classes: 110 classes, 378440 -> 378440 bytes (+0)
+methods of synth.p5 whose code changed (summed over the package):
+    +36900  pick(List, int): Option
+    +19000  merge(C####, Seq): double
+one class, synth.p5.C0501:
+  merge(C0501, Seq): double: 589 -> 779
+  pick(List, int): Option: 501 -> 870
+
+## synth.p5, before against fix (ff2e371)
+classes of synth.p5 in the code area: 210; code before 669340, after 669340
+  application classes: 100 classes, 290900 -> 290900 bytes (+0)
+  generated $$Reflection classes: 110 classes, 378440 -> 378440 bytes (+0)
+methods of synth.p5 whose code changed (summed over the package):
+one class, synth.p5.C0501:
+
+## Code area (tree 1 of the report) by package, before against fix (ff2e371): the growth that remains is phase 4's
+## framework code and the collection methods it calls; no synth.* package changes
+== tree 1: total 14732472 -> 14927573 (+195101)
+      +137551  com.anjunar
+       +52311  scala.collection
+        +1748  sun.util
+        +1532  scala.Option
+        +1469  java.util
+         +891  jdk.graal
+         +670  java.time
+         -547  ap0.dump
+         -298  scala.util
+         -193  java.lang
+          -32  scala.runtime
+           -1  com.oracle
+           +0  synth.p3
+           +0  synth.p4
+           +0  synth.p9
+
+## Realistic module (real.Main), with metadata: base (cbea661, p4-before) against fix (ff2e371, p4-snap), each built
+## once more with --emit build-report after the measurement run, affinity 0xFFFF. The fix side's JARs are those of
+## the run's last step (AP0_SIGNATURE_SKELETONS=true): a larger type document, which is data, not code.
+2026-12-03T16:31:30 real-before exit 0 in 40 s, size 43917312
+2026-12-03T16:32:11 real-fix exit 0 in 41 s, size 44154880
+## Code area by package:
+== tree 1: total 25655586 -> 25825441 (+169855)
+      +141628  com.anjunar
+       +15402  java.util
+        +3089  scala.collection
+        +2702  com.oracle
+        +1833  scala.Option
+        -1324  ap0.dump
+         +943  scala.util
+         -512  java.time
+         +146  scala.runtime
+         +137  scala.Tuple2
+         +112  real.p13
+         +112  real.p59
+         +112  real.p43
+         +112  real.p03
+         +112  real.p29
+## The application packages (real.*) and the synthetic module's (synth.*, from the builds above), summed:
+real.: 17305665 -> 17311425 (+5760); classes changed: 135 of 5466
+     +10080     90 classes  CustomerService
+      -4320     45 classes  Events$$$Reflection
+synth.: 6707692 -> 6707692 (+0); classes changed: 0 of 2118
+## java.util:
+java.util: 1789216 -> 1804618 (+15402); classes changed: 34 of 681
+      +4478      1 classes  ReferencePipeline
+      +2038      1 classes  Nodes$CollectorTask
+      +1954      1 classes  Node$OfDouble
+      +1844      1 classes  CopyOnWriteArrayList
+      +1234      1 classes  Level$KnownLevel$$Lambda/#x#b#da#dcc#d#da#f#d#e#d#
+## Classes with code in the fix build and none in the base build (realistic):
+new (code after, none before):
+       493  com.anjunar.scalaee.reflection.Conformance
+      1392  com.anjunar.scalaee.reflection.Conformance$$anon$1
+      1546  com.anjunar.scalaee.reflection.Conformance$Unknown
+      1796  com.anjunar.scalaee.reflection.SubtypeCandidate
+       413  com.anjunar.scalaee.reflection.Type$Bound
+     17462  com.anjunar.scalaee.reflection.TypeAlgebra$
+     40259  com.anjunar.scalaee.reflection.TypeAlgebra$Run
+       145  com.anjunar.scalaee.reflection.TypeInfo
+      2239  com.anjunar.scalaee.reflection.TypeInfo$AliasInfo
+      3110  com.anjunar.scalaee.reflection.TypeInfo$ClassInfo
+      2201  com.anjunar.scalaee.reflection.TypeInfo$OpaqueInfo
+      1839  com.anjunar.scalaee.reflection.TypeInfo$ValueInfo
+       114  com.anjunar.scalaee.reflection.TypeInfoLevel
+      1392  com.anjunar.scalaee.reflection.TypeInfoLevel$$anon$2
+       649  com.anjunar.scalaee.reflection.TypeLookup
+       334  com.anjunar.scalaee.reflection.runtime.Registry$$anon$1
+gone (code before, none after):

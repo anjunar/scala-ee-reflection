@@ -144,6 +144,9 @@ lazy val reflected = Seq(
       (scalaEeReflectionApi / Compile / packageBin).value
     )
   ),
+  // Phase 4 (Q-7, docs/phase4/report.md): AP0_SIGNATURE_SKELETONS=true makes every fixture record the skeletons of the
+  // classes its signatures use, to measure their cost; unset, the generator's default applies.
+  Reflect / reflectionGeneratorOptions ++= (if (sys.env.get("AP0_SIGNATURE_SKELETONS").contains("true")) Seq("--signature-skeletons", "true") else Nil),
   publish / skip := true
 )
 
@@ -200,6 +203,33 @@ lazy val ap0LinkCheckMatrix = projectMatrix
   .jvmPlatform(scalaVersions = Seq(scalaV))
   .jsPlatform(scalaVersions = Seq(scalaV), settings = Seq(scalaJSUseMainModuleInitializer := true))
   .nativePlatform(scalaVersions = Seq(scalaV))
+
+// Phase 4, milestones 1 and 2 (6.8, ADR-009): the compiler as oracle of the conformance algebra. The macro
+// (ap0OracleMacro) builds a corpus of types at compile time and asks the compiler's subtype check for every pair; the
+// program (ap0Oracle, oracle.Main) compares the algebra's answers with them on the JVM and on Node.js. Not aggregated by
+// root; run with `oracleCheck` (project/Oracle.scala).
+lazy val ap0OracleMacroMatrix = projectMatrix
+  .in(file("ap0/oracle/macro"))
+  .withId("ap0OracleMacro")
+  .dependsOn(scalaEeReflectionApiMatrix)
+  .settings(
+    name := "ap0-oracle-macro",
+    publish / skip := true
+  )
+  .jvmPlatform(scalaVersions = Seq(scalaV))
+  .jsPlatform(scalaVersions = Seq(scalaV))
+
+lazy val ap0OracleMatrix = projectMatrix
+  .in(file("ap0/oracle"))
+  .withId("ap0Oracle")
+  .dependsOn(ap0OracleMacroMatrix, scalaEeReflectionApiMatrix)
+  .settings(
+    name := "ap0-oracle",
+    publish / skip := true,
+    Compile / mainClass := Some("oracle.Main")
+  )
+  .jvmPlatform(scalaVersions = Seq(scalaV))
+  .jsPlatform(scalaVersions = Seq(scalaV), settings = Seq(scalaJSUseMainModuleInitializer := true))
 
 lazy val ap0Domain = project
   .in(file("ap0/domain"))
@@ -721,6 +751,14 @@ lazy val root = project
       ).map(j => conv.toPath(j).toFile)
       LinkCheck.run(jvmCp, "link.Main", jsDir / "main.js", conv.toPath(native).toFile, jars, target.value / "ap0" / "link-check", streams.value.log)
     },
+    // Phase 4, milestones 1 and 2: the conformance oracle on the JVM and on Node.js, lines compared.
+    Oracle.oracleCheck := {
+      val conv  = fileConverter.value
+      val jvmCp = (LocalProject("ap0Oracle") / Runtime / fullClasspath).value.map(e => conv.toPath(e.data).toFile)
+      val _     = (LocalProject("ap0OracleJS") / Compile / fastLinkJS).value
+      val jsDir = (LocalProject("ap0OracleJS") / Compile / fastLinkJS / scalaJSLinkerOutputDirectory).value
+      Oracle.run(jvmCp, "oracle.Main", jsDir / "main.js", target.value / "ap0" / "oracle", streams.value.log)
+    },
     // Generated proxies, milestone 5: the phase-5 suite on Scala.js (ap0JsPhase5Checks, the runner of jsConformance) and
     // Scala Native (ap0Phase5ChecksXNative), compared with the JVM's lines.
     Phase5.phase5Platforms := {
@@ -756,6 +794,7 @@ lazy val root = project
       val _   = (ap0Phase5Lib / Reflect / compile).value
       val _   = (ap0Phase5 / Reflect / compile).value
       val _   = (ap0Phase5App / Reflect / compile).value
+      val _   = (ap0Phase4 / Reflect / compile).value
       ForbiddenApiScan.run(
         Seq(
           ForbiddenApiScan.Target("scala-ee-reflection-api", (scalaEeReflectionApi / Compile / classDirectory).value, generated = false),
@@ -773,6 +812,7 @@ lazy val root = project
           // rest; no java.lang.reflect anywhere (milestone 4).
           ForbiddenApiScan.Target("ap0-phase5-lib (generated)", (ap0Phase5Lib / Reflect / classDirectory).value, generated = true),
           ForbiddenApiScan.Target("ap0-phase5 (generated)", (ap0Phase5 / Reflect / classDirectory).value, generated = true),
+          ForbiddenApiScan.Target("ap0-phase4 (generated)", (ap0Phase4 / Reflect / classDirectory).value, generated = true),
           ForbiddenApiScan.Target("ap0-phase5-app (generated)", (ap0Phase5App / Reflect / classDirectory).value, generated = true),
           // ADR-027: the macro output of `PrivateAccess.derived` (anonymous classes in the companions) follows 13.1; the
           // companion itself, where `derives` compiles to a lazy given, is the author's code and not scanned.
@@ -1392,6 +1432,52 @@ lazy val ap0Phase5ChecksX = projectMatrix
     )
   )
 
+// =====================================================================================================================
+// Phase 4 (docs/phase4/report.md): type-system depth.
+//
+//   ap0Phase4        p4.Forms, one member per form of the type model of 6.3, described by the generator
+//   ap0Phase4Checks  the checks: TypeToken against the generator (milestone 3)
+//
+// Tasks: ap0Phase4Checks/phase4Checks (JVM), ap0Phase4Checks/phase4Native (JVM and a native image, lines compared).
+// =====================================================================================================================
+
+@transient lazy val phase4Checks = taskKey[Unit]("Phase 4: TypeToken against the generator, type information and conformance through the registry")
+@transient lazy val phase4Native = taskKey[Unit]("Phase 4: the checks of phase4Checks on the JVM and in a native image, result lines compared")
+
+lazy val ap0Phase4 = project
+  .in(file("ap0/phase4/fixture"))
+  .enablePlugins(ScalaEeReflectionPlugin)
+  .dependsOn(scalaEeReflectionApi)
+  .settings(
+    name := "ap0-phase4",
+    reflected
+  )
+
+lazy val ap0Phase4Checks = project
+  .in(file("ap0/phase4/checks"))
+  .dependsOn(ap0Phase4, scalaEeReflectionApi, scalaEeReflectionRuntime % "runtime->compile")
+  .settings(
+    name := "ap0-phase4-checks",
+    publish / skip := true,
+    phase4Checks := {
+      val converter = fileConverter.value
+      val cp        = (Runtime / fullClasspath).value.map(entry => converter.toPath(entry.data).toFile)
+      val out       = target.value / "ap0" / "phase4"
+      val log       = streams.value.log
+      val jvm       = Ap0.runJvm(cp, out, log, "p4.checks.Phase4Checks", "phase4-checks-jvm")
+      val file      = out / "phase4-checks-jvm.txt"
+      IO.write(file, (jvm.stdout ++ jvm.stderr.map("# " + _)).mkString("", "\n", "\n") + s"# exit code ${jvm.exitCode}\n")
+      if (jvm.exitCode != 0 || !jvm.stdout.lastOption.contains("result: PASS")) sys.error(s"phase-4 checks failed; see $file")
+      log.success(s"phase-4 checks: ${jvm.stdout.size} lines, result: PASS")
+    },
+    phase4Native := {
+      val converter = fileConverter.value
+      val cp        = (Runtime / fullClasspath).value.map(entry => converter.toPath(entry.data).toFile)
+      val files     = Ap0.jvmAndNative(cp, "p4.checks.Phase4Checks", "phase4-native", target.value / "ap0" / "phase4", streams.value.log)
+      if (!IO.readLines(files.head).contains("result: PASS")) sys.error(s"phase-4 checks failed; see ${files.head}")
+    }
+  )
+
 lazy val ap0Phase5NegLib = project
   .in(file("ap0/phase5/negative-lib"))
   .settings(name := "ap0-phase5-neglib", publish / skip := true)
@@ -1793,6 +1879,14 @@ lazy val ap0JsPhase5Checks = jsRunner(
   moduleList = true, ap0JsPhase5App, ap0JsPhase5, ap0JsPhase5Lib
 )
 
+// Phase 4 (docs/phase4/report.md): TypeToken against the generator, the registry's type information, conformance,
+// subtypesOf by conformance and unify on Node.js, with the same module and type document as on the JVM.
+lazy val ap0JsPhase4 = jsFixture("ap0JsPhase4", "phase4", "ap0-phase4", Seq("ap0/phase4/fixture/src/main/scala"), described = true)
+lazy val ap0JsPhase4Checks = jsRunner(
+  "ap0JsPhase4Checks", "phase4-checks", "p4.checks.Phase4Checks", Seq("ap0/phase4/checks/src/main/scala"), Nil,
+  moduleList = true, ap0JsPhase4
+)
+
 /** One suite of jsConformance: the checks main on its JVM classpath, and the runner's two links. The JVM classpath gets
   * the registry dump (ap0-registry-dump) in every suite, which ap0-ann-checks does not depend on.
   */
@@ -1829,7 +1923,9 @@ lazy val ap0JsCore = project
         jsSuite("synthetic", ap0JsSynthMeta, LocalProject("ap0Synthetic"), "synth.Main").value,
         jsSuite("property-shape", ap0JsPropertyShapeChecks, LocalProject("ap0PropertyShapeChecks"), "pshape.checks.PropertyShapeChecks").value,
         // Generated proxies, milestone 5: the phase-5 suite through the generated proxy classes.
-        jsSuite("phase5", ap0JsPhase5Checks, LocalProject("ap0Phase5Checks"), "p5.checks.Phase5Checks").value
+        jsSuite("phase5", ap0JsPhase5Checks, LocalProject("ap0Phase5Checks"), "p5.checks.Phase5Checks").value,
+        // Phase 4: type information and conformance through the registry.
+        jsSuite("phase4", ap0JsPhase4Checks, LocalProject("ap0Phase4Checks"), "p4.checks.Phase4Checks").value
       )
       // Generator.JsStaticField: the metadata of p1/Statics.scala compiled for Scala.js, against the JVM's.
       val _ = (ap0JsStatics / Reflect / compile).value

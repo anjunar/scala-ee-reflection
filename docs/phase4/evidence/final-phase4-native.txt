@@ -1,0 +1,62 @@
+# phase-4 checks in a native image (ap0Phase4Checks/phase4Native, verify-static -Extra), Scala 3.9.0, at bf900cc
+ok   token cls: String
+ok   token applied: Map[String, List[Int]]
+ok   token param: param()#0
+ok   token wildcard: List[? <: Number]
+ok   token wildcardLower: Comparable[? >: Integer]
+ok   token union: String | Int
+ok   token intersection: Named & Pet
+ok   token singleton: Forms.type
+ok   token constant: 1
+ok   token stringConstant: "a"
+ok   token opaque: UserId
+ok   token opaqueApplied: Tagged[String]
+ok   token projection: Outer#T
+ok   token path: outer.type#T
+ok   token lambda: Box[[+X] =>> Either[String, X]]
+ok   token lambdaNested: Box[[X] =>> Map[X, Box[[+Y] =>> Either[X, Y]]]]
+ok   token lambdaCovariant: CoBox[[+X] =>> Either[Int, X]]
+ok   token lambdaBounded: PetBox[[X <: Pet] =>> Map[X, X]]
+ok   token byName: => Int
+ok   token repeated: Int*
+ok   token annotated: String @note
+ok   token annotatedTwice: Int @mark @note
+ok   token annotatedArgument: List[String @mark]
+ok   token annotatedClass: Int @note
+ok   token annotatedNested: Int @outerNote
+ok   implicit search drops a top-level annotation before the macro runs (typeOf[String @note] is String)
+ok   a written lambda carries the inferred variance: [X] =>> Iterable[?] has a covariant X
+ok   token bounded (upper bound): [_$4] =>> Iterable[?]
+ok   token refined: <unsupported: refinement p4.Pet {   def name: scala.Predef.String }>
+ok   nested lambda: the inner body refers to the outer parameter as Bound(1, 0)
+ok   alpha-equivalent lambdas are equal, with equal hash codes
+ok   annotation data on a type: explicit arguments only, by name
+ok   every form of 6.3 occurs among the compared types (16)
+ok   typeInfo answers for every declaration of the module's type information (16: AliasInfo 2, ClassInfo 9, OpaqueInfo 3, ValueInfo 2)
+ok   typeInfo of every described class is Full and agrees with its descriptor (31)
+ok   every base class of a described class has type information (descriptor or skeleton)
+ok   skeleton of an ancestor without descriptor (@unreflected): HiddenRepository[T] with Repository[T] among its base types
+ok   skeleton of a library ancestor: scala.math.PartialOrdering[T] with Equiv[T] among its base types
+ok   opaque type declared in a described object: Aliases.Code <: Any = Int
+ok   generic opaque type with an upper bound: Ids.Tagged[+A] <: A = A
+ok   transparent alias declared in a described object: Aliases.Name = String
+ok   generic alias: Aliases.Pair[A] = (A, A), with the inferred covariant A
+ok   stable value of a singleton type in a signature: Level.Low is a Level
+ok   stable value on a path: Paths.outer is an Outer
+ok   type parameter of a described method through the registry: Forms.param's A
+ok   conformance through a skeleton: PartialOrdering[User] <: Equiv[User] is Yes with the registry, Unknown without
+ok   conformance through a skeleton: PartialOrdering[User] <: Equiv[Admin] is No (invariant)
+ok   a singleton type through its value: Level.Low.type <: Level is Yes
+ok   Q-7: a class only in a signature has no skeleton: ArrayBuffer[String] <: Seq[String] is Unknown(no type information) (the compiler says yes)
+ok   subtypesOf[Repository[User]] filters by conformance: UserRepository, ViaHidden
+ok   subtypeCandidates(Repository[User]) reports Unknown, not a guess: RefinedRepository Unknown(unsupported type), UserRepository Yes, ViaHidden Yes
+ok   subtypesOf[Repository[?]] gives every class with the base class: AdminRepository, BoundedRepository, GenericRepository, OpaqueRepository, RefinedRepository, StringRepository, UserRepository, ViaHidden
+ok   subtypesOf[Source[User]] by declared variance: AdminSource
+ok   unify(Repository[T] of GenericRepository, Repository[User]): Matched(GenericRepository#0 -> User)
+ok   unify(Repository[T <: User] of BoundedRepository, Repository[Admin]): Matched(BoundedRepository#0 -> Admin)
+ok   unify(Repository[T <: User], Repository[Pet]) violates the bound: Mismatched
+ok   Q-7: unify(Repository[T <: User], Repository[String]) is Undecided(bounds of BoundedRepository#0) without a skeleton of String
+ok   unify(Repository[T <: User], Repository[Pet { def name: String }]) cannot check the bound: Undecided(bounds of BoundedRepository#0)
+ok   unify(Repository[T], Source[User]): another class: Mismatched
+result: PASS
+# exit code 0, executable 16805888 bytes

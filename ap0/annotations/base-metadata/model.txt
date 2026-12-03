@@ -218,3 +218,8 @@ class ann/base/Root# (498 bytes encoded)
     annotation ann/base/Marker# instance 4 (value = Str(Root.over(String))) site Method
     clause plain
       parameter s: java/lang/String# class #2
+types (2 declarations, 271 bytes encoded)
+  skeleton scala/annotation/Annotation# Class abstract
+    bases scala/annotation/Annotation#, java/lang/Object#, scala/Matchable#, scala/Any#
+  skeleton scala/annotation/StaticAnnotation# Trait abstract
+    bases scala/annotation/StaticAnnotation#, scala/annotation/Annotation#, java/lang/Object#, scala/Matchable#, scala/Any#

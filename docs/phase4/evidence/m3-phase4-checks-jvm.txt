@@ -1,0 +1,36 @@
+# Phase 4, milestone 3: ap0Phase4Checks/phase4Checks on the JVM (Windows 11, JDK 25, Scala 3.9.0), dde1bf5 plus the milestone-3 changes
+ok   token cls: String
+ok   token applied: Map[String, List[Int]]
+ok   token param: param()#0
+ok   token wildcard: List[? <: Number]
+ok   token wildcardLower: Comparable[? >: Integer]
+ok   token union: String | Int
+ok   token intersection: Named & Pet
+ok   token singleton: Forms.type
+ok   token constant: 1
+ok   token stringConstant: "a"
+ok   token opaque: UserId
+ok   token opaqueApplied: Tagged[String]
+ok   token projection: Outer#T
+ok   token path: outer.type#T
+ok   token lambda: Box[[+X] =>> Either[String, X]]
+ok   token lambdaNested: Box[[X] =>> Map[X, Box[[+Y] =>> Either[X, Y]]]]
+ok   token lambdaCovariant: CoBox[[+X] =>> Either[Int, X]]
+ok   token lambdaBounded: PetBox[[X <: Pet] =>> Map[X, X]]
+ok   token byName: => Int
+ok   token repeated: Int*
+ok   token annotated: String @note
+ok   token annotatedTwice: Int @mark @note
+ok   token annotatedArgument: List[String @mark]
+ok   token annotatedClass: Int @note
+ok   token annotatedNested: Int @outerNote
+ok   implicit search drops a top-level annotation before the macro runs (typeOf[String @note] is String)
+ok   a written lambda carries the inferred variance: [X] =>> Iterable[?] has a covariant X
+ok   token bounded (upper bound): [_$4] =>> Iterable[?]
+ok   token refined: <unsupported: refinement p4.Pet {   def name: scala.Predef.String }>
+ok   nested lambda: the inner body refers to the outer parameter as Bound(1, 0)
+ok   alpha-equivalent lambdas are equal, with equal hash codes
+ok   annotation data on a type: explicit arguments only, by name
+ok   every form of 6.3 occurs among the compared types (16)
+result: PASS
+exit code 0, process wall time 606 ms

@@ -65,8 +65,11 @@ private[reflection] object ProviderHolder:
 
 /** The closed set of described classes (architecture document 9.4), AP0 subset. All sequence results are ordered by
   * [[SymbolId]].
+  *
+  * Since phase 4 the registry is also the [[TypeLookup]] of the conformance algebra (6.8): `t.conformsTo(u)(using
+  * Reflection.registry)` decides with what the descriptors and the modules' type information know.
   */
-trait ClassRegistry:
+trait ClassRegistry extends TypeLookup:
 
   /** All described classes, objects and traits. Returns descriptors whose members are loaded on first use. */
   def classes: Seq[ClassDescriptor[?]]
@@ -99,10 +102,36 @@ trait ClassRegistry:
     */
   def metaAnnotatedWith[A](using TypeToken[A]): Seq[ClassDescriptor[?]]
 
-  /** Described classes that have the class of `T` among their base classes, excluding that class itself. If `T` has
-    * type arguments other than unbounded wildcards, the base type must be equal to `T` (no conformance in AP0).
+  /** Described classes that have the class of `T` among their base classes, excluding that class itself (9.4). If `T`
+    * has type arguments, only the classes whose type conforms to `T` (6.8; phase 4): `subtypesOf[Repository[User]]`
+    * gives `UserRepository extends Repository[User]`, and a class for which the algebra answers `Unknown` is left out;
+    * [[subtypeCandidates]] reports those with the reason. A generic class conforms with its type parameters as they
+    * are (`GenericRepository[T]` does not conform to `Repository[User]`); [[unify]] finds the arguments under which
+    * it would.
     */
   def subtypesOf[T](using TypeToken[T]): Seq[ClassDescriptor[?]]
+
+  /** Every described class that has the class of `tpe` among its base classes, excluding that class itself, with the
+    * answer of the conformance algebra (6.8, ADR-009) for the class's own type ([[ClassDescriptor.tpe]]) against `tpe`:
+    * `Yes`, or `Unknown` with its reason; classes that answer `No` are left out (9.4; phase 4). Decodes the
+    * specifications of the candidates.
+    */
+  def subtypeCandidates(tpe: Type): Seq[SubtypeCandidate]
+
+  /** What the registry knows about a type declaration (6.5, 9.4; phase 4): a described class (`TypeInfoLevel.Full`,
+    * from its descriptor), a skeleton of an ancestor without descriptor, an opaque type, a transparent alias or a stable
+    * value from a module's type information; `None` for what no module recorded.
+    */
+  def typeInfo(symbol: SymbolId): Option[TypeInfo]
+
+  /** Matches a bean type against a required type (CDI RR-7; phase 4): the bindings of the type parameters that occur
+    * in `beanType` (the variables) under which `beanType` is `requiredType`, each checked against its bounds by
+    * conformance; `requiredType` is first lifted to the class of `beanType` through its base type where the classes
+    * differ. `Mismatched` with the reason where no bindings exist, `Undecided` where the algebra cannot tell
+    * ([[TypeAlgebra.matchType]]).
+    */
+  def unify(beanType: Type, requiredType: Type): TypeMatch =
+    TypeAlgebra.matchType(beanType, requiredType, Type.mentions(beanType, _), this)
 
   /** Classes declared directly in the package. */
   def packageOf(name: String): Seq[ClassDescriptor[?]]
@@ -118,3 +147,8 @@ trait ClassRegistry:
 
 /** A metadata module as seen by the registry. */
 final case class ModuleInfo(id: String, abiVersion: Int, classes: Seq[SymbolId])
+
+/** A described class that has the class of a type among its base classes, with whether it conforms to that type
+  * (`Yes` or `Unknown`; [[ClassRegistry.subtypeCandidates]], phase 4).
+  */
+final case class SubtypeCandidate(descriptor: ClassDescriptor[?], conformance: Conformance)
