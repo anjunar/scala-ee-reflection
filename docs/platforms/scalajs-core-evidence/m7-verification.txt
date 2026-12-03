@@ -1,0 +1,129 @@
+Verification of the final code commit ce02d5d on Windows 11, GraalVM for JDK 25, sbt 2.1.2 with -Batch semantics
+(one 'sbt --server -batch' process per step, SBT_OPTS -Xmx6g -Xss4M, -Dsbt.ivy.home=<scratch>/ivy), 2026-12-03.
+Native images built by the build's own settings (-J-Xmx8g --exact-reachability-metadata -H:+ReportExceptionStackTraces), one at a time.
+sbt's disk cache of the worktree was reused; the scenario scripts use their own private, empty action caches (-FreshCache where CI uses it).
+
+== the sbt steps of the CI workflow, in its order (exit code, wall time, commands)
+01-compile-unit exit=0 21s :: compile ap0Synthetic/compile scalaEeReflectionApi/test scalaEeReflectionRuntime/test scalaEeReflectionCompiler/test
+02-golden exit=0 67s :: ap0GoldenTest
+03-large-class exit=0 13s :: ap0LargeClass/largeCheck
+04-forbidden exit=0 13s :: forbiddenApiCheck ap0Synthetic/forbiddenApiCheck
+05-agent exit=0 11s :: ap0Native/agentTrace
+06-native-compare exit=0 43s :: ap0Native/nativeCompare
+07-dumps exit=0 61s :: ap0Native/registryDump ap0Synthetic/registryDumpNative
+08-diff-calls exit=0 51s :: ap0SyntheticDiff/differentialCalls
+09-no-module exit=0 50s :: ap0Synthetic/noModuleCheck
+10-no-module-lookup exit=0 56s :: noModuleLookup
+11-duplicates exit=0 103s :: ap0DupConflict/duplicateChecks
+12-ext exit=0 55s :: ap0ExtApp/extChecks
+13-annotations exit=0 43s :: ap0AnnChecks/annotationChecks
+14-phase1 exit=0 39s :: ap0Phase1Checks/phase1Checks
+15-concurrency exit=0 65s :: ap0Phase1Checks/concurrencyCheck ap0SyntheticDiff/concurrencyCheck
+16-allocation exit=0 12s :: ap0Phase1Checks/allocationCheck
+17-isolation exit=0 19s :: ap0IsolationCheck
+18-phase2-negative exit=0 16s :: ap0Phase2Negative/phase2NegativeCheck
+19-phase2 exit=0 61s :: ap0Phase2Checks/phase2Checks ap0Phase2Checks/phase2RegistryDump
+20-phase5-negative exit=0 25s :: ap0Phase5Negative/phase5NegativeCheck ap0Phase5Keys/test
+21-phase5 exit=0 107s :: ap0Phase5Checks/phase5Checks ap0Phase5Checks/phase5Native ap0Phase5Checks/phase5Agent
+22-link-check exit=0 101s :: linkCheck
+23-large-module exit=0 328s :: ap0LargeModule/largeCheck
+24-corpus exit=0 117s :: ap0Corpus/corpusRun
+25-js-core exit=0 107s :: ap0JsCore/jsConformance ap0JsCore/jsSize
+26-scripted exit=0 314s :: sbtScalaEeReflection/scripted
+done
+
+== the PowerShell steps of the CI workflow, the realistic module, and both samples (publishing into <scratch>/ivy only)
+01-digests exit=0 337s :: scripts/generated-digest.ps1 -Out <scratch>/evidence-vm1/digests/windows.txt
+02-realistic exit=0 323s :: ap0Realistic/largeCheck ap0Realistic/registryDumpNative
+03-annotations-incremental exit=0 339s :: scripts/verify-annotations-incremental.ps1 -Batch -Evidence <scratch>/evidence-vm1/annotations-incremental
+04-private-incremental exit=0 152s :: scripts/verify-private-incremental.ps1 -Batch -Evidence <scratch>/evidence-vm1/private-incremental
+05-incremental exit=0 1194s :: scripts/verify-incremental.ps1 -FreshCache -Batch -Evidence <scratch>/evidence-vm1/incremental
+06-abi-compat exit=0 159s :: scripts/verify-abi-compat.ps1 -Batch -Evidence <scratch>/evidence-vm1/abi-compat
+07-sample exit=0 84s :: scripts/verify-sample.ps1 -IvyHome <scratch>/ivy -Evidence <scratch>/evidence-vm1/sample
+08-sample-js exit=0 109s :: scripts/verify-sample-js.ps1 -IvyHome <scratch>/ivy -Evidence <scratch>/evidence-vm1/sample-js
+done
+
+== registry dump digests on the JVM and in native images, before (va1, on 5ee45f8 plus check 09) and after (va3, ce02d5d) the Type.toString change
+-- va1
+      2 registry dump: 1913 lines, class section digest 489c41ba, full digest 4ad8346b
+      2 registry dump: 192 lines, class section digest d5ef4d13, full digest 3d06ef0d
+      2 registry dump: 87612 lines, class section digest 22c86670, full digest f211d974
+-- va3
+      2 registry dump: 1913 lines, class section digest 489c41ba, full digest 4ad8346b
+      2 registry dump: 192 lines, class section digest d5ef4d13, full digest 3d06ef0d
+      2 registry dump: 87612 lines, class section digest 22c86670, full digest f211d974
+
+== JVM against native image, result lines
+[info] [compare] result lines identical: true
+[success] AP0: JVM and native result lines are identical and all checks passed
+[success] p1.checks.Phase1Checks: JVM and native result lines identical (53 lines)
+[success] p2.checks.Phase2Checks: JVM and native result lines identical (27 lines)
+[success] ext.app.Checks: JVM and native result lines identical (16 lines)
+[success] ann.checks.AnnotationChecks: JVM and native result lines identical (14 lines)
+
+== link check (JVM, Node.js, Scala Native)
+[info] [link-check] lines: jvm 249, js 249, native 249
+[info] [link-check] result: PASS, the lines of all three are identical
+
+== corpus run
+[info] [corpus]   compile: exit 0 in 19572 ms; 719 generated sources, 1677 class files, 0 errors
+[info] [corpus]   compile: exit 0 in 31710 ms; 1091 generated sources, 2959 class files, 0 errors
+[info] [corpus]   compile: exit 0 in 10489 ms; 288 generated sources, 419 class files, 0 errors
+[info] [corpus] result: PASS
+
+== Scala.js core (jsConformance, jsSize)
+result: PASS
+| growth with metadata (meta - bare) | 4,507 B | 237 B | 113 B |
+
+== scripted
+[info] Running 10 / 10 (100,00%) scripted tests
+[info] + reflection/adopt 
+[info] + reflection/annotation-hash 
+[info] + reflection/basic 
+[info] + reflection/cache 
+[info] + reflection/export-jars-false 
+[info] + reflection/publish 
+[info] + reflection/scalajs 
+[info] + reflection/scope-annotated 
+[info] + reflection/stale-tasty 
+[info] + reflection/three-levels 
+
+== scenario scripts: PASS/FAIL counts of their summaries
+incremental (14.3, -FreshCache): 27 PASS, 0 FAIL
+annotations incremental: 5 PASS, 0 FAIL; restored: generated and compiled files equal the baseline: True; views equal the baseline: True
+private access incremental and stale pairs: 4 PASS, 0 FAIL
+ABI compatibility: 11 PASS; failures: 0
+sample (samples/hello): PASS: every expected line printed
+sample-js (samples/hello-js):
+PASS  framework on Compile / fullClasspath: api and runtime for Scala.js, nothing else
+PASS  fastLinkJS output on Node.js prints the expected lines
+PASS  fullLinkJS output on Node.js prints the expected lines
+PASS  sbt run (Node.js) prints the expected lines
+generated-file digests (Windows only; CI compares Linux and Windows): 22653 lines
+
+== the steps of the CI job scala-next (SCALA_EE_SCALA_VERSION=3.10.1), same commit, same way
+01-compile-unit exit=0 121s :: compile ap0Synthetic/compile scalaEeReflectionApi/test scalaEeReflectionRuntime/test scalaEeReflectionCompiler/test
+02-golden exit=0 68s :: ap0GoldenTest
+03-large-class exit=0 19s :: ap0LargeClass/largeCheck
+04-forbidden-agent exit=0 12s :: forbiddenApiCheck ap0Synthetic/forbiddenApiCheck ap0Native/agentTrace
+05-native-compare-dump exit=0 54s :: ap0Native/nativeCompare ap0Native/registryDump
+06-synthetic exit=0 106s :: ap0Synthetic/registryDumpNative ap0SyntheticDiff/differentialCalls ap0Synthetic/noModuleCheck
+07-ext-annotations exit=0 64s :: ap0ExtApp/extChecks ap0AnnChecks/annotationChecks
+08-phase1 exit=0 191s :: ap0Phase1Checks/phase1Checks ap0Phase1Checks/concurrencyCheck ap0SyntheticDiff/concurrencyCheck ap0Phase1Checks/allocationCheck ap0IsolationCheck
+09-phase2 exit=0 134s :: ap0Phase2Negative/phase2NegativeCheck ap0Phase2Checks/phase2Checks ap0Phase2Checks/phase2RegistryDump
+10-phase5 exit=0 211s :: ap0Phase5Negative/phase5NegativeCheck ap0Phase5Keys/test ap0Phase5Checks/phase5Checks ap0Phase5Checks/phase5Native ap0Phase5Checks/phase5Agent
+done
+-- result lines and registry dumps with Scala 3.10.1
+[info] [compare] result lines identical: true
+[success] AP0: JVM and native result lines are identical and all checks passed
+[fixture-dump-jvm stderr] # registry dump: 192 lines, class section digest d5ef4d13, full digest 3d06ef0d
+[fixture-dump-native stderr] # registry dump: 192 lines, class section digest d5ef4d13, full digest 3d06ef0d
+[success] ann.checks.AnnotationChecks: JVM and native result lines identical (14 lines)
+[success] ext.app.Checks: JVM and native result lines identical (16 lines)
+[success] ap0.dump.Concurrency: JVM and native result lines identical (9 lines)
+[success] p1.checks.Phase1Checks: JVM and native result lines identical (53 lines)
+[success] p2.checks.Phase2Checks: JVM and native result lines identical (27 lines)
+[phase2-dump-jvm stderr] # registry dump: 1913 lines, class section digest 489c41ba, full digest 4ad8346b
+[phase2-dump-native stderr] # registry dump: 1913 lines, class section digest 489c41ba, full digest 4ad8346b
+[info] [check9] result lines identical (jvm-callsites, jvm-dynamic, image-a-callsites, image-b-json): true
+[success] p5.checks.Phase5Checks: JVM and native result lines identical (18 lines)

@@ -1,7 +1,8 @@
-Milestone 3 and 4: ap0JsCore/jsConformance on Windows 11, GraalVM 25 (JVM side), Node.js v26.4.0, Scala.js 1.23.0, Scala 3.9.0, 2026-12-03.
+Milestones 3 and 4: ap0JsCore/jsConformance on Windows 11, GraalVM 25 (JVM side), Node.js v26.4.0, Scala.js 1.23.0, Scala 3.9.0, 2026-12-03, commit ce02d5d.
 Command: sbt --server -batch ap0JsCore/jsConformance (SBT_OPTS -Xmx6g -Xss4M). Outputs: target/out/jvm/scala-3.9.0/ap0-js-core/ap0/js-core/.
 Every suite runs its check main on the JVM and as fastLinkJS and fullLinkJS output on Node.js, and writes a registry dump on each.
-fastLinkJS and fullLinkJS stdout were byte-identical for every suite (cmp). JVM stdout has CRLF line ends on Windows; the comparison and the diffs below ignore them.
+fastLinkJS and fullLinkJS stdout were byte-identical for every suite (cmp): conformance=yes annotations=yes phase1=yes phase2=yes ext=yes synthetic=yes property-shape=yes 
+JVM stdout has CRLF line ends on Windows; the comparison and the diffs below ignore them.
 
 == summary.txt
 Scala.js core conformance (docs/platforms/scalajs-core.md, milestone 3): JVM against Node.js, fastLinkJS and fullLinkJS
@@ -29,10 +30,10 @@ synthetic              fast lines      2  identical      2  skipped  0  pinned  
 synthetic-dump         fast lines  87622  identical  87622  skipped  0  pinned   0  unpinned   0
 synthetic              full lines      2  identical      2  skipped  0  pinned   0  unpinned   0
 synthetic-dump         full lines  87622  identical  87622  skipped  0  pinned   0  unpinned   0
-property-shape         fast lines     10  identical     10  skipped  0  pinned   0  unpinned   0
-property-shape-dump    fast lines    226  identical    226  skipped  0  pinned   0  unpinned   0
-property-shape         full lines     10  identical     10  skipped  0  pinned   0  unpinned   0
-property-shape-dump    full lines    226  identical    226  skipped  0  pinned   0  unpinned   0
+property-shape         fast lines     11  identical     11  skipped  0  pinned   0  unpinned   0
+property-shape-dump    fast lines    281  identical    281  skipped  0  pinned   0  unpinned   0
+property-shape         full lines     11  identical     11  skipped  0  pinned   0  unpinned   0
+property-shape-dump    full lines    281  identical    281  skipped  0  pinned   0  unpinned   0
 pinned differences (13.7): 7 listed, 7 occurred
   phase1 [fast,full] [PASS] 16: 13.7, class names in messages: on Scala.js the class of a number is the smallest box that holds it (3 and 2.0 are java.lang.Byte)
   phase1 [fast,full] [PASS] 20: 13.7, class names in messages: on Scala.js the class of a number is the smallest box that holds it (3 and 2.0 are java.lang.Byte)
@@ -269,9 +270,9 @@ synthetic module: 1112 described classes in modules com_anjunar_ap0_synthetic
 C0500: 16 members; greet(String, Int) -> xfive hundredfive hundred; score -> 1.5; @Tag Map(name -> Str(c0500), weight -> Integral(500,Int))
 
 == property-shape: registry dump lines (JVM / fast / full)
-registry dump: 226 lines, class section digest 0a8a6bc5, full digest 78454060, <worktree>\target\out\jvm\scala-3.9.0\ap0-js-core\ap0\js-core\property-shape-dump-jvm.txt
-registry dump: 226 lines, class section digest 0a8a6bc5, full digest 78454060, <worktree>\target\out\jvm\scala-3.9.0\ap0-js-core\ap0\js-core\property-shape-dump-fast.txt
-registry dump: 226 lines, class section digest 0a8a6bc5, full digest 78454060, <worktree>\target\out\jvm\scala-3.9.0\ap0-js-core\ap0\js-core\property-shape-dump-full.txt
+registry dump: 281 lines, class section digest bb520d30, full digest cb05ab86, <worktree>\target\out\jvm\scala-3.9.0\ap0-js-core\ap0\js-core\property-shape-dump-jvm.txt
+registry dump: 281 lines, class section digest bb520d30, full digest cb05ab86, <worktree>\target\out\jvm\scala-3.9.0\ap0-js-core\ap0\js-core\property-shape-dump-fast.txt
+registry dump: 281 lines, class section digest bb520d30, full digest cb05ab86, <worktree>\target\out\jvm\scala-3.9.0\ap0-js-core\ap0\js-core\property-shape-dump-full.txt
 
 == property-shape: stdout on Node.js (fastLinkJS)
 Property-shaped members: declared type, type argument, reading, writing, annotations
@@ -283,4 +284,5 @@ Property-shaped members: declared type, type argument, reading, writing, annotat
 [PASS] 06 annotations: on the constructor parameter, on the field of a body val, on the getter (@getter): name [Label(value=given name):ConstructorParameter]; age [Required():Field]; tags [Label(value=labels):Getter]; nickname []; parameter name Label; field age Required; typed @Label on tags labels
 [PASS] 07 a type parameter as the type argument: Box[A].content is Property[A]; IntBox, which fixes A, sees Property[Int]: Box: Property[Box#0]; IntBox: Property[Int] from Box, value 7
 [PASS] 08 the container class is described as well: its type parameter, get (a property) and set, instances through its constructor: type parameters T Invariant; properties get:Property#0 Def toString:String Def; methods set(Property#0):Unit; new Property(x)
-Summary: 8 passed, 0 failed
+[PASS] 09 constant types (6.3, A-20): the kind comes from the constant's type, not from the run-time class of its value: flag: true Boolean, char: 'a' Char, int: 1 Int, long: 1L Long, float: 1.0f Float, double: 1.0 Double, text: "1" String; byte: Byte, short: Short; Type.constant of the number 1: 1 Byte, 1 Short, 1 Int, 1L Long, 1.0f Float, 1.0 Double, 6 distinct
+Summary: 9 passed, 0 failed
