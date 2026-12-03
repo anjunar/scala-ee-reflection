@@ -6,7 +6,7 @@
 | Scope | Session 6a-T of phase 6: milestone 6 of phase 4 (the renderer's "at first" limits of 16.6 and ADR-026: opaque types in parameters, F-bounds, higher-kinded class and method type parameters with R112 and R113, lower and upper bounds, top-level definitions); P1 of phase 4 (Q-7, signature skeletons by default); `null` for value-class parameters (10.3); `@unreflected` on members (9.1); P8 of phase 2 (defaults of an occurrence written through a secondary constructor); CDI requirements RR-23 (built) and RR-13 (decided); corrections to 6.3, 6.10, 7.4, 10.3, 10.5, 16.6 and 19 |
 | Environment | Windows 11 Pro, 28 logical CPUs, 32 GiB, shared with other sessions; Oracle GraalVM 25.3 (JDK 25), sbt 2.1.2, Scala 3.9.0 (and 3.10.1 for the static set), Scala.js with Node.js as in the Scala.js core |
 | Branch | `claude/phase6a-types-2b42b0`, cut from `master` at `5345ed4` (ABI 4); `master` did not move during the work; commits in section 15 |
-| Status | TBD-STATUS |
+| Status | **Done.** Work items 1 to 6 built or decided (section 1), code final at `e1436c0`; every check green with Scala 3.9.0 and 3.10.1, on the JVM, in native images and on Node.js; CI run 47170066229 green on Linux and Windows; every size budget of 14.4 met, the JVM bootstrap budget not determinable on the shared machine (open issue 7); no ABI change. Nothing merged into `master` |
 
 Marks: **[V]** verified in this work, with the evidence file named; **[D]** taken from documentation or an earlier report
 of this repository (named); **[A]** assumed. Evidence is in [`evidence/types/`](evidence/types/) as `.txt` files.
@@ -25,8 +25,8 @@ sub-tags in the shared notes (`6a-T-codec-subtags.md`).
 | Work item | Result | Where; evidence |
 |---|---|---|
 | 1. Milestone 6 of phase 4: the renderer's limits of 16.6 and ADR-026 | **Built** **[V]**: F-bounds, higher-kinded class and method type parameters, lower and upper bounds, bounds on other type parameters (generic helpers); opaque parameter types (CDI RR-20, `neg.Thermo` proxyable); top-level definitions (one wrapper object per file); R112 gone from the corpus, R113 lifted where a lambda to `Nothing` serves. Refinements stay unsupported (decided). Corpus warnings R101/R112/R113 before and after: scala-library 590 → 31, scala3-compiler 589 → 423, scalatest-core 236 → 227; R113 14 → 0 | 2; `phase4-checks-jvm.txt`, `corpus-reasons.txt` |
-| 2. P1 / Q-7: signature skeletons on by default | **Built** **[V]**: `--signature-skeletons` defaults to `true`, `false` keeps the smaller output; golden files regenerated; native budget TBD | 3; `golden-diff.txt`, `budgets.txt` |
-| 3. `null` for value-class parameters (10.3) | **Built** **[V]**: rejected with `ArgumentTypeException` (`… of value class X does not accept null`) for parameters, property values and type parameters bounded by a value class, by the shared runtime on every platform | 4; `phase4-checks-jvm.txt`, native and Node.js TBD |
+| 2. P1 / Q-7: signature skeletons on by default | **Built** **[V]**: `--signature-skeletons` defaults to `true`, `false` keeps the smaller output; golden files regenerated; native budget met (402.2 bytes per member synthetic, median 422.8 realistic) | 3, 11; `golden-diff.txt`, `measurement/` |
+| 3. `null` for value-class parameters (10.3) | **Built** **[V]**: rejected with `ArgumentTypeException` (`… of value class X does not accept null`) for parameters, property values and type parameters bounded by a value class, by the shared runtime on every platform | 4; `phase4-checks-jvm.txt`, `phase4-native.txt`, `js-conformance.txt` |
 | 4. `@unreflected` on members (9.1) | **Built** **[V]**: the member is not described, one R122 info per member | 5; `phase4-checks-jvm.txt` |
 | 5. P8 of phase 2: defaults through a secondary constructor | **Built** **[V]**: the occurrence records the constructor it calls (`x K`), the runtime merges that constructor's defaults | 6; `phase4-checks-jvm.txt`, `api-tests.txt` |
 | 6. CDI requirements | **RR-23 built** **[V]** (no annotation is copied from a Java-defined element); **RR-13 decided, not built** (CDI keeps raw classes in `@Typed`); RR-20 built with item 1 | 7 |
@@ -34,12 +34,12 @@ sub-tags in the shared notes (`6a-T-codec-subtags.md`).
 
 | Requirement of every phase | Result | Evidence |
 |---|---|---|
-| Conformance suite green on the JVM and in a native image | TBD | 10 |
-| On Linux and Windows | TBD (CI) | 14 |
-| For Scala 3.9 LTS and the current Next release | TBD | 10 |
-| No new forbidden-API finding | TBD | 10 |
+| Conformance suite green on the JVM and in a native image | **Met** **[V]**: every check of `verify-static` on the JVM and in native images, phase-4 lines identical | 10 |
+| On Linux and Windows | **Met** **[V]**: CI run 47170066229 on `e1436c0`, every job green on `ubuntu-latest` and `windows-latest` | 14 |
+| For Scala 3.9 LTS and the current Next release | **Met** **[V]**: `verify-static` with 3.9.0 and 3.10.1 locally, the golden test byte-identical; the CI job "Scala Next 3.10.1" green | 10, 14 |
+| No new forbidden-API finding | **Met** **[V]** (0 violations, 14 exempt findings, as before) | 10 |
 | Every unsupported construct of the phase covered by a negative test | **Met** **[V]**: refinements in a parameter (`Forms.refined`, R101 with reason), a class whose literal cannot be written (R113, unit test of `Renderer.literalArgument`), `null` for value classes, `@unreflected` members, the Q-7 answers with and without skeletons | 2 to 5 |
-| The budgets of 14.4 | TBD | 11 |
+| The budgets of 14.4 | **Met** **[V]** for every size budget (native metadata per member, class file and source per class) and, at the median, the build times; the JVM bootstrap added by the index could not be measured on the loaded machine (open issue 7) | 11 |
 
 ## 2. Milestone 6 of phase 4: the renderer's limits
 
@@ -89,7 +89,7 @@ cast to the opaque type is a cast to its upper bound **[V]**: `warmer(Celsius(20
 `codeLength(Code(a, b))` is `2`, `null` and a `String` are rejected (`phase4-checks-jvm.txt`). The value passes through,
 as 10.3 says. The proxy side, 6a-P's: `neg.Thermo`, whose method takes an opaque type and was the negative check's
 example of R131, is proxyable now; the negative check lists it among the registered shapes and its generated proxy
-class compiles (`build.sbt`, `ap0Phase5Negative`) **[V]** TBD-P5NEG. Decided as recommended; rejected: run-time class
+class compiles (`build.sbt`, `ap0Phase5Negative`) **[V]**: "registered exactly the proxyable [neg.Fine], …, [neg.Thermo], …" (`verify-static-3.9.0.txt`, step phase5-static). Decided as recommended; rejected: run-time class
 `Object` for every opaque parameter, which would let any value through the validation to a `ClassCastException` in
 generated code.
 
@@ -188,7 +188,13 @@ RR-8 paragraph (section 12).
 bytes), `ap0-app` from 0 to 8 (860 bytes), the others by 4 to 9 declarations **[V]** (`golden-diff.txt`). Nothing else
 of the golden files changes with P1.
 
-**Cost.** TBD-SKELETON-COST
+**Cost.** The type documents of the corpus grow from 293, 775 and 54 declarations (44,914, 77,530 and 9,824 bytes) to
+562, 1,115 and 297 (117,518, 156,411 and 90,787 bytes) for scala-library, scala3-compiler and scalatest-core
+**[V]** (`corpus.txt`; phase 4 measured the same sizes with the option, `docs/phase4/evidence/m4-corpus-signature-skeletons.txt`
+**[D]**). The generator's time did not change measurably in phase 4's runs with and without the option (15.0 against
+16.2 s, 22.9 against 23.2 s, 28.2 against 29.2 s **[D]**); this work's corpus runs, on a machine shared with other
+sessions, vary by more than that between runs of the same code and are not compared. The native budget with skeletons
+on by default is in section 11.
 
 ## 4. `null` for value-class parameters (10.3)
 
@@ -200,7 +206,8 @@ primitive one: the token decides. A parameter, a property's value and a type par
 does not accept null" **[V]**. An `Option[Grams]` is a reference and accepts `null`. The generator records which
 parameters reject it in an `x N` record (section 9); the runtime's `ValueCheck` treats them as primitives in the fast
 path and `Validation.value` throws in the slow path, in the shared runtime, so Scala.js and native images behave alike
-**[V]** TBD-PLATFORMS. Decided as recommended; rejected: a new exception type (an API addition just before the freeze,
+**[V]** (the five value-class lines of the phase-4 checks pass in a native image and on Node.js with fastLinkJS and
+fullLinkJS: `phase4-native.txt`, `js-conformance.txt`). Decided as recommended; rejected: a new exception type (an API addition just before the freeze,
 for a case `ArgumentTypeException` already names), and leaving the zero value.
 
 ## 5. `@unreflected` on members (9.1)
@@ -262,7 +269,20 @@ recommended; rejected: building it now.
 
 ## 8. Platforms
 
-TBD-PLATFORMS-SECTION
+Everything of this work is generated code and shared runtime code; no platform has its own path **[V]**:
+
+| Platform | Check | Result |
+|---|---|---|
+| JVM | phase-4 checks (`ap0Phase4Checks/phase4Checks`), phase-1, phase-2, phase-5 checks, the extension checks | PASS, 133 phase-4 lines (`phase4-checks-jvm.txt`) |
+| Native image (GraalVM 25.3, `--exact-reachability-metadata`) | `phase4Native`, `phase1Checks`, `phase2Checks`, `phase5Native`, `extChecks` | JVM and native lines identical: 133 (phase 4), 53 (phase 1), phase 2 and 5 as before (`phase4-native.txt`, `verify-static-3.9.0.txt`) |
+| Node.js (Scala.js core, fastLinkJS and fullLinkJS) | `ap0JsCore/jsConformance` with the phase-4 suite | PASS: the 133 phase-4 lines and the 1,585 registry-dump lines identical; 13 pinned differences of 13.7, all of them occurred (`js-conformance.txt`) |
+| Scala Native | `linkCheck` | links, as before (no promise, 13.7) |
+
+Three of the pinned differences are new: extension-check lines that phase 6 adds print the class of a boxed number
+(`(Integer)` on the JVM, `(Byte)` on Scala.js) for an opaque parameter's refusal, the higher-kinded `sizeOf` and the
+top-level wrapper's `answer`. They are pinned as the existing lines of that kind are (`project/JsCore.scala`). Two
+phase-4 lines were made platform-neutral instead: the value-class result is compared by its value, not its text, and
+the P8 fixture writes `@Weight(kilos = 2.5)`, whose text is the same on both (`2.0` prints as `2` on Scala.js).
 
 ## 9. SPI, format and ABI
 
@@ -282,11 +302,63 @@ Coordinated with 6a-P through the shared notes: 6a-T takes `N` and `K`; the modu
 
 ## 10. Verification
 
-TBD-VERIFICATION
+Locally, on Windows, each check in its own `sbt` process or through `scripts/verify-static.ps1 -FreshCache` (a fresh
+server with a private, empty action cache) **[V]**:
+
+| Check | Scala 3.9.0 | Scala 3.10.1 | Evidence |
+|---|---|---|---|
+| `verify-static.ps1 -FreshCache` with the extras `phase4Native` and `phase2Checks` (unit tests, golden test, forbidden-API scans, conformance on the JVM and in native images, phase-1, phase-2, phase-4 and phase-5 checks, link check, oracle, Scala.js and Scala Native platforms of phase 5) | every step ok at `e1436c0`: at `fb50694` all but two; both fixed in `e1436c0` and rerun green (phase-1 check 42 expected no top-level wrapper; a phase-4 line printed an identity hash) | every step ok at `e1436c0`; golden test byte-identical to the 3.9.0 oracles | `verify-static-3.9.0.txt`, `verify-static-3.10.1.txt` |
+| Forbidden-API scans | PASS, no new finding | PASS (0 violations, 14 exempt findings, as before) | the same |
+| Unit tests (`Phase6CodecSuite`, `RendererSuite` new) | all pass | all pass | `api-tests.txt` |
+| Corpus run (`ap0Corpus/corpusRun`), all three second passes compile | PASS at `fb50694` | — (CI runs it with 3.9.0) | `corpus.txt`, `corpus-reasons.txt` |
+| Phase-4 checks, JVM and native image | 133 lines, identical | 133 lines, identical | `phase4-checks-jvm.txt`, `phase4-native.txt` |
+| Scala.js core conformance (`ap0JsCore/jsConformance`) | PASS at `e1436c0` | — | `js-conformance.txt` |
+| R113 probes (scala-cli) | five scala-library literals compile with the lambda to `Nothing`; `?` exceeds the recursion limit | — | `r113-probe.txt` |
+
+**Found by the checks and fixed.** The corpus run found the `erased` members (section 2). The first CI run found that
+the fixture's `opaque type Grams` in `TopLevelTypes.scala` clashes with the value class `p4.Grams` in a clean
+compile; the local incremental builds had compiled the two files in different runs and never saw it. Renamed to
+`Ounces` (`e1436c0`); the later local runs compiled the phase-4 fixture from clean. The Scala.js conformance found the
+number texts of section 8.
 
 ## 11. The budgets of 14.4
 
-TBD-BUDGETS
+Method of phase 4 (`docs/phase4/report.md`, section 10) **[D]**: two detached snapshot worktrees, before = `master` at
+`5345ed4`, after = `e1436c0` (code of this branch, skeletons on by default); `scripts/measure-phase1.ps1 -Parts
+clean,edit,static,native` on the synthetic module (five runs per number, a fresh sbt server with a private, empty action
+cache), then `ap0Realistic/measureNative` alternating before and after three times, then the synthetic native part
+once more on each side; process affinity `0xFFFF`, which sbt, its forks and the image builder inherit **[V]**
+(`measurement/`). The script's header says 28 logical CPUs because it ran inside the driver, whose processor count was
+read before the affinity was set; the processes it started ran on the 16 of the mask. Other sessions built on the
+machine throughout (CPU load 39 to 70 % at the start and end of the parts): sizes do not depend on it, times do.
+
+| Measure (14.4) | Budget | Before (`5345ed4`) | After (`e1436c0`) | Verdict |
+|---|---|---|---|---|
+| Generated source per class | at most 60 lines | 49.7 lines | 49.7 lines | met |
+| Generated class file per class, module class included | at most 4.5 KB | 4,398 bytes | 4,410 bytes (module class files 147,971 → 159,934 bytes: the type document with skeletons) | met |
+| Native metadata alone per described member, synthetic module (12,140 members), two builds | at most 450 bytes | 404.2, 397.5 | 402.2, 407.6 | met |
+| Native metadata alone per described member, realistic module (17,659 members), three builds | at most 450 bytes | 424.7, 405.2, 425.6; median 424.7 | 427.5, 422.8, 401.3; median 422.8 | met in every build |
+| Executable with metadata, realistic module, median of three | — | 44,138,496 bytes | 44,179,456 bytes (+40,960, 0.09 %) | — |
+| Clean build: generator's own time plus second pass, relative to plain compilation | at most 2 times | 1.44 (0.63 to 1.73) | 1.73 (1.36 to 2.13) | met at the median; one run of five above, under load |
+| Edit of one class: generator plus second pass | at most 4 s | 2.77 s (2.51 to 4.06) | 2.92 s (2.66 to 10.97) | met at the median; outliers under load |
+| Native registry bootstrap at 1,112 classes, two builds | no regression | 1.78, 1.72 ms | 1.77, 1.74 ms | met |
+| JVM registry bootstrap added by the index | at most 30 ms | 13.9, 30.9 ms | 31.6 ms, not determinable (−289 ms) | **not determined** (open issue 7) |
+
+**Sizes.** The native metadata per member is the same on both sides within the spread of builds of the same code
+(phase 4 saw 372.5 to 417.3 on the realistic module at one commit); the type documents that skeletons add are data in
+the module class, 12 KB on the synthetic module, and no runtime code path or collection type was added that the
+size would show. The generator's own time is 3.46 against 3.42 s for the clean build and 1.66 against 1.77 s for the
+edit; the second pass 25.9 against 24.0 s.
+
+**Times under load.** The plain compilation of the same application sources took 17.1 to 39.6 s on the before side
+and 15.5 to 17.7 s on the after side, which moves the clean-build ratio more than anything this work changed. The
+JVM bootstrap budget is the difference of two medians, with and without metadata; the runs without metadata, the same
+code on both sides, gave 108.5, 91.9, 91.9 and 436.2 ms, so the difference measures the load, not the index. The
+medians with metadata, 122.3 and 122.8 ms before and 123.5 ms after (146.5 ms in the disturbed run), are equal within
+the noise. Phase 4 measured 14.3 ms on an idle machine at `ff2e371` **[D]**. This work adds no code to the bootstrap
+path: the type documents that skeletons enlarge are decoded on the first `typeInfo` query, not at bootstrap
+(`Registry.moduleTypeInfo`) **[V]**; the module class loads 12 KB more string constants. To be measured again on an
+idle machine (6b).
 
 ## 12. Contradictions in the architecture document, with proposed corrections
 
@@ -346,8 +418,53 @@ Every decision was taken as recommended (owner's instruction of 2026-12-03); non
 
 ## 14. Continuous integration, deviations and open issues
 
-TBD-OPEN
+**CI.** Run 47163513920 on `fb50694` failed in three jobs on the clash of section 10 (`opaque type Grams`) and in
+"Scala Next 3.10.1" on an HTTP 429 of Maven Central while sbt was downloaded. Run 47170066229 on `e1436c0`: every
+job green, "Scala Next 3.10.1" after one rerun of that job (HTTP 429 again, this time for `scala3-library_3`) **[V]**.
+It runs the corpus, the scripted tests and the sample, the incremental and ABI scenarios, the Scala.js conformance and
+the link check on Linux and Windows. The commit of this report changes only `docs/`.
+
+**Deviations from the assignment.**
+
+* The phase-4 report's statement that the binary name of a top-level wrapper is not writable in source, and its Q-7
+  expectation, were wrong (section 12); the checks follow the compiler now.
+* Two checks of earlier phases changed their expectation because this work changed the behaviour they pinned: check
+  17 of phase 2 (`Bean.max` is invocable) and check 42 of phase 1 (the top-level wrapper is described).
+* Three Scala.js pins were added (section 8), in the style of the existing ones.
+
+**Open issues.**
+
+1. **Milestone 5 of phase 4** (generic members of ancestors without descriptor, flattened overloads): not built, after
+   1.0 by decision P7. It is the largest remaining group in the corpus: 227 generic members and 34 flattened overloads (section 2).
+2. **Refinements** stay unsupported (16.6); so do type members of a self type, path-dependent types and context
+   function types inside a parameter type, which scala3-compiler uses (section 2). Not needed by the CDI requirements.
+3. **R113 remains possible** for a higher-kinded parameter bounded by the class's own parameters whose own parameters
+   are higher-kinded or that has a lower bound; no class of the corpus has one. `Renderer.literalArgument` keeps R113
+   there, and `RendererSuite` pins it.
+4. **`erasedValue` by name.** The compiler treats `scala.compiletime.erasedValue` as erased without the flag;
+   `Extractor.isErased` names it. Should a later Scala release add another such definition, the corpus run finds it
+   as it found this one.
+5. **Merge with 6a-X.** Both change `project/JsCore.scala` (6a-X the signature of `compare`, this work three pins).
+   6a-X's `collectionUsageCheck` counts collection uses in the api and the runtime; this work adds a `find` in
+   `Registry.annotationDefaults` and the decoding of `x N` and `x K` in `SpecCodec`, so the list may need `collectionUsageUpdate` after
+   the merge.
+6. **Corrections of section 12** for the architecture revision; the two statements of the phase-4 report stay as they
+   are (read-only).
+7. **JVM registry bootstrap added by the index (14.4, at most 30 ms)** not determined: the machine was shared with
+   other sessions' builds, and the runs without metadata scattered more than the budget (section 11). Every size
+   budget is met. To be measured on an idle machine, best by 6b with its own measurements.
 
 ## 15. Commits
 
-TBD-COMMITS
+On `claude/phase6a-types-2b42b0`, from `master` at `5345ed4`:
+
+| Commit | Content | Section |
+|---|---|---|
+| `e39d499` | Generic helpers, opaque parameters (RR-20), top-level wrappers | 2 |
+| `36bfa6f` | `null` rejected for value-class parameters and properties, `x N` | 4 |
+| `0201826` | `@unreflected` on members (R122), no annotation copies from Java elements (RR-23) | 5, 7 |
+| `ab5a184` | P8: the constructor an annotation occurrence calls, `x K` | 6 |
+| `fb8b8ce` | P1: signature skeletons by default; Q-7 checks; golden files | 3 |
+| `fb50694` | R113 lifted with a lambda to `Nothing`; `erased` members; `@unreflected` primary constructor; `RendererSuite` | 2, 5 |
+| `e1436c0` | Fixes from verify-static, CI and the Scala.js conformance (section 14); report draft | 8, 14 |
+| this report's commit | The report and its evidence | — |

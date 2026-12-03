@@ -90,3 +90,13 @@ RESULT synthetic-calls-native.txt                     21249 lines  sha256 F39246
 RESULT synthetic-registry-dump-jvm.txt                87622 lines  sha256 079C047A59308214
 RESULT synthetic-registry-dump-native.txt             87622 lines  sha256 079C047A59308214
 # done 2026-12-03T18:56:43; failed steps: phase1, extra-phase4-native
+
+# reruns at e1436c0 of the two steps that failed at fb50694 (fixed in e1436c0), Scala 3.9.0
+[info] [phase1-checks-jvm] Summary: 51 passed, 0 failed
+[info] [phase1-checks-native] Summary: 51 passed, 0 failed
+[success] p1.checks.Phase1Checks: JVM and native result lines identical (53 lines)
+[info] [phase4-checks-jvm] result: PASS
+[success] phase-4 checks: 133 lines, result: PASS
+[info] [phase4-native-jvm] result: PASS
+[info] [phase4-native-native] result: PASS
+[success] p4.checks.Phase4Checks: JVM and native result lines identical (133 lines)

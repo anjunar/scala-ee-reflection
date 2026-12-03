@@ -1,0 +1,45 @@
+# golden oracles: every change of this branch to the committed oracles (git diff --stat 5345ed4..HEAD, metadata directories)
+ ap0/annotations/app-metadata/model.txt                                                               |  14 +++-
+ ap0/annotations/base-metadata/model.txt                                                              |  16 +++-
+ ap0/app-metadata/model.txt                                                                           |  17 ++++
+ ap0/domain-metadata/model.txt                                                                        |  94 +++++++++++++++++++++-
+ ap0/ext-metadata/model.txt                                                                           |  73 +++++++++++++----
+ ap0/ext-metadata/src/main/scala/ext/Accounts$$Reflection.scala                                       |   6 +-
+ ap0/ext-metadata/src/main/scala/ext/Ids$$Reflection.scala                                            |   9 ++-
+ ap0/ext-metadata/src/main/scala/ext/Ranking$$Reflection.scala                                        |  18 ++++-
+ ap0/ext-metadata/src/main/scala/ext/TopLevel$package$$Reflection.scala                               |  27 +++++++
+ ap0/phase1-metadata/model.txt                                                                        | 223 +++++++++++++++++++++++++++++++++++++--------------
+ ap0/phase1-metadata/src/main/scala/p1/Categories$package$$Reflection.scala                           |  20 +++++
+ ap0/phase1-metadata/src/main/scala/p1/Measures$$Reflection.scala                                     |   2 +-
+ ap0/phase2/annotations-metadata/model.txt                                                            |  88 +++++++++++++++++++-
+ ap0/phase2/annotations-metadata/src/main/scala/p2/Overloads$$Reflection.scala                        |   2 +-
+ ap0/phase2/java-metadata/model.txt                                                                   |  54 ++++++++++++-
+ ap0/phase2/java-metadata/src/main/scala/p2j/Bean$$Reflection.scala                                   |   6 +-
+ ap0/phase5/app-metadata/model.txt                                                                    |  17 ++++
+ ap0/phase5/fixture-metadata/model.txt                                                                |  62 ++++++++++++--
+ ap0/phase5/fixture-metadata/src/main/scala/com/acme/proxy/Billing$$Reflection.scala                  |   2 +-
+ ap0/phase5/fixture-metadata/src/main/scala/com/acme/proxy/Exotic$$Reflection.scala                   |   2 +-
+ ap0/phase5/fixture-metadata/src/main/scala/com/acme/proxy/ExoticImpl$$Reflection.scala               |   2 +-
+ ap0/phase5/fixture-metadata/src/main/scala/com/acme/proxy/UserFinder$$Reflection.scala               |   2 +-
+ ap0/phase5/fixture-metadata/src/main/scala/com/acme/proxy/UserFinderImpl$$Reflection.scala           |   2 +-
+ ap0/phase5/lib-metadata/model.txt                                                                    |  14 +++-
+ ap0/synthetic-edge-metadata/model.txt                                                                |  10 +--
+ ap0/synthetic-edge-metadata/src/main/scala/synth/edge/Edge$$Reflection.scala                         |   6 +-
+ ap0/synthetic-edge-metadata/src/main/scala/synth/edge/Ranked$$Reflection.scala                       |  20 ++++-
+
+# type documents per fixture at HEAD (golden test, command-line run 1): type-infos = declarations, type-bytes
+ap0-domain: command-line run 1: classes=4 written=7 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=2097 generator-ms=1059 type-infos=48 type-bytes=12322
+ap0-app: command-line run 1: classes=2 written=5 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=1000 generator-ms=1382 type-infos=8 type-bytes=860
+ap0-synthetic (synth/edge): command-line run 1: classes=1112 written=1015 unchanged=0 deleted=0 warnings=2 infos=3 encoded-bytes=1132788 generator-ms=9765 type-infos=50 type-bytes=12500
+ap0-ann-base: command-line run 1: classes=9 written=12 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=4839 generator-ms=1087 type-infos=9 type-bytes=953
+ap0-ann-app: command-line run 1: classes=5 written=8 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=4033 generator-ms=1033 type-infos=10 type-bytes=942
+ap0-ext: command-line run 1: classes=12 written=12 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=5755 generator-ms=1058 type-infos=13 type-bytes=2139
+ap0-phase1: command-line run 1: classes=67 written=58 unchanged=0 deleted=0 warnings=5 infos=3 encoded-bytes=27402 generator-ms=1686 type-infos=65 type-bytes=13604
+ap0-phase2: command-line run 1: classes=40 written=41 unchanged=0 deleted=0 warnings=10 infos=2 encoded-bytes=19983 generator-ms=1508 type-infos=53 type-bytes=10931
+ap0-phase2-java: command-line run 1: classes=14 written=12 unchanged=0 deleted=0 warnings=0 infos=6 encoded-bytes=5574 generator-ms=1030 type-infos=29 type-bytes=4974
+ap0-phase5-lib: command-line run 1: classes=12 written=15 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=5048 generator-ms=879 type-infos=8 type-bytes=882
+ap0-phase5: command-line run 1: classes=24 written=27 unchanged=0 deleted=0 warnings=1 infos=2 encoded-bytes=22837 generator-ms=1438 type-infos=28 type-bytes=4590
+ap0-phase5-app: command-line run 1: classes=10 written=14 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=5237 generator-ms=916 type-infos=8 type-bytes=965
+
+# the x K record of P8 in ap0/phase2/annotations-metadata/src/main/scala/p2/Overloads$$Reflection.scala
+x K 1 p2/Over#`<init>`(+1). 2 p2/Over#`<init>`(+2). 4 p2/Twin#`<init>`(+1). 9 scala/specialized#`<init>`(+1). 10 p2/Over#`<init>`(+1). 11 scala/specialized#`<init>`(+1). 12 scala/specialized#`<init>`(+2).
