@@ -48,7 +48,10 @@ Set-Location $Root
 New-Item -ItemType Directory -Force $Evidence | Out-Null
 $Evidence = (Resolve-Path $Evidence).Path
 $env:SCALA_EE_SCALA_VERSION = $ScalaVersion
-$Out = Join-Path $Root "target/out/jvm/scala-$ScalaVersion"
+# The heap of the CI jobs that run these steps (docs/phase6/platforms.md): with sbt's default heap the Scala Native
+# links of the step scala-native ran out of memory. Applies to an sbt server this script starts; SBT_OPTS wins if set.
+if (-not $env:SBT_OPTS) { $env:SBT_OPTS = '-Xmx6g -Xss4M' }
+$Out =Join-Path $Root "target/out/jvm/scala-$ScalaVersion"
 $Summary = Join-Path $Evidence 'summary.txt'
 Remove-Item -ErrorAction SilentlyContinue $Summary
 
@@ -85,6 +88,7 @@ $script:Failures = @()
 Add-Line "# verify-static.ps1, $(Get-Date -Format s), root $Root"
 Add-Line "# git $(git -C $Root rev-parse --short HEAD) $(git -C $Root log -1 --format=%s)"
 Add-Line "# Scala $ScalaVersion (SCALA_EE_SCALA_VERSION for an sbt server this script starts)"
+Add-Line "# SBT_OPTS $env:SBT_OPTS"
 
 # Scala Native needs clang: LLVM_BIN for a shell started before LLVM was installed (docs/platforms/spike.md, 2). Set
 # before an sbt server is started below, which keeps the environment it was started with (phase 5, 6).
