@@ -1,0 +1,37 @@
+# verify-sample.ps1, 2026-12-03T12:51:16: samples/hello, copied to C:\Users\Patrick\AppData\Local\Temp\scala-ee-sample-ba82dcd4
+plugins.sbt: addSbtPlugin("com.anjunar" % "sbt-scala-ee-reflection" % sys.props.getOrElse("plugin.version", "0.1.0-SNAPSHOT"))
+build.sbt:   lazy val hello = project.in(file(".")).enablePlugins(ScalaEeReflectionPlugin)
+[info] reflectionGenerate[hello_hello]: classes=2 written=5 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=783 generator-ms=1954 type-infos=0 type-bytes=0 in 2367 ms (class loader, new, layout ${OUT}/jvm/scala-3.9.0/hello/src_managed/reflect;${OUT}/jvm/scala-3.9.0/hello/resource_managed/reflect;${OUT}/jvm/scala-3.9.0/hello/reflect-diagnostics/reflect;${OUT}/jvm/scala-3.9.0/hello/reflect-archive/hello_hello.zip)
+[info] reflectionGenerate[hello_hello]: declared the output archive (3090 bytes) in 10 ms; body 2384 ms
+text = Hello
+greet = Hi, world!
+PASS: every expected line printed
+# verify-sample-js.ps1, 2026-12-03T12:53:37: samples/hello-js, copied to C:\Users\Patrick\AppData\Local\Temp\scala-ee-sample-js-c73a2419
+plugins.sbt: addSbtPlugin("com.anjunar" % "sbt-scala-ee-reflection" % sys.props.getOrElse("plugin.version", "0.1.0-SNAPSHOT")) addSbtPlugin("org.scala-js" % "sbt-scalajs" % "1.23.0")
+build.sbt:   .enablePlugins(ScalaJSPlugin, ScalaEeReflectionPlugin)
+framework artifacts on Compile / fullClasspath: scala-ee-reflection-api_sjs1_3.jar, scala-ee-reflection-runtime_sjs1_3.jar
+[info] reflectionGenerate[hello_hello]: classes=3 written=6 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=1261 generator-ms=1442 type-infos=2 type-bytes=271 in 1595 ms (class loader, new, layout ${OUT}/sjs1/scala-3.9.0/hello/src_managed/reflect;${OUT}/sjs1/scala-3.9.0/hello/resource_managed/reflect;${OUT}/sjs1/scala-3.9.0/hello/reflect-diagnostics/reflect;${OUT}/sjs1/scala-3.9.0/hello/reflect-archive/hello_hello.zip)
+[info] reflectionGenerate[hello_hello]: declared the output archive (4017 bytes) in 10 ms; body 1610 ms
+[info] reflectionModuleList[hello/compile]: modules=1 written=1 problems=0 ids=hello_hello
+[info] reflectionModuleList[hello/compile]: modules=1 written=0 problems=0 ids=hello_hello
+[info] Fast optimizing C:\Users\Patrick\AppData\Local\Temp\scala-ee-sample-js-c73a2419\target\out\sjs1\scala-3.9.0\hello\hello-fastopt
+[info] reflectionModuleList[hello/compile]: modules=1 written=0 problems=0 ids=hello_hello
+[info] Full optimizing C:\Users\Patrick\AppData\Local\Temp\scala-ee-sample-js-c73a2419\target\out\sjs1\scala-3.9.0\hello\hello-opt
+[info] reflectionModuleList[hello/compile]: modules=1 written=0 problems=0 ids=hello_hello
+[info] Fast optimizing C:\Users\Patrick\AppData\Local\Temp\scala-ee-sample-js-c73a2419\target\out\sjs1\scala-3.9.0\hello\hello-fastopt
+node C:\Users\Patrick\AppData\Local\Temp\scala-ee-sample-js-c73a2419\target\out\sjs1\scala-3.9.0\hello\hello-fastopt\main.js (2178116 bytes): exit 0
+  modules: hello_hello (ABI 4)
+  classes: sample.Greeting, sample.Label, sample.Main
+  annotatedWith[Label]: sample.Greeting greeting
+  text = Hello
+  greet = Hi, world!
+node C:\Users\Patrick\AppData\Local\Temp\scala-ee-sample-js-c73a2419\target\out\sjs1\scala-3.9.0\hello\hello-opt\main.js (1198118 bytes): exit 0
+  modules: hello_hello (ABI 4)
+  classes: sample.Greeting, sample.Label, sample.Main
+  annotatedWith[Label]: sample.Greeting greeting
+  text = Hello
+  greet = Hi, world!
+PASS  framework on Compile / fullClasspath: api and runtime for Scala.js, nothing else
+PASS  fastLinkJS output on Node.js prints the expected lines
+PASS  fullLinkJS output on Node.js prints the expected lines
+PASS  sbt run (Node.js) prints the expected lines

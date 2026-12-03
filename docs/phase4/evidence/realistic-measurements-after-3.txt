@@ -1,0 +1,17 @@
+# realistic: measurements of 17.5 (main class real.Main, 5 cold processes per configuration)
+JVM, with metadata:        registry bootstrap median 107348 us (min 103743, max 110507; all 107137,107348,103743,107754,110507); first descriptor median 145347 us (min 144401, max 152386; all 145328,152386,144401,145347,152133); first invocation median 154519 us (min 153181, max 161971; all 154519,161971,153181,153817,161453); process wall median 257 ms (min 244, max 280; all 280,257,248,244,257); exit codes 0
+JVM, without metadata:     registry bootstrap median 89823 us (min 89176, max 96787; all 90060,89823,89238,89176,96787); first descriptor median 92192 us (min 91542, max 99161; all 92479,92192,91748,91542,99161); first invocation n/a; process wall median 178 ms (min 176, max 203; all 178,203,176,176,184); exit codes 0
+JVM stdout (with):         realistic module: 1088 described classes in modules com_anjunar_ap0_realistic | Customer: 38 members, 17 fields; rename -> Some(Bea); score() -> 0; updated name -> Eve; Address.newArray(2) -> 2; email is parameter Some(email#2); Event children Some(Created,Renamed); @Entity Some(Map(table -> Str(customer_44)))
+JVM stdout (without):      realistic module: 0 described classes in modules  | Customer: not described (no metadata on the classpath)
+native build, with metadata:    39.991 s, executable 44015616 bytes (41,98 MiB)
+native build, without metadata: 22.697 s, executable 15876096 bytes (15,14 MiB)
+native build, without metadata, application reachable: 44.95 s, executable 36757504 bytes (35,05 MiB)
+metadata adds: 28139520 bytes (26,84 MiB)
+of which application code made reachable: 20881408 bytes (19,91 MiB); metadata alone: 7258112 bytes (6,92 MiB)
+native, with metadata:     registry bootstrap median 1975 us (min 1849, max 2062; all 1975,1850,1849,2062,2020); first descriptor median 2234 us (min 2064, max 2278; all 2234,2066,2064,2278,2246); first invocation median 2416 us (min 2225, max 2440; all 2430,2228,2225,2440,2416); process wall median 28 ms (min 27, max 58; all 58,27,28,27,28); exit codes 0
+native, without metadata:  registry bootstrap median 934 us (min 923, max 975; all 975,930,941,923,934); first descriptor median 938 us (min 927, max 980; all 980,934,945,927,938); first invocation n/a; process wall median 26 ms (min 25, max 53; all 53,25,25,27,26); exit codes 0
+native, reachable:         registry bootstrap median 857 us (min 840, max 967; all 967,857,845,882,840); first descriptor median 861 us (min 844, max 974; all 974,861,850,887,844); first invocation n/a; process wall median 26 ms (min 26, max 48; all 48,26,27,26,26); exit codes 0
+native stdout (with):      realistic module: 1088 described classes in modules com_anjunar_ap0_realistic | Customer: 38 members, 17 fields; rename -> Some(Bea); score() -> 0; updated name -> Eve; Address.newArray(2) -> 2; email is parameter Some(email#2); Event children Some(Created,Renamed); @Entity Some(Map(table -> Str(customer_44)))
+builder realistic-with-metadata: 3,5s (9,1% of total time) in 1143 GCs | Peak RSS: 3,13GiB | CPU load: 11,54
+builder realistic-without-metadata: 1,7s (8,0% of total time) in 548 GCs | Peak RSS: 2,05GiB | CPU load: 11,16
+builder realistic-reachable-without-metadata: 3,7s (8,6% of total time) in 910 GCs | Peak RSS: 7,02GiB | CPU load: 9,72
