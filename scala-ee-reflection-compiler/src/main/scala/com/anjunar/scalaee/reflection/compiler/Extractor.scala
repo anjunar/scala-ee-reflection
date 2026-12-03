@@ -3650,13 +3650,10 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
             case Some(None)      => ()
       }
       val (typeParameters, names) = classTypeParameterSources(c)
-      val placeholders = if constructorSpec(c).isEmpty then symbolPlaceholders(c, names) else constructorSpec(c).get.clauses.map { cl =>
+      val byNames = scala.collection.mutable.ArrayBuffer.empty[String]
+      val placeholders = if constructorSpec(c).isEmpty then symbolPlaceholders(c, names, byNames) else constructorSpec(c).get.clauses.map { cl =>
         val args = cl.parameters.collect {
-          case p if !p.tpe.isInstanceOf[Type.Repeated] =>
-            val t = p.tpe match
-              case Type.ByName(u) => u
-              case other          => other
-            "null.asInstanceOf[" + Renderer.sourceWith(t, names).getOrElse(fail("the type of its constructor parameter " + p.name + " cannot be written in Scala source")) + "]"
+          case p if !p.tpe.isInstanceOf[Type.Repeated] => placeholder(p.name, p.tpe, names, byNames)
         }
         (if cl.kind != ClauseKind.Plain then "(using " else "(") + args.mkString(", ") + ")"
       }.mkString match
@@ -3668,15 +3665,35 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
         case Right(list) =>
           val overrides = list.zipWithIndex.map { case ((_, src), k) => overrideText(src, k) }
           val members   = list.map((v, _) => ProxyMemberOut(v.e.owner, v.e.kind, v.e.member))
-          Right((ProxyShapeOut(Vector(shapeInterface(c)), members.toVector, typeParameters, Vector(classParent(c) + placeholders), overrides.toVector, extendsClass = true),
-            list.map(_._1.e.sym).toSet))
+          Right((ProxyShapeOut(Vector(shapeInterface(c)), members.toVector, typeParameters, Vector(classParent(c) + placeholders), overrides.toVector, extendsClass = true,
+            byNames = byNames.toVector), list.map(_._1.e.sym).toSet))
     catch case e: NotProxyable => Left(e.reason)
+
+  /** The placeholder argument of an S5 for the constructor parameter `name` of type `t`: `null.asInstanceOf[T]`; for a
+    * by-name parameter (phase 6a, ADR-006) the next by-name parameter `byName<k>` of the proxy class, its value type
+    * added to `byNames`, because a placeholder expression passed to a by-name parameter would compile to a closure.
+    */
+  private def placeholder(name: String, t: Type, names: (String, Int) => Option[String], byNames: scala.collection.mutable.ArrayBuffer[String]): String =
+    def source(u: Type): String =
+      Renderer.sourceWith(u, names).getOrElse(throw new NotProxyable("the type of its constructor parameter " + name + " cannot be written in Scala source"))
+    t match
+      case Type.ByName(u) =>
+        val s = source(u)
+        // The proxy's creation names the value type outside the class, where the class's type parameters are unknown.
+        if ClassTypeParameterName.findFirstIn(s).isDefined then
+          throw new NotProxyable("the type of its by-name constructor parameter " + name + " names a type parameter of the class, which the creation of a delegating proxy cannot name")
+        byNames += s
+        "byName" + (byNames.size - 1)
+      case other => "null.asInstanceOf[" + source(other) + "]"
+
+  /** A type parameter of a proxy class as [[classTypeParameterSources]] names it (`X0`, `X1`, …) inside rendered source. */
+  private val ClassTypeParameterName = """(?<![\w.$`])X\d+(?![\w$`])""".r
 
   /** The placeholder arguments of the primary constructor of a class of another module, whose descriptor this run does
     * not hold (phase 6a, RR-3), read from the constructor's signature: `(null.asInstanceOf[T], ...)(using ...)`, a
     * repeated parameter left out, as [[delegatingClass]] writes them from the descriptor.
     */
-  private def symbolPlaceholders(c: Symbol, names: (String, Int) => Option[String]): String =
+  private def symbolPlaceholders(c: Symbol, names: (String, Int) => Option[String], byNames: scala.collection.mutable.ArrayBuffer[String]): String =
     def fail(reason: String): Nothing = throw new NotProxyable(reason)
     val k       = chosenConstructor(c).fold(r => fail(r), identity)
     val clauses = k.paramSymss.filter(cl => cl.isEmpty || cl.head.isTerm)
@@ -3691,11 +3708,7 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
       val args = syms.zip(tpes).flatMap { (p, tr) =>
         toType(tr) match
           case _: Type.Repeated => None
-          case t =>
-            val u = t match
-              case Type.ByName(x) => x
-              case other          => other
-            Some("null.asInstanceOf[" + Renderer.sourceWith(u, names).getOrElse(fail("the type of its constructor parameter " + p.name + " cannot be written in Scala source")) + "]")
+          case t                => Some(placeholder(p.name, t, names, byNames))
       }
       (if using then "(using " else "(") + args.mkString(", ") + ")"
     }.mkString match

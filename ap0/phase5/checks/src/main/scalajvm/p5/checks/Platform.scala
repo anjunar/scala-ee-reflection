@@ -20,12 +20,14 @@ object Platform:
   /** Check 12, which needs Java sources: the JVM compiles them. */
   val javaInterfaces: Option[ProxyFactory => String] = Some(JavaInterfaces.check)
 
-  /** Check 26 (phase 6a): serialises `value` with an ObjectOutputStream; the exception it fails with, if it fails. */
+  /** Check 26 (phase 6a): serialises `value` with an ObjectOutputStream; the exception it fails with, if it fails. In a
+    * native image an unregistered class fails with `MissingSerializationRegistrationError`, an `Error`.
+    */
   val serialize: Option[AnyRef => Option[String]] = Some { value =>
     try
       new java.io.ObjectOutputStream(new java.io.ByteArrayOutputStream).writeObject(value)
       None
-    catch case e: Exception => Some(e.getClass.getName + ": " + e.getMessage)
+    catch case e: Throwable => Some(e.getClass.getName + ": " + e.getMessage)
   }
 
   def exit(code: Int): Unit = System.exit(code)

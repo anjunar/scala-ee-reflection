@@ -252,7 +252,10 @@ object Diagnostic:
   * generated proxy class (generated proxies): the members in index order, the class's type parameters with their bounds
   * (`X0 <: _root_.java.lang.Comparable[X0]`), its parents and the source of its overrides, one per member.
   * `extendsClass` for a class's own shape (S5; milestone 3), whose single parent is the class with placeholder
-  * constructor arguments.
+  * constructor arguments. `byNames` (phase 6a): the value types of the class's by-name constructor parameters, in
+  * order; the proxy class takes them as by-name parameters `byName<k>` after its handle and forwards them to the parent,
+  * and its creation passes each through a `ByNameCall` with a `null` thunk, so that generated code needs no closure
+  * (ADR-006).
   */
 final case class ProxyShapeOut(
     interfaces: Vector[ShapeInterface],
@@ -260,7 +263,8 @@ final case class ProxyShapeOut(
     typeParameters: Vector[String] = Vector.empty,
     parents: Vector[String] = Vector.empty,
     overrides: Vector[String] = Vector.empty,
-    extendsClass: Boolean = false
+    extendsClass: Boolean = false,
+    byNames: Vector[String] = Vector.empty
 ):
   def key: String = interfaces.map(_.binaryName).mkString(",")
 

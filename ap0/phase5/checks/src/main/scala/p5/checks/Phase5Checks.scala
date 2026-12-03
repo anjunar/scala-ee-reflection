@@ -849,13 +849,18 @@ object Checks:
           val ticket  = factory.newProxy(factory.shapeFor(Seq(ticketD)).get, TargetSource.fixed(new TicketImpl("t")), noInterceptors)
           val s5      = factory.newProxy(factory.classShape(visitD).fold(r => throw new AssertionError(r), identity), TargetSource.fixed(new Visit("v")), noInterceptors)
           val s4      = factory.newIntercepted(visitD, Seq("w"), noInterceptors)
-          same(serialize(new Visit("plain")), None, "the class itself serialises")
+          // A native image serialises only classes registered for serialisation, and this program registers none: there
+          // the class itself is refused (MissingSerializationRegistrationError), and the proxies are refused as well.
+          serialize(new Visit("plain")).foreach { f =>
+            System.err.println("# check 26: the class itself: " + f)
+            expect(f.contains("MissingSerializationRegistration"), "the class itself does not serialise: " + f)
+          }
           Seq("trait proxy" -> ticket, "S5" -> s5, "S4" -> s4).foreach { (what, v) =>
             val failure = serialize(v)
             System.err.println("# check 26: " + what + ": " + failure)
             expect(failure.isDefined, "the " + what + " serialised")
           }
-          "a trait proxy, a delegating class proxy (S5) and an intercepted instance (S4) of serialisable types do not serialise: their handle is not serialisable (documented, R151)"
+          "a trait proxy, a delegating class proxy (S5) and an intercepted instance (S4) of serialisable types do not serialise: their handle is not serialisable (documented, R151); in a native image no unregistered class does"
         }
 
     check(27, "class proxies through the constructor @proxiedConstructor chose") {
