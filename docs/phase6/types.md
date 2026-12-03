@@ -503,5 +503,5 @@ combination; the `@preview` skip of 6a-X only acts with Scala 3.10, whose genera
 | `ap0Corpus/corpusRun` | PASS; warnings 167 / 466 / 255 and type documents 562 / 1,115 / 297 declarations as before the merge | [`corpus.txt`](evidence/types/merge-fc08cd7/corpus.txt) |
 | `ap0JsCore/jsConformance` | PASS; phase 4: 133 lines identical, fast and full | [`js-conformance.txt`](evidence/types/merge-fc08cd7/js-conformance.txt) |
 
-Scala 3.10.1 after the merge is checked by CI (its jobs run with the Scala Next parameter of 6a-X); the run is named in
-the commit message of this section's push and in the hand-over note.
+Scala 3.10.1 after the merge is checked by the CI run on the head of this branch (its 3.10.1 job, and the Scala Next
+parameter of 6a-X); the run number is in the hand-over note to the main session.
