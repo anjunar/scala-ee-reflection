@@ -1994,6 +1994,10 @@ lazy val ap0JsCore = project
 // by root. Not here: Java classes (Scala Native compiles no Java sources: phase 2's Java checks print [SKIP]), the
 // allocation check (ThreadMXBean), timings, ServiceLoader access, native-image checks. Unlike on Scala.js, p1/Statics.scala
 // (a `@static` field) is in the phase-1 fixture, and the concurrency check of 9.7 runs: Scala Native has threads.
+//
+// At most two links at a time, as the Scala Native plugin recommends for several links in one build: ten parallel links
+// of these suites ran the sbt server out of heap in verify-static.ps1 with 3.10.1 (docs/phase6/platforms.md).
+Global / concurrentRestrictions += Tags.limit(NativeTags.Link, 2)
 
 lazy val apiNative: ClasspathDep[ProjectReference]          = ClasspathDependency(LocalProject("scalaEeReflectionApiNative"), None)
 lazy val runtimeNative: ClasspathDep[ProjectReference]      = ClasspathDependency(LocalProject("scalaEeReflectionRuntimeNative"), None)
