@@ -1,6 +1,26 @@
 # Architecture draft 0.9: decisions for the project owner
 
-Date 2026-12-03. Companion to `docs/ARCHITECTURE.md`, draft 0.9, revision 8.
+Date 2026-12-03. Companion to `docs/ARCHITECTURE.md`, draft 0.9, revision 9.
+
+## Revision 9: summary
+
+Revision 9 folds in the follow-up of phase 5 (`docs/phase5/report.md`, section 17, merged into `master` as `bb60b0b`;
+evidence E-45), records the owner's re-decision of 2026-12-03 on decision 2 of phase 5, and applies the owner's decision
+of the same day on Q-P11 of the Scala EE Property Framework (both below). Appendix C of the architecture document lists
+the changes by section.
+
+* **Follow-up of phase 5, as built.** `@proxiedResult` and `@proxiedParameter`, with R136 and R137, and
+  `@proxiedResult` taking precedence over `@proxied` on a member (architecture 11.4); `@proxied(optional = true)`, with
+  R130 as an info when every route is optional (11.5, 12.5); checks 15 and 16; CDI's RR-3, RR-21 and RR-22 met (11.9).
+  No SPI, format or runtime change. Whether the two new meta-annotations take `optional` as well is open (Q-45).
+* **Decision 2, re-decided.** Option (a): a trait whose override of a generic member returns a value class stays not
+  proxyable (R131), because the JDK passes the same `java.lang.reflect.Method` to both proxy methods of one key;
+  `Method.getReturnType` is not allowed, ADR-007 is unchanged. What revision 8 recorded as decided and in progress for
+  option (b) is undone.
+* **Q-P11, the Scala.js core before 1.0.** N6 is revised, with its earlier wording kept; 13.7, the platform rows of 3,
+  9.3, 16.6 and the registers follow; 18 gains the work package "Scala.js core", in progress before phase 4.
+* **CI.** The run on `f40e476` is E-46 already. The first run with the follow-up's steps, on `90d9d9c`, had not finished
+  when this revision was written.
 
 ## Revision 8: summary
 
@@ -466,30 +486,42 @@ and Scala Native.
 ## Decisions on the proposals of phase 5 (revision 8)
 
 The phase-5 report put nine proposals to the owner (`docs/phase5/report.md`, section 11; E-45). Each was accepted as
-recommended on 2026-12-03; the decision leads each paragraph. Items 2, 3 and 4 are being built as a follow-up of phase 5.
+recommended on 2026-12-03; the decision leads each paragraph. The follow-up of phase 5 built items 3 and 4; item 2 was
+re-decided the same day as option (a), after the follow-up found option (b) unworkable (revision 9).
 
 **1 — The stored form of a key.** **Decided on 2026-12-03:** full JVM method descriptors (`find(I)Ljava/lang/String;`);
 the key is the descriptor without its return type (architecture 11.3, 10.9). *The question:* 11.3 stored the key only;
 the return type lets the generator apply the JDK's return-type rule across the traits of a shape and the runtime convert
 a value-class result, at about 28 bytes per key in a proxyable trait's class file.
 
-**2 — A value-class result under a shared generic key.** **Decided on 2026-12-03, option (b):** `Method.getReturnType` is
-allowed at the proxy boundary beside `getParameterTypes`, so that a miss can pick the entry by the full descriptor; this
-widens ADR-007 by one read-only accessor of the same kind, used once per `Method`, and is built with a native-image
-check. In progress (architecture 11.3, ADR-007). *The question:* a member returning a value class under a key that a
-generic member it overrides shares with another return type (`NameBox extends GBox[Name]`) makes the JDK pass two
-`Method`s with one key; option (a), built in phase 5, keeps such traits non-proxyable.
+**2 — A value-class result under a shared generic key.** **Re-decided on 2026-12-03, option (a):** such a trait stays not
+proxyable (R131), as phase 5 built it, because the JDK passes the same `java.lang.reflect.Method` to both proxy methods of
+one key, so no handler can tell which was called; `Method.getReturnType` is not allowed at the proxy boundary, and
+ADR-007 is unchanged (architecture 11.3, 11.4). *History:* the owner first chose option (b), allowing
+`Method.getReturnType` so that a miss could pick the entry by the full descriptor; it rested on the report's assumption
+that the JDK passes two `Method`s for one key. The follow-up built it and found the assumption false (section 17.1 of
+the phase-5 report): the proxy class of `[LabelHolder]` has both `get()String` and `get()Object`, and the JDK hands both
+the `Method` of the foremost interface that contains the method, obtained with `Class.getMethod`, which returns the most
+specific return type; only a shape with the generic interface foremost passes each method its own `Method`, and the
+generator's shapes, minimal sets in canonical order, do not guarantee that. The attempt was reverted. The report named
+a third option, (c): register such a class's shape with the generic declaring trait added and placed first, and pick by
+`getReturnType`; it would change 11.4 twice and rest on the JDK's "foremost interface" rule, and was not chosen.
+*The question:* a member returning a value class under a key that a generic member it overrides shares with another
+return type (`NameBox extends GBox[Name]`).
 
 **3 — Shapes from producer result types and parameter annotations.** **Decided on 2026-12-03:** two meta-annotations,
 `@proxiedResult`, whose annotation on a method, `val` or `def` requests the shape of the result type, and
-`@proxiedParameter`, whose annotation on a parameter requests the shape of the parameter's type. In progress (architecture
-11.4). *The question:* 11.4 gives a member annotation one meaning, intercepting the declaring class; the CDI draft needs
+`@proxiedParameter`, whose annotation on a parameter requests the shape of the parameter's type. Built in the follow-up of
+phase 5, with R136 and R137, and with `@proxiedResult` taking precedence over `@proxied` on a member (architecture 11.4,
+12.5). *The question:* 11.4 gives a member annotation one meaning, intercepting the declaring class; the CDI draft needs
 producer results (RR-3) and `@Delegate` parameters (RR-22).
 
 **4 — A class without proxyable trait that requests a shape.** **Decided on 2026-12-03, option (b):** `@proxied(optional
-= true)`, whose requests report R130 as an info; an interceptor binding stays a warning. In progress (architecture 11.5,
-12.5). *The question:* 11.5 requires R130, while the CDI draft asks for no diagnostic for such a class (RR-21); options
-were keeping the warning, the optional flag, or dropping R130.
+= true)`, whose requests report R130 as an info; an interceptor binding stays a warning. Built in the follow-up of phase
+5: R130 is an info when every route from the annotation to `@proxied` says `optional = true` (architecture 11.5, 12.5).
+Whether `@proxiedResult` and `@proxiedParameter` take the same argument is open (Q-45). *The question:* 11.5 requires
+R130, while the CDI draft asks for no diagnostic for such a class (RR-21); options were keeping the warning, the optional
+flag, or dropping R130.
 
 **5 — Request inheritance.** **Decided on 2026-12-03:** kept; a downstream annotation that must not be inherited carries
 `@notInherited` (architecture 11.4). *The question:* phase 5 built requests inherited from base classes and traits as
@@ -515,3 +547,15 @@ context values, 120 bytes, escape; the contexts are values by design (11.6).
 beside AP0-P on one day, and stays "indicative" (architecture 11.8). *The question:* against AP0-P's old figures the
 native path without interceptors was 0.35 ns over and C2 with three interceptors 22 ns against 13 for two, while AP0-P
 itself measured up to 11.24 ns and 24.4 ns on the same day.
+
+## Decision on Q-P11 of the Scala EE Property Framework (revision 9)
+
+**Q-P11 — Scala.js before 1.0.** **Decided on 2026-12-03:** Scala EE Reflection supports Scala.js for its core before
+1.0, not only after it. The core is the registry, descriptors, members, annotations, the plugin for Scala.js projects and
+the module list. Proxies stay JVM-only. Scala Native artifacts are published and linked in CI, without a support promise
+before 1.0. The work package "Scala.js core" runs now, on its own branch and before phase 4: it publishes the Scala.js and
+Scala Native rows of the `projectMatrix` builds permanently, adds conformance tests on Node.js for the core, a Scala.js
+sample build and CI (architecture N6, 13.7, 18). *The question*, raised by the Scala EE Property Framework: N6 made
+Scala.js and Scala Native goals after 1.0 (decided 2026-12-01); a downstream framework that targets Scala.js needs the
+reflection core there earlier. What existed: the generated code runs unchanged on both platforms, the discovery seam and
+the module list are built, and a link check runs the AP0 domain fixture on Node.js and natively (E-26, E-42, E-45).
