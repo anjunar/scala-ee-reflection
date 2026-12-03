@@ -97,7 +97,7 @@ trait TypeLookup:
     * The default answers for owners [[typeInfo]] knows.
     */
   def typeParameter(owner: SymbolId, index: Int): Option[TypeParameterInfo] =
-    typeInfo(owner).flatMap(_.parameters.lift(index))
+    typeInfo(owner).flatMap(i => Type.at(i.parameters, index))
 
 object TypeLookup:
 
@@ -182,18 +182,23 @@ object TypeAlgebra:
     * precedence.
     */
   val builtIn: Map[String, TypeInfo] =
-    def info(symbol: String, bases: String*): (String, TypeInfo) =
-      symbol -> TypeInfo.ClassInfo(S(symbol), ClassKind.Class, TypeInfoLevel.Skeleton, Nil, Nil, (symbol +: bases).map(b => Type.Class(S(b))), Modifiers.Empty)
-    val primitive = Seq("Int", "Long", "Short", "Byte", "Char", "Boolean", "Float", "Double", "Unit")
-      .map(p => info("scala/" + p + "#", "scala/AnyVal#", "scala/Matchable#", "scala/Any#"))
-    (primitive ++ Seq(
-      info("scala/Any#"),
-      info("scala/Matchable#", "scala/Any#"),
-      info("scala/AnyVal#", "scala/Matchable#", "scala/Any#"),
-      info("java/lang/Object#", "scala/Matchable#", "scala/Any#"),
-      info("scala/Nothing#", "scala/Any#"),
-      info("scala/Null#", "java/lang/Object#", "scala/Matchable#", "scala/Any#")
-    )).toMap
+    // Lists and a builder, not `Seq(...)` and varargs (`Type.at` says why).
+    def info(symbol: String, bases: List[String]): (String, TypeInfo) =
+      symbol -> TypeInfo.ClassInfo(S(symbol), ClassKind.Class, TypeInfoLevel.Skeleton, Nil, Nil, (symbol :: bases).map(b => Type.Class(S(b))), Modifiers.Empty)
+    val any       = "scala/Any#"
+    val matchable = "scala/Matchable#"
+    val anyVal    = "scala/AnyVal#"
+    val obj       = "java/lang/Object#"
+    val primitive = "Int" :: "Long" :: "Short" :: "Byte" :: "Char" :: "Boolean" :: "Float" :: "Double" :: "Unit" :: Nil
+    val b         = Map.newBuilder[String, TypeInfo]
+    primitive.foreach(p => b += info("scala/" + p + "#", anyVal :: matchable :: any :: Nil))
+    b += info(any, Nil)
+    b += info(matchable, any :: Nil)
+    b += info(anyVal, matchable :: any :: Nil)
+    b += info(obj, matchable :: any :: Nil)
+    b += info("scala/Nothing#", any :: Nil)
+    b += info("scala/Null#", obj :: matchable :: any :: Nil)
+    b.result()
 
   // ---------------------------------------------------------------------------------------------------------------
   // Public operations
@@ -542,8 +547,8 @@ object TypeAlgebra:
             // not mention the class's parameters they are exact; otherwise (F-bounds) only a `Yes` without them is
             // certain.
             if !mentions(p.lowerBound, owner) && !mentions(p.upperBound, owner) then
-              val lo = if p.lowerBound == Type.Class(NothingSymbol) then lo1 else if lo1 == Type.Class(NothingSymbol) then p.lowerBound else Type.union(Seq(lo1, p.lowerBound))
-              val hi = if p.upperBound == Type.Class(AnySymbol) then hi1 else if hi1 == Type.Class(AnySymbol) then p.upperBound else Type.intersection(Seq(hi1, p.upperBound))
+              val lo = if p.lowerBound == Type.Class(NothingSymbol) then lo1 else if lo1 == Type.Class(NothingSymbol) then p.lowerBound else Type.union(lo1 :: p.lowerBound :: Nil)
+              val hi = if p.upperBound == Type.Class(AnySymbol) then hi1 else if hi1 == Type.Class(AnySymbol) then p.upperBound else Type.intersection(hi1 :: p.upperBound :: Nil)
               leftWildcard(lo, hi, y, p.variance, d)
             else
               val r = leftWildcard(lo1, hi1, y, p.variance, d)
@@ -595,6 +600,20 @@ object TypeAlgebra:
       if !args.exists(_.isInstanceOf[Type.Wildcard]) then Some(t.substitute(owner, args))
       else
         var failed = false
+        // The arguments of an applied or opaque type, each in the position its parameter's variance gives. A loop over
+        // a builder, not `as.indices.map` (`Type.at` says why).
+        def goArguments(as: Seq[Type], vs: Option[Seq[Variance]], v: Int): Vector[Type] =
+          val b = Vector.newBuilder[Type]
+          val it = as.iterator
+          var i = 0
+          while it.hasNext do
+            val pv = vs.flatMap(Type.at(_, i)) match
+              case Some(Variance.Covariant)     => 1
+              case Some(Variance.Contravariant) => -1
+              case _                            => 0
+            b += go(it.next(), if v == 0 || pv == 0 then 0 else v * pv, true)
+            i += 1
+          b.result()
         def go(t: Type, v: Int, asArgument: Boolean): Type =
           if failed then t
           else
@@ -608,29 +627,12 @@ object TypeAlgebra:
                     else { failed = true; t }
                   case other => other
               case Type.Applied(c, as) =>
-                val vs = variances(c)
-                val arguments = as.indices.map { i =>
-                  val pv = vs.flatMap(_.lift(i)) match
-                    case Some(Variance.Covariant)     => 1
-                    case Some(Variance.Contravariant) => -1
-                    case _                            => 0
-                  go(as(i), if v == 0 || pv == 0 then 0 else v * pv, true)
-                }
+                val arguments = goArguments(as, variances(c), v)
                 go(c, 0, false) match
                   case l: Type.Lambda if l.parameters.length == arguments.length => Type.reduce(l, arguments)
                   case constructor                                               => Type.Applied(constructor, arguments)
               case Type.Opaque(s, as) =>
-                val vs = info(s).map(_.parameters.map(_.variance))
-                Type.Opaque(
-                  s,
-                  as.indices.map { i =>
-                    val pv = vs.flatMap(_.lift(i)) match
-                      case Some(Variance.Covariant)     => 1
-                      case Some(Variance.Contravariant) => -1
-                      case _                            => 0
-                    go(as(i), if v == 0 || pv == 0 then 0 else v * pv, true)
-                  }
-                )
+                Type.Opaque(s, goArguments(as, info(s).map(_.parameters.map(_.variance)), v))
               case Type.Wildcard(lo, hi) => Type.Wildcard(go(lo, -1, false), go(hi, 1, false))
               case Type.Union(ms)        => Type.union(ms.map(go(_, v, false)))
               case Type.Intersection(ms) => Type.intersection(ms.map(go(_, v, false)))
@@ -672,12 +674,27 @@ object TypeAlgebra:
                 baseType(upper, base, depth + 1)
               case _ => None
           case Type.Annotated(u, _) => baseType(u, base, depth + 1)
+          // Loops, not `distinct` (`Type.at` says why).
           case Type.Intersection(ms) =>
-            val found = ms.flatMap(m => baseType(m, base, depth + 1)).distinct
-            if found.size == 1 then Some(found.head) else None
+            // The one base type the members have, if those that have one agree.
+            var found: Option[Type] = None
+            var agree               = true
+            val it                  = ms.iterator
+            while agree && it.hasNext do
+              baseType(it.next(), base, depth + 1) match
+                case Some(bt) => if found.isEmpty then found = Some(bt) else if found.get != bt then agree = false
+                case None     => ()
+            if agree then found else None
           case Type.Union(ms) =>
-            val found = ms.map(m => baseType(m, base, depth + 1))
-            if found.nonEmpty && found.forall(_.isDefined) && found.distinct.size == 1 then found.head else None
+            // The base type every member has, if they all have the same.
+            var found: Option[Type] = None
+            var agree               = ms.nonEmpty
+            val it                  = ms.iterator
+            while agree && it.hasNext do
+              baseType(it.next(), base, depth + 1) match
+                case Some(bt) => if found.isEmpty then found = Some(bt) else if found.get != bt then agree = false
+                case None     => agree = false
+            if agree then found else None
           case _ => None
 
   // ---------------------------------------------------------------------------------------------------------------
@@ -691,6 +708,12 @@ object TypeAlgebra:
 
     private def fail(reason: String): Unit  = if mismatch.isEmpty then mismatch = Some(reason)
     private def defer(reason: String): Unit = if undecided.isEmpty then undecided = Some(reason)
+
+    /** `go` over the arguments of two applications of the same arity. A loop, not `indices` (`Type.at` says why). */
+    private def goPairs(as: Seq[Type], bs: Seq[Type], depth: Int): Unit =
+      val ai = as.iterator
+      val bi = bs.iterator
+      while ai.hasNext && bi.hasNext do go(ai.next(), bi.next(), depth)
 
     def run(pattern: Type, target: Type): TypeMatch =
       go(pattern, target, 0)
@@ -728,7 +751,7 @@ object TypeAlgebra:
           case (x, y) if x == y => ()
           case (Type.Applied(Type.Class(s), as), Type.Applied(Type.Class(t), bs)) if s == t =>
             if as.size != bs.size then fail("arity of " + s.value)
-            else as.indices.foreach(i => go(as(i), bs(i), depth + 1))
+            else goPairs(as, bs, depth + 1)
           case (Type.Applied(Type.Class(s), _), y) =>
             alg.baseType(y, s, 0) match
               case Some(lifted @ Type.Applied(Type.Class(t), _)) if t == s && lifted != y => go(pattern, lifted, depth + 1)
@@ -737,7 +760,7 @@ object TypeAlgebra:
                 if alg.knows(y) then fail(y.show + " does not have " + s.value + " among its base classes")
                 else defer("no type information to lift " + y.show + " to " + s.value)
           case (Type.Opaque(s, as), Type.Opaque(t, bs)) if s == t && as.size == bs.size =>
-            as.indices.foreach(i => go(as(i), bs(i), depth + 1))
+            goPairs(as, bs, depth + 1)
           case (Type.Wildcard(lo1, hi1), Type.Wildcard(lo2, hi2)) =>
             go(lo1, lo2, depth + 1)
             go(hi1, hi2, depth + 1)

@@ -314,7 +314,7 @@ private[runtime] final class Registry(
       bySymbolId.get(SymbolIds.owner(value)).flatMap { slot =>
         val d = descriptor(slot)
         val executable: Option[Executable] = d.declared.methods.find(_.id == owner).orElse(d.declared.constructors.find(_.id == owner))
-        executable.flatMap(_.typeParameters.lift(index)).map(tp => TypeParameterInfo(tp.name, tp.variance, tp.lowerBound, tp.upperBound))
+        executable.flatMap(e => Type.at(e.typeParameters, index)).map(tp => TypeParameterInfo(tp.name, tp.variance, tp.lowerBound, tp.upperBound))
       }
     else super.typeParameter(owner, index)
 

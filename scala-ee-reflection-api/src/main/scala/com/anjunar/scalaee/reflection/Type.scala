@@ -177,7 +177,17 @@ object Type:
       case Intersection(ms) if !isUnion => ms.foreach(add)
       case other                        => out += other
     members.foreach(add)
-    out.result().distinct.sortBy(canonicalKey)
+    // Duplicates dropped by a loop, not `distinct` (`at` says why); the first of equal members stays.
+    val all    = out.result()
+    val unique = Vector.newBuilder[Type]
+    var i      = 0
+    while i < all.length do
+      val t = all(i)
+      var j = 0
+      while j < i && all(j) != t do j += 1
+      if j == i then unique += t
+      i += 1
+    unique.result().sortBy(canonicalKey)
 
   /** Total order used for unions and intersections: the full rendering with symbol identities. */
   def canonicalKey(t: Type): String = t match
@@ -226,7 +236,7 @@ object Type:
           val upper = if p.upperBound == Class(AnySymbol) then "" else " <: " + showIn(p.upperBound, inner)
           (if p.variance == Variance.Invariant then "" else varianceMark(p.variance)) + p.name + lower + upper
         }.mkString("[", ", ", "] =>> ") + showIn(body, inner)
-      case Bound(l, i)      => env.lift(l).flatMap(_.lift(i)).fold(s"^$l.$i")(_.name)
+      case Bound(l, i)      => at(env, l).flatMap(at(_, i)).fold(s"^$l.$i")(_.name)
       case ByName(u)        => "=> " + show(u)
       case Repeated(e)      => show(e) + "*"
       case Annotated(u, as) => show(u) + as.map(a => " @" + a.annotationType.simpleName).mkString
@@ -236,6 +246,13 @@ object Type:
     case Variance.Invariant     => "="
     case Variance.Covariant     => "+"
     case Variance.Contravariant => "-"
+
+  /** `xs(i)` if `i` is an index of `xs`. The runtime's code uses this, loops and builders of types it already has
+    * instead of `lift`, `indices` or `distinct`: a collection type or a `PartialFunction` the runtime newly makes
+    * reachable becomes a possible receiver of the collection calls in application code that the dispatchers inline,
+    * and is paid per described class in a native image (14.4; phase 1b's `Vector.range`, phase 4's `Range` and `lift`).
+    */
+  private[reflection] def at[A](xs: Seq[A], i: Int): Option[A] = if i >= 0 && i < xs.length then Some(xs(i)) else None
 
   /** `t` with every [[Param]] replaced by `f(param)`, applications of a lambda that result reduced (6.6 rule 4): a
     * higher-kinded parameter `F` replaced by `[X] =>> Either[String, X]` turns `F[Int]` into `Either[String, Int]`.
@@ -385,8 +402,15 @@ object Type:
   private def sameElements(a: Type, b: Type): Boolean = (a, b) match
     case (Lambda(ps, x), Lambda(qs, y)) =>
       // Names are not part of equality (6.3).
-      ps.length == qs.length && x == y &&
-        ps.indices.forall(i => ps(i).variance == qs(i).variance && ps(i).lowerBound == qs(i).lowerBound && ps(i).upperBound == qs(i).upperBound)
+      ps.length == qs.length && x == y && {
+        // A loop, not `ps.indices.forall`: see `at`.
+        var i    = 0
+        var same = true
+        while same && i < ps.length do
+          same = ps(i).variance == qs(i).variance && ps(i).lowerBound == qs(i).lowerBound && ps(i).upperBound == qs(i).upperBound
+          i += 1
+        same
+      }
     case _ => sameProducts(a, b)
 
   private def sameProducts(a: Product, b: Product): Boolean =
