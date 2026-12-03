@@ -21,17 +21,20 @@
 # Runs <Commands> in the current directory, through the thin client or with -Batch as one sbt process. Writes the cleaned
 # output, the exit code and the wall time to $LogFile and returns the cleaned lines. Throws if sbt does not return within
 # $TimeoutMinutes, if it exits with a code other than 0, or if its output reports a failed task or a failed connection;
-# unless -NoThrow is given.
+# unless -NoThrow is given. -SbtArgs are passed to the sbt runner before the commands, each quoted (sbt.bat splits an
+# unquoted `-Dkey=value` at the `=`); system properties such as `-Dsbt.ivy.home=<dir>` reach a -Batch process only.
 function Invoke-SbtCommands {
   param(
     [Parameter(Mandatory)][string]$Commands,
     [Parameter(Mandatory)][string]$LogFile,
     [int]$TimeoutMinutes = 15,
     [switch]$Batch,
-    [switch]$NoThrow
+    [switch]$NoThrow,
+    [string[]]$SbtArgs = @()
   )
   $sbt = (Get-Command sbt -CommandType Application -ErrorAction Stop | Select-Object -First 1).Source
   $mode = if ($Batch) { '--server -batch' } else { '--client' }
+  if ($SbtArgs.Count -gt 0) { $mode += ' ' + (($SbtArgs | ForEach-Object { '"' + $_ + '"' }) -join ' ') }
   # Temporary files outside the evidence: a server that the client starts may keep the output files open, which on
   # Windows prevents deleting them.
   $tmp = Join-Path ([IO.Path]::GetTempPath()) ('sbt-client-' + [Guid]::NewGuid().ToString('N'))

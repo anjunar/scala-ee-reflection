@@ -29,7 +29,8 @@ import xsbti.HashedVirtualFileRef
   *
   * Enabling the plugin adds `scala-ee-reflection-api` to the project's compile classpath (generated code and the
   * directives `@reflect`, `@unreflected`, `derives PrivateAccess` need it), `scala-ee-reflection-runtime` to its
-  * run-time classpath, and resolves the generator `scala-ee-reflection-compiler` together with the TASTy Inspector of the
+  * run-time classpath (on Scala.js and Scala Native to the compile classpath, which their linkers read), each for the
+  * project's platform, and resolves the generator `scala-ee-reflection-compiler` together with the TASTy Inspector of the
   * project's own Scala version in the hidden tool configuration `ReflectTool`; all three in the plugin's own version
   * (`reflectionVersion`). A build that compiles the framework itself, as this repository does, turns that off with
   * `reflectionManagedDependencies := false` and supplies the generator through `reflectionGeneratorClasspath`.
@@ -204,7 +205,11 @@ object ScalaEeReflectionPlugin extends AutoPlugin:
     if reflectionModuleList.value then Def.task((cfg / exportedProducts).value) else Def.task(Seq.empty[Attributed[HashedVirtualFileRef]])
   }
 
-  /** The framework artifacts of the plugin's version: api on the compile classpath, runtime on the run-time classpath. */
+  /** The framework artifacts of the plugin's version, for the project's platform (sbt's `platform` gives `%%` its
+    * suffix: `_3`, `_sjs1_3`, `_native0.5_3`): api on the compile classpath; the runtime on the run-time classpath on
+    * the JVM, where `ServiceLoader` finds it, and on the compile classpath on Scala.js and Scala Native, whose linkers
+    * read `Compile / fullClasspath`, which holds no `Runtime` dependency (docs/platforms/scalajs-core.md, milestone 2).
+    */
   private def dependencySettings: Seq[Setting[?]] = Seq(
     reflectionVersion             := PluginInfo.version,
     reflectionManagedDependencies := true,
@@ -212,10 +217,11 @@ object ScalaEeReflectionPlugin extends AutoPlugin:
     libraryDependencies ++= {
       if !reflectionManagedDependencies.value then Nil
       else
-        val v = reflectionVersion.value
+        val v       = reflectionVersion.value
+        val runtime = PluginInfo.organization %% "scala-ee-reflection-runtime" % v
         Seq(
           PluginInfo.organization %% "scala-ee-reflection-api" % v,
-          PluginInfo.organization %% "scala-ee-reflection-runtime" % v % Runtime,
+          if platform.value == Platform.jvm then runtime % Runtime else runtime,
           // The generator runs on the JVM whatever the project's platform (12.3): `_3`, not `%%`.
           PluginInfo.organization % "scala-ee-reflection-compiler_3" % v % ReflectTool
         )

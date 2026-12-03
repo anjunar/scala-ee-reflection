@@ -37,11 +37,13 @@ lazy val jvmFrameworkSettings = Seq(
 
 // Phase 3, milestone 7 (architecture document 13.7, decision on Q-29): scala-ee-reflection-api and -runtime as a
 // projectMatrix for the JVM, Scala.js and Scala Native. The JVM rows keep the project ids scalaEeReflectionApi and
-// scalaEeReflectionRuntime (the vals below refer to them by id), and are the published, tested ones; the Scala.js and
-// Scala Native rows (...JS, ...Native) are linked into the link-check program ap0LinkCheck. Platform sources: the
-// discovery seam of each platform in src/main/scalajvm, src/main/scalajs, src/main/scalanative (9.3).
+// scalaEeReflectionRuntime (the vals below refer to them by id); the Scala.js and Scala Native rows (...JS, ...Native)
+// are linked into the link-check program ap0LinkCheck. Platform sources: the discovery seam of each platform in
+// src/main/scalajvm, src/main/scalajs, src/main/scalanative (9.3).
+// Scala.js core (docs/platforms/scalajs-core.md, milestone 1; owner's decision of 2026-12-03 on Q-P11): every row is
+// published, as scala-ee-reflection-api_sjs1_3, _native0.5_3 and _3 (sbt's `platform` puts the suffix in). The unit
+// tests stay JVM-only; the Scala.js conformance is the task jsConformance (milestone 3).
 lazy val otherPlatformSettings = Seq(
-  publish / skip                  := true,
   Test / unmanagedSourceDirectories := Nil
 )
 
@@ -106,16 +108,25 @@ lazy val sbtScalaEeReflection = project
     }.taskValue,
     // Each scripted test is a fresh build in a temporary directory with a private, empty action cache (14.1, L3), so
     // that a state an earlier run built is not restored instead of being built.
+    // An Ivy home given to this build (`-Dsbt.ivy.home`, or the runner's `-ivy`) is passed on, so that the test builds
+    // resolve the artifacts from the local repository `publishLocal` wrote to (scripted passes no system property of
+    // its own on); without one, both use the default.
     scriptedLaunchOpts ++= Seq(
       "-Xmx2g",
       "-Xss4M",
       "-Dplugin.version=" + version.value,
       "-Dsbt.global.localcache=" + (target.value / "scripted-action-cache" / System.currentTimeMillis.toString).getAbsolutePath
-    ),
+    ) ++ sys.props.get("sbt.ivy.home").map(home => "-Dsbt.ivy.home=" + home),
     scriptedBufferLog := false,
+    // The plugin resolves the framework for the platform of the project that enables it (sbt's `platform`): the JVM,
+    // Scala.js and Scala Native rows of api and runtime are published with it (docs/platforms/scalajs-core.md).
     scriptedDependencies := Def.uncached {
       val _ = (scalaEeReflectionApi / publishLocal).value
       val _ = (scalaEeReflectionRuntime / publishLocal).value
+      val _ = (LocalProject("scalaEeReflectionApiJS") / publishLocal).value
+      val _ = (LocalProject("scalaEeReflectionRuntimeJS") / publishLocal).value
+      val _ = (LocalProject("scalaEeReflectionApiNative") / publishLocal).value
+      val _ = (LocalProject("scalaEeReflectionRuntimeNative") / publishLocal).value
       val _ = (scalaEeReflectionCompiler / publishLocal).value
       scriptedDependencies.value
     }
@@ -1508,3 +1519,217 @@ lazy val ap0Phase5Size100 = phase5SizeModule(100).settings(
     )
   }
 )
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Scala.js core (docs/platforms/scalajs-core.md, milestone 3; owner's decision of 2026-12-03 on Q-P11): the checks of the
+// core on Node.js. Every fixture below is the JVM fixture's sources compiled for Scala.js under the JVM project's name,
+// so that module ids and registry are the same; the plugin describes it where the JVM project has the plugin. Each
+// checks main is linked as its own program (a runner: the checks sources, no class of it described, the module list the
+// plugin generates for the linked program) whose entry point reads the arguments Node.js was started with.
+// `ap0JsCore/jsConformance` runs every suite on the JVM and on Node.js (fastLinkJS and fullLinkJS) and compares the lines
+// (project/JsCore.scala); `ap0JsCore/jsSize` measures the synthetic module as docs/platforms/spike.md 6 did. Not
+// aggregated by root. Not here: proxies (JVM-only, 11.1), Java classes (7.4: Scala.js compiles no Java sources), the
+// concurrency and allocation checks (Scala.js is single-threaded and has no ThreadMXBean), native-image checks.
+
+lazy val apiJS: ClasspathDep[ProjectReference]          = ClasspathDependency(LocalProject("scalaEeReflectionApiJS"), None)
+lazy val runtimeJS: ClasspathDep[ProjectReference]      = ClasspathDependency(LocalProject("scalaEeReflectionRuntimeJS"), None)
+lazy val registryDumpJS: ClasspathDep[ProjectReference] = ClasspathDependency(LocalProject("ap0RegistryDumpJS"), None)
+
+/** Leaves the given source files (paths from the build root) out of a project whose source directories it shares. */
+def excludeSources(paths: String*): Setting[?] =
+  Compile / unmanagedSources / excludeFilter := {
+    val base = (ThisBuild / baseDirectory).value
+    val out  = paths.map(e => (base / e).getAbsoluteFile).toSet
+    HiddenFileFilter || new SimpleFileFilter(f => out.contains(f.getAbsoluteFile))
+  }
+
+/** A fixture compiled for Scala.js: the sources of `sources` (paths from the build root) under the JVM project's name. */
+def jsFixture(id: String, dir: String, jvmName: String, sources: Seq[String], described: Boolean, deps: ClasspathDep[ProjectReference]*): Project = {
+  val p = Project(id, file("ap0/js/" + dir))
+    .enablePlugins(ScalaJSPlugin)
+    .dependsOn((apiJS +: deps)*)
+    .settings(
+      name := jvmName,
+      publish / skip := true,
+      Compile / unmanagedSourceDirectories := sources.map(s => (ThisBuild / baseDirectory).value / s)
+    )
+  if (described) p.enablePlugins(ScalaEeReflectionPlugin).settings(reflected) else p
+}
+
+/** A program for Node.js: `main` called with the arguments of the `node` command, or, with `--registry-dump <file>`, the
+  * registry dump. With `moduleList` the plugin generates the program's module list and describes none of its classes;
+  * without it the program has no module list, and its registry is empty (the bare and reach programs of `jsSize`).
+  */
+def jsRunner(id: String, dir: String, main: String, sources: Seq[String], excluded: Seq[String], moduleList: Boolean, deps: ClasspathDep[ProjectReference]*): Project = {
+  val p = Project(id, file("ap0/js/" + dir))
+    .enablePlugins(ScalaJSPlugin)
+    .dependsOn((Seq(apiJS, runtimeJS, registryDumpJS) ++ deps)*)
+    .settings(
+      name := "ap0-js-" + dir,
+      publish / skip := true,
+      Compile / unmanagedSourceDirectories := sources.map(s => (ThisBuild / baseDirectory).value / s),
+      excludeSources(excluded*),
+      scalaJSUseMainModuleInitializer := true,
+      Compile / mainClass := Some("ap0.js.NodeMain"),
+      Compile / sourceGenerators += Def.task {
+        val file = (Compile / sourceManaged).value / "ap0" / "js" / "NodeMain.scala"
+        IO.write(
+          file,
+          s"""package ap0.js
+             |
+             |import scala.scalajs.js
+             |
+             |/** Generated by the build (docs/platforms/scalajs-core.md, milestone 3): the entry point on Node.js. */
+             |object NodeMain:
+             |  def main(unused: Array[String]): Unit =
+             |    val argv = js.Dynamic.global.process.argv.asInstanceOf[js.Array[String]].toSeq.drop(2)
+             |    argv match
+             |      case Seq("--registry-dump", file) => ap0.dump.DumpMain.main(Array("--dump", file))
+             |      case _                            => $main.main(argv.toArray)
+             |""".stripMargin
+        )
+        Seq(file)
+      }.taskValue
+    )
+  if (moduleList) p.enablePlugins(ScalaEeReflectionPlugin).settings(reflected, reflectionExclude := Seq("**")) else p
+}
+
+// The fixtures, with the JVM project's name and sources.
+lazy val ap0JsDomain    = jsFixture("ap0JsDomain", "domain", "ap0-domain", Seq("ap0/domain/src/main/scala"), described = true)
+lazy val ap0JsApp       = jsFixture("ap0JsApp", "app", "ap0-app", Seq("ap0/app/src/main/scala"), described = true, ap0JsDomain, registryDumpJS)
+lazy val ap0JsAnnBase   = jsFixture("ap0JsAnnBase", "ann-base", "ap0-ann-base", Seq("ap0/annotations/base/src/main/scala"), described = true)
+lazy val ap0JsAnnLib    = jsFixture("ap0JsAnnLib", "ann-lib", "ap0-ann-lib", Seq("ap0/annotations/lib/src/main/scala"), described = false, ap0JsAnnBase)
+lazy val ap0JsAnnApp    = jsFixture("ap0JsAnnApp", "ann-app", "ap0-ann-app", Seq("ap0/annotations/app/src/main/scala"), described = true, ap0JsAnnBase, ap0JsAnnLib)
+// Without p1/Statics.scala: the class initializer of its `@static` field fails fullLinkJS (ap0/js/phase1-checks, Platform.scala).
+lazy val ap0JsPhase1    = jsFixture("ap0JsPhase1", "phase1", "ap0-phase1", Seq("ap0/phase1/src/main/scala"), described = true)
+  .settings(excludeSources("ap0/phase1/src/main/scala/p1/Statics.scala"))
+lazy val ap0JsPhase2Lib = jsFixture("ap0JsPhase2Lib", "phase2-lib", "ap0-phase2-lib", Seq("ap0/phase2/lib/src/main/scala"), described = false)
+lazy val ap0JsPhase2    = jsFixture("ap0JsPhase2", "phase2", "ap0-phase2", Seq("ap0/phase2/annotations/src/main/scala"), described = true, ap0JsPhase2Lib)
+lazy val ap0JsExt       = jsFixture("ap0JsExt", "ext", "ap0-ext", Seq("ap0/ext/src/main/scala"), described = true)
+
+// The generator on Scala.js and `@static` fields (Generator.JsStaticField): p1/Statics.scala alone, described, its
+// metadata compiled for Scala.js. Never linked (fullLinkJS refuses the class); jsConformance checks the generator's
+// diagnostics and the generated getter against the JVM's (JsCore.StaticsPin).
+lazy val ap0JsStatics = jsFixture("ap0JsStatics", "statics", "ap0-js-statics", Seq("ap0/phase1/src/main/scala"), described = true)
+  .settings(Compile / unmanagedSources / includeFilter := new ExactFilter("Statics.scala"))
+
+// The checks mains as Node.js programs. Left out: p1.checks.Allocation (ThreadMXBean), ext.app.Bench and ext.app.SpiAccess
+// (timings, ServiceLoader); the Java-class checks of phase 2 print [SKIP] lines (ap0/js/phase2-checks).
+lazy val ap0JsConformance = jsRunner("ap0JsConformance", "conformance", "com.acme.app.Conformance", Nil, Nil, moduleList = true, ap0JsApp)
+lazy val ap0JsAnnChecks   = jsRunner("ap0JsAnnChecks", "ann-checks", "ann.checks.AnnotationChecks", Seq("ap0/annotations/checks/src/main/scala"), Nil, moduleList = true, ap0JsAnnApp)
+lazy val ap0JsPhase1Checks = jsRunner(
+  "ap0JsPhase1Checks", "phase1-checks", "p1.checks.Phase1Checks", Seq("ap0/phase1-checks/src/main/scala", "ap0/js/phase1-checks/src/main/scala"),
+  Seq("ap0/phase1-checks/src/main/scala/p1/checks/Allocation.scala", "ap0/phase1-checks/src/main/scala/p1/checks/Platform.scala"), moduleList = true, ap0JsPhase1
+)
+lazy val ap0JsPhase2Checks = jsRunner(
+  "ap0JsPhase2Checks", "phase2-checks", "p2.checks.Phase2Checks", Seq("ap0/phase2/checks/src/main/scala", "ap0/js/phase2-checks/src/main/scala"),
+  Seq("ap0/phase2/checks/src/main/scala/p2/checks/JavaClassChecks.scala"), moduleList = true, ap0JsPhase2
+)
+lazy val ap0JsExtChecks = jsRunner(
+  "ap0JsExtChecks", "ext-checks", "ext.app.Checks", Seq("ap0/ext-app/src/main/scala"),
+  Seq("ap0/ext-app/src/main/scala/ext/app/Bench.scala", "ap0/ext-app/src/main/scala/ext/app/SpiAccess.scala"), moduleList = true, ap0JsExt
+)
+
+// The synthetic module (1,000 classes and the edge cases, 1,112 described classes) on Scala.js: its registry dump in
+// jsConformance (with Limits.Max, the constant of A-20), and the four programs of the size measurement.
+lazy val ap0JsSynthetic      = jsFixture("ap0JsSynthetic", "synthetic", "ap0-synthetic", Seq("ap0/synthetic/src/main/scala"), described = true, runtimeJS, registryDumpJS)
+lazy val ap0JsSyntheticPlain = jsFixture("ap0JsSyntheticPlain", "synthetic-plain", "ap0-synthetic-plain", Seq("ap0/synthetic/src/main/scala"), described = false, runtimeJS, registryDumpJS)
+lazy val ap0JsSynthMeta      = jsRunner("ap0JsSynthMeta", "synth-meta", "synth.Main", Nil, Nil, moduleList = true, ap0JsSynthetic)
+lazy val ap0JsSynthMetaReach = jsRunner("ap0JsSynthMetaReach", "synth-meta-reach", "synth.reach.Main", Seq("ap0/synthetic-reach/src/main/scala"), Nil, moduleList = true, ap0JsSynthetic)
+lazy val ap0JsSynthBare      = jsRunner("ap0JsSynthBare", "synth-bare", "synth.Main", Nil, Nil, moduleList = false, ap0JsSyntheticPlain)
+lazy val ap0JsSynthReach     = jsRunner("ap0JsSynthReach", "synth-reach", "synth.reach.Main", Seq("ap0/synthetic-reach/src/main/scala"), Nil, moduleList = false, ap0JsSyntheticPlain)
+
+// Property-shaped members (docs/platforms/scalajs-core.md, milestone 4): `val name: Property[String]` and its variants in a
+// fixture of its own (its own container class, no dependency on the Property Framework), checked on the JVM and on
+// Node.js by the suite `property-shape` of jsConformance.
+lazy val ap0PropertyShape = project
+  .in(file("ap0/property-shape"))
+  .enablePlugins(ScalaEeReflectionPlugin)
+  .dependsOn(scalaEeReflectionApi)
+  .settings(
+    name := "ap0-property-shape",
+    reflected
+  )
+
+lazy val ap0PropertyShapeChecks = project
+  .in(file("ap0/property-shape-checks"))
+  .dependsOn(ap0PropertyShape, scalaEeReflectionApi, scalaEeReflectionRuntime % "runtime->compile", ap0RegistryDump)
+  .settings(
+    name := "ap0-property-shape-checks",
+    run / fork := true,
+    publish / skip := true,
+    Compile / mainClass := Some("pshape.checks.PropertyShapeChecks")
+  )
+
+lazy val ap0JsPropertyShape = jsFixture("ap0JsPropertyShape", "property-shape", "ap0-property-shape", Seq("ap0/property-shape/src/main/scala"), described = true)
+lazy val ap0JsPropertyShapeChecks = jsRunner(
+  "ap0JsPropertyShapeChecks", "property-shape-checks", "pshape.checks.PropertyShapeChecks", Seq("ap0/property-shape-checks/src/main/scala"), Nil,
+  moduleList = true, ap0JsPropertyShape
+)
+
+/** One suite of jsConformance: the checks main on its JVM classpath, and the runner's two links. The JVM classpath gets
+  * the registry dump (ap0-registry-dump) in every suite, which ap0-ann-checks does not depend on.
+  */
+def jsSuite(label: String, runner: Project, jvm: ProjectReference, jvmMain: String) = Def.task {
+  val c      = fileConverter.value
+  val dump   = c.toPath((ap0RegistryDump / Compile / packageBin).value).toFile.getAbsoluteFile
+  val jvmCp  = (jvm / Runtime / fullClasspath).value.map(e => c.toPath(e.data).toFile.getAbsoluteFile)
+  val _      = (runner / Compile / fastLinkJS).value
+  val _      = (runner / Compile / fullLinkJS).value
+  val fast   = (runner / Compile / fastLinkJS / scalaJSLinkerOutputDirectory).value / "main.js"
+  val full   = (runner / Compile / fullLinkJS / scalaJSLinkerOutputDirectory).value / "main.js"
+  val cp     = (jvmCp :+ dump).distinct
+  JsCore.Suite(label, cp, jvmMain, cp, fast, full)
+}
+
+lazy val ap0JsCore = project
+  .in(file("ap0/js"))
+  .settings(
+    name := "ap0-js-core",
+    publish / skip := true,
+    JsCore.jsConformance := {
+      val suites = Seq(
+        jsSuite("conformance", ap0JsConformance, LocalProject("ap0Native"), Ap0.ConformanceMain).value,
+        jsSuite("annotations", ap0JsAnnChecks, LocalProject("ap0AnnChecks"), "ann.checks.AnnotationChecks").value,
+        jsSuite("phase1", ap0JsPhase1Checks, LocalProject("ap0Phase1Checks"), "p1.checks.Phase1Checks").value,
+        {
+          val s = jsSuite("phase2", ap0JsPhase2Checks, LocalProject("ap0Phase2Checks"), "p2.checks.Phase2Checks").value
+          // The registry dump of the phase-2 checks without ap0-phase2-java, which Scala.js does not compile (7.4).
+          val (java, rest) = s.dumpClasspath.partition(_.getName.startsWith("ap0-phase2-java_"))
+          if (java.isEmpty) sys.error("jsConformance: ap0-phase2-java is not on the classpath of the phase-2 checks")
+          s.copy(dumpClasspath = rest)
+        },
+        jsSuite("ext", ap0JsExtChecks, LocalProject("ap0ExtApp"), "ext.app.Checks").value,
+        jsSuite("synthetic", ap0JsSynthMeta, LocalProject("ap0Synthetic"), "synth.Main").value,
+        jsSuite("property-shape", ap0JsPropertyShapeChecks, LocalProject("ap0PropertyShapeChecks"), "pshape.checks.PropertyShapeChecks").value
+      )
+      // Generator.JsStaticField: the metadata of p1/Statics.scala compiled for Scala.js, against the JVM's.
+      val _ = (ap0JsStatics / Reflect / compile).value
+      val _ = (ap0Phase1 / Reflect / compile).value
+      val statics = JsCore.StaticsPin(
+        (ap0JsStatics / Reflect / reflectionDiagnosticsOutput).value / ((ap0JsStatics / Reflect / reflectionModuleId).value + ".txt"),
+        (ap0JsStatics / Reflect / reflectionSourceOutput).value,
+        (ap0Phase1 / Reflect / reflectionDiagnosticsOutput).value / ((ap0Phase1 / Reflect / reflectionModuleId).value + ".txt"),
+        (ap0Phase1 / Reflect / reflectionSourceOutput).value
+      )
+      JsCore.run(suites, statics, target.value / "ap0" / "js-core", streams.value.log)
+    },
+    JsCore.jsSize := {
+      val _ = (ap0JsSynthBare / Compile / fullLinkJS).value
+      val _ = (ap0JsSynthReach / Compile / fullLinkJS).value
+      val _ = (ap0JsSynthMeta / Compile / fullLinkJS).value
+      val _ = (ap0JsSynthMetaReach / Compile / fullLinkJS).value
+      JsCore.size(
+        Seq(
+          JsCore.SizeProgram("bare", (ap0JsSynthBare / Compile / fullLinkJS / scalaJSLinkerOutputDirectory).value / "main.js", 0),
+          JsCore.SizeProgram("reach", (ap0JsSynthReach / Compile / fullLinkJS / scalaJSLinkerOutputDirectory).value / "main.js", 0),
+          JsCore.SizeProgram("meta", (ap0JsSynthMeta / Compile / fullLinkJS / scalaJSLinkerOutputDirectory).value / "main.js", 1112),
+          JsCore.SizeProgram("meta-reach", (ap0JsSynthMetaReach / Compile / fullLinkJS / scalaJSLinkerOutputDirectory).value / "main.js", 1112)
+        ),
+        1112,
+        (LocalRootProject / baseDirectory).value,
+        target.value / "ap0" / "js-size",
+        streams.value.log
+      )
+    }
+  )

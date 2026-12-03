@@ -133,7 +133,9 @@ object Checks:
     }
 
     println("RESULT: " + (if failed == 0 then "no unexpected failure" else s"$failed unexpected failures"))
-    if failed > 0 then System.exit(1)
+    // A failed check ends the main with an exception: exit code 1 on the JVM, in a native image and on Node.js
+    // (System.exit does not exist on Scala.js; docs/platforms/scalajs-core.md, milestone 3).
+    if failed > 0 then throw new IllegalStateException(s"$failed checks failed")
 
   /** Rows as a JDBC driver would deliver them: boxed column values. */
   private def table(rows: Int): Array[Array[Any]] =

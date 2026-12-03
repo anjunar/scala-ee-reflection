@@ -170,7 +170,7 @@ object Generator:
         Diagnostic.JavaMemberSkipped, "warning", javaClasses.head._2,
         "the Java classes of the module (" + javaClasses.size.toString + " top-level class files without TASTy) are not described: the module has no Scala source, and the TASTy inspector needs one"
       )
-    val validated   = extractor.classes.toList.map(validate(_, diagnostics)).sortBy(_.id)
+    val validated   = extractor.classes.toList.map(validate(_, diagnostics, opts.platform)).sortBy(_.id)
     // 7.2, 10.1: array creation for the classes that are array element types in the module's described signatures,
     // besides those that opt in with @arrays (the extractor's part). Objects never.
     val elements = arrayElements(validated)
@@ -346,7 +346,15 @@ object Generator:
   // Stage 4: validation. Members outside the renderable subset are kept as metadata, marked not invocable and
   // reported with their position (4.2 item 6, 12.5); nothing is dropped silently. Annotation instances are numbered.
 
-  private[compiler] def validate(c: Described, diagnostics: mutable.ArrayBuffer[Diagnostic]): Described =
+  /** Scala.js (docs/platforms/scalajs-core.md, milestone 3): why a `@static` field is not readable there. Scala 3's
+    * Scala.js back end (3.9.0 with Scala.js 1.23.0) stops with an AssertionError ("Trying to access the this of another
+    * class") on any read or write of a `@static` field from outside its class, in application code as in a generated
+    * getter or setter.
+    */
+  private[compiler] val JsStaticField =
+    "a @static field is read and written only inside its class on Scala.js (Scala 3's Scala.js back end fails on any other access)"
+
+  private[compiler] def validate(c: Described, diagnostics: mutable.ArrayBuffer[Diagnostic], platform: String = "jvm"): Described =
     val spec = c.spec
     val env  = Emitter.classEnv(spec)
     val unboundedClassParams = spec.typeParameters.filter(tp => Renderer.source(tp.upperBound, Env.empty).isEmpty)
@@ -433,13 +441,17 @@ object Generator:
     }
     val properties = spec.properties.map { p0 =>
       // A property the generated class cannot read: its class has no target-taking dispatch, or its type is a context
-      // function (milestone 8). Neither writable nor updatable then.
+      // function (milestone 8). Neither writable nor updatable then. On Scala.js also a `@static` field (JsStaticField),
+      // reported as info: nothing in the class can change it.
       val unreadable =
         if isPrivate(p0.visibility) then None
-        else targetless.orElse(if Renderer.isContextFunction(p0.tpe) then Some("its type " + p0.tpe.show + " is a context function type") else None)
+        else
+          targetless
+            .orElse(if Renderer.isContextFunction(p0.tpe) then Some("its type " + p0.tpe.show + " is a context function type") else None)
+            .orElse(if platform == "js" && p0.field.exists(_.isStatic) then Some(JsStaticField) else None)
       val p = unreadable match
         case Some(r) =>
-          report(Diagnostic.NotReadable, "warning", c.position(p0.id), "property " + p0.id + " is not readable: " + r)
+          report(Diagnostic.NotReadable, if r == JsStaticField then "info" else "warning", c.position(p0.id), "property " + p0.id + " is not readable: " + r)
           p0.copy(setter = -1, updater = -1, notReadable = Some(r))
         case None =>
           p0.notReadable.foreach(r => report(Diagnostic.NotReadable, if r == "inline method" then "info" else "warning", c.position(p0.id), "property " + p0.id + " is not readable: " + r))
