@@ -267,8 +267,14 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
           case tr: TermRef => record(s)(TypeInfo.ValueInfo(conversion.symbolId(s), conversion.toType(tr.widen)))
           case _           => ()
 
+  /** Phase 6a (RR-12): the source files of the compilation units this run reads, the module's own and adopted ones;
+    * [[flattened]] writes the position of a member only when its source is one of them.
+    */
+  private val moduleSources = mutable.HashSet.empty[String]
+
   /** Stage 1: the describable top-level classes of one compilation unit. */
   def discover(tastyPath: String, ast: Tree): List[Found] =
+    moduleSources += ast.pos.sourceFile.path
     val rel  = relative(tastyPath)
     val stem = rel.substring(rel.lastIndexOf('/') + 1).stripSuffix(".tasty")
     val found = ArrayBuffer.empty[Found]
@@ -1434,7 +1440,9 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
           val mid        = id(m)
           if !hidden && seen.add(m.name + "/" + mid) then
             try
-              positions += mid -> position(m, tasty)
+              // Phase 6a (RR-12): no position for a member of an ancestor from outside the module (the Scala library's
+              // `Mirror.Singleton`, `Ordered`): its source is another build's, and its lines change with that version.
+              if m.pos.exists(p => moduleSources(p.sourceFile.path)) then positions += mid -> position(m, tasty)
               val isProperty = m.isValDef || (m.isDefDef && m.paramSymss.isEmpty)
               val (refs, copies, _) = inheritance(m, None, tasty, if isProperty then AnnotationSite.Getter else AnnotationSite.Method)
               val memberType = self.memberType(m) match

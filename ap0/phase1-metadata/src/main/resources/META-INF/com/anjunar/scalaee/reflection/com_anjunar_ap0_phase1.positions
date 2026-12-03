@@ -4,8 +4,6 @@ f ap0/phase1/src/main/scala/p1/Categories.scala
 f ap0/phase1/src/main/scala/p1/Members.scala
 f ap0/phase1/src/main/scala/p1/Statics.scala
 f ap0/phase1/src/main/scala/p1/hidden/Gate.scala
-f library/src/scala/deriving/Mirror.scala
-f library/src/scala/math/Ordered.scala
 p p1/Account# 0 43 7
 p p1/Account#`<init>`(). 0 43 14
 p p1/Account#balance. 0 43 27
@@ -256,10 +254,4 @@ p p1/hidden/Gate. 4 9 8
 p p1/hidden/Gate.secret. 4 10 7
 p p1/hidden/Tokens. 4 13 8
 p p1/hidden/Tokens.shared. 4 14 7
-p scala/deriving/Mirror.Singleton#fromProduct(). 5 38 9
-p scala/math/Ordered#`<=`(). 6 94 7
-p scala/math/Ordered#`<`(). 6 85 7
-p scala/math/Ordered#`>=`(). 6 97 7
-p scala/math/Ordered#`>`(). 6 91 7
-p scala/math/Ordered#compareTo(). 6 103 7
-z 6DB6C052
+z DAC7E7CE

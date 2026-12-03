@@ -1,7 +1,6 @@
 anjunar-positions 1
 f ap0/phase2/annotations/src/main/scala/p2/Subjects.scala
 f ap0/phase2/annotations/src/main/scala/p2/Annotations.scala
-f library/src/scala/deriving/Mirror.scala
 p p2/Args# 0 29 7
 p p2/Args#`<init>`(). 0 30 3
 p p2/Args#a0(). 0 30 15
@@ -166,5 +165,4 @@ p p2/Wide# 1 54 13
 p p2/Wide#`<init>`(). 1 54 17
 p p2/Wide#`<init>`(+1). 1 55 7
 p p2/Wide#x. 1 54 22
-p scala/deriving/Mirror.Singleton#fromProduct(). 2 38 9
-z C5FDE4C9
+z 2C3BF458
