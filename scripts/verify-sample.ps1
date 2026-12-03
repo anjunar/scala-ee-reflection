@@ -70,3 +70,4 @@ $summary | Set-Content -Encoding utf8 (Join-Path $Ev 'sample-summary.txt')
 $summary | Out-Host
 Remove-Item -Recurse -Force -ErrorAction SilentlyContinue $work
 if ($missing.Count -gt 0) { exit 1 }
+exit 0

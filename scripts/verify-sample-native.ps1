@@ -85,3 +85,4 @@ $summary | Set-Content -Encoding utf8 (Join-Path $Ev 'sample-native-summary.txt'
 $summary | Out-Host
 Remove-Item -Recurse -Force -ErrorAction SilentlyContinue $work
 if (@($checks.Values | Where-Object { -not $_ }).Count -gt 0) { exit 1 }
+exit 0
