@@ -1,0 +1,27 @@
+# verify-sample.ps1, 2026-12-04T00:07:05: samples/hello, copied to C:\Users\Patrick\AppData\Local\Temp\scala-ee-sample-64310b63
+plugins.sbt: addSbtPlugin("com.anjunar" % "sbt-scala-ee-reflection" % sys.props.getOrElse("plugin.version", "0.1.0-SNAPSHOT"))
+build.sbt:   lazy val hello = project.in(file(".")).enablePlugins(ScalaEeReflectionPlugin)
+[info] reflectionGenerate[hello_hello]: classes=2 written=6 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=787 generator-ms=775 type-infos=0 type-bytes=0 in 859 ms (class loader, new, layout ${OUT}/jvm/scala-3.9.0/hello/src_managed/reflect;${OUT}/jvm/scala-3.9.0/hello/resource_managed/reflect;${OUT}/jvm/scala-3.9.0/hello/reflect-diagnostics/reflect;${OUT}/jvm/scala-3.9.0/hello/reflect-archive/hello_hello.zip)
+[info] reflectionGenerate[hello_hello]: declared the output archive (3485 bytes) in 8 ms; body 870 ms
+text = Hello
+greet = Hi, world!
+PASS: every expected line printed
+
+# the end of the sample's run (sample-run.txt)
+[info] welcome to sbt 2.1.2 (Oracle Corporation Java 25.0.4.1)
+[info] loading project definition from C:\Users\Patrick\AppData\Local\Temp\scala-ee-sample-64310b63\project
+[info] set current project to hello (in build file:/C:/Users/Patrick/AppData/Local/Temp/scala-ee-sample-64310b63/)
+[info] [hello] compiling 2 Scala sources to C:\Users\Patrick\AppData\Local\Temp\scala-ee-sample-64310b63\target\out\jvm\scala-3.9.0\hello\classes ...
+[info] [hello] done compiling
+[info] reflectionGenerate[hello_hello]: classes=2 written=6 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=787 generator-ms=775 type-infos=0 type-bytes=0 in 859 ms (class loader, new, layout ${OUT}/jvm/scala-3.9.0/hello/src_managed/reflect;${OUT}/jvm/scala-3.9.0/hello/resource_managed/reflect;${OUT}/jvm/scala-3.9.0/hello/reflect-diagnostics/reflect;${OUT}/jvm/scala-3.9.0/hello/reflect-archive/hello_hello.zip)
+[info] reflectionGenerate[hello_hello]: declared the output archive (3485 bytes) in 8 ms; body 870 ms
+[info] [hello] compiling 3 Scala sources to C:\Users\Patrick\AppData\Local\Temp\scala-ee-sample-64310b63\target\out\jvm\scala-3.9.0\hello\reflect-classes ...
+[info] [hello] done compiling
+[info] running sample.Main 
+modules: hello_hello (ABI 4)
+classes: sample.Greeting, sample.Main
+text = Hello
+greet = Hi, world!
+[success] elapsed time: 4 s, cache 22%, 2 disk cache hits, 7 onsite tasks
+sbt --server -batch "-Dsbt.ivy.home=C:/Users/Patrick/AppData/Local/Temp/claude/s/114895658747/scratchpad/ivy" exit code: 0
+wall time: 15.05 s

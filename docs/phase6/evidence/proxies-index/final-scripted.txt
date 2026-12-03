@@ -1,0 +1,41 @@
+# sbtScalaEeReflection/scripted with a scratch Ivy home, at 4edd4b5: test outcomes and the end of the log
+[info] [error] java.lang.RuntimeException: reflection generator failed for com_example_app: error: 1 TASTy file(s) of the module cannot be read, so their classes are not described; a clean build of the module repairs a file that incremental compilation left stale (R20). classes=1 written=0 unchanged=5 deleted=0 warnings=0 infos=0 encoded-bytes=589 generator-ms=311 type-infos=2 type-bytes=271
+[info] [error] 	at scala.sys.package$.error(package.scala:29)
+[info] [error] 	at com.anjunar.scalaee.reflection.sbt.ScalaEeReflectionPlugin$.passSettings$$anonfun$16$$anonfun$1(ScalaEeReflectionPlugin.scala:381)
+[info] [error] 	at sbt.util.ActionCache$.organicTask$1(ActionCache.scala:135)
+[info] [error] 	at sbt.util.ActionCache$.cache(ActionCache.scala:235)
+[info] [error] 	at com.anjunar.scalaee.reflection.sbt.ScalaEeReflectionPlugin$.passSettings$$anonfun$16(ScalaEeReflectionPlugin.scala:395)
+[info] [error] 	at scala.Function1.$anonfun$compose$1(Function1.scala:79)
+[info] [error] 	at scala.Function1.$anonfun$compose$1(Function1.scala:79)
+[info] [error] 	at sbt.std.Transform$$anon$3.work(Transform.scala:76)
+[info] [error] 	at sbt.std.Transform$$anon$3.work(Transform.scala:76)
+[info] [error] 	at sbt.Execute.submit$$anonfun$1$$anonfun$1(Execute.scala:282)
+[info] [error] 	at sbt.internal.util.ErrorHandling$.wideConvert(ErrorHandling.scala:21)
+[info] [error] 	at sbt.Execute.work(Execute.scala:292)
+[info] [error] 	at sbt.Execute.submit$$anonfun$1(Execute.scala:282)
+[info] [error] 	at sbt.ConcurrentRestrictions$$anon$4.$anonfun$2(ConcurrentRestrictions.scala:276)
+[info] [error] 	at sbt.CompletionService$$anon$2.call(CompletionService.scala:81)
+[info] [error] 	at sbt.CompletionService$$anon$2.call(CompletionService.scala:80)
+[info] [error] 	at java.base/java.util.concurrent.FutureTask.run(FutureTask.java:328)
+[info] [error] 	at java.base/java.util.concurrent.Executors$RunnableAdapter.call(Executors.java:545)
+[info] [error] 	at java.base/java.util.concurrent.FutureTask.run(FutureTask.java:328)
+[info] [error] 	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1090)
+[info] [error] 	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:614)
+[info] [error] 	at java.base/java.lang.Thread.run(Thread.java:1474)
+[info] [error] (app / Reflect / reflectionGenerate) reflection generator failed for com_example_app: error: 1 TASTy file(s) of the module cannot be read, so their classes are not described; a clean build of the module repairs a file that incremental compilation left stale (R20). classes=1 written=0 unchanged=5 deleted=0 warnings=0 infos=0 encoded-bytes=589 generator-ms=311 type-infos=2 type-bytes=271
+[info] [error] elapsed time: 0 s, cache 75%, 3 disk cache hits, 1 error
+[info] + reflection/stale-tasty 
+[error] [info] [launcher] getting org.scala-sbt sbt 2.1.2  (this may take some time)...
+[error] WARNING: A restricted method in java.lang.System has been called
+[error] WARNING: java.lang.System::loadLibrary has been called by xsbt.boot.internal.shaded.coursier.jniutils.LoadWindowsLibrary in an unnamed module (file:/C:/Users/Patrick/AppData/Local/Coursier/cache/v1/https/repo1.maven.org/maven2/org/scala-sbt/sbt-launch/2.1.2/sbt-launch-2.1.2.jar)
+[error] WARNING: Use --enable-native-access=ALL-UNNAMED to avoid a warning for callers in this module
+[error] WARNING: Restricted methods will be blocked in a future release unless native access is enabled
+[error] 
+[error] WARNING: A terminally deprecated method in sun.misc.Unsafe has been called
+[error] WARNING: sun.misc.Unsafe::objectFieldOffset has been called by scala.runtime.LazyVals$ (file:/C:/Users/Patrick/AppData/Local/Coursier/cache/v1/https/repo1.maven.org/maven2/org/scala-sbt/sbt-launch/2.1.2/sbt-launch-2.1.2.jar)
+[error] WARNING: Please consider reporting this to the maintainers of class scala.runtime.LazyVals$
+[error] WARNING: sun.misc.Unsafe::objectFieldOffset will be removed in a future release
+[error] [info] [launcher] getting Scala 3.9.0 (for sbt)...
+[info] Summary: 7 passed, 0 failed
+[info] Summary: 7 passed, 0 failed
+[info] + reflection/three-levels 

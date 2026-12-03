@@ -1,0 +1,15 @@
+Phase-5 suite on four platforms (generated proxies, milestone 5): JVM, Scala.js (Node.js), Scala Native here; the native image in phase5Checks
+jvm    exit 0, 30 PASS, 0 SKIP, 0 FAIL
+js     exit 0, 28 PASS, 2 SKIP, 0 FAIL; lines differing from the JVM's as declared: 5
+native exit 0, 28 PASS, 2 SKIP, 0 FAIL; lines differing from the JVM's as declared: 4
+result: PASS, every other line identical to the JVM's
+declared differences:
+  js: [PASS] 03 interceptor chain: order A>B><B<A; interceptor function evaluated once per member and proxy; proceed zero, one and three times; proceedWith validated (ArgumentTypeException, ArgumentCountException), also for a property write; exceptions propagate through the chain; shared attributes; proceed on another thread not tried: no threads on Scala.js (A-15); self-invocation not intercepted
+  js: [PASS] 09 every registered shape instantiated: 26 registered shapes instantiated: [Auditable, UserRepo] [Both] [Cart] [Channel] [Checkout] [Exotic] [Formatter] [Greeter] [GreetingService] [Heater] [Labeler] [RemoteCatalog] [Store] [Tariff] [Thermostat] [Ticket] [UserFinder] [Visit] [Auditable, Clock] [Greeter, Clock] [Closeable] [Basket] [Inventory] [Ledger] [Notifier] [Tally]; each a class the generator wrote, so no registration and no reachability metadata (the harness builds the image without any)
+  js: [SKIP] 12 Java interfaces as members of shapes: the Java interface p5.lib.JNamed is compiled for the JVM only, so the shape [Counter, JNamed] exists there only
+  js: [SKIP] 26 serialisation of generated proxies: no Java serialisation on Scala.js
+  js: RESULT: 28 passed, 0 failed, 2 skipped (12, 26)
+  native: [PASS] 09 every registered shape instantiated: 26 registered shapes instantiated: [Auditable, UserRepo] [Both] [Cart] [Channel] [Checkout] [Exotic] [Formatter] [Greeter] [GreetingService] [Heater] [Labeler] [RemoteCatalog] [Store] [Tariff] [Thermostat] [Ticket] [UserFinder] [Visit] [Auditable, Clock] [Greeter, Clock] [Closeable] [Basket] [Inventory] [Ledger] [Notifier] [Tally]; each a class the generator wrote, so no registration and no reachability metadata (the harness builds the image without any)
+  native: [SKIP] 12 Java interfaces as members of shapes: the Java interface p5.lib.JNamed is compiled for the JVM only, so the shape [Counter, JNamed] exists there only
+  native: [SKIP] 26 serialisation of generated proxies: no Java serialisation on Scala Native
+  native: RESULT: 28 passed, 0 failed, 2 skipped (12, 26)

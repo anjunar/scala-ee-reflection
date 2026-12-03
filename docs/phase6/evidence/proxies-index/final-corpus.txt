@@ -1,0 +1,105 @@
+Corpus run of the generator (docs/phase1/completion.md, milestone 8): every TASTy file of each JAR as adopted types
+
+scala-library: scala-library.jar, 941 TASTy files
+  generator: exit 0 in 23653 ms: classes=1537 written=722 unchanged=0 deleted=0 warnings=728 infos=313 encoded-bytes=2010927 generator-ms=23389 type-infos=293 type-bytes=44914
+  diagnostics: 1041
+       365  R101 method not invocable: class type parameter is higher-kinded
+        61  R101 method not invocable: inline method
+        50  R101 constructor not invocable: parameter type outside the renderable subset
+        39  R101 method not invocable: type parameter bound outside the renderable subset
+        30  R101 method not invocable: parameter type outside the renderable subset
+        16  R101 constructor not invocable: class type parameter with a bound outside the renderable subset
+         5  R101 method not invocable: generic member of an ancestor without descriptor: described, not invoked in phase 1
+         3  R101 method not invocable: parameter type outside the renderable subset (refinement)
+         3  R101 method not invocable: type parameters after a term parameter clause (extension or interleaved method)
+         2  R101 method not invocable: compiler intrinsic that needs arguments known at compile time
+         1  R101 method not invocable: it is or uses an experimental, compile-time-only or inaccessible definition
+         1  R101 method not invocable: method type parameter with both a lower and an upper bound
+         1  R101 method not invocable: parameter type outside the renderable subset (abstract)
+         1  R101 method not invocable: parameter type outside the renderable subset (application)
+       137  R102 annotation argument outside the subset (no typed instance)
+        88  R103 Java annotation @<name> on <name> is not modelled (ADR-022)
+        61  R104 nested class not described
+         1  R109 defaults not fillable: member of an ancestor without descriptor (its default getters are not called)
+        59  R112 property not readable: class type parameter is higher-kinded
+         4  R112 property not readable: inline method
+        14  R113 class not described: no class literal (higher-kinded type parameter bounded by the class's type parameters)
+        99  R114 class not described: experimental definition
+  compile: exit 0 in 58198 ms; 719 generated sources, 1677 class files, 0 errors
+
+scala3-compiler: scala3-compiler_3-3.9.0.jar, 1148 TASTy files
+  generator: exit 0 in 49317 ms: classes=2786 written=1094 unchanged=0 deleted=0 warnings=691 infos=1218 encoded-bytes=3584214 generator-ms=48761 type-infos=775 type-bytes=77530
+  diagnostics: 1909
+       235  R101 method not invocable: parameter type outside the renderable subset
+       128  R101 method not invocable: generic member of an ancestor without descriptor: described, not invoked in phase 1
+       104  R101 method not invocable: parameter type outside the renderable subset (type)
+       101  R101 method not invocable: inline method
+        42  R101 method not invocable: parameter type outside the renderable subset (refinement)
+        27  R101 method not invocable: result type is a context function type
+        24  R101 constructor not invocable: parameter type outside the renderable subset
+        24  R101 method not invocable: method type parameter with both a lower and an upper bound
+        14  R101 constructor not invocable: parameter type outside the renderable subset (refinement)
+        10  R101 method not invocable: parameter type outside the renderable subset (abstract)
+         7  R101 method not invocable: type parameters after a term parameter clause (extension or interleaved method)
+         3  R101 method not invocable: it is or uses an experimental, compile-time-only or inaccessible definition
+         3  R101 method not invocable: type parameter bound outside the renderable subset
+         1  R101 constructor not invocable: the class has a self type that it does not conform to: only a subclass can be instantiated
+         1  R101 method not invocable: overloaded with dotty/tools/dotc/ast/TreeTypeMap#transform()., which has as many parameters: the call could be ambiguous
+         1  R101 method not invocable: overloaded with dotty/tools/dotc/ast/Trees.Instance#TreeAccumulator#apply(+1)., which has as many parameters: the call could be ambiguous
+         1  R101 method not invocable: overloaded with dotty/tools/dotc/ast/Trees.Instance#TreeTraverser#apply()., which has as many parameters: the call could be ambiguous
+         1  R101 method not invocable: overloaded with dotty/tools/dotc/ast/tpd.TreeTraverserWithPreciseImportContexts#apply()., which has as many parameters: the call could be ambiguous
+         1  R101 method not invocable: overloaded with dotty/tools/dotc/cc/SepCheck#traverse()., which has as many parameters: the call could be ambiguous
+         1  R101 method not invocable: overloaded with dotty/tools/dotc/transform/TreeChecker.TreeNodeChecker.traverse()., which has as many parameters: the call could be ambiguous
+        33  R102 annotation argument outside the subset (no typed instance)
+         1  R103 Java annotation @<name> on <name> is not modelled (ADR-022)
+       208  R104 nested class not described
+         2  R105 property read-only: type outside the renderable subset
+        11  R109 defaults not fillable: member of an ancestor without descriptor (its default getters are not called)
+        15  R110 property not updatable: type outside the renderable subset
+       908  R112 property not readable: inline method
+         2  R112 property not readable: type is a context function type
+  compile: exit 0 in 77913 ms; 1091 generated sources, 2959 class files, 0 errors
+
+scalatest-core: scalatest-core_3-3.2.20.jar, 500 TASTy files
+  generator: exit 0 in 24895 ms: classes=387 written=291 unchanged=0 deleted=0 warnings=2357 infos=100 encoded-bytes=1525180 generator-ms=24634 type-infos=54 type-bytes=9824
+  diagnostics: 2457
+      2186  R101 method not invocable: generic member of an ancestor without descriptor: described, not invoked in phase 1
+        57  R101 method not invocable: inline method
+        37  R101 method not invocable: type parameter bound outside the renderable subset
+        24  R101 method not invocable: parameter type outside the renderable subset
+        22  R101 method not invocable: overloaded with scala/PartialFunction#isDefinedAt()., which has as many parameters: the call could be ambiguous
+        22  R101 method not invocable: overloaded with scala/collection/SeqOps#isDefinedAt()., which has as many parameters: the call could be ambiguous
+         8  R101 method not invocable: it is or uses an experimental, compile-time-only or inaccessible definition
+         4  R101 method not invocable: parameter type outside the renderable subset (abstract)
+         1  R101 method not invocable: overloaded with org/scalatest/prop/TableFor1#exists()., which has as many parameters: the call could be ambiguous
+         1  R101 method not invocable: overloaded with org/scalatest/prop/TableFor10#exists()., which has as many parameters: the call could be ambiguous
+         1  R101 method not invocable: overloaded with org/scalatest/prop/TableFor11#exists()., which has as many parameters: the call could be ambiguous
+         1  R101 method not invocable: overloaded with org/scalatest/prop/TableFor12#exists()., which has as many parameters: the call could be ambiguous
+         1  R101 method not invocable: overloaded with org/scalatest/prop/TableFor13#exists()., which has as many parameters: the call could be ambiguous
+         1  R101 method not invocable: overloaded with org/scalatest/prop/TableFor14#exists()., which has as many parameters: the call could be ambiguous
+         1  R101 method not invocable: overloaded with org/scalatest/prop/TableFor15#exists()., which has as many parameters: the call could be ambiguous
+         1  R101 method not invocable: overloaded with org/scalatest/prop/TableFor16#exists()., which has as many parameters: the call could be ambiguous
+         1  R101 method not invocable: overloaded with org/scalatest/prop/TableFor17#exists()., which has as many parameters: the call could be ambiguous
+         1  R101 method not invocable: overloaded with org/scalatest/prop/TableFor18#exists()., which has as many parameters: the call could be ambiguous
+         1  R101 method not invocable: overloaded with org/scalatest/prop/TableFor19#exists()., which has as many parameters: the call could be ambiguous
+         1  R101 method not invocable: overloaded with org/scalatest/prop/TableFor2#exists()., which has as many parameters: the call could be ambiguous
+         1  R101 method not invocable: overloaded with org/scalatest/prop/TableFor20#exists()., which has as many parameters: the call could be ambiguous
+         1  R101 method not invocable: overloaded with org/scalatest/prop/TableFor21#exists()., which has as many parameters: the call could be ambiguous
+         1  R101 method not invocable: overloaded with org/scalatest/prop/TableFor22#exists()., which has as many parameters: the call could be ambiguous
+         1  R101 method not invocable: overloaded with org/scalatest/prop/TableFor3#exists()., which has as many parameters: the call could be ambiguous
+         1  R101 method not invocable: overloaded with org/scalatest/prop/TableFor4#exists()., which has as many parameters: the call could be ambiguous
+         1  R101 method not invocable: overloaded with org/scalatest/prop/TableFor5#exists()., which has as many parameters: the call could be ambiguous
+         1  R101 method not invocable: overloaded with org/scalatest/prop/TableFor6#exists()., which has as many parameters: the call could be ambiguous
+         1  R101 method not invocable: overloaded with org/scalatest/prop/TableFor7#exists()., which has as many parameters: the call could be ambiguous
+         1  R101 method not invocable: overloaded with org/scalatest/prop/TableFor8#exists()., which has as many parameters: the call could be ambiguous
+         1  R101 method not invocable: overloaded with org/scalatest/prop/TableFor9#exists()., which has as many parameters: the call could be ambiguous
+         1  R101 method not invocable: overloaded with scala/collection/Map#`-`()., which has as many parameters: the call could be ambiguous
+         1  R101 method not invocable: overloaded with scala/collection/Map#`-`(+1)., which has as many parameters: the call could be ambiguous
+         1  R101 method not invocable: overloaded with scala/collection/immutable/MapOps#`-`()., which has as many parameters: the call could be ambiguous
+         1  R101 method not invocable: overloaded with scala/collection/immutable/MapOps#`-`(+1)., which has as many parameters: the call could be ambiguous
+        24  R102 annotation argument outside the subset (no typed instance)
+        43  R104 nested class not described
+         4  R111 not described: could not be read
+  compile: exit 0 in 11256 ms; 288 generated sources, 419 class files, 0 errors
+
+result: PASS
