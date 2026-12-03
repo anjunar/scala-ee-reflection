@@ -28,14 +28,14 @@ Toolchain of every local run: Windows 11, GraalVM for JDK 25 (25.0.4.1), sbt 2.1
 | # | Work item | Result |
 |---|---|---|
 | 1 | Scala Native: sample, scripted test, check suites, proxies, `TrieMap`, CI job | Built. Ten suites as Scala Native executables, identical to the JVM but for four pinned lines; registry dumps identical; sample and scripted test pass; `TrieMap` links and works; CI job `scala-native` (Linux) **[V]** |
-| 2 | Scala.js with Scala 3.10.1 | `jsConformance` (with the phase-4 suite) is a step of the new job `scala-next-platforms` — CI_RESULT_JS_NEXT |
-| 3 | Scala 3.10.1 wherever missing | Scenarios, ABI run, scripted tests, samples, corpus, link check, `phase5Platforms`, `oracleCheck`, phase 3/4 checks: parametrised and in CI — CI_RESULT_NEXT |
+| 2 | Scala.js with Scala 3.10.1 | `jsConformance` (with the phase-4 suite) is a step of the new job `scala-next-platforms` — green in CI run 47166175753 **[V]** |
+| 3 | Scala 3.10.1 wherever missing | Scenarios, ABI run, scripted tests, samples, corpus, link check, `phase5Platforms`, `oracleCheck`, phase 3/4 checks: parametrised and in CI — all green in CI run 47166175753; the corpus run needed one fix (`@preview`, section 10.2) **[V]** |
 | 4 | Determinism: the 16 class files | Cause found: TASTy positions of an inlined api method in a CRLF checkout. Fixed by `.gitattributes`; the job now fails on any class-file difference **[V]** |
 | 5 | Collection-type check | `collectionUsageCheck`: 309 pinned uses in api and runtime; in `verify-static.ps1` and the `checks` job **[V]** |
-| 6 | CI complete | Link check, oracle, `phase5Platforms` and `jsConformance` on Windows too; three new jobs; 15 jobs in all — CI_RESULT_ALL |
+| 6 | CI complete | Link check, oracle, `phase5Platforms` and `jsConformance` on Windows too; three new jobs; 15 jobs in all — 16 jobs, all green in CI run 47166175753 **[V]** |
 | 7 | Bootstrap on Node.js; `-Batch` paths | 11.8 ms median with `fullLinkJS` for 1,112 classes **[V]**; `verify-static.ps1 -Batch` through `SbtClient.ps1` |
 
-CI run of the branch: CI_RUN_ID.
+CI run of the branch: 47166175753 (head `efab767`), all 16 jobs green; later commits change `scripts/verify-static.ps1` and this report only, which no CI job runs.
 
 ---
 
@@ -114,7 +114,7 @@ for every platform stays simpler than a platform seam. Rejected: `TrieMap` on th
 ### 2.5 CI
 
 Job `scala-native` (Linux): `scalaNativeConformance` and the sample. The scripted test runs in the `plugin` job on Linux
-and Windows (clang is on both runners). **[D]** Decided as recommended: Linux only for the suites; Windows is covered by
+and Windows. The Windows runner's LLVM is older than the C++ headers of its Visual Studio 2026 accept ("expected Clang 22 or newer", CI run 47153520803); the jobs that link Scala Native on Windows (`plugin`, `link-check`) upgrade LLVM from Chocolatey first **[V]**. **[D]** Decided as recommended: Linux only for the suites; Windows is covered by
 the local runs of this report and by the link check, which now also runs on Windows. Rejected: a Windows row, which would
 add about 30 minutes of a second runner for a platform without a support promise.
 
@@ -123,7 +123,7 @@ add about 30 minutes of a second runner for a platform without a support promise
 ## 3. Work item 2: Scala.js with Scala Next
 
 `ap0JsCore/jsConformance`, which includes the phase-4 suite, runs with 3.10.1 as a step of `scala-next-platforms`; the
-link check, `phase5Platforms` and `oracleCheck` run there too. CI_RESULT_JS_NEXT_DETAIL
+link check, `phase5Platforms` and `oracleCheck` run there too. In CI run 47166175753 every one passes with 3.10.1: `jsConformance` "result: PASS" with the phase-4 suite, the link check "the lines of all three are identical", `phase5Platforms` and `oracleCheck` PASS **[V]**. Locally `jsConformance` with 3.10.1 gives the same summary as with 3.9.0 **[V]** (`js-core-3.10.1.txt`, `js-core-3.9.0.txt`).
 
 ---
 
@@ -141,21 +141,21 @@ What was pinned to 3.9.0 and now follows the build's Scala version:
   checkout has no output for the version; the builds of `2a6ab68` and `607d1e6` read `SCALA_EE_SCALA_VERSION` too) take
   the version from `SCALA_EE_SCALA_VERSION`.
 
-Where they run with 3.10.1 (all Linux):
+Where they run with 3.10.1 (all Linux; results of CI run 47166175753 **[V]**):
 
 | Check | Job | Result |
 |---|---|---|
-| No-module lookup, duplicates of 9.6, phase-4 checks (JVM and native image) | `scala-next` | CI |
-| Link check, `phase5Platforms`, `oracleCheck` | `scala-next-platforms` | CI |
-| `jsConformance` | `scala-next-platforms` | CI |
-| `scalaNativeConformance` | `scala-next-platforms` | CI |
-| Corpus run | `scala-next-platforms` | CI |
-| Incremental scenarios of 14.3, effective annotations, private access | `scala-next-scenarios` | CI |
-| ABI run with `2a6ab68` and `607d1e6` | `scala-next-scenarios` | CI |
-| Scripted tests | `scala-next-scenarios` | CI |
-| Samples (JVM, Scala.js, Scala Native) | `scala-next-scenarios` | CI |
+| No-module lookup, duplicates of 9.6, phase-4 checks (JVM and native image) | `scala-next` | PASS (phase-4 checks on the JVM and in the native image) |
+| Link check, `phase5Platforms`, `oracleCheck` | `scala-next-platforms` | PASS |
+| `jsConformance` | `scala-next-platforms` | PASS |
+| `scalaNativeConformance` | `scala-next-platforms` | PASS, the same four pins as with 3.9.0 |
+| Corpus run | `scala-next-platforms` | PASS after the `@preview` fix (section 10.2): scala-library 724 generated sources compile, scala3-compiler 1,074, scalatest 288 |
+| Incremental scenarios of 14.3, effective annotations, private access | `scala-next-scenarios` | PASS ("failed scenarios: none; unexpected: none"; 7 and 7 passed) |
+| ABI run with `2a6ab68` and `607d1e6` | `scala-next-scenarios` | PASS (A1, D0 to D2) |
+| Scripted tests | `scala-next-scenarios` | PASS |
+| Samples (JVM, Scala.js, Scala Native) | `scala-next-scenarios` | PASS, after the scripts' `exit 0` (section 10.2) |
 
-NEXT_LOCAL
+Locally with 3.10.1 **[V]**: `verify-static.ps1 -FreshCache -ScalaVersion 3.10.1` (all 25 steps ok, "failed steps: none", on head `f7bf700`, `verify-static-3.10.1.txt`); the corpus run passes (scala-library 724 generated sources, 1,681 class files, 0 errors); `scalaNativeConformance`, `jsConformance` and `samples/hello-native` as in sections 2 and 3 (`scala-native-core-3.10.1.txt`, `js-core-3.10.1.txt`, `sample-hello-native-3.10.1.txt`).
 
 **[D]** `collectionUsageCheck` enforces its list with 3.9.0 only: the list pins what the published artifacts contain,
 which are compiled with the LTS version. With 3.10.1 three pinned calls no longer occur, because the newer compiler
@@ -196,7 +196,7 @@ and not the plugin's business.
 
 **The job.** `scripts/generated-digest.ps1` now digests the second-pass output of every platform (class files, `.sjsir`,
 `.nir`) and fails on a class-file difference as on a source difference; `-ReportClasses` restores the old behaviour for
-old digests. CI_RESULT_DETERMINISM
+old digests. In CI run 47166175753: 1,200 generated sources, 24 resources and 1,358 class and IR files of `checks` identical on Linux and Windows; 2,466 sources, 56 resources and 4,164 class and IR files of `scalajs-core` identical; 0 differences **[V]**.
 
 ---
 
@@ -227,7 +227,25 @@ case; and an allowlist without the "no longer used" rule, which would let the li
 
 ## 7. Work item 6: CI
 
-CI_TABLE
+CI run 47166175753 on head `efab767`, all 16 jobs green **[V]**:
+
+| Job | System | Minutes | Time limit |
+|---|---|---|---|
+| `checks` | Linux / Windows | 60 / 72 | 130 |
+| `scenarios` (incremental and ABI) | Linux / Windows | 36 / 44 | 135 |
+| `size-and-corpus` | Linux | 16 | 120 |
+| `plugin` (scripted tests, sample) | Linux / Windows | 8 / 9 | 90 |
+| `link-check` (link check, `phase5Platforms`, `oracleCheck`) | Linux / Windows | 5 / 6 | 90 |
+| `scalajs-core` | Linux / Windows | 5 / 5 | 110 |
+| `scala-native` | Linux | 7 | 90 |
+| `scala-next` | Linux | 42 | 100 |
+| `scala-next-platforms` | Linux | 14 | 120 |
+| `scala-next-scenarios` | Linux | 48 | 150 |
+| `determinism` | Linux | 0 | 10 |
+
+The way there: run 47153520803 (`8eea676`) failed in three jobs. `plugin` and `link-check` failed on Windows because of
+the LLVM version, and `scala-next-platforms` failed in the corpus run on `@preview`. Run 47158240752 (`f530f87`) failed
+in one job: `scala-next-scenarios`, because of the samples' exit code. All of these are fixed (section 10.2).
 
 Changes:
 
@@ -268,13 +286,13 @@ and sample scripts already used `-Batch` in CI; the new `verify-sample-native.ps
 
 | Phase | Requirement left open | Now |
 |---|---|---|
-| 1, 1b | Incremental scenarios and ABI run with 3.10.1 | REQ_1 |
-| 2 | Incremental scenarios with 3.10.1 | REQ_2 |
-| 3 | Scripted tests, scenarios, link check with 3.10.1; the 16 class files of the determinism job | REQ_3 |
-| 5 | Scenarios, scripted tests, corpus run with 3.10.1 | REQ_5 |
-| Scala.js core | Scala.js suites with Scala Next | REQ_JS |
+| 1, 1b | Incremental scenarios and ABI run with 3.10.1 | Met in CI with 3.10.1 (`scala-next-scenarios`, run 47166175753) **[V]** |
+| 2 | Incremental scenarios with 3.10.1 | Met in CI with 3.10.1 (`scala-next-scenarios`) **[V]** |
+| 3 | Scripted tests, scenarios, link check with 3.10.1; the 16 class files of the determinism job | Met: scripted tests and scenarios in `scala-next-scenarios`, link check in `scala-next-platforms`, with 3.10.1; the class files identical and required to be (section 5) **[V]** |
+| 5 | Scenarios, scripted tests, corpus run with 3.10.1 | Met in CI with 3.10.1 (`scala-next-scenarios`, `scala-next-platforms`; the corpus after the `@preview` fix) **[V]** |
+| Scala.js core | Scala.js suites with Scala Next | Met: `jsConformance` with 3.10.1 in `scala-next-platforms` **[V]** |
 | Scala.js core | Scala Native linked, not checked (N6) | Checked: ten suites, sample, scripted test (section 2); still no support promise |
-| 4 | `oracleCheck`, `phase4Native`, the phase-4 suite on Node.js only on Linux, and not with 3.10.1 | REQ_4 |
+| 4 | `oracleCheck`, `phase4Native`, the phase-4 suite on Node.js only on Linux, and not with 3.10.1 | Met: `oracleCheck` and the phase-4 suite on Node.js run on Linux and Windows (`link-check`, `scalajs-core`) and with 3.10.1 (`scala-next-platforms`); `phase4Native` with 3.10.1 in `scala-next` **[V]** |
 
 ---
 
@@ -292,6 +310,9 @@ and sample scripts already used `-Batch` in CI; the new `verify-sample-native.ps
 | X6 | Phase-1 check 11 tests element classes only where the platform has them (`Platform.arrayComponentTypes`) | A pinned failure on Scala Native |
 | X7 | Scripted tests name output directories with globs; builds read `scala.version` | One input task per test build |
 | X8 | Scala Next in three jobs (`scala-next`, `scala-next-platforms`, `scala-next-scenarios`) | One job beyond its time limit |
+| X9 | Scala Native links at most two at a time (`Tags.limit(NativeTags.Link, 2)`), and `verify-static.ps1` gives sbt the CI jobs' heap (`-Xmx6g`) unless `SBT_OPTS` is set: with sbt's default heap the step `scala-native` ran out of memory, once quickly and once in GC until the 120-minute timeout, on a machine where other sessions built at the same time | Only one of the two (a bigger heap alone leaves ten parallel links unbounded; the limit alone does not fit in a 1 GB heap); serial links (slower, not needed with the heap) |
+| X10 | A definition annotated `@preview` is not described, like an `@experimental` one (R114) | Compiling generated code with `-preview`, which would make every user's build depend on preview features |
+| X11 | Windows runners upgrade LLVM for the jobs that link Scala Native | Leaving the Scala Native scripted test and link check out on Windows |
 
 ### 10.2 Deviations
 
@@ -303,14 +324,24 @@ and sample scripts already used `-Batch` in CI; the new `verify-sample-native.ps
     like an `@experimental` one, so it is not described (R114). Found by the first corpus run with 3.10.1 (CI run
     47153520803): Scala 3.10 marks `scala.annotation.unroll` `@preview`, and the generated `unroll$$Reflection` failed to
     compile without `-preview` ("Preview definition may only be used when compiling with the `-preview` compiler flag",
-    two errors) **[V]**. With 3.9.0 nothing changes: the corpus run has no `@preview` class there.
+    two errors) **[V]**. With 3.9.0 nothing changes: the local corpus run after the fix gives the numbers of CI run 47153520803 before it (diagnostics 1,041, 1,868 and 364; R114 99; 719, 1,091 and 288 generated sources; 0 errors) **[V]**.
 * Windows CI: the runner's Visual Studio 2026 C++ headers refuse its LLVM ("Unexpected compiler version, expected Clang 22
   or newer", Scala Native's `eh.cpp`, CI run 47153520803). The jobs that link Scala Native on Windows (`plugin` with the
   scripted test, `link-check`) upgrade LLVM from Chocolatey first.
+* The sample scripts (`verify-sample.ps1`, `verify-sample-js.ps1`, `verify-sample-native.ps1`) end with `exit 0`. A
+  passing script left the exit code of its last native command in `$LASTEXITCODE`, which made the samples step of
+  `scala-next-scenarios` count a passing sample as failed (CI run 47158240752: all three print PASS, the step exits 1)
+  **[V]**.
 
 ### 10.3 Open points
 
-OPEN_POINTS
+* **Reading a `@static` field on Scala Native.** `p1.Counters` links and is described as on the JVM. No check reads its
+  value natively **[A]**. This is open before any Scala Native support promise (N6).
+* **The Windows runner's toolchain.** The LLVM upgrade from Chocolatey depends on the package's current version. When
+  GitHub's image ships Clang 22 or newer, the step can go.
+* **Scala.js IR of applications.** The plugin relativises the source URIs of the generated metadata only. An
+  application's own IR keeps absolute paths unless it maps them (Scala.js's default). This is not the plugin's business.
+* None blocks the work items of this report.
 
 ### 10.4 Proposed corrections to `docs/ARCHITECTURE.md`
 
@@ -350,11 +381,11 @@ OPEN_POINTS
 6. **19, "Requirements of every phase" of phases 1, 1b, 2, 3, 5 and the Scala.js core.** The parentheses "open for the
    incremental scenarios and the ABI run with 3.10.1", "not run with 3.10.1: the scripted tests, the scenarios, the link
    check", "not run with 3.10.1: the scenarios, the scripted tests, the corpus run" and "the Scala.js suites ran with
-   3.9.0 only (open for Scala Next)" become "met in CI with 3.10.1 (docs/phase6/platforms.md, run CI_RUN_ID)"; and for
+   3.9.0 only (open for Scala Next)" become "met in CI with 3.10.1 (docs/phase6/platforms.md, run 47166175753 (head `efab767`), all 16 jobs green; later commits change `scripts/verify-static.ps1` and this report only, which no CI job runs)"; and for
    phase 3's determinism criterion, "It also lists 16 second-pass class files that differ between the two, not
    investigated" becomes "Since phase 6 the second-pass class files and the Scala.js IR are identical too, and required
    to be".
-7. **Generated proxies 11.4 / the proxy runtime comment.** "Whether `TrieMap` links on Scala Native was not tried"
+7. **`docs/proxies/generated-proxies.md` 11.4 (not `docs/ARCHITECTURE.md`; read-only as well).** "Whether `TrieMap` links on Scala Native was not tried"
    becomes "`TrieMap` links and works on Scala Native 0.5.13 (docs/phase6/platforms.md); the attributes keep their own
    map, which Scala.js links".
 
@@ -362,4 +393,13 @@ OPEN_POINTS
 
 ## 11. Commits
 
-COMMITS
+| Commit | Content |
+|---|---|
+| `4fcfe05` | Determinism: Scala and Java sources LF everywhere; class files compared |
+| `a113fac` | Scala Native check suites, collection-usage check, Scala Next parameters, CI jobs |
+| `8eea676` | Scala.js IR of the second pass without absolute paths; collection check per Scala version; report draft |
+| `f530f87` | Scala 3.10 `@preview` definitions not described; current LLVM on the Windows runners |
+| `57574ff` | At most two Scala Native links at a time |
+| `efab767` | Sample scripts end with `exit 0` (head of the green CI run 47166175753) |
+| `f7bf700` | `verify-static.ps1`: the CI jobs' sbt heap unless `SBT_OPTS` is set |
+| last | This report completed, evidence of the local runs |
