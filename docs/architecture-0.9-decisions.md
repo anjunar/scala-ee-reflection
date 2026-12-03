@@ -24,8 +24,8 @@ the architecture document lists the changes by section.
 * **Generated proxies.** The owner's decision of 2026-12-03 that generated proxies for traits and classes, on every
   platform, replace the JDK proxies, with its decisions D1 to D5, is noted in 11.1, 13.7, N6 and 18; section 11 still
   describes the JDK proxies as built, and the ADR waits until that work reports.
-* **CI.** The first run with the job `scalajs-core`, on `04d60c4`, had not finished when this revision was written; the
-  report's own runs were local, on Windows.
+* **CI.** The first run with the job `scalajs-core`, run 47065376038 on `04d60c4`, is green in all eleven jobs, the
+  Scala.js job in 6 minutes on Linux; cited as E-49 in an addendum, after the run finished.
 
 ## Revision 9: summary
 
