@@ -432,7 +432,8 @@ steps with Scala 3.10.1, and Linux.
 * `d403206`: milestone 4 (11.3).
 * `eb355ba`: milestone 5 (11.4), with the measurement harness of milestone 6.
 * `cbea661`: the merge of `master` at `04d60c4`, the Scala.js core (11.5).
-* The commit that follows it: milestone 6 (11.6) and the closing report (11.7).
+* `a30b49c`: milestone 6 (11.6) and the closing report (11.7).
+* The commit that follows it: the checks of `a30b49c` (11.8).
 
 ## 11. Milestones 2 to 6
 
@@ -800,7 +801,7 @@ of the proxy rows are between ± 0.023 and ± 0.090:
 | S5, delegating class proxy, fixed target, 0 / 1 / 3 interceptors | — | 4.264 / 4.393 / 5.523 |
 
 * The baselines agree to the third digit, so the two runs can be compared directly.
-* Trait proxies are 20 to 30 % faster than phase 5's: 1.3 to 1.8 ns less per call.
+* Trait proxies are 20 to 30 % faster than phase 5's: 1.3 to 2.0 ns less per call.
 * S4 is the fastest proxy. Without interceptors it takes 2.4 ns, below the 14.4 baseline of 3.07 ns. Trait proxies and S5
   stay above that baseline, at 1.4 to 1.5 times it.
 * S4 ends the chain in a `super` call. S5 and trait proxies resolve their target and call it through its descriptor
@@ -822,7 +823,7 @@ of the proxy rows are between ± 0.023 and ± 0.090:
 The proxy rows' errors are between ± 0.061 and ± 1.417 ns. Two rows are wider: the contextual target with three
 interceptors (± 3.619) and S4 with three (± 3.557).
 
-* **Without interceptors and with one,** trait proxies are 1.1 to 1.4 ns faster (13 to 16 %). S4 is as fast as on the
+* **Without interceptors and with one,** trait proxies are 0.8 to 1.4 ns faster (10 to 16 %). S4 is as fast as on the
   Graal JIT: 2.4 ns, about the 14.4 baseline of 2.4 to 2.6 ns.
 * **With three interceptors** every proxy takes 22 to 24 ns, as before, within the errors. The contexts escape, as
   under "Allocation" below.
@@ -836,10 +837,18 @@ the JMH forks inherit (`m6-driver-summary.txt`). Before that, four C2 runs had b
   about 10:13 on, every variant in every fork of these runs became 2 to 2.5 times slower in its third or fourth warm-up
   iteration, the direct call and the JDK proxy included **[V]**: "before" and "after" alike, with the same JVM options.
 
-The processor is an i7-14700KF, with P-cores and E-cores. The likely explanation is the scheduler moving the
-benchmark thread to an E-core **[A]**: with the affinity the effect is gone on both sides **[V]**. The Graal runs and
-the loop harness ran before 10:13 and show no such step. That logical processors 0 to 15 are the P-cores is Windows'
-usual numbering on this processor, not checked **[A]**. Phase 5's measurements ran without affinity.
+With the affinity the effect is gone on both sides **[V]**. The cause was not established; there are two candidates
+**[A]**:
+
+* **The scheduler.** The processor is an i7-14700KF, with P-cores and E-cores, and the scheduler may have moved the
+  benchmark thread to an E-core.
+* **Load from other sessions.** Other sessions were building on the machine during this work; at 11:01, for example,
+  another session's sbt was running **[V]**. The driver's load check reads WMI's `LoadPercentage`, which has missed such
+  load before.
+
+The Graal runs and the loop harness ran before 10:13 and show no such step. That logical processors 0 to 15 are the
+P-cores is Windows' usual numbering on this processor, not checked **[A]**. Phase 5's measurements ran without
+affinity.
 
 **Per call in a native image [V]** (`m6-call-overhead.txt`, loop harness). ns per call:
 
@@ -890,7 +899,7 @@ described above). On the Graal JIT it is about zero in every variant, before and
 | S4, 0 / 1 / 3 interceptors | — | ≈ 0 / ≈ 0 / 208 |
 | S5, 0 / 1 / 3 interceptors | — | ≈ 0 / ≈ 0 / 208 |
 
-* **Three interceptors: 24 bytes more per call.** Since milestone 3 an `InvocationContext` value has a seventh reference
+* **Three interceptors: 24 bytes more per call.** An `InvocationContext` value now has a seventh reference
   field: the handle that `proceedToTarget` and the terminal call use. With compressed references that makes 48 bytes
   instead of 40 **[A]**, from the field layout, and three contexts are 24 bytes more. As in phase 5, C2 does not
   scalar-replace a chain of three contexts.
@@ -925,10 +934,12 @@ remove. Sizes in bytes:
 * A proxy shape costs 3,021 bytes less than before (−18 %), and the fixed part shrinks by 122,880 bytes (−48 %).
   Phase 5 measured 16,922 and 266,240 bytes (11.8), so the "before" run reproduces them within 1 % and 5 %. The fixed
   part was not analysed per class, as in 11.8.
-* The descriptor-only image grows by 124 bytes more per shape than before. The index now holds per shape its member
-  list (an `x t` record, 110 bytes) and, per final requesting class, the two reasons why it has no class proxy (`x u` and
-  `x v`, 66 bytes each). In the 100-shape module that is 24,195 more index bytes **[V]**, measured in its generated
-  `Module.scala`.
+* The descriptor-only image grows by 124 bytes more per shape than before. The index holds 242 more bytes per shape
+  **[V]**, 24,195 in the 100-shape module (its generated `Module.scala`). They are:
+  * each shape's member list, an `x t` record of 110 bytes;
+  * per final requesting class, the two reasons why it has no class proxy, `x u` and `x v`, 66 bytes each.
+
+  How much of that reaches the image was not analysed **[A]**.
 * Every executable size is a multiple of 4,096 bytes. A per-shape figure over 99 shapes is therefore accurate to about
   ± 41 bytes **[V]**.
 
@@ -948,7 +959,8 @@ apart from line ends **[V]**. Sizes in bytes:
 
 * **Per class, the two class forms add 27,886 bytes** to the trait proxy's 13,777. How the two forms divide that was not
   measured.
-* **The fixed part grows by 73,728 bytes,** from 131,072 to 204,800, for the runtime of class proxies.
+* **The fixed part grows by 73,728 bytes,** from 131,072 to 204,800. Presumably this is the runtime of class proxies
+  **[A]**.
 * **Reachability.** A module's `Proxies` creates proxies through two switches **[V]** (the generated code):
   * `newProxy` covers every trait shape and every S5 class shape;
   * `newIntercepted` covers every S4 class.
@@ -956,9 +968,9 @@ apart from line ends **[V]**. Sizes in bytes:
   A program that creates any delegating proxy of a module therefore carries every S5 class of that module, and one
   that creates any intercepted instance carries every S4 class **[A]**. A container that intercepts every bean through
   S4 and gives client proxies to only a few beans would still carry S5 for every requesting class.
-* **Descriptor-only image.** It grows here by 3,972 bytes per class, as before the branch: open classes have no
-  reasons in the index. With final classes it grew by 4,096 bytes per class. This agrees with 132 bytes of reasons per
-  final class.
+* **Descriptor-only image.** It grows here by 3,972 bytes per class, as before the branch, against 4,096 bytes with
+  final classes. Yet this module's index is the larger one **[V]**: its member lists alone take 34,485 bytes, and it
+  has no reasons. The index size therefore does not explain the 124 bytes. They were not analysed **[A]**.
 
 **Class files [V]** (`m6-classfiles.txt`). On the JVM a generated proxy is a class file of its own; a JDK proxy was a
 class the JDK generated at run time. The size modules have the same sources before and after. Per shape, from 1 to 100
@@ -1007,7 +1019,10 @@ The same per class for the open classes, all three forms:
 | Annotation checks | 15,634,432 | 15,634,432 |
 
 * The synthetic program grows by 12,288 bytes (+0.04 %), the annotation checks not at all. The synthetic module's
-  generated code changed only as stated above. The 12 KB were not analysed **[A]**.
+  generated code changed only as stated above.
+* The 12 KB lie within the variation between builds of the same code **[V]**. verify-static of the milestone-6 commit
+  built the annotation checks at 15,646,720 bytes, 12,288 more than here (`m6-verify-static.txt`). That commit's
+  runtime and generator are those of `cbea661`.
 * For phase 5, 11.8 reported 8 KB for the synthetic module.
 
 **First use of a shape [V]** (`m6-size-and-first-use.txt`). 100 shapes, in five fresh JVMs and one native run. The
@@ -1060,9 +1075,10 @@ no part of the framework.
   generated code. ABI 4 (milestone 4).
 * **Faster and smaller than phase 5's JDK proxies (11.6),** with one exception: three interceptors in a native image.
   With three interceptors on C2 they are as fast as before.
-* **The checks pass.** On `cbea661`: verify-static, `jsConformance`, the plugin's scripted tests and both sample builds
-  (11.5). The commit of milestone 6 adds only measurement projects that root does not aggregate; verify-static was run
-  again on it, and its result follows in a separate commit.
+* **The checks pass.**
+  * On `cbea661`: verify-static, `jsConformance`, the plugin's scripted tests and both sample builds (11.5).
+  * On `a30b49c`, the commit of milestone 6: verify-static and the corpus run (11.8). That commit adds only measurement
+    projects that root does not aggregate.
 
 **Against the brief.** The brief's milestones 1 to 6 are done. As the brief demands:
 
@@ -1125,5 +1141,28 @@ Where results contradict the architecture document, the sections above say so ra
 * **Not run:**
   * Linux;
   * CI, because nothing is pushed;
-  * the CI-only steps with Scala 3.10.1;
-  * the corpus run.
+  * the CI-only steps with Scala 3.10.1.
+
+### 11.8 Checks of the milestone-6 commit
+
+`a30b49c` was checked from a snapshot worktree at that commit **[V]**:
+
+* **verify-static** (`m6-verify-static.txt`): all 21 steps pass, "failed steps: none". These include the unit tests,
+  the golden test, the forbidden-API scan, the conformance in native images, the phase-5 checks with the negative
+  check, the link check and `phase5-platforms`.
+* **The corpus run** (`m6-corpus-run.txt`), `ap0Corpus/corpusRun`, which verify-static does not include. It was run on
+  the commit and, for comparison, on `master` at `04d60c4`. All three JARs give the same diagnostics, code by code, as
+  on `master`, and their generated code compiles with 0 errors: PASS. Only the encoded index shrinks, because the JVM
+  method keys are gone:
+
+  | JAR | `master` | This branch |
+  |---|---|---|
+  | scala-library | 2,076,696 bytes | 2,045,978 bytes (−1.5 %) |
+  | scala3-compiler | 3,650,290 bytes | 3,597,077 bytes (−1.5 %) |
+  | scalatest-core | 1,563,543 bytes | 1,532,351 bytes (−2.0 %) |
+
+  Milestones 2 to 5 had not run the corpus. Their changes to extraction and emission (the shapes' member lists, the
+  reasons, the inertness check, the removed keys) are covered by this run.
+
+Not run again, because milestone 6 changed nothing they read: `jsConformance`, the plugin's scripted tests, the sample
+builds and the ABI compatibility script (11.3, 11.5).
