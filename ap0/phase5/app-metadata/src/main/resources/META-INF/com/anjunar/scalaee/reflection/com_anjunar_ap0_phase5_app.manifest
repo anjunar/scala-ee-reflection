@@ -3,11 +3,14 @@ m com_anjunar_ap0_phase5_app 3
 d p5.app.AppService
 d p5.app.ClockGreeter
 d p5.app.Decorated
+d p5.app.Inventory
+d p5.app.InventoryImpl
 d p5.app.Ledger
 d p5.app.LedgerImpl
 d p5.app.LogNotifier
 d p5.app.Notifier
 d p5.app.Producers$
+p p5.app.Inventory
 p p5.app.Ledger
 p p5.app.Notifier
-z D4D16E0B
+z 42527D0D

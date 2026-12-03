@@ -49,3 +49,11 @@ object Producers:
 /** A decorator whose delegate parameter requests `[Notifier]`. */
 final class Decorated(@p5.lib.Delegate val delegate: Notifier) extends Notifier:
   def send(message: String): String = "[" + delegate.send(message) + "]"
+
+/** Phase-5 follow-up, decision 4: an optional request of a class with a proxyable trait registers its shape as any. */
+trait Inventory:
+  def count(): Int
+
+@p5.lib.OptionalScoped
+final class InventoryImpl extends Inventory:
+  def count(): Int = 3

@@ -4,6 +4,9 @@ d p5.lib.Clock
 d p5.lib.Delegate
 d p5.lib.JNamed
 d p5.lib.Logged
+d p5.lib.MixedScope
+d p5.lib.OptionalScoped
+d p5.lib.OptionalStereotype
 d p5.lib.Produced
 d p5.lib.Remote
 d p5.lib.RequestScoped
@@ -11,4 +14,4 @@ d p5.lib.Scoped
 d p5.lib.Session
 p p5.lib.Clock
 p p5.lib.JNamed
-z C6176B3E
+z 60CBC169

@@ -1287,7 +1287,8 @@ lazy val phase5Shapes: Seq[Seq[String]] = Seq(
   Seq("com.acme.proxy.Auditable", "p5.lib.Clock"),
   Seq("com.acme.proxy.Greeter", "p5.lib.Clock"),
   Seq("p5.app.Ledger"),
-  Seq("p5.app.Notifier")
+  Seq("p5.app.Notifier"),
+  Seq("p5.app.Inventory")
 )
 
 lazy val ap0Phase5Checks = project
@@ -1393,6 +1394,10 @@ lazy val ap0Phase5Negative = project
         ("warning R137", "parameter plain of neg.NegDecorator carries @p5.lib.Delegate, which requests the proxy shape of its type"),
         ("warning R137", "parameter sealedOne of neg.NegDecorator carries @p5.lib.Delegate"),
         ("warning R137", "parameter cm of neg.NegDecorator.handle carries @p5.lib.Delegate"),
+        ("info R130", "neg.PlainOptional carries @p5.lib.OptionalScoped, which requests a proxy, but it implements no proxyable trait or Java interface: a JDK proxy needs one (11.5). The request is optional"),
+        ("info R130", "neg.PlainStereotyped carries @p5.lib.OptionalStereotype, which requests a proxy"),
+        ("warning R130", "neg.PlainOptionalBound carries @p5.lib.OptionalScoped, @p5.lib.Logged (on neg.PlainOptionalBound.x), which requests a proxy"),
+        ("warning R130", "neg.PlainMixed carries @p5.lib.MixedScope, which requests a proxy"),
         ("warning R131", "trait neg.NameBox of neg.NameBoxImpl is left out of its proxy shape: it is not proxyable: its member get returns the value class neg.Name under the JVM key get(), which a generic member it overrides shares")
       )
       val found      = expected.map { case (prefix, fragment) => (prefix, fragment, diagnostics.find(d => d.startsWith(prefix) && d.contains(fragment))) }

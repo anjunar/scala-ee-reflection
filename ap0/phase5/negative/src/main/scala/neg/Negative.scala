@@ -114,3 +114,22 @@ object NegProducers:
 
 final class NegDecorator(@p5.lib.Delegate val plain: Plain, @p5.lib.Delegate val sealedOne: Sealed):
   def handle(@p5.lib.Delegate cm: UsesCm): Int = 1
+
+/** Phase-5 follow-up, decision 4: classes without proxyable trait that request optionally (R130 as an info) and not. */
+@p5.lib.OptionalScoped
+final class PlainOptional:
+  def x(): Int = 1
+
+@p5.lib.OptionalStereotype
+final class PlainStereotyped:
+  def x(): Int = 1
+
+/** An optional scope and an interceptor binding: the binding is not optional, so R130 stays a warning. */
+@p5.lib.OptionalScoped
+final class PlainOptionalBound:
+  @Logged
+  def x(): Int = 1
+
+@p5.lib.MixedScope
+final class PlainMixed:
+  def x(): Int = 1

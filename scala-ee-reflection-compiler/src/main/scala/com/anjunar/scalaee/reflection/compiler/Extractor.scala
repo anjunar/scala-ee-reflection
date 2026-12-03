@@ -2469,6 +2469,41 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
   private def requestingResult(a: Symbol): Boolean    = carriesMarker(ProxiedResultClass, a)
   private def requestingParameter(a: Symbol): Boolean = carriesMarker(ProxiedParameterClass, a)
 
+  /** Whether a requesting annotation class requests optionally (phase-5 follow-up, decision 4): every route from it to
+    * `@proxied`, through meta-annotations, says `optional = true`. Cycles add no route.
+    */
+  private val optionalCache = mutable.HashMap.empty[Symbol, Boolean]
+  private def optionalRequest(a: Symbol): Boolean =
+    optionalCache.get(a) match
+      case Some(r) => r
+      case None =>
+        optionalCache(a) = true
+        val r =
+          try
+            val routes = a.annotations.flatMap { t =>
+              val c = t.tpe.typeSymbol
+              if c.fullName == ProxiedClass then List(optionalArgument(t))
+              else if requesting(c) then List(optionalRequest(c))
+              else Nil
+            }
+            routes.nonEmpty && routes.forall(identity)
+          catch
+            case e: VirtualMachineError => throw e
+            case _: Throwable           => false
+        optionalCache(a) = r
+        r
+
+  /** The `optional` argument of a `@proxied` annotation term: `true` only if written as `true`, named or positional. */
+  private def optionalArgument(t: Term): Boolean =
+    def isTrue(arg: Term): Boolean = arg match
+      case NamedArg("optional", value) => isTrue(value)
+      case Literal(BooleanConstant(v)) => v
+      case Typed(value, _)             => isTrue(value)
+      case _                           => false
+    t match
+      case Apply(_, args) => args.exists(isTrue)
+      case _              => false
+
   /** Whether annotation class `a` carries the marker `marker`, directly or through annotation classes that do. */
   private val carriesCache = mutable.HashMap.empty[(String, Symbol), Boolean]
   private def carriesMarker(marker: String, a: Symbol): Boolean =
@@ -2620,9 +2655,14 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
         report(Diagnostic.NotProxyable, "warning", c, tasty, "trait " + fullNameOf(t) + " of " + fullNameOf(c) + " is left out of its proxy shape: it is not proxyable: " + r + " (11.4)")
       }
       if minimal.isEmpty then
-        report(Diagnostic.ProxyNotPossible, "warning", c, tasty,
+        // Phase-5 follow-up (decision 4): only optional requests (`@proxied(optional = true)` on every route) leave the
+        // judgement to the downstream framework: an info. Any other request, an interceptor binding among them, warns.
+        val optional = requests.forall(r => optionalRequest(r.annotation))
+        report(Diagnostic.ProxyNotPossible, if optional then "info" else "warning", c, tasty,
           fullNameOf(c) + " carries " + names + ", which requests a proxy, but it implements no proxyable trait or Java interface: a JDK proxy needs one (11.5)." +
-            undescribedTraits(c) + " Let it expose a trait for its contextual or intercepted members, or do without the proxy.")
+            undescribedTraits(c) +
+            (if optional then " The request is optional (@proxied(optional = true)): no shape is registered, and the framework that requested it decides."
+             else " Let it expose a trait for its contextual or intercepted members, or do without the proxy."))
       else if register(minimal, where, "of " + fullNameOf(c) + ", requested by " + names) then
         val proxied = minimal.flatMap(t => t :: This(t).tpe.baseClasses.filter(traitLike)).toSet
         // 11.5: a requesting annotation on a method no proxied trait declares is not intercepted (R133).

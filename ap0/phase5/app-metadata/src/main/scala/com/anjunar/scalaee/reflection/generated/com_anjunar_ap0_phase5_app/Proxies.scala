@@ -12,6 +12,7 @@ final class Proxies extends _root_.com.anjunar.scalaee.reflection.spi.ProxyModul
     (shape: @_root_.scala.annotation.switch) match
       case 0 => _root_.java.lang.reflect.Proxy.newProxyInstance(_root_.scala.Predef.classOf[_root_.com.acme.proxy.Auditable].getClassLoader, _root_.scala.Array[_root_.java.lang.Class[?]](_root_.scala.Predef.classOf[_root_.com.acme.proxy.Auditable], _root_.scala.Predef.classOf[_root_.p5.lib.Clock]), h)
       case 1 => _root_.java.lang.reflect.Proxy.newProxyInstance(_root_.scala.Predef.classOf[_root_.com.acme.proxy.Greeter].getClassLoader, _root_.scala.Array[_root_.java.lang.Class[?]](_root_.scala.Predef.classOf[_root_.com.acme.proxy.Greeter], _root_.scala.Predef.classOf[_root_.p5.lib.Clock]), h)
-      case 2 => _root_.java.lang.reflect.Proxy.newProxyInstance(_root_.scala.Predef.classOf[_root_.p5.app.Ledger].getClassLoader, _root_.scala.Array[_root_.java.lang.Class[?]](_root_.scala.Predef.classOf[_root_.p5.app.Ledger]), h)
-      case 3 => _root_.java.lang.reflect.Proxy.newProxyInstance(_root_.scala.Predef.classOf[_root_.p5.app.Notifier].getClassLoader, _root_.scala.Array[_root_.java.lang.Class[?]](_root_.scala.Predef.classOf[_root_.p5.app.Notifier]), h)
+      case 2 => _root_.java.lang.reflect.Proxy.newProxyInstance(_root_.scala.Predef.classOf[_root_.p5.app.Inventory].getClassLoader, _root_.scala.Array[_root_.java.lang.Class[?]](_root_.scala.Predef.classOf[_root_.p5.app.Inventory]), h)
+      case 3 => _root_.java.lang.reflect.Proxy.newProxyInstance(_root_.scala.Predef.classOf[_root_.p5.app.Ledger].getClassLoader, _root_.scala.Array[_root_.java.lang.Class[?]](_root_.scala.Predef.classOf[_root_.p5.app.Ledger]), h)
+      case 4 => _root_.java.lang.reflect.Proxy.newProxyInstance(_root_.scala.Predef.classOf[_root_.p5.app.Notifier].getClassLoader, _root_.scala.Array[_root_.java.lang.Class[?]](_root_.scala.Predef.classOf[_root_.p5.app.Notifier]), h)
       case _ => noSuchShape(shape)

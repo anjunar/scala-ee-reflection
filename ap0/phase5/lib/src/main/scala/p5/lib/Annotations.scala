@@ -33,3 +33,16 @@ final class Delegate extends scala.annotation.StaticAnnotation
 @proxied
 @Produced
 final class Session extends scala.annotation.StaticAnnotation
+
+/** An optional request (phase-5 follow-up, decision 4; CDI RR-21): a class without proxyable trait gets R130 as an info. */
+@proxied(optional = true)
+final class OptionalScoped extends scala.annotation.StaticAnnotation
+
+/** Optional through a meta-annotation: every route to `@proxied` is optional. */
+@OptionalScoped
+final class OptionalStereotype extends scala.annotation.StaticAnnotation
+
+/** One optional and one required route: not optional. */
+@OptionalScoped
+@Scoped
+final class MixedScope extends scala.annotation.StaticAnnotation

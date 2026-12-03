@@ -9,16 +9,18 @@ final class Module extends _root_.com.anjunar.scalaee.reflection.spi.MetadataMod
   override def abiVersion: _root_.scala.Int = 3
 
   override def index: _root_.scala.Array[_root_.java.lang.String] =
-    _root_.scala.Array[_root_.java.lang.String]("anjunar-index 2\ns p5/app/AppService#\ns p5/lib/RequestScoped#\ns com/acme/proxy/Auditable#\ns p5/lib/Clock#\ns java/lang/Object#\ns scala/Matchable#\ns scala/Any#\ns p5/app/ClockGreeter#\ns com/acme/proxy/Greeter#\ns p5/app/Decorated#\ns p5/app/Notifier#\ns p5/app/Ledger#\ns p5/app/LedgerImpl#\ns p5/app/LogNotifier#\ns p5/app/Producers.\nx s 2 3\nx s 8 3\nx s 11\nx s 10\ne Class 0 p5.app.AppService p5.app.AppService 1 1 2 3 4 5 6\ne Class 7 p5.app.ClockGreeter p5.app.ClockGreeter 0 3 8 4 5 6\ne Class 9 p5.app.Decorated p5.app.Decorated 0 10 4 5 6\ne Trait 11 p5.app.Ledger p5.app.Ledger 0 4 5 6\nx p\ne Class 12 p5.app.LedgerImpl p5.app.LedgerImpl 0 11 4 5 6\ne Class 13 p5.app.LogNotifier p5.app.LogNotifier 0 10 4 5 6\ne Trait 10 p5.app.Notifier p5.app.Notifier 0 4 5 6\nx p\ne Object 14 p5.app.Producers p5.app.Producers$ 0 4 5 6\nz AD67B4B4\n")
+    _root_.scala.Array[_root_.java.lang.String]("anjunar-index 2\ns p5/app/AppService#\ns p5/lib/RequestScoped#\ns com/acme/proxy/Auditable#\ns p5/lib/Clock#\ns java/lang/Object#\ns scala/Matchable#\ns scala/Any#\ns p5/app/ClockGreeter#\ns com/acme/proxy/Greeter#\ns p5/app/Decorated#\ns p5/app/Notifier#\ns p5/app/Inventory#\ns p5/app/InventoryImpl#\ns p5/lib/OptionalScoped#\ns p5/app/Ledger#\ns p5/app/LedgerImpl#\ns p5/app/LogNotifier#\ns p5/app/Producers.\nx s 2 3\nx s 8 3\nx s 11\nx s 14\nx s 10\ne Class 0 p5.app.AppService p5.app.AppService 1 1 2 3 4 5 6\ne Class 7 p5.app.ClockGreeter p5.app.ClockGreeter 0 3 8 4 5 6\ne Class 9 p5.app.Decorated p5.app.Decorated 0 10 4 5 6\ne Trait 11 p5.app.Inventory p5.app.Inventory 0 4 5 6\nx p\ne Class 12 p5.app.InventoryImpl p5.app.InventoryImpl 1 13 11 4 5 6\ne Trait 14 p5.app.Ledger p5.app.Ledger 0 4 5 6\nx p\ne Class 15 p5.app.LedgerImpl p5.app.LedgerImpl 0 14 4 5 6\ne Class 16 p5.app.LogNotifier p5.app.LogNotifier 0 10 4 5 6\ne Trait 10 p5.app.Notifier p5.app.Notifier 0 4 5 6\nx p\ne Object 17 p5.app.Producers p5.app.Producers$ 0 4 5 6\nz 13AA36AD\n")
 
   override def load(slot: _root_.scala.Int): _root_.com.anjunar.scalaee.reflection.spi.ClassMetadata =
     (slot: @_root_.scala.annotation.switch) match
       case 0 => (new _root_.p5.app.`AppService$$Reflection`(): _root_.scala.AnyRef).asInstanceOf[_root_.com.anjunar.scalaee.reflection.spi.ClassMetadata]
       case 1 => (new _root_.p5.app.`ClockGreeter$$Reflection`(): _root_.scala.AnyRef).asInstanceOf[_root_.com.anjunar.scalaee.reflection.spi.ClassMetadata]
       case 2 => (new _root_.p5.app.`Decorated$$Reflection`(): _root_.scala.AnyRef).asInstanceOf[_root_.com.anjunar.scalaee.reflection.spi.ClassMetadata]
-      case 3 => (new _root_.p5.app.`Ledger$$Reflection`(): _root_.scala.AnyRef).asInstanceOf[_root_.com.anjunar.scalaee.reflection.spi.ClassMetadata]
-      case 4 => (new _root_.p5.app.`LedgerImpl$$Reflection`(): _root_.scala.AnyRef).asInstanceOf[_root_.com.anjunar.scalaee.reflection.spi.ClassMetadata]
-      case 5 => (new _root_.p5.app.`LogNotifier$$Reflection`(): _root_.scala.AnyRef).asInstanceOf[_root_.com.anjunar.scalaee.reflection.spi.ClassMetadata]
-      case 6 => (new _root_.p5.app.`Notifier$$Reflection`(): _root_.scala.AnyRef).asInstanceOf[_root_.com.anjunar.scalaee.reflection.spi.ClassMetadata]
-      case 7 => (new _root_.p5.app.`Producers$$$Reflection`(): _root_.scala.AnyRef).asInstanceOf[_root_.com.anjunar.scalaee.reflection.spi.ClassMetadata]
+      case 3 => (new _root_.p5.app.`Inventory$$Reflection`(): _root_.scala.AnyRef).asInstanceOf[_root_.com.anjunar.scalaee.reflection.spi.ClassMetadata]
+      case 4 => (new _root_.p5.app.`InventoryImpl$$Reflection`(): _root_.scala.AnyRef).asInstanceOf[_root_.com.anjunar.scalaee.reflection.spi.ClassMetadata]
+      case 5 => (new _root_.p5.app.`Ledger$$Reflection`(): _root_.scala.AnyRef).asInstanceOf[_root_.com.anjunar.scalaee.reflection.spi.ClassMetadata]
+      case 6 => (new _root_.p5.app.`LedgerImpl$$Reflection`(): _root_.scala.AnyRef).asInstanceOf[_root_.com.anjunar.scalaee.reflection.spi.ClassMetadata]
+      case 7 => (new _root_.p5.app.`LogNotifier$$Reflection`(): _root_.scala.AnyRef).asInstanceOf[_root_.com.anjunar.scalaee.reflection.spi.ClassMetadata]
+      case 8 => (new _root_.p5.app.`Notifier$$Reflection`(): _root_.scala.AnyRef).asInstanceOf[_root_.com.anjunar.scalaee.reflection.spi.ClassMetadata]
+      case 9 => (new _root_.p5.app.`Producers$$$Reflection`(): _root_.scala.AnyRef).asInstanceOf[_root_.com.anjunar.scalaee.reflection.spi.ClassMetadata]
       case _ => noSuchSlot(slot)

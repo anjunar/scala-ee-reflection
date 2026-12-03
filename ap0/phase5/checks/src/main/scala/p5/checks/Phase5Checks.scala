@@ -11,7 +11,7 @@ import com.anjunar.scalaee.reflection.*
 import com.anjunar.scalaee.reflection.intercept.*
 import com.anjunar.scalaee.reflection.runtime.proxy.ProxyTesting
 import com.acme.proxy.*
-import p5.app.{AppService, ClockGreeter, Decorated, Ledger, LogNotifier, Notifier, Producers}
+import p5.app.{AppService, ClockGreeter, Decorated, Inventory, InventoryImpl, Ledger, LogNotifier, Notifier, Producers}
 import p5.lib.{Clock, JNamed}
 
 /** The production path: `registry.proxies`, proxies created by the modules' generated call sites (image A of check 9). */
@@ -558,6 +558,15 @@ object Checks:
       same(service.asInstanceOf[Clock].zone, "UTC", "[Auditable, Clock]: the result type of Producers.service (@Session: @proxied and, through @Produced, @proxiedResult)")
       same(factory.shapes.count(_.interfaces.exists(_.name.startsWith("Producers"))), 0, "no shape for Producers: on a member @proxiedResult takes precedence over @proxied")
       "[Ledger] from a producer's result type, [Notifier] from a decorator's constructor parameter, the result type of a member annotated @Session; created and called (CDI RR-3, RR-22)"
+    }
+
+    // ---------------------------------------------------------------- 16
+    check(16, "optional requests") {
+      val shape = proxyShapeOf(descriptor("p5.app.InventoryImpl")).getOrElse(throw new AssertionError("no shape for InventoryImpl"))
+      same(shape.interfaces.map(_.binaryName), Seq("p5.app.Inventory"), "[Inventory]: an optional request (@OptionalScoped, @proxied(optional = true)) registers the shape of a class with a proxyable trait")
+      val p = factory.newProxy(shape, TargetSource.fixed(new InventoryImpl), noInterceptors)
+      same(p.asInstanceOf[Inventory].count(), 3, "Inventory.count through the proxy")
+      "an optional request registers the shape of a class with a proxyable trait as any request does; without one it is an info (negative check, RR-21)"
     }
 
     println("RESULT: " + passed + " passed, " + failed + " failed")

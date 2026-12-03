@@ -1,5 +1,5 @@
-# Decoded model of module com_anjunar_ap0_phase5_lib (ABI 3, format 2): 9 classes
-index (993 bytes encoded)
+# Decoded model of module com_anjunar_ap0_phase5_lib (ABI 3, format 2): 12 classes
+index (1281 bytes encoded)
   slot 0 p5/lib/Clock# Trait p5.lib.Clock p5.lib.Clock
     annotations []
     baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
@@ -14,19 +14,28 @@ index (993 bytes encoded)
   slot 3 p5/lib/Logged# Class p5.lib.Logged p5.lib.Logged
     annotations [com/anjunar/scalaee/reflection/annotation/proxied#]
     baseClasses [scala/annotation/StaticAnnotation#, scala/annotation/Annotation#, java/lang/Object#, scala/Matchable#, scala/Any#]
-  slot 4 p5/lib/Produced# Class p5.lib.Produced p5.lib.Produced
+  slot 4 p5/lib/MixedScope# Class p5.lib.MixedScope p5.lib.MixedScope
+    annotations [p5/lib/OptionalScoped#, p5/lib/Scoped#]
+    baseClasses [scala/annotation/StaticAnnotation#, scala/annotation/Annotation#, java/lang/Object#, scala/Matchable#, scala/Any#]
+  slot 5 p5/lib/OptionalScoped# Class p5.lib.OptionalScoped p5.lib.OptionalScoped
+    annotations [com/anjunar/scalaee/reflection/annotation/proxied#]
+    baseClasses [scala/annotation/StaticAnnotation#, scala/annotation/Annotation#, java/lang/Object#, scala/Matchable#, scala/Any#]
+  slot 6 p5/lib/OptionalStereotype# Class p5.lib.OptionalStereotype p5.lib.OptionalStereotype
+    annotations [p5/lib/OptionalScoped#]
+    baseClasses [scala/annotation/StaticAnnotation#, scala/annotation/Annotation#, java/lang/Object#, scala/Matchable#, scala/Any#]
+  slot 7 p5/lib/Produced# Class p5.lib.Produced p5.lib.Produced
     annotations [com/anjunar/scalaee/reflection/annotation/proxiedResult#]
     baseClasses [scala/annotation/StaticAnnotation#, scala/annotation/Annotation#, java/lang/Object#, scala/Matchable#, scala/Any#]
-  slot 5 p5/lib/Remote# Class p5.lib.Remote p5.lib.Remote
+  slot 8 p5/lib/Remote# Class p5.lib.Remote p5.lib.Remote
     annotations [com/anjunar/scalaee/reflection/annotation/proxied#]
     baseClasses [scala/annotation/StaticAnnotation#, scala/annotation/Annotation#, java/lang/Object#, scala/Matchable#, scala/Any#]
-  slot 6 p5/lib/RequestScoped# Class p5.lib.RequestScoped p5.lib.RequestScoped
+  slot 9 p5/lib/RequestScoped# Class p5.lib.RequestScoped p5.lib.RequestScoped
     annotations [p5/lib/Scoped#]
     baseClasses [scala/annotation/StaticAnnotation#, scala/annotation/Annotation#, java/lang/Object#, scala/Matchable#, scala/Any#]
-  slot 7 p5/lib/Scoped# Class p5.lib.Scoped p5.lib.Scoped
+  slot 10 p5/lib/Scoped# Class p5.lib.Scoped p5.lib.Scoped
     annotations [com/anjunar/scalaee/reflection/annotation/proxied#]
     baseClasses [scala/annotation/StaticAnnotation#, scala/annotation/Annotation#, java/lang/Object#, scala/Matchable#, scala/Any#]
-  slot 8 p5/lib/Session# Class p5.lib.Session p5.lib.Session
+  slot 11 p5/lib/Session# Class p5.lib.Session p5.lib.Session
     annotations [com/anjunar/scalaee/reflection/annotation/proxied#, p5/lib/Produced#]
     baseClasses [scala/annotation/StaticAnnotation#, scala/annotation/Annotation#, java/lang/Object#, scala/Matchable#, scala/Any#]
 class p5/lib/Clock# (296 bytes encoded)
@@ -90,6 +99,52 @@ class p5/lib/Logged# (311 bytes encoded)
   base scala/Matchable#
   base scala/Any#
   annotation com/anjunar/scalaee/reflection/annotation/proxied# instance 0 () site Class
+  modifiers final
+  constructor `<init>`(). index 0 primary
+    clause plain
+class p5/lib/MixedScope# (314 bytes encoded)
+  fullName p5.lib.MixedScope; binaryName p5.lib.MixedScope; kind Class; runtimeClass #0
+  classes #0 _root_.p5.lib.MixedScope
+  parent scala/annotation/Annotation#
+  parent scala/annotation/StaticAnnotation#
+  base p5/lib/MixedScope#
+  base scala/annotation/StaticAnnotation#
+  base scala/annotation/Annotation#
+  base java/lang/Object#
+  base scala/Matchable#
+  base scala/Any#
+  annotation p5/lib/OptionalScoped# instance 0 () site Class
+  annotation p5/lib/Scoped# instance 1 () site Class
+  modifiers final
+  constructor `<init>`(). index 0 primary
+    clause plain
+class p5/lib/OptionalScoped# (348 bytes encoded)
+  fullName p5.lib.OptionalScoped; binaryName p5.lib.OptionalScoped; kind Class; runtimeClass #0
+  classes #0 _root_.p5.lib.OptionalScoped
+  parent scala/annotation/Annotation#
+  parent scala/annotation/StaticAnnotation#
+  base p5/lib/OptionalScoped#
+  base scala/annotation/StaticAnnotation#
+  base scala/annotation/Annotation#
+  base java/lang/Object#
+  base scala/Matchable#
+  base scala/Any#
+  annotation com/anjunar/scalaee/reflection/annotation/proxied# instance 0 (optional = Bool(true)) site Class
+  modifiers final
+  constructor `<init>`(). index 0 primary
+    clause plain
+class p5/lib/OptionalStereotype# (319 bytes encoded)
+  fullName p5.lib.OptionalStereotype; binaryName p5.lib.OptionalStereotype; kind Class; runtimeClass #0
+  classes #0 _root_.p5.lib.OptionalStereotype
+  parent scala/annotation/Annotation#
+  parent scala/annotation/StaticAnnotation#
+  base p5/lib/OptionalStereotype#
+  base scala/annotation/StaticAnnotation#
+  base scala/annotation/Annotation#
+  base java/lang/Object#
+  base scala/Matchable#
+  base scala/Any#
+  annotation p5/lib/OptionalScoped# instance 0 () site Class
   modifiers final
   constructor `<init>`(). index 0 primary
     clause plain

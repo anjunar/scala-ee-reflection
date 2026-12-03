@@ -1,9 +1,10 @@
-# Decoded model of module com_anjunar_ap0_phase5_app (ABI 3, format 2): 8 classes
-index (822 bytes encoded)
+# Decoded model of module com_anjunar_ap0_phase5_app (ABI 3, format 2): 10 classes
+index (1022 bytes encoded)
   proxyShape 0 [com/acme/proxy/Auditable#, p5/lib/Clock#]
   proxyShape 1 [com/acme/proxy/Greeter#, p5/lib/Clock#]
-  proxyShape 2 [p5/app/Ledger#]
-  proxyShape 3 [p5/app/Notifier#]
+  proxyShape 2 [p5/app/Inventory#]
+  proxyShape 3 [p5/app/Ledger#]
+  proxyShape 4 [p5/app/Notifier#]
   slot 0 p5/app/AppService# Class p5.app.AppService p5.app.AppService
     annotations [p5/lib/RequestScoped#]
     baseClasses [com/acme/proxy/Auditable#, p5/lib/Clock#, java/lang/Object#, scala/Matchable#, scala/Any#]
@@ -13,21 +14,28 @@ index (822 bytes encoded)
   slot 2 p5/app/Decorated# Class p5.app.Decorated p5.app.Decorated
     annotations []
     baseClasses [p5/app/Notifier#, java/lang/Object#, scala/Matchable#, scala/Any#]
-  slot 3 p5/app/Ledger# Trait p5.app.Ledger p5.app.Ledger
+  slot 3 p5/app/Inventory# Trait p5.app.Inventory p5.app.Inventory
     annotations []
     baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
     proxyable
-  slot 4 p5/app/LedgerImpl# Class p5.app.LedgerImpl p5.app.LedgerImpl
+  slot 4 p5/app/InventoryImpl# Class p5.app.InventoryImpl p5.app.InventoryImpl
+    annotations [p5/lib/OptionalScoped#]
+    baseClasses [p5/app/Inventory#, java/lang/Object#, scala/Matchable#, scala/Any#]
+  slot 5 p5/app/Ledger# Trait p5.app.Ledger p5.app.Ledger
+    annotations []
+    baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
+    proxyable
+  slot 6 p5/app/LedgerImpl# Class p5.app.LedgerImpl p5.app.LedgerImpl
     annotations []
     baseClasses [p5/app/Ledger#, java/lang/Object#, scala/Matchable#, scala/Any#]
-  slot 5 p5/app/LogNotifier# Class p5.app.LogNotifier p5.app.LogNotifier
+  slot 7 p5/app/LogNotifier# Class p5.app.LogNotifier p5.app.LogNotifier
     annotations []
     baseClasses [p5/app/Notifier#, java/lang/Object#, scala/Matchable#, scala/Any#]
-  slot 6 p5/app/Notifier# Trait p5.app.Notifier p5.app.Notifier
+  slot 8 p5/app/Notifier# Trait p5.app.Notifier p5.app.Notifier
     annotations []
     baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
     proxyable
-  slot 7 p5/app/Producers. Object p5.app.Producers p5.app.Producers$
+  slot 9 p5/app/Producers. Object p5.app.Producers p5.app.Producers$
     annotations []
     baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
 class p5/app/AppService# (552 bytes encoded)
@@ -110,6 +118,36 @@ class p5/app/Decorated# (391 bytes encoded)
     overrides [p5/app/Notifier#send().]
     clause plain
       parameter message: java/lang/String# class #2
+class p5/app/Inventory# (236 bytes encoded)
+  fullName p5.app.Inventory; binaryName p5.app.Inventory; kind Trait; runtimeClass #0
+  classes #0 _root_.p5.app.Inventory
+  parent java/lang/Object#
+  base p5/app/Inventory#
+  base java/lang/Object#
+  base scala/Matchable#
+  base scala/Any#
+  modifiers abstract
+  method count(). count index 0 returns scala/Int#
+    modifiers abstract
+    clause plain
+    proxyKeys count()I
+class p5/app/InventoryImpl# (323 bytes encoded)
+  fullName p5.app.InventoryImpl; binaryName p5.app.InventoryImpl; kind Class; runtimeClass #0
+  classes #0 _root_.p5.app.InventoryImpl
+  parent java/lang/Object#
+  parent p5/app/Inventory#
+  base p5/app/InventoryImpl#
+  base p5/app/Inventory#
+  base java/lang/Object#
+  base scala/Matchable#
+  base scala/Any#
+  annotation p5/lib/OptionalScoped# instance 0 () site Class
+  modifiers final
+  constructor `<init>`(). index 0 primary
+    clause plain
+  method count(). count index 0 returns scala/Int#
+    overrides [p5/app/Inventory#count().]
+    clause plain
 class p5/app/Ledger# (234 bytes encoded)
   fullName p5.app.Ledger; binaryName p5.app.Ledger; kind Trait; runtimeClass #0
   classes #0 _root_.p5.app.Ledger
