@@ -96,6 +96,11 @@ final class Extractor(
     */
   val classReasons: mutable.TreeMap[String, (Option[String], Option[String])] = mutable.TreeMap.empty
 
+  /** Phase 6a (CDI requirement RR-29): the members of every described class of the module that a generated class of
+    * another module can extend (not final, sealed or an object), by `SymbolId`, for the build manifest (`c` records).
+    */
+  val classMembers: mutable.TreeMap[String, Vector[ClassMemberRecord]] = mutable.TreeMap.empty
+
   def inspect(using Quotes)(tastys: List[Tasty[quotes.type]]): Unit =
     val run   = new ExtractionRun[quotes.type](quotes, classDirectory, lookup, this)
     // R4: a compilation unit whose trees cannot be traversed is reported and left out (milestone 7). Only the module's
@@ -141,6 +146,15 @@ final class MetadataLookup(classpath: List[String]):
     * binary name, as its module's manifest records them (`r`); empty if none are recorded.
     */
   def proxyMembers(binaryName: String): Vector[ProxyMemberRecord] = proxyMemberInfo.getOrElse(binaryName, Vector.empty)
+
+  /** Phase 6a (CDI requirement RR-29): the members of a described class of a dependency that a generated class can
+    * extend, by its JVM binary name, as its module's manifest records them (`c`); `None` if its module records none (a
+    * module generated before phase 6a, or a class no generated class can extend).
+    */
+  def classMembers(binaryName: String): Option[Vector[ClassMemberRecord]] = classMemberInfo.get(binaryName)
+
+  private lazy val classMemberInfo: Map[String, Vector[ClassMemberRecord]] =
+    read.manifests.iterator.flatMap(_.manifest.classMembers).toVector.groupMap(_._1)(_._2)
 
   private lazy val proxyMemberInfo: Map[String, Vector[ProxyMemberRecord]] =
     read.manifests.iterator.flatMap(_.manifest.proxyMembers).toVector.groupMap(_._1)(_._2)
@@ -2492,7 +2506,7 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
     val s = symbolsById(tid)
     val d = out.classes.find(_.id == tid).get
     // The invocability of the members after the generator's validation (Generator.validate), without its diagnostics.
-    val spec = Generator.validate(d, mutable.ArrayBuffer.empty[Diagnostic]).spec
+    val spec = validatedSpec(d)
     val java = s.flags.is(Flags.JavaDefined)
     if s.flags.is(Flags.Sealed) then
       fail("it is " + (if java then "a Java sealed interface" else "a sealed trait") + ": the generated proxy class, in another file, cannot extend it")
@@ -3140,6 +3154,8 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
             out.proxyMembers(tid) = members.map(e => ProxyMemberRecord(e.owner, e.kind, e.member, id(e.sym))).toVector
           case Left(reason) => out.proxyability(tid) = Some(reason)
     }
+    // 1b. Phase 6a (RR-29): the members of the classes a generated class of another module can extend.
+    recordClassMembers()
     // 2. The requests of the module's classes and traits (11.4).
     ids.foreach { cid =>
       val c = symbolsById(cid)
@@ -3264,6 +3280,7 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
     )
     val s4 = s4Done.orElse(
       if !wanted.intercepted then None
+      else if !symbolsById.contains(id(c)) then Some(Left("it is a class of another module, whose own module generates its intercepted subclass"))
       else Some(listed().flatMap(ms => interceptedClass(c, ms)).map { (i, overridden) => out.intercepted(binaryNameOf(c)) = i; overridden })
     )
     formResults(c) = (s5, s4)
@@ -3286,7 +3303,7 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
       if !k.exists then Some("it has no primary constructor")
       else if k.flags.is(Flags.Private) || k.flags.is(Flags.PrivateLocal) then Some("its primary constructor is private, so no generated class can call it")
       else if !isPublic(k) then Some("its primary constructor is not public: a generated class is constructed through the primary constructor its descriptor lists")
-      else if primarySpec(c).isEmpty then Some("its descriptor lists no primary constructor")
+      else if primarySpec(c).isEmpty && symbolsById.contains(id(c)) then Some("its descriptor lists no primary constructor")
       else None
     if f.is(Flags.Module) then Some("it is an object")
     else if f.is(Flags.Final) then Some("it is final: no generated class can extend it")
@@ -3316,17 +3333,57 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
           membersOf(b) match
             case Right(es) => es.map(e => (e, None))
             case Left(r)   => throw new NotProxyable("its base trait " + fullNameOf(b) + " of another module records no members: it is not proxyable: " + r)
-        else throw new NotProxyable("its base class " + fullNameOf(b) + " is described by another module, which records no members for class proxies")
+        else
+          // Phase 6a (CDI requirement RR-29): the members another module's manifest records for its class.
+          lookup.classMembers(binaryNameOf(b)) match
+            case Some(records) => recordedClassMembers(b, records)
+            case None =>
+              throw new NotProxyable("its base class " + fullNameOf(b) + " is described by another module, which records no members for class proxies" +
+                " (a module generated before phase 6a: rebuild it)")
       }
       val overriddenBy = found.flatMap(_._1.sym.allOverriddenSymbols).toSet
       Right(found.filterNot(e => overriddenBy(e._1.sym)).distinctBy(e => (e._1.sym, e._1.kind)))
     catch case e: NotProxyable => Left(e.reason)
 
+  /** The members another module's manifest records for one of its classes (phase 6a, RR-29), each resolved to its
+    * declaration in the class or one of its ancestors.
+    */
+  private def recordedClassMembers(b: Symbol, records: Vector[ClassMemberRecord]): List[(ProxyEntry, Option[String])] =
+    val candidates = (b :: This(b).tpe.baseClasses).flatMap(x => x.declarations.filter(_.isTerm))
+    records.toList.map { r =>
+      candidates.find(m => id(m) == r.symbol) match
+        case Some(sym) => (ProxyEntry(r.owner, r.kind, r.member, sym), r.problem)
+        case None =>
+          throw new NotProxyable("the module of its base class " + fullNameOf(b) + " records the member " + r.symbol + ", which its TASTy does not declare: rebuild that module")
+    }
+
+  /** Phase 6a (RR-29): the members of every described class of this run that a generated class of another module can
+    * extend, for the build manifest (`c` records): public, not final, sealed, an object or an annotation class.
+    */
+  private def recordClassMembers(): Unit =
+    symbolsById.keys.toList.sorted.foreach { cid =>
+      val c = symbolsById(cid)
+      val f = c.flags
+      if !traitLike(c) && !f.is(Flags.Module) && !f.is(Flags.Final) && !f.is(Flags.Sealed) && isPublic(c) && !isAnnotationClass(c) &&
+          !c.typeRef.baseClasses.contains(defn.AnyValClass) then
+        try out.classMembers(cid) = specEntries(c).map((e, why) => ClassMemberRecord(e.owner, e.kind, e.member, id(e.sym), why)).toVector
+        catch
+          case e: VirtualMachineError => throw e
+          case _: Throwable           => () // no records: a subclass in another module gets the reason "records no members"
+    }
+
+  /** The specification of a described class after the generator's validation (Generator.validate), without its
+    * diagnostics; once per class (phase 6a: the class member records of RR-29 read it for every extendable class).
+    */
+  private val validatedSpecs = mutable.HashMap.empty[String, com.anjunar.scalaee.reflection.spi.ClassSpec]
+  private def validatedSpec(d: Described): com.anjunar.scalaee.reflection.spi.ClassSpec =
+    validatedSpecs.getOrElseUpdate(d.id, Generator.validate(d, mutable.ArrayBuffer.empty[Diagnostic]).spec)
+
   /** The members a class or trait of this run lists in its specification, resolved to their declarations. */
   private def specEntries(b: Symbol): List[(ProxyEntry, Option[String])] =
     val bid   = id(b)
     val d     = out.classes.find(_.id == bid).get
-    val spec  = Generator.validate(d, mutable.ArrayBuffer.empty[Diagnostic]).spec
+    val spec  = validatedSpec(d)
     val java  = b.flags.is(Flags.JavaDefined)
     val bases = This(b).tpe.baseClasses.drop(1)
     def ownerOf(inheritedFrom: Option[String]): Option[Symbol] = inheritedFrom match
@@ -3427,7 +3484,7 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
             case Some(None)      => ()
       }
       val (typeParameters, names) = classTypeParameterSources(c)
-      val placeholders = primarySpec(c).get.clauses.map { cl =>
+      val placeholders = if primarySpec(c).isEmpty then symbolPlaceholders(c, names) else primarySpec(c).get.clauses.map { cl =>
         val args = cl.parameters.collect {
           case p if !p.tpe.isInstanceOf[Type.Repeated] =>
             val t = p.tpe match
@@ -3448,6 +3505,36 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
           Right((ProxyShapeOut(Vector(shapeInterface(c)), members.toVector, typeParameters, Vector(classParent(c) + placeholders), overrides.toVector, extendsClass = true),
             list.map(_._1.e.sym).toSet))
     catch case e: NotProxyable => Left(e.reason)
+
+  /** The placeholder arguments of the primary constructor of a class of another module, whose descriptor this run does
+    * not hold (phase 6a, RR-3), read from the constructor's signature: `(null.asInstanceOf[T], ...)(using ...)`, a
+    * repeated parameter left out, as [[delegatingClass]] writes them from the descriptor.
+    */
+  private def symbolPlaceholders(c: Symbol, names: (String, Int) => Option[String]): String =
+    def fail(reason: String): Nothing = throw new NotProxyable(reason)
+    val k       = c.primaryConstructor
+    val clauses = k.paramSymss.filter(cl => cl.isEmpty || cl.head.isTerm)
+    def types(t: TypeRepr): List[List[TypeRepr]] = t match
+      case pt: PolyType   => types(pt.resType)
+      case mt: MethodType => mt.paramTypes :: types(mt.resType)
+      case _              => Nil
+    val clauseTypes = types(This(c).tpe.memberType(k))
+    if clauseTypes.size != clauses.size then fail("the clauses of its primary constructor cannot be read")
+    clauses.zip(clauseTypes).map { (syms, tpes) =>
+      val using = syms.headOption.exists(p => p.flags.is(Flags.Given) || p.flags.is(Flags.Implicit))
+      val args = syms.zip(tpes).flatMap { (p, tr) =>
+        toType(tr) match
+          case _: Type.Repeated => None
+          case t =>
+            val u = t match
+              case Type.ByName(x) => x
+              case other          => other
+            Some("null.asInstanceOf[" + Renderer.sourceWith(u, names).getOrElse(fail("the type of its constructor parameter " + p.name + " cannot be written in Scala source")) + "]")
+      }
+      (if using then "(using " else "(") + args.mkString(", ") + ")"
+    }.mkString match
+      case "" => "()"
+      case s  => s
 
   /** The intercepted subclass of class `c` (S4, decision D1): constructed with the class's own constructor arguments,
     * so that the proxy is the instance; it overrides the public, non-final methods and parameterless `def`s the

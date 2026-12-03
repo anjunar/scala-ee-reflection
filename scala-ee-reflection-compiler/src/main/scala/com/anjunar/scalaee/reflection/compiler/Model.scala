@@ -263,6 +263,12 @@ final case class ProxyMemberOut(owner: String, kind: Int, member: String)
   */
 final case class ProxyMemberRecord(owner: String, kind: Int, member: String, symbol: String)
 
+/** One member of a described class that a generated class can extend, as the module's build manifest records it (phase 6a,
+  * CDI requirement RR-29): as [[ProxyMemberRecord]], and why generated code cannot call it, if it cannot. A downstream
+  * module generates the class proxies of its own subclasses of the class with these members.
+  */
+final case class ClassMemberRecord(owner: String, kind: Int, member: String, symbol: String, problem: Option[String])
+
 /** One interface of a shape: its `SymbolId`, JVM binary name and the source text of its class literal's type
   * (`_root_.com.acme.Base[?]`).
   */

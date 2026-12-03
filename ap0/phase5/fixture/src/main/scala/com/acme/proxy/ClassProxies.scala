@@ -99,3 +99,11 @@ class Audit(prefix: String):
 @p5.lib.Traced
 class Both(n: Int):
   def twice(): Int = n * 2
+
+/** Phase 6a (CDI RR-29): a class whose described base class is of another module (p5.lib.BaseService, whose manifest
+  * records its members): both class proxies.
+  */
+@p5.lib.Scoped
+class GreetingService extends p5.lib.BaseService("hi "):
+  def kind(): String             = "greeting"
+  def shout(who: String): String = greet(who).toUpperCase

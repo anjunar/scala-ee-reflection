@@ -70,3 +70,9 @@ class Basket(owner: String):
 
 object BasketProducer:
   @p5.lib.Produced def basket: Basket = new Basket("producer")
+
+/** Phase 6a (CDI RR-3 across modules): a producer of a class of the library module without trait: this module
+  * generates the class's delegating class proxy (S5).
+  */
+object TallyProducer:
+  @p5.lib.Produced def tally: p5.lib.Tally = new p5.lib.Tally(10)

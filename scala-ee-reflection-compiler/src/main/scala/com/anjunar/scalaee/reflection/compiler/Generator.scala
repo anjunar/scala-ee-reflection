@@ -258,7 +258,9 @@ object Generator:
         opts.moduleId, Emitter.abiVersion(classes), classes.map(_.spec.binaryName).toVector, extractor.ancestorHashes.toVector,
         extractor.proxyability.toVector.collect { case (id, None) if binaryNames.contains(id) => binaryNames(id) },
         extractor.proxyability.toVector.collect { case (id, Some(r)) if binaryNames.contains(id) => (binaryNames(id), r) },
-        extractor.proxyMembers.toVector.collect { case (id, ms) if binaryNames.contains(id) => ms.map(m => (binaryNames(id), m)) }.flatten
+        extractor.proxyMembers.toVector.collect { case (id, ms) if binaryNames.contains(id) => ms.map(m => (binaryNames(id), m)) }.flatten,
+        // Phase 6a (RR-29): the members of the classes a generated class of another module can extend.
+        extractor.classMembers.toVector.collect { case (id, ms) if binaryNames.contains(id) => ms.map(m => (binaryNames(id), m)) }.flatten
       )
       files(BuildManifest.path(opts.moduleId).split('/').foldLeft(opts.resourcesOut)(_.resolve(_))) = manifest.render
       // Generated proxies (10.1): the proxy classes, the same on every platform. No service file and no native-image

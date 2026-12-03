@@ -765,6 +765,33 @@ object Checks:
       "a request generates only the forms it names (RR-30), the reason of a form not requested says so; a class without trait that a producer returns gets its delegating class proxy (RR-3)"
     }
 
+    // ---------------------------------------------------------------- 23
+    check(23, "class proxies over a described base class of another module; a produced class of another module") {
+      val greetingD = descriptor("com.acme.proxy.GreetingService").asInstanceOf[ClassDescriptor[GreetingService]]
+      same(factory.classShape(greetingD).isRight && factory.interceptable(greetingD).isRight, true,
+        "GreetingService has both forms: " + factory.classShape(greetingD) + " / " + factory.interceptable(greetingD))
+      val seen  = new StringBuilder
+      val trace = new Interceptor:
+        def aroundInvoke(ctx: InvocationContext): Any =
+          seen.append(ctx.member.name).append(' ')
+          ctx.proceed()
+      val g = factory.newIntercepted(greetingD, Nil, _ => Seq(trace))
+      same(g.shout("x"), "HI X", "S4: shout calls the inherited greet through the generated override")
+      same(g.kind(), "greeting", "kind")
+      same(seen.toString, "shout greet kind ", "the member of the other module's base class is intercepted too")
+      val p = factory.newProxy(factory.classShape(greetingD).toOption.get, TargetSource.fixed(new GreetingService), noInterceptors).asInstanceOf[GreetingService]
+      same(p.greet("y"), "hi y", "S5 delegates the inherited member to the target")
+      same(p.shout("z"), "HI Z", "S5 delegates the own member")
+      // RR-3 across modules: the assembling module generates the S5 of the library's class.
+      val tallyD = descriptor("p5.lib.Tally")
+      val shape  = factory.classShape(tallyD).fold(r => throw new AssertionError(r), identity)
+      val t      = factory.newProxy(shape, TargetSource.fixed(p5.app.TallyProducer.tally), noInterceptors).asInstanceOf[p5.lib.Tally]
+      same(t.add(5), 15, "the produced library class through the S5 the assembling module generated")
+      same(t.current(), 15, "current")
+      expect(factory.interceptable(tallyD).isLeft, "no S4 for a produced class")
+      "a subclass of another module's described class gets both class proxies from that module's member records (RR-29); a producer's result type of another module gets its S5 (RR-3)"
+    }
+
     println("RESULT: " + passed + " passed, " + failed + " failed" + (if skipped.isEmpty then "" else ", " + skipped.size + " skipped (" + skipped.mkString(", ") + ")"))
     System.err.println("# total " + (System.nanoTime() - t0) / 1000 + " us")
     if failed > 0 then Platform.exit(1)
