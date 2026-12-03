@@ -413,3 +413,14 @@ object ProxyMemberSpec:
   final val Invoke = 0
   final val Get    = 1
   final val Set    = 2
+
+/** Where a described class or member is declared (phase 6a, CDI requirement RR-12): one record of a module's source
+  * positions ([[SpecCodec.encodePositions]]), a side file for build-time tools that the runtime never reads.
+  *
+  * @param id     `SymbolId` of the class or member
+  * @param file   the source file as the compiler names it (relative to the build's source root where one is set, with
+  *               `/`); for a Java class the class file, relative to its class directory
+  * @param line   1-based line, `0` where only the file is known (Java classes)
+  * @param column 1-based column, `0` where only the file is known
+  */
+final case class PositionSpec(id: String, file: String, line: Int, column: Int)

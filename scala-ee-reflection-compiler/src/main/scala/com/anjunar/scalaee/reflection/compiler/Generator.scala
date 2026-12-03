@@ -86,6 +86,15 @@ object Generator:
     spec.methods.foreach { m => add(m.annotations); add(m.copiedAnnotations); parameters(m.clauses) }
     found.toVector
 
+  /** Phase 6a (RR-12): a position of the extractor (`path:line:column`, or a path alone) as a record. */
+  def positionSpec(id: String, position: String): com.anjunar.scalaee.reflection.spi.PositionSpec =
+    val c2 = position.lastIndexOf(':')
+    val c1 = if c2 > 0 then position.lastIndexOf(':', c2 - 1) else -1
+    def number(s: String) = s.nonEmpty && s.forall(_.isDigit)
+    if c1 > 0 && number(position.substring(c1 + 1, c2)) && number(position.substring(c2 + 1)) then
+      com.anjunar.scalaee.reflection.spi.PositionSpec(id, position.substring(0, c1), position.substring(c1 + 1, c2).toInt, position.substring(c2 + 1).toInt)
+    else com.anjunar.scalaee.reflection.spi.PositionSpec(id, position, 0, 0)
+
   def generate(opts: Options): Result =
     if opts.adopt.isEmpty then generateWith(opts, None)
     else
@@ -279,6 +288,11 @@ object Generator:
         extractor.classMembers.toVector.collect { case (id, ms) if binaryNames.contains(id) => ms.map(m => (binaryNames(id), m)) }.flatten
       )
       files(BuildManifest.path(opts.moduleId).split('/').foldLeft(opts.resourcesOut)(_.resolve(_))) = manifest.render
+      // Phase 6a (RR-12): the source positions of the classes and their members, for build-time tools; the runtime never
+      // reads them. An inherited member has the position of its declaration, the same in every class that lists it.
+      val positions = classes.flatMap(c => c.positions.iterator.map((id, p) => Generator.positionSpec(id, p))).distinctBy(_.id)
+      files(com.anjunar.scalaee.reflection.SourcePositions.resource(opts.moduleId).split('/').foldLeft(opts.resourcesOut)(_.resolve(_))) =
+        SpecCodec.encodePositions(positions)
       // Generated proxies (10.1): the proxy classes, the same on every platform. No service file and no native-image
       // registration: the module class returns them, and they are ordinary classes.
       if hasProxies then

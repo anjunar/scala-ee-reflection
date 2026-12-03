@@ -712,6 +712,61 @@ object SpecCodec:
     }
     w.result
 
+  // ===============================================================================================================
+  // Source positions (phase 6a, CDI requirement RR-12)
+
+  /** The source positions of a module (phase 6a, CDI requirement RR-12): a side file next to the build manifest for
+    * build-time tools, never read at run time.
+    */
+  final val PositionsHeader = "anjunar-positions 1"
+
+  /** Encodes the positions of a module's classes and members in `SymbolId` order:
+    *
+    * {{{
+    * anjunar-positions 1
+    * f ap0/x/src/main/scala/p/A.scala     a source file; numbered from 0 in order of first use
+    * p p/A# 0 3 1                         SymbolId, file number, line, column (both 0: the file only)
+    * z 1A2B3C4D                           end record, as in the index
+    * }}}
+    *
+    * A reader skips records with another tag.
+    */
+  def encodePositions(positions: Seq[PositionSpec]): String =
+    val sorted = positions.sortBy(_.id)
+    if sorted.map(_.id).distinct.size != sorted.size then throw new IllegalArgumentException("a symbol with two positions")
+    val files = mutable.LinkedHashMap.empty[String, Int]
+    sorted.foreach(p => if !files.contains(p.file) then files(p.file) = files.size)
+    val w = new Writer("")
+    w.header(PositionsHeader)
+    files.keys.foreach { f => w.tag('f'); w.str(f); w.end() }
+    sorted.foreach { p =>
+      if p.id.isEmpty || p.file.isEmpty then throw new IllegalArgumentException("a position without symbol or file: " + p)
+      w.tag('p'); w.str(p.id); w.nat(files(p.file)); w.nat(p.line); w.nat(p.column); w.end()
+    }
+    w.result
+
+  /** Decodes [[encodePositions]]; `source` names the text in messages. */
+  def decodePositions(text: String, source: String): Vector[PositionSpec] =
+    val r     = new Reader(text, "source positions of " + source)
+    r.header(PositionsHeader)
+    val files = mutable.ArrayBuffer.empty[String]
+    val out   = Vector.newBuilder[PositionSpec]
+    while !r.atEnd do
+      r.peek match
+        case 'f' =>
+          r.record()
+          files += r.str()
+          r.end()
+        case 'p' =>
+          r.record()
+          val id = r.str()
+          val f  = r.nat()
+          if f >= files.size then r.fail("file " + f + " is not defined (" + files.size + " files)")
+          out += PositionSpec(id, files(f), r.nat(), r.nat())
+          r.end()
+        case _ => r.skip()
+    out.result()
+
   /** Splits encoded text after line ends into chunks of at most `limit` characters (at most [[MaxChunk]]). */
   def chunks(text: String, limit: Int = MaxChunk): Vector[String] =
     require(limit > 0 && limit <= MaxChunk, "chunk limit must be in 1 to " + MaxChunk + ": " + limit)

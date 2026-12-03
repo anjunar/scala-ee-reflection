@@ -441,6 +441,7 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
     tokens(Renderer.describedClass(classId, false, typeParameters.size))
     val classEnv = Renderer.Env.empty.withOwner(classId, typeParameters.map(_.upperBound))
     val positions = Map.newBuilder[String, String]
+    positions += classId -> file // phase 6a (RR-12): the class itself
     val javaMembers = Map.newBuilder[String, JavaMember]
     def skipped(m: Symbol, why: String): Unit =
       out.diagnostics += Diagnostic(Diagnostic.JavaMemberSkipped, "info", file, "member " + id(m) + " of Java class " + fullNameOf(s) + " is not described: " + why)
@@ -565,6 +566,7 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
       val env       = Renderer.Env.empty
       val positions = Map.newBuilder[String, String]
       val members   = Map.newBuilder[String, JavaMember]
+      positions += classId -> file // phase 6a (RR-12)
       val fields    = statics.filter(_.isValDef)
       val properties = fields.zipWithIndex.map { (f, i) =>
         positions += id(f) -> file
@@ -936,6 +938,7 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
     val classEnv = Renderer.Env.empty.withOwner(classId, typeParameters.map(_.upperBound))
 
     val positions = Map.newBuilder[String, String]
+    positions += classId -> position(s, tasty) // phase 6a (RR-12): the class itself, for build-time tools
 
     // 10.3: the compiler's default getters of the public executables that declare defaults. Those of constructors live
     // in the companion object, those of methods in the class.
