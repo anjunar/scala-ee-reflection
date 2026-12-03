@@ -254,8 +254,8 @@ object Diagnostic:
   * `extendsClass` for a class's own shape (S5; milestone 3), whose single parent is the class with placeholder
   * constructor arguments. `byNames` (phase 6a): the value types of the class's by-name constructor parameters, in
   * order; the proxy class takes them as by-name parameters `byName<k>` after its handle and forwards them to the parent,
-  * and its creation passes each through a `ByNameCall` with a `null` thunk, so that generated code needs no closure
-  * (ADR-006).
+  * and its creation passes each through a `ByNameCall` with a thunk object whose value is `null.asInstanceOf[T]`, so
+  * that generated code needs no closure (ADR-006).
   */
 final case class ProxyShapeOut(
     interfaces: Vector[ShapeInterface],

@@ -110,11 +110,13 @@ class GreetingService extends p5.lib.BaseService("hi "):
 
 /** Phase 6a (11.7): the placeholders of a delegating class proxy (S5) for constructor parameters of value-class types
   * over a `Long` and a `Double`, a by-name and a repeated parameter and a `using` clause: the proxy is constructed with
-  * `null.asInstanceOf[T]` for each, the repeated parameter left out.
+  * `null.asInstanceOf[T]` for each, the repeated parameter left out. The initialiser evaluates the by-name parameter,
+  * which is inert (a constructor parameter), so the proxy's creation evaluates its placeholder thunk.
   */
 @p5.lib.NormalScoped
 class Thermostat(id: UserId, step: Meters, label: => String, extra: Int*)(using rates: Rates):
-  def describe(): String = id.value.toString + " " + step.value + " " + label + " " + extra.sum + " " + rates.factor
+  private val initialLabel: String = label
+  def describe(): String = id.value.toString + " " + step.value + " " + initialLabel + " " + extra.sum + " " + rates.factor
 
 /** Phase 6a (11.7): an opaque type of this module, whose underlying type is visible here only. */
 object Units:

@@ -498,13 +498,15 @@ object Emitter:
     sb ++= "  override def id: _root_.java.lang.String = " ++= quote(moduleId) ++= "\n"
     sb ++= "\n"
     sb ++= "  override def abiVersion: _root_.scala.Int = " ++= abi.toString ++= "\n"
-    // Phase 6a: an S5 whose class takes by-name parameters is created inside one `ByNameCall` per parameter, each with a
-    // `null` thunk (a placeholder that the delegating proxy never reads), so the creation needs no closure (ADR-006).
+    // Phase 6a: an S5 whose class takes by-name parameters is created inside one `ByNameCall` per parameter, so the
+    // creation needs no closure (ADR-006). Each thunk is an anonymous class (not a lambda) whose value is the
+    // placeholder `null.asInstanceOf[T]`: an inert initialiser may evaluate a by-name constructor parameter.
     val cases = shapes.zipWithIndex.map { (s, i) =>
       if s.byNames.isEmpty then (i, "new `Proxy$" + i + "`(h)")
       else
         val inner = "new `Proxy$" + i + "`(h" + s.byNames.indices.map(k => ", byName" + k).mkString + ")"
-        (i, byNameCalls(inner, s.byNames.map(t => ("null", t)), "_root_.scala.AnyRef"))
+        val thunks = s.byNames.map(t => ("(new _root_.scala.Function0[" + t + "] { def apply(): " + t + " = null.asInstanceOf[" + t + "] })", t))
+        (i, byNameCalls(inner, thunks, "_root_.scala.AnyRef"))
     }
     if cases.isEmpty then
       sb ++= "\n"

@@ -704,7 +704,7 @@ final class Proxies extends _root_.com.anjunar.scalaee.reflection.spi.ProxyModul
       case 12 => new `Proxy$12`(h)
       case 13 => new `Proxy$13`(h)
       case 14 => new `Proxy$14`(h)
-      case 15 => (new _root_.com.anjunar.scalaee.reflection.spi.ByNameCall[_root_.java.lang.String, _root_.scala.AnyRef] { def call(byName0: => _root_.java.lang.String): _root_.scala.AnyRef = new `Proxy$15`(h, byName0) }).apply(null.asInstanceOf[_root_.scala.Function0[_root_.java.lang.String]])
+      case 15 => (new _root_.com.anjunar.scalaee.reflection.spi.ByNameCall[_root_.java.lang.String, _root_.scala.AnyRef] { def call(byName0: => _root_.java.lang.String): _root_.scala.AnyRef = new `Proxy$15`(h, byName0) }).apply((new _root_.scala.Function0[_root_.java.lang.String] { def apply(): _root_.java.lang.String = null.asInstanceOf[_root_.java.lang.String] }).asInstanceOf[_root_.scala.Function0[_root_.java.lang.String]])
       case 16 => new `Proxy$16`(h)
       case 17 => new `Proxy$17`(h)
       case 18 => new `Proxy$18`(h)

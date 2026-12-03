@@ -140,9 +140,9 @@ p com/acme/proxy/GreetingService# 0 107 7
 p com/acme/proxy/GreetingService#`<init>`(). 0 107 31
 p com/acme/proxy/GreetingService#kind(). 0 108 7
 p com/acme/proxy/GreetingService#shout(). 0 109 7
-p com/acme/proxy/Heater# 0 128 7
-p com/acme/proxy/Heater#`<init>`(). 0 128 13
-p com/acme/proxy/Heater#level(). 0 129 7
+p com/acme/proxy/Heater# 0 130 7
+p com/acme/proxy/Heater#`<init>`(). 0 130 13
+p com/acme/proxy/Heater#level(). 0 131 7
 p com/acme/proxy/Labeler# 4 20 7
 p com/acme/proxy/Labeler#`<init>`(). 4 20 14
 p com/acme/proxy/Labeler#labelled(). 4 21 29
@@ -180,18 +180,18 @@ p com/acme/proxy/Tariff#changes(). 0 47 7
 p com/acme/proxy/Tariff#label(). 0 46 7
 p com/acme/proxy/Tariff#price(). 0 41 7
 p com/acme/proxy/Tariff#toString(). 0 48 16
-p com/acme/proxy/Thermostat# 0 116 7
-p com/acme/proxy/Thermostat#`<init>`(). 0 116 17
-p com/acme/proxy/Thermostat#describe(). 0 117 7
+p com/acme/proxy/Thermostat# 0 117 7
+p com/acme/proxy/Thermostat#`<init>`(). 0 117 17
+p com/acme/proxy/Thermostat#describe(). 0 119 7
 p com/acme/proxy/Ticket# 4 24 7
 p com/acme/proxy/Ticket#code(). 4 25 7
 p com/acme/proxy/TicketImpl# 4 28 13
 p com/acme/proxy/TicketImpl#`<init>`(). 4 28 23
 p com/acme/proxy/TicketImpl#code(). 4 29 7
-p com/acme/proxy/Units. 0 120 8
-p com/acme/proxy/Units.Celsius. 0 122 10
-p com/acme/proxy/Units.Celsius.apply(). 0 123 9
-p com/acme/proxy/Units.degrees(). 0 124 30
+p com/acme/proxy/Units. 0 122 8
+p com/acme/proxy/Units.Celsius. 0 124 10
+p com/acme/proxy/Units.Celsius.apply(). 0 125 9
+p com/acme/proxy/Units.degrees(). 0 126 30
 p com/acme/proxy/UserFinder# 8 15 7
 p com/acme/proxy/UserFinder#first(). 8 17 7
 p com/acme/proxy/UserFinder#load(). 8 16 16
@@ -237,4 +237,4 @@ p com/acme/proxy/UserRepoImpl#version. 13 19 7
 p com/acme/proxy/Visit# 4 33 7
 p com/acme/proxy/Visit#`<init>`(). 4 33 12
 p com/acme/proxy/Visit#visitor(). 4 34 7
-z 4F7361C2
+z 0AC64E5D
