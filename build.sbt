@@ -37,11 +37,13 @@ lazy val jvmFrameworkSettings = Seq(
 
 // Phase 3, milestone 7 (architecture document 13.7, decision on Q-29): scala-ee-reflection-api and -runtime as a
 // projectMatrix for the JVM, Scala.js and Scala Native. The JVM rows keep the project ids scalaEeReflectionApi and
-// scalaEeReflectionRuntime (the vals below refer to them by id), and are the published, tested ones; the Scala.js and
-// Scala Native rows (...JS, ...Native) are linked into the link-check program ap0LinkCheck. Platform sources: the
-// discovery seam of each platform in src/main/scalajvm, src/main/scalajs, src/main/scalanative (9.3).
+// scalaEeReflectionRuntime (the vals below refer to them by id); the Scala.js and Scala Native rows (...JS, ...Native)
+// are linked into the link-check program ap0LinkCheck. Platform sources: the discovery seam of each platform in
+// src/main/scalajvm, src/main/scalajs, src/main/scalanative (9.3).
+// Scala.js core (docs/platforms/scalajs-core.md, milestone 1; owner's decision of 2026-12-03 on Q-P11): every row is
+// published, as scala-ee-reflection-api_sjs1_3, _native0.5_3 and _3 (sbt's `platform` puts the suffix in). The unit
+// tests stay JVM-only; the Scala.js conformance is the task jsConformance (milestone 3).
 lazy val otherPlatformSettings = Seq(
-  publish / skip                  := true,
   Test / unmanagedSourceDirectories := Nil
 )
 
@@ -106,16 +108,25 @@ lazy val sbtScalaEeReflection = project
     }.taskValue,
     // Each scripted test is a fresh build in a temporary directory with a private, empty action cache (14.1, L3), so
     // that a state an earlier run built is not restored instead of being built.
+    // An Ivy home given to this build (`-Dsbt.ivy.home`, or the runner's `-ivy`) is passed on, so that the test builds
+    // resolve the artifacts from the local repository `publishLocal` wrote to (scripted passes no system property of
+    // its own on); without one, both use the default.
     scriptedLaunchOpts ++= Seq(
       "-Xmx2g",
       "-Xss4M",
       "-Dplugin.version=" + version.value,
       "-Dsbt.global.localcache=" + (target.value / "scripted-action-cache" / System.currentTimeMillis.toString).getAbsolutePath
-    ),
+    ) ++ sys.props.get("sbt.ivy.home").map(home => "-Dsbt.ivy.home=" + home),
     scriptedBufferLog := false,
+    // The plugin resolves the framework for the platform of the project that enables it (sbt's `platform`): the JVM,
+    // Scala.js and Scala Native rows of api and runtime are published with it (docs/platforms/scalajs-core.md).
     scriptedDependencies := Def.uncached {
       val _ = (scalaEeReflectionApi / publishLocal).value
       val _ = (scalaEeReflectionRuntime / publishLocal).value
+      val _ = (LocalProject("scalaEeReflectionApiJS") / publishLocal).value
+      val _ = (LocalProject("scalaEeReflectionRuntimeJS") / publishLocal).value
+      val _ = (LocalProject("scalaEeReflectionApiNative") / publishLocal).value
+      val _ = (LocalProject("scalaEeReflectionRuntimeNative") / publishLocal).value
       val _ = (scalaEeReflectionCompiler / publishLocal).value
       scriptedDependencies.value
     }
