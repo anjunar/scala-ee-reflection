@@ -1567,18 +1567,21 @@ object SpecCodec:
       enumCases.toVector, sealedChildren, carried.result(), javaStatics)
     if calledPositions eq null then decoded
     else
+      // Read as a collection.Seq, as `marked` reads its positions: an ArrayBuffer[Int] read directly compiles to the
+      // specialized ArrayBuffer.apply$mcII$sp, one more collection method on the runtime path (collectionUsageCheck, R7).
+      val positions: collection.Seq[Int] = calledPositions
       var next = 0
       var count = 0
       val withCalls = mapAnnotationOccurrences(decoded) { (a, n) =>
         count = n + 1
-        if next < calledPositions.length && calledPositions(next) == n then
+        if next < positions.length && positions(next) == n then
           val c = calledConstructors(next)
           next += 1
           a.copy(constructor = c)
         else a
       }
-      if next < calledPositions.length then
-        r.fail("called constructor for annotation " + calledPositions(next) + " of " + count)
+      if next < positions.length then
+        r.fail("called constructor for annotation " + positions(next) + " of " + count)
       withCalls
 
   /** The site named by a word of an `x s` record (phase 2). */
