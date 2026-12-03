@@ -886,6 +886,7 @@ def collectionUsage(update: Boolean) = Def.task {
     (ThisBuild / baseDirectory).value / "project" / "collection-usage.txt",
     target.value / "ap0" / "collection-usage.txt",
     update,
+    (scalaEeReflectionApi / scalaVersion).value,
     streams.value.log
   )
 }

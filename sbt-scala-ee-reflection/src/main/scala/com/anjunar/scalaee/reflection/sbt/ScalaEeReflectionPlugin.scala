@@ -292,6 +292,16 @@ object ScalaEeReflectionPlugin extends AutoPlugin:
     // generated classes are no API (ADR-004) and nothing reads them reflectively. 107 bytes per class on the synthetic
     // module; behaviour unchanged.
     scalacOptions += "-Xno-generic-signatures",
+    // Phase 6 (docs/phase6/platforms.md, work item 4): on Scala.js the IR of every class records the URI of its source,
+    // here an absolute path of the build machine to the generated source, so the IR of the same module differed between
+    // machines, checkouts and systems. Relative to the generated-source directory it is the same everywhere. (Scala
+    // Native's NIR and the class files' TASTy record no absolute path.)
+    scalacOptions ++= {
+      if platform.value.startsWith("sjs") then
+        val uri = reflectionSourceOutput.value.toURI.toString
+        Seq("-scalajs-mapSourceURI:" + (if uri.endsWith("/") then uri else uri + "/"))
+      else Nil
+    },
     reflectionModuleId := (if base == Compile then moduleIdOf(organization.value, moduleName.value) else moduleIdOf(organization.value, moduleName.value + "_" + base.name)),
     reflectionGeneratorOptions :=
       (if reflectionScope.value == ReflectionScope.Annotated then Seq("--scope", "annotated") else Nil) ++

@@ -1,0 +1,10 @@
+Collection-usage scan (R7; architecture section 14.4, "Runtime code is paid per class")
+scala-ee-reflection-api       273 class files (16 compile time only, not scanned),  1312 uses of collection classes,  139 distinct: new 4, call 125, module 8, lambda 2
+scala-ee-reflection-runtime    71 class files (0 compile time only, not scanned),   747 uses of collection classes,  167 distinct: new 4, call 153, module 8, lambda 2
+collection classes: the packages java.util, scala.collection, scala.jdk, scala.runtime.java8; the classes scala.Array, scala.Array$, scala.Predef$, scala.runtime.Arrays$, scala.runtime.RichInt, scala.runtime.RichInt$, scala.runtime.ScalaRunTime$
+pinned list: collection-usage.txt, 309 entries
+NO LONGER USED: scala-ee-reflection-api call scala/Predef$.ArrowAssoc
+NO LONGER USED: scala-ee-reflection-api call scala/Predef$.charWrapper
+NO LONGER USED: scala-ee-reflection-runtime call scala/Predef$.ArrowAssoc
+result: REPORTED, not failed (Scala 3.10.1; the list pins 3.9.0) (0 uses not pinned, 3 pinned uses that no longer occur)
+uses:

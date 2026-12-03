@@ -263,10 +263,12 @@ jobs:
 
   # Phase 3, milestone 4 (12.3, 19): generated sources and resources byte-identical across Linux and Windows. Since phase 6
   # (docs/phase6/platforms.md, work item 4) the class files of the second pass must match as well: the 16 that differed
-  # carried TASTy positions of a CRLF checkout of the api's sources, which .gitattributes now keeps LF everywhere.
+  # carried TASTy positions of a CRLF checkout of the api's sources, which .gitattributes now keeps LF everywhere. Also
+  # since phase 6: the generated files of the job scalajs-core, Scala.js IR of the second pass included, which 13.7 had
+  # listed as not compared across operating systems.
   determinism:
     name: generated files identical on Linux and Windows
-    needs: checks
+    needs: [checks, scalajs-core]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -293,12 +295,34 @@ jobs:
           $windows = Get-ChildItem -Recurse reports/windows -Filter 'windows-latest.txt' | Select-Object -First 1
           scripts/generated-digest.ps1 -Compare $linux.FullName, $windows.FullName -Out target/evidence/determinism.txt
 
+      - name: Reports of the scalajs-core job, Linux
+        if: ${{ !cancelled() }}
+        uses: actions/download-artifact@v7
+        with:
+          name: scalajs-core-reports-ubuntu-latest
+          path: reports/js-linux
+
+      - name: Reports of the scalajs-core job, Windows
+        if: ${{ !cancelled() }}
+        uses: actions/download-artifact@v7
+        with:
+          name: scalajs-core-reports-windows-latest
+          path: reports/js-windows
+
+      - name: Compare the digests of the scalajs-core job (Scala.js IR included)
+        if: ${{ !cancelled() }}
+        shell: pwsh
+        run: |
+          $linux = Get-ChildItem -Recurse reports/js-linux -Filter 'js-ubuntu-latest.txt' | Select-Object -First 1
+          $windows = Get-ChildItem -Recurse reports/js-windows -Filter 'js-windows-latest.txt' | Select-Object -First 1
+          scripts/generated-digest.ps1 -Compare $linux.FullName, $windows.FullName -Out target/evidence/determinism-js.txt
+
       - name: Upload the comparison
         if: always()
         uses: actions/upload-artifact@v7
         with:
           name: determinism
-          path: target/evidence/determinism.txt
+          path: target/evidence/determinism*.txt
           if-no-files-found: warn
           retention-days: 14
 
@@ -707,6 +731,14 @@ jobs:
         timeout-minutes: 45
         run: sbt --server -batch ap0JsCore/jsConformance
 
+      # Phase 6 (docs/phase6/platforms.md, work item 4): the generated files of every module this job has built so far, the
+      # Scala.js IR of the second pass included; the job determinism compares Linux and Windows. Before jsSize, which runs
+      # on Linux only and builds further modules.
+      - name: Digests of the generated files, Scala.js included
+        if: ${{ !cancelled() }}
+        shell: pwsh
+        run: scripts/generated-digest.ps1 -Out target/evidence/digests/js-${{ matrix.os }}.txt
+
       - name: fullLinkJS size per described class, synthetic module (bare, reach, meta, meta-reach)
         if: ${{ !cancelled() && runner.os == 'Linux' }}
         timeout-minutes: 30
@@ -729,6 +761,7 @@ jobs:
             target/out/jvm/scala-3.9.0/ap0-js-core/ap0/js-core/*-stderr.txt
             target/out/jvm/scala-3.9.0/ap0-js-core/ap0/js-size/*.txt
             target/evidence/sample-js/
+            target/evidence/digests/
           if-no-files-found: warn
           retention-days: 14
 

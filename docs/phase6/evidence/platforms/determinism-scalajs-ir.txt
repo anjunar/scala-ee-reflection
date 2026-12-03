@@ -1,0 +1,13 @@
+Work item 4 (docs/phase6/platforms.md): source URIs in the Scala.js IR of the second pass.
+
+== Before (commit a113fac), Windows, strings -n 6 of target/out/sjs1/scala-3.9.0/ap0-ann-app/reflect-classes/ann/app/C$$Reflection.sjsir,
+== lines that name a source:
+file:/C:/Users/<user>/IdeaProjects/scala-ee-reflection/.claude/worktrees/phase6a-platforms-cf9455/target/out/sjs1/scala-3.9.0/ap0-ann-app/src_managed/reflect/ann/app/C$$Reflection.scala
+== An absolute path of the build machine: the IR, and the JAR a library publishes, differ between machines, checkouts and
+== systems. For comparison, Scala Native's NIR of the same class (target/out/native0.5/.../C$$Reflection.nir) holds no
+== file: URI and no user path (strings -n 6 | grep -i "file:\|Users": no line).
+
+== After: the plugin's second pass on Scala.js passes -scalajs-mapSourceURI:<file URI of the generated-source directory>/
+== (sbt-scala-ee-reflection, passSettings). sbt --server -batch collectionUsageCheck ap0JsAnnApp/compile, then the same:
+4700 Dec 3 17:40 target/out/sjs1/scala-3.9.0/ap0-ann-app/reflect-classes/ann/app/C$$Reflection.sjsir
+ann/app/C$$Reflection.scala

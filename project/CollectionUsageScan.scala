@@ -46,6 +46,9 @@ object CollectionUsageScan {
     "scala/runtime/ScalaRunTime$"
   )
 
+  /** The Scala version whose class files the pinned list describes: the version of the published artifacts. */
+  val PinnedScala = "3.9.0"
+
   def counts(cls: String): Boolean = Classes(cls) || Packages.exists(cls.startsWith)
 
   private final case class Scan(label: String, files: Int, compileTimeOnly: Int, uses: Int, entries: SortedMap[String, SortedSet[String]])
@@ -88,7 +91,14 @@ object CollectionUsageScan {
     "# then run `sbt collectionUsageUpdate`."
   )
 
-  def run(targets: Seq[Target], pinnedFile: File, reportFile: File, update: Boolean, log: Logger): Unit = {
+  /** `scalaVersion`: the version api and runtime were compiled with. The list pins the class files of `PinnedScala`, the
+    * version the artifacts are published with (3.9 LTS); compiled with another version, the class files differ in what the
+    * compiler inlines (3.10.1: `Predef.ArrowAssoc`, `Predef.charWrapper`), so the check reports and does not fail, and
+    * `collectionUsageUpdate` refuses to write.
+    */
+  def run(targets: Seq[Target], pinnedFile: File, reportFile: File, update: Boolean, scalaVersion: String, log: Logger): Unit = {
+    val enforced = scalaVersion == PinnedScala
+    if (update && !enforced) sys.error(s"collectionUsageUpdate: the list pins the class files of Scala $PinnedScala, this build compiles with $scalaVersion")
     val scans   = targets.map(scan)
     val found   = scans.map(_.entries).foldLeft(SortedMap.empty[String, SortedSet[String]])(_ ++ _)
     val pinned  =
@@ -113,11 +123,11 @@ object CollectionUsageScan {
       Seq(s"pinned list: ${pinnedFile.getName}, ${list.size} entries") ++
       added.toSeq.map(a => s"NOT PINNED: $a  (in ${short(found(a))})") ++
       removed.toSeq.map(r => s"NO LONGER USED: $r") ++
-      Seq(s"result: ${if (added.isEmpty && removed.isEmpty) "PASS" else "FAIL"} (${added.size} uses not pinned, ${removed.size} pinned uses that no longer occur)", "uses:") ++
+      Seq(s"result: ${if (added.isEmpty && removed.isEmpty) "PASS" else if (enforced) "FAIL" else s"REPORTED, not failed (Scala $scalaVersion; the list pins $PinnedScala)"} (${added.size} uses not pinned, ${removed.size} pinned uses that no longer occur)", "uses:") ++
       found.toSeq.map { case (k, users) => s"  $k  (in ${short(users)})" }
     IO.write(reportFile, report.mkString("", "\n", "\n"), UTF_8)
-    report.takeWhile(_ != "uses:").foreach(l => if (l.startsWith("NOT PINNED") || l.startsWith("NO LONGER USED")) log.error("[collection-usage] " + l) else log.info("[collection-usage] " + l))
-    if (added.nonEmpty || removed.nonEmpty)
+    report.takeWhile(_ != "uses:").foreach(l => if (enforced && (l.startsWith("NOT PINNED") || l.startsWith("NO LONGER USED"))) log.error("[collection-usage] " + l) else log.info("[collection-usage] " + l))
+    if (enforced && (added.nonEmpty || removed.nonEmpty))
       sys.error(
         s"collectionUsageCheck failed: ${added.size} uses of collection classes are not pinned, ${removed.size} pinned uses no longer occur; see $reportFile. " +
           "A new collection type or method on the runtime path is paid per described class in a native image (14.4, R7): write it as a loop over the types " +
