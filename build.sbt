@@ -1712,6 +1712,8 @@ lazy val phase5GoldenModules = Def.task {
 //   ap0Phase5Size100/sizeMeasure  native size per shape and first use of a shape
 //   ap0Phase5SizeClasses{1,10,100}, ap0Phase5SizeClasses100/sizeMeasureClasses  the same with open classes, each with
 //                        its trait shape, S4 and S5 (generated proxies, milestone 6)
+//   ap0Phase5Size{Delegating,Intercepted}{1,100}, ap0Phase5Size{Delegating,Intercepted}100/sizeMeasureForms  open
+//                        classes that request only the delegating or only the intercepted forms (phase 6a)
 lazy val ap0Phase5Jmh = project
   .in(file("ap0/phase5/jmh"))
   .enablePlugins(JmhPlugin)
@@ -1721,15 +1723,17 @@ lazy val ap0Phase5Jmh = project
     publish / skip := true
   )
 
-def phase5SizeModule(n: Int, classes: Boolean = false): Project =
-  Project((if (classes) "ap0Phase5SizeClasses" else "ap0Phase5Size") + n, file((if (classes) "ap0/phase5/size-classes" else "ap0/phase5/size") + n))
+def phase5SizeModule(n: Int, classes: Boolean = false, forms: String = "both"): Project = {
+  val kind = if (!classes) "" else if (forms == "both") "classes" else forms
+  Project("ap0Phase5Size" + kind.capitalize + n, file("ap0/phase5/size" + (if (kind.isEmpty) "" else "-" + kind) + n))
     .enablePlugins(ScalaEeReflectionPlugin)
     .dependsOn(scalaEeReflectionApi, scalaEeReflectionRuntime % "runtime->compile")
     .settings(
-      name := (if (classes) "ap0-phase5-size-classes" else "ap0-phase5-size") + n,
+      name := "ap0-phase5-size" + (if (kind.isEmpty) "" else "-" + kind) + n,
       reflected,
-      Compile / sourceGenerators += Def.task(Phase5Size.generate(n, (Compile / sourceManaged).value / "phase5size", classes)).taskValue
+      Compile / sourceGenerators += Def.task(Phase5Size.generate(n, (Compile / sourceManaged).value / "phase5size", classes, forms)).taskValue
     )
+}
 
 lazy val ap0Phase5Size1   = phase5SizeModule(1)
 lazy val ap0Phase5Size10  = phase5SizeModule(10)
@@ -1764,6 +1768,36 @@ lazy val ap0Phase5SizeClasses100 = phase5SizeModule(100, classes = true).setting
       target.value / "ap0" / "phase5-size-classes",
       streams.value.log,
       classes = true
+    )
+  }
+)
+
+lazy val ap0Phase5SizeDelegating1   = phase5SizeModule(1, classes = true, forms = "delegating")
+lazy val ap0Phase5SizeDelegating100 = phase5SizeModule(100, classes = true, forms = "delegating").settings(
+  Phase5Size.sizeMeasureForms := {
+    val c = fileConverter.value
+    def cp(entries: Seq[Attributed[xsbti.HashedVirtualFileRef]]) = entries.map(e => c.toPath(e.data).toFile)
+    Phase5Size.measure(
+      Seq(1 -> cp((ap0Phase5SizeDelegating1 / Runtime / fullClasspath).value), 100 -> cp((Runtime / fullClasspath).value)),
+      target.value / "ap0" / "phase5-size-delegating",
+      streams.value.log,
+      classes = true,
+      forms = "delegating"
+    )
+  }
+)
+
+lazy val ap0Phase5SizeIntercepted1   = phase5SizeModule(1, classes = true, forms = "intercepted")
+lazy val ap0Phase5SizeIntercepted100 = phase5SizeModule(100, classes = true, forms = "intercepted").settings(
+  Phase5Size.sizeMeasureForms := {
+    val c = fileConverter.value
+    def cp(entries: Seq[Attributed[xsbti.HashedVirtualFileRef]]) = entries.map(e => c.toPath(e.data).toFile)
+    Phase5Size.measure(
+      Seq(1 -> cp((ap0Phase5SizeIntercepted1 / Runtime / fullClasspath).value), 100 -> cp((Runtime / fullClasspath).value)),
+      target.value / "ap0" / "phase5-size-intercepted",
+      streams.value.log,
+      classes = true,
+      forms = "intercepted"
     )
   }
 )
