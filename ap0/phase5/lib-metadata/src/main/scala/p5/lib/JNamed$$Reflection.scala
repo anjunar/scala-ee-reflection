@@ -5,7 +5,7 @@ package p5.lib
 final class `JNamed$$Reflection` extends _root_.com.anjunar.scalaee.reflection.spi.ClassMetadata:
 
   override def encoded: _root_.scala.Array[_root_.java.lang.String] =
-    _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc p5/lib/JNamed# p5.lib.JNamed p5.lib.JNamed JavaInterface 0\nC java/lang/Object#\nC ~\nC scala/Matchable#\nC scala/Any#\nC java/lang/String#\nC scala/Int#\np 0\nb 1 0 2 3\nx m abstract\nv ~getName(). name JavaBean 4 1 0 0\nx b getName()Ljava/lang/String; setName(Ljava/lang/String;)V\nm ~count(). count 0 5\nl p\nq prefix 4 1\nx m abstract\nx b count(Ljava/lang/String;)I\nm ~greet(). greet 1 4\nl p\nx b greet()Ljava/lang/String;\nz 8A1060A8\n")
+    _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc p5/lib/JNamed# p5.lib.JNamed p5.lib.JNamed JavaInterface 0\nC java/lang/Object#\nC ~\nC scala/Matchable#\nC scala/Any#\nC java/lang/String#\nC scala/Int#\np 0\nb 1 0 2 3\nx m abstract\nv ~getName(). name JavaBean 4 1 0 0\nm ~count(). count 0 5\nl p\nq prefix 4 1\nx m abstract\nm ~greet(). greet 1 4\nl p\nz 85C4A911\n")
 
   override def classes: _root_.scala.Array[_root_.java.lang.Class[?]] =
     _root_.scala.Array[_root_.java.lang.Class[?]](_root_.scala.Predef.classOf[_root_.p5.lib.JNamed], _root_.scala.Predef.classOf[_root_.java.lang.String])

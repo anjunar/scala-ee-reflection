@@ -13,4 +13,7 @@ d p5.app.Producers$
 p p5.app.Inventory
 p p5.app.Ledger
 p p5.app.Notifier
-z 42527D0D
+r p5.app.Inventory p5/app/Inventory# 0 p5/app/Inventory#count(). p5/app/Inventory#count().
+r p5.app.Ledger p5/app/Ledger# 0 p5/app/Ledger#balance(). p5/app/Ledger#balance().
+r p5.app.Notifier p5/app/Notifier# 0 p5/app/Notifier#send(). p5/app/Notifier#send().
+z DE390232

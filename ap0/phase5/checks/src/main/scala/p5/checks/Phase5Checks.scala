@@ -1,7 +1,6 @@
 package p5.checks
 
 import java.io.IOException
-import java.lang.reflect.{InvocationHandler, Proxy, UndeclaredThrowableException}
 import java.util.concurrent.atomic.AtomicInteger
 
 import scala.collection.mutable.ArrayBuffer
@@ -9,42 +8,27 @@ import scala.concurrent.{ExecutionContext, Future}
 
 import com.anjunar.scalaee.reflection.*
 import com.anjunar.scalaee.reflection.intercept.*
-import com.anjunar.scalaee.reflection.runtime.proxy.ProxyTesting
+import com.anjunar.scalaee.reflection.spi.GeneratedProxy
 import com.acme.proxy.*
 import p5.app.{AppService, ClockGreeter, Decorated, Inventory, InventoryImpl, Ledger, LogNotifier, Notifier, Producers}
 import p5.lib.{Clock, JNamed}
 
-/** The production path: `registry.proxies`, proxies created by the modules' generated call sites (image A of check 9). */
+/** The conformance suite through `registry.proxies`: proxies are instances of the classes the generator wrote into the
+  * modules (docs/proxies/generated-proxies.md), the same on every platform.
+  */
 object Phase5Checks:
   def main(args: Array[String]): Unit =
-    Checks.run(Reflection.registry.proxies, "generated module call sites (constant interface arrays)", (d: ClassDescriptor[?]) => d.proxyShape)
+    Checks.run(Reflection.registry.proxies, (d: ClassDescriptor[?]) => d.proxyShape)
 
-/** Check 9, image B: interface arrays built at run time, so only `reachability-metadata.json` registers the shapes; the
-  * generated call sites are unreachable from this entry point (the test seam of the runtime, never used in production).
-  */
-object Phase5DynamicMain:
-  def main(args: Array[String]): Unit =
-    val factory = ProxyTesting.factoryWith(Reflection.registry, DynamicArrays)
-    Checks.run(factory, "non-constant interface arrays (JSON registration)", (d: ClassDescriptor[?]) => factory.shapeOf(d))
-
-/** Test device for check 9: `Proxy.newProxyInstance` with an array the image builder cannot see; not part of the runtime. */
-object DynamicArrays extends ProxyTesting.Creation:
-  def create(interfaces: Array[Class[?]], handler: InvocationHandler): AnyRef =
-    val copy = new Array[Class[?]](interfaces.length)
-    var i    = 0
-    while i < copy.length do
-      copy(i) = interfaces(i)
-      i += 1
-    Proxy.newProxyInstance(copy(0).getClassLoader, copy, handler)
-
-/** The phase-5 conformance suite: the checks of AP0-P (17.9) with generated key tables, call sites and registrations,
-  * and the phase-5 additions (19). One result line per check on standard output, identical on the JVM and in the native
-  * images; details on standard error.
+/** The phase-5 conformance suite: the checks of AP0-P (17.9) and the phase-5 additions (19), with generated proxy
+  * classes (docs/proxies/generated-proxies.md, milestone 2). One result line per check on standard output, identical on
+  * the JVM and in the native image; details on standard error.
   */
 object Checks:
 
-  private var passed = 0
-  private var failed = 0
+  private var passed      = 0
+  private var failed      = 0
+  private var comparisons = 0
 
   private def check(n: Int, title: String)(body: => String): Unit =
     val label = f"$n%02d $title"
@@ -62,6 +46,7 @@ object Checks:
 
   private def same(actual: Any, expected: Any, what: String): Unit =
     if actual != expected then throw new AssertionError(what + ": expected <" + expected + "> but got <" + actual + ">")
+    comparisons += 1
 
   private def thrown(body: => Any): Throwable =
     try
@@ -76,14 +61,9 @@ object Checks:
 
   private def names(s: ProxyShape): String = s.interfaces.map(_.name).mkString("[", ", ", "]")
 
-  /** `proxyShapeOf`: `ClassDescriptor.proxyShape` in the production main; the dynamic main of check 9 must not reach it
-    * (it asks `registry.proxies`, whose generated call sites would register the shapes for the image builder, and the
-    * negative control would pass), so it passes its own factory's `shapeOf`.
-    */
-  def run(factory: ProxyFactory, creation: String, proxyShapeOf: ClassDescriptor[?] => Option[ProxyShape]): Unit =
+  def run(factory: ProxyFactory, proxyShapeOf: ClassDescriptor[?] => Option[ProxyShape]): Unit =
     val t0 = System.nanoTime()
-    System.err.println("# creation path: " + creation)
-    println("Phase-5 conformance suite (JDK proxies, ADR-023; generated key tables, call sites and registrations)")
+    println("Phase-5 conformance suite (generated proxy classes, docs/proxies/generated-proxies.md)")
 
     val shapes       = factory.shapes
     val repoShape    = factory.shapeOf(descriptor("com.acme.proxy.UserRepoImpl")).get
@@ -94,7 +74,8 @@ object Checks:
 
     // ---------------------------------------------------------------- 01
     check(1, "method mapping") {
-      val alice = new UserRepoImpl("alice")
+      val before = comparisons
+      val alice  = new UserRepoImpl("alice")
       val p     = factory.newProxy(repoShape, TargetSource.fixed(alice), noInterceptors)
       val r     = p.asInstanceOf[UserRepo]
       val a     = p.asInstanceOf[Auditable]
@@ -112,22 +93,20 @@ object Checks:
         same(a.find(2), alice.find(2), "find(Int) through Auditable")
         same(a.audit(), "alice.audit", "audit")
         same(r.label, "alice.label", "def label")
-        same(r.version, 7, "abstract val")
-        same(r.origin, "UserRepo.origin", "concrete val")
+        same(r.version, 7, "abstract parameterless def (implemented by a val)")
+        same(r.origin, "UserRepo.origin", "concrete parameterless def")
         r.note = "changed"
-        same(alice.note, "changed", "var setter reached the target")
-        same(r.note, "changed", "var getter")
+        same(alice.note, "changed", "abstract var: the setter reached the target")
+        same(r.note, "changed", "abstract var: the getter")
         same(r.async().value.map(_.get), Some("alice.async"), "Future result")
       round()
-      val repoMisses = ProxyTesting.misses(factory, repoShape)
       round()
-      same(ProxyTesting.misses(factory, repoShape), repoMisses, "second round: identity hits only")
 
       val impl        = new ExoticImpl
       val x           = factory.newProxy(exoticShape, TargetSource.fixed(impl), noInterceptors).asInstanceOf[Exotic]
       var evaluations = 0
       same(x.length(new Meters(2.0)).value, 4.0, "value class parameter and result")
-      same(x.unit.value, 1.5, "value class val")
+      same(x.unit.value, 1.5, "value-class parameterless def")
       same(x.lazily({ evaluations += 1; 21 }), 42, "by-name")
       same(evaluations, 2, "by-name argument evaluated by the target, twice, not by the proxy")
       same(x.sum(1, 2, 3), 6, "repeated")
@@ -159,19 +138,12 @@ object Checks:
       same(g.greeting, "Hello", "def implemented by a case-class field")
       same(g.shout("Ann"), "HELLO, ANN", "concrete trait method")
 
-      val lines  = ArrayBuffer.empty[String]
-      val counts = ArrayBuffer.empty[String]
-      var total  = 0
-      for s <- Seq(repoShape, exoticShape, greeterShape) do
-        val resolved = ProxyTesting.mappings(factory).filter(_.startsWith("Proxy[" + s.interfaces.map(_.binaryName).mkString(", ") + "] "))
-        lines ++= resolved
-        total += resolved.size
-        same(ProxyTesting.misses(factory, s), resolved.size, "misses for " + names(s))
-        counts += s.interfaces.map(_.name).mkString(",") + " " + resolved.size
-      lines.foreach(l => System.err.println("# mapped " + l))
-      val digest = Integer.toHexString(lines.mkString("\n").hashCode)
-      total.toString + " JVM methods of 3 proxy classes mapped, each result equal to the direct call; one miss per method (" +
-        counts.mkString(", ") + "), then identity hits only; mapping digest " + digest
+      for q <- Seq[AnyRef](p, x, g) do
+        expect(q.isInstanceOf[GeneratedProxy], "an instance of a generated proxy class: " + q.getClass.getName)
+        System.err.println("# proxy class " + q.getClass.getName)
+      val calls = comparisons - before
+      calls.toString + " calls through the generated proxy classes of 3 shapes (" + names(repoShape) + " twice, " + names(exoticShape) +
+        ", " + names(greeterShape) + "), each result equal to the direct call; every proxy an instance of a generated class"
     }
 
     // ---------------------------------------------------------------- 02
@@ -396,14 +368,13 @@ object Checks:
         same(unchecked.getMessage, "alice: unchecked", "unchecked message")
         expect(declared.getClass eq classOf[IOException], "declared checked unchanged, got " + declared)
         same(declared.getMessage, "alice: declared checked", "declared message")
-        expect(undeclared.isInstanceOf[UndeclaredThrowableException], "undeclared checked wrapped, got " + undeclared)
-        val cause = undeclared.getCause
-        expect(cause != null && (cause.getClass eq classOf[IOException]) && cause.getMessage == "alice: undeclared checked", "cause, got " + cause)
-        unchecked.getClass.getSimpleName + ", " + declared.getClass.getSimpleName + ", UndeclaredThrowableException(IOException)"
+        expect(undeclared.getClass eq classOf[IOException], "undeclared checked unchanged, got " + undeclared)
+        same(undeclared.getMessage, "alice: undeclared checked", "undeclared message")
+        unchecked.getClass.getSimpleName + ", " + declared.getClass.getSimpleName + ", " + undeclared.getClass.getSimpleName
       val plain       = results(factory.newProxy(repoShape, TargetSource.fixed(alice), noInterceptors).asInstanceOf[UserRepo])
       val intercepted = results(factory.newProxy(repoShape, TargetSource.fixed(alice), _ => Seq(passes)).asInstanceOf[UserRepo])
       same(plain, intercepted, "same with an interceptor")
-      "unchecked and @throws-declared checked exceptions arrive unchanged; an undeclared IOException arrives as UndeclaredThrowableException with the IOException as cause; identical with and without interceptor"
+      "unchecked, @throws-declared and undeclared checked exceptions arrive unchanged (" + plain + "): a generated proxy wraps nothing; identical with and without interceptor"
     }
 
     // ---------------------------------------------------------------- 07
@@ -426,7 +397,7 @@ object Checks:
       same(c.lookup("A"), 42, "abstract method")
       same(c.describe("A"), "remote A", "concrete trait method answered by the handler; the trait body (local:A=42) did not run")
       same(c.fetch("A").value.map(_.get), Some(7), "Future")
-      same(c.region, "eu-west", "abstract val")
+      same(c.region, "eu-west", "abstract parameterless def")
       expect(c.equals(c) && c.hashCode == System.identityHashCode(c), "identity object methods")
       same(seen.mkString(" "), "lookup:Method(A) describe:Method(A) fetch:Method(A) region:Property()", "handler calls")
       "handler answered " + seen.mkString(" ") + "; concrete trait method not executed (Q-16); object methods by identity"
@@ -447,25 +418,25 @@ object Checks:
       val reordered = factory.newProxy(new ProxyShape(repoShape.id, Seq(userRepo, auditable)), TargetSource.fixed(new UserRepoImpl("o")), noInterceptors)
       val canonical = factory.newProxy(repoShape, TargetSource.fixed(new UserRepoImpl("o")), noInterceptors)
       expect(reordered.getClass eq canonical.getClass, "the order a caller lists the interfaces in does not matter (canonical order)")
-      "[Auditable, Greeter] and [Auditable] rejected with UnregisteredProxyShapeException before the JDK is asked; shapeOf returns None; [UserRepo, Auditable] is canonicalised to the registered [Auditable, UserRepo]"
+      "[Auditable, Greeter] and [Auditable] rejected with UnregisteredProxyShapeException before any proxy class is created; shapeOf returns None; [UserRepo, Auditable] is canonicalised to the registered [Auditable, UserRepo]"
     }
 
     // ---------------------------------------------------------------- 09
-    check(9, "native registration") {
+    check(9, "every registered shape instantiated") {
       val created = ArrayBuffer.empty[String]
       for s <- shapes do
         val p =
           if s.id == catalogShape.id then factory.newTargetless(s, (_, _, _) => null)
           else factory.newProxy(s, TargetSource.fixed(new AnyRef), noInterceptors)
-        expect(factory.isProxy(p), "proxy for " + s)
+        expect(factory.isProxy(p) && p.isInstanceOf[GeneratedProxy], "generated proxy for " + s)
         created += names(s)
       created.size.toString + " registered shapes instantiated: " + created.mkString(" ") +
-        "; which registration made them available is decided by the harness (JVM, call-site image, JSON image, negative control)"
+        "; each a class the generator wrote, so no registration and no reachability metadata (the harness builds the image without any)"
     }
 
     // ---------------------------------------------------------------- 10
-    check(10, "no Method.invoke, no invokeDefault") {
-      "the other checks reached every application method through generated dispatchers; static proof: forbiddenApiCheck (ADR-007 proxy boundary, constant interface arrays); JVM proof: agent trace; native proof: these lines from images built with --exact-reachability-metadata and no hand-written metadata"
+    check(10, "no java.lang.reflect") {
+      "the other checks reached every application method through generated proxy classes and dispatchers; static proof: forbiddenApiCheck (no java.lang.reflect in api, runtime and generated code); JVM proof: agent trace (no reflection, no proxy entry); native proof: these lines from an image built with --exact-reachability-metadata and no metadata at all"
     }
 
     // ---------------------------------------------------------------- 11
@@ -522,12 +493,12 @@ object Checks:
       val p       = factory.newProxy(finderShape, TargetSource.fixed(impl), _ => Seq(record))
       val users   = p.asInstanceOf[UserFinder]
       val generic = p.asInstanceOf[Finder[UserId]]
-      same(users.load(new UserId(5)), "user 5", "through UserFinder: load(J), the underlying long converted")
-      same(generic.load(new UserId(6)), "user 6", "through Finder[UserId]: the bridge load(Ljava/lang/Object;), the boxed UserId passed on")
+      same(users.load(new UserId(5)), "user 5", "through UserFinder: the proxy's load(UserId)")
+      same(generic.load(new UserId(6)), "user 6", "through Finder[UserId]: the compiler's bridge in the proxy class")
       same(generic.exists(new UserId(1)), true, "a member only the generic trait declares")
-      same(users.first().value, 7L, "a value-class result: first()J, unboxed for the proxy")
+      same(users.first().value, 7L, "a value-class result, cast back by the proxy")
       same(seen.mkString(" "), "load(UserId) load:String load(UserId) load:String exists(UserId) exists:Boolean first:UserId", "interceptors see the boxed value class")
-      "a value-class parameter through its own key (underlying) and through a generic bridge (boxed), a value-class result: converted at the boundary; interceptors see UserId (11.2)"
+      "a value-class parameter through the trait and through a generic trait's bridge, a value-class result: boxed in descriptor representation; interceptors see UserId (11.2)"
     }
 
     // ---------------------------------------------------------------- 14

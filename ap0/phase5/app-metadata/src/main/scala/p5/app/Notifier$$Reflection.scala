@@ -5,7 +5,7 @@ package p5.app
 final class `Notifier$$Reflection` extends _root_.com.anjunar.scalaee.reflection.spi.ClassMetadata:
 
   override def encoded: _root_.scala.Array[_root_.java.lang.String] =
-    _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc p5/app/Notifier# p5.app.Notifier p5.app.Notifier Trait 0\nC java/lang/Object#\nC ~\nC scala/Matchable#\nC scala/Any#\nC java/lang/String#\np 0\nb 1 0 2 3\nx m abstract\nm ~send(). send 0 4\nl p\nq message 4 1\nx m abstract\nx b send(Ljava/lang/String;)Ljava/lang/String;\nz C391DD71\n")
+    _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc p5/app/Notifier# p5.app.Notifier p5.app.Notifier Trait 0\nC java/lang/Object#\nC ~\nC scala/Matchable#\nC scala/Any#\nC java/lang/String#\np 0\nb 1 0 2 3\nx m abstract\nm ~send(). send 0 4\nl p\nq message 4 1\nx m abstract\nz 6A72700A\n")
 
   override def classes: _root_.scala.Array[_root_.java.lang.Class[?]] =
     _root_.scala.Array[_root_.java.lang.Class[?]](_root_.scala.Predef.classOf[_root_.p5.app.Notifier], _root_.scala.Predef.classOf[_root_.java.lang.String])

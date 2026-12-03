@@ -88,6 +88,13 @@ abstract class MetadataModule:
     */
   def load(slot: Int): ClassMetadata
 
+  /** The module's proxy classes ([[ProxyModule]]; generated proxies), or `null` for a module without proxy shapes. An
+    * addition with a default (ADR-028): a module that lists shapes in its index overrides it with
+    * `(new Proxies(): AnyRef).asInstanceOf[ProxyModule]`, the detour through `AnyRef` for the reason given for [[load]].
+    * Called by the runtime on the first proxy of one of the module's shapes, not at registry assembly.
+    */
+  def proxies: ProxyModule = null
+
   /** Default case of [[load]]. */
   protected final def noSuchSlot(slot: Int): Nothing =
     throw new IndexOutOfBoundsException(s"Metadata module '$id' has no slot $slot")

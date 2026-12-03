@@ -8,4 +8,4 @@ trait RemoteCatalog:
   def lookup(sku: String): Int
   def describe(sku: String): String = "local:" + sku + "=" + lookup(sku)
   def fetch(sku: String): Future[Int]
-  val region: String
+  def region: String

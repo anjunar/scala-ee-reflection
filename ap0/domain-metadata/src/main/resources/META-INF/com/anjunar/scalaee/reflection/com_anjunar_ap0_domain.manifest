@@ -5,4 +5,5 @@ d com.acme.domain.Repository
 d com.acme.domain.User
 d com.acme.domain.UserRepository
 p com.acme.domain.Repository
-z 57605691
+r com.acme.domain.Repository com/acme/domain/Repository# 0 com/acme/domain/Repository#findById(). com/acme/domain/Repository#findById().
+z EB7648A3

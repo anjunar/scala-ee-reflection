@@ -2,10 +2,11 @@ package com.anjunar.scalaee.reflection.intercept
 
 import com.anjunar.scalaee.reflection.{ClassDescriptor, Member}
 
-/** The run-time API of proxies and interception (architecture document 11.6; phase 5). Platform-neutral: these types
-  * name no `java.lang.reflect` type, so they link on Scala.js and Scala Native, where proxies cannot be created
-  * (11.1, 13.7) and [[ProxyFactory.newProxy]] fails. Reflection contains no scope, transaction or security semantics
-  * (G9): it provides the mechanism, downstream frameworks decide bindings, ordering and lifetimes (11.7).
+/** The run-time API of proxies and interception (architecture document 11.6; phase 5). Platform-neutral: a proxy is an
+  * instance of a class the generator writes in Scala source (docs/proxies/generated-proxies.md), so proxies are created
+  * the same way on the JVM, in a native image, on Scala.js and on Scala Native. Reflection contains no scope,
+  * transaction or security semantics (G9): it provides the mechanism, downstream frameworks decide bindings, ordering
+  * and lifetimes (11.7).
   */
 
 /** Supplies the target of a contextual proxy (11.2). Called once per invocation, before the interceptor chain, also when
@@ -60,15 +61,17 @@ trait InvocationContext:
   def attributes: scala.collection.concurrent.Map[String, Any]
 
 /** Code that runs around the invocation of a proxied member (11.6). Interceptors run in the order of the sequence the
-  * caller of [[ProxyFactory.newProxy]] supplies; exceptions propagate unchanged through the chain, subject to the JDK's
-  * rule for undeclared checked exceptions (11.5).
+  * caller of [[ProxyFactory.newProxy]] supplies; exceptions propagate unchanged through the chain and the proxy, checked
+  * exceptions a trait member does not declare included (a generated proxy wraps nothing; 11.5 described the JDK's
+  * `UndeclaredThrowableException`, which is gone with the JDK proxies).
   */
 trait Interceptor:
   def aroundInvoke(context: InvocationContext): Any
 
-/** Answers every call of a target-less proxy (11.1, 11.6): abstract and concrete trait members alike, since a proxy
-  * cannot execute a trait's own body (11.5, Q-16). `arguments` are in descriptor representation, as for
-  * [[InvocationContext.parameters]]; the result is returned in descriptor representation too.
+/** Answers every call of a target-less proxy (11.1, 11.6): abstract and concrete trait members alike, since a generated
+  * proxy overrides every member of its shape and never runs a trait's own body (11.5, Q-16). `arguments` are in
+  * descriptor representation, as for [[InvocationContext.parameters]]; the result is returned in descriptor
+  * representation too.
   */
 trait ProxyHandler:
   def invoke(proxy: AnyRef, member: Member, arguments: Seq[Any]): Any
@@ -91,8 +94,8 @@ enum ObjectMethods:
     */
   case TargetToString
 
-/** A registered proxy shape (11.4): the ordered interfaces of one JDK proxy class, in canonical order (by JVM binary
-  * name). `id` is the shape's position in [[ProxyFactory.shapes]]; a shape built by a caller (to ask for a combination)
+/** A registered proxy shape (11.4): the ordered interfaces of one generated proxy class, in canonical order (by JVM
+  * binary name). `id` is the shape's position in [[ProxyFactory.shapes]]; a shape built by a caller (to ask for a combination)
   * may carry any id, the factory canonicalises its interfaces and looks the combination up.
   */
 final class ProxyShape(val id: Int, val interfaces: Seq[ClassDescriptor[?]]):
@@ -105,10 +108,8 @@ final class ProxyShape(val id: Int, val interfaces: Seq[ClassDescriptor[?]]):
       i += 1
     b.append("])").toString
 
-/** Creates proxies of registered shapes (11.4, 11.6): `registry.proxies`. Closed world on every platform: a shape that
-  * no module registered raises `UnregisteredProxyShapeException` before the JDK is asked, on the JVM as in a native
-  * image. On Scala.js and Scala Native the shapes are listed and looked up, and `newProxy` and `newTargetless` raise
-  * `UnsupportedOperationException`: those platforms have no JDK proxies (11.1, 13.7).
+/** Creates proxies of registered shapes (11.4, 11.6): `registry.proxies`. Closed world, the same on every platform: a
+  * shape is a generated class, and a shape that no module registered raises `UnregisteredProxyShapeException`.
   */
 trait ProxyFactory:
 

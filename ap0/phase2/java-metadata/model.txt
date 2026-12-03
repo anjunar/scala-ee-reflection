@@ -205,7 +205,7 @@ class p2j/ScalaBean# (247 bytes encoded)
     clause plain
       parameter name: java/lang/String# class #1
   property shout(). shout Def: java/lang/String# class #1 get 0 set -
-class p2j/Shape# (308 bytes encoded)
+class p2j/Shape# (263 bytes encoded)
   fullName p2j.Shape; binaryName p2j.Shape; kind JavaInterface; runtimeClass #0
   classes #0 _root_.p2j.Shape
   parent java/lang/Object#
@@ -217,10 +217,8 @@ class p2j/Shape# (308 bytes encoded)
   method area(). area index 0 returns scala/Double#
     modifiers abstract
     clause plain
-    proxyKeys area()D
   method describe(). describe index 1 returns java/lang/String#
     clause plain
-    proxyKeys describe()Ljava/lang/String;
 class p2j/Shape. (203 bytes encoded)
   fullName p2j.Shape; binaryName p2j.Shape$; kind Object; runtimeClass #0
   classes #0 _root_.p2j.Shape, #1 _root_.java.lang.String, #2 _root_.scala.Double

@@ -24,7 +24,11 @@ object Report:
     // Phase 2: annotation classes without descriptor, their meta-annotation classes and the slot that carries them.
     index.metaAnnotations.foreach(m => line(2, "metaAnnotations " + m.annotationType + " carrier " + m.carrier + " " + m.metaTypes.mkString("[", ", ", "]")))
     // Phase 5: the proxy shapes of the module (11.4).
-    index.proxyShapes.zipWithIndex.foreach((s, i) => line(2, "proxyShape " + i + " " + s.interfaces.mkString("[", ", ", "]")))
+    index.proxyShapes.zipWithIndex.foreach { (s, i) =>
+      line(2, "proxyShape " + i + " " + s.interfaces.mkString("[", ", ", "]"))
+      // Generated proxies: the members of the shape's proxy class, in index order.
+      s.members.zipWithIndex.foreach((m, k) => line(4, "member " + k + " " + Seq("invoke", "get", "set")(m.kind) + " " + m.owner + " " + m.member))
+    }
     index.entries.zipWithIndex.foreach { (e, slot) =>
       line(2, "slot " + slot + " " + e.id + " " + e.kind + " " + e.fullName + " " + e.binaryName)
       line(4, "annotations " + e.annotations.mkString("[", ", ", "]"))
@@ -101,7 +105,6 @@ object Report:
         annotations(4, p.annotations)
         overrides(4, p.overrides)
         annotations(4, p.copiedAnnotations)
-        if p.proxyKeys.nonEmpty then line(4, "proxyKeys " + p.proxyKeys.mkString(" "))
       }
       spec.methods.foreach { m =>
         line(2, "method " + rel(m.id) + " " + m.name + " index " + idx(m.index) + " returns " + tpe(m.returnType) + defaults(m.parameters, m.defaultsIndex) + vis(m.visibility) + why(m.notInvocable) + m.inheritedFrom.fold("")(b => " flattened from " + b))
@@ -113,7 +116,6 @@ object Report:
         overrides(4, m.overrides)
         annotations(4, m.copiedAnnotations)
         clauses(4, m.clauses)
-        if m.proxyKeys.nonEmpty then line(4, "proxyKeys " + m.proxyKeys.mkString(" "))
       }
     }
     // Phase 2 (ADR-022, milestone 4): Java annotations on described elements, not modelled; listed so that nothing is

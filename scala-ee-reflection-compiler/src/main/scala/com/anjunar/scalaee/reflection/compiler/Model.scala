@@ -201,9 +201,28 @@ object Diagnostic:
     */
   val ParameterNotProxyable = "R137"
 
-/** A proxy shape the module registers (11.4; phase 5): its interfaces in canonical order (JVM binary name). */
-final case class ProxyShapeOut(interfaces: Vector[ShapeInterface]):
+/** A proxy shape the module registers (11.4; phase 5): its interfaces in canonical order (JVM binary name), and its
+  * generated proxy class (generated proxies): the members in index order, the class's type parameters with their bounds
+  * (`X0 <: _root_.java.lang.Comparable[X0]`), its parents and the source of its overrides, one per member.
+  */
+final case class ProxyShapeOut(
+    interfaces: Vector[ShapeInterface],
+    members: Vector[ProxyMemberOut] = Vector.empty,
+    typeParameters: Vector[String] = Vector.empty,
+    parents: Vector[String] = Vector.empty,
+    overrides: Vector[String] = Vector.empty
+):
   def key: String = interfaces.map(_.binaryName).mkString(",")
+
+/** One member of a proxy class: the described trait whose specification lists it, the kind (`ProxyMemberSpec`) and the
+  * member's id there.
+  */
+final case class ProxyMemberOut(owner: String, kind: Int, member: String)
+
+/** One member of the own shape of a proxyable trait, as the module's build manifest records it: as [[ProxyMemberOut]],
+  * and the `SymbolId` of the declaration its override overrides (the setter for a write).
+  */
+final case class ProxyMemberRecord(owner: String, kind: Int, member: String, symbol: String)
 
 /** One interface of a shape: its `SymbolId`, JVM binary name and the source text of its class literal's type
   * (`_root_.com.acme.Base[?]`).

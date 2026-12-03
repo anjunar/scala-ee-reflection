@@ -2,87 +2,14 @@ package com.anjunar.scalaee.reflection.spi
 
 import com.anjunar.scalaee.reflection.*
 
-/** The extension records of phase 5 (11.3, 11.4): `x b` (JVM keys of a member of a proxyable trait) in a class
-  * specification; `x s` (a proxy shape), `x p` (a proxyable trait) and `x q` (a trait that is not, with the reason) in the
-  * module index. Round trip, placement, a reader that skips them, and the reader's checks.
+/** The proxy records of the module index (11.4; generated proxies, docs/proxies/generated-proxies.md): `x s` (a proxy
+  * shape), `x t` (the members of its generated proxy class), `x p` (a proxyable trait) and `x q` (a trait that is not,
+  * with the reason). Round trip, placement, a reader that skips them, and the reader's checks. The class records `x b`
+  * (JVM keys of the JDK proxies) are gone with milestone 2.
   */
 class ProxyCodecSuite extends munit.FunSuite:
 
-  private val Id   = "com/acme/UserRepo#"
-  private val IntT = Type.Class(SymbolId("scala/Int#"))
-  private val Str  = Type.Class(SymbolId("java/lang/String#"))
-
-  private def p(name: String, tpe: Type, cls: Int) = ParameterSpec(name, tpe, cls, Nil)
-
-  private val repo: ClassSpec = SpecCodec.derivedSites(ClassSpec(
-    id = Id,
-    fullName = "com.acme.UserRepo",
-    binaryName = "com.acme.UserRepo",
-    kind = ClassKind.Trait,
-    runtimeClass = 0,
-    typeParameters = Nil,
-    parents = Seq(Type.Class(SymbolId("java/lang/Object#"))),
-    baseTypes = Seq(Type.Class(SymbolId(Id)), Type.Class(SymbolId("scala/Any#"))),
-    annotations = Nil,
-    constructors = Nil,
-    properties = Seq(
-      PropertySpec(Id + "version.", "version", PropertyKind.Val, IntT, 1, 0, -1, Nil, field = None, proxyKeys = Seq("version()I")),
-      PropertySpec(Id + "note.", "note", PropertyKind.Var, Str, 2, 1, 1, Nil, field = None, proxyKeys = Seq("note()Ljava/lang/String;", "note_$eq(Ljava/lang/String;)V"))
-    ),
-    methods = Seq(
-      MethodSpec(Id + "find().", "find", 0, Nil, Seq(ParameterClause(ClauseKind.Plain, Seq(p("id", IntT, 1)))), Str, Nil, proxyKeys = Seq("find(I)Ljava/lang/String;")),
-      MethodSpec(Id + "save().", "save", 1, Nil, Seq(ParameterClause(ClauseKind.Plain, Seq(p("item", Str, 2)))), Str, Nil,
-        overrides = Seq("com/acme/Base#save()."), proxyKeys = Seq("save(Ljava/lang/String;)Ljava/lang/String;", "save(Ljava/lang/Object;)Ljava/lang/String;")),
-      MethodSpec(Id + "plain().", "plain", 2, Nil, Seq(ParameterClause(ClauseKind.Plain, Nil)), Str, Nil)
-    )
-  ))
-
-  private def decode(text: String): ClassSpec = SpecCodec.decodeClass(Array(text), new TypeFactory, 3, "test")
-
-  private def malformed(text: String, fragment: String): Unit =
-    val e = intercept[MetadataAbiException](decode(text))
-    assert(e.getMessage.contains(fragment), "message '" + e.getMessage + "' should contain '" + fragment + "'")
-
-  private def resealed(text: String): String = SpecCodec.seal(text.linesWithSeparators.filterNot(_.startsWith("z ")).mkString)
-
-  test("the keys of a proxyable trait's members round-trip as x b records after each member's other records") {
-    val text = SpecCodec.encodeClass(repo)
-    assertEquals(decode(text), repo)
-    val lines = text.linesIterator.toVector
-    assertEquals(lines.filter(_.startsWith("x b")), Vector(
-      "x b version()I",
-      "x b note()Ljava/lang/String; note_$eq(Ljava/lang/String;)V",
-      "x b find(I)Ljava/lang/String;",
-      "x b save(Ljava/lang/String;)Ljava/lang/String; save(Ljava/lang/Object;)Ljava/lang/String;"
-    ))
-    // `save`'s keys follow its override record.
-    assert(lines.indexWhere(_.startsWith("x b save")) == lines.indexWhere(_.startsWith("x o com/acme/Base#save().")) + 1)
-  }
-
-  test("a class without keys encodes as before; a reader without x b sees no keys") {
-    val bare = repo.copy(properties = repo.properties.map(_.copy(proxyKeys = Nil)), methods = repo.methods.map(_.copy(proxyKeys = Nil)))
-    assert(!SpecCodec.encodeClass(bare).contains("\nx b "))
-    val stripped = resealed(SpecCodec.encodeClass(repo).linesWithSeparators.filterNot(_.startsWith("x b ")).mkString)
-    assertEquals(decode(stripped), bare)
-  }
-
-  test("the writer refuses malformed keys and two descriptors of one key") {
-    for bad <- Seq(Seq("find"), Seq("find(I)"), Seq("(I)V"), Seq("find(I)V", "find(I)V"), Seq("find(I)V", "find(I)I")) do
-      intercept[IllegalArgumentException](SpecCodec.encodeClass(repo.copy(methods = Seq(repo.methods(0).copy(proxyKeys = bad)))))
-  }
-
-  test("misplaced or malformed key records fail") {
-    val text = SpecCodec.encodeClass(repo)
-    val find = "x b find(I)Ljava/lang/String;\n"
-    malformed(resealed(text.replace(find, find + "x b find(J)V\n")), "a second proxy key record for one method")
-    malformed(resealed(text.replace("x b version()I\n", "x b version()I\nx b other()I\n")), "a second proxy key record for one property")
-    malformed(resealed(text.replace(find, "x b\n")), "a proxy key record without keys")
-    malformed(resealed(text.replace(find, "x b find(I)\n")), "malformed proxy key 'find(I)'")
-    malformed(resealed(text.replace(find, "x b find(I)I find(I)V\n")), "duplicate proxy keys")
-    val noMember = repo.copy(properties = Nil, methods = Nil)
-    val head     = SpecCodec.encodeClass(noMember).linesWithSeparators.filterNot(_.startsWith("z ")).mkString
-    malformed(SpecCodec.seal(head + "x b find(I)V\n"), "proxy keys without a preceding property or method")
-  }
+  private val Id = "com/acme/UserRepo#"
 
   // ---- module index ----------------------------------------------------------------------------------------------
 
@@ -130,4 +57,45 @@ class ProxyCodecSuite extends munit.FunSuite:
     fails("s a/A#\nx q why\n", "a reason against proxying without a preceding entry")
     fails("s a/A#\ne Trait 0 a.A a.A 0\nx p\nx q why\n", "a second proxyability record for one entry")
     fails("s a/A#\ne Trait 0 a.A a.A 0\nx q %\n", "an empty reason against proxying")
+  }
+
+  // ---- members of a shape's proxy class (x t) ----------------------------------------------------------------------
+
+  private val members = Seq(
+    ProxyMemberSpec("com/acme/Auditable#", ProxyMemberSpec.Invoke, "com/acme/Auditable#audit()."),
+    ProxyMemberSpec(Id, ProxyMemberSpec.Get, Id + "note()."),
+    ProxyMemberSpec(Id, ProxyMemberSpec.Set, Id + "note()."),
+    ProxyMemberSpec("lib/Base#", ProxyMemberSpec.Invoke, "lib/Base#save(+1).")
+  )
+  private val withMembers = Seq(ProxyShapeSpec(Seq("com/acme/Auditable#", Id), members), ProxyShapeSpec(Seq("lib/Clock#")))
+
+  test("a shape's members round-trip as one x t record after its x s; an owner of another module joins the symbol table") {
+    val text  = SpecCodec.encodeIndex(Vector(auditable, userRepo), Nil, Nil, withMembers)
+    val index = SpecCodec.decodeModuleIndex(Array(text), "test")
+    assertEquals(index.proxyShapes, withMembers)
+    val records = text.linesIterator.filter(_.startsWith("x ")).toVector
+    assertEquals(records.map(_.take(3)), Vector("x s", "x t", "x s", "x p", "x p"))
+    assert(text.linesIterator.filter(_.startsWith("s ")).toVector.contains("s lib/Base#"))
+    // A reader without x t sees the shapes without members.
+    val stripped = SpecCodec.seal(text.linesWithSeparators.filterNot(l => l.startsWith("x t") || l.startsWith("z ")).mkString)
+    assertEquals(SpecCodec.decodeModuleIndex(Array(stripped), "test").proxyShapes, withMembers.map(_.copy(members = Nil)))
+  }
+
+  test("the writer refuses a member of an unknown kind or without id") {
+    for bad <- Seq(ProxyMemberSpec(Id, 3, Id + "x()."), ProxyMemberSpec(Id, -1, Id + "x()."), ProxyMemberSpec(Id, ProxyMemberSpec.Get, "")) do
+      intercept[IllegalArgumentException](SpecCodec.encodeIndex(Vector(userRepo), Nil, Nil, Seq(ProxyShapeSpec(Seq(Id), Seq(bad)))))
+  }
+
+  test("misplaced or malformed member lists fail") {
+    def fails(body: String, fragment: String): Unit =
+      val e = intercept[MetadataAbiException](SpecCodec.decodeModuleIndex(Array(SpecCodec.seal(SpecCodec.IndexHeader + "\n" + body)), "idx"))
+      assert(e.getMessage.contains(fragment), e.getMessage)
+    fails("s a/A#\nx t 0 0 a/A#f().\ne Trait 0 a.A a.A 0\n", "proxy members without a preceding shape")
+    fails("s a/A#\nx s 0\nx t 0 0 a/A#f().\nx t 0 0 a/A#f().\ne Trait 0 a.A a.A 0\n", "a second member list for one proxy shape")
+    fails("s a/A#\nx s 0\nx t\ne Trait 0 a.A a.A 0\n", "an empty member list")
+    fails("s a/A#\nx s 0\nx t 0 3 a/A#f().\ne Trait 0 a.A a.A 0\n", "a proxy member of kind 3")
+    fails("s a/A#\nx s 0\nx t 0\ne Trait 0 a.A a.A 0\n", "a proxy member without kind")
+    fails("s a/A#\nx s 0\nx t 0 1\ne Trait 0 a.A a.A 0\n", "a proxy member without id")
+    fails("s a/A#\nx s 0\nx t 1 0 a/A#f().\ne Trait 0 a.A a.A 0\n", "symbol 1 is not defined")
+    fails("s a/A#\ne Trait 0 a.A a.A 0\nx s 0\nx t 0 0 a/A#f().\n", "a proxy shape after the first entry")
   }

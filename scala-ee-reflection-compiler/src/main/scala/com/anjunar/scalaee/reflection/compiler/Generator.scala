@@ -203,9 +203,11 @@ object Generator:
         case Some(Some(r)) => e.copy(notProxyable = Some(r))
         case None          => e
     }
-    // Phase 5 (11.4): the module's proxy shapes, sorted by their interfaces' binary names.
+    // Phase 5 (11.4): the module's proxy shapes, sorted by their interfaces' binary names, with the members of their
+    // generated proxy classes.
     val shapes     = extractor.proxyShapes.values.toVector
-    val shapeSpecs = shapes.map(s => com.anjunar.scalaee.reflection.spi.ProxyShapeSpec(s.interfaces.map(_.id)))
+    val shapeSpecs = shapes.map(s => com.anjunar.scalaee.reflection.spi.ProxyShapeSpec(
+      s.interfaces.map(_.id), s.members.map(m => com.anjunar.scalaee.reflection.spi.ProxyMemberSpec(m.owner, m.kind, m.member))))
     val notInherited = extractor.notInherited.toList
     // 8.5, phase 2: annotation classes without descriptor, with the slot of the class that carries their meta-annotations.
     val metaEntries = extractor.metaAnnotations.toList.flatMap { (tpe, carrier, metas) =>
@@ -226,7 +228,7 @@ object Generator:
         files(dir.resolve(stem + "$$Reflection.scala")) = Emitter.classFile(tasty, pkg, cs.sortBy(_.id), encoded, opts.layout, Emitter.abiVersion(classes))
       }
       val moduleDir = Emitter.modulePackage(opts.moduleId).split('.').foldLeft(opts.sourcesOut)(_.resolve(_))
-      files(moduleDir.resolve("Module.scala")) = Emitter.moduleFile(opts.moduleId, classes, indexChunks, opts.layout, Emitter.abiVersion(classes))
+      files(moduleDir.resolve("Module.scala")) = Emitter.moduleFile(opts.moduleId, classes, indexChunks, opts.layout, Emitter.abiVersion(classes), shapes.nonEmpty)
       files(opts.resourcesOut.resolve("META-INF").resolve("services").resolve("com.anjunar.scalaee.reflection.spi.MetadataModule")) =
         Emitter.serviceFile(opts.moduleId)
       // Phase 3 (9.2, Q-24): the build manifest for downstream generators and for the build's module list.
@@ -235,16 +237,14 @@ object Generator:
       val manifest = BuildManifest(
         opts.moduleId, Emitter.abiVersion(classes), classes.map(_.spec.binaryName).toVector, extractor.ancestorHashes.toVector,
         extractor.proxyability.toVector.collect { case (id, None) if binaryNames.contains(id) => binaryNames(id) },
-        extractor.proxyability.toVector.collect { case (id, Some(r)) if binaryNames.contains(id) => (binaryNames(id), r) }
+        extractor.proxyability.toVector.collect { case (id, Some(r)) if binaryNames.contains(id) => (binaryNames(id), r) },
+        extractor.proxyMembers.toVector.collect { case (id, ms) if binaryNames.contains(id) => ms.map(m => (binaryNames(id), m)) }.flatten
       )
       files(BuildManifest.path(opts.moduleId).split('/').foldLeft(opts.resourcesOut)(_.resolve(_))) = manifest.render
-      // Phase 5 (10.1, 13.2): the proxy creation call sites and the native-image registration of the shapes, JVM only;
-      // Scala.js and Scala Native have no JDK proxies and never link them (docs/platforms/spike.md, section 7).
-      if shapes.nonEmpty && opts.platform == "jvm" then
+      // Generated proxies (10.1): the proxy classes, the same on every platform. No service file and no native-image
+      // registration: the module class returns them, and they are ordinary classes.
+      if shapes.nonEmpty then
         files(moduleDir.resolve("Proxies.scala")) = Emitter.proxiesFile(opts.moduleId, shapes, opts.layout, Emitter.abiVersion(classes))
-        files(Emitter.ProxiesServicePath.split('/').foldLeft(opts.resourcesOut)(_.resolve(_))) = Emitter.proxiesServiceFile(opts.moduleId)
-        val dir = opts.nativeImageDir.getOrElse("com.anjunar.scalaee.reflection/" + opts.moduleId)
-        files(("META-INF/native-image/" + dir + "/reachability-metadata.json").split('/').foldLeft(opts.resourcesOut)(_.resolve(_))) = Emitter.reachabilityMetadata(shapes)
 
     val (written, unchanged) = write(files)
     val keep    = files.keySet.map(_.toAbsolutePath.normalize).toSet

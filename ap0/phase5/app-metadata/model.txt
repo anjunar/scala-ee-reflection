@@ -1,10 +1,23 @@
 # Decoded model of module com_anjunar_ap0_phase5_app (ABI 3, format 2): 10 classes
-index (1022 bytes encoded)
+index (1457 bytes encoded)
   proxyShape 0 [com/acme/proxy/Auditable#, p5/lib/Clock#]
+    member 0 invoke com/acme/proxy/Auditable# com/acme/proxy/Auditable#find().
+    member 1 invoke com/acme/proxy/Auditable# com/acme/proxy/Auditable#audit().
+    member 2 get p5/lib/Clock# p5/lib/Clock#zone().
+    member 3 invoke p5/lib/Clock# p5/lib/Clock#now().
   proxyShape 1 [com/acme/proxy/Greeter#, p5/lib/Clock#]
+    member 0 get com/acme/proxy/Greeter# com/acme/proxy/Greeter#greeting().
+    member 1 invoke com/acme/proxy/Greeter# com/acme/proxy/Greeter#greet().
+    member 2 invoke com/acme/proxy/Greeter# com/acme/proxy/Greeter#greetLater().
+    member 3 invoke com/acme/proxy/Greeter# com/acme/proxy/Greeter#shout().
+    member 4 get p5/lib/Clock# p5/lib/Clock#zone().
+    member 5 invoke p5/lib/Clock# p5/lib/Clock#now().
   proxyShape 2 [p5/app/Inventory#]
+    member 0 invoke p5/app/Inventory# p5/app/Inventory#count().
   proxyShape 3 [p5/app/Ledger#]
+    member 0 invoke p5/app/Ledger# p5/app/Ledger#balance().
   proxyShape 4 [p5/app/Notifier#]
+    member 0 invoke p5/app/Notifier# p5/app/Notifier#send().
   slot 0 p5/app/AppService# Class p5.app.AppService p5.app.AppService
     annotations [p5/lib/RequestScoped#]
     baseClasses [com/acme/proxy/Auditable#, p5/lib/Clock#, java/lang/Object#, scala/Matchable#, scala/Any#]
@@ -118,7 +131,7 @@ class p5/app/Decorated# (391 bytes encoded)
     overrides [p5/app/Notifier#send().]
     clause plain
       parameter message: java/lang/String# class #2
-class p5/app/Inventory# (236 bytes encoded)
+class p5/app/Inventory# (223 bytes encoded)
   fullName p5.app.Inventory; binaryName p5.app.Inventory; kind Trait; runtimeClass #0
   classes #0 _root_.p5.app.Inventory
   parent java/lang/Object#
@@ -130,7 +143,6 @@ class p5/app/Inventory# (236 bytes encoded)
   method count(). count index 0 returns scala/Int#
     modifiers abstract
     clause plain
-    proxyKeys count()I
 class p5/app/InventoryImpl# (323 bytes encoded)
   fullName p5.app.InventoryImpl; binaryName p5.app.InventoryImpl; kind Class; runtimeClass #0
   classes #0 _root_.p5.app.InventoryImpl
@@ -148,7 +160,7 @@ class p5/app/InventoryImpl# (323 bytes encoded)
   method count(). count index 0 returns scala/Int#
     overrides [p5/app/Inventory#count().]
     clause plain
-class p5/app/Ledger# (234 bytes encoded)
+class p5/app/Ledger# (219 bytes encoded)
   fullName p5.app.Ledger; binaryName p5.app.Ledger; kind Trait; runtimeClass #0
   classes #0 _root_.p5.app.Ledger
   parent java/lang/Object#
@@ -160,7 +172,6 @@ class p5/app/Ledger# (234 bytes encoded)
   method balance(). balance index 0 returns scala/Long#
     modifiers abstract
     clause plain
-    proxyKeys balance()J
 class p5/app/LedgerImpl# (300 bytes encoded)
   fullName p5.app.LedgerImpl; binaryName p5.app.LedgerImpl; kind Class; runtimeClass #0
   classes #0 _root_.p5.app.LedgerImpl, #1 _root_.scala.Long
@@ -195,7 +206,7 @@ class p5/app/LogNotifier# (306 bytes encoded)
     overrides [p5/app/Notifier#send().]
     clause plain
       parameter message: java/lang/String# class #1
-class p5/app/Notifier# (286 bytes encoded)
+class p5/app/Notifier# (239 bytes encoded)
   fullName p5.app.Notifier; binaryName p5.app.Notifier; kind Trait; runtimeClass #0
   classes #0 _root_.p5.app.Notifier, #1 _root_.java.lang.String
   parent java/lang/Object#
@@ -208,7 +219,6 @@ class p5/app/Notifier# (286 bytes encoded)
     modifiers abstract
     clause plain
       parameter message: java/lang/String# class #1
-    proxyKeys send(Ljava/lang/String;)Ljava/lang/String;
 class p5/app/Producers. (311 bytes encoded)
   fullName p5.app.Producers; binaryName p5.app.Producers$; kind Object; runtimeClass #0
   classes #0 _root_.p5.app.Producers.type, #1 _root_.p5.app.Ledger

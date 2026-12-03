@@ -38,7 +38,7 @@ index (1281 bytes encoded)
   slot 11 p5/lib/Session# Class p5.lib.Session p5.lib.Session
     annotations [com/anjunar/scalaee/reflection/annotation/proxied#, p5/lib/Produced#]
     baseClasses [scala/annotation/StaticAnnotation#, scala/annotation/Annotation#, java/lang/Object#, scala/Matchable#, scala/Any#]
-class p5/lib/Clock# (296 bytes encoded)
+class p5/lib/Clock# (256 bytes encoded)
   fullName p5.lib.Clock; binaryName p5.lib.Clock; kind Trait; runtimeClass #0
   classes #0 _root_.p5.lib.Clock, #1 _root_.java.lang.String
   parent java/lang/Object#
@@ -48,11 +48,9 @@ class p5/lib/Clock# (296 bytes encoded)
   base scala/Any#
   modifiers abstract
   property zone(). zone Def: java/lang/String# class #1 get 0 set -
-    proxyKeys zone()Ljava/lang/String;
   method now(). now index 0 returns scala/Long#
     modifiers abstract
     clause plain
-    proxyKeys now()J
 class p5/lib/Delegate# (326 bytes encoded)
   fullName p5.lib.Delegate; binaryName p5.lib.Delegate; kind Class; runtimeClass #0
   classes #0 _root_.p5.lib.Delegate
@@ -68,7 +66,7 @@ class p5/lib/Delegate# (326 bytes encoded)
   modifiers final
   constructor `<init>`(). index 0 primary
     clause plain
-class p5/lib/JNamed# (439 bytes encoded)
+class p5/lib/JNamed# (317 bytes encoded)
   fullName p5.lib.JNamed; binaryName p5.lib.JNamed; kind JavaInterface; runtimeClass #0
   classes #0 _root_.p5.lib.JNamed, #1 _root_.java.lang.String
   parent java/lang/Object#
@@ -78,15 +76,12 @@ class p5/lib/JNamed# (439 bytes encoded)
   base scala/Any#
   modifiers abstract
   property getName(). name JavaBean: java/lang/String# class #1 get 0 set 0
-    proxyKeys getName()Ljava/lang/String; setName(Ljava/lang/String;)V
   method count(). count index 0 returns scala/Int#
     modifiers abstract
     clause plain
       parameter prefix: java/lang/String# class #1
-    proxyKeys count(Ljava/lang/String;)I
   method greet(). greet index 1 returns java/lang/String#
     clause plain
-    proxyKeys greet()Ljava/lang/String;
 class p5/lib/Logged# (311 bytes encoded)
   fullName p5.lib.Logged; binaryName p5.lib.Logged; kind Class; runtimeClass #0
   classes #0 _root_.p5.lib.Logged

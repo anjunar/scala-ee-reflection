@@ -1,0 +1,54 @@
+Milestone 2, override forms: the shape of a generated proxy class, written by hand before the generator wrote it
+(docs/proxies/milestone2/forms). scala-cli 1.16.0 --server=false, Scala 3.9.0, no options. Date 2026-12-03, Windows 11,
+Oracle GraalVM 25.3.4.1.
+
+forms.scala: a getter/setter def pair, a generic trait with a bounded type parameter, a method type parameter with a
+using clause, varargs, a by-name parameter (passed as Function0), @targetName, two traits declaring get with
+conforming results (one override), and a class extending two Java interfaces. Each call reaches the handle with its
+member index and the arguments in descriptor representation.
+
+=== scala-cli run forms.scala (Scala 3.9.0)
+member 1 args 3
+member 0 args 
+7
+member 2 args ArraySeq(a, b)
+member 3 args thunk lazy
+member 0 args s
+member 4 args p
+member 5 args 
+five
+member 5 args 
+five
+
+=== scala-cli compile forms-var.scala (Scala 3.9.0)
+forms-var.scala: forms.scala with the def pair count/count_= replaced by an abstract var count, its accessors
+written with `override`. The compiler refuses `override` on a var's getter and setter (E164).
+forms-var.scala:25:15 
+25 |  override def count: Int = `$h`.invoke(this, 0, new Array[Any](0)).asInstanceOf[Int]
+   |               ^
+   |        error overriding variable count in trait Counter of type Int;
+   |          method count of type => Int cannot override a mutable variable
+forms-var.scala:26:16 
+26 |  override def `count_=`(p0: Int): Unit =
+   |                ^
+   |error overriding variable count in trait Counter of type Int;
+   |  method count_= of type (p0: Int): Unit cannot override a mutable variable
+2 errors found
+Compilation failed
+
+=== scala-cli run forms-var-implemented.scala (Scala 3.9.0)
+forms-var-implemented.scala: forms-var.scala with `override` removed from the two accessors: they implement the
+abstract var, and the calls delegate per call (the same lines as forms.scala). Milestone 1's case 02-var-pair wrote them
+without `override` too. So the generator writes an abstract var's accessors without `override`; a concrete var stays not
+proxyable (decision D3). A first version of milestone 2 read the E164 above as "no abstract var" and was corrected.
+member 1 args 3
+member 0 args 
+7
+member 2 args ArraySeq(a, b)
+member 3 args thunk lazy
+member 0 args s
+member 4 args p
+member 5 args 
+five
+member 5 args 
+five

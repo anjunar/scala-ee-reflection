@@ -5,7 +5,7 @@ package p5.app
 final class `Ledger$$Reflection` extends _root_.com.anjunar.scalaee.reflection.spi.ClassMetadata:
 
   override def encoded: _root_.scala.Array[_root_.java.lang.String] =
-    _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc p5/app/Ledger# p5.app.Ledger p5.app.Ledger Trait 0\nC java/lang/Object#\nC ~\nC scala/Matchable#\nC scala/Any#\nC scala/Long#\np 0\nb 1 0 2 3\nx m abstract\nm ~balance(). balance 0 4\nl p\nx m abstract\nx b balance()J\nz A0051C79\n")
+    _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc p5/app/Ledger# p5.app.Ledger p5.app.Ledger Trait 0\nC java/lang/Object#\nC ~\nC scala/Matchable#\nC scala/Any#\nC scala/Long#\np 0\nb 1 0 2 3\nx m abstract\nm ~balance(). balance 0 4\nl p\nx m abstract\nz 1DAB05FE\n")
 
   override def classes: _root_.scala.Array[_root_.java.lang.Class[?]] =
     _root_.scala.Array[_root_.java.lang.Class[?]](_root_.scala.Predef.classOf[_root_.p5.app.Ledger])

@@ -96,28 +96,35 @@ object Renderer:
     case _                              => false
 
   /** The source type used in casts and type arguments. Type parameters are replaced by their upper bounds (10.5). */
-  def source(t: Type, env: Env): Option[String] = t match
-    case _ if isContextFunction(t) => None
-    case Type.Class(s)         => path(s.value)
-    case Type.Applied(c, args) => all(args.map(source(_, env))).flatMap(as => source(c, env).map(_ + as.mkString("[", ", ", "]")))
-    case Type.Param(o, i)      => env.bound(o.value, i).flatMap(b => source(b, Env.empty))
-    case Type.Wildcard(lo, hi) =>
-      for
-        l <- source(lo, env)
-        h <- source(hi, env)
-      yield
-        val lower = if lo == Type.Class(Type.NothingSymbol) then "" else " >: " + l
-        val upper = if hi == Type.Class(Type.AnySymbol) then "" else " <: " + h
-        "?" + lower + upper
-    case Type.Union(ms)        => all(ms.map(source(_, env))).map(_.mkString("(", " | ", ")"))
-    case Type.Intersection(ms) => all(ms.map(source(_, env))).map(_.mkString("(", " & ", ")"))
-    case Type.Singleton(p)     => if p.value.endsWith(".") then path(p.value).map(_ + ".type") else None
-    case Type.Constant(v, k)   => constantType(v, k)
-    case Type.Opaque(s, args)  =>
-      path(s.value).flatMap(p => if args.isEmpty then Some(p) else all(args.map(source(_, env))).map(as => p + as.mkString("[", ", ", "]")))
-    case Type.ByName(u)        => source(u, env)
-    case Type.Repeated(e)      => source(e, env).map("_root_.scala.collection.immutable.Seq[" + _ + "]")
-    case _                     => None
+  def source(t: Type, env: Env): Option[String] = sourceWith(t, (o, i) => env.bound(o, i).flatMap(b => source(b, Env.empty)))
+
+  /** The source type with type parameters written as `param` names them (by owner `SymbolId` and index): the signatures
+    * of generated proxy classes (generated proxies), whose class and method type parameters are their own.
+    */
+  def sourceWith(t: Type, param: (String, Int) => Option[String]): Option[String] =
+    def source(t: Type): Option[String] = sourceWith(t, param)
+    t match
+      case _ if isContextFunction(t) => None
+      case Type.Class(s)         => path(s.value)
+      case Type.Applied(c, args) => all(args.map(source)).flatMap(as => source(c).map(_ + as.mkString("[", ", ", "]")))
+      case Type.Param(o, i)      => param(o.value, i)
+      case Type.Wildcard(lo, hi) =>
+        for
+          l <- source(lo)
+          h <- source(hi)
+        yield
+          val lower = if lo == Type.Class(Type.NothingSymbol) then "" else " >: " + l
+          val upper = if hi == Type.Class(Type.AnySymbol) then "" else " <: " + h
+          "?" + lower + upper
+      case Type.Union(ms)        => all(ms.map(source)).map(_.mkString("(", " | ", ")"))
+      case Type.Intersection(ms) => all(ms.map(source)).map(_.mkString("(", " & ", ")"))
+      case Type.Singleton(p)     => if p.value.endsWith(".") then path(p.value).map(_ + ".type") else None
+      case Type.Constant(v, k)   => constantType(v, k)
+      case Type.Opaque(s, args)  =>
+        path(s.value).flatMap(p => if args.isEmpty then Some(p) else all(args.map(source)).map(as => p + as.mkString("[", ", ", "]")))
+      case Type.ByName(u)        => source(u)
+      case Type.Repeated(e)      => source(e).map("_root_.scala.collection.immutable.Seq[" + _ + "]")
+      case _                     => None
 
   /** The class literal argument for a run-time class (6.9): erased, with `?` for type arguments. */
   def erasure(t: Type, env: Env): Option[String] = t match

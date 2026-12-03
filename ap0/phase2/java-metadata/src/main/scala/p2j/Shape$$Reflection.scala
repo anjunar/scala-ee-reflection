@@ -5,7 +5,7 @@ package p2j
 final class `Shape$$Reflection` extends _root_.com.anjunar.scalaee.reflection.spi.ClassMetadata:
 
   override def encoded: _root_.scala.Array[_root_.java.lang.String] =
-    _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc p2j/Shape# p2j.Shape p2j.Shape JavaInterface 0\nC java/lang/Object#\nC ~\nC scala/Matchable#\nC scala/Any#\nC scala/Double#\nC java/lang/String#\np 0\nb 1 0 2 3\nx m abstract\nm ~area(). area 0 4\nl p\nx m abstract\nx b area()D\nm ~describe(). describe 1 5\nl p\nx b describe()Ljava/lang/String;\nz B45CC162\n")
+    _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc p2j/Shape# p2j.Shape p2j.Shape JavaInterface 0\nC java/lang/Object#\nC ~\nC scala/Matchable#\nC scala/Any#\nC scala/Double#\nC java/lang/String#\np 0\nb 1 0 2 3\nx m abstract\nm ~area(). area 0 4\nl p\nx m abstract\nm ~describe(). describe 1 5\nl p\nz 51FFBB32\n")
 
   override def classes: _root_.scala.Array[_root_.java.lang.Class[?]] =
     _root_.scala.Array[_root_.java.lang.Class[?]](_root_.scala.Predef.classOf[_root_.p2j.Shape])

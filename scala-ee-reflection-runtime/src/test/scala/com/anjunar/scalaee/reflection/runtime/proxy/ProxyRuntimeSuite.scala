@@ -1,7 +1,5 @@
 package com.anjunar.scalaee.reflection.runtime.proxy
 
-import java.lang.reflect.{InvocationHandler, Proxy}
-
 import com.anjunar.scalaee.reflection.*
 import com.anjunar.scalaee.reflection.intercept.*
 import com.anjunar.scalaee.reflection.runtime.RegistryAssembly
@@ -21,10 +19,38 @@ final class Friendly(val greeting: String) extends Greeter:
     greeting + ", " + name
   def length(m: Meters): Meters = new Meters(m.value * 2)
 
-/** The proxy runtime of phase 5 (11.2 to 11.6) with a hand-built module, written as the generator writes it: a trait
-  * with key tables (`x b`), a value class, the index records `x s` and `x p`; proxies are created through the test seam
-  * [[ProxyTesting.factoryWith]], since no generated call sites exist here. The generated form is checked by the phase-5
-  * conformance suite.
+/** The proxy class of the shape [Greeter] as the generator writes it (docs/proxies/generated-proxies.md, milestone 2):
+  * every member overridden, passed to the handle with its position in the shape's member list.
+  */
+final class GreeterProxy(h: ProxyHandle) extends Greeter, GeneratedProxy:
+  override def `$reflectionProxyHandle`: ProxyHandle = h
+  override def greet(name: String): String =
+    val a = new Array[Any](1)
+    a(0) = name
+    h.invoke(this, 0, a).asInstanceOf[String]
+  override def length(m: Meters): Meters =
+    val a = new Array[Any](1)
+    a(0) = m
+    h.invoke(this, 1, a).asInstanceOf[Meters]
+  override def greeting: String                = h.invoke(this, 2, ProxyHandle.NoArguments).asInstanceOf[String]
+  override def equals(other: Any): Boolean     = h.proxyEquals(this, other)
+  override def hashCode(): Int                 = h.proxyHashCode(this)
+  override def toString(): String              = h.proxyToString(this)
+
+/** A proxy class of another runtime's handle: `isProxy` must not claim it. */
+final class ForeignProxy extends Greeter, GeneratedProxy:
+  override def `$reflectionProxyHandle`: ProxyHandle = new ProxyHandle:
+    def invoke(proxy: AnyRef, member: Int, args: Array[Any]): Any = null
+    def proxyEquals(proxy: AnyRef, other: Any): Boolean            = false
+    def proxyHashCode(proxy: AnyRef): Int                          = 0
+    def proxyToString(proxy: AnyRef): String                       = "foreign"
+  def greet(name: String): String = name
+  def length(m: Meters): Meters   = m
+  def greeting: String            = "foreign"
+
+/** The proxy runtime (11.2 to 11.6) with a hand-built module, written as the generator writes it: a trait, a value
+  * class, the index records `x s`, `x t` and `x p`, and the module's proxy classes ([[ProxyModule]]). The generated form
+  * is checked by the phase-5 conformance suite.
   */
 class ProxyRuntimeSuite extends munit.FunSuite:
 
@@ -40,10 +66,10 @@ class ProxyRuntimeSuite extends munit.FunSuite:
     id = GreeterT, fullName = "com.anjunar.scalaee.reflection.runtime.proxy.Greeter", binaryName = classOf[Greeter].getName,
     kind = ClassKind.Trait, runtimeClass = 0, typeParameters = Nil, parents = Seq(Type.Class(SymbolId("java/lang/Object#"))),
     baseTypes = Seq(Type.Class(SymbolId(GreeterT))), annotations = Nil, constructors = Nil,
-    properties = Seq(PropertySpec(GreeterT + "greeting().", "greeting", PropertyKind.Def, Str, 1, 0, -1, Nil, proxyKeys = Seq("greeting()Ljava/lang/String;"))),
+    properties = Seq(PropertySpec(GreeterT + "greeting().", "greeting", PropertyKind.Def, Str, 1, 0, -1, Nil)),
     methods = Seq(
-      MethodSpec(GreeterT + "greet().", "greet", 0, Nil, plain(ParameterSpec("name", Str, 1, Nil)), Str, Nil, proxyKeys = Seq("greet(Ljava/lang/String;)Ljava/lang/String;")),
-      MethodSpec(GreeterT + "length().", "length", 1, Nil, plain(ParameterSpec("m", MetersTy, 2, Nil)), MetersTy, Nil, proxyKeys = Seq("length(D)D"))
+      MethodSpec(GreeterT + "greet().", "greet", 0, Nil, plain(ParameterSpec("name", Str, 1, Nil)), Str, Nil),
+      MethodSpec(GreeterT + "length().", "length", 1, Nil, plain(ParameterSpec("m", MetersTy, 2, Nil)), MetersTy, Nil)
     ),
     modifiers = Modifiers.Empty.copy(isAbstract = true)
   )
@@ -75,29 +101,41 @@ class ProxyRuntimeSuite extends munit.FunSuite:
     override def construct(index: Int, args: Array[Any]): Any = new Meters(args(0).asInstanceOf[Double])
     override def get(index: Int, target: AnyRef): Any        = target.asInstanceOf[Meters].value
 
-  final class TestModule extends MetadataModule:
+  private val greeterMembers = Seq(
+    ProxyMemberSpec(GreeterT, ProxyMemberSpec.Invoke, GreeterT + "greet()."),
+    ProxyMemberSpec(GreeterT, ProxyMemberSpec.Invoke, GreeterT + "length()."),
+    ProxyMemberSpec(GreeterT, ProxyMemberSpec.Get, GreeterT + "greeting().")
+  )
+
+  final class TestProxies(moduleId: String, abi: Int) extends ProxyModule:
+    def id: String      = moduleId
+    def abiVersion: Int = abi
+    def newProxy(shape: Int, h: ProxyHandle): AnyRef = shape match
+      case 0 => new GreeterProxy(h)
+      case _ => noSuchShape(shape)
+
+  final class TestModule(
+      members: Seq[ProxyMemberSpec] = greeterMembers,
+      proxyModule: String => ProxyModule = id => new TestProxies(id, Abi.Version)
+  ) extends MetadataModule:
     def id: String      = "com_acme_proxy"
-    def abiVersion: Int = 3
+    def abiVersion: Int = Abi.Version
     def index: Array[String] = Array[String](SpecCodec.encodeIndex(
       Vector(
         IndexEntry(GreeterT, greeterSpec.fullName, greeterSpec.binaryName, ClassKind.Trait, Nil, Seq("java/lang/Object#"), proxyable = true),
         IndexEntry(MetersT, metersSpec.fullName, metersSpec.binaryName, ClassKind.Class, Nil, Seq("scala/AnyVal#"))
       ),
-      Nil, Nil, Seq(ProxyShapeSpec(Seq(GreeterT)))
+      Nil, Nil, Seq(ProxyShapeSpec(Seq(GreeterT), members))
     ))
     def load(slot: Int): ClassMetadata = slot match
       case 0 => new GreeterMetadata
       case 1 => new MetersMetadata
       case _ => noSuchSlot(slot)
+    override def proxies: ProxyModule = proxyModule(id)
 
-  private val creation = new ProxyTesting.Creation:
-    def create(interfaces: Array[Class[?]], handler: InvocationHandler): AnyRef =
-      Proxy.newProxyInstance(interfaces(0).getClassLoader, interfaces, handler)
-
-  private def fixture() =
-    val registry = RegistryAssembly.assemble(Vector(new TestModule))
-    val factory  = ProxyTesting.factoryWith(registry, creation)
-    (registry, factory)
+  private def fixture(module: TestModule = new TestModule()) =
+    val registry = RegistryAssembly.assemble(Vector(module))
+    (registry, registry.proxies)
 
   test("the shape is listed from the index; the shape of a class and of the trait; isProxy is exact") {
     val (registry, factory) = fixture()
@@ -111,11 +149,13 @@ class ProxyRuntimeSuite extends munit.FunSuite:
     val target = new Friendly("Hello")
     val p      = factory.newProxy(factory.shapes.head, TargetSource.fixed(target), _ => Nil).asInstanceOf[Greeter]
     assert(factory.isProxy(p))
+    assert(p.isInstanceOf[GreeterProxy])
     assert(!factory.isProxy(target))
-    assert(!factory.isProxy(Proxy.newProxyInstance(getClass.getClassLoader, Array[Class[?]](classOf[Greeter]), (_, _, _) => null)))
+    assert(!factory.isProxy(new ForeignProxy))
+    assert(!factory.isProxy(null))
   }
 
-  test("calls reach the target through the dispatcher; value classes are converted at the boundary; properties are read") {
+  test("calls reach the target through the dispatcher; value classes pass as their instances; properties are read") {
     val (_, factory) = fixture()
     val target       = new Friendly("Hello")
     val p            = factory.newProxy(factory.shapes.head, TargetSource.fixed(target), _ => Nil).asInstanceOf[Greeter]
@@ -203,3 +243,35 @@ class ProxyRuntimeSuite extends munit.FunSuite:
     assertEquals(registry.bySymbol(SymbolId(GreeterT)).get.proxyShape.map(_.id), Some(0))
   }
 
+  test("members resolve by id on their first call; a member list that names an unknown member fails on that call") {
+    val wrong = greeterMembers.updated(1, ProxyMemberSpec(GreeterT, ProxyMemberSpec.Invoke, GreeterT + "missing()."))
+    val (_, factory) = fixture(new TestModule(members = wrong))
+    val p            = factory.newProxy(factory.shapes.head, TargetSource.fixed(new Friendly("Hi")), _ => Nil).asInstanceOf[Greeter]
+    assertEquals(p.greet("a"), "Hi, a")
+    val e = intercept[MetadataAbiException](p.length(new Meters(1.0)))
+    assert(e.getMessage.contains("has no method " + GreeterT + "missing(). for a proxy member"), e.getMessage)
+    val owner = greeterMembers.updated(2, ProxyMemberSpec("com/acme/Unknown#", ProxyMemberSpec.Get, "com/acme/Unknown#x()."))
+    val (_, f2) = fixture(new TestModule(members = owner))
+    val q       = f2.newProxy(f2.shapes.head, TargetSource.fixed(new Friendly("Hi")), _ => Nil).asInstanceOf[Greeter]
+    assert(intercept[MetadataAbiException](q.greeting).getMessage.contains("which no module describes"))
+  }
+
+  test("the module's proxy classes are checked on the first proxy: present, of this ABI, of this module") {
+    def failure(module: TestModule): String =
+      val (_, factory) = fixture(module)
+      intercept[MetadataAbiException](factory.newProxy(factory.shapes.head, TargetSource.fixed(new Friendly("x")), _ => Nil)).getMessage
+    assert(failure(new TestModule(proxyModule = _ => null)).contains("returns no proxy classes (MetadataModule.proxies)"))
+    assert(failure(new TestModule(proxyModule = id => new TestProxies(id, Abi.Version - 1))).contains("was generated for ABI " + (Abi.Version - 1)))
+    assert(failure(new TestModule(proxyModule = _ => new TestProxies("other", Abi.Version))).contains("returns the proxy classes of module 'other'"))
+  }
+
+  test("a checked exception the trait does not declare passes through the proxy unchanged") {
+    val (_, factory) = fixture()
+    val failing = new Greeter:
+      def greet(name: String): String = throw new java.io.IOException("undeclared " + name)
+      def length(m: Meters): Meters   = m
+      def greeting: String            = "x"
+    val p = factory.newProxy(factory.shapes.head, TargetSource.fixed(failing), _ => Nil).asInstanceOf[Greeter]
+    val e = intercept[java.io.IOException](p.greet("y"))
+    assertEquals(e.getMessage, "undeclared y")
+  }

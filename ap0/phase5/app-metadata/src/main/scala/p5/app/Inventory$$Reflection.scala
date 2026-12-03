@@ -5,7 +5,7 @@ package p5.app
 final class `Inventory$$Reflection` extends _root_.com.anjunar.scalaee.reflection.spi.ClassMetadata:
 
   override def encoded: _root_.scala.Array[_root_.java.lang.String] =
-    _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc p5/app/Inventory# p5.app.Inventory p5.app.Inventory Trait 0\nC java/lang/Object#\nC ~\nC scala/Matchable#\nC scala/Any#\nC scala/Int#\np 0\nb 1 0 2 3\nx m abstract\nm ~count(). count 0 4\nl p\nx m abstract\nx b count()I\nz 94E58639\n")
+    _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc p5/app/Inventory# p5.app.Inventory p5.app.Inventory Trait 0\nC java/lang/Object#\nC ~\nC scala/Matchable#\nC scala/Any#\nC scala/Int#\np 0\nb 1 0 2 3\nx m abstract\nm ~count(). count 0 4\nl p\nx m abstract\nz 8FE1DC52\n")
 
   override def classes: _root_.scala.Array[_root_.java.lang.Class[?]] =
     _root_.scala.Array[_root_.java.lang.Class[?]](_root_.scala.Predef.classOf[_root_.p5.app.Inventory])

@@ -168,7 +168,7 @@ class synth/edge/Ranked# (497 bytes encoded)
   method better(). better index - returns scala/Boolean# (not invocable: parameter other: Ranked#0 is outside the renderable subset)
     clause plain
       parameter other: synth/edge/Ranked#{0} class #1
-class synth/edge/Shape# (227 bytes encoded)
+class synth/edge/Shape# (215 bytes encoded)
   fullName synth.edge.Shape; binaryName synth.edge.Shape; kind Trait; runtimeClass #0
   classes #0 _root_.synth.edge.Shape, #1 _root_.scala.Double
   parent java/lang/Object#
@@ -178,7 +178,6 @@ class synth/edge/Shape# (227 bytes encoded)
   base scala/Any#
   modifiers abstract
   property area(). area Def: scala/Double# class #1 get 0 set -
-    proxyKeys area()D
 class synth/edge/Template# (309 bytes encoded)
   fullName synth.edge.Template; binaryName synth.edge.Template; kind Class; runtimeClass #0
   classes #0 _root_.synth.edge.Template, #1 _root_.java.lang.String

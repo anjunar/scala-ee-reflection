@@ -8,7 +8,7 @@ import sbt.util.Logger
   * implementation `C<i>`, which requests the shape [T<i>] through an annotation meta-annotated `@proxied`.
   *
   * Mains: `ProxyMain` (every member once through a proxy of each shape), `MetadataMain` (every member once through the
-  * descriptors, no proxy: the baseline of the size comparison, built without the generated reachability-metadata.json),
+  * descriptors, no proxy: the baseline of the size comparison; its image does not reach the generated proxy classes),
   * `FirstCallMain` (per shape: the first proxy, its first and second call, a second proxy).
   */
 object Phase5Size {
@@ -107,18 +107,21 @@ object Phase5Size {
     Seq(f)
   }
 
-  /** Builds and runs, per size, the proxy image and the descriptor-only image without the generated JSON, and the
-    * first-use main on the JVM (five fresh JVMs) and in a native image of the largest module.
+  /** Builds and runs, per size, the proxy image and the descriptor-only image, and the first-use main on the JVM (five
+    * fresh JVMs) and in a native image of the largest module. With generated proxy classes (milestone 2 of
+    * docs/proxies/generated-proxies.md) no module contributes reachability metadata, so both images use the same class
+    * path; until then the descriptor-only image was built without the generated JSON.
     */
   def measure(sizes: Seq[(Int, Seq[File])], out: File, log: Logger): Unit = {
     IO.createDirectory(out)
     val lines = Seq.newBuilder[String]
-    lines += "Native executable size per proxy shape (14.4, 11.8): per size, the proxy image (ProxyMain, generated call sites and JSON)"
-    lines += "and the descriptor-only image (MetadataMain, the same calls through descriptors, generated JSON removed), both --exact-reachability-metadata."
+    lines += "Native executable size per proxy shape (14.4, 11.8): per size, the proxy image (ProxyMain, generated proxy classes)"
+    lines += "and the descriptor-only image (MetadataMain, the same calls through descriptors), both --exact-reachability-metadata, no metadata on the class path."
     val rows = sizes.map { case (n, cp) =>
-      val (stripped, _) = Phase5.withoutNativeImageMetadata(cp, out / s"stripped-$n")
+      val found         = Phase5.nativeImageMetadata(cp)
+      if (found.nonEmpty) sys.error(s"size $n: reachability metadata on the class path: " + found.mkString(", "))
       val proxies       = Ap0.buildNative(cp, out, log, s"sz$n.ProxyMain", s"size$n-proxies")
-      val metadata      = Ap0.buildNative(stripped, out, log, s"sz$n.MetadataMain", s"size$n-descriptors")
+      val metadata      = Ap0.buildNative(cp, out, log, s"sz$n.MetadataMain", s"size$n-descriptors")
       val rp            = Ap0.runNative(proxies, out, log, s"size$n-proxies")
       val rm            = Ap0.runNative(metadata, out, log, s"size$n-descriptors")
       val same          = rp.stdout.lastOption.map(_.dropWhile(_ != ',')) == rm.stdout.lastOption.map(_.dropWhile(_ != ','))

@@ -15,4 +15,6 @@ d p2j.Shapes$
 d p2j.SpecialBean
 d p2j.Square
 p p2j.Shape
-z A1E463AE
+r p2j.Shape p2j/Shape# 0 p2j/Shape#area(). p2j/Shape#area().
+r p2j.Shape p2j/Shape# 0 p2j/Shape#describe(). p2j/Shape#describe().
+z 3FE89CEC

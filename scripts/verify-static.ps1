@@ -158,10 +158,10 @@ try {
       Invoke-Sbt 'duplicates' 'ap0DupConflict/duplicateChecks' | Out-Null
       Copy-Result 'ap0-dup-conflict/ap0/duplicates/duplicates.txt' 'duplicates.txt'
     }
-    # Phase 5 (docs/phase5/report.md): proxies and interception, where the checkout has the fixtures. The key-table
-    # test's lines are in log-phase5-static.txt.
+    # Phase 5 (docs/phase5/report.md): proxies and interception, where the checkout has the fixtures. Since milestone 2
+    # of docs/proxies/generated-proxies.md: generated proxy classes; the negative module's generated code is compiled.
     if (Test-Path (Join-Path $Root 'ap0/phase5')) {
-      Invoke-Sbt 'phase5-static' 'ap0Phase5Negative/phase5NegativeCheck; ap0Phase5Keys/test' | Out-Null
+      Invoke-Sbt 'phase5-static' 'ap0Phase5Negative/phase5NegativeCheck; ap0Phase5NegativeGenerated/compile' | Out-Null
       Copy-Result 'ap0-phase5-negative/ap0/phase5-negative/phase5-negative.txt' 'phase5-negative.txt'
       Invoke-Sbt 'phase5' 'ap0Phase5Checks/phase5Checks; ap0Phase5Checks/phase5Native; ap0Phase5Checks/phase5Agent' | Out-Null
       Copy-Result 'ap0-phase5-checks/ap0/phase5/phase5-checks-jvm.txt' 'phase5-checks-jvm.txt'

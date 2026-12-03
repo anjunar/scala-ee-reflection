@@ -8,10 +8,11 @@ import com.anjunar.scalaee.reflection.runtime.{ClassDescriptorImpl, Registry}
 import com.anjunar.scalaee.reflection.spi.{MetadataModule, ProxyShapeSpec}
 
 /** One shape a module registers (11.4), resolved against the registry: its interfaces' descriptors in canonical order,
-  * the module that registers it and the shape's position in that module's index, which is the case of the module's
-  * generated call sites. `key` is the joined binary names, by which a request is looked up.
+  * the module that registers it, the shape's position in that module's index, which is the case of the module's
+  * generated `newProxy`, and its specification with the members of its proxy class. `key` is the joined binary names,
+  * by which a request is looked up.
   */
-private[runtime] final class ShapeEntry(val shape: ProxyShape, val module: MetadataModule, val local: Int, val key: String):
+private[runtime] final class ShapeEntry(val shape: ProxyShape, val module: MetadataModule, val local: Int, val key: String, val spec: ProxyShapeSpec):
   val interfaces: Vector[ClassDescriptorImpl[?]] = shape.interfaces.iterator.map(_.asInstanceOf[ClassDescriptorImpl[?]]).toVector
 
   /** `Proxy[a.B, c.D]`, the default `toString` of a proxy of this shape (11.2). */
@@ -48,7 +49,7 @@ private[runtime] final class ProxyShapes(registry: Registry, moduleShapes: Vecto
             throw new MetadataAbiException("Metadata module '" + module.id + "', proxy shape " + local + " is not in canonical order: " + names.mkString(", "))
           val key = names.mkString(",")
           if seen.add(key) then
-            out += new ShapeEntry(new ProxyShape(id, descriptors.toVector), module, local, key)
+            out += new ShapeEntry(new ProxyShape(id, descriptors.toVector), module, local, key, specs(local))
             id += 1
         local += 1
     }
@@ -60,18 +61,18 @@ private[runtime] final class ProxyShapes(registry: Registry, moduleShapes: Vecto
 
   private def fullNameOf(id: String): String = SymbolId(id).fullName
 
-  /** A trait or Java interface: what a JDK proxy implements. */
+  /** A trait or Java interface: what a generated trait proxy implements. */
   def isInterface(d: ClassDescriptor[?]): Boolean = d.kind == ClassKind.Trait || d.kind == ClassKind.JavaInterface
 
   private def impl(d: ClassDescriptor[?]): ClassDescriptorImpl[?] = d.asInstanceOf[ClassDescriptorImpl[?]]
 
   /** `None` if the trait or Java interface is proxyable (index flag `x p`), else why not. */
   def notProxyable(d: ClassDescriptor[?]): Option[String] =
-    if !isInterface(d) then Some(d.fullName + " is a " + d.kind.toString.toLowerCase + ", not a trait or Java interface: a JDK proxy implements interfaces only (11.1)")
+    if !isInterface(d) then Some(d.fullName + " is a " + d.kind.toString.toLowerCase + ", not a trait or Java interface: a proxy implements traits and Java interfaces (11.1)")
     else
       val e = impl(d).slot.entry
       if e.proxyable then None
-      else Some(d.fullName + " is not proxyable: " + e.notProxyable.getOrElse("its module records no proxy keys for it (generated before phase 5?)"))
+      else Some(d.fullName + " is not proxyable: " + e.notProxyable.getOrElse("its module records no proxyability for it (generated before phase 5?)"))
 
   /** The minimal set of proxyable traits and Java interfaces `d` implements, in canonical order (11.4): for a trait,
     * itself; a trait that is a base trait of another member of the set is left out.
@@ -122,31 +123,9 @@ private[runtime] final class ProxyShapes(registry: Registry, moduleShapes: Vecto
     else
       val set = minimalSet(cls)
       if set.isEmpty then
-        Left(cls.fullName + " implements no proxyable trait or Java interface: a JDK proxy needs one (11.5); inject the class directly, or let it expose a trait")
+        Left(cls.fullName + " implements no proxyable trait or Java interface: a proxy needs one (11.5); inject the class directly, or let it expose a trait")
       else
         val names = set.map(_.binaryName)
         byKey.get(names.mkString(",")) match
           case Some(e) => Right(e.shape)
           case None    => Left(cls.fullName + ": " + unregistered(names))
-
-/** A factory for platforms without JDK proxies (Scala.js, Scala Native; 11.1, 13.7): shapes are listed and looked up,
-  * nothing is created. A request for an unregistered shape fails as on the JVM, before the platform's limit is reported.
-  */
-private[runtime] final class ListingProxyFactory(data: ProxyShapes) extends ProxyFactory:
-  def shapes: Seq[ProxyShape]                                         = data.shapes
-  def shapeOf(cls: ClassDescriptor[?]): Option[ProxyShape]            = data.shapeOf(cls)
-  def proxyability(cls: ClassDescriptor[?]): Either[String, ProxyShape] = data.proxyability(cls)
-  def shapeFor(interfaces: Seq[ClassDescriptor[?]]): Option[ProxyShape]   = data.shapeFor(interfaces)
-
-  private def unsupported(shape: ProxyShape): Nothing =
-    val e = data.registered(shape)
-    throw new UnsupportedOperationException(
-      "Proxy shape " + e.label + " is registered, but this platform has no JDK proxies: proxies exist on the JVM and in a native image only (11.1, 13.7)"
-    )
-
-  def newProxy(shape: ProxyShape, source: TargetSource[AnyRef], interceptors: Member => Seq[Interceptor], objectMethods: ObjectMethods): AnyRef =
-    unsupported(shape)
-
-  def newTargetless(shape: ProxyShape, handler: ProxyHandler): AnyRef = unsupported(shape)
-
-  def isProxy(value: Any): Boolean = false

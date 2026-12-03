@@ -5,7 +5,7 @@ package p5.lib
 final class `Clock$$Reflection` extends _root_.com.anjunar.scalaee.reflection.spi.ClassMetadata:
 
   override def encoded: _root_.scala.Array[_root_.java.lang.String] =
-    _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc p5/lib/Clock# p5.lib.Clock p5.lib.Clock Trait 0\nC java/lang/Object#\nC ~\nC scala/Matchable#\nC scala/Any#\nC java/lang/String#\nC scala/Long#\np 0\nb 1 0 2 3\nx m abstract\nv ~zone(). zone Def 4 1 0 -\nx b zone()Ljava/lang/String;\nm ~now(). now 0 5\nl p\nx m abstract\nx b now()J\nz B4B05CBD\n")
+    _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc p5/lib/Clock# p5.lib.Clock p5.lib.Clock Trait 0\nC java/lang/Object#\nC ~\nC scala/Matchable#\nC scala/Any#\nC java/lang/String#\nC scala/Long#\np 0\nb 1 0 2 3\nx m abstract\nv ~zone(). zone Def 4 1 0 -\nm ~now(). now 0 5\nl p\nx m abstract\nz 67DAFAA3\n")
 
   override def classes: _root_.scala.Array[_root_.java.lang.Class[?]] =
     _root_.scala.Array[_root_.java.lang.Class[?]](_root_.scala.Predef.classOf[_root_.p5.lib.Clock], _root_.scala.Predef.classOf[_root_.java.lang.String])

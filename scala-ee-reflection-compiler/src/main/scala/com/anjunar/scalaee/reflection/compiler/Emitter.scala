@@ -373,7 +373,7 @@ object Emitter:
   def abiVersion(classes: Seq[Described]): Int = com.anjunar.scalaee.reflection.spi.Abi.Version
 
   /** The module class (9.2): the encoded index (slot = position in it) and `load` instantiating metadata classes. */
-  def moduleFile(moduleId: String, classes: List[Described], index: Vector[String], layout: Layout, abi: Int): String =
+  def moduleFile(moduleId: String, classes: List[Described], index: Vector[String], layout: Layout, abi: Int, hasProxies: Boolean = false): String =
     val sb = new StringBuilder
     sb ++= header(abi) ++= "\n"
     sb ++= "// Source: module " ++= moduleId ++= "\n"
@@ -387,6 +387,10 @@ object Emitter:
     sb ++= "\n"
     sb ++= "  override def index: " ++= StringArray ++= " =\n"
     sb ++= "    " ++= strings(index, "    ") ++= "\n"
+    // Generated proxies: the module's proxy classes, through AnyRef for the reason given at `load` below.
+    if hasProxies then
+      sb ++= "\n"
+      sb ++= "  override def proxies: " ++= Spi ++= "ProxyModule = (new Proxies(): _root_.scala.AnyRef).asInstanceOf[" ++= Spi ++= "ProxyModule]\n"
     // Each case widens the new instance to AnyRef and casts it back. Returned directly, `new X$$Reflection()` makes the
     // JVM's bytecode verifier load every metadata class of the module when it checks `load` against its return type
     // `ClassMetadata`, that is at registry assembly (docs/phase1/abi2.md, 7.5); a checkcast needs no such check.
@@ -415,48 +419,38 @@ object Emitter:
   val ServicePath = "META-INF/services/com.anjunar.scalaee.reflection.spi.MetadataModule"
 
   // ---------------------------------------------------------------------------------------------------------------
-  // Proxy call sites (phase 5; 10.1, 11.1, 13.2)
+  // Proxy classes (phase 5, generated proxies; 10.1, 11.1, docs/proxies/generated-proxies.md)
 
-  /** The proxy creation call sites of a module with proxy shapes (JVM only): `Proxies extends spi.ProxyModule`, one case
-    * per shape in index order, each a `Proxy.newProxyInstance` call whose interface array is an array literal of class
-    * constants, which lets the native-image builder register the shape by itself (13.2). Above `layout.dispatchRange`
-    * shapes the switch is split into ranges (10.7).
+  /** The proxy classes of a module with proxy shapes, on every platform: per shape in index order a class
+    * `Proxy$<n>` that extends the shape's traits and `spi.GeneratedProxy` and overrides every member to call its handle,
+    * and `Proxies extends spi.ProxyModule`, whose `newProxy` creates them (spi.ProxyModule shows the shape). Above
+    * `layout.dispatchRange` shapes the switch is split into ranges (10.7).
     */
   def proxiesFile(moduleId: String, shapes: Seq[ProxyShapeOut], layout: Layout, abi: Int): String =
     val sb = new StringBuilder
     sb ++= header(abi) ++= "\n"
     sb ++= "// Source: module " ++= moduleId ++= "\n"
     sb ++= "package " ++= modulePackage(moduleId) ++= "\n"
+    shapes.zipWithIndex.foreach { (s, i) =>
+      sb ++= "\n"
+      sb ++= "// Proxy shape " ++= i.toString ++= ": [" ++= s.interfaces.map(_.binaryName).mkString(", ") ++= "]\n"
+      sb ++= "final class `Proxy$" ++= i.toString ++= "`"
+      if s.typeParameters.nonEmpty then sb ++= s.typeParameters.mkString("[", ", ", "]")
+      sb ++= "(`$h`: " ++= Spi ++= "ProxyHandle)\n"
+      sb ++= "    extends " ++= (s.parents :+ (Spi + "GeneratedProxy")).mkString(", ") ++= ":\n"
+      sb ++= "  override def `$reflectionProxyHandle`: " ++= Spi ++= "ProxyHandle = `$h`\n"
+      s.overrides.foreach(o => sb ++= o)
+      sb ++= "  override def equals(other: _root_.scala.Any): _root_.scala.Boolean = `$h`.proxyEquals(this, other)\n"
+      sb ++= "  override def hashCode(): _root_.scala.Int = `$h`.proxyHashCode(this)\n"
+      sb ++= "  override def toString(): _root_.java.lang.String = `$h`.proxyToString(this)\n"
+    }
     sb ++= "\n"
     sb ++= "final class Proxies extends " ++= Spi ++= "ProxyModule:\n"
     sb ++= "\n"
     sb ++= "  override def id: _root_.java.lang.String = " ++= quote(moduleId) ++= "\n"
     sb ++= "\n"
     sb ++= "  override def abiVersion: _root_.scala.Int = " ++= abi.toString ++= "\n"
-    val cases = shapes.zipWithIndex.map { (s, i) =>
-      val first   = classOf(s.interfaces.head.classLiteral)
-      val classes = s.interfaces.map(t => classOf(t.classLiteral)).mkString(", ")
-      (i, "_root_.java.lang.reflect.Proxy.newProxyInstance(" + first + ".getClassLoader, _root_.scala.Array[_root_.java.lang.Class[?]](" + classes + "), h)")
-    }
-    dispatch(sb, "newProxyInstance", Seq(("shape", "_root_.scala.Int"), ("h", "_root_.java.lang.reflect.InvocationHandler")), None, "_root_.scala.AnyRef", cases, layout,
+    val cases = shapes.indices.map(i => (i, "new `Proxy$" + i + "`(h)"))
+    dispatch(sb, "newProxy", Seq(("shape", "_root_.scala.Int"), ("h", Spi + "ProxyHandle")), None, "_root_.scala.AnyRef", cases, layout,
       selector = "shape", fallback = "noSuchShape(shape)")
-    sb.toString
-
-  /** The service file of a module's proxy call sites. */
-  def proxiesServiceFile(moduleId: String): String = modulePackage(moduleId) + ".Proxies\n"
-
-  val ProxiesServicePath = "META-INF/services/com.anjunar.scalaee.reflection.spi.ProxyModule"
-
-  /** The module's shapes in the documented registration format of GraalVM (13.2), one entry per shape, interfaces in
-    * canonical order; read by the image builder from `META-INF/native-image/<organization>/<module>/`.
-    */
-  def reachabilityMetadata(shapes: Seq[ProxyShapeOut]): String =
-    val sb = new StringBuilder
-    sb ++= "{\n  \"reflection\": [\n"
-    shapes.zipWithIndex.foreach { (s, i) =>
-      sb ++= "    { \"type\": { \"proxy\": [" ++= s.interfaces.map(t => "\"" + t.binaryName + "\"").mkString(", ") ++= "] } }"
-      if i < shapes.size - 1 then sb ++= ","
-      sb ++= "\n"
-    }
-    sb ++= "  ]\n}\n"
     sb.toString

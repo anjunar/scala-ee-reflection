@@ -5,7 +5,7 @@ package ann.base
 final class `Root$$Reflection` extends _root_.com.anjunar.scalaee.reflection.spi.ClassMetadata:
 
   override def encoded: _root_.scala.Array[_root_.java.lang.String] =
-    _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc ann/base/Root# ann.base.Root ann.base.Root Trait 0\nC java/lang/Object#\nC ~\nC scala/Matchable#\nC scala/Any#\nC java/lang/String#\nC scala/Int#\np 0\nb 1 0 2 3\na ann/base/Marker# 0 value s Root\nx m abstract\nm ~m(). m 0 4\na ann/base/Marker# 1 value s Root.m\nl p\nq x 5 1\na ann/base/Named# 2 value s Root.m.x\nx m abstract\nx b m(I)Ljava/lang/String;\nm ~over(). over 1 4\na ann/base/Marker# 3 value s Root.over(Int)\nl p\nq i 5 1\nx b over(I)Ljava/lang/String;\nm ~over(+1). over 2 4\na ann/base/Marker# 4 value s Root.over(String)\nl p\nq s 4 2\nx b over(Ljava/lang/String;)Ljava/lang/String;\nz 9992B7BA\n")
+    _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc ann/base/Root# ann.base.Root ann.base.Root Trait 0\nC java/lang/Object#\nC ~\nC scala/Matchable#\nC scala/Any#\nC java/lang/String#\nC scala/Int#\np 0\nb 1 0 2 3\na ann/base/Marker# 0 value s Root\nx m abstract\nm ~m(). m 0 4\na ann/base/Marker# 1 value s Root.m\nl p\nq x 5 1\na ann/base/Named# 2 value s Root.m.x\nx m abstract\nm ~over(). over 1 4\na ann/base/Marker# 3 value s Root.over(Int)\nl p\nq i 5 1\nm ~over(+1). over 2 4\na ann/base/Marker# 4 value s Root.over(String)\nl p\nq s 4 2\nz 51D277E6\n")
 
   override def classes: _root_.scala.Array[_root_.java.lang.Class[?]] =
     _root_.scala.Array[_root_.java.lang.Class[?]](_root_.scala.Predef.classOf[_root_.ann.base.Root], _root_.scala.Predef.classOf[_root_.scala.Int], _root_.scala.Predef.classOf[_root_.java.lang.String])

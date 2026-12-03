@@ -5,7 +5,7 @@ package com.acme.proxy
 final class `RemoteCatalog$$Reflection` extends _root_.com.anjunar.scalaee.reflection.spi.ClassMetadata:
 
   override def encoded: _root_.scala.Array[_root_.java.lang.String] =
-    _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc com/acme/proxy/RemoteCatalog# com.acme.proxy.RemoteCatalog com.acme.proxy.RemoteCatalog Trait 0\nC java/lang/Object#\nC ~\nC scala/Matchable#\nC scala/Any#\nC java/lang/String#\nC scala/Int#\nC scala/concurrent/Future#\nA 6 5\np 0\nb 1 0 2 3\na p5/lib/Remote# 0\nx m abstract\nv ~region. region Val 4 1 0 -\nx l -\nx b region()Ljava/lang/String;\nm ~lookup(). lookup 0 5\nl p\nq sku 4 1\nx m abstract\nx b lookup(Ljava/lang/String;)I\nm ~describe(). describe 1 4\nl p\nq sku 4 1\nx b describe(Ljava/lang/String;)Ljava/lang/String;\nm ~fetch(). fetch 2 7\nl p\nq sku 4 1\nx m abstract\nx b fetch(Ljava/lang/String;)Lscala/concurrent/Future;\nz 02C1021A\n")
+    _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc com/acme/proxy/RemoteCatalog# com.acme.proxy.RemoteCatalog com.acme.proxy.RemoteCatalog Trait 0\nC java/lang/Object#\nC ~\nC scala/Matchable#\nC scala/Any#\nC java/lang/String#\nC scala/Int#\nC scala/concurrent/Future#\nA 6 5\np 0\nb 1 0 2 3\na p5/lib/Remote# 0\nx m abstract\nv ~region(). region Def 4 1 0 -\nm ~lookup(). lookup 0 5\nl p\nq sku 4 1\nx m abstract\nm ~describe(). describe 1 4\nl p\nq sku 4 1\nm ~fetch(). fetch 2 7\nl p\nq sku 4 1\nx m abstract\nz FB675437\n")
 
   override def classes: _root_.scala.Array[_root_.java.lang.Class[?]] =
     _root_.scala.Array[_root_.java.lang.Class[?]](_root_.scala.Predef.classOf[_root_.com.acme.proxy.RemoteCatalog], _root_.scala.Predef.classOf[_root_.java.lang.String])
