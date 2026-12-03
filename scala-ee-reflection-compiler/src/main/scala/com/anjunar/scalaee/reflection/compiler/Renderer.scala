@@ -6,16 +6,22 @@ import com.anjunar.scalaee.reflection.{AnnotationValue, ConstantKind, IntegralWi
   *
   * The renderable subset is explicit: a type renders when it consists of classes, objects, applied types, type
   * parameters with renderable upper bounds, wildcards, unions, intersections, constant types and opaque references.
-  * Path-dependent types, type lambdas, annotated types and `Unsupported` do not render; a member whose dispatch needs
-  * such a type is not invocable (4.4, 4.5).
+  * Path-dependent types, annotated types and `Unsupported` do not render; a member whose dispatch needs such a type is
+  * not invocable (4.4, 4.5). Type lambdas render only in the generic helpers of phase 6 ([[sourceWithLambdas]]).
   */
 object Renderer:
 
-  /** Upper bounds of type parameters by owner `SymbolId`: the described class and the method being rendered. */
-  final case class Env(bounds: Map[String, Vector[Type]]):
+  /** Upper bounds of type parameters by owner `SymbolId`: the described class and the method being rendered.
+    *
+    * `opaques` holds the underlying type of every opaque type the module's signatures use, by `SymbolId`, with its own
+    * type parameters as `Param(<opaque type>, i)` (phase 6, milestone 6 of phase 4): the run-time class of a value of an
+    * opaque type is the erasure of its underlying type (6.9), which [[erasure]] reads from here.
+    */
+  final case class Env(bounds: Map[String, Vector[Type]], opaques: Map[String, Type] = Map.empty):
     def bound(owner: String, index: Int): Option[Type] = bounds.get(owner).flatMap(_.lift(index))
     def withOwner(owner: String, upperBounds: List[Type]): Env =
-      if upperBounds.isEmpty then this else Env(bounds.updated(owner, upperBounds.toVector))
+      if upperBounds.isEmpty then this else copy(bounds = bounds.updated(owner, upperBounds.toVector))
+    def withOpaques(underlying: Map[String, Type]): Env = if underlying.isEmpty then this else copy(opaques = underlying)
 
   object Env:
     val empty: Env = Env(Map.empty)
@@ -44,8 +50,9 @@ object Renderer:
     if (plain && !Keywords(n)) || operator then n else "`" + n + "`"
 
   /** Source path of a class, trait, object or opaque type: `com/acme/User#` gives `_root_.com.acme.User`. Top-level
-    * definition wrappers (`X$package`) are skipped; the empty package is not rooted. `None` for anything that is not
-    * a stable path of classes and objects.
+    * definition wrappers (`X$package`) are skipped inside a path (a top-level type is a member of its package); the
+    * wrapper itself (`com/acme/X$package.`, described since phase 6) keeps its name, `_root_.com.acme.X$package`. The
+    * empty package is not rooted. `None` for anything that is not a stable path of classes and objects.
     */
   def path(id: String): Option[String] =
     val slash        = id.lastIndexOf('/')
@@ -69,7 +76,7 @@ object Renderer:
         // A class (`#`) is a path prefix only as the last segment: `Enumeration#Value#` is a member of an instance of
         // Enumeration, not of a stable path, so `_root_.scala.Enumeration.Value` would not compile (milestone 8).
         else if descriptor == '#' && next + 1 < chain.length then ok = false
-        else if !(descriptor == '.' && n.endsWith("$package")) then names += name(n)
+        else if !(descriptor == '.' && n.endsWith("$package") && next + 1 < chain.length) then names += name(n)
         i = next + 1
     if !ok then None
     else
@@ -101,10 +108,82 @@ object Renderer:
   /** The source type with type parameters written as `param` names them (by owner `SymbolId` and index): the signatures
     * of generated proxy classes (generated proxies), whose class and method type parameters are their own.
     */
-  def sourceWith(t: Type, param: (String, Int) => Option[String]): Option[String] =
-    def source(t: Type): Option[String] = sourceWith(t, param)
+  def sourceWith(t: Type, param: (String, Int) => Option[String]): Option[String] = sourceIn(t, param, None)
+
+  /** As [[sourceWith]], and type lambdas render too (phase 6, milestone 6 of phase 4): a [[Type.Lambda]] as
+    * `([L1_0, L1_1] =>> body)`, its parameters named by their depth among the enclosing lambdas and without variance
+    * (Scala 3 allows variance only in the lambda of a type definition; the compiler computes the variances of this one
+    * from its body), a [[Type.Bound]] by the name of the parameter it refers to. `outer` names the parameters of lambdas
+    * the caller has opened already, innermost first: those of the type parameter clause `CC[L0_0] <: ...` of a generic
+    * helper ([[typeParameterClause]]). Only generic helpers use it; [[source]] renders no lambda, so that the direct
+    * dispatch cases stay as they were.
+    */
+  def sourceWithLambdas(t: Type, param: (String, Int) => Option[String], outer: List[Seq[String]] = Nil): Option[String] =
+    sourceIn(t, param, Some(outer))
+
+  /** The name of parameter `i` of a lambda at depth `depth` (0: the outermost one a rendering opens). No `$`: Scala 3.9
+    * warns about a type parameter whose name holds one (E230).
+    */
+  private def lambdaParameter(depth: Int, i: Int): String = "L" + depth + "_" + i
+
+  private def variancePrefix(v: com.anjunar.scalaee.reflection.Variance): String = v match
+    case com.anjunar.scalaee.reflection.Variance.Covariant     => "+"
+    case com.anjunar.scalaee.reflection.Variance.Contravariant => "-"
+    case _                                                    => ""
+
+  /** `L1_0 >: lo <: hi` for the parameters of a lambda, bounds omitted where they are `Nothing` and `Any`; with their
+    * variances (`+L0_0`) where `variances` holds, in the clause of a higher-kinded type parameter.
+    */
+  private def lambdaParameters(ps: Seq[com.anjunar.scalaee.reflection.TypeParameterInfo], names: Seq[String], render: Type => Option[String], variances: Boolean): Option[String] =
+    val parts = ps.indices.map { i =>
+      val p = ps(i)
+      val lo = if p.lowerBound == Type.Class(Type.NothingSymbol) then Some("") else render(p.lowerBound).map(" >: " + _)
+      val hi = if p.upperBound == Type.Class(Type.AnySymbol) then Some("") else render(p.upperBound).map(" <: " + _)
+      for l <- lo; h <- hi yield (if variances then variancePrefix(p.variance) else "") + names(i) + l + h
+    }
+    all(parts).map(_.mkString(", "))
+
+  /** The declaration of a type parameter of a generic helper (phase 6, milestone 6 of phase 4), named `name`, with the
+    * declared bounds: `M0 <: _root_.scala.math.Ordered[M0]`, `C1[+L0_0] <: _root_.scala.collection.IterableOps[L0_0,
+    * C1, C1[L0_0]]` for a higher-kinded one (a bound that is a lambda becomes the parameter's own clause: Scala 3 allows
+    * no F-bound that is a lambda). `None` where a bound does not render, or a higher-kinded parameter has a lower bound.
+    */
+  def typeParameterClause(name: String, lower: Type, upper: Type, param: (String, Int) => Option[String]): Option[String] =
+    def nothing(t: Type): Boolean = t match
+      case Type.Class(s)         => s == Type.NothingSymbol
+      case Type.Lambda(_, body)  => nothing(body)
+      case _                     => false
+    upper match
+      case Type.Lambda(ps, body) =>
+        if !nothing(lower) then None
+        else
+          val names = ps.indices.map(lambdaParameter(0, _))
+          def inner(t: Type) = sourceWithLambdas(t, param, List(names))
+          for
+            clause <- lambdaParameters(ps, names, inner, variances = true)
+            b      <- if body == Type.Class(Type.AnySymbol) then Some("") else inner(body).map(" <: " + _)
+          yield name + "[" + clause + "]" + b
+      case _ =>
+        val lo = if nothing(lower) then Some("") else sourceWithLambdas(lower, param).map(" >: " + _)
+        val hi = if upper == Type.Class(Type.AnySymbol) then Some("") else sourceWithLambdas(upper, param).map(" <: " + _)
+        for l <- lo; h <- hi yield name + l + h
+
+  /** `lambdas`: `None` where lambdas do not render; otherwise the parameter names of the enclosing lambdas, innermost
+    * first.
+    */
+  private def sourceIn(t: Type, param: (String, Int) => Option[String], lambdas: Option[List[Seq[String]]]): Option[String] =
+    def source(t: Type): Option[String] = sourceIn(t, param, lambdas)
     t match
       case _ if isContextFunction(t) => None
+      case Type.Lambda(ps, body) if lambdas.isDefined =>
+        val stack = lambdas.get
+        val names = ps.indices.map(lambdaParameter(stack.size, _))
+        def inner(u: Type) = sourceIn(u, param, Some(names :: stack))
+        for
+          clause <- lambdaParameters(ps, names, inner, variances = false)
+          b      <- inner(body)
+        yield "([" + clause + "] =>> " + b + ")"
+      case Type.Bound(level, i) if lambdas.isDefined => lambdas.get.lift(level).flatMap(_.lift(i))
       case Type.Class(s)         => path(s.value)
       case Type.Applied(c, args) => all(args.map(source)).flatMap(as => source(c).map(_ + as.mkString("[", ", ", "]")))
       case Type.Param(o, i)      => param(o.value, i)
@@ -126,24 +205,41 @@ object Renderer:
       case Type.Repeated(e)      => source(e).map("_root_.scala.collection.immutable.Seq[" + _ + "]")
       case _                     => None
 
-  /** The class literal argument for a run-time class (6.9): erased, with `?` for type arguments. */
-  def erasure(t: Type, env: Env): Option[String] = t match
-    case _ if isContextFunction(t) => None
-    case Type.Class(s) => if ErasedToObject(s.value) then Some(ObjectClass) else path(s.value)
-    case Type.Applied(Type.Class(s), Seq(element)) if s.value == "scala/Array#" =>
-      Some(arrayElement(element, env).fold(ObjectClass)(e => "_root_.scala.Array[" + e + "]"))
-    case Type.Applied(Type.Class(s), args) =>
-      if ErasedToObject(s.value) then Some(ObjectClass) else path(s.value).map(_ + args.map(_ => "?").mkString("[", ", ", "]"))
-    case Type.Param(o, i)            => env.bound(o.value, i).flatMap(b => erasure(b, Env.empty))
-    case Type.Singleton(p)           => if p.value.endsWith(".") then path(p.value).map(_ + ".type") else None
-    case Type.Constant(_, k)         => constantClass(k)
-    case Type.Union(_)               => Some(ObjectClass)
-    case Type.Intersection(_)        => Some(ObjectClass)
-    case Type.Wildcard(_, hi)        => erasure(hi, env)
-    // 6.9, 10.3: the argument of a by-name parameter is the function the callee evaluates.
-    case Type.ByName(_)              => Some("_root_.scala.Function0[?]")
-    case Type.Repeated(_)            => Some("_root_.scala.collection.immutable.Seq[?]")
-    case _                           => None
+  /** The class literal argument for a run-time class (6.9): erased, with `?` for type arguments.
+    *
+    * Phase 6 (milestone 6 of phase 4): a type parameter erases to the erasure of its upper bound, also where that bound is
+    * another type parameter (`B <: A`) or mentions the parameter itself (`T <: Ordered[T]` erases to `Ordered`); an applied
+    * higher-kinded type parameter (`F[Int]` with `F[x] <: Iterable[x]`) to the erasure of its bound's body; an opaque type
+    * to the erasure of its underlying type from `env.opaques`, its arguments substituted.
+    */
+  def erasure(t: Type, env: Env): Option[String] = erasureAt(t, env, 0)
+
+  private def erasureAt(t: Type, env: Env, depth: Int): Option[String] =
+    // Bounds of legal Scala types do not cycle; the limit guards against a model that does.
+    def again(u: Type): Option[String] = if depth >= 16 then None else erasureAt(u, env, depth + 1)
+    t match
+      case _ if isContextFunction(t) => None
+      case Type.Class(s) => if ErasedToObject(s.value) then Some(ObjectClass) else path(s.value)
+      case Type.Applied(Type.Class(s), Seq(element)) if s.value == "scala/Array#" =>
+        Some(arrayElement(element, env).fold(ObjectClass)(e => "_root_.scala.Array[" + e + "]"))
+      case Type.Applied(Type.Class(s), args) =>
+        if ErasedToObject(s.value) then Some(ObjectClass) else path(s.value).map(_ + args.map(_ => "?").mkString("[", ", ", "]"))
+      case Type.Applied(Type.Param(o, i), _) =>
+        env.bound(o.value, i).flatMap {
+          case Type.Lambda(_, body) => again(body)
+          case _                    => None
+        }
+      case Type.Param(o, i)            => env.bound(o.value, i).flatMap(again)
+      case Type.Opaque(s, args)        => env.opaques.get(s.value).flatMap(u => again(u.substitute(s, args)))
+      case Type.Singleton(p)           => if p.value.endsWith(".") then path(p.value).map(_ + ".type") else None
+      case Type.Constant(_, k)         => constantClass(k)
+      case Type.Union(_)               => Some(ObjectClass)
+      case Type.Intersection(_)        => Some(ObjectClass)
+      case Type.Wildcard(_, hi)        => again(hi)
+      // 6.9, 10.3: the argument of a by-name parameter is the function the callee evaluates.
+      case Type.ByName(_)              => Some("_root_.scala.Function0[?]")
+      case Type.Repeated(_)            => Some("_root_.scala.collection.immutable.Seq[?]")
+      case _                           => None
 
   /** Element of an erased array class; `None` when the array itself erases to `Object` (generic arrays). */
   private def arrayElement(e: Type, env: Env): Option[String] = e match

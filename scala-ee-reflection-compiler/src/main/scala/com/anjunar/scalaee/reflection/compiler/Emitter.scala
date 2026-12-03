@@ -143,53 +143,96 @@ object Emitter:
     val newPrefix =
       "new " + path + (if spec.typeParameters.isEmpty then "" else spec.typeParameters.map(tp => Renderer.source(tp.upperBound, Env.empty).getOrElse("?")).mkString("[", ", ", "]"))
 
+    // Phase 6 (milestone 6 of phase 4): generic helpers ([[Generic]]). A class with a higher-kinded type parameter has no
+    // type its target can be cast to in a dispatch method: its target-taking cases pass the target on uncast, and each
+    // helper casts it. Every other class's cases pass the cast target `t`.
+    val targetless = Generic.targetless(spec)
+    val described  = if targetless then None else Some(tpe)
+    val self       = if targetless then "target" else "t"
+    val helpers    = new StringBuilder
+    val opaques    = env.withOpaques(c.opaques)
+    def helper(name: String, memberId: String, typeParameters: Seq[com.anjunar.scalaee.reflection.spi.TypeParameterSpec], params: String, result: String, body: String): Unit =
+      val clause = Generic.clause(spec, memberId, typeParameters).getOrElse(throw new GeneratorException("no generic helper for " + memberId))
+      helpers ++= "\n"
+      helpers ++= "  private def " ++= name ++= clause ++= "(" ++= params ++= "): " ++= result ++= " =\n"
+      helpers ++= "    " ++= body ++= "\n"
+    def render(memberId: String)(t: Type): Option[String] = Generic.render(t, spec, memberId)
+    def cast(memberId: String, expression: String, t: Type): String =
+      expression + ".asInstanceOf[" + render(memberId)(t).getOrElse(throw new GeneratorException("no generic rendering of " + t.show + " for " + memberId)) + "]"
+    val castTarget = "target.asInstanceOf[" + Generic.target(spec, c.isObject) + "]"
+    val HelperTarget = "target: " + AnyType
+    val HelperArgs   = "args: " + ArgsParam._2
+
     val constructCases = spec.constructors.collect {
       case k if k.index >= 0 && delegated(k.visibility) => (k.index, "access.construct(" + accessorIndex(k.id) + ", args)")
+      case k if k.index >= 0 && c.generic(k.id) =>
+        val name = "`construct$" + k.index + "`"
+        helper(name, k.id, Nil, HelperArgs, AnyType, callWith("new " + Generic.target(spec, false), k.clauses, render(k.id), Renderer.erasure(_, opaques)))
+        (k.index, name + "(args)")
       case k if k.index >= 0                            => (k.index, call(newPrefix, k.clauses, env))
     }
     dispatch(sb, "construct", Seq(IndexParam, ArgsParam), None, AnyType, constructCases, layout)
 
     // 7.4, phase 2: a Java member is reached through its accessor (`t.getName()`, `t.setName(v)`, `t.x()`), a static one
     // through the class's path (`_root_.p.C.util(...)`).
-    def receiver(memberId: String): String = c.javaMembers.get(memberId).flatMap(_.static).getOrElse("t")
+    def receiver(memberId: String, instance: String = "t"): String = c.javaMembers.get(memberId).flatMap(_.static).getOrElse(instance)
     def getter(p: com.anjunar.scalaee.reflection.spi.PropertySpec): String = c.javaMembers.get(p.id).flatMap(_.get).getOrElse(Renderer.name(p.name))
-    def setter(p: com.anjunar.scalaee.reflection.spi.PropertySpec, value: String): String =
+    def setter(p: com.anjunar.scalaee.reflection.spi.PropertySpec, value: String, instance: String = "t"): String =
       c.javaMembers.get(p.id).flatMap(_.set) match
-        case Some(call) if call.endsWith("(") => receiver(p.id) + "." + call + value + ")"
-        case Some(assign)                     => receiver(p.id) + "." + assign + value
-        case None                             => receiver(p.id) + "." + Renderer.name(p.name) + " = " + value
+        case Some(call) if call.endsWith("(") => receiver(p.id, instance) + "." + call + value + ")"
+        case Some(assign)                     => receiver(p.id, instance) + "." + assign + value
+        case None                             => receiver(p.id, instance) + "." + Renderer.name(p.name) + " = " + value
 
     val getCases = spec.properties.filter(_.notReadable.isEmpty).map { p =>
       if delegated(p.visibility) then (p.getter, "access.get(" + accessorIndex(p.id) + ", t)")
+      else if c.generic(p.id) then
+        val name = "`get$" + p.getter + "`"
+        helper(name, p.id, Nil, HelperTarget, AnyType, receiver(p.id, castTarget) + "." + getter(p))
+        (p.getter, name + "(" + self + ")")
       else (p.getter, receiver(p.id) + "." + getter(p))
     }
-    dispatch(sb, "get", Seq(IndexParam, TargetParam), Some(tpe), AnyType, getCases, layout)
+    dispatch(sb, "get", Seq(IndexParam, TargetParam), described, AnyType, getCases, layout)
 
     val setCases = spec.properties.collect {
       case p if p.setter >= 0 && delegated(p.visibility) => (p.setter, "access.set(" + accessorIndex(p.id) + ", t, value)")
+      case p if p.setter >= 0 && c.generic(p.id) =>
+        val name = "`set$" + p.setter + "`"
+        helper(name, p.id, Nil, HelperTarget + ", value: " + AnyType, "_root_.scala.Unit", setter(p, cast(p.id, "value", p.tpe), castTarget))
+        (p.setter, name + "(" + self + ", value)")
       case p if p.setter >= 0 => (p.setter, setter(p, "value.asInstanceOf[" + Renderer.source(p.tpe, env).get + "]"))
     }
-    dispatch(sb, "set", Seq(IndexParam, TargetParam, ("value", AnyType)), Some(tpe), "_root_.scala.Unit", setCases, layout)
+    dispatch(sb, "set", Seq(IndexParam, TargetParam, ("value", AnyType)), described, "_root_.scala.Unit", setCases, layout)
 
     val invokeCases = spec.methods.collect {
       case m if m.index >= 0 && delegated(m.visibility) => (m.index, "access.invoke(" + accessorIndex(m.id) + ", t, args)")
+      case m if m.index >= 0 && c.generic(m.id) =>
+        val name  = "`invoke$" + m.index + "`"
+        val targs = if m.typeParameters.isEmpty then "" else m.typeParameters.indices.map(Generic.memberParameter).mkString("[", ", ", "]")
+        val menv  = methodEnv(spec, m).withOpaques(c.opaques)
+        helper(name, m.id, m.typeParameters, HelperTarget + ", " + HelperArgs, AnyType,
+          callWith(receiver(m.id, castTarget) + "." + Renderer.name(m.name) + targs, m.clauses, render(m.id), Renderer.erasure(_, menv)))
+        (m.index, name + "(" + self + ", args)")
       case m if m.index >= 0 =>
         val targs =
           if m.typeParameters.isEmpty then ""
           else m.typeParameters.map(tp => Renderer.source(tp.upperBound, Env.empty).get).mkString("[", ", ", "]")
         (m.index, call(receiver(m.id) + "." + Renderer.name(m.name) + targs, m.clauses, methodEnv(spec, m)))
     }
-    dispatch(sb, "invoke", Seq(IndexParam, TargetParam, ArgsParam), Some(tpe), AnyType, invokeCases, layout)
+    dispatch(sb, "invoke", Seq(IndexParam, TargetParam, ArgsParam), described, AnyType, invokeCases, layout)
 
     // 10.1, 7.4: immutable update through the case class's `copy`. The compiler binds every argument of a `copy` with a
     // named argument to a local, so a range method holds (cases × parameters of `copy`) locals; the ranges of a wide
     // `copy` are smaller, so that a method holds at most `UpdateLocals` of them (10.7; phase 1b, milestone 4).
     val updateCases = spec.properties.collect {
+      case p if p.updater >= 0 && c.generic(p.id) =>
+        val name = "`update$" + p.updater + "`"
+        helper(name, p.id, Nil, HelperTarget + ", value: " + AnyType, AnyType, castTarget + ".copy(" + Renderer.name(p.name) + " = " + cast(p.id, "value", p.tpe) + ")")
+        (p.updater, name + "(" + self + ", value)")
       case p if p.updater >= 0 => (p.updater, "t.copy(" + Renderer.name(p.name) + " = value.asInstanceOf[" + Renderer.source(p.tpe, env).get + "])")
     }
     val copyArity   = spec.constructors.find(_.primary).fold(updateCases.size)(_.parameters.size)
     val updateRange = math.max(1, math.min(layout.dispatchRange, UpdateLocals / math.max(1, copyArity)))
-    dispatch(sb, "update", Seq(IndexParam, TargetParam, ("value", AnyType)), Some(tpe), AnyType, updateCases, layout, updateRange)
+    dispatch(sb, "update", Seq(IndexParam, TargetParam, ("value", AnyType)), described, AnyType, updateCases, layout, updateRange)
 
     // 10.1, 10.3: omitted arguments are filled by the compiler's default getters in parameter order, written into the
     // runtime's own argument array, so that a getter of a later clause receives the final values of the earlier ones;
@@ -224,7 +267,7 @@ object Emitter:
         val targs = if m.typeParameters.isEmpty then "" else m.typeParameters.map(tp => Renderer.source(tp.upperBound, Env.empty).get).mkString("[", ", ", "]")
         (m.defaultsIndex, "{ " + fills(m.id, "t", m.clauses, menv) + call("t." + Renderer.name(m.name) + targs, m.clauses, menv) + " }")
     }
-    dispatch(sb, "invokeWithDefaults", Seq(IndexParam, TargetParam, ArgsParam, DefaultsParam), Some(tpe), AnyType, invokeDefaultCases, layout)
+    dispatch(sb, "invokeWithDefaults", Seq(IndexParam, TargetParam, ArgsParam, DefaultsParam), described, AnyType, invokeDefaultCases, layout)
 
     val instanceCases = annotationsInOrder(spec).collect {
       case a if a.instance >= 0 =>
@@ -244,6 +287,9 @@ object Emitter:
     if c.isObject && !spec.javaStatics then
       sb ++= "\n"
       sb ++= "  override def instance: " ++= AnyType ++= " = " ++= path ++= "\n"
+
+    // Phase 6: the generic helpers the dispatch cases above call, in the order of their cases.
+    sb ++= helpers
 
     // 10.5 (phase 5): the helper of generic array parameters, only where a dispatch case uses it.
     if sb.indexOf("genericArray[", classStart) >= 0 then
@@ -266,6 +312,12 @@ object Emitter:
     * passes by-name arguments only by forwarding by-name parameters, which needs no closure.
     */
   private def call(prefix: String, clauses: Seq[ParameterClause], env: Env): String =
+    callWith(prefix, clauses, Renderer.source(_, env), Renderer.erasure(_, env))
+
+  /** As [[call]], with the types of the casts rendered by `source` and the run-time classes by `erasure` (phase 6: a
+    * generic helper renders them in terms of its own type parameters).
+    */
+  private def callWith(prefix: String, clauses: Seq[ParameterClause], source: Type => Option[String], erasure: Type => Option[String]): String =
     val sb      = new StringBuilder(prefix)
     val byNames = Vector.newBuilder[(Int, String)] // (argument position, source of the value type)
     var k       = 0
@@ -278,7 +330,7 @@ object Emitter:
         if !first then sb ++= ", "
         p.tpe match
           case Type.ByName(_) =>
-            byNames += ((i, Renderer.source(p.tpe, env).get))
+            byNames += ((i, source(p.tpe).get))
             sb ++= "byName" ++= k.toString
             k += 1
           case _ =>
@@ -288,11 +340,11 @@ object Emitter:
               // `genericArray` compiles to no cast at all. A wildcard element (`Array[?]`, `Array[? <: B]`) cannot be its
               // type argument; the cast to the wildcard array type erases to no check either (corpus run, scala-library).
               case Type.Applied(Type.Class(a), Seq(element))
-                  if a.value == "scala/Array#" && Renderer.erasure(p.tpe, env).contains(Renderer.ObjectClass) &&
-                    !Renderer.source(element, env).exists(_.startsWith("?")) =>
-                sb ++= "genericArray[" ++= Renderer.source(element, env).get ++= "](args(" ++= i.toString ++= "))"
+                  if a.value == "scala/Array#" && erasure(p.tpe).contains(Renderer.ObjectClass) &&
+                    !source(element).exists(_.startsWith("?")) =>
+                sb ++= "genericArray[" ++= source(element).get ++= "](args(" ++= i.toString ++= "))"
               case _ =>
-                sb ++= "args(" ++= i.toString ++= ").asInstanceOf[" ++= Renderer.source(p.tpe, env).get ++= "]"
+                sb ++= "args(" ++= i.toString ++= ").asInstanceOf[" ++= source(p.tpe).get ++= "]"
             if p.tpe.isInstanceOf[Type.Repeated] then sb ++= "*"
         first = false
         i += 1
@@ -364,7 +416,7 @@ object Emitter:
       described.foreach(d => sb ++= "    val t = target.asInstanceOf[" ++= d ++= "]\n")
       if sorted.last._1 < size then switch(sb, selector, sorted, fallback, ascribed)
       else
-        val inner  = params.map((n, t) => if n == "target" then ("t", described.get) else (n, t))
+        val inner  = params.map((n, t) => if n == "target" && described.isDefined then ("t", described.get) else (n, t))
         val ranges = sorted.groupBy(_._1 / size).toVector.sortBy(_._1)
         val call   = inner.map(_._1).mkString(", ")
         switch(sb, selector + " / " + size, ranges.map((r, _) => (r, ranged(r) + "(" + call + ")")), fallback, ascribed)

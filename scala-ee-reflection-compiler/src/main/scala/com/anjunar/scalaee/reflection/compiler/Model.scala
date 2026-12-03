@@ -28,6 +28,11 @@ import com.anjunar.scalaee.reflection.spi.{ClassSpec, IndexEntry}
   * @param javaMembers  for a Java class or its statics companion (7.4; phase 2): the source of each operation the
   *                     emitter writes, by property or method id, where it is not `t.<name>`: a Java bean property's getter
   *                     and setter call, a static member's path
+  * @param opaques      the underlying type of every opaque type the module's described signatures use, by `SymbolId`,
+  *                     its own type parameters as `Param(<opaque type>, i)` (phase 6): validation erases a parameter of
+  *                     an opaque type to the erasure of its underlying type (6.9, CDI RR-20)
+  * @param generic      the constructors, properties and methods, by `SymbolId`, that the emitter dispatches through a
+  *                     generic helper ([[Generic]]; phase 6): set by the generator's validation
   */
 final case class Described(
     entry: IndexEntry,
@@ -41,7 +46,9 @@ final case class Described(
     defaultGetters: Map[String, Either[String, Map[Int, String]]] = Map.empty,
     companion: Option[String] = None,
     annotationVarargs: Map[String, Set[String]] = Map.empty,
-    javaMembers: Map[String, JavaMember] = Map.empty
+    javaMembers: Map[String, JavaMember] = Map.empty,
+    opaques: Map[String, com.anjunar.scalaee.reflection.Type] = Map.empty,
+    generic: Set[String] = Set.empty
 ):
   def id: String         = spec.id
   def isObject: Boolean  = spec.kind == ClassKind.Object

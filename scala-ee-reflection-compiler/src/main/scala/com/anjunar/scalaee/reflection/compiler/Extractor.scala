@@ -19,7 +19,8 @@ import com.anjunar.scalaee.reflection.internal.quoted.{PrivateLayout, TypeConver
   *
   * Discovery is tree traversal over the compilation units: package clauses are entered, class definitions are taken,
   * method and value bodies are never entered, so local and anonymous classes are never seen. Skipped: compiler
-  * synthesised companions (`Synthetic | Module`), top-level definition wrappers (`<file>$package`), non-public classes.
+  * synthesised companions (`Synthetic | Module`), non-public classes. The wrapper of a file's top-level definitions
+  * (`<file>$package`) is described as an object since phase 6, where it declares a public term.
   * Classes nested in objects are described (milestone 3c); inner classes of classes and traits are reported (R104).
   *
   * Annotations (8.7, ADR-025): the declared annotations of every element in source order (`Symbol.annotations` lists
@@ -302,7 +303,30 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
         case e: Throwable =>
           out.diagnostics += Diagnostic(Diagnostic.Unreadable, "warning", j.classFile, "Java class " + j.cls.fullName + " is not described: the generator could not read it: " + describeError(e))
     }
+    // Phase 6 (CDI RR-20): the underlying types of the opaque types the described signatures use, for validation.
+    val opaques = opaqueUnderlyings()
+    if opaques.nonEmpty then out.classes.mapInPlace(_.copy(opaques = opaques))
     metaAnnotationClosure()
+
+  /** The underlying type of every opaque type the conversion has referenced so far, by `SymbolId`, as seen from the prefix
+    * of its reference (phase 6, milestone 6 of phase 4). The underlying type of one may reference another, which is then
+    * added in turn. Where the compiler throws for one, it has no entry, and a parameter of it stays not invocable.
+    */
+  private def opaqueUnderlyings(): Map[String, Type] =
+    val b = Map.newBuilder[String, Type]
+    var i = 0
+    while i < conversion.references.size do
+      val (s, ref) = conversion.references(i)
+      i += 1
+      if s.flags.is(Flags.Opaque) then
+        ref match
+          case tr: TypeRef =>
+            try b += id(s) -> conversion.opaqueInfo(s, tr.qualifier).underlying
+            catch
+              case e: VirtualMachineError => throw e
+              case _: Throwable           => ()
+          case _ => ()
+    b.result()
 
   // ---------------------------------------------------------------------------------------------------------------
   // Java classes as described types (7.4; phase 2 milestone 5)
@@ -765,9 +789,14 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
     val f = s.flags
     val skip =
       f.is(Flags.Synthetic) || // includes synthesised companions (Synthetic | Module)
-        s.name.endsWith("$package$") || // wrapper of top-level definitions
         !isPublic(s)
-    if f.is(Flags.Synthetic) && isEnumCompanion(s) && isPublic(s) then
+    if isTopLevelWrapper(s) then
+      // Phase 6 (milestone 6 of phase 4, docs/phase6/types.md): the wrapper of a file's top-level definitions is
+      // described as an object of its own, `p.<file>$package`, where it declares a public term; it holds no classes.
+      if isPublic(s) && cd.body.exists(d => d.symbol.isTerm && !d.symbol.isClassConstructor && isPublic(d.symbol) && !d.symbol.flags.is(Flags.Synthetic)) then
+        List(Found(cd, tasty, stem))
+      else Nil
+    else if f.is(Flags.Synthetic) && isEnumCompanion(s) && isPublic(s) then
       // Milestone 3d: the compiler-generated companion of an enum is not described; its cases with parameters (case
       // classes flagged `Enum`) are, as classes nested in it.
       cd.body.collect { case c: ClassDef if isEnumCaseClass(c.symbol) && isPublic(c.symbol) => Found(c, tasty, stem) }
@@ -783,6 +812,10 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
         case _ => Nil
       }
       Found(cd, tasty, stem) :: inner
+
+  /** The module class of the wrapper the compiler writes around a file's top-level definitions, `<file>$package$`. */
+  private def isTopLevelWrapper(s: Symbol): Boolean =
+    s.flags.is(Flags.Module) && s.name.endsWith("$package$") && s.owner.isPackageDef
 
   /** The module class of an enum's companion (compiler-generated unless the author wrote one). */
   private def isEnumCompanion(s: Symbol): Boolean =
@@ -1288,11 +1321,24 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
     * If the widened type names a class that generated code cannot access (`ClassTag.Boolean.type` widens to the
     * `private[reflect]` `ManifestFactory.BooleanManifest`; final corpus run), the token is `Object`.
     */
-  private def tokenType(t: TypeRepr): Type = t.dealias match
+  private def tokenType(t: TypeRepr, depth: Int = 0): Type = t.dealias match
     case tr: TermRef if !tr.termSymbol.flags.is(Flags.Module) =>
       val widened = tr.widen
       if mentionsExperimental(widened) then Type.Class(com.anjunar.scalaee.reflection.SymbolId("java/lang/Object#")) else toType(widened)
+    // Phase 6 (milestone 6 of phase 4; CDI RR-20): a value of an opaque type is a value of its underlying type, so the
+    // token is the erasure of that (6.9): `Celsius = Double` gives `double`, and the runtime rejects `null` and a `String`
+    // for it as it does for a `Double` parameter. The underlying type is read through the alias from outside its scope.
+    case d if depth < 8 && opaqueUnderlying(d).isDefined => tokenType(opaqueUnderlying(d).get, depth + 1)
     case _ => toType(t)
+
+  /** The underlying type of a reference to an opaque type, applied to its arguments; `None` for any other type. */
+  private def opaqueUnderlying(t: TypeRepr): Option[TypeRepr] = t match
+    case tr: TypeRef if tr.typeSymbol.flags.is(Flags.Opaque) => Some(tr.translucentSuperType)
+    case AppliedType(f: TypeRef, args) if f.typeSymbol.flags.is(Flags.Opaque) =>
+      f.translucentSuperType match
+        case lambda: TypeLambda => Some(lambda.appliedTo(args))
+        case _                  => None
+    case _ => None
 
   /** Positions of class literals, in order of first use. */
   private final class ClassTokens:

@@ -30,6 +30,8 @@ object Phase4Checks:
   def main(args: Array[String]): Unit =
     tokens()
     types()
+    generics()
+    topLevel()
     out += (if failures == 0 then "result: PASS" else s"result: FAIL ($failures)")
     out.result().foreach(println)
 
@@ -267,3 +269,94 @@ object Phase4Checks:
     check(s"unify(Repository[T <: User], Repository[Pet { def name: String }]) cannot check the bound: ${shownMatch(m4)}", m4.isInstanceOf[TypeMatch.Undecided])
     val m5 = registry.unify(generic, Reflection.typeOf[Source[User]])
     check(s"unify(Repository[T], Source[User]): another class: ${shownMatch(m5)}", m5.isInstanceOf[TypeMatch.Mismatched])
+
+  // -----------------------------------------------------------------------------------------------------------------
+  // Phase 6 (docs/phase6/types.md; milestone 6 of phase 4): generic helpers and opaque parameter types (CDI RR-20)
+
+  private def throwsArgumentType(body: => Any): Boolean =
+    try { body; false }
+    catch case _: ArgumentTypeException => true
+
+  private def invocable(e: Executable): Boolean = e.invocability == Invocability.Invocable
+
+  private def generics(): Unit =
+    val g      = Reflection.of[Generics]
+    val target = new Generics
+    def method(name: String): Method[Generics] = g.methodsNamed(name).head
+    def call(name: String, args: Any*): Any    = method(name).invoke(target, args*)
+    val names = Seq("max", "least", "sizeOf", "show", "orString", "widen", "warmer", "codeLength")
+    val notInvocable = names.filterNot(n => invocable(method(n)))
+    check(s"every member of Generics is invocable: ${if notInvocable.isEmpty then "yes" else notInvocable.mkString(", ")}", notInvocable.isEmpty,
+      notInvocable.map(n => n + ": " + method(n).invocability).mkString("; "))
+    check("F-bound: max[T <: Ordered[T]](List(1, 3, 2)) is Version(3)", call("max", List(Version(1), Version(3), Version(2))).toString == "Version(3)")
+    check("F-bound: least[T <: Comparable[T]](\"b\", \"a\") is a", call("least", "b", "a") == "a")
+    check(s"F-bound: the run-time class of least's parameter is its bound's erasure: ${method("least").parameters.head.runtimeClass.getName}",
+      method("least").parameters.head.runtimeClass == classOf[Comparable[?]])
+    check("higher-kinded with a bound: sizeOf[F[_] <: Iterable[?]](List(1, 2, 3)) is 3", call("sizeOf", List(1, 2, 3)) == 3)
+    check("higher-kinded: sizeOf rejects a value outside its bound's erasure", throwsArgumentType(call("sizeOf", "x")))
+    check("higher-kinded without a bound: show[F[_]](Vector(a)) is Vector(a)", call("show", Vector("a")) == "Vector(a)")
+    check("lower and upper bound: orString[B >: String <: AnyRef](s) is s", call("orString", "s") == "s")
+    check("bound that is another type parameter: widen[A <: AnyRef, B <: A](x) is x", call("widen", "x") == "x")
+    check("opaque parameter (RR-20): warmer(Celsius(20.0), 1.5) is 21.5", call("warmer", Units.celsius(20.0), 1.5) == 21.5)
+    check(s"opaque parameter: its run-time class is the underlying type's erasure: ${method("warmer").parameters.head.runtimeClass.getName}",
+      method("warmer").parameters.head.runtimeClass == classOf[Double])
+    check("opaque parameter: null is rejected like for a Double", throwsArgumentType(call("warmer", null, 1.0)))
+    check("opaque parameter: a String is rejected", throwsArgumentType(call("warmer", "20", 1.0)))
+    check("applied opaque parameter: codeLength(Code(a, b)) is 2", call("codeLength", Units.code("a", "b")) == 2)
+    check("applied opaque parameter: a Vector is not a List", throwsArgumentType(call("codeLength", Vector("a"))))
+    val forms = Reflection.of[Forms]
+    check("Forms.bounded[F[_] <: Iterable[?]] is invocable now", forms.methodsNamed("bounded").head.invoke(new Forms, List(1)) == 0)
+    check(s"a refinement in a parameter stays outside the subset (decided): ${method("named").invocability}",
+      method("named").invocability.isInstanceOf[Invocability.NotInvocable])
+
+    // A class type parameter with an F-bound: constructor, setter and method through helpers.
+    val ranked = Reflection.of[Ranked[Version]]
+    val r      = ranked.primaryConstructor.get.newInstance(Version(1))
+    check("F-bounded class: the constructor of Ranked[T <: Ordered[T]] is invocable", r.best.n == 1)
+    check("F-bounded class: offer(Version(5)) is true", ranked.methodsNamed("offer").head.invoke(r, Version(5)) == true)
+    val best = ranked.property("best").get
+    check("F-bounded class: best is writable", best.isWritable)
+    best.setAny(r, Version(7))
+    check("F-bounded class: best set to Version(7)", best.get(r).toString == "Version(7)")
+    check("F-bounded class: the setter rejects a String", throwsArgumentType(best.setAny(r, "x")))
+
+    // A higher-kinded class type parameter: every member through helpers.
+    val wrap = Reflection.of[Wrap[List, Int]]
+    val w    = wrap.primaryConstructor.get.newInstance(List(1, 2))
+    check("higher-kinded class: the constructor of Wrap[F[_], A] is invocable", w.value == List(1, 2))
+    check("higher-kinded class: the property value is readable", wrap.property("value").get.get(w) == List(1, 2))
+    check("higher-kinded class: describe is readable", wrap.property("describe").get.get(w) == "List(1, 2)")
+    check("higher-kinded class: same(List(1, 2)) is true", wrap.methodsNamed("same").head.invoke(w, List(1, 2)) == true)
+
+    // `copy` of a case class with an F-bounded type parameter.
+    val pair = Reflection.of[Pair[String]]
+    val left = pair.property("left").get
+    check("F-bounded case class: left is updatable", left.isUpdatable)
+    check("F-bounded case class: updated(left = z)", left.updatedAny(Pair("a", "b"), "z") == Pair("z", "b"))
+
+  // Top-level definitions: the wrapper of each file is an object descriptor of its own, found by its name or among the
+  // descriptors of its package; its members are invoked on its instance.
+  private def topLevel(): Unit =
+    val r = Reflection.registry
+    val wrapper = r.findObject("p4.TopLevel$package")
+    check(s"top level: p4.TopLevel$$package is described: ${wrapper.map(_.binaryName).getOrElse("no")}", wrapper.exists(_.binaryName == "p4.TopLevel$package$"))
+    wrapper.map(_.asInstanceOf[ObjectDescriptor[Any]]).foreach { w =>
+      val o = w.instance
+      check("top level: its instance is the wrapper object", o.getClass.getName == "p4.TopLevel$package$")
+      check("top level: val topAnswer is read", w.property("topAnswer").exists(_.get(o) == 42))
+      val counter = w.property("topCounter")
+      check("top level: var topCounter is writable", counter.exists(_.isWritable))
+      counter.foreach(_.setAny(o, 5))
+      check("top level: topCounter set to 5 through the descriptor", p4.topCounter == 5)
+      def call(name: String, args: Any*): Any = w.methodsNamed(name).head.invoke(o, args*)
+      check("top level: twice(4) is 8", call("twice", 4) == 8)
+      check("top level, F-bounded: firstOf(\"b\", \"a\") is a", call("firstOf", "b", "a") == "a")
+      check("top level, a default: greet(\"Ada\") is Hello, Ada", w.methodsNamed("greet").head.invokeWith(o, Arguments.named("name" -> "Ada")) == "Hello, Ada")
+      check("top level, an extension method: shout(\"hi\") is HI!", call("shout", "hi") == "HI!")
+      check("top level: a private definition is not described", w.methodsNamed("hidden").isEmpty)
+    }
+    val wrappers = r.packageOf("p4").map(_.fullName).filter(_.endsWith("$package")).sorted
+    check(s"top level: one wrapper per file of the package: ${wrappers.mkString(", ")}", wrappers == Seq("p4.TopLevel$package", "p4.TopLevelMore$package"))
+    val more = r.findObject("p4.TopLevelMore$package")
+    check("top level: thrice(3) through the second wrapper is 9",
+      more.map(_.asInstanceOf[ObjectDescriptor[Any]]).exists(m => m.methodsNamed("thrice").head.invoke(m.instance, 3) == 9))

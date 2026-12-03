@@ -87,8 +87,10 @@ object Units:
   opaque type Celsius = Double
   def celsius(d: Double): Celsius = d
 
-/** A member with an opaque type in its signature is outside the renderable subset until phase 4 (16.6), so it is not
-  * invocable, and its trait is not proxyable (11.4, R131): the AP0-P fixture's `Exotic.temp`, moved here.
+/** A member with an opaque parameter type: outside the renderable subset until phase 6, so its trait was not proxyable
+  * (11.4, R131; the AP0-P fixture's `Exotic.temp`, moved here). Since phase 6 (CDI RR-20, docs/phase6/types.md) the
+  * parameter's run-time class is its underlying type's erasure, the method is invocable and the trait proxyable: the
+  * positive case of the negative check.
   */
 trait Thermo:
   def temp(c: Units.Celsius): Double
