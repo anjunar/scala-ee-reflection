@@ -1335,7 +1335,9 @@ lazy val ap0Phase5App = project
     name := "ap0-phase5-app",
     reflected,
     // 11.4, 12.2: a combination known only at assembly, of traits of two other modules.
-    reflectionProxyShapes := Seq(Seq("p5.lib.Clock", "com.acme.proxy.Greeter"))
+    reflectionProxyShapes := Seq(Seq("p5.lib.Clock", "com.acme.proxy.Greeter")),
+    // Phase 6a (CDI RR-15, Q-43): a JDK interface a producer returns, described from its class file.
+    reflectionAdopt := Seq("java.io.Closeable")
   )
 
 lazy val ap0Phase5Checks = project
@@ -1408,7 +1410,8 @@ lazy val ap0Phase5AppX = projectMatrix
     name := "ap0-phase5-app",
     reflected,
     phase5Sources("app"),
-    reflectionProxyShapes := Seq(Seq("p5.lib.Clock", "com.acme.proxy.Greeter"))
+    reflectionProxyShapes := Seq(Seq("p5.lib.Clock", "com.acme.proxy.Greeter")),
+    reflectionAdopt := Seq("java.io.Closeable")
   )
   .nativePlatform(scalaVersions = Seq(scalaV))
 
@@ -1503,7 +1506,9 @@ lazy val ap0Phase5Negative = project
         "--resources-out", (out / "resources").toString,
         "--module-id", "com_anjunar_ap0_phase5_negative",
         "--diagnostics", (out / "diagnostics.txt").toString,
-        "--proxy-shapes", "neg.A1,neg.B1;neg.JSealed;neg.Missing"
+        "--proxy-shapes", "neg.A1,neg.B1;neg.JSealed;neg.Missing",
+        // Phase 6a (RR-15, Q-43): a JDK interface described from its class file, and a name that is no class.
+        "--adopt", "java.sql.Connection,neg.NoSuchClass"
       )
       val output      = GeneratorRunner.runForked(goldenGenerator.value, args)
       val diagnostics = if ((out / "diagnostics.txt").exists) IO.readLines(out / "diagnostics.txt") else Nil
@@ -1596,13 +1601,17 @@ lazy val ap0Phase5Negative = project
         ("warning R130", "neg.JsBacked carries @p5.lib.RequestScoped, which requests a proxy, but it implements no proxyable trait or Java interface: a generated trait proxy needs one (11.5). It has no delegating class proxy (S5): it is a JavaScript type (it extends scala.scalajs.js.Any)"),
         ("info R151", "neg.TicketImpl carries @p5.lib.RequestScoped, which requests a proxy, and neg.Ticket declares java.io.Serializable, but generated proxies are not serializable"),
         ("info R151", "neg.Visit carries @p5.lib.RequestScoped, which requests a proxy, and neg.Visit declares java.io.Serializable, but generated proxies are not serializable"),
+        // Phase 6a, RR-15: the base interfaces adopted with java.sql.Connection, and an adopt name that is no class.
+        ("info R152", "Java interface java.sql.Wrapper is adopted with java.sql.Connection, which extends it"),
+        ("info R152", "Java interface java.lang.AutoCloseable is adopted with java.sql.Connection, which extends it"),
+        ("warning R153", "reflectionAdopt names neg.NoSuchClass, which matches no class with TASTy on the classpath and no Java class"),
         // Phase 6a, CDI RR-28: the constructor the class proxies call.
         ("warning R130", "neg.TwoInjected carries @p5.lib.RequestScoped, which requests a proxy, but it implements no proxyable trait or Java interface: a generated trait proxy needs one (11.5). It has no delegating class proxy (S5): its constructors this(s), this(b) all carry @proxiedConstructor: a generated class calls one constructor"),
         ("info R138", "neg.InjectedCode carries @p5.lib.RequestScoped, which requests a proxy, but it has no delegating class proxy (S5): its constructor neg/InjectedCode#`<init>`(+1)., which @proxiedConstructor chose, runs code (line 557)"),
         ("warning R130", "neg.ProtectedCtor carries @p5.lib.RequestScoped, which requests a proxy, but it implements no proxyable trait or Java interface: a generated trait proxy needs one (11.5). It has no delegating class proxy (S5): its primary constructor is not public: a generated class is constructed through a constructor its descriptor lists; a public constructor that carries @proxiedConstructor can be chosen instead (phase 6a)")
       )
       val found      = expected.map { case (prefix, fragment) => (prefix, fragment, diagnostics.find(d => d.startsWith(prefix) && d.contains(fragment))) }
-      val proxyLines = diagnostics.filter(d => Seq("R130", "R131", "R132", "R133", "R134", "R135", "R136", "R137", "R138", "R139", "R150", "R151").exists(code => d.contains(" " + code + " ")))
+      val proxyLines = diagnostics.filter(d => Seq("R130", "R131", "R132", "R133", "R134", "R135", "R136", "R137", "R138", "R139", "R150", "R151", "R152", "R153").exists(code => d.contains(" " + code + " ")))
       val unexpected = proxyLines.filterNot(d => found.exists(_._3.contains(d)))
       val nativeImage = out / "resources" / "META-INF" / "native-image"
       val proxies     = out / "scala" / "com" / "anjunar" / "scalaee" / "reflection" / "generated" / "com_anjunar_ap0_phase5_negative" / "Proxies.scala"
@@ -1612,7 +1621,7 @@ lazy val ap0Phase5Negative = project
       // descriptor).
       // Milestone 3: the delegating class proxy of neg.OpenAbstract among the shapes, and the intercepted subclasses of
       // the classes R138 names.
-      val registered  = Seq("neg.ClassExtension", "neg.Counter", "neg.Fine", "neg.InertAll", "neg.IntBox", "neg.Io", "neg.NameBox", "neg.Named", "neg.OpenAbstract",
+      val registered  = Seq("java.sql.Connection", "neg.ClassExtension", "neg.Counter", "neg.Fine", "neg.InertAll", "neg.IntBox", "neg.Io", "neg.NameBox", "neg.Named", "neg.OpenAbstract",
         "neg.SelfAbstract", "neg.SelfAliased", "neg.Svc", "neg.Ticket", "neg.UsesCm", "neg.Visit", "neg.WithConcreteExtension", "neg.WithExtension", "neg.WithGiven",
         "neg.WithInert")
       val subclassed  = Seq("neg.CaseNamed", "neg.ClassExtension", "neg.ClassGiven", "neg.CompanionPeek", "neg.InjectedCode", "neg.OpenFinalLogged", "neg.OpenFinalMember", "neg.OpenInit", "neg.OpenInline", "neg.OpenJavaSuper", "neg.OpenLazy",
@@ -1914,7 +1923,7 @@ lazy val ap0JsPhase5Lib = jsFixture("ap0JsPhase5Lib", "phase5-lib", "ap0-phase5-
 lazy val ap0JsPhase5 = jsFixture("ap0JsPhase5", "phase5", "ap0-phase5", Seq("ap0/phase5/fixture/src/main/scala"), described = true, ap0JsPhase5Lib)
   .settings(excludeSources("ap0/phase5/fixture/src/main/scala/com/acme/proxy/Counter.scala"))
 lazy val ap0JsPhase5App = jsFixture("ap0JsPhase5App", "phase5-app", "ap0-phase5-app", Seq("ap0/phase5/app/src/main/scala"), described = true, ap0JsPhase5, ap0JsPhase5Lib)
-  .settings(reflectionProxyShapes := Seq(Seq("p5.lib.Clock", "com.acme.proxy.Greeter")))
+  .settings(reflectionProxyShapes := Seq(Seq("p5.lib.Clock", "com.acme.proxy.Greeter")), reflectionAdopt := Seq("java.io.Closeable"))
 lazy val ap0JsPhase5Checks = jsRunner(
   "ap0JsPhase5Checks", "phase5-checks", "p5.checks.Phase5Checks",
   Seq("ap0/phase5/checks/src/main/scala", "ap0/phase5/checks/src/main/scalajs"),

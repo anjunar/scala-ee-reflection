@@ -561,3 +561,10 @@ class InjectedCode(a: Int):
 @RequestScoped
 class ProtectedCtor protected (a: Int):
   def x(): Int = a
+
+/** Phase 6a (CDI requirement RR-15, Q-43): the standard producer of a JDK interface. `--adopt java.sql.Connection`
+  * describes it from its class file, with java.sql.Wrapper and java.lang.AutoCloseable (R152); its proxy class compiles
+  * (ap0Phase5NegativeGenerated).
+  */
+object Connections:
+  @p5.lib.Produced def connection: java.sql.Connection = null

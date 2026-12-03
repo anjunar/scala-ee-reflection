@@ -118,7 +118,7 @@ object Emitter:
     val tpe  = describedType(c)
     val env  = classEnv(spec)
 
-    sb ++= "final class `" ++= c.simpleBinaryName ++= "$$Reflection` extends " ++= Spi ++= "ClassMetadata:\n"
+    sb ++= "final class `" ++= c.metadataName ++= "$$Reflection` extends " ++= Spi ++= "ClassMetadata:\n"
     sb ++= "\n"
     sb ++= "  override def encoded: " ++= StringArray ++= " =\n"
     sb ++= "    " ++= strings(chunks, "    ") ++= "\n"
@@ -431,9 +431,9 @@ object Emitter:
     sb.toString
 
   private def metadataClassRef(c: Described): String =
-    val simple = "`" + c.simpleBinaryName + "$$Reflection`"
-    if c.packageName.isEmpty then simple
-    else "_root_." + c.packageName.split('.').map(Renderer.name).mkString(".") + "." + simple
+    val simple = "`" + c.metadataName + "$$Reflection`"
+    if c.metadataPackage.isEmpty then simple
+    else "_root_." + c.metadataPackage.split('.').map(Renderer.name).mkString(".") + "." + simple
 
   /** The service file of the module. */
   def serviceFile(moduleId: String): String = modulePackage(moduleId) + ".Module\n"

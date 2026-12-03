@@ -41,7 +41,8 @@ final case class Described(
     defaultGetters: Map[String, Either[String, Map[Int, String]]] = Map.empty,
     companion: Option[String] = None,
     annotationVarargs: Map[String, Set[String]] = Map.empty,
-    javaMembers: Map[String, JavaMember] = Map.empty
+    javaMembers: Map[String, JavaMember] = Map.empty,
+    metadataIn: Option[String] = None
 ):
   def id: String         = spec.id
   def isObject: Boolean  = spec.kind == ClassKind.Object
@@ -51,6 +52,16 @@ final case class Described(
 
   /** Last segment of the binary name; the metadata class is `<simpleBinaryName>$$Reflection`. */
   def simpleBinaryName: String = spec.binaryName.substring(spec.binaryName.lastIndexOf('.') + 1)
+
+  /** The package of the metadata class: the class's own, or for a Java class adopted from its class file (phase 6a,
+    * RR-15) the module's generated package, because `java.*` and the packages of named JDK modules cannot hold it.
+    */
+  def metadataPackage: String = metadataIn.getOrElse(packageName)
+
+  /** The metadata class is `<metadataName>$$Reflection`: the simple binary name, or the whole binary name with `_` for
+    * `.` where the class is relocated ([[metadataIn]]).
+    */
+  def metadataName: String = if metadataIn.isDefined then spec.binaryName.replace('.', '_') else simpleBinaryName
 
   def position(memberId: String): String = positions.getOrElse(memberId, tasty)
 
@@ -226,6 +237,16 @@ object Diagnostic:
     * info, one per requesting class.
     */
   val ProxyNotSerializable = "R151"
+
+  /** A Java interface that a class `reflectionAdopt` names extends, which declares members and has no descriptor, is
+    * adopted with it (phase 6a, CDI requirement RR-15): an info.
+    */
+  val AdoptedBase = "R152"
+
+  /** `reflectionAdopt` names a class literally that is neither a class with TASTy on the classpath nor a Java class
+    * (phase 6a): a warning.
+    */
+  val AdoptNotFound = "R153"
 
 /** A proxy shape the module registers (11.4; phase 5): its interfaces in canonical order (JVM binary name), and its
   * generated proxy class (generated proxies): the members in index order, the class's type parameters with their bounds

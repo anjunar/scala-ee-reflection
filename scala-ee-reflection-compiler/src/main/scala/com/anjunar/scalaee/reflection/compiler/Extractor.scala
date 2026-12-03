@@ -38,11 +38,17 @@ final class Extractor(
     val adoptedRoot: Option[Path] = None,
     ownUnreadableIsError: Boolean = true,
     val requestedShapes: List[List[String]] = Nil,
-    val signatureSkeletons: Boolean = false
+    val signatureSkeletons: Boolean = false,
+    adoptedJava: List[String] = Nil
 ) extends Inspector:
 
   val classes: ArrayBuffer[Described]       = ArrayBuffer.empty
   val diagnostics: ArrayBuffer[Diagnostic] = ArrayBuffer.empty
+
+  /** Phase 6a (RR-15): the class files of the Java classes adopted from `reflectionAdopt` (the `tasty` of their
+    * [[Described]]), which the generator marks adopted with a fingerprint (9.6).
+    */
+  val adoptedJavaFiles: mutable.Set[String] = mutable.LinkedHashSet.empty
 
   /** `SymbolId`s of the annotation classes marked `@notInherited` that the declared annotations of this module use. */
   val notInherited: mutable.TreeSet[String] = mutable.TreeSet.empty
@@ -117,7 +123,9 @@ final class Extractor(
     }
     // Phase 2 (7.4): the Java classes of the module, found by the generator in the class directory.
     val java = run.discoverJava(javaClasses)
-    run.describeAll(found, java)
+    // Phase 6a (RR-15, Q-43): Java classes without TASTy that reflectionAdopt names, JDK interfaces among them.
+    val adoptedFromClassFiles = run.discoverAdoptedJava(adoptedJava)
+    run.describeAll(found, java ++ adoptedFromClassFiles)
     // Phase 5, generated proxies: verdicts and members of the traits, shape requests, proxy diagnostics (11.3 to 11.5).
     run.proxies(requestedShapes)
     // Phase 4 (6.5, 9.4): skeletons, opaque types, aliases and values, after everything else has been converted.
@@ -339,6 +347,66 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
         case e: Throwable =>
           out.diagnostics += Diagnostic(Diagnostic.Unreadable, "warning", file, "Java class " + name + " is not described: the generator could not read it: " + describeError(e))
           Nil
+    }
+
+  /** Phase 6a (CDI requirement RR-15, Q-43): the classes `reflectionAdopt` names literally that have no TASTy on the
+    * classpath, such as JDK interfaces (`java.sql.Connection`), found by the compiler's class-file reader and described
+    * from their class files as adopted classes (9.6), together with the Java interfaces they extend that declare members
+    * and that no module describes: a generated proxy of an interface overrides the members of its base interfaces too,
+    * and their dispatch needs descriptors. A class a build manifest lists is not adopted (R123); a name that is not a
+    * Java class is reported (R153), a base interface adopted with it as well (R152, an info).
+    */
+  def discoverAdoptedJava(names: List[String]): List[FoundJava] =
+    val adopted = mutable.LinkedHashMap.empty[Symbol, List[FoundJava]]
+    def file(s: Symbol): String = binaryNameOf(s).replace('.', '/') + ".class"
+    def declaresMembers(b: Symbol): Boolean =
+      b.declarations.exists(m => m.isTerm && !m.isClassDef && !m.flags.is(Flags.Module) && !m.flags.is(Flags.JavaStatic) && isPublic(m))
+    def visit(s: Symbol, by: Option[Symbol]): Unit =
+      if !adopted.contains(s) then
+        if hasDescriptor(s) then
+          if by.isEmpty then
+            out.diagnostics += Diagnostic(Diagnostic.NotAdopted, "info", file(s),
+              "class " + fullNameOf(s) + " is not adopted: a build manifest on the classpath lists it, so its own module describes it (9.6)")
+        else
+          val found = javaClassesIn(s, file(s))
+          adopted(s) = found
+          if found.nonEmpty then
+            out.adoptedJavaFiles += file(s)
+            by.foreach { d =>
+              out.diagnostics += Diagnostic(Diagnostic.AdoptedBase, "info", file(s),
+                "Java interface " + fullNameOf(s) + " is adopted with " + fullNameOf(d) + ", which extends it: a proxy of " +
+                  fullNameOf(d) + " overrides its members, and no module describes it (phase 6a)")
+            }
+            This(s).tpe.baseClasses.drop(1).foreach { b =>
+              if b.flags.is(Flags.JavaDefined) && b.flags.is(Flags.Trait) && !PlatformNames(b.fullName) && declaresMembers(b) then visit(b, Some(s))
+            }
+    names.foreach { n =>
+      val s =
+        try Symbol.requiredClass(n)
+        catch
+          case e: VirtualMachineError => throw e
+          case _: Throwable           => Symbol.noSymbol
+      if s.isNoSymbol || !s.flags.is(Flags.JavaDefined) then
+        out.diagnostics += Diagnostic(Diagnostic.AdoptNotFound, "warning", n,
+          "reflectionAdopt names " + n + ", which matches no class with TASTy on the classpath and no Java class (phase 6a)")
+      else visit(s, None)
+    }
+    adopted.values.flatten.toList
+
+  private val PlatformNames = Set("java.lang.Object", "java.io.Serializable")
+
+  /** The setter `name` of a Java bean property with getter `getter`, seen from `cls`: the overload with one parameter of
+    * the getter's result type (phase 6a: `java.sql.Connection` overloads `setClientInfo`).
+    */
+  private def javaSetterOf(cls: Symbol, owner: Symbol, name: String, getter: Symbol): Option[Symbol] =
+    val self = This(cls).tpe
+    val tpe  = self.memberType(getter) match
+      case mt: MethodType => mt.resType
+      case o              => o
+    owner.declarations.find { m =>
+      m.isDefDef && m.name == name && (self.memberType(m) match
+        case mt: MethodType => mt.paramTypes.size == 1 && mt.paramTypes.head =:= tpe
+        case _              => false)
     }
 
   private def isJavaAnnotation(s: Symbol): Boolean = s.typeRef.baseClasses.exists(_.fullName == "java.lang.annotation.Annotation")
@@ -2573,7 +2641,7 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
       if !isObjectMethod(getter) then
         own += ProxyEntry(tid, ProxyMemberSpec.Get, p.id, getter)
         val javaSetter = d.javaMembers.get(p.id).flatMap(_.set).filter(_.endsWith("(")).map(_.stripSuffix("("))
-        val setter     = if java then javaSetter.flatMap(named(owner, _)) else named(owner, p.name + "_=")
+        val setter     = if java then javaSetter.flatMap(javaSetterOf(s, owner, _, getter)) else named(owner, p.name + "_=")
         if p.setter >= 0 && setter.isEmpty then fail("its property " + p.name + " is writable, but its setter is not found")
         setter.foreach { st =>
           if p.setter < 0 then fail("its property " + p.name + " has a setter that generated code cannot call")
@@ -3494,7 +3562,7 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
         member(owner, p.id).filterNot(isObjectMethod).foreach { getter =>
           entries += ((ProxyEntry(bid, ProxyMemberSpec.Get, p.id, getter), p.notReadable))
           val javaSetter = d.javaMembers.get(p.id).flatMap(_.set).filter(_.endsWith("(")).map(_.stripSuffix("("))
-          val setter     = if java then javaSetter.flatMap(named(owner, _)) else named(owner, p.name + "_=")
+          val setter     = if java then javaSetter.flatMap(javaSetterOf(b, owner, _, getter)) else named(owner, p.name + "_=")
           setter.foreach { st =>
             entries += ((ProxyEntry(bid, ProxyMemberSpec.Set, p.id, st), if p.setter < 0 then Some("its setter cannot be called by generated code") else None))
           }

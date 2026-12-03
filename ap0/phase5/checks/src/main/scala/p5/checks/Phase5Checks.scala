@@ -10,7 +10,7 @@ import com.anjunar.scalaee.reflection.*
 import com.anjunar.scalaee.reflection.intercept.*
 import com.anjunar.scalaee.reflection.spi.{GeneratedProxy, InterceptedProxy}
 import com.acme.proxy.*
-import p5.app.{AppService, ClockGreeter, Decorated, Inventory, InventoryImpl, Ledger, LogNotifier, Notifier, Producers}
+import p5.app.{AppService, ClockGreeter, Decorated, Inventory, InventoryImpl, Ledger, LogNotifier, Notifier, Producers, TrackedResource}
 import p5.lib.Clock
 
 /** The conformance suite through `registry.proxies`: proxies are instances of the classes the generator wrote into the
@@ -892,13 +892,34 @@ object Checks:
         "; proxied " + proxied + "; meta Produced " + stereo + "; meta proxied " + anyProxy)
       same(inject, Seq("com.acme.proxy.Checkout"), "a constructor annotation")
       same(logged, Seq("com.acme.proxy.Billing", "com.acme.proxy.FriendlyGreeter"), "method annotations, in SymbolId order")
-      same(produced, Seq("p5.app.BasketProducer", "p5.app.Producers", "p5.app.TallyProducer"), "method annotations of objects")
+      same(produced, Seq("p5.app.BasketProducer", "p5.app.Producers", "p5.app.ResourceProducer", "p5.app.TallyProducer"), "method annotations of objects")
       same(delegate, Seq("p5.app.Decorated"), "a constructor parameter's (and its property's) annotation")
       same(proxied, Nil, "no member carries @proxied itself")
       same(stereo, produced, "meta: @Session carries @Produced, on a member of Producers, which has an @Produced one too")
       same(anyProxy, Seq("com.acme.proxy.Billing", "com.acme.proxy.FriendlyGreeter", "p5.app.Producers"), "meta: @Logged and @Session carry @proxied")
       same(r.memberAnnotatedWith[p5.lib.Scoped], Nil, "a class annotation is no member annotation")
       "constructor, method and parameter annotations through the index (x M), stereotypes through meta-annotations (RR-24)"
+    }
+
+    check(29, "a JDK interface described from its class file as a proxy shape (reflectionAdopt)") {
+      val closeable = descriptor("java.io.Closeable")
+      same(Reflection.registry.modules.find(_.classes.contains(closeable.id)).map(_.id), Some("com_anjunar_ap0_phase5_app"),
+        "java.io.Closeable is described by the module that adopts it")
+      expect(Reflection.registry.find("java.lang.AutoCloseable").isDefined, "java.lang.AutoCloseable is adopted with it (R152)")
+      val shape = factory.shapeFor(Seq(closeable)).getOrElse(throw new AssertionError("[java.io.Closeable] is not registered"))
+      same(shape.interfaces.map(_.binaryName), Seq("java.io.Closeable"), "the shape of the producer's result type")
+      val seen  = new StringBuilder
+      val trace = new Interceptor:
+        def aroundInvoke(ctx: InvocationContext): Any =
+          seen.append(ctx.member.name).append(' ')
+          ctx.proceed()
+      val target = new TrackedResource
+      val p      = factory.newProxy(shape, TargetSource.fixed(target), _ => Seq(trace)).asInstanceOf[java.io.Closeable]
+      p.close()
+      same(target.closes, 1, "close() reaches the target")
+      same(seen.toString, "close ", "close() is intercepted")
+      same(factory.proxyShapeOf(p).map(_.id), Some(shape.id), "proxyShapeOf: the registered shape (ofInstance is None for a trait proxy, check 21)")
+      "[java.io.Closeable] from a producer's result type, java.io.Closeable and java.lang.AutoCloseable described from their class files; close() intercepted (CDI RR-15, Q-43)"
     }
 
     println("RESULT: " + passed + " passed, " + failed + " failed" + (if skipped.isEmpty then "" else ", " + skipped.size + " skipped (" + skipped.mkString(", ") + ")"))

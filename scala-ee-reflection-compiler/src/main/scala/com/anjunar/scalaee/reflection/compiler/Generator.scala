@@ -86,6 +86,15 @@ object Generator:
     spec.methods.foreach { m => add(m.annotations); add(m.copiedAnnotations); parameters(m.clauses) }
     found.toVector
 
+  /** Phase 6a (RR-15): whether a class file of the top-level class `name` is in the JDK or on `classpath`. */
+  def classFileExists(name: String, classpath: List[String]): Boolean =
+    val rel = name.replace('.', '/') + ".class"
+    ClassLoader.getPlatformClassLoader.getResource(rel) != null || classpath.exists { e =>
+      val p = java.nio.file.Paths.get(e)
+      if Files.isDirectory(p) then Files.isRegularFile(rel.split('/').foldLeft(p)(_.resolve(_)))
+      else Files.isRegularFile(p) && e.endsWith(".jar") && Using.resource(new java.util.zip.ZipFile(p.toFile))(_.getEntry(rel) != null)
+    }
+
   /** Phase 6a (RR-12): a position of the extractor (`path:line:column`, or a path alone) as a record. */
   def positionSpec(id: String, position: String): com.anjunar.scalaee.reflection.spi.PositionSpec =
     val c2 = position.lastIndexOf(':')
@@ -121,6 +130,15 @@ object Generator:
     val moduleTasty = ownFiles ++ adopted.files.map(_.toAbsolutePath.normalize)
     def relativeName(f: Path): String =
       adoptRoot.map(_.toAbsolutePath.normalize).filter(f.startsWith).getOrElse(classDir).relativize(f).toString.replace('\\', '/')
+    // Phase 6a (CDI RR-15, Q-43): a literal reflectionAdopt name that matched no TASTy file and no described class names a
+    // Java class, such as a JDK interface, which the extractor describes from its class file.
+    val adoptedJava: List[String] =
+      val taken = adopted.files.map(f => relativeName(f.toAbsolutePath.normalize).stripSuffix(".tasty").replace('/', '.')).toSet ++ adopted.skipped.map(_._1)
+      opts.adopt.filter(n => !n.contains('*') && !taken(n)).distinct.filter(n => Generator.classFileExists(n, opts.classpath))
+    // A name without class file is reported here: the inspector's class-file reader would fail the whole run on it.
+    val adoptMissing = opts.adopt.filter(n => !n.contains('*') && !adoptedJava.contains(n)).distinct.filterNot { n =>
+      adopted.files.exists(f => relativeName(f.toAbsolutePath.normalize).stripSuffix(".tasty").replace('/', '.') == n) || adopted.skipped.exists(_._1 == n)
+    }
 
     // Phase 2 (7.4, 9.1): the module's Java classes, which have no TASTy. Build time reads the names of the class
     // directory: a top-level class file `p/Name.class` (no `$` in `Name`, not module-info or package-info) without a
@@ -152,12 +170,12 @@ object Generator:
     // as R111 and left out, and the other files are inspected together once more. Classes whose extraction fails are
     // isolated inside the run (Extractor.describeAll).
     def inspect(files: List[Path]): (Boolean, Extractor, Option[String]) =
-      val ex = new Extractor(classDir, opts.classpath, javaClasses, opts.selection, adoptRoot, opts.ownUnreadableIsError, opts.requestedShapes, opts.signatureSkeletons)
+      val ex = new Extractor(classDir, opts.classpath, javaClasses, opts.selection, adoptRoot, opts.ownUnreadableIsError, opts.requestedShapes, opts.signatureSkeletons, adoptedJava)
       try (TastyInspector.inspectAllTastyFiles(files.map(_.toString), Nil, classDir.toString :: opts.classpath)(ex), ex, None)
       catch
         case e: VirtualMachineError => throw e
         case e: Throwable           => (false, ex, Some(e.getClass.getName + ": " + String.valueOf(e.getMessage).linesIterator.take(2).mkString(" ")))
-    val (firstOk, firstExtractor, firstError) = if tastyFiles.isEmpty then (true, new Extractor(classDir, opts.classpath, javaClasses, opts.selection, adoptRoot, opts.ownUnreadableIsError, opts.requestedShapes, opts.signatureSkeletons), None) else inspect(tastyFiles)
+    val (firstOk, firstExtractor, firstError) = if tastyFiles.isEmpty then (true, new Extractor(classDir, opts.classpath, javaClasses, opts.selection, adoptRoot, opts.ownUnreadableIsError, opts.requestedShapes, opts.signatureSkeletons, adoptedJava), None) else inspect(tastyFiles)
     val unreadable = mutable.ArrayBuffer.empty[Diagnostic]
     val extractor =
       if firstOk then firstExtractor
@@ -171,7 +189,7 @@ object Generator:
         val (l, r) = tastyFiles.splitAt(tastyFiles.size / 2)
         val bad    = if tastyFiles.size == 1 then tastyFiles else failing(l) ++ failing(r)
         val good   = tastyFiles.filterNot(bad.contains)
-        val (ok, ex, error) = if good.isEmpty then (bad.nonEmpty, new Extractor(classDir, opts.classpath, javaClasses, opts.selection, adoptRoot, opts.ownUnreadableIsError, opts.requestedShapes, opts.signatureSkeletons), None) else inspect(good)
+        val (ok, ex, error) = if good.isEmpty then (bad.nonEmpty, new Extractor(classDir, opts.classpath, javaClasses, opts.selection, adoptRoot, opts.ownUnreadableIsError, opts.requestedShapes, opts.signatureSkeletons, adoptedJava), None) else inspect(good)
         if bad.isEmpty || !ok then
           throw new GeneratorException(
             "the TASTy inspector reported errors (printed above)" + (firstError.orElse(error).fold("")(" and threw " + _)) +
@@ -189,6 +207,9 @@ object Generator:
     }
 
     val diagnostics = mutable.ArrayBuffer.from(extractor.diagnostics ++ unreadable)
+    adoptMissing.foreach { n =>
+      diagnostics += Diagnostic(Diagnostic.AdoptNotFound, "warning", n, "reflectionAdopt names " + n + ", which matches no class with TASTy on the classpath and no Java class (phase 6a)")
+    }
     adopted.skipped.foreach { (name, source) =>
       diagnostics += Diagnostic(Diagnostic.NotAdopted, "info", source, "class " + name + " is not adopted: a build manifest on the classpath lists it, so its own module describes it (9.6)")
     }
@@ -203,7 +224,9 @@ object Generator:
     // 7.2, 10.1: array creation for the classes that are array element types in the module's described signatures,
     // besides those that opt in with @arrays (the extractor's part). Objects never.
     val elements = arrayElements(validated)
-    val classes = validated.map { c =>
+    val classes = validated.map { c0 =>
+      // Phase 6a (RR-15): the metadata class of a Java class adopted from its class file lives in the module's package.
+      val c = if extractor.adoptedJavaFiles(c0.tasty) then c0.copy(metadataIn = Some(Emitter.modulePackage(opts.moduleId)), fileStem = c0.spec.binaryName.replace('.', '_').takeWhile(_ != '$')) else c0
       if !c.spec.newArray && !c.isObject && elements(c.id) then c.copy(spec = c.spec.copy(newArray = true)) else c
     }
     duplicates(classes)
@@ -214,7 +237,7 @@ object Generator:
     var bytes   = 0L
     // 9.6 (phase 3 follow-up): an adopted class's index entry says so and carries the fingerprint of its encoded
     // specification, by which the registry resolves two modules that adopted the same class.
-    val adoptedTasty = adopted.files.map(f => relativeName(f.toAbsolutePath.normalize)).toSet
+    val adoptedTasty = adopted.files.map(f => relativeName(f.toAbsolutePath.normalize)).toSet ++ extractor.adoptedJavaFiles
     val fingerprints = mutable.HashMap.empty[String, String]
     classes.foreach { c =>
       val text = SpecCodec.encodeClass(c.spec)
@@ -268,7 +291,7 @@ object Generator:
     // A module without described classes and without proxy shapes contributes nothing, not even a service entry.
     val hasProxies = shapes.nonEmpty || intercepted.nonEmpty
     if classes.nonEmpty || hasProxies then
-      classes.groupBy(c => (c.packageName, c.fileStem, c.tasty)).toList.sortBy(_._1._3).foreach { case ((pkg, stem, tasty), cs) =>
+      classes.groupBy(c => (c.metadataPackage, c.fileStem, c.tasty)).toList.sortBy(_._1._3).foreach { case ((pkg, stem, tasty), cs) =>
         val dir = pkg.split('.').filter(_.nonEmpty).foldLeft(opts.sourcesOut)(_.resolve(_))
         files(dir.resolve(stem + "$$Reflection.scala")) = Emitter.classFile(tasty, pkg, cs.sortBy(_.id), encoded, opts.layout, Emitter.abiVersion(classes))
       }
@@ -615,7 +638,7 @@ object Generator:
       throw new GeneratorException(errors.size.toString + " error(s) in annotation classes marked @reflect or their use:\n" + errors.map(_.render).mkString("\n"))
 
   private def duplicates(classes: List[Described]): Unit =
-    val names = classes.groupBy(c => c.packageName + "." + c.simpleBinaryName).filter(_._2.size > 1)
+    val names = classes.groupBy(c => c.metadataPackage + "." + c.metadataName).filter(_._2.size > 1)
     if names.nonEmpty then throw new GeneratorException("duplicate classes: " + names.keys.toList.sorted.mkString(", "))
 
   // ---------------------------------------------------------------------------------------------------------------
