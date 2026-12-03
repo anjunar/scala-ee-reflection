@@ -558,8 +558,10 @@ accepts exactly 4.
 * `RegistryAssemblySuite` pins the rejection of ABI 1, 2, 3 and 5 ("supports ABI 4 to 4").
 * `scripts/verify-abi-compat.ps1` has a new section D against `607d1e6`, the last ABI 3 commit after the rename. That
   build's runtime and this one must reject each other's modules, while the runtime of `607d1e6` still accepts its own
-  modules as a control. CI runs the script, with the step's timeout raised to 55 minutes and the job's to 135. It has
-  not been run locally on this branch **[A]**: each run builds two old checkouts.
+  modules as a control. CI runs the script, with the step's timeout raised to 55 minutes and the job's to 135. Run on
+  `d403206` after verify-static: 0 failures **[V]** (`m4-abi-compat.txt`). This runtime accepts its own ABI 4 module
+  and rejects the ABI 3 build's synthetic module. The ABI 3 runtime rejects this build's ext, phase-1 and domain
+  modules. Sections A to C pass as before.
 * `scripts/verify-sample.ps1` now expects `hello_hello (ABI 4)`. It has not been run here either, because it publishes
   into the local Ivy repository, which the brief rules out.
 
@@ -586,7 +588,7 @@ The helper `Emitter.byNameCalls` now serves the dispatchers and the intercepted 
 * Phase-5 negative check passes, and the generated negative code compiles.
 * Phase-5 checks: 20 of 20, with JVM and native lines identical.
 * Link check: JVM, Scala.js and Scala Native lines are identical, and every module reports ABI 4.
-* verify-static of the commit: `m4-verify-static.txt`.
+* verify-static of the commit, run from a snapshot of `d403206`: every step passes (`m4-verify-static.txt`).
 
 **Contradictions to the architecture document [D].** It is read-only for this work, and it still describes the
 JDK-proxy design in these places:
@@ -597,3 +599,105 @@ JDK-proxy design in these places:
 * 5.4, 10.1 and ADR-028 state that every module declares ABI 3.
 
 The document's next revision should replace these with this section and decision D5.
+
+### 11.4 Milestone 5: one mechanism on four platforms
+
+The phase-5 suite now runs from one set of sources on four platforms:
+
+* on the JVM;
+* in a native image built with `--exact-reachability-metadata` and no metadata;
+* on Scala.js 1.23.0 under Node.js 26;
+* on Scala Native 0.5.13.
+
+On each platform the proxies are the same generated classes. There is no other mechanism on any platform, so the owner's
+reason for class proxies, "the same mechanism on every platform", holds for the suite **[V]**
+(`m5-phase5-platforms.txt`).
+
+**Build.**
+
+* Four `projectMatrix` builds have Scala.js and Scala Native rows: `ap0Phase5LibX`, `ap0Phase5X`, `ap0Phase5AppX` and
+  `ap0Phase5ChecksX`. They compile the Scala sources of the JVM projects under the same module names. The module ids,
+  shapes and generated `Proxy$<n>` and `Intercepted$<n>` classes are therefore those of the JVM, minus the one shape
+  below.
+* The checks reach the platform through a small seam, `p5.checks.Platform`, in `src/main/scalajvm`, `scalajs` and
+  `scalanative` of `ap0/phase5/checks`. It gives the platform's name, whether it has threads, how to run a function on
+  another thread, the Java-interface check (JVM only) and how to exit. Check 12's body moved into the JVM seam
+  (`JavaInterfaces.scala`).
+* `phase5Platforms` (root, `project/Phase5.scala`) does three things:
+  * runs the suite on the JVM, from `main.js` of `fastLinkJS` under Node.js, and as the `nativeLink` executable;
+  * compares every line with the JVM's;
+  * fails on any difference that is not declared.
+* verify-static has a new step, `phase5-platforms`. The CI job `link-check` runs the same task after the link check,
+  and its timeout is raised to 60 minutes. That job has not run in CI yet, because nothing is pushed **[A]**.
+
+**Result [V].**
+
+| Platform | PASS | SKIP | FAIL |
+|---|---|---|---|
+| JVM | 20 | 0 | 0 |
+| Native image | 20 | 0 | 0 |
+| Scala.js (Node.js) | 19 | 1 | 0 |
+| Scala Native | 19 | 1 | 0 |
+
+The JVM and the native image give identical lines. Scala.js and Scala Native match the JVM except for these declared
+differences, which are the only ones the task accepts:
+
+1. **Check 09:** 13 shapes instead of 14, without `[Counter, JNamed]`.
+2. **Check 12:** `SKIP`. Java sources compile for neither platform, so the Java interface `p5.lib.JNamed` and
+   `Counter.scala`, which implements it, exist on the JVM only. A Java interface as a member of a shape is therefore a
+   JVM and native-image case **[D]**.
+3. **The RESULT line:** `19 passed, 0 failed, 1 skipped (12)`.
+4. **Check 03, Scala.js only:** "proceed on another thread not tried: no threads on Scala.js (A-15)". Scala Native ran
+   `proceed` on another thread, as the JVM does.
+
+`CallOverhead.scala` is not compiled for the two platforms. It measures a JDK proxy as its baseline (11.5).
+
+**Finding: the runtime did not link on Scala.js [V]** (`m5-phase5-platforms.txt`, the link error).
+
+* `InvocationContext.attributes` was a `scala.collection.concurrent.TrieMap`. Its nodes (`BasicNode`, `MainNode`,
+  `INodeBase`, `Gen`) are Java sources of the Scala standard library. The Scala.js library has no IR for them, so
+  `fastLinkJS` failed with 123 linking errors as soon as an interceptor wrote an attribute.
+* The link check of phase 3 and milestone 2 did not see this, because its program creates proxies but sets no
+  attribute.
+* The runtime now has its own `Attributes`, a `concurrent.Map` whose operations hold the map's lock. A lock costs
+  nothing on Scala.js. Iteration runs over a copy, as `TrieMap`'s over a snapshot. The API type,
+  `concurrent.Map[String, Any]`, is unchanged.
+* A new unit test covers its operations: `putIfAbsent`, both `replace` forms, the conditional `remove`, `update`, `-=`
+  and the contents as a `Map`.
+* The first version extended `concurrent.Map` directly. The forbidden-API scan found the `toArray(ClassTag)` forwarder
+  that such a class receives (13.1 rule 3). Based on `mutable.AbstractMap`, whose class already holds the forwarders,
+  the scan passes again **[V]**.
+* Whether `TrieMap` links on Scala Native was not tried. The fix came first **[A]**.
+
+**Contradictions to the architecture document [D].** It still says the proxy runtime stays off Scala.js and Scala Native,
+or that creating a proxy there fails with `UnsupportedOperationException`. This appears in:
+
+* section 1: the status paragraph, and the row on N6;
+* N6 in 2.2;
+* the Scala.js row of 3.1;
+* 11.1 and 11.6;
+* 13.7: the support statement, and the link check's description;
+* ADR-023.
+
+With generated proxies, creation works on both platforms. The owner's decision of 2026-12-03 replaces those statements:
+"Ja, Klassen-Proxies! damit wir auf jeder Plattform den gleichen Mechanismus haben". The next revision should say so.
+It should also decide whether proxies join the Scala.js core's support promise before 1.0.
+
+**Merge note: the Scala.js core branch [D].** `claude/scalajs-core-882ad1` (Q-P11, not merged, based on `90d9d9c`) is
+affected in two places:
+
+* It passes the generator option `--platform js` to emit R112: on Scala.js, `@static` fields cannot be read. Milestone 4
+  removed `--platform`, because generated proxies no longer depend on the platform. Whichever branch is merged second
+  must bring the option back for R112 alone.
+* That branch's plugin puts the runtime in compile scope on Scala.js and Scala Native. The matrices here name the
+  runtime matrix as a dependency themselves. They should therefore build with either plugin, but that was not tried
+  **[A]**.
+
+**Checks [V].**
+
+* Unit tests: the runtime's 5 suites pass, `ProxyRuntimeSuite` with 15 tests.
+* Forbidden-API scan: PASS, with 0 violations and 0 `java.lang.reflect` references.
+* Link check: 249 lines, identical on the JVM, Scala.js and Scala Native, ABI 4.
+* Phase-5 checks: 20 of 20 on the JVM and in the native image, with identical lines.
+* `phase5Platforms`: PASS.
+* verify-static of the commit: `m5-verify-static.txt`.

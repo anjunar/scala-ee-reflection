@@ -710,6 +710,15 @@ lazy val root = project
       ).map(j => conv.toPath(j).toFile)
       LinkCheck.run(jvmCp, "link.Main", jsDir / "main.js", conv.toPath(native).toFile, jars, target.value / "ap0" / "link-check", streams.value.log)
     },
+    // Generated proxies, milestone 5: the phase-5 suite on Scala.js and Scala Native, compared with the JVM's lines.
+    Phase5.phase5Platforms := {
+      val conv   = fileConverter.value
+      val jvmCp  = (ap0Phase5Checks / Runtime / fullClasspath).value.map(e => conv.toPath(e.data).toFile)
+      val _      = (LocalProject("ap0Phase5ChecksXJS") / Compile / fastLinkJS).value
+      val jsDir  = (LocalProject("ap0Phase5ChecksXJS") / Compile / fastLinkJS / scalaJSLinkerOutputDirectory).value
+      val native = (LocalProject("ap0Phase5ChecksXNative") / Compile / nativeLink).value
+      Phase5.platforms(jvmCp, jsDir / "main.js", conv.toPath(native).toFile, target.value / "ap0" / "phase5-platforms", streams.value.log)
+    },
     // Phase 3, milestone 6 (19, R12): runtime and api without any metadata module: an empty registry, and a lookup that
     // fails with a message naming the plugin, on the JVM and in a native image.
     Ap0.noModuleLookup := {
@@ -1284,6 +1293,8 @@ lazy val ap0Phase5Checks = project
     name := "ap0-phase5-checks",
     run / fork := true,
     publish / skip := true,
+    // The platform seam (generated proxies, milestone 5): threads and the Java interface of check 12.
+    Compile / unmanagedSourceDirectories += baseDirectory.value / "src" / "main" / "scalajvm",
     phase5Checks := {
       val converter = fileConverter.value
       val cp        = (Runtime / fullClasspath).value.map(entry => converter.toPath(entry.data).toFile)
@@ -1306,6 +1317,76 @@ lazy val ap0Phase5Checks = project
       val cp        = (Runtime / fullClasspath).value.map(entry => converter.toPath(entry.data).toFile)
       Phase5.callOverheadRun(cp, target.value / "ap0" / "phase5-call-overhead", streams.value.log)
     }
+  )
+
+// Generated proxies, milestone 5 (docs/proxies/generated-proxies.md, 11.4): the phase-5 suite on Scala.js and Scala
+// Native. These rows compile the Scala sources of the JVM projects above under the same module names, so their module
+// ids, and with them the proxy classes the generator writes, are the JVM's. Java sources compile for neither platform:
+// the Java interface p5.lib.JNamed, and Counter.scala, which implements it, stay on the JVM; check 12 is skipped there
+// (Platform, src/main/scalajs and src/main/scalanative of ap0/phase5/checks). Not aggregated by root; run with
+// `phase5Platforms` (project/Phase5.scala).
+def phase5Sources(dir: String, exclude: String*) = Seq(
+  Compile / unmanagedSourceDirectories += (ThisBuild / baseDirectory).value / "ap0" / "phase5" / dir / "src" / "main" / "scala",
+  Compile / unmanagedSources / excludeFilter := exclude.foldLeft(HiddenFileFilter: FileFilter)((f, n) => f || n)
+)
+
+lazy val ap0Phase5LibX = projectMatrix
+  .in(file("ap0/phase5/platforms/lib"))
+  .withId("ap0Phase5LibX")
+  .enablePlugins(ScalaEeReflectionPlugin)
+  .dependsOn(scalaEeReflectionApiMatrix)
+  .settings(name := "ap0-phase5-lib", reflected, phase5Sources("lib"))
+  .jsPlatform(scalaVersions = Seq(scalaV))
+  .nativePlatform(scalaVersions = Seq(scalaV))
+
+lazy val ap0Phase5X = projectMatrix
+  .in(file("ap0/phase5/platforms/fixture"))
+  .withId("ap0Phase5X")
+  .enablePlugins(ScalaEeReflectionPlugin)
+  .dependsOn(ap0Phase5LibX, scalaEeReflectionApiMatrix)
+  .settings(name := "ap0-phase5", reflected, phase5Sources("fixture", "Counter.scala"))
+  .jsPlatform(scalaVersions = Seq(scalaV))
+  .nativePlatform(scalaVersions = Seq(scalaV))
+
+lazy val ap0Phase5AppX = projectMatrix
+  .in(file("ap0/phase5/platforms/app"))
+  .withId("ap0Phase5AppX")
+  .enablePlugins(ScalaEeReflectionPlugin)
+  .dependsOn(ap0Phase5X, ap0Phase5LibX, scalaEeReflectionApiMatrix)
+  .settings(
+    name := "ap0-phase5-app",
+    reflected,
+    phase5Sources("app"),
+    reflectionProxyShapes := Seq(Seq("p5.lib.Clock", "com.acme.proxy.Greeter"))
+  )
+  .jsPlatform(scalaVersions = Seq(scalaV))
+  .nativePlatform(scalaVersions = Seq(scalaV))
+
+// The program: the plugin generates its module list (9.3); it describes none of its own classes.
+lazy val ap0Phase5ChecksX = projectMatrix
+  .in(file("ap0/phase5/platforms/checks"))
+  .withId("ap0Phase5ChecksX")
+  .enablePlugins(ScalaEeReflectionPlugin)
+  .dependsOn(ap0Phase5AppX, ap0Phase5X, ap0Phase5LibX, scalaEeReflectionApiMatrix, scalaEeReflectionRuntimeMatrix)
+  .settings(
+    name := "ap0-phase5-checks",
+    reflected,
+    reflectionExclude := Seq("p5.checks.**"),
+    phase5Sources("checks", "CallOverhead.scala"),
+    Compile / mainClass := Some("p5.checks.Phase5Checks")
+  )
+  .jsPlatform(
+    scalaVersions = Seq(scalaV),
+    settings = Seq(
+      scalaJSUseMainModuleInitializer := true,
+      Compile / unmanagedSourceDirectories += (ThisBuild / baseDirectory).value / "ap0" / "phase5" / "checks" / "src" / "main" / "scalajs"
+    )
+  )
+  .nativePlatform(
+    scalaVersions = Seq(scalaV),
+    settings = Seq(
+      Compile / unmanagedSourceDirectories += (ThisBuild / baseDirectory).value / "ap0" / "phase5" / "checks" / "src" / "main" / "scalanative"
+    )
   )
 
 lazy val ap0Phase5NegLib = project

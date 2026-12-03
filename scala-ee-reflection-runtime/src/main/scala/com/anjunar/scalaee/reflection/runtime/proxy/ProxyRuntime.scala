@@ -3,7 +3,7 @@ package com.anjunar.scalaee.reflection.runtime.proxy
 import java.util.concurrent.atomic.AtomicReferenceArray
 
 import scala.annotation.switch
-import scala.collection.concurrent.TrieMap
+
 import scala.collection.immutable.ArraySeq
 
 import com.anjunar.scalaee.reflection.*
@@ -311,7 +311,7 @@ private[proxy] final class Invocation(
     handle: FrameworkHandle
 ) extends InvocationContext:
 
-  @volatile private var attrs: TrieMap[String, Any] = null
+  @volatile private var attrs: Attributes = null
 
   def member: Member = pm.member
 
@@ -335,7 +335,7 @@ private[proxy] final class Invocation(
       if m ne null then m
       else
         this.synchronized {
-          if attrs eq null then attrs = TrieMap.empty[String, Any]
+          if attrs eq null then attrs = new Attributes
           attrs
         }
 
@@ -346,3 +346,22 @@ private[proxy] object ProxyArguments:
 
   /** An immutable view of the argument array. */
   def seq(args: Array[Any]): Seq[Any] = if args == null || args.length == 0 then Empty else ArraySeq.unsafeWrapArray(args)
+
+/** The attributes of one invocation ([[InvocationContext.attributes]]): a `concurrent.Map` whose operations hold the
+  * map's lock. Not `TrieMap`, whose nodes are Java classes of the standard library that Scala.js does not link
+  * (generated proxies, milestone 5); a lock, not a lock-free structure, because an invocation's attributes are few and
+  * rarely contended. Based on `mutable.AbstractMap`, whose class already holds the forwarders of the collection traits,
+  * so this class carries none that name `ClassTag` (`toArray`; forbidden-API scan, 13.1 rule 3).
+  */
+private[proxy] final class Attributes extends scala.collection.mutable.AbstractMap[String, Any], scala.collection.concurrent.Map[String, Any]:
+  private val m = scala.collection.mutable.HashMap.empty[String, Any]
+
+  def get(key: String): Option[Any]                         = synchronized(m.get(key))
+  def iterator: Iterator[(String, Any)]                     = synchronized(m.toVector).iterator
+  def addOne(kv: (String, Any)): this.type                  = { synchronized(m.addOne(kv)); this }
+  def subtractOne(key: String): this.type                   = { synchronized(m.subtractOne(key)); this }
+  def putIfAbsent(key: String, value: Any): Option[Any]     = synchronized { val old = m.get(key); if old.isEmpty then m.update(key, value); old }
+  def remove(key: String, value: Any): Boolean              = synchronized { if m.get(key).contains(value) then { m.remove(key); true } else false }
+  def replace(key: String, oldValue: Any, newValue: Any): Boolean = synchronized { if m.get(key).contains(oldValue) then { m.update(key, newValue); true } else false }
+  def replace(key: String, value: Any): Option[Any]         = synchronized { val old = m.get(key); if old.isDefined then m.update(key, value); old }
+  override def knownSize: Int                               = synchronized(m.size)

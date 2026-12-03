@@ -1,0 +1,122 @@
+# phase5Platforms (generated proxies, milestone 5): summary.txt
+Phase-5 suite on four platforms (generated proxies, milestone 5): JVM, Scala.js (Node.js), Scala Native here; the native image in phase5Checks
+jvm    exit 0, 20 PASS, 0 SKIP, 0 FAIL
+js     exit 0, 19 PASS, 1 SKIP, 0 FAIL; lines differing from the JVM's as declared: 4
+native exit 0, 19 PASS, 1 SKIP, 0 FAIL; lines differing from the JVM's as declared: 3
+result: PASS, every other line identical to the JVM's
+declared differences:
+  js: [PASS] 03 interceptor chain: order A>B><B<A; interceptor function evaluated once per member and proxy; proceed zero, one and three times; proceedWith validated (ArgumentTypeException, ArgumentCountException), also for a property write; exceptions propagate through the chain; shared attributes; proceed on another thread not tried: no threads on Scala.js (A-15); self-invocation not intercepted
+  js: [PASS] 09 every registered shape instantiated: 13 registered shapes instantiated: [Auditable, UserRepo] [Channel] [Exotic] [Greeter] [RemoteCatalog] [Store] [Tariff] [UserFinder] [Auditable, Clock] [Greeter, Clock] [Inventory] [Ledger] [Notifier]; each a class the generator wrote, so no registration and no reachability metadata (the harness builds the image without any)
+  js: [SKIP] 12 Java interfaces as members of shapes: the Java interface p5.lib.JNamed is compiled for the JVM only, so the shape [Counter, JNamed] exists there only
+  js: RESULT: 19 passed, 0 failed, 1 skipped (12)
+  native: [PASS] 09 every registered shape instantiated: 13 registered shapes instantiated: [Auditable, UserRepo] [Channel] [Exotic] [Greeter] [RemoteCatalog] [Store] [Tariff] [UserFinder] [Auditable, Clock] [Greeter, Clock] [Inventory] [Ledger] [Notifier]; each a class the generator wrote, so no registration and no reachability metadata (the harness builds the image without any)
+  native: [SKIP] 12 Java interfaces as members of shapes: the Java interface p5.lib.JNamed is compiled for the JVM only, so the shape [Counter, JNamed] exists there only
+  native: RESULT: 19 passed, 0 failed, 1 skipped (12)
+
+# Scala.js link of the phase-5 suite before the runtime fix (fastLinkJS of ap0Phase5ChecksXJS, excerpt; the first of
+# 123 linking errors with its call chain). Invocation.attributes was a TrieMap; its nodes are Java classes of the
+# standard library that Scala.js 1.x with Scala 3.9 does not link.
+[error] Referring to non-existent class scala.collection.concurrent.BasicNode
+[error] Referring to non-existent class scala.collection.concurrent.Gen
+[error] Referring to non-existent class scala.collection.concurrent.INodeBase
+[error] Referring to non-existent class scala.collection.concurrent.MainNode
+[error]   called from private scala.collection.concurrent.INode.clean(scala.collection.concurrent.INode,scala.collection.concurrent.TrieMap,int)void
+[error]   called from scala.collection.concurrent.INode.rec_insert(java.lang.Object,java.lang.Object,int,int,scala.collection.concurrent.INode,scala.collection.concurrent.Gen,scala.collection.concurrent.TrieMap)boolean
+[error]   called from private scala.collection.concurrent.TrieMap.inserthc(java.lang.Object,int,java.lang.Object)void
+[error]   called from scala.collection.concurrent.TrieMap.update(java.lang.Object,java.lang.Object)void
+[error]   dispatched from scala.collection.concurrent.Map.update(java.lang.Object,java.lang.Object)void
+[error]   called from p5.checks.Checks$$anon$3.aroundInvoke(com.anjunar.scalaee.reflection.intercept.InvocationContext)java.lang.Object
+[error]   dispatched from com.anjunar.scalaee.reflection.intercept.Interceptor.aroundInvoke(com.anjunar.scalaee.reflection.intercept.InvocationContext)java.lang.Object
+[error]   called from com.anjunar.scalaee.reflection.runtime.proxy.FrameworkHandle.run(com.anjunar.scalaee.reflection.runtime.proxy.ProxyMember,java.lang.Object,[java.lang.Object)java.lang.Object
+[error]   dispatched from com.anjunar.scalaee.reflection.runtime.proxy.RuntimeHandle.run(com.anjunar.scalaee.reflection.runtime.proxy.ProxyMember,java.lang.Object,[java.lang.Object)java.lang.Object
+[error]   called from com.anjunar.scalaee.reflection.runtime.proxy.RuntimeHandle.invoke(java.lang.Object,int,[java.lang.Object)java.lang.Object
+[error]   dispatched from com.anjunar.scalaee.reflection.spi.ProxyHandle.invoke(java.lang.Object,int,[java.lang.Object)java.lang.Object
+[error]   called from com.anjunar.scalaee.reflection.generated.com_anjunar_ap0_phase5.Proxy$4.region()java.lang.String
+[error]   dispatched from com.acme.proxy.RemoteCatalog.region()java.lang.String
+[error]   called from p5.checks.Checks$.run(com.anjunar.scalaee.reflection.intercept.ProxyFactory,scala.Function1)void
+[error]   called from p5.checks.Phase5Checks$.main([java.lang.String)void
+[error]   called from static p5.checks.Phase5Checks.main([java.lang.String)void
+[error]   called from core module module initializers
+[error] Not showing 122 more linking errors
+[error] There were linking errors
+# jvm-stdout.txt
+Phase-5 conformance suite (generated proxy classes, docs/proxies/generated-proxies.md)
+[PASS] 01 method mapping: 62 calls through the generated proxy classes of 3 shapes ([Auditable, UserRepo] twice, [Exotic], [Greeter]), each result equal to the direct call; every proxy an instance of a generated class
+[PASS] 02 contextual target: target() called once per invocation (4 calls for 4 invocations, also with an interceptor that proceeds twice); switched target observed; null and wrong-class targets -> ArgumentTypeException before the chain
+[PASS] 03 interceptor chain: order A>B><B<A; interceptor function evaluated once per member and proxy; proceed zero, one and three times; proceedWith validated (ArgumentTypeException, ArgumentCountException), also for a property write; exceptions propagate through the chain; shared attributes; proceed on another thread ran the method there (A-15); self-invocation not intercepted
+[PASS] 04 asynchronous result: resource held while the Future was pending, released by its completion; synchronous result released at once; no transaction semantics in Reflection
+[PASS] 05 object methods: identity equals and hashCode, toString 'Proxy[com.acme.proxy.Greeter]@<identity hash>' without resolving the target or running interceptors; ObjectMethods.Target delegates all three; TargetToString delegates toString only (RR-18); getClass not proxied
+[PASS] 06 exceptions: unchecked, @throws-declared and undeclared checked exceptions arrive unchanged (IllegalStateException, IOException, IOException): a generated proxy wraps nothing; identical with and without interceptor
+[PASS] 07 target-less proxy: handler answered lookup:Method(A) describe:Method(A) fetch:Method(A) region:Property(); concrete trait method not executed (Q-16); object methods by identity
+[PASS] 08 unregistered shape: [Auditable, Greeter] and [Auditable] rejected with UnregisteredProxyShapeException before any proxy class is created; shapeOf returns None; [UserRepo, Auditable] is canonicalised to the registered [Auditable, UserRepo]
+[PASS] 09 every registered shape instantiated: 14 registered shapes instantiated: [Auditable, UserRepo] [Channel] [Counter, JNamed] [Exotic] [Greeter] [RemoteCatalog] [Store] [Tariff] [UserFinder] [Auditable, Clock] [Greeter, Clock] [Inventory] [Ledger] [Notifier]; each a class the generator wrote, so no registration and no reachability metadata (the harness builds the image without any)
+[PASS] 10 no java.lang.reflect: the other checks reached every application method through generated proxy classes and dispatchers; static proof: forbiddenApiCheck (no java.lang.reflect in api, runtime and generated code); JVM proof: agent trace (no reflection, no proxy entry); native proof: these lines from an image built with --exact-reachability-metadata and no metadata at all
+[PASS] 11 shapes across modules: [Auditable, Clock] requested in the application module and [Greeter, Clock] declared with reflectionProxyShapes, each combining traits of two modules, created and called
+[PASS] 12 Java interfaces as members of shapes: a Java interface of another module in the shape [Counter, JNamed]: bean property read and written, method, default method; interceptors see JNamed's descriptors (A-19)
+[PASS] 13 value classes at the boundary: a value-class parameter through the trait and through a generic trait's bridge, a value-class result: boxed in descriptor representation; interceptors see UserId (11.2)
+[PASS] 14 proxyability and shapes of descriptors: proxyShape of classes and traits; proxyability gives the reason where there is no shape (RR-4)
+[PASS] 15 shapes requested by result and parameter types: [Ledger] from a producer's result type, [Notifier] from a decorator's constructor parameter, the result type of a member annotated @Session; created and called (CDI RR-3, RR-22)
+[PASS] 16 optional requests: an optional request registers the shape of a class with a proxyable trait as any request does; without one it is an info (negative check, RR-21)
+[PASS] 17 intercepted subclass (S4): constructed with the class's own arguments (by-name, repeated, using); the constructor's own call not intercepted; self-invocation intercepted with the instance as target; final, protected and val members not; arguments in descriptor representation; equals, hashCode and toString the class's own (decision D1)
+[PASS] 18 self-invocation suppressed with proceedToTarget: an interceptor that tracks its own state suppresses self-invocation with proceedToTarget, as CDI does (RR-27); the subclass keeps no thread state
+[PASS] 19 delegating class proxy (S5): the class's own shape over a contextual target, interceptors on every call, identity toString; an abstract class's proxy over a target and target-less; a generic class with both forms (decisions D2, D4)
+[PASS] 20 class proxies: reasons and validation: classShape and interceptable give the generator's reason (D4 initialiser, abstract, final, no request, a trait); newIntercepted validates the constructor arguments before the class runs, and refuses a class without subclass with its reason
+RESULT: 20 passed, 0 failed
+
+# js.txt (Node.js)
+Phase-5 conformance suite (generated proxy classes, docs/proxies/generated-proxies.md)
+[PASS] 01 method mapping: 62 calls through the generated proxy classes of 3 shapes ([Auditable, UserRepo] twice, [Exotic], [Greeter]), each result equal to the direct call; every proxy an instance of a generated class
+[PASS] 02 contextual target: target() called once per invocation (4 calls for 4 invocations, also with an interceptor that proceeds twice); switched target observed; null and wrong-class targets -> ArgumentTypeException before the chain
+[PASS] 03 interceptor chain: order A>B><B<A; interceptor function evaluated once per member and proxy; proceed zero, one and three times; proceedWith validated (ArgumentTypeException, ArgumentCountException), also for a property write; exceptions propagate through the chain; shared attributes; proceed on another thread not tried: no threads on Scala.js (A-15); self-invocation not intercepted
+[PASS] 04 asynchronous result: resource held while the Future was pending, released by its completion; synchronous result released at once; no transaction semantics in Reflection
+[PASS] 05 object methods: identity equals and hashCode, toString 'Proxy[com.acme.proxy.Greeter]@<identity hash>' without resolving the target or running interceptors; ObjectMethods.Target delegates all three; TargetToString delegates toString only (RR-18); getClass not proxied
+[PASS] 06 exceptions: unchecked, @throws-declared and undeclared checked exceptions arrive unchanged (IllegalStateException, IOException, IOException): a generated proxy wraps nothing; identical with and without interceptor
+[PASS] 07 target-less proxy: handler answered lookup:Method(A) describe:Method(A) fetch:Method(A) region:Property(); concrete trait method not executed (Q-16); object methods by identity
+[PASS] 08 unregistered shape: [Auditable, Greeter] and [Auditable] rejected with UnregisteredProxyShapeException before any proxy class is created; shapeOf returns None; [UserRepo, Auditable] is canonicalised to the registered [Auditable, UserRepo]
+[PASS] 09 every registered shape instantiated: 13 registered shapes instantiated: [Auditable, UserRepo] [Channel] [Exotic] [Greeter] [RemoteCatalog] [Store] [Tariff] [UserFinder] [Auditable, Clock] [Greeter, Clock] [Inventory] [Ledger] [Notifier]; each a class the generator wrote, so no registration and no reachability metadata (the harness builds the image without any)
+[PASS] 10 no java.lang.reflect: the other checks reached every application method through generated proxy classes and dispatchers; static proof: forbiddenApiCheck (no java.lang.reflect in api, runtime and generated code); JVM proof: agent trace (no reflection, no proxy entry); native proof: these lines from an image built with --exact-reachability-metadata and no metadata at all
+[PASS] 11 shapes across modules: [Auditable, Clock] requested in the application module and [Greeter, Clock] declared with reflectionProxyShapes, each combining traits of two modules, created and called
+[SKIP] 12 Java interfaces as members of shapes: the Java interface p5.lib.JNamed is compiled for the JVM only, so the shape [Counter, JNamed] exists there only
+[PASS] 13 value classes at the boundary: a value-class parameter through the trait and through a generic trait's bridge, a value-class result: boxed in descriptor representation; interceptors see UserId (11.2)
+[PASS] 14 proxyability and shapes of descriptors: proxyShape of classes and traits; proxyability gives the reason where there is no shape (RR-4)
+[PASS] 15 shapes requested by result and parameter types: [Ledger] from a producer's result type, [Notifier] from a decorator's constructor parameter, the result type of a member annotated @Session; created and called (CDI RR-3, RR-22)
+[PASS] 16 optional requests: an optional request registers the shape of a class with a proxyable trait as any request does; without one it is an info (negative check, RR-21)
+[PASS] 17 intercepted subclass (S4): constructed with the class's own arguments (by-name, repeated, using); the constructor's own call not intercepted; self-invocation intercepted with the instance as target; final, protected and val members not; arguments in descriptor representation; equals, hashCode and toString the class's own (decision D1)
+[PASS] 18 self-invocation suppressed with proceedToTarget: an interceptor that tracks its own state suppresses self-invocation with proceedToTarget, as CDI does (RR-27); the subclass keeps no thread state
+[PASS] 19 delegating class proxy (S5): the class's own shape over a contextual target, interceptors on every call, identity toString; an abstract class's proxy over a target and target-less; a generic class with both forms (decisions D2, D4)
+[PASS] 20 class proxies: reasons and validation: classShape and interceptable give the generator's reason (D4 initialiser, abstract, final, no request, a trait); newIntercepted validates the constructor arguments before the class runs, and refuses a class without subclass with its reason
+RESULT: 19 passed, 0 failed, 1 skipped (12)
+
+# native.txt (Scala Native 0.5, immix GC, no LTO)
+Phase-5 conformance suite (generated proxy classes, docs/proxies/generated-proxies.md)
+[PASS] 01 method mapping: 62 calls through the generated proxy classes of 3 shapes ([Auditable, UserRepo] twice, [Exotic], [Greeter]), each result equal to the direct call; every proxy an instance of a generated class
+[PASS] 02 contextual target: target() called once per invocation (4 calls for 4 invocations, also with an interceptor that proceeds twice); switched target observed; null and wrong-class targets -> ArgumentTypeException before the chain
+[PASS] 03 interceptor chain: order A>B><B<A; interceptor function evaluated once per member and proxy; proceed zero, one and three times; proceedWith validated (ArgumentTypeException, ArgumentCountException), also for a property write; exceptions propagate through the chain; shared attributes; proceed on another thread ran the method there (A-15); self-invocation not intercepted
+[PASS] 04 asynchronous result: resource held while the Future was pending, released by its completion; synchronous result released at once; no transaction semantics in Reflection
+[PASS] 05 object methods: identity equals and hashCode, toString 'Proxy[com.acme.proxy.Greeter]@<identity hash>' without resolving the target or running interceptors; ObjectMethods.Target delegates all three; TargetToString delegates toString only (RR-18); getClass not proxied
+[PASS] 06 exceptions: unchecked, @throws-declared and undeclared checked exceptions arrive unchanged (IllegalStateException, IOException, IOException): a generated proxy wraps nothing; identical with and without interceptor
+[PASS] 07 target-less proxy: handler answered lookup:Method(A) describe:Method(A) fetch:Method(A) region:Property(); concrete trait method not executed (Q-16); object methods by identity
+[PASS] 08 unregistered shape: [Auditable, Greeter] and [Auditable] rejected with UnregisteredProxyShapeException before any proxy class is created; shapeOf returns None; [UserRepo, Auditable] is canonicalised to the registered [Auditable, UserRepo]
+[PASS] 09 every registered shape instantiated: 13 registered shapes instantiated: [Auditable, UserRepo] [Channel] [Exotic] [Greeter] [RemoteCatalog] [Store] [Tariff] [UserFinder] [Auditable, Clock] [Greeter, Clock] [Inventory] [Ledger] [Notifier]; each a class the generator wrote, so no registration and no reachability metadata (the harness builds the image without any)
+[PASS] 10 no java.lang.reflect: the other checks reached every application method through generated proxy classes and dispatchers; static proof: forbiddenApiCheck (no java.lang.reflect in api, runtime and generated code); JVM proof: agent trace (no reflection, no proxy entry); native proof: these lines from an image built with --exact-reachability-metadata and no metadata at all
+[PASS] 11 shapes across modules: [Auditable, Clock] requested in the application module and [Greeter, Clock] declared with reflectionProxyShapes, each combining traits of two modules, created and called
+[SKIP] 12 Java interfaces as members of shapes: the Java interface p5.lib.JNamed is compiled for the JVM only, so the shape [Counter, JNamed] exists there only
+[PASS] 13 value classes at the boundary: a value-class parameter through the trait and through a generic trait's bridge, a value-class result: boxed in descriptor representation; interceptors see UserId (11.2)
+[PASS] 14 proxyability and shapes of descriptors: proxyShape of classes and traits; proxyability gives the reason where there is no shape (RR-4)
+[PASS] 15 shapes requested by result and parameter types: [Ledger] from a producer's result type, [Notifier] from a decorator's constructor parameter, the result type of a member annotated @Session; created and called (CDI RR-3, RR-22)
+[PASS] 16 optional requests: an optional request registers the shape of a class with a proxyable trait as any request does; without one it is an info (negative check, RR-21)
+[PASS] 17 intercepted subclass (S4): constructed with the class's own arguments (by-name, repeated, using); the constructor's own call not intercepted; self-invocation intercepted with the instance as target; final, protected and val members not; arguments in descriptor representation; equals, hashCode and toString the class's own (decision D1)
+[PASS] 18 self-invocation suppressed with proceedToTarget: an interceptor that tracks its own state suppresses self-invocation with proceedToTarget, as CDI does (RR-27); the subclass keeps no thread state
+[PASS] 19 delegating class proxy (S5): the class's own shape over a contextual target, interceptors on every call, identity toString; an abstract class's proxy over a target and target-less; a generic class with both forms (decisions D2, D4)
+[PASS] 20 class proxies: reasons and validation: classShape and interceptable give the generator's reason (D4 initialiser, abstract, final, no request, a trait); newIntercepted validates the constructor arguments before the class runs, and refuses a class without subclass with its reason
+RESULT: 19 passed, 0 failed, 1 skipped (12)
+
+# stderr of the three runs (diagnostics the suite prints; identical but for the shape numbers and the timing)
+# js-stderr.txt
+# registered shapes: ProxyShape(0, [com.acme.proxy.Auditable, com.acme.proxy.UserRepo]), ProxyShape(1, [com.acme.proxy.Channel]), ProxyShape(2, [com.acme.proxy.Exotic]), ProxyShape(3, [com.acme.proxy.Greeter]), ProxyShape(4, [com.acme.proxy.RemoteCatalog]), ProxyShape(5, [com.acme.proxy.Store]), ProxyShape(6, [com.acme.proxy.Tariff]), ProxyShape(7, [com.acme.proxy.UserFinder]), ProxyShape(8, [com.acme.proxy.Auditable, p5.lib.Clock]), ProxyShape(9, [com.acme.proxy.Greeter, p5.lib.Clock]), ProxyShape(10, [p5.app.Inventory]), ProxyShape(11, [p5.app.Ledger]), ProxyShape(12, [p5.app.Notifier])
+# proxy class com.anjunar.scalaee.reflection.generated.com_anjunar_ap0_phase5.Proxy$0
+# proxy class com.anjunar.scalaee.reflection.generated.com_anjunar_ap0_phase5.Proxy$2
+# proxy class com.anjunar.scalaee.reflection.generated.com_anjunar_ap0_phase5.Proxy$3
+# No proxy shape [com.acme.proxy.Auditable, com.acme.proxy.Greeter] is registered (registered: [com.acme.proxy.Auditable, com.acme.proxy.UserRepo], [com.acme.proxy.Channel], [com.acme.proxy.Exotic], [com.acme.proxy.Greeter], [com.acme.proxy.RemoteCatalog], [com.acme.proxy.Store], [com.acme.proxy.Tariff], [com.acme.proxy.UserFinder], [com.acme.proxy.Auditable, p5.lib.Clock], [com.acme.proxy.Greeter, p5.lib.Clock], [p5.app.Inventory], [p5.app.Ledger], [p5.app.Notifier]). A class requests its shape through an annotation whose class carries @proxied (on the class or a member, also through meta-annotations); combinations known only at assembly are declared with reflectionProxyShapes (11.4).
+# com.acme.proxy.Channel has no intercepted subclass (S4): it is abstract: the intercepted subclass is an instance of the class itself
+# total 17323 us

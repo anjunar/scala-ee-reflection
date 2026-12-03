@@ -572,7 +572,7 @@ jobs:
   link-check:
     name: link check, Scala.js and Scala Native (ubuntu-latest)
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     env:
       SBT_OPTS: -Xmx4g -Xss4M
     defaults:
@@ -604,11 +604,19 @@ jobs:
       - name: Link check (fastLinkJS, nativeLink; JVM, Node.js and native lines compared)
         run: sbt --server -batch linkCheck
 
+      # Generated proxies, milestone 5: the phase-5 suite on Scala.js and Scala Native, its lines compared with the JVM's
+      # (every line identical but for the differences the platforms declare; project/Phase5.scala).
+      - name: Phase-5 suite on Scala.js and Scala Native
+        if: ${{ !cancelled() }}
+        run: sbt --server -batch phase5Platforms
+
       - name: Upload the reports
         if: always()
         uses: actions/upload-artifact@v7
         with:
           name: link-check-reports
-          path: target/out/jvm/scala-3.9.0/scala-ee-reflection/ap0/link-check/
+          path: |
+            target/out/jvm/scala-3.9.0/scala-ee-reflection/ap0/link-check/
+            target/out/jvm/scala-3.9.0/scala-ee-reflection/ap0/phase5-platforms/
           if-no-files-found: warn
           retention-days: 14

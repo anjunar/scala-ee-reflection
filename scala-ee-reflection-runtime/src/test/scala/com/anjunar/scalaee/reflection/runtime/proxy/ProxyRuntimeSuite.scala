@@ -481,3 +481,20 @@ class ProxyRuntimeSuite extends munit.FunSuite:
     val e = intercept[java.io.IOException](p.greet("y"))
     assertEquals(e.getMessage, "undeclared y")
   }
+
+  test("an invocation's attributes: the operations of a concurrent map (milestone 5: no TrieMap, which Scala.js does not link)") {
+    val a = new Attributes
+    assertEquals(a.putIfAbsent("k", 1), None)
+    assertEquals(a.putIfAbsent("k", 2), Some(1))
+    assert(!a.replace("k", 2, 3))
+    assert(a.replace("k", 1, 3))
+    assertEquals(a.replace("k", 4), Some(3))
+    assertEquals(a.replace("absent", 5), None)
+    assert(!a.contains("absent"))
+    assert(!a.remove("k", 3))
+    a("other") = "x"
+    assertEquals(a.toMap, Map[String, Any]("k" -> 4, "other" -> "x"))
+    assert(a.remove("k", 4))
+    a -= "other"
+    assert(a.isEmpty)
+  }

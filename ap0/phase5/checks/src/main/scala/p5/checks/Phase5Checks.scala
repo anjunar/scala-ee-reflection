@@ -11,10 +11,12 @@ import com.anjunar.scalaee.reflection.intercept.*
 import com.anjunar.scalaee.reflection.spi.{GeneratedProxy, InterceptedProxy}
 import com.acme.proxy.*
 import p5.app.{AppService, ClockGreeter, Decorated, Inventory, InventoryImpl, Ledger, LogNotifier, Notifier, Producers}
-import p5.lib.{Clock, JNamed}
+import p5.lib.Clock
 
 /** The conformance suite through `registry.proxies`: proxies are instances of the classes the generator wrote into the
-  * modules (docs/proxies/generated-proxies.md), the same on every platform.
+  * modules (docs/proxies/generated-proxies.md), the same on every platform. Since milestone 5 it runs on the JVM, in a
+  * native image, on Scala.js and on Scala Native; the platform seam `Platform` (src/main/scalajvm, scalajs, scalanative)
+  * holds what differs: threads (check 3) and the Java interface of check 12.
   */
 object Phase5Checks:
   def main(args: Array[String]): Unit =
@@ -30,6 +32,7 @@ object Checks:
   private var passed      = 0
   private var failed      = 0
   private var comparisons = 0
+  private val skipped     = ArrayBuffer.empty[String]
 
   private def check(n: Int, title: String)(body: => String): Unit =
     val label = f"$n%02d $title"
@@ -43,9 +46,14 @@ object Checks:
         e.printStackTrace()
         failed += 1
 
+  /** A check that this platform cannot run (milestone 5: Java sources on Scala.js and Scala Native). */
+  private def skip(n: Int, title: String, reason: String): Unit =
+    println("[SKIP] " + f"$n%02d $title" + ": " + reason)
+    skipped += f"$n%02d"
+
   private def expect(cond: Boolean, what: => String): Unit = if !cond then throw new AssertionError(what)
 
-  private def same(actual: Any, expected: Any, what: String): Unit =
+  private[checks] def same(actual: Any, expected: Any, what: String): Unit =
     if actual != expected then throw new AssertionError(what + ": expected <" + expected + "> but got <" + actual + ">")
     comparisons += 1
 
@@ -55,7 +63,7 @@ object Checks:
       null
     catch case t: Throwable => t
 
-  private def descriptor(name: String): ClassDescriptor[?] =
+  private[checks] def descriptor(name: String): ClassDescriptor[?] =
     Reflection.registry.find(name).getOrElse(throw new AssertionError("not described: " + name))
 
   private val noInterceptors: Member => Seq[Interceptor] = _ => Nil
@@ -273,24 +281,27 @@ object Checks:
       val caught = factory.newProxy(greeterShape, TargetSource.fixed(target), _ => Seq(outer, failing)).asInstanceOf[Greeter]
       same(caught.greet("e"), "outer saw refused by the interceptor", "an earlier interceptor sees a later one's exception")
 
-      val callerThread = Thread.currentThread().getName
-      val otherThread = new Interceptor:
-        def aroundInvoke(c: InvocationContext): Any =
-          var result: Any      = null
-          var error: Throwable = null
-          val task: Runnable = () =>
-            try result = c.proceed()
-            catch case t: Throwable => error = t
-          val worker = new Thread(task, "p5-proceed-worker")
-          worker.start()
-          worker.join()
-          if error != null then throw error
-          result
-      val threaded = factory.newProxy(greeterShape, TargetSource.fixed(target), _ => Seq(otherThread)).asInstanceOf[Greeter]
-      same(threaded.greet("v"), "Hello, v", "proceed from another thread")
-      same(target.lastThread, "p5-proceed-worker", "the application method ran on the other thread")
-      expect(callerThread != target.lastThread, "caller and worker thread differ")
-      "order A>B><B<A; interceptor function evaluated once per member and proxy; proceed zero, one and three times; proceedWith validated (ArgumentTypeException, ArgumentCountException), also for a property write; exceptions propagate through the chain; shared attributes; proceed on another thread ran the method there (A-15); self-invocation not intercepted"
+      // A-15: proceed on another thread, where there are threads (not on Scala.js; milestone 5).
+      val threads =
+        if Platform.threads then
+          val callerThread = Thread.currentThread().getName
+          val otherThread = new Interceptor:
+            def aroundInvoke(c: InvocationContext): Any =
+              var result: Any      = null
+              var error: Throwable = null
+              val task: Runnable = () =>
+                try result = c.proceed()
+                catch case t: Throwable => error = t
+              Platform.runOnThread("p5-proceed-worker")(task)
+              if error != null then throw error
+              result
+          val threaded = factory.newProxy(greeterShape, TargetSource.fixed(target), _ => Seq(otherThread)).asInstanceOf[Greeter]
+          same(threaded.greet("v"), "Hello, v", "proceed from another thread")
+          same(target.lastThread, "p5-proceed-worker", "the application method ran on the other thread")
+          expect(callerThread != target.lastThread, "caller and worker thread differ")
+          "proceed on another thread ran the method there (A-15)"
+        else "proceed on another thread not tried: no threads on " + Platform.name + " (A-15)"
+      "order A>B><B<A; interceptor function evaluated once per member and proxy; proceed zero, one and three times; proceedWith validated (ArgumentTypeException, ArgumentCountException), also for a property write; exceptions propagate through the chain; shared attributes; " + threads + "; self-invocation not intercepted"
     }
 
     // ---------------------------------------------------------------- 04
@@ -459,26 +470,10 @@ object Checks:
     }
 
     // ---------------------------------------------------------------- 12
-    check(12, "Java interfaces as members of shapes") {
-      val shape = factory.shapeOf(descriptor("com.acme.proxy.NamedCounter")).getOrElse(throw new AssertionError("no shape for NamedCounter"))
-      same(shape.interfaces.map(_.binaryName), Seq("com.acme.proxy.Counter", "p5.lib.JNamed"), "[Counter, JNamed]")
-      val target = new NamedCounter("alpha")
-      val seen   = ArrayBuffer.empty[String]
-      val record = new Interceptor:
-        def aroundInvoke(c: InvocationContext): Any =
-          seen += c.member.declaringClass.name + "." + c.member.name + (c.member match { case _: Property[?, ?] => ":Property"; case _ => ":Method" })
-          c.proceed()
-      val p = factory.newProxy(shape, TargetSource.fixed(target), _ => Seq(record))
-      val n = p.asInstanceOf[JNamed]
-      same(n.getName(), "alpha", "bean getter")
-      n.setName("beta")
-      same(target.getName(), "beta", "bean setter reached the target")
-      same(n.count("be"), 4, "method of the Java interface")
-      same(n.greet(), "hi beta", "default method of the Java interface, dispatched to the target")
-      same(p.asInstanceOf[Counter].increment(5), 5, "Scala trait of the same shape")
-      same(seen.mkString(" "), "JNamed.name:Property JNamed.name:Property JNamed.count:Method JNamed.greet:Method Counter.increment:Method", "members as interceptors see them")
-      "a Java interface of another module in the shape [Counter, JNamed]: bean property read and written, method, default method; interceptors see JNamed's descriptors (A-19)"
-    }
+    // Java sources compile for the JVM only (milestone 5): on Scala.js and Scala Native this check is skipped.
+    Platform.javaInterfaces match
+      case Some(body) => check(12, "Java interfaces as members of shapes")(body(factory))
+      case None       => skip(12, "Java interfaces as members of shapes", "the Java interface p5.lib.JNamed is compiled for the JVM only, so the shape [Counter, JNamed] exists there only")
 
     // ---------------------------------------------------------------- 13
     check(13, "value classes at the boundary") {
@@ -697,6 +692,6 @@ object Checks:
       "classShape and interceptable give the generator's reason (D4 initialiser, abstract, final, no request, a trait); newIntercepted validates the constructor arguments before the class runs, and refuses a class without subclass with its reason"
     }
 
-    println("RESULT: " + passed + " passed, " + failed + " failed")
+    println("RESULT: " + passed + " passed, " + failed + " failed" + (if skipped.isEmpty then "" else ", " + skipped.size + " skipped (" + skipped.mkString(", ") + ")"))
     System.err.println("# total " + (System.nanoTime() - t0) / 1000 + " us")
-    if failed > 0 then System.exit(1)
+    if failed > 0 then Platform.exit(1)

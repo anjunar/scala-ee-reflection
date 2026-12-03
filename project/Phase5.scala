@@ -21,6 +21,7 @@ object Phase5 {
   @transient val phase5Native = taskKey[Unit]("Phase 5, check 9: an image without any reachability metadata; JVM and native lines compared")
   @transient val phase5Agent  = taskKey[Unit]("Phase 5, 13.5: the conformance suite under native-image-agent records only ServiceLoader resources")
   @transient val callOverhead = taskKey[Unit]("Phase 5, 14.4 'Proxy overhead': the loop harness CallOverhead on HotSpot (Graal JIT, C2) and in a native image")
+  @transient val phase5Platforms = taskKey[Unit]("Generated proxies, milestone 5: the phase-5 suite on Scala.js (Node.js) and Scala Native, its lines compared with the JVM's")
 
   val Main = "p5.checks.Phase5Checks"
 
@@ -108,19 +109,98 @@ object Phase5 {
   }
 
   /** 14.4 "Proxy overhead", 11.8: `p5.checks.CallOverhead` in a fresh JVM with the Graal JIT (Oracle GraalVM's default),
-    * in one with C2 (`-XX:-UseJVMCICompiler`), and in a native image built with the generated registrations only. The
+    * in one with C2 (`-XX:-UseJVMCICompiler`), and in a native image with only the JDK-proxy baseline registered. The
     * program's lines of each, in `call-overhead.txt`. A measurement, not a check: run it with nothing else building.
     */
   def callOverheadRun(cp: Seq[File], out: File, log: Logger): Unit = {
     val main   = "p5.checks.CallOverhead"
     val graal  = Ap0.runJvm(cp, out, log, main, "call-overhead-graal")
     val c2     = Ap0.runJvm(cp, out, log, main, "call-overhead-c2", jvmOptions = Seq("-XX:-UseJVMCICompiler"))
-    val image  = Ap0.buildNative(cp, out, log, main, "call-overhead")
+    // The JDK-proxy baseline needs a registration in the image. Generated proxies need none (milestone 2) and the
+    // generator writes none (milestone 4), so the harness supplies the baseline's in a directory of its own.
+    val baseline = out / "jdk-proxy-baseline"
+    IO.write(baseline / "META-INF" / "native-image" / "p5" / "call-overhead" / "reachability-metadata.json",
+      """{ "reflection": [ { "type": { "proxy": ["com.acme.proxy.Exotic"] } } ] }""" + "\n")
+    val image  = Ap0.buildNative(cp :+ baseline, out, log, main, "call-overhead")
     val native = Ap0.runNative(image, out, log, "call-overhead-native")
     val runs   = Seq("HotSpot, Graal JIT" -> graal, "HotSpot, C2" -> c2, "native image" -> native)
     val text   = runs.flatMap { case (what, r) => ("# " + what + ", exit code " + r.exitCode) +: r.stdout }
     IO.write(out / "call-overhead.txt", text.mkString("", "\n", "\n"))
     text.foreach(l => log.info("[call-overhead] " + l))
     if (runs.exists(_._2.exitCode != 0)) sys.error("CallOverhead failed; see " + out)
+  }
+
+  /** Generated proxies, milestone 5: the suite on Scala.js (fastLinkJS, Node.js) and as a Scala Native executable, its
+    * lines compared with the JVM's (the native image is compared by `phase5Checks`). Every line must equal the JVM's,
+    * but for the differences the platforms declare, each of which this method writes out exactly:
+    *
+    *  - check 12 (a Java interface in a shape) is skipped: Java sources compile for neither platform, so the shape
+    *    [Counter, JNamed] does not exist there; check 9 lists one registered shape fewer, without it; the RESULT line
+    *    counts one check fewer and the skip;
+    *  - on Scala.js, check 3 does not proceed on another thread: there are no threads.
+    */
+  def platforms(jvmClasspath: Seq[File], jsMain: File, nativeExecutable: File, out: File, log: Logger): Unit = {
+    import scala.sys.process.*
+    IO.delete(out)
+    IO.createDirectory(out)
+    def run(label: String, command: Seq[String]): (Int, Seq[String]) = {
+      val stdout = new StringBuilder
+      val stderr = new StringBuilder
+      val t0     = System.nanoTime()
+      val code   = Process(command).!(ProcessLogger(l => stdout ++= l ++= "\n", l => stderr ++= l ++= "\n"))
+      IO.write(out / s"$label.txt", stdout.toString)
+      IO.write(out / s"$label-stderr.txt", stderr.toString)
+      log.info(s"[phase5-platforms] $label: exit $code, ${(System.nanoTime() - t0) / 1000000} ms")
+      (code, stdout.toString.linesIterator.toVector)
+    }
+    val jvm    = Ap0.runJvm(jvmClasspath, out, log, Main, "jvm")
+    val (jsCode, js)         = run("js", Seq("node", jsMain.getAbsolutePath))
+    val (nativeCode, native) = run("native", Seq(nativeExecutable.getAbsolutePath))
+    val JavaShape = " [Counter, JNamed]"
+    val Shapes    = """^\[PASS\] 09 (.*?): (\d+) registered shapes instantiated: (.*)$""".r
+    val Result    = """^RESULT: (\d+) passed, 0 failed$""".r
+    val Threaded  = "proceed on another thread ran the method there (A-15)"
+    def expected(platform: String, line: String): Either[String, String] = line match {
+      case Shapes(title, n, rest) if rest.contains(JavaShape) => Right(s"[PASS] 09 $title: ${n.toInt - 1} registered shapes instantiated: ${rest.replace(JavaShape, "")}")
+      case l if l.startsWith("[PASS] 12 ")                    => Left("[SKIP] 12 Java interfaces as members of shapes: ")
+      case Result(n)                                          => Right(s"RESULT: ${n.toInt - 1} passed, 0 failed, 1 skipped (12)")
+      case l if platform == "js" && l.startsWith("[PASS] 03 ") && l.contains(Threaded) =>
+        Right(l.replace(Threaded, "proceed on another thread not tried: no threads on Scala.js (A-15)"))
+      case l => Right(l)
+    }
+    def compare(platform: String, lines: Seq[String]): (Seq[String], Int) = {
+      var declared = 0
+      val problems = (0 until math.max(jvm.stdout.size, lines.size)).flatMap { i =>
+        (jvm.stdout.lift(i), lines.lift(i)) match {
+          case (Some(j), Some(p)) =>
+            val ok = expected(platform, j) match {
+              case Right(e)     => p == e
+              case Left(prefix) => p.startsWith(prefix)
+            }
+            if (ok && p != j) declared += 1
+            if (ok) None else Some(s"$platform line ${i + 1}: jvm $j | $platform $p")
+          case (j, p) => Some(s"$platform line ${i + 1}: jvm ${j.getOrElse("<none>")} | $platform ${p.getOrElse("<none>")}")
+        }
+      }
+      (problems, declared)
+    }
+    val (jsProblems, jsDeclared)         = compare("js", js)
+    val (nativeProblems, nativeDeclared) = compare("native", native)
+    def counts(lines: Seq[String]) =
+      s"${lines.count(_.startsWith("[PASS]"))} PASS, ${lines.count(_.startsWith("[SKIP]"))} SKIP, ${lines.count(_.startsWith("[FAIL]"))} FAIL"
+    val pass = jvm.exitCode == 0 && jsCode == 0 && nativeCode == 0 && jsProblems.isEmpty && nativeProblems.isEmpty
+    val summary = Seq(
+      "Phase-5 suite on four platforms (generated proxies, milestone 5): JVM, Scala.js (Node.js), Scala Native here; the native image in phase5Checks",
+      s"jvm    exit ${jvm.exitCode}, ${counts(jvm.stdout)}",
+      s"js     exit $jsCode, ${counts(js)}; lines differing from the JVM's as declared: $jsDeclared",
+      s"native exit $nativeCode, ${counts(native)}; lines differing from the JVM's as declared: $nativeDeclared",
+      if (pass) "result: PASS, every other line identical to the JVM's" else s"result: FAIL, ${jsProblems.size + nativeProblems.size} undeclared differences"
+    ) ++ jsProblems ++ nativeProblems ++ Seq("declared differences:") ++
+      Seq("js" -> js, "native" -> native).flatMap { case (p, lines) =>
+        lines.zip(jvm.stdout).collect { case (l, j) if l != j => s"  $p: $l" }
+      }
+    IO.write(out / "summary.txt", summary.mkString("", "\n", "\n"))
+    summary.foreach(l => log.info("[phase5-platforms] " + l))
+    if (!pass) sys.error("phase-5 suite: the platforms differ beyond the declared differences, or a run failed; see " + (out / "summary.txt"))
   }
 }

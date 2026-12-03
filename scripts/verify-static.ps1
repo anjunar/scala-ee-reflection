@@ -173,6 +173,13 @@ try {
       Invoke-Sbt 'link-check' 'linkCheck' | Out-Null
       Copy-Result 'scala-ee-reflection/ap0/link-check/summary.txt' 'link-check.txt'
     }
+    # Generated proxies, milestone 5: the phase-5 suite on Scala.js and Scala Native, compared with the JVM's lines.
+    if ((Test-Path (Join-Path $Root 'ap0/phase5/checks/src/main/scalajs')) -and $Skip -notcontains 'link') {
+      Invoke-Sbt 'phase5-platforms' 'phase5Platforms' | Out-Null
+      Copy-Result 'scala-ee-reflection/ap0/phase5-platforms/summary.txt' 'phase5-platforms.txt'
+      Copy-Result 'scala-ee-reflection/ap0/phase5-platforms/js.txt' 'phase5-checks-js.txt'
+      Copy-Result 'scala-ee-reflection/ap0/phase5-platforms/native.txt' 'phase5-checks-scala-native.txt'
+    }
 
     # ---- 6. Further suites: "<project>/<task>=<target dir>/<relative result dir>/<label>" -------------------------
     foreach ($e in $Extra) {
