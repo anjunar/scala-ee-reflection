@@ -6,7 +6,7 @@
 | Scope | Session 6a-T of phase 6: milestone 6 of phase 4 (the renderer's "at first" limits of 16.6 and ADR-026: opaque types in parameters, F-bounds, higher-kinded class and method type parameters with R112 and R113, lower and upper bounds, top-level definitions); P1 of phase 4 (Q-7, signature skeletons by default); `null` for value-class parameters (10.3); `@unreflected` on members (9.1); P8 of phase 2 (defaults of an occurrence written through a secondary constructor); CDI requirements RR-23 (built) and RR-13 (decided); corrections to 6.3, 6.10, 7.4, 10.3, 10.5, 16.6 and 19 |
 | Environment | Windows 11 Pro, 28 logical CPUs, 32 GiB, shared with other sessions; Oracle GraalVM 25.3 (JDK 25), sbt 2.1.2, Scala 3.9.0 (and 3.10.1 for the static set), Scala.js with Node.js as in the Scala.js core |
 | Branch | `claude/phase6a-types-2b42b0`, cut from `master` at `5345ed4` (ABI 4); `master` did not move during the work; commits in section 15 |
-| Status | **Done.** Work items 1 to 6 built or decided (section 1), code final at `e1436c0`; every check green with Scala 3.9.0 and 3.10.1, on the JVM, in native images and on Node.js; CI run 47170066229 green on Linux and Windows; every size budget of 14.4 met, the JVM bootstrap budget not determinable on the shared machine (open issue 7); no ABI change. Nothing merged into `master` |
+| Status | **Done.** Work items 1 to 6 built or decided (section 1), code final at `e1436c0`; every check green with Scala 3.9.0 and 3.10.1, on the JVM, in native images and on Node.js; CI run 47170066229 green on Linux and Windows; every size budget of 14.4 met, the JVM bootstrap budget not determinable on the shared machine (open issue 7); no ABI change. `master` `fc08cd7` (revision 11, 6a-X) merged into the branch and verified again (section 16). Nothing merged into `master` |
 
 Marks: **[V]** verified in this work, with the evidence file named; **[D]** taken from documentation or an earlier report
 of this repository (named); **[A]** assumed. Evidence is in [`evidence/types/`](evidence/types/) as `.txt` files.
@@ -415,6 +415,7 @@ Every decision was taken as recommended (owner's instruction of 2026-12-03); non
 | T11 | P8 | One `x K` record per class, occurrences by instance position | Records at each annotation's place; merging only when every explicit name is a primary parameter | 6 |
 | T12 | RR-23 | Nothing is copied from a Java-defined element | Suppressing R102 for occurrences without a source position | 7 |
 | T13 | RR-13 | Not built; CDI keeps raw classes in `@Typed` | Adding `typeArguments` to `AnnotationData` before the freeze, for no consumer | 7 |
+| T14 | Merge of `fc08cd7`, collection usage | Called-constructor positions read as `collection.Seq` (pinned calls) | `collectionUsageUpdate` with `ArrayBuffer.apply$mcII$sp` | 16 |
 
 ## 14. Continuous integration, deviations and open issues
 
@@ -467,4 +468,40 @@ On `claude/phase6a-types-2b42b0`, from `master` at `5345ed4`:
 | `fb8b8ce` | P1: signature skeletons by default; Q-7 checks; golden files | 3 |
 | `fb50694` | R113 lifted with a lambda to `Nothing`; `erased` members; `@unreflected` primary constructor; `RendererSuite` | 2, 5 |
 | `e1436c0` | Fixes from verify-static, CI and the Scala.js conformance (section 14); report draft | 8, 14 |
-| this report's commit | The report and its evidence | — |
+| `2fd457a` | The report and its evidence | — |
+| `ce38351` | Merge of `master` `fc08cd7` (architecture revision 11, phase 6a-X) | 16 |
+| `077656d` | Called-constructor positions read as a `collection.Seq` (collectionUsageCheck) | 16 |
+| this section's commit | Section 16 and its evidence | 16 |
+
+## 16. Merge of master fc08cd7
+
+`master` moved to `fc08cd7` (architecture draft 0.9 revision 11 and phase 6a-X: Scala Native check suites, the
+collection-usage check, Scala Next parameters, the `@preview` skip, CI jobs). It was merged into this branch as
+`ce38351` without text conflicts; `Phase1Checks.scala`, `build.sbt`, `project/JsCore.scala` and `Extractor.scala` merged
+automatically (6a-X's `compare(…, pins, platform)` and this branch's three `ext` pins are independent; 6a-X's
+`@preview` restriction and this branch's `isErased` are separate predicates of the extractor).
+
+**Collection usage (R7, 14.4).** `collectionUsageCheck` of 6a-X failed after the merge on one use that this branch adds:
+`scala-ee-reflection-api call scala/collection/mutable/ArrayBuffer.apply$mcII$sp (in spi/SpecCodec$)`, the indexed read
+of the called-constructor positions of `x K` (section 6), an `ArrayBuffer[Int]`, which the compiler calls through the
+specialized `apply`. Decision T14: no new pin; the positions are read as a `collection.Seq[Int]`, as `marked` already reads
+the positions of `x d` and `x N`, so the calls are `collection.Seq.apply` and `.length`, both pinned (`077656d`). Rejected:
+`collectionUsageUpdate` with the new entry, because 14.4 asks to write such code with the types already listed before
+pinning a new method, and the change is three lines in a decoder that runs once per described class. The `find` of
+`Descriptors` (section 6) was already pinned by 6a-X (`scala-ee-reflection-runtime call …ArrayBuffer.find`), so the
+pinned list is unchanged: 309 entries, result PASS **[V]** ([`collection-usage.txt`](evidence/types/merge-fc08cd7/collection-usage.txt)).
+
+**Golden files.** Not regenerated: the golden test is green on the merge, so no generated code changes through the
+combination; the `@preview` skip of 6a-X only acts with Scala 3.10, whose generated code no golden file pins.
+
+**Checks on `077656d`** (Scala 3.9.0, JVM, native image, Node.js, Scala Native) **[V]**:
+
+| Check | Result | Evidence |
+|---|---|---|
+| `verify-static.ps1 -FreshCache` (27 steps, among them unit tests, golden, scans, `collectionUsageCheck`, phases 1, 2, 4, 5, native images, `phase5Platforms`, `ap0ScalaNative/scalaNativeConformance`) | every step ok, failed steps: none | [`verify-static-3.9.0.txt`](evidence/types/merge-fc08cd7/verify-static-3.9.0.txt) |
+| Scala Native suite of 6a-X (10 suites, phase 4 with this branch's fixtures) | PASS; 4 pins listed, 4 occurred, none added | [`scala-native-core.txt`](evidence/types/merge-fc08cd7/scala-native-core.txt) |
+| `ap0Corpus/corpusRun` | PASS; warnings 167 / 466 / 255 and type documents 562 / 1,115 / 297 declarations as before the merge | [`corpus.txt`](evidence/types/merge-fc08cd7/corpus.txt) |
+| `ap0JsCore/jsConformance` | PASS; phase 4: 133 lines identical, fast and full | [`js-conformance.txt`](evidence/types/merge-fc08cd7/js-conformance.txt) |
+
+Scala 3.10.1 after the merge is checked by CI (its jobs run with the Scala Next parameter of 6a-X); the run is named in
+the commit message of this section's push and in the hand-over note.
