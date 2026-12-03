@@ -6,7 +6,7 @@
 | Scope | Phase 4 of `docs/ARCHITECTURE.md` (6.3, 6.5, 6.8, 7.4, 9.4, 16.6, 18, 19 "Phase 4"), in seven milestones: the conformance algebra (1), the compiler as oracle (2), `TypeToken` for every type form (3), matching with bindings, `typeInfo` and `subtypesOf` by conformance (4), skeleton types for large library ancestors (5), the renderer's "at first" limits (6), proposals on Q-7 and Q-8 (7); the budgets of 14.4 |
 | Environment | Windows 11 Pro, 28 logical CPUs, 32 GiB; Oracle GraalVM 25.3 (JDK 25), sbt 2.1.2, Scala 3.9.0 (and 3.10.1 for the static set), Scala.js with Node.js as in the Scala.js core |
 | Branch | `claude/phase4-e7aa20`, cut from `claude/generated-proxies-4e08e0` at `cbea661` (generated proxies with `master` at `04d60c4` merged in, ABI 4); commits in section 12 |
-| Status | Milestones 1 to 4 built and committed (`dde1bf5`, `5333e1a`, `62304f0`), `master` merged (`bf900cc`), one fix from the final checks (`519e71d`). **Milestones 5 to 7 not built:** milestone 5 turned out much larger than expected and needs owner decisions first (6); what 5 and 6 would take is reported, Q-7 proposed with evidence (P1), Q-8 preliminary (P2). Every check of this repository green on Windows with Scala 3.9.0, and the static set with 3.10.1 (9). Phase-4 criteria of section 19: four of six met (1). Budgets of 14.4 met before and after, except the synthetic module's native metadata alone after phase 4: 450.4 bytes per member, 0.4 over, two thirds of the increase (46 of 67.5 bytes) being the module's own methods compiled larger (10). CI not run and Linux not run: nothing pushed. |
+| Status | Milestones 1 to 4 built and committed (`dde1bf5`, `5333e1a`, `62304f0`), `master` merged (`bf900cc`), one fix from the final checks (`519e71d`) and one from the measurement of the budgets (`ff2e371`). **Milestones 5 to 7 not built:** milestone 5 turned out much larger than expected and needs owner decisions first (6); what 5 and 6 would take is reported, Q-7 proposed with evidence (P1), Q-8 preliminary (P2). Every check of this repository green on Windows with Scala 3.9.0, and the static set with 3.10.1 (9). Phase-4 criteria of section 19: four of six met (1). Budgets of 14.4 met before and after phase 4 (10). The first measurement had found the synthetic module's native metadata alone at 450.4 bytes per member, over the budget: phase 4's runtime code made new collection types reachable, which 14.4 rules out; `ff2e371` removes them, and the figure is 404.9 (377.5 before). CI not run and Linux not run: nothing pushed. |
 
 Marks: **[V]** verified in this work, with the evidence file named; **[D]** taken from documentation or an earlier report
 of this repository (named); **[A]** assumed. Evidence is in [`evidence/`](evidence/) as `.txt` files.
@@ -33,7 +33,7 @@ files of the phase-5 fixtures differ only by their type documents (18 added line
 | For Scala 3.9 LTS and the current Next release | **Met** **[V]** for the static set (25 of 25 steps with Scala 3.9.0 and with 3.10.1); scenarios, corpus run, Scala.js and scripted tests with 3.9.0 only, as in earlier phases | 9; `final-verify-static.txt`, `final-verify-static-3.10.1.txt` |
 | No new forbidden-API finding | **Met** **[V]** after `519e71d`: 0 violations, and the exempt (compile-time) findings at the base branch's 14; at `bf900cc` they were 28 (section 9.1) | 9.1; `final-recheck.txt` |
 | Every unsupported construct of the phase covered by a negative test | **Met** **[V]** for what phase 4 introduces, the `Unknown` and `Undecided` answers: refinements, signature-only classes (Q-7), type constructors and lambdas compared by equality, intersections against unions, generic tuples, bounds that cannot be checked — each with a check (oracle causes, phase-4 checks) | 3, 5 |
-| The budgets of 14.4 | **Met but one** **[V]**: every budget met before and after, except native metadata alone on the synthetic module after phase 4, 450.4 bytes per member against 450 (382.9 before); two thirds of its increase (46 of 67.5 bytes) is the module's own application methods compiled larger by the native compiler, not metadata (P8). The realistic module: 411.0 in the median, every build under 450 | 10; `measure-budgets.txt`, `native-growth-analysis.txt` |
+| The budgets of 14.4 | **Met** **[V]** after `ff2e371`: native metadata alone 404.9 bytes per member on the synthetic module (377.5 before), 416.1 in the median on the realistic module (394.1 before), every build under 450; the other budgets as before phase 4. The first measurement, at `519e71d`, found 450.4 on the synthetic module: new collection types on the runtime path, fixed (section 10) | 10; `measure-budgets.txt`, `native-fix-analysis.txt` |
 
 ## 2. Milestone 1: the conformance algebra (6.8)
 
@@ -386,7 +386,7 @@ is given here with a proposal; for Q-8 only a count and a preliminary proposal.
 
 The generated code compiles in both runs; the generator's time does not change beyond its spread (15.0 against
 16.2 s, 22.9 against 23.2 s, 28.2 against 29.2 s, forked process included) **[V]**. In a native image of the realistic module:
-the type document grows from 188 declarations and 12,698 bytes to 236 and 26,345 (+13,647 bytes, 0.8 bytes per member); the executables with metadata are 44,126,208, 44,044,288 and 44,052,480 bytes against 44,077,056, 44,052,480 and 44,015,616 by default, the same median, and metadata alone per member is 408.9 in the median against 411.0: the difference is below the spread of three builds of one commit (61 and 82 KB) **[V]** (`realistic-measurements-signature-{1,2,3}.txt`, `measure-budgets.txt`).
+the type document grows from 188 declarations and 12,698 bytes to 236 and 26,345 (+13,647 bytes, 0.8 bytes per member); at `ff2e371` the executables with metadata are 44,134,400, 44,130,304 and 44,130,304 bytes against 44,171,264, 44,134,400 and 44,146,688 by default, and metadata alone per member is 416.6 in the median against 416.1: the difference is below the spread of three builds of one commit (37 KB by default) **[V]** (`realistic-measurements-signature-{1,2,3}.txt`, `measure-budgets.txt`). The first run, at `519e71d`, found the same: 408.9 against 411.0, the same median executable (`measurement-519e71d/`).
 
 * Without them, conformance answers `Unknown` wherever a signature-only class is involved: the producer of
   `ArrayBuffer[String]` against `Seq[String]` (CDI's RR-8 example), `unify` against `Repository[String]`, and 35.6 % of
@@ -458,59 +458,96 @@ the base branch's 14 to 28: milestone 3's extractor object `ArrayElements`, nest
 `TypeConversion` class, compiles to a lazy module (`LazyVals`, `VarHandle`), which the scan lists and exempts as
 compile-time code. `519e71d` makes it a private method; the static set with phase 2's and phase 4's checks, Scala.js conformance and the corpus run were run again on it and pass, the scan with 0 violations and the base's 14 exempt findings, the corpus run equal to milestone 4's but for times, the phase-4 checks' native executable 28 KB smaller **[V]** (`final-recheck.txt`). The other checks of the table were not repeated: the change turns an extractor object into a method of the same body, and the golden test and the corpus run show the generator's output unchanged.
 
+**A finding of the measurement, fixed.** The first measurement of section 10 found the synthetic module over its
+native budget because phase 4's runtime code made new collection types reachable. `ff2e371` replaces those calls with
+loops and builders. The static set (Scala 3.9.0, fresh cache) with phase 2's and phase 4's checks, Scala.js conformance
+and the corpus run were run again on it, one after the other, and pass: unit tests, oracle, phase-4 checks on the JVM,
+in a native image and on Node.js included. Every output is equal to the re-check of `519e71d` once numbers are masked
+(times, executable sizes, the scan's reference counts); the scan has 0 violations and 14 exempt findings, and the
+phase-4 checks' native executable is 446 KB smaller **[V]** (`fix-recheck.txt`). The scenarios, ABI, sample, size and
+scripted checks and the 3.10.1 static set were not repeated: the change is confined to the algebra's code in `Type`
+and `Conformance` and to `Registry.typeParameter`, with no change to the generator, the codec or the SPI.
+
 ## 10. The budgets of 14.4
 
 `scripts/measure-phase1.ps1 -Parts clean,edit,static,native` on each of two detached snapshot worktrees (five runs per
 number, a fresh sbt server with a private, empty action cache), then `ap0Realistic/measureNative` three times on each
 (Q-40), one after the other, nothing else building **[V]** (`measure-driver-summary.txt`, `measure-synthetic-before.txt`,
 `measure-synthetic-after.txt`, `realistic-measurements-{before,after}-{1,2,3}.txt`, `measure-budgets.txt`). Before is
-`cbea661`, the base of this branch (generated proxies with `master` at `04d60c4`); after is `519e71d`. Synthetic module:
+`cbea661`, the base of this branch (generated proxies with `master` at `04d60c4`); after is `ff2e371`. Synthetic module:
 1,112 classes, 12,140 members; realistic module: 1,088 classes, 17,659 members (phase 5, 8.5 **[D]**).
+
+The measurement ran twice. The first run, with `519e71d` as after, found the synthetic module over its native budget;
+its evidence is in [`evidence/measurement-519e71d/`](evidence/measurement-519e71d/) and its finding below. After the
+fix (`ff2e371`) both sides were measured again; the table is from that second run.
 
 **Process affinity.** A first run without it measured, on the base commit, every single-threaded JVM figure about
 2.3 times phase 5's (edit 5.34 s, over the 4 s budget; plain compilation of one class 1.79 s against 0.74 s), while the
 native-image builds were as fast as in phase 5 **[V]** (`measure-noaffinity-synthetic-before.txt`). The
 generated-proxies session saw the same effect on this machine today and removed it with the affinity `0xFFFF` (the
 logical processors 0 to 15, the P-cores of the i7-14700KF) **[D]** (`docs/proxies/generated-proxies.md` 11.6 on branch `claude/generated-proxies-4e08e0` at `1f1cd00`, not in this branch). The run
-was stopped and repeated with that affinity, which sbt, its forks and the native-image builder inherit; the numbers
-below are from that run and are close to phase 5's again. The cause was not established.
+was stopped and repeated with that affinity, which sbt, its forks and the native-image builder inherit; both runs
+below used it, and their numbers are close to phase 5's again. The cause was not established.
 
-| Measure (14.4) | Budget | Before (`cbea661`) | After (`519e71d`) | Verdict |
+| Measure (14.4) | Budget | Before (`cbea661`) | After (`ff2e371`) | Verdict |
 |---|---|---|---|---|
 | Generated source per class | at most 60 lines | 49.7 lines | 49.7 lines (module file +3 lines) | met |
 | Generated class file per class, module class included | at most 4.5 KB | 4,398 bytes | 4,398 bytes (+620 bytes over all 1,114 files: the module's type document) | met |
-| Clean build: generator's own time plus second pass, relative to plain compilation | at most 2 times | 1.47 (1.38 to 1.62) | 1.56 (1.31 to 1.59) | met |
-| Edit of one class: generator plus second pass | at most 4 s | 2.30 s (2.29 to 3.88) | 2.42 s (2.21 to 2.73) | met |
-| Native metadata alone per described member, synthetic module | at most 450 bytes | 382.9 (4,648,960 bytes) | **450.4** (5,468,160 bytes) | **not met, by 0.4 bytes**; see below |
-| Native metadata alone per described member, realistic module, three builds | at most 450 bytes | 383.4, 408.2, 376.5; median 383.4 | 427.0, 408.5, 411.0; median 411.0 | met in every build |
-| JVM registry bootstrap added by the index | at most 30 ms | 18.0 ms (108.0 − 90.0) | 16.9 ms (106.0 − 89.1) | met |
-| Native registry bootstrap at 1,112 classes | no regression (1.6 ms) | 1.73 ms (1.71 to 1.77) | 1.76 ms (1.70 to 1.94) | met within noise (phase 5: 2.26 and 1.79) |
+| Clean build: generator's own time plus second pass, relative to plain compilation | at most 2 times | 1.59 (1.45 to 1.69) | 1.58 (1.39 to 1.65) | met |
+| Edit of one class: generator plus second pass | at most 4 s | 2.52 s (2.40 to 2.82) | 2.60 s (2.34 to 2.76) | met |
+| Native metadata alone per described member, synthetic module | at most 450 bytes | 377.5 (4,583,424 bytes) | 404.9 (4,915,200 bytes) | met |
+| Native metadata alone per described member, realistic module, three builds | at most 450 bytes | 417.3, 372.5, 394.1; median 394.1 | 411.2, 417.0, 416.1; median 416.1 | met in every build |
+| JVM registry bootstrap added by the index | at most 30 ms | 14.5 ms (104.9 − 90.4) | 14.3 ms (105.8 − 91.5) | met |
+| Native registry bootstrap at 1,112 classes | no regression (1.6 ms) | 1.74 ms (1.72 to 2.10) | 1.73 ms (1.69 to 1.95) | met within noise (phase 5: 2.26 and 1.79) |
 
-The generator's own time is 3.10 against 3.19 s for the clean build and 1.34 against 1.46 s for the edit; the type
-document of the synthetic module has 6 declarations and 537 bytes **[V]**.
+The generator's own time is 3.12 against 3.18 s for the clean build and 1.57 against 1.59 s for the edit; the type
+document of the synthetic module has 6 declarations and 537 bytes **[V]**. The first run measured the same within its
+spread for every row but the native ones of the after side: before 382.9 bytes per member on the synthetic module and a
+median of 383.4 on the realistic one, clean 1.47 and 1.56, edit 2.30 and 2.42 s **[V]**
+(`measurement-519e71d/measure-budgets.txt`).
 
-**The synthetic module's native metadata, 450.4 bytes per member.** The executable with metadata grew by 901,120 bytes
-(28,016,640 → 28,917,760), the one without metadata by 8 KB and the "application reachable" one, against which
-"metadata alone" is computed, by 82 KB. A rebuild of both sides with `--emit build-report` reproduces the after-executable to the byte (the before one within
-12 KB) and splits the growth, +751,368 bytes of it code **[V]** (`native-growth-analysis.txt`):
+**The first run: 450.4 bytes per member, and its cause.** At `519e71d` the synthetic module's executable with metadata
+had grown by 901,120 bytes (28,016,640 → 28,917,760), and metadata alone was 450.4 bytes per member, over the budget.
+Rebuilds of both sides with `--emit build-report` split the growth **[V]** (`native-growth-analysis.txt`): 559,000
+bytes (46.0 per member, two thirds of the increase) were the synthetic module's own application methods `pick`
+(`items.lift(index)`) and `merge` (`weights.sum`), 2,000 identical methods compiled larger, while their bytecode and
+the generated classes were unchanged. The classes that had code after and none before name the cause: `Range` and
+`JFunction1$mcZI$sp` (from `indices` and `indices.forall`), `View.DistinctBy` (from `distinct`), the companion of
+`ArraySeq` and `SeqFactory.Delegate` (from `Seq(...)` and varargs), and code in `IndexedSeq`, `Iterator` and
+`EvidenceIterableFactoryDefaults`; all of it came with phase 4's algebra and is gone after the fix. Each collection
+type the runtime newly instantiates is a possible receiver of the collection calls that the dispatchers inline into application code, so the native compiler compiles those calls differently in every described
+class. 14.4 names exactly this effect ("Runtime code is paid per class", phase 1b's `Vector.range`, E-37), and risk R7
+of section 16 mitigates it with "no new collection types in runtime code that metadata reaches". The first version of
+this report (`3f8e14f`) read the growth as a property of the measurement and proposed to accept it or to measure
+differently (P8, D13); that contradicted 14.4 and R7, and both are withdrawn.
 
-| Part of the growth | Bytes | Per member |
+**The fix.** `ff2e371` replaces those calls, and the algebra's calls of `lift`, with loops, an index check (`Type.at`)
+and builders of types the runtime already instantiates, as phase 1b did for `Vector.range`; the algebra's behaviour is
+unchanged (section 9.1). Rebuilt with build reports, no class has code after that had none before except phase 4's own, and the code of the synthetic
+packages is byte-identical to the base: 6,707,692 bytes on both sides **[V]** (`native-fix-analysis.txt`). What remains
+is phase 4's own code:
+
+| Part of the growth at `ff2e371`, synthetic module | Bytes | Per member |
 |---|---|---|
-| The synthetic module's own application methods `pick` (`items.lift(index)`) and `merge` (`weights.sum`), 2,000 identical methods (two in each of the 1,000 classes of `synth.p0` to `synth.p9`) compiled larger: +369 and +190 bytes per class | 559,000 | 46.0 |
-| Phase 4's framework code: `TypeAlgebra` (62 KB), `SpecCodec`'s type-document decoder (+13 KB), `Type` (+12 KB), `TypeInfo`, `Registry` | 148,885 | 12.3 |
-| Scala collections and `java.util` reachable through it | about 43,000 | 3.5 |
-| Image heap (strings, classes, the type document) and alignment | about 150,000 | 12 |
-| The generated `$$Reflection` classes | 0 | 0 |
+| Executable with metadata (measured: 28,016,640 → 28,278,784) | 262,144 | 21.6 |
+| of which code: phase 4's framework code (`TypeAlgebra`, `Type`, `TypeInfo`, `SpecCodec`'s type-document decoder, `Registry`) | 137,551 | 11.3 |
+| of which code: Scala collection methods it calls, `java.util` and the rest of the JDK | about 57,500 | 4.7 |
+| of which image heap (strings, classes, the type document) and alignment | about 67,000 | 5.5 |
+| The synthetic module's application code and the generated `$$Reflection` classes | 0 | 0 |
 
-So two thirds of the increase per member (46.0 of 67.5 bytes) is not metadata at all: the generated classes compile to the same code as before (3,706
-bytes per class), and the application's bytecode is identical, but the native compiler inlines `List.lift` and
-`Seq.sum` into the application methods differently once phase 4's code makes more collection implementations
-reachable. "Metadata alone" counts that as metadata, because the executable it is compared with does not reach the
-registry. The synthetic module repeats the same two methods in every class, which multiplies the effect; the realistic
-module, whose classes differ, grew by 127 KB in the median executable with metadata (7.2 bytes per member). Phase 4's
-own code is a fixed cost of about 190 KB per program, 12 to 16 bytes per member at this module size and less in larger
-ones. This is reported, not worked around (P8 in 11.1): changing the framework's code to steer the native compiler's
-inlining of an application's methods would not be a fix.
+Metadata alone rose by 27.4 bytes per member (377.5 → 404.9): 21.6 from the executable with metadata, and 5.7 because
+the "application reachable" executable, which does not reach the registry and so contains no phase-4 code, came out
+69,632 bytes smaller in this build than in the base's (23,433,216 → 23,363,584), within the spread of builds: the
+base's own "reachable" executable differs by 65,536 bytes between the two runs **[V]**.
+
+The realistic module's executable with metadata grew by 225,280 bytes in the median (43,921,408 → 44,146,688; the base
+measured 43,925,504 in the first run). One build per side with a build report: the module's own code grew by 5,760
+bytes of 17.3 MB, phase 4's framework code by 141,628 bytes and `java.util` by 15,402 **[V]**
+(`native-fix-analysis.txt`). So phase 4's code is a fixed cost of 225 to 262 KB per program, 13 and 22 bytes per member
+at these module sizes and less in larger ones. In the first run the realistic executable had grown by only 127 KB in
+the median; the likeliest reading is the same inlining effect in the other direction, with more receiver types fewer
+collection calls inlined into the module's own methods. It was not verified with a build report at `519e71d`
+**[A]**.
 
 Q-7 on the realistic module (three builds with `AP0_SIGNATURE_SKELETONS=true`, `realistic-measurements-signature-{1,2,3}.txt`)
 is in section 8.
@@ -542,13 +579,9 @@ is in section 8.
 * **P7 — The order of the rest of phase 4:** milestone 6 (independent of milestone 5, about four days for the four
   limits with checks **[A]**) before milestone 5, since RR-20 is a CDI requirement and the gain of milestone 5 is
   concentrated in modules whose classes extend the standard collections (section 6).
-* **P8 — The synthetic module's native budget after phase 4** (section 10). Either accept 450.4 bytes per member as met
-  in substance, since 46 of the 67.5 bytes of the increase are the module's own application methods compiled larger
-  and phase 4's framework code is a fixed 12 to 16 bytes per member at this size; or change how "metadata alone" is
-  measured (14.4, "Native measurement"), so that the "reachable" executable also reaches the registry (its guarded main
-  calls `Reflection.registry`, with no metadata on the class path), which separates the generated classes and their data from the framework's
-  fixed code and from the application's inlining **[A]**. The second keeps the budget on the metadata per member, as the decision on Q-34 states it; the
-  numbers of phases 1 to 5 would then be measured again once.
+* **P8 — withdrawn.** The first version of this report (`3f8e14f`) proposed to accept the synthetic module's 450.4
+  bytes per member or to change how "metadata alone" is measured. The cause was new collection types on the runtime
+  path, which 14.4 and R7 rule out; `ff2e371` removes them and the budget is met (section 10).
 
 ### 11.2 Deviations from the architecture document, with proposed corrections
 
@@ -566,7 +599,7 @@ is in section 8.
 | D10 | 9.2, 10.1 | The module's type document (`MetadataModule.types`) | List it, additive under ABI 4 (P4) |
 | D11 | 6.5, 7.4, ADR-012, Q-31; CDI RR-8 | "Skeleton type" has three meanings (section 6) | P3 (a) |
 | D12 | 7.4, 16.6 | A result or property of an opaque type is already readable; only parameters are not invocable | 16.6 and 7.4 say "parameters of opaque types" |
-| D13 | 14.4, Q-34 | "Native metadata alone" includes the framework's fixed code and the application's own methods compiled differently once the registry is reachable; on the synthetic module after phase 4 that is two thirds of the increase (section 10) | P8 |
+| D13 | — | Withdrawn: the first version of this report listed the native growth of section 10 as a deviation of the measurement; it was a defect of phase 4's runtime code, fixed in `ff2e371` | — |
 
 ### 11.3 Open issues
 
@@ -578,8 +611,11 @@ is in section 8.
    440 of the oracle's 1,904), intersections against unions (59), generic tuples (3) (section 3).
 4. The type document is decoded as a whole on the first conformance question of a module; for a module with
    signature skeletons on (P1) that is up to 155 KB in the corpus (scala3-compiler). Not measured as bootstrap time.
-5. The synthetic module's native metadata alone is 0.4 bytes per member over the budget after phase 4 (section 10,
-   P8, D13).
+5. Nothing but a native measurement catches a new collection type on the runtime path (R7): the static set passed at
+   `519e71d` with the synthetic module over its budget. A check that lists the collection classes the api's and
+   runtime's class files instantiate or call into, against a pinned list, as the forbidden-API scan does for its
+   rules, would catch it at compile time **[A]**; not built. The realistic module's smaller growth at `519e71d`
+   (section 10) is not explained beyond an assumption.
 6. Without process affinity this machine measured every single-threaded JVM figure about 2.3 times higher on
    2026-12-03 (section 10). Measurements of later phases should set the affinity, or first check one figure against
    phase 5's, until the cause is known.
@@ -593,4 +629,6 @@ is in section 8.
 | `62304f0` | Milestone 4: the type document, `MetadataModule.types`, `typeInfo`, `subtypesOf` by conformance, `subtypeCandidates`, `unify`, `--signature-skeletons`; the phase-4 suite on Node.js; golden updates; phase-2 check 17's pinned text |
 | `bf900cc` | Merge of `master` at `abd3541` (architecture draft 0.9, revision 10; documents only, no conflict) |
 | `519e71d` | `ArrayElements` as a method: no lazy module in the compile-time conversion, the scan's exempt findings back at 14 (section 9.1) |
-| the commit of this report | This report, the final checks' evidence and the measurements of section 10 |
+| `3f8e14f` | This report's first version, the final checks' evidence and the first measurement of section 10 |
+| `ff2e371` | No new collection types on the runtime path: loops, `Type.at` and builders in `Type`, `Conformance` and `Registry` (section 10) |
+| the commit of this revision | The re-check after `ff2e371`, the second measurement (the first one moved to `evidence/measurement-519e71d/`), the build-report comparison, this revision of the report |
