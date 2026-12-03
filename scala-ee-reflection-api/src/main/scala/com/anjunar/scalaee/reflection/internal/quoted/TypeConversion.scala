@@ -408,7 +408,7 @@ class TypeConversion[Q <: Quotes](val quotes: Q):
     case i: Ident if bindings.contains(i.symbol) => annotationValue(bindings(i.symbol), bindings)
     case TypeApply(fn, List(tpt)) if fn.symbol.name == "classOf" && fn.symbol.owner.fullName == "scala.Predef$" =>
       AnnotationValue.ClassRef(toType(tpt.tpe))
-    case ArrayElements(es)                       => AnnotationValue.Arr(es.map(annotationValue(_, bindings)))
+    case _ if arrayElements(t).isDefined         => AnnotationValue.Arr(arrayElements(t).get.map(annotationValue(_, bindings)))
     case _ if newClass(t).exists(isAnnotationClass) =>
       AnnotationValue.Nested(annotationData(t))
     case _ =>
@@ -419,14 +419,16 @@ class TypeConversion[Q <: Quotes](val quotes: Q):
           case _               => AnnotationValue.Unevaluated(t.show)
       }
 
-  private object ArrayElements:
-    private def isArray(s: Term): Boolean = s.symbol.exists && s.symbol.owner.fullName == "scala.Array$"
-    private def expand(args: List[Term]): List[Term] = args.flatMap {
+  // The elements of an `Array(...)` or `Array.empty` argument. A method, not an extractor object: an object nested in
+  // this class compiles to a lazy val, which the forbidden-API scan lists (13.1 rule 2).
+  private def arrayElements(t: Term): Option[List[Term]] =
+    def isArray(s: Term): Boolean = s.symbol.exists && s.symbol.owner.fullName == "scala.Array$"
+    def expand(args: List[Term]): List[Term] = args.flatMap {
       case Typed(Repeated(es, _), _) => es
       case Repeated(es, _)           => es
       case a                         => List(a)
     }
-    def unapply(t: Term): Option[List[Term]] = t match
+    t match
       case Apply(Apply(TypeApply(sel @ Select(_, "apply"), _), args), _) if isArray(sel) => Some(expand(args))
       case Apply(sel @ Select(_, "apply"), args) if isArray(sel)                         => Some(expand(args))
       case Apply(TypeApply(sel @ Select(_, "empty"), _), _) if isArray(sel)              => Some(Nil)
