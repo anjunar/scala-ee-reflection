@@ -221,6 +221,18 @@ import com.anjunar.scalaee.reflection.*
   * `NullPointerException`, as before; nothing it dispatches changes, so neither the format version nor `abiVersion`
   * changes.
   *
+  * =Extension records of format 2: the constructor an annotation occurrence calls (8.1; P8 of phase 2, phase 6)=
+  *
+  * {{{
+  * x K (nat:occurrence sym:constructor)+                           after the last member: the occurrences, by ascending
+  *                                                                 position in the order of `AnnotationSpec.instance`
+  *                                                                 (every occurrence counts, with or without instance),
+  *                                                                 that call a constructor other than the primary one
+  * }}}
+  *
+  * Written only for a class with such an occurrence. A reader without it merges the primary constructor's defaults into
+  * such an occurrence, as before; nothing it dispatches changes, so neither the format version nor `abiVersion` changes.
+  *
   * =Module index=
   *
   * {{{
@@ -396,6 +408,17 @@ object SpecCodec:
       parameterTargets(w, m.clauses)
       typeParameterAnnotations(w, m.typeParameters, types)
     }
+    // x K: the occurrences that call a constructor other than the annotation class's primary one (phase 6, P8).
+    var calls = false
+    mapAnnotationOccurrences(spec) { (a, n) =>
+      if a.constructor.nonEmpty then
+        if !calls then
+          w.tag('x'); w.word("K")
+          calls = true
+        w.nat(n); w.sym(a.constructor)
+      a
+    }
+    if calls then w.end()
     w.result
 
   /** The site a property's annotation at `position` has unless an `x s` record says otherwise (phase 2): `Field` if
@@ -526,6 +549,49 @@ object SpecCodec:
   /** `spec` with the field and constructor parameter of every property replaced by what the rule derives: the model whose
     * text has no `x l` and no `x p` record. For tests that build models by hand.
     */
+  /** `spec` with `f` applied to every annotation occurrence, with its position in the order documented on
+    * [[AnnotationSpec.instance]]: class annotations; for each constructor its annotations, then those of its parameters;
+    * for each property its annotations; for each method its annotations, then those of its parameters; the copies of
+    * the class; for each property its copies; for each method its copies, then those of its parameters; the annotations
+    * of the class's type parameters; for each method those of its type parameters; the carried meta-annotations. The
+    * generator numbers the typed instances in this order, `x K` names occurrences by their position in it (phase 6).
+    */
+  private[reflection] def mapAnnotationOccurrences(spec: ClassSpec)(f: (AnnotationSpec, Int) => AnnotationSpec): ClassSpec =
+    var n = 0
+    def each(as: Seq[AnnotationSpec]): Seq[AnnotationSpec] =
+      if as.isEmpty then as
+      else
+        as.map { a =>
+          val b = f(a, n)
+          n += 1
+          b
+        }
+    def own(cs: Seq[ParameterClause]): Seq[ParameterClause] =
+      cs.map(c => c.copy(parameters = c.parameters.map(p => p.copy(annotations = each(p.annotations)))))
+    def copies(cs: Seq[ParameterClause]): Seq[ParameterClause] =
+      cs.map(c => c.copy(parameters = c.parameters.map(p => p.copy(copiedAnnotations = each(p.copiedAnnotations)))))
+    val classAnnotations = each(spec.annotations)
+    val constructors = spec.constructors.map { k =>
+      val as = each(k.annotations)
+      k.copy(annotations = as, clauses = own(k.clauses))
+    }
+    val properties = spec.properties.map(p => p.copy(annotations = each(p.annotations)))
+    val methods = spec.methods.map { m =>
+      val as = each(m.annotations)
+      m.copy(annotations = as, clauses = own(m.clauses))
+    }
+    val classCopies    = each(spec.copiedAnnotations)
+    val propertyCopies = properties.map(p => p.copy(copiedAnnotations = each(p.copiedAnnotations)))
+    val methodCopies = methods.map { m =>
+      val as = each(m.copiedAnnotations)
+      m.copy(copiedAnnotations = as, clauses = copies(m.clauses))
+    }
+    val classTypeParameters  = spec.typeParameters.map(tp => tp.copy(annotations = each(tp.annotations)))
+    val methodTypeParameters = methodCopies.map(m => m.copy(typeParameters = m.typeParameters.map(tp => tp.copy(annotations = each(tp.annotations)))))
+    val carried              = each(spec.carriedMetaAnnotations)
+    spec.copy(annotations = classAnnotations, constructors = constructors, properties = propertyCopies, methods = methodTypeParameters,
+      copiedAnnotations = classCopies, typeParameters = classTypeParameters, carriedMetaAnnotations = carried)
+
   private[spi] def derivedStorage(spec: ClassSpec): ClassSpec =
     val primary = primaryNames(spec.constructors)
     derivedSites(spec.copy(properties = spec.properties.map { p =>
@@ -1108,6 +1174,10 @@ object SpecCodec:
       if i >= stated.length then stated = java.util.Arrays.copyOf(stated, math.max(i + 1, stated.length * 2))
       stated(i) = (stated(i) | bit).toByte
     var accessorLayout: Option[String] = None
+    // Phase 6 (P8): `x K`, the occurrences that call a constructor other than the primary one; applied once every
+    // record is read, null without the record.
+    var calledPositions: mutable.ArrayBuffer[Int]     = null
+    var calledConstructors: mutable.ArrayBuffer[String] = null
     while !r.atEnd do
       r.peek match
         case 'k' =>
@@ -1459,6 +1529,17 @@ object SpecCodec:
               if n >= primary.length then r.fail("constructor parameter " + n + " beyond the " + primary.length + " parameters of the primary constructor")
               properties(i) = properties(i).copy(constructorParameter = n)
               r.end()
+            case "K" =>
+              if calledPositions ne null then r.fail("a second list of called constructors")
+              calledPositions = mutable.ArrayBuffer.empty[Int]
+              calledConstructors = mutable.ArrayBuffer.empty[String]
+              while r.more do
+                val n = r.nat()
+                if calledPositions.nonEmpty && n <= calledPositions.last then r.fail("annotation positions of called constructors must ascend")
+                calledPositions += n
+                calledConstructors += r.sym()
+              if calledPositions.isEmpty then r.fail("an empty list of called constructors")
+              r.end()
             case _ => r.skip() // an extension this reader does not know
         case 0   => r.fail("unexpected end of text")
         case t   => r.fail("unexpected record '" + t + "' (expected a constructor 'k', property 'v' or method 'm')")
@@ -1481,9 +1562,24 @@ object SpecCodec:
           n += 1
         properties(i) = q.copy(annotations = sited.result())
       i += 1
-    ClassSpec(id, fullName, binaryName, kind, runtimeClass, classTypeParameters, parents.result(), bases.result(),
+    val decoded = ClassSpec(id, fullName, binaryName, kind, runtimeClass, classTypeParameters, parents.result(), bases.result(),
       classAnnotations, constructors.toVector, properties.toVector, methods.toVector, classCopies.result(), accessorLayout, newArray, classModifiers,
       enumCases.toVector, sealedChildren, carried.result(), javaStatics)
+    if calledPositions eq null then decoded
+    else
+      var next = 0
+      var count = 0
+      val withCalls = mapAnnotationOccurrences(decoded) { (a, n) =>
+        count = n + 1
+        if next < calledPositions.length && calledPositions(next) == n then
+          val c = calledConstructors(next)
+          next += 1
+          a.copy(constructor = c)
+        else a
+      }
+      if next < calledPositions.length then
+        r.fail("called constructor for annotation " + calledPositions(next) + " of " + count)
+      withCalls
 
   /** The site named by a word of an `x s` record (phase 2). */
   private def annotationSite(r: Reader, w: String): AnnotationSite = w match

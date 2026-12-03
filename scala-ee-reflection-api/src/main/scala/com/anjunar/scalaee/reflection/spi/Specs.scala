@@ -291,6 +291,10 @@ final case class PropertySpec(
   *                       from it. The generator sets every site, the round trip proves the rule.
   * @param targets        `SymbolId`s of Scala's target meta-annotations written on the annotation type at the use site
   *                       (`@(Column @field @getter)`), in source order (8.4, A-8; phase 2). Encoded as `x t` and `x q`.
+  * @param constructor    `SymbolId` of the constructor the occurrence calls when it is not the annotation class's primary
+  *                       one (`@Weight(kilos = 2.0)` calling `def this(kilos: Double)`), empty for the primary constructor
+  *                       or a call the generator could not resolve. The runtime merges the known defaults of this
+  *                       constructor into `values` (8.1; P8 of phase 2, built in phase 6). Encoded as `x K`.
   */
 final case class AnnotationSpec(
     annotationType: String,
@@ -299,7 +303,8 @@ final case class AnnotationSpec(
     instance: Int,
     source: String = "",
     site: AnnotationSite = AnnotationSite.Class,
-    targets: Seq[String] = Nil
+    targets: Seq[String] = Nil,
+    constructor: String = ""
 )
 
 /** What the registry needs to know about a class without loading its metadata class: one entry of the module index

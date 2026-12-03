@@ -35,6 +35,7 @@ object Phase4Checks:
     valueClasses()
     unreflectedMembers()
     compilerThrows()
+    secondaryConstructorDefaults()
     out += (if failures == 0 then "result: PASS" else s"result: FAIL ($failures)")
     out.result().foreach(println)
 
@@ -409,3 +410,20 @@ object Phase4Checks:
     check(s"RR-23: Closer.close has no annotation copied from AutoCloseable.close: $inherited", inherited.isEmpty)
     val read = Reflection.of[Thrower].methodsNamed("read").head.declaredAnnotations.map(_.annotationType.value)
     check(s"RR-23: a @throws written in source stays declared: $read", read == Vector("scala/throws#"))
+
+  // P8 of phase 2 (built in phase 6): an occurrence written through a secondary constructor gets that constructor's
+  // defaults, not the primary constructor's.
+  private def secondaryConstructorDefaults(): Unit =
+    import AnnotationValue.{Floating, Integral, Str}
+    def values(m: String) = Reflection.of[Weighed].methodsNamed(m).head.annotations.head.values
+    val int = IntegralWidth.Int
+    val a   = values("primaryDefaults")
+    check(s"P8: @Weight through the primary constructor gets its defaults: $a", a == Map("grams" -> Integral(5, int), "unit" -> Str("g")))
+    val b = values("secondary")
+    check(s"P8: @Weight(kilos = 2.0) gets no default of the primary constructor: $b", b == Map("kilos" -> Floating(2.0, false)))
+    val c = values("primaryWithout")
+    check(s"P8: @Span(1, 2) has the explicit arguments only: $c", c == Map("from" -> Integral(1, int), "to" -> Integral(2, int)))
+    val d = values("secondaryDefaults")
+    check(s"P8: @Span(length = 3) gets the secondary constructor's default: $d", d == Map("length" -> Integral(3, int), "label" -> Str("span")))
+    val spec = Reflection.of[Weighed].methodsNamed("secondaryDefaults").head.annotations.head
+    check("P8: the default is not explicit", spec.isExplicit("length") && !spec.isExplicit("label"))

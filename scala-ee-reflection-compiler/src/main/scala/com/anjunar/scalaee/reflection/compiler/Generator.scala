@@ -526,44 +526,15 @@ object Generator:
     * whose provisional index is 0 (an instance can be generated) gets the next number, the others keep `-1`.
     */
   private def numberInstances(spec: ClassSpec): ClassSpec =
+    // The order is the codec's (SpecCodec.mapAnnotationOccurrences), which `x K` uses as well (phase 6).
     var next = 0
-    def number(as: Seq[AnnotationSpec]): Seq[AnnotationSpec] =
-      as.map { a =>
-        if a.instance < 0 then a
-        else
-          val n = next
-          next += 1
-          a.copy(instance = n)
-      }
-    def clauses(cs: Seq[com.anjunar.scalaee.reflection.spi.ParameterClause]) =
-      cs.map(cl => cl.copy(parameters = cl.parameters.map(p => p.copy(annotations = number(p.annotations)))))
-    val classAnnotations = number(spec.annotations)
-    val constructors = spec.constructors.map { k =>
-      val own = number(k.annotations)
-      k.copy(annotations = own, clauses = clauses(k.clauses))
+    com.anjunar.scalaee.reflection.spi.SpecCodec.mapAnnotationOccurrences(spec) { (a, _) =>
+      if a.instance < 0 then a
+      else
+        val n = next
+        next += 1
+        a.copy(instance = n)
     }
-    val properties = spec.properties.map(p => p.copy(annotations = number(p.annotations)))
-    val methods = spec.methods.map { m =>
-      val own = number(m.annotations)
-      m.copy(annotations = own, clauses = clauses(m.clauses))
-    }
-    // The copied annotations of 8.7 after every declared one, so that a class without copies keeps its numbering.
-    val classCopies    = number(spec.copiedAnnotations)
-    val propertyCopies = properties.map(p => p.copy(copiedAnnotations = number(p.copiedAnnotations)))
-    val methodCopies = methods.map { m =>
-      val own = number(m.copiedAnnotations)
-      m.copy(
-        copiedAnnotations = own,
-        clauses = m.clauses.map(cl => cl.copy(parameters = cl.parameters.map(p => p.copy(copiedAnnotations = number(p.copiedAnnotations)))))
-      )
-    }
-    // Phase 2, after everything of before, so that a class without these keeps its numbering: the annotations of the
-    // class's type parameters, of each method's type parameters, then the carried meta-annotations (8.1, 8.5).
-    val classTypeParameters = spec.typeParameters.map(tp => tp.copy(annotations = number(tp.annotations)))
-    val methodTypeParameters = methodCopies.map(m => m.copy(typeParameters = m.typeParameters.map(tp => tp.copy(annotations = number(tp.annotations)))))
-    val carried = number(spec.carriedMetaAnnotations)
-    spec.copy(annotations = classAnnotations, constructors = constructors, properties = propertyCopies, methods = methodTypeParameters, copiedAnnotations = classCopies,
-      typeParameters = classTypeParameters, carriedMetaAnnotations = carried)
 
   /** Phase 2 (8.2, 8.6): an error diagnostic (an argument outside the subset for an annotation class marked `@reflect`,
     * R102; a malformed `@reflect` annotation class, R115) fails the generator, and with it the build, after the

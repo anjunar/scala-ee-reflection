@@ -1002,8 +1002,10 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
             id = id(d.symbol),
             index = if reason.isDefined then -1 else i,
             primary = d.symbol == primary.symbol,
-            // Phase 2: the defaults of an annotation class's primary constructor as values (8.1, 8.3).
-            clauses = if d.symbol == primary.symbol && isAnnotationClass(s) then withDefaultValues(s, cs) else cs,
+            // Phase 2: the defaults of an annotation class's constructor as values (8.1, 8.3); since phase 6 of every
+            // constructor, for an occurrence that calls a secondary one (P8). Scala lets one alternative only define
+            // defaults, so the default getters `$lessinit$greater$default$n` belong to the one that has some.
+            clauses = if isAnnotationClass(s) then withDefaultValues(s, cs) else cs,
             annotations = annotationsOf(List(d.symbol), tasty, AnnotationSite.Constructor),
             notInvocable = reason,
             visibility = visibilityOf(d.symbol)
@@ -1802,7 +1804,10 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
       out.diagnostics += Diagnostic(Diagnostic.AnnotationNotEvaluable, severity, where,
         "@" + cls.fullName + " on " + ownerName + ": no typed instance, " + why + (if severity == "error" then " (the annotation class is marked @reflect, 8.6)" else ""))
     // The instance index is provisional (0: an instance can be generated); validation numbers the instances (10.1).
-    AnnotationSpec(id(cls), named.map(_._1), values, if instantiable then 0 else -1)
+    // Phase 6 (P8 of phase 2): a call of a constructor other than the primary one names it, so that the runtime merges
+    // that constructor's defaults into `values`.
+    val called = ctor.filter(c => c != cls.primaryConstructor).fold("")(id)
+    AnnotationSpec(id(cls), named.map(_._1), values, if instantiable then 0 else -1, constructor = called)
 
   /** The arguments written at the use site, by parameter name in constructor order (8.1). The typer fills omitted
     * arguments with calls of the default getters (`Entity.$lessinit$greater$default$2`), also inside the block that
@@ -2045,7 +2050,7 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
 
   // ---- Defaults of annotation classes (8.1, 8.3; phase 2 milestone 2) ----
 
-  /** The primary constructor's clauses of annotation class `cls` with each default as a value, where the default getter's
+  /** A constructor's clauses of annotation class `cls` with each default as a value, where the default getter's
     * body is available (a class of this run) and in the supported subset (8.6).
     */
   private def withDefaultValues(cls: Symbol, clauses: List[ParameterClause]): List[ParameterClause] =

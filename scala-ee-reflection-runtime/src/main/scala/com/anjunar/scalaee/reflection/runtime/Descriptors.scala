@@ -355,7 +355,8 @@ private[runtime] final class AnnotationImpl(val spec: AnnotationSpec, metadata: 
   def targets: Seq[SymbolId] = if spec.targets.isEmpty then Vector.empty else spec.targets.map(SymbolId(_))
 
   /** Explicit arguments and the known defaults of the others (8.1; phase 2), assembled on first use: the defaults come
-    * from the annotation class's descriptor, which is decoded then and not before.
+    * from the annotation class's descriptor, which is decoded then and not before, and are those of the constructor the
+    * occurrence calls (phase 6, P8 of phase 2).
     */
   @volatile private var withDefaults: Map[String, AnnotationValue] = null
 
@@ -363,7 +364,7 @@ private[runtime] final class AnnotationImpl(val spec: AnnotationSpec, metadata: 
     val v = withDefaults
     if v ne null then v
     else
-      val defaults = registry.annotationDefaults(spec.annotationType)
+      val defaults = registry.annotationDefaults(spec.annotationType, spec.constructor)
       var m        = explicit
       defaults.foreach((n, d) => if !m.contains(n) then m = m.updated(n, d))
       withDefaults = m
