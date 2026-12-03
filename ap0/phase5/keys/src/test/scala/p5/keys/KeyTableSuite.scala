@@ -160,3 +160,36 @@ class KeyTableSuite extends munit.FunSuite:
         println("  " + e.getCause.getMessage)
     println("  " + factory.shapes.size + " registered shapes, " + methods + " proxy-class methods resolved")
   }
+
+  test("11.4, phase-5 follow-up: for one key with two return types the JDK passes the same Method to both proxy methods, unless the generic interface is foremost") {
+    import KeyTableSuite.{Holder, TagHolder}
+    val holder    = classOf[Holder[?]]
+    val tagHolder = classOf[TagHolder]
+    // Which java.lang.reflect.Method reaches the handler when `get` is called through Holder (get()Object) and through
+    // TagHolder (get()String, the value class Tag erased to its underlying String).
+    def passed(shape: Array[Class[?]]): Seq[String] =
+      val seen    = mutable.ArrayBuffer.empty[String]
+      val handler = new java.lang.reflect.InvocationHandler:
+        def invoke(proxy: AnyRef, m: JvmMethod, args: Array[AnyRef]): AnyRef =
+          seen += m.getDeclaringClass.getSimpleName + "." + m.getName + ":" + m.getReturnType.getSimpleName
+          null
+      val p = java.lang.reflect.Proxy.newProxyInstance(getClass.getClassLoader, shape, handler)
+      holder.getMethod("get").invoke(p)
+      tagHolder.getMethod("get").invoke(p)
+      seen.toSeq
+    // The shape the generator would register: [TagHolder]. Both calls arrive with TagHolder.get()String, so the handler
+    // cannot know whether the caller expects the underlying String or the boxed Tag: decision 2 (b) cannot work.
+    assertEquals(passed(Array(tagHolder)), Seq("TagHolder.get:String", "TagHolder.get:String"))
+    // Only with the generic interface foremost does each proxy method pass its own Method (Proxy's "foremost interface").
+    assertEquals(passed(Array(holder, tagHolder)), Seq("Holder.get:Object", "TagHolder.get:String"))
+    assertEquals(passed(Array(tagHolder, holder)), Seq("TagHolder.get:String", "TagHolder.get:String"))
+    println("  [TagHolder] and [TagHolder, Holder]: TagHolder.get()String for both calls; [Holder, TagHolder]: Holder.get()Object and TagHolder.get()String")
+  }
+
+object KeyTableSuite:
+  /** A value class over a reference type and a generic trait it fixes (the shape of `neg.NameBox`), for the JDK test. */
+  final class Tag(val text: String) extends AnyVal
+  trait Holder[T]:
+    def get(): T
+  trait TagHolder extends Holder[Tag]:
+    override def get(): Tag

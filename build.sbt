@@ -1285,7 +1285,10 @@ lazy val phase5Shapes: Seq[Seq[String]] = Seq(
   Seq("com.acme.proxy.UserFinder"),
   Seq("com.acme.proxy.RemoteCatalog"),
   Seq("com.acme.proxy.Auditable", "p5.lib.Clock"),
-  Seq("com.acme.proxy.Greeter", "p5.lib.Clock")
+  Seq("com.acme.proxy.Greeter", "p5.lib.Clock"),
+  Seq("p5.app.Ledger"),
+  Seq("p5.app.Notifier"),
+  Seq("p5.app.Inventory")
 )
 
 lazy val ap0Phase5Checks = project
@@ -1384,10 +1387,21 @@ lazy val ap0Phase5Negative = project
         ("warning R135", "entry [neg.Missing]: neg.Missing is no class, trait or Java interface on the classpath"),
         ("warning R131", "trait neg.Thermo of neg.ThermoImpl is left out of its proxy shape: it is not proxyable: its method temp is not invocable through generated code"),
         ("warning R130", "neg.ThermoImpl carries @p5.lib.Scoped"),
+        ("warning R136", "neg.NegProducers.plain carries @p5.lib.Produced, which requests the proxy shape of its result type"),
+        ("warning R136", "neg.NegProducers.number carries @p5.lib.Produced"),
+        ("warning R136", "neg.NegProducers.sealedOne carries @p5.lib.Produced"),
+        ("warning R136", "neg.NegProducers.generic carries @p5.lib.Produced, which requests the proxy shape of its result type T, but it is a type parameter"),
+        ("warning R137", "parameter plain of neg.NegDecorator carries @p5.lib.Delegate, which requests the proxy shape of its type"),
+        ("warning R137", "parameter sealedOne of neg.NegDecorator carries @p5.lib.Delegate"),
+        ("warning R137", "parameter cm of neg.NegDecorator.handle carries @p5.lib.Delegate"),
+        ("info R130", "neg.PlainOptional carries @p5.lib.OptionalScoped, which requests a proxy, but it implements no proxyable trait or Java interface: a JDK proxy needs one (11.5). The request is optional"),
+        ("info R130", "neg.PlainStereotyped carries @p5.lib.OptionalStereotype, which requests a proxy"),
+        ("warning R130", "neg.PlainOptionalBound carries @p5.lib.OptionalScoped, @p5.lib.Logged (on neg.PlainOptionalBound.x), which requests a proxy"),
+        ("warning R130", "neg.PlainMixed carries @p5.lib.MixedScope, which requests a proxy"),
         ("warning R131", "trait neg.NameBox of neg.NameBoxImpl is left out of its proxy shape: it is not proxyable: its member get returns the value class neg.Name under the JVM key get(), which a generic member it overrides shares")
       )
       val found      = expected.map { case (prefix, fragment) => (prefix, fragment, diagnostics.find(d => d.startsWith(prefix) && d.contains(fragment))) }
-      val proxyLines = diagnostics.filter(d => Seq("R130", "R131", "R132", "R133", "R134", "R135").exists(code => d.contains(" " + code + " ")))
+      val proxyLines = diagnostics.filter(d => Seq("R130", "R131", "R132", "R133", "R134", "R135", "R136", "R137").exists(code => d.contains(" " + code + " ")))
       val unexpected = proxyLines.filterNot(d => found.exists(_._3.contains(d)))
       val json       = out / "resources" / "META-INF" / "native-image" / "com.anjunar" / "ap0-phase5-negative" / "reachability-metadata.json"
       val proxies    = out / "scala" / "com" / "anjunar" / "scalaee" / "reflection" / "generated" / "com_anjunar_ap0_phase5_negative" / "Proxies.scala"

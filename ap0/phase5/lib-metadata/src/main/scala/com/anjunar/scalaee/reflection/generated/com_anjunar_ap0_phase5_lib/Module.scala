@@ -9,14 +9,20 @@ final class Module extends _root_.com.anjunar.scalaee.reflection.spi.MetadataMod
   override def abiVersion: _root_.scala.Int = 3
 
   override def index: _root_.scala.Array[_root_.java.lang.String] =
-    _root_.scala.Array[_root_.java.lang.String]("anjunar-index 2\ns p5/lib/Clock#\ns java/lang/Object#\ns scala/Matchable#\ns scala/Any#\ns p5/lib/JNamed#\ns p5/lib/Logged#\ns com/anjunar/scalaee/reflection/annotation/proxied#\ns scala/annotation/StaticAnnotation#\ns scala/annotation/Annotation#\ns p5/lib/Remote#\ns p5/lib/RequestScoped#\ns p5/lib/Scoped#\ne Trait 0 p5.lib.Clock p5.lib.Clock 0 1 2 3\nx p\ne JavaInterface 4 p5.lib.JNamed p5.lib.JNamed 0 1 2 3\nx p\ne Class 5 p5.lib.Logged p5.lib.Logged 1 6 7 8 1 2 3\ne Class 9 p5.lib.Remote p5.lib.Remote 1 6 7 8 1 2 3\ne Class 10 p5.lib.RequestScoped p5.lib.RequestScoped 1 11 7 8 1 2 3\ne Class 11 p5.lib.Scoped p5.lib.Scoped 1 6 7 8 1 2 3\nz AF602F34\n")
+    _root_.scala.Array[_root_.java.lang.String]("anjunar-index 2\ns p5/lib/Clock#\ns java/lang/Object#\ns scala/Matchable#\ns scala/Any#\ns p5/lib/Delegate#\ns com/anjunar/scalaee/reflection/annotation/proxiedParameter#\ns scala/annotation/StaticAnnotation#\ns scala/annotation/Annotation#\ns p5/lib/JNamed#\ns p5/lib/Logged#\ns com/anjunar/scalaee/reflection/annotation/proxied#\ns p5/lib/MixedScope#\ns p5/lib/OptionalScoped#\ns p5/lib/Scoped#\ns p5/lib/OptionalStereotype#\ns p5/lib/Produced#\ns com/anjunar/scalaee/reflection/annotation/proxiedResult#\ns p5/lib/Remote#\ns p5/lib/RequestScoped#\ns p5/lib/Session#\ne Trait 0 p5.lib.Clock p5.lib.Clock 0 1 2 3\nx p\ne Class 4 p5.lib.Delegate p5.lib.Delegate 1 5 6 7 1 2 3\ne JavaInterface 8 p5.lib.JNamed p5.lib.JNamed 0 1 2 3\nx p\ne Class 9 p5.lib.Logged p5.lib.Logged 1 10 6 7 1 2 3\ne Class 11 p5.lib.MixedScope p5.lib.MixedScope 2 12 13 6 7 1 2 3\ne Class 12 p5.lib.OptionalScoped p5.lib.OptionalScoped 1 10 6 7 1 2 3\ne Class 14 p5.lib.OptionalStereotype p5.lib.OptionalStereotype 1 12 6 7 1 2 3\ne Class 15 p5.lib.Produced p5.lib.Produced 1 16 6 7 1 2 3\ne Class 17 p5.lib.Remote p5.lib.Remote 1 10 6 7 1 2 3\ne Class 18 p5.lib.RequestScoped p5.lib.RequestScoped 1 13 6 7 1 2 3\ne Class 13 p5.lib.Scoped p5.lib.Scoped 1 10 6 7 1 2 3\ne Class 19 p5.lib.Session p5.lib.Session 2 10 15 6 7 1 2 3\nz CADE89FA\n")
 
   override def load(slot: _root_.scala.Int): _root_.com.anjunar.scalaee.reflection.spi.ClassMetadata =
     (slot: @_root_.scala.annotation.switch) match
       case 0 => (new _root_.p5.lib.`Clock$$Reflection`(): _root_.scala.AnyRef).asInstanceOf[_root_.com.anjunar.scalaee.reflection.spi.ClassMetadata]
-      case 1 => (new _root_.p5.lib.`JNamed$$Reflection`(): _root_.scala.AnyRef).asInstanceOf[_root_.com.anjunar.scalaee.reflection.spi.ClassMetadata]
-      case 2 => (new _root_.p5.lib.`Logged$$Reflection`(): _root_.scala.AnyRef).asInstanceOf[_root_.com.anjunar.scalaee.reflection.spi.ClassMetadata]
-      case 3 => (new _root_.p5.lib.`Remote$$Reflection`(): _root_.scala.AnyRef).asInstanceOf[_root_.com.anjunar.scalaee.reflection.spi.ClassMetadata]
-      case 4 => (new _root_.p5.lib.`RequestScoped$$Reflection`(): _root_.scala.AnyRef).asInstanceOf[_root_.com.anjunar.scalaee.reflection.spi.ClassMetadata]
-      case 5 => (new _root_.p5.lib.`Scoped$$Reflection`(): _root_.scala.AnyRef).asInstanceOf[_root_.com.anjunar.scalaee.reflection.spi.ClassMetadata]
+      case 1 => (new _root_.p5.lib.`Delegate$$Reflection`(): _root_.scala.AnyRef).asInstanceOf[_root_.com.anjunar.scalaee.reflection.spi.ClassMetadata]
+      case 2 => (new _root_.p5.lib.`JNamed$$Reflection`(): _root_.scala.AnyRef).asInstanceOf[_root_.com.anjunar.scalaee.reflection.spi.ClassMetadata]
+      case 3 => (new _root_.p5.lib.`Logged$$Reflection`(): _root_.scala.AnyRef).asInstanceOf[_root_.com.anjunar.scalaee.reflection.spi.ClassMetadata]
+      case 4 => (new _root_.p5.lib.`MixedScope$$Reflection`(): _root_.scala.AnyRef).asInstanceOf[_root_.com.anjunar.scalaee.reflection.spi.ClassMetadata]
+      case 5 => (new _root_.p5.lib.`OptionalScoped$$Reflection`(): _root_.scala.AnyRef).asInstanceOf[_root_.com.anjunar.scalaee.reflection.spi.ClassMetadata]
+      case 6 => (new _root_.p5.lib.`OptionalStereotype$$Reflection`(): _root_.scala.AnyRef).asInstanceOf[_root_.com.anjunar.scalaee.reflection.spi.ClassMetadata]
+      case 7 => (new _root_.p5.lib.`Produced$$Reflection`(): _root_.scala.AnyRef).asInstanceOf[_root_.com.anjunar.scalaee.reflection.spi.ClassMetadata]
+      case 8 => (new _root_.p5.lib.`Remote$$Reflection`(): _root_.scala.AnyRef).asInstanceOf[_root_.com.anjunar.scalaee.reflection.spi.ClassMetadata]
+      case 9 => (new _root_.p5.lib.`RequestScoped$$Reflection`(): _root_.scala.AnyRef).asInstanceOf[_root_.com.anjunar.scalaee.reflection.spi.ClassMetadata]
+      case 10 => (new _root_.p5.lib.`Scoped$$Reflection`(): _root_.scala.AnyRef).asInstanceOf[_root_.com.anjunar.scalaee.reflection.spi.ClassMetadata]
+      case 11 => (new _root_.p5.lib.`Session$$Reflection`(): _root_.scala.AnyRef).asInstanceOf[_root_.com.anjunar.scalaee.reflection.spi.ClassMetadata]
       case _ => noSuchSlot(slot)

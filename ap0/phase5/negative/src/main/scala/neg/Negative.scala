@@ -94,12 +94,42 @@ final class Name(val value: String) extends AnyVal
 trait GBox[T]:
   def get(): T
 
-/** A value-class result that shares its JVM key with a generic member: `get()Ljava/lang/String;` and the bridge
-  * `get()Ljava/lang/Object;` are both declared in `NameBox`, and only `Method.getReturnType`, which ADR-007 does not
-  * allow, could tell them apart: not proxyable (R131).
+/** A value-class result that shares its JVM key with a generic member: the proxy class of `[NameBox]` has
+  * `get()Ljava/lang/String;` (expects the underlying `String`) and `get()Ljava/lang/Object;` (of `GBox`, expects the boxed
+  * `Name`), and the JDK passes the same `Method`, `NameBox.get()String`, to both, so no handler can tell them apart, not
+  * even through `Method.getReturnType` (phase-5 follow-up, `KeyTableSuite`): not proxyable (R131).
   */
 trait NameBox extends GBox[Name]:
   override def get(): Name
 @p5.lib.Scoped
 final class NameBoxImpl extends NameBox:
   def get(): Name = new Name("n")
+
+/** Phase-5 follow-up: result and parameter requests that find no proxyable trait (R136, R137). */
+object NegProducers:
+  @p5.lib.Produced def plain: Plain             = new Plain
+  @p5.lib.Produced def number: Int              = 1
+  @p5.lib.Produced def sealedOne: Sealed        = new SealedImpl
+  @p5.lib.Produced def generic[T](t: T): T      = t
+
+final class NegDecorator(@p5.lib.Delegate val plain: Plain, @p5.lib.Delegate val sealedOne: Sealed):
+  def handle(@p5.lib.Delegate cm: UsesCm): Int = 1
+
+/** Phase-5 follow-up, decision 4: classes without proxyable trait that request optionally (R130 as an info) and not. */
+@p5.lib.OptionalScoped
+final class PlainOptional:
+  def x(): Int = 1
+
+@p5.lib.OptionalStereotype
+final class PlainStereotyped:
+  def x(): Int = 1
+
+/** An optional scope and an interceptor binding: the binding is not optional, so R130 stays a warning. */
+@p5.lib.OptionalScoped
+final class PlainOptionalBound:
+  @Logged
+  def x(): Int = 1
+
+@p5.lib.MixedScope
+final class PlainMixed:
+  def x(): Int = 1

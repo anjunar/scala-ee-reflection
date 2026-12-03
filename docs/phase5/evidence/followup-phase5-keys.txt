@@ -1,0 +1,113 @@
+  29 traits and Java interfaces, 26 proxyable
+  not proxyable: p1.Animal: p1.Animal is not proxyable: it is a Scala sealed trait: the JVM does not know sealed, so the JDK would implement it and break exhaustive matches
+  not proxyable: p1.Expr: p1.Expr is not proxyable: it is a Scala sealed trait: the JVM does not know sealed, so the JDK would implement it and break exhaustive matches
+  not proxyable: p2.Mode: p2.Mode is not proxyable: it is a Scala sealed trait: the JVM does not know sealed, so the JDK would implement it and break exhaustive matches
+  85 stored JVM methods of 26 traits found among Class.getMethods()
+  Auditable audit()Ljava/lang/String; -> Auditable.audit
+  Auditable find(I)Ljava/lang/String; -> Auditable.find
+  Base describe()Ljava/lang/String; -> Base.describe
+  Base kind()Ljava/lang/String; -> Base.kind
+  Base save(Ljava/lang/Object;)Ljava/lang/String; -> Base.save
+  Base saveAll(Ljava/lang/Object;)I -> Base.saveAll
+  Clock now()J -> Clock.now
+  Clock zone()Ljava/lang/String; -> Clock.zone
+  Counter increment(I)I -> Counter.increment
+  Counter total()I -> Counter.total
+  Exotic $plus$plus(I)I -> Exotic.$plus$plus
+  Exotic both(Lcom/acme/proxy/Auditable;)Ljava/lang/String; -> Exotic.both
+  Exotic bounded(Ljava/lang/CharSequence;)I -> Exotic.bounded
+  Exotic concrete()Ljava/lang/String; -> Exotic.concrete
+  Exotic curried(ILjava/lang/String;)Ljava/lang/String; -> Exotic.curried
+  Exotic either(Ljava/lang/Object;)Ljava/lang/String; -> Exotic.either
+  Exotic first(Ljava/lang/Object;)Ljava/lang/Object; -> Exotic.first
+  Exotic firstRef([Ljava/lang/Object;)Ljava/lang/Object; -> Exotic.firstRef
+  Exotic ints([I)I -> Exotic.ints
+  Exotic lazily(Lscala/Function0;)I -> Exotic.lazily
+  Exotic length(D)D -> Exotic.length
+  Exotic lengths([Lcom/acme/proxy/Meters;)D -> Exotic.lengths
+  Exotic matrix([[J)I -> Exotic.matrix
+  Exotic nested(Lcom/acme/proxy/Outer$Inner;)I -> Exotic.nested
+  Exotic nothing()V -> Exotic.nothing
+  Exotic odd$u0020name()Ljava/lang/String; -> Exotic.odd$u0020name
+  Exotic prims(CBSF)Ljava/lang/String; -> Exotic.prims
+  Exotic strings([Ljava/lang/String;)I -> Exotic.strings
+  Exotic sum(Lscala/collection/immutable/Seq;)I -> Exotic.sum
+  Exotic text(Ljava/lang/CharSequence;)Ljava/lang/String; -> Exotic.text
+  Exotic unit()D -> Exotic.unit
+  Finder exists(Ljava/lang/Object;)Z -> Finder.exists
+  Finder load(Ljava/lang/Object;)Ljava/lang/String; -> Finder.load
+  Greeter greet(Ljava/lang/String;)Ljava/lang/String; -> Greeter.greet
+  Greeter greetLater(Ljava/lang/String;)Lscala/concurrent/Future; -> Greeter.greetLater
+  Greeter greeting()Ljava/lang/String; -> Greeter.greeting
+  Greeter shout(Ljava/lang/String;)Ljava/lang/String; -> Greeter.shout
+  HasName name()Ljava/lang/String; -> HasName.name
+  Inventory count()I -> Inventory.count
+  JNamed count(Ljava/lang/String;)I -> JNamed.count
+  JNamed getName()Ljava/lang/String; -> JNamed.getName
+  JNamed greet()Ljava/lang/String; -> JNamed.greet
+  JNamed setName(Ljava/lang/String;)V -> JNamed.setName
+  Ledger balance()J -> Ledger.balance
+  Left m(I)Ljava/lang/String; -> Left.m
+  Left over(I)Ljava/lang/String; -> Root.over
+  Left over(Ljava/lang/String;)Ljava/lang/String; -> Root.over
+  Notifier send(Ljava/lang/String;)Ljava/lang/String; -> Notifier.send
+  RemoteCatalog describe(Ljava/lang/String;)Ljava/lang/String; -> RemoteCatalog.describe
+  RemoteCatalog fetch(Ljava/lang/String;)Lscala/concurrent/Future; -> RemoteCatalog.fetch
+  RemoteCatalog lookup(Ljava/lang/String;)I -> RemoteCatalog.lookup
+  RemoteCatalog region()Ljava/lang/String; -> RemoteCatalog.region
+  Repo id(Ljava/lang/Object;)Ljava/lang/Object; -> Repo.id
+  Repo save(Ljava/lang/Object;Lscala/DummyImplicit;)Ljava/lang/String; -> Repo.save
+  Repository findById(Ljava/util/UUID;)Lscala/Option; -> Repository.findById
+  Right m(I)Ljava/lang/String; -> Right.m
+  Right over(I)Ljava/lang/String; -> Right.over
+  Right over(Ljava/lang/String;)Ljava/lang/String; -> Root.over
+  Root m(I)Ljava/lang/String; -> Root.m
+  Root over(I)Ljava/lang/String; -> Root.over
+  Root over(Ljava/lang/String;)Ljava/lang/String; -> Root.over
+  Shape area()D -> Shape.area
+  Shape area()D -> Shape.area
+  Shape describe()Ljava/lang/String; -> Shape.describe
+  Shaped label()Ljava/lang/String; -> Shaped.label
+  Shaped sides()I -> Shaped.sides
+  Sink put(Ljava/lang/Object;)V -> Sink.put
+  Source next()Ljava/lang/Object; -> Source.next
+  UserFinder exists(Ljava/lang/Object;)Z -> Finder.exists
+  UserFinder first()J -> UserFinder.first
+  UserFinder load(J)Ljava/lang/String; -> UserFinder.load
+  UserFinder load(Ljava/lang/Object;)Ljava/lang/String; -> UserFinder.load
+  UserRepo async()Lscala/concurrent/Future; -> UserRepo.async
+  UserRepo declared()Ljava/lang/String; -> UserRepo.declared
+  UserRepo describe()Ljava/lang/String; -> Base.describe
+  UserRepo fail()Ljava/lang/String; -> UserRepo.fail
+  UserRepo find(I)Ljava/lang/String; -> UserRepo.find
+  UserRepo find(JZ)Ljava/lang/String; -> UserRepo.find
+  UserRepo find(Ljava/lang/String;)Ljava/lang/String; -> UserRepo.find
+  UserRepo kind()Ljava/lang/String; -> Base.kind
+  UserRepo label()Ljava/lang/String; -> UserRepo.label
+  UserRepo note()Ljava/lang/String; -> UserRepo.note
+  UserRepo note_$eq(Ljava/lang/String;)V -> UserRepo.note_$eq
+  UserRepo origin()Ljava/lang/String; -> UserRepo.origin
+  UserRepo risky()Ljava/lang/String; -> UserRepo.risky
+  UserRepo save(Ljava/lang/Object;)Ljava/lang/String; -> UserRepo.save
+  UserRepo save(Ljava/lang/String;)Ljava/lang/String; -> UserRepo.save
+  UserRepo saveAll(Ljava/lang/Object;)I -> UserRepo.saveAll
+  UserRepo saveAll([Ljava/lang/String;)I -> UserRepo.saveAll
+  UserRepo version()I -> UserRepo.version
+  Visitor visit(Lp1/Catalog$Entry;)Ljava/lang/String; -> Visitor.visit
+  91 JVM methods mapped
+  Exotic.length: generated com.acme.proxy.Meters, JVM double
+  Exotic.text: generated java.lang.Object, JVM java.lang.CharSequence
+  Exotic.both: generated java.lang.Object, JVM com.acme.proxy.Auditable
+  Exotic.firstRef: generated java.lang.Object, JVM [Ljava.lang.Object;
+  UserFinder.load: generated com.acme.proxy.UserId, JVM long
+  Proxy shape Proxy[com.acme.proxy.Auditable, com.acme.proxy.UserRepo] has no member for the JVM method com$acme$proxy$UserRepo$_setter_$origin_$eq(Ljava/lang/String;) declared in com.acme.proxy.UserRepo (a member the compiler adds after TASTy is written, such as the initialiser of a concrete trait val, is never proxied; 11.3)
+  11 registered shapes, 104 proxy-class methods resolved
+  [TagHolder] and [TagHolder, Holder]: TagHolder.get()String for both calls; [Holder, TagHolder]: Holder.get()Object and TagHolder.get()String
+p5.keys.KeyTableSuite:
+  + the corpus has proxyable and non-proxyable traits; the non-proxyable ones carry their reason 0.01s
+  + 11.3: every stored JVM method of a proxyable trait is a method of Class.getMethods(), descriptor and return type included 0.008s
+  + 11.3: every method of Class.getMethods() of a proxyable trait is in its merged table, with its descriptor, and reaches a member of its JVM name 0.012s
+  + 10.3, 11.2: parameter classes accept what the JVM passes: equal, or more general (unions erased to Object), or a value class the handler converts 0.014s
+  + check 1 at the proxy class: every method of every registered proxy class resolves; the trait-val initialiser raises UnmappedProxyMethodException 0.023s
+  + 11.4, phase-5 follow-up: for one key with two return types the JDK passes the same Method to both proxy methods, unless the generic interface is foremost 0.006s
+passed: total 1, failed 0, errors 0, passed 1, cached 0

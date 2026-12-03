@@ -1,0 +1,204 @@
+# verify-static.ps1, 2026-12-03T02:36:32, root C:\Users\Patrick\IdeaProjects\p5-snap
+# git d63c6e9 Phase-5 follow-up, decision 4: @proxied(optional = true)
+# Scala 3.9.0 (SCALA_EE_SCALA_VERSION for an sbt server this script starts)
+# sbt server started with a private, empty action cache: C:\Users\Patrick\AppData\Local\Temp\scala-ee-verify-20261203023632
+STEP unit           ok     in 64 s: scalaEeReflectionApi/test; scalaEeReflectionRuntime/test; scalaEeReflectionCompiler/test
+UNIT test summaries: 9/0 failed, 9/0 failed, 5/0 failed, 5/0 failed, 1/0 failed, 1/0 failed
+STEP golden         ok     in 112 s: ap0GoldenTest
+STEP scan           ok     in 13 s: forbiddenApiCheck; ap0Synthetic/forbiddenApiCheck
+STEP large          ok     in 7 s: ap0LargeClass/largeCheck
+STEP agent          ok     in 6 s: ap0Native/agentTrace
+STEP conformance    ok     in 27 s: all ap0Native/nativeCompare ap0Native/registryDump
+STEP synthetic      ok     in 37 s: ap0Synthetic/registryDumpNative
+STEP calls          ok     in 38 s: ap0SyntheticDiff/differentialCalls
+STEP no-module      ok     in 27 s: ap0Synthetic/noModuleCheck
+STEP ext            ok     in 31 s: ap0ExtApp/extChecks
+STEP annotations    ok     in 78 s: ap0AnnChecks/annotationChecks
+STEP phase1         ok     in 48 s: ap0Phase1Checks/phase1Checks
+STEP concurrency    ok     in 102 s: ap0Phase1Checks/concurrencyCheck; ap0SyntheticDiff/concurrencyCheck
+STEP allocation     ok     in 6 s: ap0Phase1Checks/allocationCheck
+STEP isolation      ok     in 11 s: ap0IsolationCheck
+STEP no-module-lookup ok     in 22 s: noModuleLookup
+STEP duplicates     ok     in 45 s: ap0DupConflict/duplicateChecks
+STEP phase5-static  ok     in 18 s: ap0Phase5Negative/phase5NegativeCheck; ap0Phase5Keys/test
+STEP phase5         ok     in 139 s: ap0Phase5Checks/phase5Checks; ap0Phase5Checks/phase5Native; ap0Phase5Checks/phase5Agent
+STEP link-check     ok     in 23 s: linkCheck
+STEP extra-phase2-checks ok     in 28 s: ap0Phase2Checks/phase2Checks
+STEP extra-phase2-registry-dump ok     in 25 s: ap0Phase2Checks/phase2RegistryDump
+EXECUTABLE ap0-ann-checks/ap0/annotations/annotation-checks.exe                       15638528 bytes
+EXECUTABLE ap0-dup-conflict/ap0/duplicates/duplicates-app.exe                         15503360 bytes
+EXECUTABLE ap0-dup-conflict/ap0/duplicates/duplicates-conflict.exe                    14278656 bytes
+EXECUTABLE ap0-ext-app/ap0/ext/ext-checks.exe                                         15626240 bytes
+EXECUTABLE ap0-native/ap0/ap0-conformance.exe                                         16494592 bytes
+EXECUTABLE ap0-phase1-checks/ap0/phase1/concurrency.exe                               16330752 bytes
+EXECUTABLE ap0-phase1-checks/ap0/phase1/phase1-checks.exe                             16273408 bytes
+EXECUTABLE ap0-phase2-checks/ap0/phase2-dump/phase2-dump.exe                          16904192 bytes
+EXECUTABLE ap0-phase2-checks/ap0/phase2/phase2-checks.exe                             16900096 bytes
+EXECUTABLE ap0-phase5-checks/ap0/phase5-check9/image-a-callsites.exe                  16711680 bytes
+EXECUTABLE ap0-phase5-checks/ap0/phase5-check9/image-b-json.exe                       16719872 bytes
+EXECUTABLE ap0-phase5-checks/ap0/phase5-check9/image-c-negative.exe                   16596992 bytes
+EXECUTABLE ap0-phase5-checks/ap0/phase5/phase5-checks.exe                             17244160 bytes
+EXECUTABLE ap0-synthetic-diff/ap0/calls/calls.exe                                     28180480 bytes
+EXECUTABLE ap0-synthetic-diff/ap0/concurrency/concurrency.exe                         19009536 bytes
+EXECUTABLE ap0-synthetic/ap0/dump-native/synthetic-dump.exe                           28008448 bytes
+EXECUTABLE ap0-synthetic/ap0/no-module/no-module.exe                                  14721024 bytes
+EXECUTABLE scala-ee-reflection/ap0/no-module-lookup/no-module.exe                     14307328 bytes
+RESULT agent-reachability-metadata.json.txt              10 lines  sha256 1AD5A20675DD7407
+RESULT allocation.txt                                    22 lines  sha256 6EFD796C80785318
+RESULT annotation-checks-jvm.txt                         15 lines  sha256 043C0025015A9DAC
+RESULT annotation-checks-native.txt                      15 lines  sha256 60B5A31A1C7309BA
+RESULT concurrency-phase1-jvm.txt                        10 lines  sha256 E238099EA04BAC75
+RESULT concurrency-phase1-native.txt                     10 lines  sha256 918F26DEBCF1766D
+RESULT concurrency-synthetic-jvm.txt                     10 lines  sha256 92682893721D9BBE
+RESULT concurrency-synthetic-native.txt                  10 lines  sha256 7B101F1AAFC61E7E
+RESULT conformance-compare.txt                            2 lines  sha256 228C4D59BC63DFA0
+RESULT conformance-jvm.txt                               12 lines  sha256 26ED2A18E0FAC92B
+RESULT conformance-native.txt                            12 lines  sha256 26ED2A18E0FAC92B
+RESULT duplicates.txt                                    32 lines  sha256 5C71B8102C389408
+RESULT ext-checks-jvm.txt                                19 lines  sha256 B8CAF0F545B66535
+RESULT ext-checks-native.txt                             19 lines  sha256 C49612724E775E3B
+RESULT fixture-registry-dump-jvm.txt                    192 lines  sha256 30570656652A411D
+RESULT fixture-registry-dump-native.txt                 192 lines  sha256 30570656652A411D
+RESULT forbidden-api-scan-synthetic.txt                   4 lines  sha256 CF38FA908E9AB747
+RESULT forbidden-api-scan.txt                            67 lines  sha256 EE55C36B5EDB2F27
+RESULT golden-test.txt                                   98 lines  sha256 91F1CAE1896D59CD
+RESULT isolation.txt                                      8 lines  sha256 9CF55D37E10A7F18
+RESULT large-class.txt                                    3 lines  sha256 1418728900213B06
+RESULT link-check.txt                                     8 lines  sha256 D25F7B0BC05B65E1
+RESULT no-module-lookup.txt                               5 lines  sha256 90A76B3027F2E068
+RESULT no-module.txt                                      5 lines  sha256 CB67F649180F9D1A
+RESULT phase1-checks-jvm.txt                             54 lines  sha256 1FCDFD73F2D4BEC9
+RESULT phase1-checks-native.txt                          54 lines  sha256 663A5C69E368CAEE
+RESULT phase2-checks-jvm.txt                             28 lines  sha256 118EB39F67916B7F
+RESULT phase2-checks-native.txt                          28 lines  sha256 C501F655E924E058
+RESULT phase2-registry-dump-jvm.txt                    1913 lines  sha256 5666FECD03CACC20
+RESULT phase2-registry-dump-native.txt                 1913 lines  sha256 5666FECD03CACC20
+RESULT phase5-agent.txt                                 104 lines  sha256 9337F32BEB4A0BCC
+RESULT phase5-check9.txt                                 36 lines  sha256 F03075EC59BEF65D
+RESULT phase5-checks-jvm.txt                             63 lines  sha256 7CBC2E415A3A1604
+RESULT phase5-checks-native.txt                          63 lines  sha256 DB1BE79079767C2E
+RESULT phase5-negative.txt                               68 lines  sha256 6A87D0D91FA074AE
+RESULT synthetic-calls-jvm.txt                        21248 lines  sha256 F99A9D7BC81D8A02
+RESULT synthetic-calls-native.txt                     21248 lines  sha256 F99A9D7BC81D8A02
+RESULT synthetic-registry-dump-jvm.txt                87622 lines  sha256 4A929EE1805EDD40
+RESULT synthetic-registry-dump-native.txt             87622 lines  sha256 4A929EE1805EDD40
+COMPARE agent-reachability-metadata.json.txt         identical
+COMPARE allocation.txt                               identical
+COMPARE annotation-checks-jvm.txt                    identical
+COMPARE annotation-checks-native.txt                 identical
+COMPARE concurrency-phase1-jvm.txt                   identical
+COMPARE concurrency-phase1-native.txt                identical
+COMPARE concurrency-synthetic-jvm.txt                identical
+COMPARE concurrency-synthetic-native.txt             identical
+COMPARE conformance-compare.txt                      2 lines differ (<= C:\Users\Patrick\AppData\Local\Temp\claude\3a0c1231555d03c3\a482fc5d-fdad-4d65-a701-5b8f35125dee\scratchpad\checks2\static-3.9.0, => this run)
+  => JVM exit code 0, wall 423 ms; native exit code 0, wall 70 ms
+  <= JVM exit code 0, wall 442 ms; native exit code 0, wall 62 ms
+COMPARE conformance-jvm.txt                          identical
+COMPARE conformance-native.txt                       identical
+COMPARE duplicates.txt                               identical
+COMPARE ext-checks-jvm.txt                           identical
+COMPARE ext-checks-native.txt                        identical
+COMPARE fixture-registry-dump-jvm.txt                identical
+COMPARE fixture-registry-dump-native.txt             identical
+COMPARE forbidden-api-scan-synthetic.txt             identical
+COMPARE forbidden-api-scan.txt                       41 lines differ (<= C:\Users\Patrick\AppData\Local\Temp\claude\3a0c1231555d03c3\a482fc5d-fdad-4d65-a701-5b8f35125dee\scratchpad\checks2\static-3.9.0, => this run)
+  => scala-ee-reflection-api  224 class files,  24225 references checked, 439 invokedynamic constants (classes with lambdas: 16, with indy string concatenation: 33)
+  <= scala-ee-reflection-api  221 class files,  24197 references checked, 439 invokedynamic constants (classes with lambdas: 16, with indy string concatenation: 33)
+  => ap0-phase5-lib (generated)   13 class files,    327 references checked,   0 invokedynamic constants (classes with lambdas: 0, with indy string concatenation: 0); generated code: must be 0
+  <= ap0-phase5-lib (generated)    7 class files,    171 references checked,   0 invokedynamic constants (classes with lambdas: 0, with indy string concatenation: 0); generated code: must be 0
+  => ap0-phase5-app (generated)   12 class files,    383 references checked,   0 invokedynamic constants (classes with lambdas: 0, with indy string concatenation: 0); generated code: must be 0
+  <= ap0-phase5-app (generated)    4 class files,    134 references checked,   0 invokedynamic constants (classes with lambdas: 0, with indy string concatenation: 0); generated code: must be 0
+  => proxy creation: ap0-phase5-app (generated): com/anjunar/scalaee/reflection/generated/com_anjunar_ap0_phase5_app/Proxies.newProxyInstance: constant [Inventory]
+  <= Method.invoke or InvocationHandler.invokeDefault referenced: false
+  => proxy creation: ap0-phase5-app (generated): com/anjunar/scalaee/reflection/generated/com_anjunar_ap0_phase5_app/Proxies.newProxyInstance: constant [Ledger]
+  <= exempt (compile time only): scala-ee-reflection-api: com/anjunar/scalaee/reflection/internal/quoted/TypeLifter$ -> scala/runtime/LazyVals$Evaluating$: lazy val (13.1 rule 2)
+  => proxy creation: ap0-phase5-app (generated): com/anjunar/scalaee/reflection/generated/com_anjunar_ap0_phase5_app/Proxies.newProxyInstance: constant [Notifier]
+  <= exempt (compile time only): scala-ee-reflection-api: com/anjunar/scalaee/reflection/internal/quoted/TypeLifter$ -> scala/runtime/LazyVals: lazy val (13.1 rule 2)
+COMPARE golden-test.txt                              52 lines differ (<= C:\Users\Patrick\AppData\Local\Temp\claude\3a0c1231555d03c3\a482fc5d-fdad-4d65-a701-5b8f35125dee\scratchpad\checks2\static-3.9.0, => this run)
+  => ap0-domain: command-line run 1: classes=4 written=7 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=2142 generator-ms=922 (forked JVM, 1145 ms)
+  <= ap0-domain: command-line run 1: classes=4 written=7 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=2142 generator-ms=961 (forked JVM, 1185 ms)
+  => ap0-domain: command-line run 2: classes=4 written=7 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=2142 generator-ms=918 (forked JVM, 1113 ms)
+  <= ap0-domain: command-line run 2: classes=4 written=7 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=2142 generator-ms=979 (forked JVM, 1181 ms)
+  => ap0-app: command-line run 1: classes=2 written=5 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=1000 generator-ms=1098 (forked JVM, 1286 ms)
+  <= ap0-app: command-line run 1: classes=2 written=5 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=1000 generator-ms=1178 (forked JVM, 1375 ms)
+  => ap0-app: command-line run 2: classes=2 written=5 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=1000 generator-ms=1124 (forked JVM, 1316 ms)
+  <= ap0-app: command-line run 2: classes=2 written=5 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=1000 generator-ms=1145 (forked JVM, 1330 ms)
+  => ap0-synthetic (synth/edge): command-line run 1: classes=1112 written=1015 unchanged=0 deleted=0 warnings=5 infos=3 encoded-bytes=1133113 generator-ms=4379 (forked JVM, 4580 ms)
+  <= ap0-synthetic (synth/edge): command-line run 1: classes=1112 written=1015 unchanged=0 deleted=0 warnings=5 infos=3 encoded-bytes=1133113 generator-ms=4217 (forked JVM, 4431 ms)
+  => ap0-synthetic (synth/edge): command-line run 2: classes=1112 written=1015 unchanged=0 deleted=0 warnings=5 infos=3 encoded-bytes=1133113 generator-ms=4349 (forked JVM, 4550 ms)
+  <= ap0-synthetic (synth/edge): command-line run 2: classes=1112 written=1015 unchanged=0 deleted=0 warnings=5 infos=3 encoded-bytes=1133113 generator-ms=4233 (forked JVM, 4437 ms)
+COMPARE isolation.txt                                2 lines differ (<= C:\Users\Patrick\AppData\Local\Temp\claude\3a0c1231555d03c3\a482fc5d-fdad-4d65-a701-5b8f35125dee\scratchpad\checks2\static-3.9.0, => this run)
+  => ap0-phase1: command-line run 1: error: exit 1: error: 1 TASTy file(s) of the module cannot be read, so their classes are not described; a clean build of the module repairs a file that incremental compilation left stale (R20). classes=63 written=54 unchanged=0 deleted=0 warnings=5 infos=2 encoded-bytes=26032 generator-ms=2694 (forked JVM, 2942 ms)
+  <= ap0-phase1: command-line run 1: error: exit 1: error: 1 TASTy file(s) of the module cannot be read, so their classes are not described; a clean build of the module repairs a file that incremental compilation left stale (R20). classes=63 written=54 unchanged=0 deleted=0 warnings=5 infos=2 encoded-bytes=26032 generator-ms=2164 (forked JVM, 2368 ms)
+COMPARE large-class.txt                              identical
+COMPARE link-check.txt                               identical
+COMPARE no-module-lookup.txt                         identical
+COMPARE no-module.txt                                identical
+COMPARE phase1-checks-jvm.txt                        identical
+COMPARE phase1-checks-native.txt                     identical
+COMPARE phase2-checks-jvm.txt                        identical
+COMPARE phase2-checks-native.txt                     identical
+COMPARE phase2-registry-dump-jvm.txt                 identical
+COMPARE phase2-registry-dump-native.txt              identical
+COMPARE phase5-agent.txt                             55 lines differ (<= C:\Users\Patrick\AppData\Local\Temp\claude\3a0c1231555d03c3\a482fc5d-fdad-4d65-a701-5b8f35125dee\scratchpad\checks2\static-3.9.0, => this run)
+  => proxy shapes recorded: [com.acme.proxy.Auditable, com.acme.proxy.UserRepo] [com.acme.proxy.Auditable, p5.lib.Clock] [com.acme.proxy.Counter, p5.lib.JNamed] [com.acme.proxy.Exotic] [com.acme.proxy.Greeter] [com.acme.proxy.Greeter, p5.lib.Clock] [com.acme.proxy.RemoteCatalog] [com.acme.proxy.UserFinder] [p5.app.Inventory] [p5.app.Ledger] [p5.app.Notifier]
+  <= proxy shapes recorded: [com.acme.proxy.Auditable, com.acme.proxy.UserRepo] [com.acme.proxy.Auditable, p5.lib.Clock] [com.acme.proxy.Counter, p5.lib.JNamed] [com.acme.proxy.Exotic] [com.acme.proxy.Greeter] [com.acme.proxy.Greeter, p5.lib.Clock] [com.acme.proxy.RemoteCatalog] [com.acme.proxy.UserFinder]
+  => proxy shapes the modules register: [com.acme.proxy.Auditable, com.acme.proxy.UserRepo] [com.acme.proxy.Auditable, p5.lib.Clock] [com.acme.proxy.Counter, p5.lib.JNamed] [com.acme.proxy.Exotic] [com.acme.proxy.Greeter] [com.acme.proxy.Greeter, p5.lib.Clock] [com.acme.proxy.RemoteCatalog] [com.acme.proxy.UserFinder] [p5.app.Inventory] [p5.app.Ledger] [p5.app.Notifier]
+  <= proxy shapes the modules register: [com.acme.proxy.Auditable, com.acme.proxy.UserRepo] [com.acme.proxy.Auditable, p5.lib.Clock] [com.acme.proxy.Counter, p5.lib.JNamed] [com.acme.proxy.Exotic] [com.acme.proxy.Greeter] [com.acme.proxy.Greeter, p5.lib.Clock] [com.acme.proxy.RemoteCatalog] [com.acme.proxy.UserFinder]
+  => reflection entries: 11 (all proxy entries: true); other sections: 
+  <= reflection entries: 8 (all proxy entries: true); other sections: 
+  =>       },
+  <=       }
+  =>       {
+  <=     ],
+  =>         "type": {
+  <=     "resources": [
+COMPARE phase5-check9.txt                            24 lines differ (<= C:\Users\Patrick\AppData\Local\Temp\claude\3a0c1231555d03c3\a482fc5d-fdad-4d65-a701-5b8f35125dee\scratchpad\checks2\static-3.9.0, => this run)
+  => jvm-callsites      exit 0, wall 322 ms, 16 PASS, 0 FAIL
+  <= jvm-callsites      exit 0, wall 316 ms, 14 PASS, 0 FAIL
+  => jvm-dynamic        exit 0, wall 320 ms, 16 PASS, 0 FAIL
+  <= jvm-dynamic        exit 0, wall 312 ms, 14 PASS, 0 FAIL
+  => image-a-callsites  exit 0, wall 52 ms, 16 PASS, 0 FAIL
+  <= image-a-callsites  exit 0, wall 50 ms, 14 PASS, 0 FAIL
+  => image-b-json       exit 0, wall 47 ms, 16 PASS, 0 FAIL
+  <= image-b-json       exit 0, wall 51 ms, 14 PASS, 0 FAIL
+  => image-c-negative   exit 1, wall 80 ms, 2 PASS, 14 FAIL
+  <= image-c-negative   exit 1, wall 55 ms, 2 PASS, 12 FAIL
+  => image-a-callsites  build 23,6 s, executable 16711680 bytes
+  <= image-a-callsites  build 20,5 s, executable 16678912 bytes
+COMPARE phase5-checks-jvm.txt                        8 lines differ (<= C:\Users\Patrick\AppData\Local\Temp\claude\3a0c1231555d03c3\a482fc5d-fdad-4d65-a701-5b8f35125dee\scratchpad\checks2\static-3.9.0, => this run)
+  => [PASS] 09 native registration: 11 registered shapes instantiated: [Auditable, UserRepo] [Counter, JNamed] [Exotic] [Greeter] [RemoteCatalog] [UserFinder] [Auditable, Clock] [Greeter, Clock] [Inventory] [Ledger] [Notifier]; which registration made them available is decided by the harness (JVM, call-site image, JSON image, negative control)
+  <= [PASS] 09 native registration: 8 registered shapes instantiated: [Auditable, UserRepo] [Counter, JNamed] [Exotic] [Greeter] [RemoteCatalog] [UserFinder] [Auditable, Clock] [Greeter, Clock]; which registration made them available is decided by the harness (JVM, call-site image, JSON image, negative control)
+  => [PASS] 10 no Method.invoke, no invokeDefault: the other checks reached every application method through generated dispatchers; static proof: forbiddenApiCheck (ADR-007 proxy boundary, constant interface arrays); JVM proof: agent trace; native proof: these lines from images built with --exact-reachability-metadata and no hand-written metadata
+  <= [PASS] 10 no Method.invoke, no invokeDefault: checks 01-08 and 11-14 reached every application method through generated dispatchers; static proof: forbiddenApiCheck (ADR-007 proxy boundary, constant interface arrays); JVM proof: agent trace; native proof: these lines from images built with --exact-reachability-metadata and no hand-written metadata
+  => [PASS] 15 shapes requested by result and parameter types: [Ledger] from a producer's result type, [Notifier] from a decorator's constructor parameter, the result type of a member annotated @Session; created and called (CDI RR-3, RR-22)
+  <= RESULT: 14 passed, 0 failed
+  => [PASS] 16 optional requests: an optional request registers the shape of a class with a proxyable trait as any request does; without one it is an info (negative check, RR-21)
+  => RESULT: 16 passed, 0 failed
+COMPARE phase5-checks-native.txt                     8 lines differ (<= C:\Users\Patrick\AppData\Local\Temp\claude\3a0c1231555d03c3\a482fc5d-fdad-4d65-a701-5b8f35125dee\scratchpad\checks2\static-3.9.0, => this run)
+  => [PASS] 09 native registration: 11 registered shapes instantiated: [Auditable, UserRepo] [Counter, JNamed] [Exotic] [Greeter] [RemoteCatalog] [UserFinder] [Auditable, Clock] [Greeter, Clock] [Inventory] [Ledger] [Notifier]; which registration made them available is decided by the harness (JVM, call-site image, JSON image, negative control)
+  <= [PASS] 09 native registration: 8 registered shapes instantiated: [Auditable, UserRepo] [Counter, JNamed] [Exotic] [Greeter] [RemoteCatalog] [UserFinder] [Auditable, Clock] [Greeter, Clock]; which registration made them available is decided by the harness (JVM, call-site image, JSON image, negative control)
+  => [PASS] 10 no Method.invoke, no invokeDefault: the other checks reached every application method through generated dispatchers; static proof: forbiddenApiCheck (ADR-007 proxy boundary, constant interface arrays); JVM proof: agent trace; native proof: these lines from images built with --exact-reachability-metadata and no hand-written metadata
+  <= [PASS] 10 no Method.invoke, no invokeDefault: checks 01-08 and 11-14 reached every application method through generated dispatchers; static proof: forbiddenApiCheck (ADR-007 proxy boundary, constant interface arrays); JVM proof: agent trace; native proof: these lines from images built with --exact-reachability-metadata and no hand-written metadata
+  => [PASS] 15 shapes requested by result and parameter types: [Ledger] from a producer's result type, [Notifier] from a decorator's constructor parameter, the result type of a member annotated @Session; created and called (CDI RR-3, RR-22)
+  <= RESULT: 14 passed, 0 failed
+  => [PASS] 16 optional requests: an optional request registers the shape of a class with a proxyable trait as any request does; without one it is an info (negative check, RR-21)
+  => RESULT: 16 passed, 0 failed
+COMPARE phase5-negative.txt                          78 lines differ (<= C:\Users\Patrick\AppData\Local\Temp\claude\3a0c1231555d03c3\a482fc5d-fdad-4d65-a701-5b8f35125dee\scratchpad\checks2\static-3.9.0, => this run)
+  => generator result: classes=33 written=39 unchanged=0 deleted=0 warnings=32 infos=2 encoded-bytes=12662 generator-ms=1047
+  <= generator result: classes=27 written=33 unchanged=0 deleted=0 warnings=23 infos=0 encoded-bytes=10079 generator-ms=990
+  => found    warning R136 ... neg.NegProducers.plain carries @p5.lib.Produced, which requests the proxy shape of its result type -> warning R136 ap0/phase5/negative/src/main/scala/neg/Negative.scala:110:24: neg.NegProducers.plain carries @p5.lib.Produced, which requests the proxy shape of its result type neg.Plain, but neg.Plain implements no proxyable trait or Java interface (11.4)
+  <= found    warning R131 ... trait neg.NameBox of neg.NameBoxImpl is left out of its proxy shape: it is not proxyable: its member get returns the value class neg.Name under the JVM key get(), which a generic member it overrides shares -> warning R131 ap0/phase5/negative/src/main/scala/neg/Negative.scala:104:13: trait neg.NameBox of neg.NameBoxImpl is left out of its proxy shape: it is not proxyable: its member get returns the value class neg.Name under the JVM key get(), which a generic member it overrides shares with the return types Ljava/lang/String; and Ljava/lang/Object;: the proxy cannot tell the two JVM methods apart (ADR-007 allows no Method.getReturnType) (11.4)
+  => found    warning R136 ... neg.NegProducers.number carries @p5.lib.Produced -> warning R136 ap0/phase5/negative/src/main/scala/neg/Negative.scala:111:24: neg.NegProducers.number carries @p5.lib.Produced, which requests the proxy shape of its result type scala.Int, but scala.Int implements no proxyable trait or Java interface (11.4)
+  <= registered exactly the proxyable [neg.Box], [neg.Fine], [neg.GBox], [neg.Io], [neg.Svc] (call sites, reachability-metadata.json): true
+  => found    warning R136 ... neg.NegProducers.sealedOne carries @p5.lib.Produced -> warning R136 ap0/phase5/negative/src/main/scala/neg/Negative.scala:112:24: neg.NegProducers.sealedOne carries @p5.lib.Produced, which requests the proxy shape of its result type neg.Sealed, but neg.Sealed is not proxyable: it is a Scala sealed trait: the JVM does not know sealed, so the JDK would implement it and break exhaustive matches (11.4)
+  <= all diagnostics:
+  => found    warning R136 ... neg.NegProducers.generic carries @p5.lib.Produced, which requests the proxy shape of its result type T, but it is a type parameter -> warning R136 ap0/phase5/negative/src/main/scala/neg/Negative.scala:113:24: neg.NegProducers.generic carries @p5.lib.Produced, which requests the proxy shape of its result type T, but it is a type parameter, not a class or trait type (11.4)
+  <=   warning R131 ap0/phase5/negative/src/main/scala/neg/Negative.scala:104:13: trait neg.NameBox of neg.NameBoxImpl is left out of its proxy shape: it is not proxyable: its member get returns the value class neg.Name under the JVM key get(), which a generic member it overrides shares with the return types Ljava/lang/String; and Ljava/lang/Object;: the proxy cannot tell the two JVM methods apart (ADR-007 allows no Method.getReturnType) (11.4)
+  => found    warning R137 ... parameter plain of neg.NegDecorator carries @p5.lib.Delegate, which requests the proxy shape of its type -> warning R137 ap0/phase5/negative/src/main/scala/neg/Negative.scala:115:47: parameter plain of neg.NegDecorator carries @p5.lib.Delegate, which requests the proxy shape of its type neg.Plain, but neg.Plain implements no proxyable trait or Java interface (11.4)
+  <=   warning R131 ap0/phase5/negative/src/main/scala/neg/Negative.scala:10:14: trait neg.Sealed carries @p5.lib.Remote, which requests a proxy, but it is not proxyable: it is a Scala sealed trait: the JVM does not know sealed, so the JDK would implement it and break exhaustive matches (11.4)
+COMPARE synthetic-calls-jvm.txt                      identical
+COMPARE synthetic-calls-native.txt                   identical
+COMPARE synthetic-registry-dump-jvm.txt              identical
+COMPARE synthetic-registry-dump-native.txt           identical
+# done 2026-12-03T02:51:48; failed steps: none

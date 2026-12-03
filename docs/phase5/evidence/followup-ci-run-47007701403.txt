@@ -1,0 +1,29 @@
+# CI run 47007701403 (GitHub Actions), master f40e476 (phase 5 merged as a6944ac), the first run with phase 5's steps; 2026-12-03 00:58 to 01:58 UTC
+conclusion: success
+size limits and corpus (ubuntu-latest): success
+    Corpus run - the generator over the Scala 3 standard library, scala3-compiler and scalatest-core: success
+sbt plugin, scripted tests and sample (windows-latest): success
+
+incremental and ABI scenarios (ubuntu-latest): success
+
+sbt plugin, scripted tests and sample (ubuntu-latest): success
+
+link check, Scala.js and Scala Native (ubuntu-latest): success
+    Link check (fastLinkJS, nativeLink; JVM, Node.js and native lines compared): success
+checks (windows-latest): success
+    Extension corpus and private access (JVM and native image): success
+    Phase 5 - proxy diagnostics (11.4, 11.5) and the key tables against Class.getMethods() (JVM): success
+    Phase 5 - proxy conformance on the JVM and in native images (call sites only, JSON only, negative control), agent trace: success
+    Upload the phase-5 reports: success
+checks (ubuntu-latest): success
+    Extension corpus and private access (JVM and native image): success
+    Phase 5 - proxy diagnostics (11.4, 11.5) and the key tables against Class.getMethods() (JVM): success
+    Phase 5 - proxy conformance on the JVM and in native images (call sites only, JSON only, negative control), agent trace: success
+    Upload the phase-5 reports: success
+Scala Next 3.10.1 (ubuntu-latest): success
+    Extension corpus, private access and effective annotations (JVM and native image): success
+    Phase 5 checks with Scala 3.10.1 (JVM and native images): success
+incremental and ABI scenarios (windows-latest): success
+
+generated files identical on Linux and Windows: success
+

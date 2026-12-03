@@ -17,3 +17,32 @@ final class Logged extends scala.annotation.StaticAnnotation
 /** On a trait: a target-less shape of its own (11.4), as a downstream `@RestClient`. */
 @proxied
 final class Remote extends scala.annotation.StaticAnnotation
+
+/** A producer's scope (phase-5 follow-up, CDI RR-3): on a member it requests the shape of the member's result type. */
+@com.anjunar.scalaee.reflection.annotation.proxiedResult
+final class Produced extends scala.annotation.StaticAnnotation
+
+/** A decorator's delegate (phase-5 follow-up, CDI RR-22): on a parameter it requests the shape of the parameter's type. */
+@com.anjunar.scalaee.reflection.annotation.proxiedParameter
+final class Delegate extends scala.annotation.StaticAnnotation
+
+/** A scope as CDI's normal scopes would be marked: on a class it requests the class's shape (`@proxied`), on a member the
+  * result type's (`@proxiedResult` takes precedence there), and `@Session` reaches `@proxiedResult` through `@Produced`,
+  * one meta-annotation further.
+  */
+@proxied
+@Produced
+final class Session extends scala.annotation.StaticAnnotation
+
+/** An optional request (phase-5 follow-up, decision 4; CDI RR-21): a class without proxyable trait gets R130 as an info. */
+@proxied(optional = true)
+final class OptionalScoped extends scala.annotation.StaticAnnotation
+
+/** Optional through a meta-annotation: every route to `@proxied` is optional. */
+@OptionalScoped
+final class OptionalStereotype extends scala.annotation.StaticAnnotation
+
+/** One optional and one required route: not optional. */
+@OptionalScoped
+@Scoped
+final class MixedScope extends scala.annotation.StaticAnnotation
