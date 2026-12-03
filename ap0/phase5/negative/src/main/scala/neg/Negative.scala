@@ -313,3 +313,158 @@ trait TracedTrait:
 @p5.lib.NormalScoped
 class ScopedVal:
   val v: Int = 1
+
+/** RR-19: interception requested, but a final class is served by its trait shape only: the calls through `this` in its
+  * own code are reported (R150, an info), each caller and callee once; a `super` call is not.
+  */
+trait Counter:
+  def inc(): Int
+  def twice(): Int
+@RequestScoped
+final class SelfCalling extends Counter:
+  private var n = 0
+  def inc(): Int =
+    n += 1
+    n
+  def twice(): Int =
+    inc()
+    this.inc()
+
+/** RR-19 with a delegating class proxy (S5) and no intercepted subclass (an abstract class): R139 and R150. */
+@RequestScoped
+abstract class SelfAbstract:
+  def a(): Int
+  def b(): Int = a() + 1
+
+/** 11.7: the class's own code reads private state of another instance, which on a delegating proxy is placeholders: no
+  * S5 (R138), its S4.
+  */
+@RequestScoped
+class PeerState:
+  private val secret: Int = 1
+  def same(other: PeerState): Boolean = other.secret == secret
+
+/** 11.7: the companion object reaches private state of an instance: no S5 (R138), its S4. */
+@RequestScoped
+class CompanionPeek(private val token: String):
+  def x(): Int = 1
+object CompanionPeek:
+  def peek(c: CompanionPeek): String = c.token
+
+/** 11.7: a self alias is `this`: both forms, no diagnostic. */
+@RequestScoped
+class SelfAliased:
+  self =>
+  private val secret: Int = 1
+  def x(): Int = self.secret
+
+// 11.7, the closed inertness rule set (decision D4): one class per expression form that is not inert, each with the
+// delegating form only (`@NormalScoped`, optional), so R130 is an info naming why S5 is missing and nothing is generated.
+
+/** An allocation of a class outside the allowlist. */
+@p5.lib.NormalScoped
+class InertNewOther:
+  private val r = new java.util.Random()
+  def x(): Int = r.hashCode
+
+/** An allowlisted class with an argument that is not a literal. */
+@p5.lib.NormalScoped
+class InertNewArgument(n: Int):
+  private val a = new java.util.concurrent.atomic.AtomicInteger(n)
+  def x(): Int = a.get
+
+/** A factory of the allowlist with elements. */
+@p5.lib.NormalScoped
+class InertFactoryElements:
+  private val l = List(1, 2)
+  def x(): Int = l.size
+
+/** A member of an object other than `Nil` and `None`. */
+@p5.lib.NormalScoped
+class InertModuleMember:
+  private val o = Console.out
+  def x(): Int = o.hashCode
+
+/** A string interpolation. */
+@p5.lib.NormalScoped
+class InertInterpolation(n: Int):
+  private val s = s"n=$n"
+  def x(): Int = s.length
+
+/** Arithmetic on a constructor parameter. */
+@p5.lib.NormalScoped
+class InertArithmetic(n: Int):
+  private val m = n + 1
+  def x(): Int = m
+
+/** A lambda. */
+@p5.lib.NormalScoped
+class InertLambda:
+  private val f: Int => Int = _ + 1
+  def x(): Int = f(1)
+
+/** A conditional. */
+@p5.lib.NormalScoped
+class InertIf(n: Int):
+  private val b = if n > 0 then 1 else 2
+  def x(): Int = b
+
+/** A match. */
+@p5.lib.NormalScoped
+class InertMatch(n: Int):
+  private val m = n match
+    case 0 => 1
+    case _ => 2
+  def x(): Int = m
+
+/** A throw. */
+@p5.lib.NormalScoped
+class InertThrow:
+  private val t: Int = throw new IllegalStateException("never constructed")
+  def x(): Int = t
+
+/** A loop statement. */
+@p5.lib.NormalScoped
+class InertWhile:
+  while false do ()
+  def x(): Int = 1
+
+/** A try. */
+@p5.lib.NormalScoped
+class InertTry:
+  private val t = try 1 finally ()
+  def x(): Int = t
+
+/** An assignment statement. */
+@p5.lib.NormalScoped
+class InertAssignment:
+  private var c = 0
+  c = 1
+  def x(): Int = c
+
+/** A default argument that runs code: it would be computed on the proxy. */
+@p5.lib.NormalScoped
+class InertDefault:
+  def x(y: Int = Console.out.hashCode): Int = y
+
+/** Every inert form: a literal, a constructor parameter, `None`, `Nil`, an empty allowlisted collection by `empty`, by
+  * an empty factory call and by allocation, an atomic and a lock with literal arguments, `uninitialized`, and a lazy val
+  * whose code runs on first use only. Its delegating class proxy is generated.
+  */
+@p5.lib.NormalScoped
+class InertAll(n: Int):
+  private val lit                = 1
+  private val param              = n
+  private val nothing            = None
+  private val nil                = Nil
+  private val listEmpty          = List.empty[Int]
+  private val listNone           = List[Int]()
+  private val map                = scala.collection.mutable.HashMap.empty[String, Int]
+  private val buffer             = new scala.collection.mutable.ArrayBuffer[Int](16)
+  private val atomic             = new java.util.concurrent.atomic.AtomicInteger(0)
+  private val lock               = new java.util.concurrent.locks.ReentrantLock()
+  private var later: String      = compiletime.uninitialized
+  private lazy val computed: Int = n * 2
+  def value(): Int =
+    lit + param + nothing.size + nil.size + listEmpty.size + listNone.size + map.size + buffer.size + atomic.get +
+      (if lock.isLocked then 1 else 0) + (if later == null then 0 else 1) + computed

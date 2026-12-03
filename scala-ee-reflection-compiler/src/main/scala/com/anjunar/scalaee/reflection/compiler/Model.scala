@@ -213,6 +213,15 @@ object Diagnostic:
     */
   val NotInterceptable = "R139"
 
+  // Phase 6a, part P (proxies and the index, docs/phase6/proxies-index.md) uses R150 to R159, apart from the R14x that
+  // the parallel part T may take.
+
+  /** A class served by a delegating proxy and no intercepted subclass (a trait shape or S5, no S4) calls members of that
+    * proxy through `this` in its own method bodies (CDI requirement RR-19): such calls run on the target and are not
+    * intercepted. An info, one per class, naming each caller and callee with its line.
+    */
+  val SelfInvocation = "R150"
+
 /** A proxy shape the module registers (11.4; phase 5): its interfaces in canonical order (JVM binary name), and its
   * generated proxy class (generated proxies): the members in index order, the class's type parameters with their bounds
   * (`X0 <: _root_.java.lang.Comparable[X0]`), its parents and the source of its overrides, one per member.

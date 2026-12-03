@@ -3234,6 +3234,17 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
           }
         val proxied    = if traitShape then minimal.flatMap(t => t :: This(t).tpe.baseClasses.filter(traitLike)).toSet else Set.empty[Symbol]
         val overridden = forms.delegating.toOption.getOrElse(Set.empty) ++ forms.intercepted.toOption.getOrElse(Set.empty)
+        // Phase 6a, CDI requirement RR-19: interception requested, but only a delegating proxy can serve it (a trait shape
+        // or S5, no S4): a call through `this` in the class's own code runs on the target and is not intercepted.
+        if wanted.intercepted && forms.intercepted.isLeft && (traitShape || forms.delegating.isRight) then
+          val delegated = forms.delegating.toOption.getOrElse(Set.empty[Symbol])
+          val calls = selfInvocations(c, m => delegated(m) || proxied(m.owner) || m.allOverriddenSymbols.exists(o => proxied(o.owner)))
+          if calls.nonEmpty then
+            report(Diagnostic.SelfInvocation, "info", c, tasty,
+              fullNameOf(c) + " carries " + names + ", which requests interception, but only a delegating proxy serves it (" +
+                (if traitShape then "its trait shape" else "its delegating class proxy, S5") + "; no intercepted subclass: " +
+                forms.intercepted.left.toOption.get + "), and its own code calls proxied members through this, which run on the target and are not intercepted: " +
+                calls.mkString(", ") + " (RR-19)")
         // 11.5: a requesting annotation on a method that no proxied trait declares and no class proxy overrides is not
         // intercepted (R133).
         if traitShape || forms.delegating.isRight || forms.intercepted.isRight then
@@ -3443,6 +3454,7 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
     def fail(reason: String): Nothing = throw new NotProxyable(reason)
     try
       constructionProblem(c).foreach(fail)
+      foreignStateProblem(c).foreach(fail)
       val problems = entries.map((e, why) => e.sym -> why).toMap
       This(c).tpe.baseClasses.foreach { b =>
         b.declarations.filter(t => t.isTypeDef && !t.isTypeParam && t.flags.is(Flags.Deferred)).foreach { t =>
@@ -3632,6 +3644,87 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
     val overridden = declared.flatMap(_.allOverriddenSymbols).toSet
     declared.filterNot(overridden)
 
+  /** The class definition of `b` from its TASTy, if it can be read. */
+  private def classTree(b: Symbol): Option[ClassDef] =
+    try b.tree match
+      case cd: ClassDef => Some(cd)
+      case _            => None
+    catch
+      case e: VirtualMachineError => throw e
+      case _: Throwable           => None
+
+  /** Whether `qual` is the instance itself: `this`, a self alias of the class (`selves`), or with `orSuper` `super`. */
+  private def isThis(qual: Term, selves: Set[Symbol], orSuper: Boolean): Boolean = qual match
+    case This(_)            => true
+    case Super(_, _)        => orSuper
+    case Typed(e, _)        => isThis(e, selves, orSuper)
+    case Inlined(_, Nil, e) => isThis(e, selves, orSuper)
+    case i: Ident           => selves(i.symbol)
+    case _                  => false
+
+  /** The trees of class `b` and of its companion object whose code an instance of `b` can run or be handed to. */
+  private def bodiesOf(b: Symbol): List[(ClassDef, Symbol)] =
+    val companion = b.companionModule
+    val objectClass = if companion.exists && !companion.isNoSymbol then Some(companion.moduleClass) else None
+    (classTree(b).map(_ -> b) ++ objectClass.flatMap(o => classTree(o).map(_ -> o))).toList
+
+  /** Why a delegating proxy of class `c` would be observed through another instance's state (phase 6a, 11.7 of
+    * docs/proxies/generated-proxies.md), if it would: the code of `c`, of one of its ancestor classes or of their
+    * companion objects reads, writes or calls a member that is not public, which no proxy overrides, on an instance
+    * other than `this`. When that instance is the proxy (an argument, `equals` with the proxy), the member runs on the
+    * proxy, whose state is placeholders. Code that cannot be read counts as clean: the construction check refuses an
+    * ancestor class it cannot read, and a companion object holds no instance state.
+    */
+  private def foreignStateProblem(c: Symbol): Option[String] =
+    val classes = This(c).tpe.baseClasses.filterNot(b => PlatformClasses(b.fullName) || b.flags.is(Flags.JavaDefined))
+    val owners  = classes.toSet
+    classes.iterator.flatMap(bodiesOf).flatMap { (cd, b) =>
+      val selves = cd.self.map(_.symbol).toSet
+      var found  = Option.empty[String]
+      val walk = new TreeTraverser:
+        override def traverseTree(tree: Tree)(owner: Symbol): Unit =
+          if found.isEmpty then
+            tree match
+              case s @ Select(qual, _)
+                  if s.symbol.isTerm && owners(s.symbol.owner) && !isPublic(s.symbol) && !s.symbol.isClassConstructor &&
+                    !s.symbol.flags.is(Flags.Module) && !isThis(qual, selves, orSuper = true) =>
+                val what = if s.symbol.flags.is(Flags.Protected) then "protected" else if s.symbol.privateWithin.nonEmpty then "qualified private" else "private"
+                found = Some("the code of " + fullNameOf(b) + " reaches the " + what + " member " + fullNameOf(s.symbol.owner) + "." + s.symbol.name +
+                  " of an instance other than this" + lineOf(s) + ": no proxy overrides it, so when that instance is a delegating proxy it runs on the proxy, whose state is placeholders (phase 6a)")
+              case _ => ()
+            super.traverseTree(tree)(owner)
+      cd.body.foreach(st => walk.traverseTree(st)(b))
+      found
+    }.nextOption()
+
+  /** The calls in the own method bodies of class `c` through `this` (written or implicit, not `super`) of members that
+    * `proxied` accepts, as "caller calls callee (line n)", each once (phase 6a, CDI requirement RR-19).
+    */
+  private def selfInvocations(c: Symbol, proxied: Symbol => Boolean): List[String] =
+    classTree(c).toList.flatMap { cd =>
+      val selves = cd.self.map(_.symbol).toSet
+      val found  = mutable.LinkedHashSet.empty[String]
+      cd.body.foreach {
+        case d: DefDef if !d.symbol.isClassConstructor && !d.symbol.flags.is(Flags.Synthetic) =>
+          val walk = new TreeTraverser:
+            override def traverseTree(tree: Tree)(owner: Symbol): Unit =
+              tree match
+                case s @ Select(qual, _) if s.symbol.isDefDef && isThis(qual, selves, orSuper = false) && proxied(s.symbol) =>
+                  found += d.name + " calls " + s.symbol.name + lineOf(s)
+                case i: Ident if i.symbol.isDefDef && i.symbol.owner.isClassDef && !i.symbol.owner.flags.is(Flags.Module) && proxied(i.symbol) =>
+                  found += d.name + " calls " + i.symbol.name + lineOf(i)
+                case _ => ()
+              super.traverseTree(tree)(owner)
+          d.rhs.foreach(r => walk.traverseTree(r)(d.symbol))
+        case _ => ()
+      }
+      found.toList
+    }
+
+  /** `scala.compiletime.uninitialized`, however its package object is named in the symbol's full name. */
+  private def isUninitialized(s: Symbol): Boolean =
+    s.name == "uninitialized" && s.maybeOwner.fullName.startsWith("scala.compiletime")
+
   /** Whether the default getter `m` returns an inert value (decision D4). */
   private def defaultIsInert(m: Symbol): Boolean =
     try m.tree match
@@ -3675,7 +3768,7 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
           case Ident(_) | Select(_, _) =>
             val s = t.symbol
             inertValue(t) || (s.flags.is(Flags.ParamAccessor) && s.owner == b) ||
-              (s.flags.is(Flags.Param) && s.owner == b.primaryConstructor) || s.fullName.endsWith("compiletime.package$package.uninitialized")
+              (s.flags.is(Flags.Param) && s.owner == b.primaryConstructor) || isUninitialized(s)
           case other => inertValue(other)
         def arguments(t: Tree): List[Term] = t match
           case Apply(fn, args)    => arguments(fn) ++ args

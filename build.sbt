@@ -1565,10 +1565,32 @@ lazy val ap0Phase5Negative = project
         ("info R136", "neg.NegOptionalProducers.optionalPlain carries @p5.lib.OptionalProduced, which requests the proxy shape of its result type neg.Plain, but neg.Plain implements no proxyable trait or Java interface; and it has no delegating class proxy (S5): it is final: no generated class can extend it. The request is optional"),
         ("info R137", "parameter plain of neg.NegOptionalDecorator carries @p5.lib.OptionalDelegate, which requests the proxy shape of its type neg.Plain, but neg.Plain implements no proxyable trait or Java interface. The request is optional"),
         ("warning R130", "neg.TracedFinal carries @p5.lib.Traced, which requests a proxy, but it requests the intercepted subclass only, and it has no intercepted subclass (S4): it is final: no generated class can extend it."),
-        ("info R130", "neg.ScopedVal carries @p5.lib.NormalScoped, which requests a proxy, but it implements no proxyable trait or Java interface: a generated trait proxy needs one (11.5). It has no delegating class proxy (S5): its member neg.ScopedVal.v is a val: a delegating proxy cannot delegate a val per call; declare it as def (decision D3). The request is optional")
+        ("info R130", "neg.ScopedVal carries @p5.lib.NormalScoped, which requests a proxy, but it implements no proxyable trait or Java interface: a generated trait proxy needs one (11.5). It has no delegating class proxy (S5): its member neg.ScopedVal.v is a val: a delegating proxy cannot delegate a val per call; declare it as def (decision D3). The request is optional"),
+        // Phase 6a, RR-19: calls through `this` where only a delegating proxy serves interception (R150).
+        ("info R150", "neg.SelfCalling carries @p5.lib.RequestScoped, which requests interception, but only a delegating proxy serves it (its trait shape; no intercepted subclass: it is final: no generated class can extend it), and its own code calls proxied members through this, which run on the target and are not intercepted: twice calls inc (line 330), twice calls inc (line 331) (RR-19)"),
+        ("info R139", "neg.SelfAbstract carries @p5.lib.RequestScoped, which requests a proxy, but it has no intercepted subclass (S4): it is abstract"),
+        ("info R150", "neg.SelfAbstract carries @p5.lib.RequestScoped, which requests interception, but only a delegating proxy serves it (its delegating class proxy, S5; no intercepted subclass: it is abstract: the intercepted subclass is an instance of the class itself), and its own code calls proxied members through this, which run on the target and are not intercepted: b calls a (line 337) (RR-19)"),
+        // Phase 6a, 11.7: private state reached through another instance.
+        ("info R138", "neg.PeerState carries @p5.lib.RequestScoped, which requests a proxy, but it has no delegating class proxy (S5): the code of neg.PeerState reaches the private member neg.PeerState.secret of an instance other than this (line 345)"),
+        ("info R138", "neg.CompanionPeek carries @p5.lib.RequestScoped, which requests a proxy, but it has no delegating class proxy (S5): the code of neg.CompanionPeek reaches the private member neg.CompanionPeek.token of an instance other than this (line 352)"),
+        // Phase 6a, 11.7: the closed inertness rule set, one expression form each (R130 as an info: the delegating form only).
+        ("info R130", "It has no delegating class proxy (S5): the initialiser of neg.InertNewOther initialises r with code (line 367)"),
+        ("info R130", "It has no delegating class proxy (S5): the initialiser of neg.InertNewArgument initialises a with code (line 373)"),
+        ("info R130", "It has no delegating class proxy (S5): the initialiser of neg.InertFactoryElements initialises l with code (line 379)"),
+        ("info R130", "It has no delegating class proxy (S5): the initialiser of neg.InertModuleMember initialises o with code (line 385)"),
+        ("info R130", "It has no delegating class proxy (S5): the initialiser of neg.InertInterpolation initialises s with code (line 391)"),
+        ("info R130", "It has no delegating class proxy (S5): the initialiser of neg.InertArithmetic initialises m with code (line 397)"),
+        ("info R130", "It has no delegating class proxy (S5): the initialiser of neg.InertLambda initialises f with code (line 403)"),
+        ("info R130", "It has no delegating class proxy (S5): the initialiser of neg.InertIf initialises b with code (line 409)"),
+        ("info R130", "It has no delegating class proxy (S5): the initialiser of neg.InertMatch initialises m with code (line 415)"),
+        ("info R130", "It has no delegating class proxy (S5): the initialiser of neg.InertThrow initialises t with code (line 423)"),
+        ("info R130", "It has no delegating class proxy (S5): the initialiser of neg.InertWhile runs a statement (line 429)"),
+        ("info R130", "It has no delegating class proxy (S5): the initialiser of neg.InertTry initialises t with code (line 435)"),
+        ("info R130", "It has no delegating class proxy (S5): the initialiser of neg.InertAssignment runs a statement (line 442)"),
+        ("info R130", "It has no delegating class proxy (S5): the default argument x$default$1 of neg.InertDefault runs code: it would be computed on the proxy, whose state is placeholders (decision D4)")
       )
       val found      = expected.map { case (prefix, fragment) => (prefix, fragment, diagnostics.find(d => d.startsWith(prefix) && d.contains(fragment))) }
-      val proxyLines = diagnostics.filter(d => Seq("R130", "R131", "R132", "R133", "R134", "R135", "R136", "R137", "R138", "R139").exists(code => d.contains(" " + code + " ")))
+      val proxyLines = diagnostics.filter(d => Seq("R130", "R131", "R132", "R133", "R134", "R135", "R136", "R137", "R138", "R139", "R150").exists(code => d.contains(" " + code + " ")))
       val unexpected = proxyLines.filterNot(d => found.exists(_._3.contains(d)))
       val nativeImage = out / "resources" / "META-INF" / "native-image"
       val proxies     = out / "scala" / "com" / "anjunar" / "scalaee" / "reflection" / "generated" / "com_anjunar_ap0_phase5_negative" / "Proxies.scala"
@@ -1578,9 +1600,10 @@ lazy val ap0Phase5Negative = project
       // descriptor).
       // Milestone 3: the delegating class proxy of neg.OpenAbstract among the shapes, and the intercepted subclasses of
       // the classes R138 names.
-      val registered  = Seq("neg.Fine", "neg.IntBox", "neg.Io", "neg.NameBox", "neg.OpenAbstract", "neg.Svc", "neg.UsesCm", "neg.WithInert")
-      val subclassed  = Seq("neg.OpenFinalLogged", "neg.OpenFinalMember", "neg.OpenInit", "neg.OpenInline", "neg.OpenJavaSuper", "neg.OpenLazy",
-        "neg.OpenPackagePrivate", "neg.OpenSuperArg", "neg.OpenVal", "neg.OpenVar", "neg.TracedOpen")
+      val registered  = Seq("neg.Counter", "neg.Fine", "neg.InertAll", "neg.IntBox", "neg.Io", "neg.NameBox", "neg.OpenAbstract", "neg.SelfAbstract", "neg.SelfAliased", "neg.Svc",
+        "neg.UsesCm", "neg.WithInert")
+      val subclassed  = Seq("neg.CompanionPeek", "neg.OpenFinalLogged", "neg.OpenFinalMember", "neg.OpenInit", "neg.OpenInline", "neg.OpenJavaSuper", "neg.OpenLazy",
+        "neg.OpenPackagePrivate", "neg.OpenSuperArg", "neg.OpenVal", "neg.OpenVar", "neg.PeerState", "neg.SelfAliased", "neg.TracedOpen")
       val proxyText   = if (proxies.exists) IO.read(proxies) else ""
       val shapes      = "// Proxy shape \\d+: \\[([^\\]]*)\\]".r.findAllMatchIn(proxyText).map(_.group(1)).toSeq
       val subclasses  = "// Intercepted class \\d+: (\\S+)".r.findAllMatchIn(proxyText).map(_.group(1)).toSeq
