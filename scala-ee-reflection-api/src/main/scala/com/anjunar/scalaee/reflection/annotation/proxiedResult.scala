@@ -17,7 +17,16 @@ package com.anjunar.scalaee.reflection.annotation
   * }}}
   *
   * On a member, `@proxiedResult` takes precedence over `@proxied`: an annotation class that carries both requests the
-  * result type's shape where it is used on a member and the class's shape where it is used on a class. A result type
-  * without a proxyable trait is a build diagnostic (R136).
+  * result type's shape where it is used on a member and the class's shape where it is used on a class.
+  *
+  * A class result type without proxyable trait gets its delegating class proxy (S5) where one is possible (phase 6a, CDI
+  * requirement RR-3): the class's own module generates it when the class is its own, the requesting module when the
+  * class is of another module whose manifest records its members (RR-29). A result type with neither is a build
+  * diagnostic (R136): a warning, or an info with `optional = true` (phase 6a, Q-45; CDI requirement RR-21), where the
+  * downstream framework judges, as for `@proxied(optional = true)`. A request is optional when every route from the
+  * annotation to `@proxiedResult` says so.
+  *
+  * @param optional whether a result type without proxy is left to the downstream framework (an info) rather than reported
+  *                 (a warning)
   */
-final class proxiedResult extends scala.annotation.StaticAnnotation
+final class proxiedResult(val optional: Boolean = false) extends scala.annotation.StaticAnnotation

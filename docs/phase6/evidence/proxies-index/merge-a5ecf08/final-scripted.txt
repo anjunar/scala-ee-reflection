@@ -1,0 +1,14 @@
+# sbtScalaEeReflection/scripted with a scratch Ivy home, at cee831f (code of the scripted tests unchanged since): every test outcome; the [error] lines of the log are the failures adopt and stale-tasty expect
+[info] + reflection/adopt 
+[info] + reflection/annotation-hash 
+[info] + reflection/basic 
+[info] + reflection/cache 
+[info] + reflection/export-jars-false 
+[info] + reflection/proxy-shapes 
+[info] + reflection/publish 
+[info] + reflection/scalajs 
+[info] + reflection/scalanative 
+[info] + reflection/scope-annotated 
+[info] + reflection/stale-tasty 
+[info] + reflection/three-levels 
+failed tests: 0

@@ -33,6 +33,8 @@ import com.anjunar.scalaee.reflection.spi.{ClassSpec, IndexEntry}
   *                     an opaque type to the erasure of its underlying type (6.9, CDI RR-20)
   * @param generic      the constructors, properties and methods, by `SymbolId`, that the emitter dispatches through a
   *                     generic helper ([[Generic]]; phase 6): set by the generator's validation
+  * @param metadataIn   the package of the metadata class where it is not the class's own: the module's generated
+  *                     package for a Java class adopted from a class file (phase 6a, RR-15)
   */
 final case class Described(
     entry: IndexEntry,
@@ -48,7 +50,8 @@ final case class Described(
     annotationVarargs: Map[String, Set[String]] = Map.empty,
     javaMembers: Map[String, JavaMember] = Map.empty,
     opaques: Map[String, com.anjunar.scalaee.reflection.Type] = Map.empty,
-    generic: Set[String] = Set.empty
+    generic: Set[String] = Set.empty,
+    metadataIn: Option[String] = None
 ):
   def id: String         = spec.id
   def isObject: Boolean  = spec.kind == ClassKind.Object
@@ -58,6 +61,16 @@ final case class Described(
 
   /** Last segment of the binary name; the metadata class is `<simpleBinaryName>$$Reflection`. */
   def simpleBinaryName: String = spec.binaryName.substring(spec.binaryName.lastIndexOf('.') + 1)
+
+  /** The package of the metadata class: the class's own, or for a Java class adopted from its class file (phase 6a,
+    * RR-15) the module's generated package, because `java.*` and the packages of named JDK modules cannot hold it.
+    */
+  def metadataPackage: String = metadataIn.getOrElse(packageName)
+
+  /** The metadata class is `<metadataName>$$Reflection`: the simple binary name, or the whole binary name with `_` for
+    * `.` where the class is relocated ([[metadataIn]]).
+    */
+  def metadataName: String = if metadataIn.isDefined then spec.binaryName.replace('.', '_') else simpleBinaryName
 
   def position(memberId: String): String = positions.getOrElse(memberId, tasty)
 
@@ -223,11 +236,38 @@ object Diagnostic:
     */
   val NotInterceptable = "R139"
 
+  // Phase 6a, part P (proxies and the index, docs/phase6/proxies-index.md) uses R150 to R159, apart from the R14x that
+  // the parallel part T may take.
+
+  /** A class served by a delegating proxy and no intercepted subclass (a trait shape or S5, no S4) calls members of that
+    * proxy through `this` in its own method bodies (CDI requirement RR-19): such calls run on the target and are not
+    * intercepted. An info, one per class, naming each caller and callee with its line.
+    */
+  val SelfInvocation = "R150"
+
+  /** A type with generated proxies declares `java.io.Serializable`, but the proxies are not serializable (phase 6a): an
+    * info, one per requesting class.
+    */
+  val ProxyNotSerializable = "R151"
+
+  /** A Java interface that a class `reflectionAdopt` names extends, which declares members and has no descriptor, is
+    * adopted with it (phase 6a, CDI requirement RR-15): an info.
+    */
+  val AdoptedBase = "R152"
+
+  /** `reflectionAdopt` names a class literally that is neither a class with TASTy on the classpath nor a Java class
+    * (phase 6a): a warning.
+    */
+  val AdoptNotFound = "R153"
+
 /** A proxy shape the module registers (11.4; phase 5): its interfaces in canonical order (JVM binary name), and its
   * generated proxy class (generated proxies): the members in index order, the class's type parameters with their bounds
   * (`X0 <: _root_.java.lang.Comparable[X0]`), its parents and the source of its overrides, one per member.
   * `extendsClass` for a class's own shape (S5; milestone 3), whose single parent is the class with placeholder
-  * constructor arguments.
+  * constructor arguments. `byNames` (phase 6a): the value types of the class's by-name constructor parameters, in
+  * order; the proxy class takes them as by-name parameters `byName<k>` after its handle and forwards them to the parent,
+  * and its creation passes each through a `ByNameCall` with a thunk object whose value is `null.asInstanceOf[T]`, so
+  * that generated code needs no closure (ADR-006).
   */
 final case class ProxyShapeOut(
     interfaces: Vector[ShapeInterface],
@@ -235,7 +275,8 @@ final case class ProxyShapeOut(
     typeParameters: Vector[String] = Vector.empty,
     parents: Vector[String] = Vector.empty,
     overrides: Vector[String] = Vector.empty,
-    extendsClass: Boolean = false
+    extendsClass: Boolean = false,
+    byNames: Vector[String] = Vector.empty
 ):
   def key: String = interfaces.map(_.binaryName).mkString(",")
 
@@ -260,7 +301,8 @@ final case class InterceptedOut(
     superCases: Vector[String],
     creationTypeArguments: String,
     creationClauses: String,
-    creationByNames: Vector[(String, String)] = Vector.empty
+    creationByNames: Vector[(String, String)] = Vector.empty,
+    constructor: Option[String] = None
 )
 
 /** One member of a proxy class: the described class or trait whose specification lists it, the kind
@@ -272,6 +314,12 @@ final case class ProxyMemberOut(owner: String, kind: Int, member: String)
   * and the `SymbolId` of the declaration its override overrides (the setter for a write).
   */
 final case class ProxyMemberRecord(owner: String, kind: Int, member: String, symbol: String)
+
+/** One member of a described class that a generated class can extend, as the module's build manifest records it (phase 6a,
+  * CDI requirement RR-29): as [[ProxyMemberRecord]], and why generated code cannot call it, if it cannot. A downstream
+  * module generates the class proxies of its own subclasses of the class with these members.
+  */
+final case class ClassMemberRecord(owner: String, kind: Int, member: String, symbol: String, problem: Option[String])
 
 /** One interface of a shape: its `SymbolId`, JVM binary name and the source text of its class literal's type
   * (`_root_.com.acme.Base[?]`).

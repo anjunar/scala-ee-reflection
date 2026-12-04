@@ -46,3 +46,27 @@ final class OptionalStereotype extends scala.annotation.StaticAnnotation
 @OptionalScoped
 @Scoped
 final class MixedScope extends scala.annotation.StaticAnnotation
+
+/** Phase 6a (CDI RR-30): a normal scope as CDI marks it, the delegating form only, optional. The named arguments are out
+  * of order on purpose: the typer binds them in a block, which the generator reads through.
+  */
+@proxied(intercepted = false, optional = true)
+final class NormalScoped extends scala.annotation.StaticAnnotation
+
+/** Phase 6a (CDI RR-30): an interceptor binding as CDI marks it, the intercepted form only. */
+@proxied(delegating = false)
+final class Traced extends scala.annotation.StaticAnnotation
+
+/** Phase 6a (Q-45, CDI RR-21): an optional request of a result type's proxy. */
+@com.anjunar.scalaee.reflection.annotation.proxiedResult(optional = true)
+final class OptionalProduced extends scala.annotation.StaticAnnotation
+
+/** Phase 6a (Q-45, CDI RR-21): an optional request of a parameter type's proxy. */
+@com.anjunar.scalaee.reflection.annotation.proxiedParameter(optional = true)
+final class OptionalDelegate extends scala.annotation.StaticAnnotation
+
+/** Phase 6a (CDI RR-28): a constructor-injection annotation as CDI's `@Inject` marks it: the class proxies call the
+  * constructor that carries it.
+  */
+@com.anjunar.scalaee.reflection.annotation.proxiedConstructor
+final class Inject extends scala.annotation.StaticAnnotation

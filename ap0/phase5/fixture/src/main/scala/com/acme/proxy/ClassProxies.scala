@@ -68,3 +68,71 @@ class Store[T <: AnyRef](initial: T):
     current = value
     old
   def all(extra: T*): Seq[T] = current +: extra
+
+/** Phase 6a (`Reflection.ofInstance` with generated proxies): an intercepted subclass (S4) whose constructor hands
+  * `this` out, so that what the registry and the factory say of an intercepted instance under construction can be
+  * observed. No delegating class proxy (S5): its constructor runs a statement (decision D4).
+  */
+@p5.lib.Scoped
+class Announcer(seen: AnyRef => Unit):
+  seen(this)
+  def hello(): String = "hello"
+
+/** Phase 6a (CDI RR-30): a normal-scoped class, which requests the delegating form only: its delegating class proxy
+  * (S5), no intercepted subclass.
+  */
+@p5.lib.NormalScoped
+class Cart(who: String):
+  private val items = new java.util.ArrayList[String]()
+  def add(item: String): Int =
+    items.add(item)
+    items.size
+  def owner(): String = who
+
+/** Phase 6a (RR-30): an intercepted class, which requests the intercepted form only: its S4, no S5. */
+@p5.lib.Traced
+class Audit(prefix: String):
+  def record(event: String): String = prefix + event
+
+/** Phase 6a (RR-30): both forms, one through each annotation. */
+@p5.lib.NormalScoped
+@p5.lib.Traced
+class Both(n: Int):
+  def twice(): Int = n * 2
+
+/** Phase 6a (CDI RR-29): a class whose described base class is of another module (p5.lib.BaseService, whose manifest
+  * records its members): both class proxies.
+  */
+@p5.lib.Scoped
+class GreetingService extends p5.lib.BaseService("hi "):
+  def kind(): String             = "greeting"
+  def shout(who: String): String = greet(who).toUpperCase
+
+/** Phase 6a (11.7): the placeholders of a delegating class proxy (S5) for constructor parameters of value-class types
+  * over a `Long` and a `Double`, a by-name and a repeated parameter and a `using` clause: the proxy is constructed with
+  * `null.asInstanceOf[T]` for each, the repeated parameter left out. The initialiser evaluates the by-name parameter,
+  * which is inert (a constructor parameter), so the proxy's creation evaluates its placeholder thunk.
+  */
+@p5.lib.NormalScoped
+class Thermostat(id: UserId, step: Meters, label: => String, extra: Int*)(using rates: Rates):
+  private val initialLabel: String = label
+  def describe(): String = id.value.toString + " " + step.value + " " + initialLabel + " " + extra.sum + " " + rates.factor
+
+/** Phase 6a (11.7): an opaque type of this module, whose underlying type is visible here only. */
+object Units:
+  opaque type Celsius = Double
+  object Celsius:
+    def apply(d: Double): Celsius = d
+  extension (c: Celsius) def degrees: Double = c
+
+/** Phase 6a (11.7): a constructor parameter of an opaque type in a delegating class proxy (S5). */
+@p5.lib.NormalScoped
+class Heater(target: Units.Celsius):
+  def level(): Double = target.degrees
+
+/** Phase 6a (11.7, after the merge of part T): a constructor parameter of another module's opaque type in a delegating
+  * class proxy (S5): its placeholder is `null.asInstanceOf[p5.lib.Mass.Grams]`.
+  */
+@p5.lib.NormalScoped
+class Scale(load: p5.lib.Mass.Grams):
+  def reading(): Int = load.amount

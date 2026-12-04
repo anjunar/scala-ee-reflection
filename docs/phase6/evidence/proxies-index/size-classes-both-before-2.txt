@@ -1,0 +1,8 @@
+Native executable size per proxy shape (14.4, 11.8): per size, the proxy image (ProxyMain, generated proxy classes)
+and the descriptor-only image (MetadataMain, the same calls through descriptors), both --exact-reachability-metadata, no metadata on the class path.
+Open classes (generated proxies, milestone 6): per class its trait proxy, its delegating class proxy (S5) and its intercepted subclass (S4), each created and called; MetadataMain calls the target three times.
+shapes   1: proxies   15.659.008 bytes, descriptors only   15.507.456 bytes, difference    151.552 bytes; shapes 2, checksum 18
+shapes  10: proxies   15.990.784 bytes, descriptors only   15.544.320 bytes, difference    446.464 bytes; shapes 20, checksum 450
+shapes 100: proxies   21.049.344 bytes, descriptors only   15.925.248 bytes, difference  5.124.096 bytes; shapes 200, checksum 31770
+marginal per shape between 1 and 100 shapes: proxies 54.448 bytes, descriptors only 4.220 bytes, attributable to the proxy 50.228 bytes
+fixed cost of the proxy runtime and the first shape (difference at 1 shape): 151.552 bytes

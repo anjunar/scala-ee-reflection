@@ -1,0 +1,23 @@
+2026-12-03T18:34:09 # measure 6a-P: before 5345ed4 (C:\Users\Patrick\AppData\Local\Temp\claude\s\114895658747\scratchpad\snap-before), after 52150e6 (C:\Users\Patrick\AppData\Local\Temp\claude\s\114895658747\scratchpad\snap-after)
+2026-12-03T18:34:09 # process affinity: 0xFFFF
+2026-12-03T18:34:10 # machine load: 3 % CPU; java processes: 5
+2026-12-03T18:52:17 STEP synthetic-before               returned in 1087 s
+2026-12-03T18:54:26 STEP realistic-before-1             FAILED in 126 s: ap0Realistic/measureNative
+2026-12-03T18:55:45 # measure 6a-P: before 5345ed4 (C:\Users\Patrick\AppData\Local\Temp\claude\s\114895658747\scratchpad\snap-before), after 52150e6 (C:\Users\Patrick\AppData\Local\Temp\claude\s\114895658747\scratchpad\snap-after)
+2026-12-03T18:55:45 # process affinity: 0xFFFF
+2026-12-03T18:55:46 # machine load: 8 % CPU; java processes: 5
+2026-12-03T18:55:46 STEP synthetic-before               kept from the first run in 0 s
+2026-12-03T19:00:11 STEP realistic-before-1             ok in 264 s: ap0Realistic/measureNative
+2026-12-03T19:03:10 STEP realistic-before-2             ok in 177 s: ap0Realistic/measureNative
+2026-12-03T19:06:14 STEP realistic-before-3             ok in 184 s: ap0Realistic/measureNative
+2026-12-03T19:09:41 STEP size-classes-before            ok in 206 s: ap0Phase5SizeClasses100/sizeMeasureClasses
+2026-12-03T19:26:32 STEP synthetic-after                returned in 1008 s
+2026-12-03T19:30:06 STEP realistic-after-1              ok in 213 s: ap0Realistic/measureNative
+2026-12-03T19:32:16 STEP realistic-after-2              ok in 129 s: ap0Realistic/measureNative
+2026-12-03T19:34:16 STEP realistic-after-3              ok in 120 s: ap0Realistic/measureNative
+2026-12-03T19:36:49 STEP size-classes-after             ok in 153 s: ap0Phase5SizeClasses100/sizeMeasureClasses
+2026-12-03T19:38:36 STEP size-classes-delegating        ok in 106 s: ap0Phase5SizeDelegating100/sizeMeasureForms
+2026-12-03T19:40:20 STEP size-classes-intercepted       ok in 104 s: ap0Phase5SizeIntercepted100/sizeMeasureForms
+2026-12-03T19:47:46 STEP synthetic-before-2             returned in 445 s
+2026-12-03T19:55:11 STEP synthetic-after-2              returned in 444 s
+2026-12-03T19:55:12 # done

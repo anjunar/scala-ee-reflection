@@ -1,0 +1,33 @@
+# Native-image build logs of the 100-class images of the size harness (second builds for @proxied before and after; first builds for the two form variants): reachable methods, code area, image heap
+== @proxied, before 5345ed4, proxies image
+5.061 types,   5.209 fields, and  26.542 methods found reachable
+10,89MiB (54,24%) for code area:    14.641 compilation units
+8,69MiB (43,28%) for image heap:  114.878 objects and 6 resources
+== @proxied, before 5345ed4, descriptors image
+4.658 types,   4.811 fields, and  23.201 methods found reachable
+7,31MiB (48,16%) for code area:    11.481 compilation units
+7,44MiB (48,97%) for image heap:  111.749 objects and 6 resources
+== @proxied, after 52150e6, proxies image
+5.064 types,   5.216 fields, and  26.565 methods found reachable
+8,28MiB (48,80%) for code area:    14.637 compilation units
+8,19MiB (48,26%) for image heap:  114.921 objects and 6 resources
+== @proxied, after 52150e6, descriptors image
+4.659 types,   4.817 fields, and  23.214 methods found reachable
+7,32MiB (48,17%) for code area:    11.481 compilation units
+7,44MiB (48,97%) for image heap:  111.772 objects and 6 resources
+== @proxied(intercepted = false), after, proxies image
+4.957 types,   5.110 fields, and  25.625 methods found reachable
+9,40MiB (51,49%) for code area:    13.825 compilation units
+8,38MiB (45,89%) for image heap:  114.232 objects and 6 resources
+== @proxied(intercepted = false), after, descriptors image
+4.659 types,   4.817 fields, and  23.214 methods found reachable
+7,30MiB (48,13%) for code area:    11.486 compilation units
+7,44MiB (49,01%) for image heap:  111.782 objects and 6 resources
+== @proxied(delegating = false), after, proxies image
+4.807 types,   4.988 fields, and  24.309 methods found reachable
+7,92MiB (49,69%) for code area:    12.756 compilation units
+7,56MiB (47,44%) for image heap:  113.135 objects and 6 resources
+== @proxied(delegating = false), after, descriptors image
+4.659 types,   4.817 fields, and  23.214 methods found reachable
+7,31MiB (48,16%) for code area:    11.484 compilation units
+7,44MiB (48,98%) for image heap:  111.789 objects and 6 resources

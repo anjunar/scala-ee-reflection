@@ -1,0 +1,17 @@
+Agent trace of the phase-5 conformance suite (13.5, JVM row): caller filter com.anjunar.scalaee.reflection.**, com.acme.**, p5.**
+exit code 0
+resources recorded: META-INF/services/com.anjunar.scalaee.reflection.spi.MetadataModule, META-INF/services/com.anjunar.scalaee.reflection.spi.ReflectionProvider
+proxy entries: 0 (none expected: every proxy class is generated)
+reflection entries: 0 (none expected); other sections: 
+result: PASS
+recorded reachability-metadata.json:
+  {
+    "resources": [
+      {
+        "glob": "META-INF/services/com.anjunar.scalaee.reflection.spi.MetadataModule"
+      },
+      {
+        "glob": "META-INF/services/com.anjunar.scalaee.reflection.spi.ReflectionProvider"
+      }
+    ]
+  }

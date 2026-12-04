@@ -39,11 +39,17 @@ final class Extractor(
     val adoptedRoot: Option[Path] = None,
     ownUnreadableIsError: Boolean = true,
     val requestedShapes: List[List[String]] = Nil,
-    val signatureSkeletons: Boolean = true
+    val signatureSkeletons: Boolean = true,
+    adoptedJava: List[String] = Nil
 ) extends Inspector:
 
   val classes: ArrayBuffer[Described]       = ArrayBuffer.empty
   val diagnostics: ArrayBuffer[Diagnostic] = ArrayBuffer.empty
+
+  /** Phase 6a (RR-15): the class files of the Java classes adopted from `reflectionAdopt` (the `tasty` of their
+    * [[Described]]), which the generator marks adopted with a fingerprint (9.6).
+    */
+  val adoptedJavaFiles: mutable.Set[String] = mutable.LinkedHashSet.empty
 
   /** `SymbolId`s of the annotation classes marked `@notInherited` that the declared annotations of this module use. */
   val notInherited: mutable.TreeSet[String] = mutable.TreeSet.empty
@@ -97,6 +103,11 @@ final class Extractor(
     */
   val classReasons: mutable.TreeMap[String, (Option[String], Option[String])] = mutable.TreeMap.empty
 
+  /** Phase 6a (CDI requirement RR-29): the members of every described class of the module that a generated class of
+    * another module can extend (not final, sealed or an object), by `SymbolId`, for the build manifest (`c` records).
+    */
+  val classMembers: mutable.TreeMap[String, Vector[ClassMemberRecord]] = mutable.TreeMap.empty
+
   def inspect(using Quotes)(tastys: List[Tasty[quotes.type]]): Unit =
     val run   = new ExtractionRun[quotes.type](quotes, classDirectory, lookup, this)
     // R4: a compilation unit whose trees cannot be traversed is reported and left out (milestone 7). Only the module's
@@ -113,7 +124,9 @@ final class Extractor(
     }
     // Phase 2 (7.4): the Java classes of the module, found by the generator in the class directory.
     val java = run.discoverJava(javaClasses)
-    run.describeAll(found, java)
+    // Phase 6a (RR-15, Q-43): Java classes without TASTy that reflectionAdopt names, JDK interfaces among them.
+    val adoptedFromClassFiles = run.discoverAdoptedJava(adoptedJava)
+    run.describeAll(found, java ++ adoptedFromClassFiles)
     // Phase 5, generated proxies: verdicts and members of the traits, shape requests, proxy diagnostics (11.3 to 11.5).
     run.proxies(requestedShapes)
     // Phase 4 (6.5, 9.4): skeletons, opaque types, aliases and values, after everything else has been converted.
@@ -142,6 +155,15 @@ final class MetadataLookup(classpath: List[String]):
     * binary name, as its module's manifest records them (`r`); empty if none are recorded.
     */
   def proxyMembers(binaryName: String): Vector[ProxyMemberRecord] = proxyMemberInfo.getOrElse(binaryName, Vector.empty)
+
+  /** Phase 6a (CDI requirement RR-29): the members of a described class of a dependency that a generated class can
+    * extend, by its JVM binary name, as its module's manifest records them (`c`); `None` if its module records none (a
+    * module generated before phase 6a, or a class no generated class can extend).
+    */
+  def classMembers(binaryName: String): Option[Vector[ClassMemberRecord]] = classMemberInfo.get(binaryName)
+
+  private lazy val classMemberInfo: Map[String, Vector[ClassMemberRecord]] =
+    read.manifests.iterator.flatMap(_.manifest.classMembers).toVector.groupMap(_._1)(_._2)
 
   private lazy val proxyMemberInfo: Map[String, Vector[ProxyMemberRecord]] =
     read.manifests.iterator.flatMap(_.manifest.proxyMembers).toVector.groupMap(_._1)(_._2)
@@ -247,8 +269,14 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
           case tr: TermRef => record(s)(TypeInfo.ValueInfo(conversion.symbolId(s), conversion.toType(tr.widen)))
           case _           => ()
 
+  /** Phase 6a (RR-12): the source files of the compilation units this run reads, the module's own and adopted ones;
+    * [[flattened]] writes the position of a member only when its source is one of them.
+    */
+  private val moduleSources = mutable.HashSet.empty[String]
+
   /** Stage 1: the describable top-level classes of one compilation unit. */
   def discover(tastyPath: String, ast: Tree): List[Found] =
+    moduleSources += ast.pos.sourceFile.path
     val rel  = relative(tastyPath)
     val stem = rel.substring(rel.lastIndexOf('/') + 1).stripSuffix(".tasty")
     val found = ArrayBuffer.empty[Found]
@@ -353,6 +381,66 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
           Nil
     }
 
+  /** Phase 6a (CDI requirement RR-15, Q-43): the classes `reflectionAdopt` names literally that have no TASTy on the
+    * classpath, such as JDK interfaces (`java.sql.Connection`), found by the compiler's class-file reader and described
+    * from their class files as adopted classes (9.6), together with the Java interfaces they extend that declare members
+    * and that no module describes: a generated proxy of an interface overrides the members of its base interfaces too,
+    * and their dispatch needs descriptors. A class a build manifest lists is not adopted (R123); a name that is not a
+    * Java class is reported (R153), a base interface adopted with it as well (R152, an info).
+    */
+  def discoverAdoptedJava(names: List[String]): List[FoundJava] =
+    val adopted = mutable.LinkedHashMap.empty[Symbol, List[FoundJava]]
+    def file(s: Symbol): String = binaryNameOf(s).replace('.', '/') + ".class"
+    def declaresMembers(b: Symbol): Boolean =
+      b.declarations.exists(m => m.isTerm && !m.isClassDef && !m.flags.is(Flags.Module) && !m.flags.is(Flags.JavaStatic) && isPublic(m))
+    def visit(s: Symbol, by: Option[Symbol]): Unit =
+      if !adopted.contains(s) then
+        if hasDescriptor(s) then
+          if by.isEmpty then
+            out.diagnostics += Diagnostic(Diagnostic.NotAdopted, "info", file(s),
+              "class " + fullNameOf(s) + " is not adopted: a build manifest on the classpath lists it, so its own module describes it (9.6)")
+        else
+          val found = javaClassesIn(s, file(s))
+          adopted(s) = found
+          if found.nonEmpty then
+            out.adoptedJavaFiles += file(s)
+            by.foreach { d =>
+              out.diagnostics += Diagnostic(Diagnostic.AdoptedBase, "info", file(s),
+                "Java interface " + fullNameOf(s) + " is adopted with " + fullNameOf(d) + ", which extends it: a proxy of " +
+                  fullNameOf(d) + " overrides its members, and no module describes it (phase 6a)")
+            }
+            This(s).tpe.baseClasses.drop(1).foreach { b =>
+              if b.flags.is(Flags.JavaDefined) && b.flags.is(Flags.Trait) && !PlatformNames(b.fullName) && declaresMembers(b) then visit(b, Some(s))
+            }
+    names.foreach { n =>
+      val s =
+        try Symbol.requiredClass(n)
+        catch
+          case e: VirtualMachineError => throw e
+          case _: Throwable           => Symbol.noSymbol
+      if s.isNoSymbol || !s.flags.is(Flags.JavaDefined) then
+        out.diagnostics += Diagnostic(Diagnostic.AdoptNotFound, "warning", n,
+          "reflectionAdopt names " + n + ", which matches no class with TASTy on the classpath and no Java class (phase 6a)")
+      else visit(s, None)
+    }
+    adopted.values.flatten.toList
+
+  private val PlatformNames = Set("java.lang.Object", "java.io.Serializable")
+
+  /** The setter `name` of a Java bean property with getter `getter`, seen from `cls`: the overload with one parameter of
+    * the getter's result type (phase 6a: `java.sql.Connection` overloads `setClientInfo`).
+    */
+  private def javaSetterOf(cls: Symbol, owner: Symbol, name: String, getter: Symbol): Option[Symbol] =
+    val self = This(cls).tpe
+    val tpe  = self.memberType(getter) match
+      case mt: MethodType => mt.resType
+      case o              => o
+    owner.declarations.find { m =>
+      m.isDefDef && m.name == name && (self.memberType(m) match
+        case mt: MethodType => mt.paramTypes.size == 1 && mt.paramTypes.head =:= tpe
+        case _              => false)
+    }
+
   private def isJavaAnnotation(s: Symbol): Boolean = s.typeRef.baseClasses.exists(_.fullName == "java.lang.annotation.Annotation")
 
   private def javaClassesIn(s: Symbol, file: String): List[FoundJava] =
@@ -453,6 +541,7 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
     tokens(Renderer.describedClass(classId, false, typeParameters.size))
     val classEnv = Renderer.Env.empty.withOwner(classId, typeParameters.map(_.upperBound))
     val positions = Map.newBuilder[String, String]
+    positions += classId -> file // phase 6a (RR-12): the class itself
     val javaMembers = Map.newBuilder[String, JavaMember]
     def skipped(m: Symbol, why: String): Unit =
       out.diagnostics += Diagnostic(Diagnostic.JavaMemberSkipped, "info", file, "member " + id(m) + " of Java class " + fullNameOf(s) + " is not described: " + why)
@@ -577,6 +666,7 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
       val env       = Renderer.Env.empty
       val positions = Map.newBuilder[String, String]
       val members   = Map.newBuilder[String, JavaMember]
+      positions += classId -> file // phase 6a (RR-12)
       val fields    = statics.filter(_.isValDef)
       val properties = fields.zipWithIndex.map { (f, i) =>
         positions += id(f) -> file
@@ -1007,6 +1097,7 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
     val classEnv = Renderer.Env.empty.withOwner(classId, typeParameters.map(_.upperBound))
 
     val positions = Map.newBuilder[String, String]
+    positions += classId -> position(s, tasty) // phase 6a (RR-12): the class itself, for build-time tools
 
     // 10.3: the compiler's default getters of the public executables that declare defaults. Those of constructors live
     // in the companion object, those of methods in the class.
@@ -1489,7 +1580,9 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
           val mid        = id(m)
           if !hidden && seen.add(m.name + "/" + mid) then
             try
-              positions += mid -> position(m, tasty)
+              // Phase 6a (RR-12): no position for a member of an ancestor from outside the module (the Scala library's
+              // `Mirror.Singleton`, `Ordered`): its source is another build's, and its lines change with that version.
+              if m.pos.exists(p => moduleSources(p.sourceFile.path)) then positions += mid -> position(m, tasty)
               val isProperty = m.isValDef || (m.isDefDef && m.paramSymss.isEmpty)
               val (refs, copies, _) = inheritance(m, None, tasty, if isProperty then AnnotationSite.Getter else AnnotationSite.Method)
               val memberType = self.memberType(m) match
@@ -2443,6 +2536,7 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
   private val ProxiedClass          = "com.anjunar.scalaee.reflection.annotation.proxied"
   private val ProxiedResultClass    = "com.anjunar.scalaee.reflection.annotation.proxiedResult"
   private val ProxiedParameterClass = "com.anjunar.scalaee.reflection.annotation.proxiedParameter"
+  private val ProxiedConstructorClass = "com.anjunar.scalaee.reflection.annotation.proxiedConstructor"
 
   /** The symbols of the classes this run describes, by `SymbolId` (set by [[describeAll]]). */
   private val symbolsById = mutable.HashMap.empty[String, Symbol]
@@ -2744,8 +2838,9 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
     val s = symbolsById(tid)
     val d = out.classes.find(_.id == tid).get
     // The invocability of the members after the generator's validation (Generator.validate), without its diagnostics.
-    val spec = Generator.validate(d, mutable.ArrayBuffer.empty[Diagnostic]).spec
+    val spec = validatedSpec(d)
     val java = s.flags.is(Flags.JavaDefined)
+    javaScriptTypeProblem(s).foreach(fail)
     if s.flags.is(Flags.Sealed) then
       fail("it is " + (if java then "a Java sealed interface" else "a sealed trait") + ": the generated proxy class, in another file, cannot extend it")
     if !isPublic(s) || !staticallyNested(s) || Renderer.path(tid).isEmpty then
@@ -2767,7 +2862,7 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
       if !isPublic(m) then
         if m.flags.is(Flags.Deferred) then fail("its abstract member " + where + " is not public: a generated proxy class cannot implement it")
       else if m.flags.is(Flags.Final) && !m.flags.is(Flags.Inline) then
-        fail("its member " + where + " is final: a generated proxy class cannot override it, so calls to it would not reach the proxy")
+        fail("its member " + where + " is " + finalKind(m) + ": a generated proxy class cannot override it, so calls to it would not reach the proxy")
       else if m.isValDef && !isObjectMethod(m) then
         // Decision D3: a val is read once and keeps its value; a concrete var cannot be overridden by methods. An
         // abstract var is implemented by a getter and setter pair, written without `override`.
@@ -2806,7 +2901,7 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
       if !isObjectMethod(getter) then
         own += ProxyEntry(tid, ProxyMemberSpec.Get, p.id, getter)
         val javaSetter = d.javaMembers.get(p.id).flatMap(_.set).filter(_.endsWith("(")).map(_.stripSuffix("("))
-        val setter     = if java then javaSetter.flatMap(named(owner, _)) else named(owner, p.name + "_=")
+        val setter     = if java then javaSetter.flatMap(javaSetterOf(s, owner, _, getter)) else named(owner, p.name + "_=")
         if p.setter >= 0 && setter.isEmpty then fail("its property " + p.name + " is writable, but its setter is not found")
         setter.foreach { st =>
           if p.setter < 0 then fail("its property " + p.name + " has a setter that generated code cannot call")
@@ -3032,7 +3127,11 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
       val sb = new StringBuilder
       targetNameOf(sym).foreach(n => sb ++= "@_root_.scala.annotation.targetName(" ++= Renderer.quote(n) ++= ") ")
       // An abstract var's accessors are implemented, not overridden: `override` on them is E164 (milestone 2).
-      sb ++= (if abstractVarAccessor(sym) then "def " else "override def ") ++= Renderer.name(sym.name)
+      val defWord = (if abstractVarAccessor(sym) then "def " else "override def ") + Renderer.name(sym.name)
+      // Phase 6a: an extension method is overridden by an extension method only (E164), so its type parameters and its
+      // receiver clause go before `override def`; `tpsText` and `clauses` are assembled after the loop.
+      var tpsText = ""
+      val clauses = ArrayBuffer.empty[(String, Int, Boolean)]
       // Milestone 3: the super calls of an intercepted subclass. `superTargs` are the method's type arguments in the
       // terminal switch, where its type parameters are not in scope: their upper bounds, if those name none of them.
       val superBase         = "super." + Renderer.name(sym.name)
@@ -3050,7 +3149,7 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
                 "M" + i + (if lo.typeSymbol == defn.NothingClass then "" else " >: " + srcOf(lo)) +
                   (if hi.typeSymbol == defn.AnyClass then "" else " <: " + srcOf(hi))
           }
-          sb ++= tps.mkString("[", ", ", "]")
+          tpsText = tps.mkString("[", ", ", "]")
           direct ++= pt.paramNames.indices.map("M" + _).mkString("[", ", ", "]")
           val bounds = pt.paramBounds.map(b => Renderer.sourceWith(toType(b.hi), (o, i) => if o == MethodPoly then None else names(o, i)))
           superTargs = if bounds.forall(_.isDefined) then Some(bounds.map(_.get)) else None
@@ -3098,7 +3197,7 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
                     case _ => cast(other, s => slot + ".asInstanceOf[" + s + "]")
                   name + ": " + src(other)
             }
-            sb ++= "(" ++= prefix ++= ps.mkString(", ") ++= ")"
+            clauses += (("(" + prefix + ps.mkString(", ") + ")", ps.size, prefix.nonEmpty))
             val names0 = mt.paramTypes.indices.map(j => "p" + (k - mt.paramTypes.size + j))
             val passed = names0.zip(mt.paramTypes).map((n, pt) => toType(pt) match
               case Type.Repeated(_) => n + "*"
@@ -3108,6 +3207,16 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
             array ++= "(" ++= pass ++= fromArray.mkString(", ") ++= ")"
             t = mt.resType
           case _ => more = false
+      if sym.flags.is(Flags.ExtensionMethod) then
+        clauses.headOption match
+          case Some((receiver, 1, false)) =>
+            sb ++= "extension " ++= tpsText ++= receiver ++= " " ++= defWord
+            clauses.tail.foreach(c => sb ++= c._1)
+          case _ =>
+            throw new NotProxyable("its member " + where + " is an extension method whose receiver is not one parameter in its first clause, which a generated proxy class cannot override")
+      else
+        sb ++= defWord ++= tpsText
+        clauses.foreach(c => sb ++= c._1)
       val result = t match
         case ByNameType(u) => u
         case other         => other
@@ -3120,6 +3229,45 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
       OverrideSource(sb.toString, arguments.result(), resultSource, result, usesParameters, result.dealias.typeSymbol == defn.UnitClass,
         direct.toString, if arrayOk then Some(viaArray) else None)
     finally conversion.polyOwner = None
+
+  /** Why a trait or class of Scala.js's JavaScript types (`scala.scalajs.js.Any` and its subtypes: facades, `js.Object`
+    * subclasses) has no generated proxy, if it is one (phase 6a, 11.7): a generated proxy is a Scala class, which
+    * cannot extend a JavaScript trait, and a subclass of a JavaScript class would be a JavaScript class, whose members
+    * no handle dispatches.
+    */
+  private def javaScriptTypeProblem(s: Symbol): Option[String] =
+    if This(s).tpe.baseClasses.exists(_.fullName == "scala.scalajs.js.Any") then
+      Some("it is a JavaScript type (it extends scala.scalajs.js.Any): a generated proxy is a Scala class, which cannot extend a JavaScript trait or override the members of a JavaScript class")
+    else None
+
+  /** Whether `s` names `java.io.Serializable` among the parents written in its source: not a case class, enum or object,
+    * to which Scala adds it (phase 6a). A Java type, whose source is not read, does not count.
+    */
+  private def declaresSerializable(s: Symbol): Boolean =
+    !s.flags.is(Flags.Case) && !s.flags.is(Flags.Enum) && !s.flags.is(Flags.Module) &&
+      classTree(s).exists(_.parents.exists { p =>
+        val t = p match
+          case tt: TypeTree => Some(tt.tpe)
+          case tm: Term     => Some(tm.tpe)
+          case _            => None
+        t.exists(_.dealias.typeSymbol.fullName == "java.io.Serializable")
+      })
+
+  /** R151, an info: the types `proxied` of the generated proxies of `c` that declare `java.io.Serializable` (phase 6a,
+    * 11.7). A generated proxy is not serializable: its handle, which holds the interceptors and the target source, is
+    * not, so `ObjectOutputStream` throws `NotSerializableException`.
+    */
+  private def serializableInfo(c: Symbol, proxied: List[Symbol], names: String, tasty: String): Unit =
+    val serializable = proxied.distinct.filter(declaresSerializable)
+    if serializable.nonEmpty then
+      report(Diagnostic.ProxyNotSerializable, "info", c, tasty,
+        fullNameOf(c) + " carries " + names + ", which requests a proxy, and " + serializable.map(fullNameOf).mkString(", ") +
+          " declare" + (if serializable.size == 1 then "s" else "") + " java.io.Serializable, but generated proxies are not serializable: serialising one throws " +
+          "java.io.NotSerializableException, because its handle, which holds the interceptors and the target source, is not; serialise the target instead (phase 6a)")
+
+  /** "final", or for a given alias "a given alias, which Scala makes final" (phase 6a). */
+  private def finalKind(m: Symbol): String =
+    if m.flags.is(Flags.Given) then "a given alias, which Scala makes final" else "final"
 
   /** The argument of `@targetName` on a member, if it has one. */
   private def targetNameOf(m: Symbol): Option[String] =
@@ -3141,37 +3289,98 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
   /** Whether a requesting annotation class requests optionally (phase-5 follow-up, decision 4): every route from it to
     * `@proxied`, through meta-annotations, says `optional = true`. Cycles add no route.
     */
-  private val optionalCache = mutable.HashMap.empty[Symbol, Boolean]
-  private def optionalRequest(a: Symbol): Boolean =
-    optionalCache.get(a) match
+  private def optionalRequest(a: Symbol): Boolean = optionalVia(ProxiedClass, a)
+
+  /** As [[optionalRequest]] for `@proxiedResult` and `@proxiedParameter` (phase 6a, Q-45; CDI requirement RR-21). */
+  private def optionalVia(marker: String, a: Symbol): Boolean =
+    optionalCache.get((marker, a)) match
       case Some(r) => r
       case None =>
-        optionalCache(a) = true
+        optionalCache((marker, a)) = true
         val r =
           try
             val routes = a.annotations.flatMap { t =>
               val c = t.tpe.typeSymbol
-              if c.fullName == ProxiedClass then List(optionalArgument(t))
-              else if requesting(c) then List(optionalRequest(c))
+              if c.fullName == marker then List(requestArguments(t).getOrElse("optional", false))
+              else if carriesMarker(marker, c) then List(optionalVia(marker, c))
               else Nil
             }
             routes.nonEmpty && routes.forall(identity)
           catch
             case e: VirtualMachineError => throw e
             case _: Throwable           => false
-        optionalCache(a) = r
+        optionalCache((marker, a)) = r
         r
+  private val optionalCache = mutable.HashMap.empty[(String, Symbol), Boolean]
 
-  /** The `optional` argument of a `@proxied` annotation term: `true` only if written as `true`, named or positional. */
-  private def optionalArgument(t: Term): Boolean =
-    def isTrue(arg: Term): Boolean = arg match
-      case NamedArg("optional", value) => isTrue(value)
-      case Literal(BooleanConstant(v)) => v
-      case Typed(value, _)             => isTrue(value)
-      case _                           => false
-    t match
-      case Apply(_, args) => args.exists(isTrue)
-      case _              => false
+  /** The parameters of the request annotations in constructor order: `@proxied(optional, delegating, intercepted)`;
+    * `@proxiedResult(optional)` and `@proxiedParameter(optional)` take the first only.
+    */
+  private val RequestParameters = List("optional", "delegating", "intercepted")
+
+  /** The Boolean arguments written on a request annotation, by parameter name: positional ones by
+    * [[RequestParameters]], named ones by their name, out-of-order named ones through the block the typer binds them in.
+    * Omitted arguments (the typer's calls of default getters) and arguments that are no Boolean literal are left out:
+    * an annotation class of a module compiled against the one-parameter `@proxied` of phase 5 reads as before.
+    */
+  private def requestArguments(t: Term): Map[String, Boolean] =
+    def literal(arg: Term, bindings: Map[Symbol, Term]): Option[Boolean] = arg match
+      case Literal(BooleanConstant(v))                  => Some(v)
+      case Typed(e, _)                                  => literal(e, bindings)
+      case NamedArg(_, e)                               => literal(e, bindings)
+      case Inlined(_, Nil, e)                           => literal(e, bindings)
+      case i: Ident if bindings.contains(i.symbol)      => literal(bindings(i.symbol), bindings)
+      case _                                            => None
+    def call(t: Term, bindings: Map[Symbol, Term]): Map[String, Boolean] = t match
+      case Block(stats, e)    => call(e, bindings ++ valBindings(stats))
+      case Inlined(_, Nil, e) => call(e, bindings)
+      case Typed(e, _)        => call(e, bindings)
+      case Apply(_, args) =>
+        args.zipWithIndex.flatMap { (a, i) =>
+          val name = a match
+            case NamedArg(n, _) => Some(n)
+            case _              => RequestParameters.lift(i)
+          if isDefault(a, bindings) then None else name.flatMap(n => literal(a, bindings).map(n -> _))
+        }.toMap
+      case _ => Map.empty
+    try call(t, Map.empty)
+    catch
+      case e: VirtualMachineError => throw e
+      case _: Throwable           => Map.empty
+
+  /** The proxy forms a request needs (phase 6a, CDI requirement RR-30): a delegating proxy (the trait shape; for a class
+    * also S5) and the intercepted subclass (S4). Both unless the request says otherwise.
+    */
+  private final case class Forms(delegating: Boolean, intercepted: Boolean):
+    def |(o: Forms): Forms = Forms(delegating || o.delegating, intercepted || o.intercepted)
+    def isEmpty: Boolean   = !delegating && !intercepted
+  private val BothForms = Forms(true, true)
+  private val NoForms   = Forms(false, false)
+
+  /** The forms a requesting annotation class asks for: the union over every route from it to `@proxied`, through
+    * meta-annotations, each route the forms its `@proxied` names. Cycles add nothing.
+    */
+  private val formsCache = mutable.HashMap.empty[Symbol, Forms]
+  private def formsOf(a: Symbol): Forms =
+    formsCache.get(a) match
+      case Some(f) => f
+      case None =>
+        formsCache(a) = NoForms
+        val f =
+          try
+            a.annotations.foldLeft(NoForms) { (acc, t) =>
+              val c = t.tpe.typeSymbol
+              if c.fullName == ProxiedClass then
+                val args = requestArguments(t)
+                acc | Forms(args.getOrElse("delegating", true), args.getOrElse("intercepted", true))
+              else if requesting(c) then acc | formsOf(c)
+              else acc
+            }
+          catch
+            case e: VirtualMachineError => throw e
+            case _: Throwable           => BothForms
+        formsCache(a) = f
+        f
 
   /** Whether annotation class `a` carries the marker `marker`, directly or through annotation classes that do. */
   private val carriesCache = mutable.HashMap.empty[(String, Symbol), Boolean]
@@ -3331,6 +3540,8 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
             out.proxyMembers(tid) = members.map(e => ProxyMemberRecord(e.owner, e.kind, e.member, id(e.sym))).toVector
           case Left(reason) => out.proxyability(tid) = Some(reason)
     }
+    // 1b. Phase 6a (RR-29): the members of the classes a generated class of another module can extend.
+    recordClassMembers()
     // 2. The requests of the module's classes and traits (11.4).
     ids.foreach { cid =>
       val c = symbolsById(cid)
@@ -3361,43 +3572,67 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
     val tasty = tastyOf(c)
     val where = position(c, tasty)
     val names = requests.map(describeRequest(_, c)).distinct.mkString(", ")
+    // Phase 6a (RR-30): the forms the requests need, the union of each request's.
+    val wanted = requests.foldLeft(NoForms)((acc, r) => acc | formsOf(r.annotation))
     if traitLike(c) then
-      verdictOf(c) match
-        case Right(_) => register(List(c), where, "requested by " + names)
-        case Left(r) =>
-          report(Diagnostic.NotProxyable, "warning", c, tasty, "trait " + fullNameOf(c) + " carries " + names + ", which requests a proxy, but it is not proxyable: " + r + " (11.4)")
-    else
-      val (minimal, left) = minimalSet(c)
+      // A trait's own shape is a delegating proxy: a request of the intercepted form only registers nothing for it.
+      if wanted.delegating then
+        verdictOf(c) match
+          case Right(_) =>
+            if register(List(c), where, "requested by " + names) then serializableInfo(c, List(c), names, tasty)
+          case Left(r) =>
+            report(Diagnostic.NotProxyable, "warning", c, tasty, "trait " + fullNameOf(c) + " carries " + names + ", which requests a proxy, but it is not proxyable: " + r + " (11.4)")
+    else if !wanted.isEmpty then
+      val (minimal, left) = if wanted.delegating then minimalSet(c) else (Nil, Nil)
       left.foreach { (t, r) =>
         report(Diagnostic.NotProxyable, "warning", c, tasty, "trait " + fullNameOf(t) + " of " + fullNameOf(c) + " is left out of its proxy shape: it is not proxyable: " + r + " (11.4)")
       }
-      // Milestone 3: the class's own forms, a delegating class proxy (S5) and an intercepted subclass (S4).
-      val forms = classForms(c)
+      // Milestone 3: the class's own forms, a delegating class proxy (S5) and an intercepted subclass (S4); since phase
+      // 6a only those its requests need.
+      val forms = classForms(c, wanted, names)
       if minimal.isEmpty && forms.delegating.isLeft && forms.intercepted.isLeft then
         // Phase-5 follow-up (decision 4): only optional requests (`@proxied(optional = true)` on every route) leave the
         // judgement to the downstream framework: an info. Any other request, an interceptor binding among them, warns.
         val optional = requests.forall(r => optionalRequest(r.annotation))
+        val missing  = List(
+          if wanted.delegating then Some("no delegating class proxy (S5): " + forms.delegating.left.toOption.get) else None,
+          if wanted.intercepted then Some("no intercepted subclass (S4): " + forms.intercepted.left.toOption.get) else None
+        ).flatten
         report(Diagnostic.ProxyNotPossible, if optional then "info" else "warning", c, tasty,
-          fullNameOf(c) + " carries " + names + ", which requests a proxy, but it implements no proxyable trait or Java interface: a generated trait proxy needs one (11.5)." +
-            undescribedTraits(c) +
-            " It has no delegating class proxy (S5): " + forms.delegating.left.toOption.get + "; and no intercepted subclass (S4): " + forms.intercepted.left.toOption.get + "." +
+          fullNameOf(c) + " carries " + names + ", which requests a proxy, but " +
+            (if wanted.delegating then "it implements no proxyable trait or Java interface: a generated trait proxy needs one (11.5)." + undescribedTraits(c) + " It has "
+             else "it requests the intercepted subclass only, and it has ") +
+            missing.mkString("; and ") + "." +
             (if optional then " The request is optional (@proxied(optional = true)): no shape is registered, and the framework that requested it decides."
              else " Let it expose a trait for its contextual or intercepted members, or do without the proxy."))
       else
         val traitShape = minimal.nonEmpty && register(minimal, where, "of " + fullNameOf(c) + ", requested by " + names)
+        serializableInfo(c, (if traitShape then minimal else Nil) ++ (if forms.delegating.isRight || forms.intercepted.isRight then List(c) else Nil), names, tasty)
         // A class with a trait shape is served by it; the index still records why it lacks a class form (`x u`, `x v`),
         // and `classShape` and `interceptable` say so at run time. Only without one is a missing form worth an info.
+        // Phase 6a: and only for a form the requests need.
         if !traitShape then
-          forms.delegating.left.foreach { r =>
+          if wanted.delegating then forms.delegating.left.foreach { r =>
             report(Diagnostic.NoClassShape, "info", c, tasty,
               fullNameOf(c) + " carries " + names + ", which requests a proxy, but it has no delegating class proxy (S5): " + r + " (decision D2)")
           }
-          forms.intercepted.left.foreach { r =>
+          if wanted.intercepted then forms.intercepted.left.foreach { r =>
             report(Diagnostic.NotInterceptable, "info", c, tasty,
               fullNameOf(c) + " carries " + names + ", which requests a proxy, but it has no intercepted subclass (S4): " + r + " (decision D1)")
           }
         val proxied    = if traitShape then minimal.flatMap(t => t :: This(t).tpe.baseClasses.filter(traitLike)).toSet else Set.empty[Symbol]
         val overridden = forms.delegating.toOption.getOrElse(Set.empty) ++ forms.intercepted.toOption.getOrElse(Set.empty)
+        // Phase 6a, CDI requirement RR-19: interception requested, but only a delegating proxy can serve it (a trait shape
+        // or S5, no S4): a call through `this` in the class's own code runs on the target and is not intercepted.
+        if wanted.intercepted && forms.intercepted.isLeft && (traitShape || forms.delegating.isRight) then
+          val delegated = forms.delegating.toOption.getOrElse(Set.empty[Symbol])
+          val calls = selfInvocations(c, m => delegated(m) || proxied(m.owner) || m.allOverriddenSymbols.exists(o => proxied(o.owner)))
+          if calls.nonEmpty then
+            report(Diagnostic.SelfInvocation, "info", c, tasty,
+              fullNameOf(c) + " carries " + names + ", which requests interception, but only a delegating proxy serves it (" +
+                (if traitShape then "its trait shape" else "its delegating class proxy, S5") + "; no intercepted subclass: " +
+                forms.intercepted.left.toOption.get + "), and its own code calls proxied members through this, which run on the target and are not intercepted: " +
+                calls.mkString(", ") + " (RR-19)")
         // 11.5: a requesting annotation on a method that no proxied trait declares and no class proxy overrides is not
         // intercepted (R133).
         if traitShape || forms.delegating.isRight || forms.intercepted.isRight then
@@ -3417,32 +3652,67 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
   /** The class forms of a class: for each, the members its generated class overrides, or why it has none. */
   private final case class ClassForms(delegating: Either[String, Set[Symbol]], intercepted: Either[String, Set[Symbol]])
 
-  /** Registers the delegating class proxy (S5, decision D2) and the intercepted subclass (S4, decision D1) of class `c` of
-    * this run where it can have them, and records why not for each it cannot (`x u`, `x v`).
+  /** Each form [[classForms]] derived for a class, once, when first requested: a class can be requested by its own
+    * annotations and by a producer's result type (phase 6a, RR-3).
     */
-  private def classForms(c: Symbol): ClassForms =
-    val members = extensionProblem(c) match
-      case Some(r) => Left(r)
-      case None    => classMembers(c)
-    val s5 = members.flatMap(ms => delegatingClass(c, ms))
-    val s4 = members.flatMap(ms => interceptedClass(c, ms))
-    s5.foreach((shape, _) => out.proxyShapes(shape.key) = shape)
-    s4.foreach((i, _) => out.intercepted(binaryNameOf(c)) = i)
-    out.classReasons(id(c)) = (s5.left.toOption, s4.left.toOption)
-    ClassForms(s5.map(_._2), s4.map(_._2))
+  private val formResults = mutable.HashMap.empty[Symbol, (Option[Either[String, Set[Symbol]]], Option[Either[String, Set[Symbol]]])]
+
+  /** Why a form that no request needs was not generated (phase 6a, RR-30). */
+  private val notRequestedForm = mutable.HashMap.empty[Symbol, (String, String)]
+
+  /** Registers the delegating class proxy (S5, decision D2) and the intercepted subclass (S4, decision D1) of class `c`
+    * where it can have them, of the forms `wanted` names (phase 6a), and records why not for each it has not (`x U`,
+    * `x V`): the reason it cannot, or that no request needs it. `requestedBy` names the requests.
+    */
+  private def classForms(c: Symbol, wanted: Forms, requestedBy: String): ClassForms =
+    val (s5Done, s4Done) = formResults.getOrElse(c, (None, None))
+    var members: Either[String, List[(ProxyEntry, Option[String])]] = null
+    def listed(): Either[String, List[(ProxyEntry, Option[String])]] =
+      if members == null then
+        members = extensionProblem(c) match
+          case Some(r) => Left(r)
+          case None    => classMembers(c)
+      members
+    val s5 = s5Done.orElse(
+      if !wanted.delegating then None
+      else Some(listed().flatMap(ms => delegatingClass(c, ms)).map { (shape, overridden) => out.proxyShapes(shape.key) = shape; overridden })
+    )
+    val s4 = s4Done.orElse(
+      if !wanted.intercepted then None
+      else if !symbolsById.contains(id(c)) then Some(Left("it is a class of another module, whose own module generates its intercepted subclass"))
+      else Some(listed().flatMap(ms => interceptedClass(c, ms)).map { (i, overridden) => out.intercepted(binaryNameOf(c)) = i; overridden })
+    )
+    formResults(c) = (s5, s4)
+    if !notRequestedForm.contains(c) then
+      notRequestedForm(c) = (
+        "it requests no delegating proxy: its requests (" + requestedBy + ") ask for the intercepted subclass only (@proxied(delegating = false))",
+        "it requests no intercepted subclass: its requests (" + requestedBy + ") ask for a delegating proxy only"
+      )
+    val (noS5, noS4) = notRequestedForm(c)
+    val delegating   = s5.getOrElse(Left(noS5))
+    val intercepted  = s4.getOrElse(Left(noS4))
+    if symbolsById.contains(id(c)) then out.classReasons(id(c)) = (delegating.left.toOption, intercepted.left.toOption)
+    ClassForms(delegating, intercepted)
 
   /** Why no generated class can extend class `c`, if none can: neither form. */
   private def extensionProblem(c: Symbol): Option[String] =
     val f = c.flags
-    def ctorProblem: Option[String] =
-      val k = c.primaryConstructor
-      if !k.exists then Some("it has no primary constructor")
-      else if k.flags.is(Flags.Private) || k.flags.is(Flags.PrivateLocal) then Some("its primary constructor is private, so no generated class can call it")
-      else if !isPublic(k) then Some("its primary constructor is not public: a generated class is constructed through the primary constructor its descriptor lists")
-      else if primarySpec(c).isEmpty then Some("its descriptor lists no primary constructor")
-      else None
+    def ctorProblem: Option[String] = chosenConstructor(c) match
+      case Left(r) => Some(r)
+      case Right(k) =>
+        // Phase 6a (RR-28): the constructor @proxiedConstructor chose, else the primary one.
+        val primary = k == c.primaryConstructor
+        val which   = if primary then "its primary constructor" else "its constructor " + id(k) + ", which @proxiedConstructor chose,"
+        if !k.exists then Some("it has no primary constructor")
+        else if k.flags.is(Flags.Private) || k.flags.is(Flags.PrivateLocal) then Some(which + " is private, so no generated class can call it")
+        else if !isPublic(k) then Some(which + " is not public: a generated class is constructed through a constructor its descriptor lists" +
+          (if primary then "; a public constructor that carries @proxiedConstructor can be chosen instead (phase 6a)" else ""))
+        else if constructorSpec(c).isEmpty && symbolsById.contains(id(c)) then
+          Some(if primary then "its descriptor lists no primary constructor" else "its descriptor does not list its constructor " + id(k) + ", which @proxiedConstructor chose")
+        else None
     if f.is(Flags.Module) then Some("it is an object")
     else if f.is(Flags.Final) then Some("it is final: no generated class can extend it")
+    else if javaScriptTypeProblem(c).isDefined then javaScriptTypeProblem(c)
     else if f.is(Flags.Sealed) then Some("it is sealed: a generated class, in another file, cannot extend it")
     else if c.typeRef.baseClasses.contains(defn.AnyValClass) then Some("it is a value class")
     else if !isPublic(c) || !staticallyNested(c) || Renderer.path(id(c)).isEmpty then Some("it is not public at a stable path, so no generated class can extend it")
@@ -3455,6 +3725,25 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
   /** The primary constructor as the class's descriptor lists it. */
   private def primarySpec(c: Symbol): Option[com.anjunar.scalaee.reflection.spi.ConstructorSpec] =
     out.classes.find(_.id == id(c)).flatMap(_.spec.constructors.find(_.primary))
+
+  /** The constructor the class proxies of class `c` call (phase 6a, CDI requirement RR-28): the one that carries
+    * `@proxiedConstructor`, directly or through an annotation class (such as a container's `@Inject`), else the primary
+    * constructor; or why there is none.
+    */
+  private def chosenConstructor(c: Symbol): Either[String, Symbol] =
+    val marked = c.declarations.filter(k => k.isClassConstructor && k.annotations.exists { a =>
+      val s = a.tpe.typeSymbol
+      s.fullName == ProxiedConstructorClass || carriesMarker(ProxiedConstructorClass, s)
+    })
+    def shown(k: Symbol): String = "this(" + k.paramSymss.flatten.filter(_.isTerm).map(_.name).mkString(", ") + ")"
+    marked match
+      case Nil      => Right(c.primaryConstructor)
+      case k :: Nil => Right(k)
+      case ks       => Left("its constructors " + ks.map(shown).mkString(", ") + " all carry @proxiedConstructor: a generated class calls one constructor")
+
+  /** The specification of the constructor [[chosenConstructor]] chose, from the descriptor of class `c` in this run. */
+  private def constructorSpec(c: Symbol): Option[com.anjunar.scalaee.reflection.spi.ConstructorSpec] =
+    chosenConstructor(c).toOption.flatMap(k => out.classes.find(_.id == id(c)).flatMap(_.spec.constructors.find(_.id == id(k))))
 
   /** The public members of class `c` that its descriptor and those of its described ancestors list, each with the
     * declaration a class proxy's override overrides and, where generated code cannot call it, why; members another
@@ -3469,17 +3758,57 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
           membersOf(b) match
             case Right(es) => es.map(e => (e, None))
             case Left(r)   => throw new NotProxyable("its base trait " + fullNameOf(b) + " of another module records no members: it is not proxyable: " + r)
-        else throw new NotProxyable("its base class " + fullNameOf(b) + " is described by another module, which records no members for class proxies")
+        else
+          // Phase 6a (CDI requirement RR-29): the members another module's manifest records for its class.
+          lookup.classMembers(binaryNameOf(b)) match
+            case Some(records) => recordedClassMembers(b, records)
+            case None =>
+              throw new NotProxyable("its base class " + fullNameOf(b) + " is described by another module, which records no members for class proxies" +
+                " (a module generated before phase 6a: rebuild it)")
       }
       val overriddenBy = found.flatMap(_._1.sym.allOverriddenSymbols).toSet
       Right(found.filterNot(e => overriddenBy(e._1.sym)).distinctBy(e => (e._1.sym, e._1.kind)))
     catch case e: NotProxyable => Left(e.reason)
 
+  /** The members another module's manifest records for one of its classes (phase 6a, RR-29), each resolved to its
+    * declaration in the class or one of its ancestors.
+    */
+  private def recordedClassMembers(b: Symbol, records: Vector[ClassMemberRecord]): List[(ProxyEntry, Option[String])] =
+    val candidates = (b :: This(b).tpe.baseClasses).flatMap(x => x.declarations.filter(_.isTerm))
+    records.toList.map { r =>
+      candidates.find(m => id(m) == r.symbol) match
+        case Some(sym) => (ProxyEntry(r.owner, r.kind, r.member, sym), r.problem)
+        case None =>
+          throw new NotProxyable("the module of its base class " + fullNameOf(b) + " records the member " + r.symbol + ", which its TASTy does not declare: rebuild that module")
+    }
+
+  /** Phase 6a (RR-29): the members of every described class of this run that a generated class of another module can
+    * extend, for the build manifest (`c` records): public, not final, sealed, an object or an annotation class.
+    */
+  private def recordClassMembers(): Unit =
+    symbolsById.keys.toList.sorted.foreach { cid =>
+      val c = symbolsById(cid)
+      val f = c.flags
+      if !traitLike(c) && !f.is(Flags.Module) && !f.is(Flags.Final) && !f.is(Flags.Sealed) && isPublic(c) && !isAnnotationClass(c) &&
+          !c.typeRef.baseClasses.contains(defn.AnyValClass) then
+        try out.classMembers(cid) = specEntries(c).map((e, why) => ClassMemberRecord(e.owner, e.kind, e.member, id(e.sym), why)).toVector
+        catch
+          case e: VirtualMachineError => throw e
+          case _: Throwable           => () // no records: a subclass in another module gets the reason "records no members"
+    }
+
+  /** The specification of a described class after the generator's validation (Generator.validate), without its
+    * diagnostics; once per class (phase 6a: the class member records of RR-29 read it for every extendable class).
+    */
+  private val validatedSpecs = mutable.HashMap.empty[String, com.anjunar.scalaee.reflection.spi.ClassSpec]
+  private def validatedSpec(d: Described): com.anjunar.scalaee.reflection.spi.ClassSpec =
+    validatedSpecs.getOrElseUpdate(d.id, Generator.validate(d, mutable.ArrayBuffer.empty[Diagnostic]).spec)
+
   /** The members a class or trait of this run lists in its specification, resolved to their declarations. */
   private def specEntries(b: Symbol): List[(ProxyEntry, Option[String])] =
     val bid   = id(b)
     val d     = out.classes.find(_.id == bid).get
-    val spec  = Generator.validate(d, mutable.ArrayBuffer.empty[Diagnostic]).spec
+    val spec  = validatedSpec(d)
     val java  = b.flags.is(Flags.JavaDefined)
     val bases = This(b).tpe.baseClasses.drop(1)
     def ownerOf(inheritedFrom: Option[String]): Option[Symbol] = inheritedFrom match
@@ -3493,7 +3822,7 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
         member(owner, p.id).filterNot(isObjectMethod).foreach { getter =>
           entries += ((ProxyEntry(bid, ProxyMemberSpec.Get, p.id, getter), p.notReadable))
           val javaSetter = d.javaMembers.get(p.id).flatMap(_.set).filter(_.endsWith("(")).map(_.stripSuffix("("))
-          val setter     = if java then javaSetter.flatMap(named(owner, _)) else named(owner, p.name + "_=")
+          val setter     = if java then javaSetter.flatMap(javaSetterOf(b, owner, _, getter)) else named(owner, p.name + "_=")
           setter.foreach { st =>
             entries += ((ProxyEntry(bid, ProxyMemberSpec.Set, p.id, st), if p.setter < 0 then Some("its setter cannot be called by generated code") else None))
           }
@@ -3539,6 +3868,7 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
     def fail(reason: String): Nothing = throw new NotProxyable(reason)
     try
       constructionProblem(c).foreach(fail)
+      foreignStateProblem(c).foreach(fail)
       val problems = entries.map((e, why) => e.sym -> why).toMap
       This(c).tpe.baseClasses.foreach { b =>
         b.declarations.filter(t => t.isTypeDef && !t.isTypeParam && t.flags.is(Flags.Deferred)).foreach { t =>
@@ -3564,7 +3894,7 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
             fail("the default argument " + m.name + " of " + fullNameOf(m.owner) + " runs code: it would be computed on the proxy, whose state is placeholders (decision D4)")
         else if m.name.contains("$") then () // compiler artefacts
         else if f.is(Flags.Final) && !f.is(Flags.Inline) then
-          fail("its member " + where + " is final: a delegating proxy cannot override it, and a call to it would run on the proxy, whose state is placeholders")
+          fail("its member " + where + " is " + finalKind(m) + ": a delegating proxy cannot override it, and a call to it would run on the proxy, whose state is placeholders")
         else if f.is(Flags.Inline) then
           fail("its member " + where + " is an inline method: its body is inlined at the call site and would run on the proxy, whose state is placeholders")
         else if m.isValDef && !f.is(Flags.Mutable) then
@@ -3580,13 +3910,10 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
             case Some(None)      => ()
       }
       val (typeParameters, names) = classTypeParameterSources(c)
-      val placeholders = primarySpec(c).get.clauses.map { cl =>
+      val byNames = scala.collection.mutable.ArrayBuffer.empty[String]
+      val placeholders = if constructorSpec(c).isEmpty then symbolPlaceholders(c, names, byNames) else constructorSpec(c).get.clauses.map { cl =>
         val args = cl.parameters.collect {
-          case p if !p.tpe.isInstanceOf[Type.Repeated] =>
-            val t = p.tpe match
-              case Type.ByName(u) => u
-              case other          => other
-            "null.asInstanceOf[" + Renderer.sourceWith(t, names).getOrElse(fail("the type of its constructor parameter " + p.name + " cannot be written in Scala source")) + "]"
+          case p if !p.tpe.isInstanceOf[Type.Repeated] => placeholder(p.name, p.tpe, names, byNames)
         }
         (if cl.kind != ClauseKind.Plain then "(using " else "(") + args.mkString(", ") + ")"
       }.mkString match
@@ -3598,9 +3925,55 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
         case Right(list) =>
           val overrides = list.zipWithIndex.map { case ((_, src), k) => overrideText(src, k) }
           val members   = list.map((v, _) => ProxyMemberOut(v.e.owner, v.e.kind, v.e.member))
-          Right((ProxyShapeOut(Vector(shapeInterface(c)), members.toVector, typeParameters, Vector(classParent(c) + placeholders), overrides.toVector, extendsClass = true),
-            list.map(_._1.e.sym).toSet))
+          Right((ProxyShapeOut(Vector(shapeInterface(c)), members.toVector, typeParameters, Vector(classParent(c) + placeholders), overrides.toVector, extendsClass = true,
+            byNames = byNames.toVector), list.map(_._1.e.sym).toSet))
     catch case e: NotProxyable => Left(e.reason)
+
+  /** The placeholder argument of an S5 for the constructor parameter `name` of type `t`: `null.asInstanceOf[T]`; for a
+    * by-name parameter (phase 6a, ADR-006) the next by-name parameter `byName<k>` of the proxy class, its value type
+    * added to `byNames`, because a placeholder expression passed to a by-name parameter would compile to a closure.
+    */
+  private def placeholder(name: String, t: Type, names: (String, Int) => Option[String], byNames: scala.collection.mutable.ArrayBuffer[String]): String =
+    def source(u: Type): String =
+      Renderer.sourceWith(u, names).getOrElse(throw new NotProxyable("the type of its constructor parameter " + name + " cannot be written in Scala source"))
+    t match
+      case Type.ByName(u) =>
+        val s = source(u)
+        // The proxy's creation names the value type outside the class, where the class's type parameters are unknown.
+        if ClassTypeParameterName.findFirstIn(s).isDefined then
+          throw new NotProxyable("the type of its by-name constructor parameter " + name + " names a type parameter of the class, which the creation of a delegating proxy cannot name")
+        byNames += s
+        "byName" + (byNames.size - 1)
+      case other => "null.asInstanceOf[" + source(other) + "]"
+
+  /** A type parameter of a proxy class as [[classTypeParameterSources]] names it (`X0`, `X1`, …) inside rendered source. */
+  private val ClassTypeParameterName = """(?<![\w.$`])X\d+(?![\w$`])""".r
+
+  /** The placeholder arguments of the primary constructor of a class of another module, whose descriptor this run does
+    * not hold (phase 6a, RR-3), read from the constructor's signature: `(null.asInstanceOf[T], ...)(using ...)`, a
+    * repeated parameter left out, as [[delegatingClass]] writes them from the descriptor.
+    */
+  private def symbolPlaceholders(c: Symbol, names: (String, Int) => Option[String], byNames: scala.collection.mutable.ArrayBuffer[String]): String =
+    def fail(reason: String): Nothing = throw new NotProxyable(reason)
+    val k       = chosenConstructor(c).fold(r => fail(r), identity)
+    val clauses = k.paramSymss.filter(cl => cl.isEmpty || cl.head.isTerm)
+    def types(t: TypeRepr): List[List[TypeRepr]] = t match
+      case pt: PolyType   => types(pt.resType)
+      case mt: MethodType => mt.paramTypes :: types(mt.resType)
+      case _              => Nil
+    val clauseTypes = types(This(c).tpe.memberType(k))
+    if clauseTypes.size != clauses.size then fail("the clauses of its primary constructor cannot be read")
+    clauses.zip(clauseTypes).map { (syms, tpes) =>
+      val using = syms.headOption.exists(p => p.flags.is(Flags.Given) || p.flags.is(Flags.Implicit))
+      val args = syms.zip(tpes).flatMap { (p, tr) =>
+        toType(tr) match
+          case _: Type.Repeated => None
+          case t                => Some(placeholder(p.name, t, names, byNames))
+      }
+      (if using then "(using " else "(") + args.mkString(", ") + ")"
+    }.mkString match
+      case "" => "()"
+      case s  => s
 
   /** The intercepted subclass of class `c` (S4, decision D1): constructed with the class's own constructor arguments,
     * so that the proxy is the instance; it overrides the public, non-final methods and parameterless `def`s the
@@ -3617,7 +3990,7 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
             !e.sym.flags.is(Flags.Inline) && !e.sym.flags.is(Flags.Deferred) && !e.sym.name.endsWith("_=") => e
       }
       val (typeParameters, names) = classTypeParameterSources(c)
-      val ctor = primarySpec(c).get
+      val ctor = constructorSpec(c).get
       // The bounds of the class's type parameters: its type arguments where `newIntercepted` creates it.
       val bounds = classTypeParameters(c).map { case (tp, _, hi) =>
         if hi.typeSymbol == defn.AnyClass then "_root_.scala.Any"
@@ -3667,7 +4040,7 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
           Right((
             InterceptedOut(shapeInterface(c), members.toVector, typeParameters, declared.toString, classParent(c) + passed.toString,
               overrides.toVector, cases.toVector, if bounds.isEmpty then "" else bounds.mkString("[", ", ", "]"), created.toString,
-              byNames.result()),
+              byNames.result(), Some(ctor.id).filterNot(_ => ctor.primary)),
             usable.map(_._1.e.sym).toSet
           ))
     catch case e: NotProxyable => Left(e.reason)
@@ -3698,6 +4071,87 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
     val overridden = declared.flatMap(_.allOverriddenSymbols).toSet
     declared.filterNot(overridden)
 
+  /** The class definition of `b` from its TASTy, if it can be read. */
+  private def classTree(b: Symbol): Option[ClassDef] =
+    try b.tree match
+      case cd: ClassDef => Some(cd)
+      case _            => None
+    catch
+      case e: VirtualMachineError => throw e
+      case _: Throwable           => None
+
+  /** Whether `qual` is the instance itself: `this`, a self alias of the class (`selves`), or with `orSuper` `super`. */
+  private def isThis(qual: Term, selves: Set[Symbol], orSuper: Boolean): Boolean = qual match
+    case This(_)            => true
+    case Super(_, _)        => orSuper
+    case Typed(e, _)        => isThis(e, selves, orSuper)
+    case Inlined(_, Nil, e) => isThis(e, selves, orSuper)
+    case i: Ident           => selves(i.symbol)
+    case _                  => false
+
+  /** The trees of class `b` and of its companion object whose code an instance of `b` can run or be handed to. */
+  private def bodiesOf(b: Symbol): List[(ClassDef, Symbol)] =
+    val companion = b.companionModule
+    val objectClass = if companion.exists && !companion.isNoSymbol then Some(companion.moduleClass) else None
+    (classTree(b).map(_ -> b) ++ objectClass.flatMap(o => classTree(o).map(_ -> o))).toList
+
+  /** Why a delegating proxy of class `c` would be observed through another instance's state (phase 6a, 11.7 of
+    * docs/proxies/generated-proxies.md), if it would: the code of `c`, of one of its ancestor classes or of their
+    * companion objects reads, writes or calls a member that is not public, which no proxy overrides, on an instance
+    * other than `this`. When that instance is the proxy (an argument, `equals` with the proxy), the member runs on the
+    * proxy, whose state is placeholders. Code that cannot be read counts as clean: the construction check refuses an
+    * ancestor class it cannot read, and a companion object holds no instance state.
+    */
+  private def foreignStateProblem(c: Symbol): Option[String] =
+    val classes = This(c).tpe.baseClasses.filterNot(b => PlatformClasses(b.fullName) || b.flags.is(Flags.JavaDefined))
+    val owners  = classes.toSet
+    classes.iterator.flatMap(bodiesOf).flatMap { (cd, b) =>
+      val selves = cd.self.map(_.symbol).toSet
+      var found  = Option.empty[String]
+      val walk = new TreeTraverser:
+        override def traverseTree(tree: Tree)(owner: Symbol): Unit =
+          if found.isEmpty then
+            tree match
+              case s @ Select(qual, _)
+                  if s.symbol.isTerm && owners(s.symbol.owner) && !isPublic(s.symbol) && !s.symbol.isClassConstructor &&
+                    !s.symbol.flags.is(Flags.Module) && !isThis(qual, selves, orSuper = true) =>
+                val what = if s.symbol.flags.is(Flags.Protected) then "protected" else if s.symbol.privateWithin.nonEmpty then "qualified private" else "private"
+                found = Some("the code of " + fullNameOf(b) + " reaches the " + what + " member " + fullNameOf(s.symbol.owner) + "." + s.symbol.name +
+                  " of an instance other than this" + lineOf(s) + ": no proxy overrides it, so when that instance is a delegating proxy it runs on the proxy, whose state is placeholders (phase 6a)")
+              case _ => ()
+            super.traverseTree(tree)(owner)
+      cd.body.foreach(st => walk.traverseTree(st)(b))
+      found
+    }.nextOption()
+
+  /** The calls in the own method bodies of class `c` through `this` (written or implicit, not `super`) of members that
+    * `proxied` accepts, as "caller calls callee (line n)", each once (phase 6a, CDI requirement RR-19).
+    */
+  private def selfInvocations(c: Symbol, proxied: Symbol => Boolean): List[String] =
+    classTree(c).toList.flatMap { cd =>
+      val selves = cd.self.map(_.symbol).toSet
+      val found  = mutable.LinkedHashSet.empty[String]
+      cd.body.foreach {
+        case d: DefDef if !d.symbol.isClassConstructor && !d.symbol.flags.is(Flags.Synthetic) =>
+          val walk = new TreeTraverser:
+            override def traverseTree(tree: Tree)(owner: Symbol): Unit =
+              tree match
+                case s @ Select(qual, _) if s.symbol.isDefDef && isThis(qual, selves, orSuper = false) && proxied(s.symbol) =>
+                  found += d.name + " calls " + s.symbol.name + lineOf(s)
+                case i: Ident if i.symbol.isDefDef && i.symbol.owner.isClassDef && !i.symbol.owner.flags.is(Flags.Module) && proxied(i.symbol) =>
+                  found += d.name + " calls " + i.symbol.name + lineOf(i)
+                case _ => ()
+              super.traverseTree(tree)(owner)
+          d.rhs.foreach(r => walk.traverseTree(r)(d.symbol))
+        case _ => ()
+      }
+      found.toList
+    }
+
+  /** `scala.compiletime.uninitialized`, however its package object is named in the symbol's full name. */
+  private def isUninitialized(s: Symbol): Boolean =
+    s.name == "uninitialized" && s.maybeOwner.fullName.startsWith("scala.compiletime")
+
   /** Whether the default getter `m` returns an inert value (decision D4). */
   private def defaultIsInert(m: Symbol): Boolean =
     try m.tree match
@@ -3712,13 +4166,51 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
     * superclass other than `Object` cannot be read, so it counts as not inert.
     */
   private def constructionProblem(c: Symbol): Option[String] =
-    This(c).tpe.baseClasses.iterator.flatMap { b =>
+    chosenConstructorProblem(c).orElse(This(c).tpe.baseClasses.iterator.flatMap { b =>
       if PlatformClasses(b.fullName) then None
       else if traitLike(b) then initialiserProblem(b)
       else if b.flags.is(Flags.JavaDefined) then
         Some("its superclass " + fullNameOf(b) + " is a Java class, whose constructor cannot be read, so it is not known to be inert (decision D4)")
       else classBodyProblem(b)
-    }.nextOption()
+    }.nextOption())
+
+  /** Why the constructor [[chosenConstructor]] chose, if it is a secondary one, may have an effect (phase 6a, RR-28): its
+    * body must be the call of another constructor of the class with inert arguments (its own parameters, literals, the
+    * allowlist of decision D4), nothing else.
+    */
+  private def chosenConstructorProblem(c: Symbol): Option[String] =
+    chosenConstructor(c).toOption.filter(k => k.exists && k != c.primaryConstructor).flatMap { k =>
+      val which = "its constructor " + id(k) + ", which @proxiedConstructor chose,"
+      val tree =
+        try Some(k.tree)
+        catch
+          case e: VirtualMachineError => throw e
+          case _: Throwable           => None
+      def inert(t: Term): Boolean = t match
+        case Typed(e, _)        => inert(e)
+        case Inlined(_, Nil, e) => inert(e)
+        case i: Ident if i.symbol.flags.is(Flags.Param) && i.symbol.owner == k => true
+        case other => inertValue(other)
+      def selfCall(t: Term): Option[List[Term]] = t match
+        case Apply(fn, as) if fn.symbol.isClassConstructor => Some(selfArgs(fn) ++ as)
+        case _                                             => None
+      def selfArgs(t: Term): List[Term] = t match
+        case Apply(fn, as)    => selfArgs(fn) ++ as
+        case TypeApply(fn, _) => selfArgs(fn)
+        case _                => Nil
+      tree match
+        case Some(d: DefDef) =>
+          val stats = d.rhs match
+            case Some(Block(ss, Literal(UnitConstant()))) => ss
+            case Some(Block(ss, e))                     => ss :+ e
+            case Some(e)                                => List(e)
+            case None                                   => Nil
+          stats match
+            case List(call: Term) if selfCall(call).exists(_.forall(inert)) => None
+            case _ =>
+              Some(which + " runs code" + stats.headOption.fold("")(lineOf) + ", and a delegating proxy runs it with placeholder arguments (decision D4: only the call of another constructor with its parameters, literals and empty collections, atomics and locks of a fixed list is inert)")
+        case _ => Some(which + " cannot be read, so it is not known to be inert (decision D4)")
+    }
 
   /** Why the construction of class `b` itself (its body and the arguments it passes to its superclass) may have an
     * effect. A reference to one of its constructor parameters is inert: placeholders are only stored.
@@ -3741,7 +4233,7 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
           case Ident(_) | Select(_, _) =>
             val s = t.symbol
             inertValue(t) || (s.flags.is(Flags.ParamAccessor) && s.owner == b) ||
-              (s.flags.is(Flags.Param) && s.owner == b.primaryConstructor) || s.fullName.endsWith("compiletime.package$package.uninitialized")
+              (s.flags.is(Flags.Param) && s.owner == b.primaryConstructor) || isUninitialized(s)
           case other => inertValue(other)
         def arguments(t: Tree): List[Term] = t match
           case Apply(fn, args)    => arguments(fn) ++ args
@@ -3774,7 +4266,7 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
             val result = signatureTypes(m)._2
             requestType(result, m, tasty, Diagnostic.ResultNotProxyable,
               fullNameOf(c) + "." + m.name + " carries " + names(results) + ", which requests the proxy shape of its result type " + result.show,
-              "requested by the result type of " + fullNameOf(c) + "." + m.name)
+              "requested by the result type of " + fullNameOf(c) + "." + m.name, results.forall(optionalVia(ProxiedResultClass, _)), classProxy = true)
         if m.isDefDef then
           val params   = m.paramSymss.flatten.filter(_.isTerm)
           val requests = params.map(p => p.annotations.map(_.tpe.typeSymbol).filter(requestingParameter).distinct)
@@ -3787,15 +4279,35 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
                 val owner = if m.isClassConstructor then fullNameOf(c) else fullNameOf(c) + "." + m.name
                 requestType(tpe, p, tasty, Diagnostic.ParameterNotProxyable,
                   "parameter " + p.name + " of " + owner + " carries " + names(own) + ", which requests the proxy shape of its type " + tpe.show,
-                  "requested by parameter " + p.name + " of " + owner)
+                  "requested by parameter " + p.name + " of " + owner, own.forall(optionalVia(ProxiedParameterClass, _)), classProxy = false)
             }
     }
 
-  /** Registers the shape of a requested type (R132 if no proxy class can implement it), or reports why it has none. */
-  private def requestType(t: TypeRepr, on: Symbol, tasty: String, code: String, what: String, requestedBy: String): Unit =
+  /** Registers the shape of a requested type (R132 if no proxy class can implement it), or reports why it has none: a
+    * warning, an info if the request is optional (phase 6a, Q-45). With `classProxy` (a result type, phase 6a, RR-3) a
+    * class without proxyable trait gets its delegating class proxy (S5) where it can have one.
+    */
+  private def requestType(t: TypeRepr, on: Symbol, tasty: String, code: String, what: String, requestedBy: String, optional: Boolean,
+      classProxy: Boolean): Unit =
     shapeOfType(t) match
       case Right(traits) => register(traits, position(on, tasty), requestedBy)
-      case Left(reason)  => report(code, "warning", on, tasty, what + ", but " + reason + " (11.4)")
+      case Left(reason) =>
+        val s5 = if classProxy then delegatingOfType(t, requestedBy) else None
+        if !s5.exists(_.isRight) then
+          report(code, if optional then "info" else "warning", on, tasty, what + ", but " + reason +
+            s5.flatMap(_.left.toOption).fold("")(r => "; and it has no delegating class proxy (S5): " + r) +
+            (if optional then ". The request is optional: no proxy is registered, and the framework that requested it decides" else "") + " (11.4)")
+
+  /** The delegating class proxy (S5) of a requested class type, registered where it can be (phase 6a, RR-3), or why
+    * not; `None` for a type that is no class (a trait, a type parameter, an intersection).
+    */
+  private def delegatingOfType(t: TypeRepr, requestedBy: String): Option[Either[String, Set[Symbol]]] =
+    t.dealias match
+      case _: AndType | _: ParamRef => None
+      case other =>
+        val s = other.typeSymbol
+        if !s.isClassDef || s.isTypeParam || s.isAbstractType || traitLike(s) || !hasDescriptor(s) then None
+        else Some(classForms(s, Forms(delegating = true, intercepted = false), requestedBy).delegating)
 
   /** The traits a requested type stands for: a proxyable trait or Java interface itself; for a class, the minimal set of
     * proxyable traits it implements; for an intersection, those of its parts. Or why there are none.

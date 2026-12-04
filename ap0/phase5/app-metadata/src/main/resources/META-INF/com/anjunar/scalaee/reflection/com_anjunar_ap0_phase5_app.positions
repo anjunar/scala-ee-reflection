@@ -1,0 +1,59 @@
+anjunar-positions 1
+f java/io/Closeable.class
+f java/lang/AutoCloseable.class
+f ap0/phase5/app/src/main/scala/p5/app/AppService.scala
+f ap0/phase5/app/src/main/scala/p5/app/Resources.scala
+p java/io/Closeable# 0 0 0
+p java/io/Closeable#close(). 0 0 0
+p java/lang/AutoCloseable# 1 0 0
+p java/lang/AutoCloseable#close(). 1 0 0
+p p5/app/AppService# 2 12 13
+p p5/app/AppService#`<init>`(). 2 12 32
+p p5/app/AppService#audit(). 2 16 7
+p p5/app/AppService#find(). 2 15 7
+p p5/app/AppService#now(). 2 13 7
+p p5/app/AppService#zone(). 2 14 7
+p p5/app/Basket# 2 64 7
+p p5/app/Basket#`<init>`(). 2 64 13
+p p5/app/Basket#label(). 2 69 7
+p p5/app/Basket#put(). 2 66 7
+p p5/app/BasketProducer. 2 71 8
+p p5/app/BasketProducer.basket(). 2 72 24
+p p5/app/ClockGreeter# 2 21 13
+p p5/app/ClockGreeter#`<init>`(). 2 21 34
+p p5/app/ClockGreeter#greet(). 2 22 7
+p p5/app/ClockGreeter#greetLater(). 2 23 7
+p p5/app/ClockGreeter#greeting(). 2 24 7
+p p5/app/ClockGreeter#now(). 2 25 7
+p p5/app/ClockGreeter#zone(). 2 26 7
+p p5/app/Decorated# 2 50 13
+p p5/app/Decorated#`<init>`(). 2 50 22
+p p5/app/Decorated#delegate. 2 50 44
+p p5/app/Decorated#send(). 2 51 7
+p p5/app/Inventory# 2 54 7
+p p5/app/Inventory#count(). 2 55 7
+p p5/app/InventoryImpl# 2 58 13
+p p5/app/InventoryImpl#`<init>`(). 2 58 35
+p p5/app/InventoryImpl#count(). 2 59 7
+p p5/app/Ledger# 2 29 7
+p p5/app/Ledger#balance(). 2 30 7
+p p5/app/LedgerImpl# 2 32 13
+p p5/app/LedgerImpl#`<init>`(). 2 32 23
+p p5/app/LedgerImpl#balance(). 2 33 7
+p p5/app/LogNotifier# 2 39 13
+p p5/app/LogNotifier#`<init>`(). 2 39 33
+p p5/app/LogNotifier#send(). 2 40 7
+p p5/app/Notifier# 2 36 7
+p p5/app/Notifier#send(). 2 37 7
+p p5/app/Producers. 2 45 8
+p p5/app/Producers.ledger(). 2 46 24
+p p5/app/Producers.service(). 2 47 23
+p p5/app/ResourceProducer. 3 7 8
+p p5/app/ResourceProducer.resource(). 3 8 24
+p p5/app/TallyProducer. 2 77 8
+p p5/app/TallyProducer.tally(). 2 78 24
+p p5/app/TrackedResource# 3 11 13
+p p5/app/TrackedResource#`<init>`(). 3 11 37
+p p5/app/TrackedResource#close(). 3 13 7
+p p5/app/TrackedResource#closes. 3 12 17
+z E7563FF8

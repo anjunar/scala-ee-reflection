@@ -1,0 +1,3 @@
+# The env-restore test of verify-static.ps1 (report 11.3, issue 9) at 6624c38: a copy of the script with a stub sbt client that throws, started in a child pwsh with SCALA_EE_SCALA_VERSION unset and SBT_OPTS=-Xmx1g, -ScalaVersion 3.10.1
+caught: stub sbt
+after: SCALA_EE_SCALA_VERSION=[] SBT_OPTS=[-Xmx1g]

@@ -1,10 +1,17 @@
 scala-ee-reflection-manifest 1
 m com_anjunar_ap0_phase5_lib 4
+d p5.lib.BaseService
 d p5.lib.Clock
 d p5.lib.Delegate
+d p5.lib.Inject
 d p5.lib.JNamed
 d p5.lib.Logged
+d p5.lib.Mass$
+d p5.lib.Mass$Grams$
 d p5.lib.MixedScope
+d p5.lib.NormalScoped
+d p5.lib.OptionalDelegate
+d p5.lib.OptionalProduced
 d p5.lib.OptionalScoped
 d p5.lib.OptionalStereotype
 d p5.lib.Produced
@@ -12,6 +19,8 @@ d p5.lib.Remote
 d p5.lib.RequestScoped
 d p5.lib.Scoped
 d p5.lib.Session
+d p5.lib.Tally
+d p5.lib.Traced
 p p5.lib.Clock
 p p5.lib.JNamed
 r p5.lib.Clock p5/lib/Clock# 1 p5/lib/Clock#zone(). p5/lib/Clock#zone().
@@ -20,4 +29,8 @@ r p5.lib.JNamed p5/lib/JNamed# 1 p5/lib/JNamed#getName(). p5/lib/JNamed#getName(
 r p5.lib.JNamed p5/lib/JNamed# 2 p5/lib/JNamed#getName(). p5/lib/JNamed#setName().
 r p5.lib.JNamed p5/lib/JNamed# 0 p5/lib/JNamed#count(). p5/lib/JNamed#count().
 r p5.lib.JNamed p5/lib/JNamed# 0 p5/lib/JNamed#greet(). p5/lib/JNamed#greet().
-z 9817EB93
+c p5.lib.BaseService p5/lib/BaseService# 0 p5/lib/BaseService#greet(). = -
+c p5.lib.BaseService p5/lib/BaseService# 0 p5/lib/BaseService#kind(). = -
+c p5.lib.Tally p5/lib/Tally# 0 p5/lib/Tally#add(). = -
+c p5.lib.Tally p5/lib/Tally# 0 p5/lib/Tally#current(). = -
+z C59781AB

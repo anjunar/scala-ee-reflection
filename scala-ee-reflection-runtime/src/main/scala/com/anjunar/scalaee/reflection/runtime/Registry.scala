@@ -17,7 +17,8 @@ private[runtime] final class Registry(
     slots: Vector[Slot],
     notInherited: Set[String] = Set.empty,
     metaEntries: Vector[(MetaAnnotationEntry, Slot)] = Vector.empty,
-    moduleShapes: Vector[(MetadataModule, Seq[ProxyShapeSpec], Seq[InterceptedSpec])] = Vector.empty
+    moduleShapes: Vector[(MetadataModule, Seq[ProxyShapeSpec], Seq[InterceptedSpec])] = Vector.empty,
+    membersUnindexed: Set[String] = Set.empty
 ) extends ClassRegistry:
 
   val types: InterningTypeFactory = new InterningTypeFactory
@@ -192,6 +193,59 @@ private[runtime] final class Registry(
     // Slot order is SymbolId order (9.4); a flag per slot rather than a sorted set (no new collection type on a path
     // the runtime reaches, 14.4).
     val index   = effectiveByAnnotation
+    val matched = new Array[Boolean](slots.size)
+    stereotypesOf(symbolOf(token).value).foreach(t => index.get(t).foreach(_.foreach(s => matched(s) = true)))
+    val b = Vector.newBuilder[ClassDescriptor[?]]
+    var s = 0
+    while s < matched.length do
+      if matched(s) then b += descriptor(s)
+      s += 1
+    b.result()
+
+  // ---------------------------------------------------------------------------------------------------------------
+  // Member annotations (phase 6a, CDI requirement RR-24)
+
+  /** Annotation class to the slots whose class has a constructor, property, method or parameter that carries it: the
+    * `x M` records, or for a module generated before them (`membersUnindexed`) the class's specification, decoded here.
+    * Built on the first query, published through a volatile field (7.7).
+    */
+  @volatile private var memberIndex: Map[String, Vector[Int]] = null
+
+  private def byMemberAnnotation: Map[String, Vector[Int]] =
+    val existing = memberIndex
+    if existing ne null then existing
+    else
+      val m    = mutable.HashMap.empty[String, mutable.ArrayBuffer[Int]]
+      var slot = 0
+      while slot < slots.size do
+        val s = slots(slot)
+        val add: String => Unit = a => m.getOrElseUpdate(a, mutable.ArrayBuffer.empty) += slot
+        // Each branch through the foreach of its own collection type, calls the runtime already pins
+        // (collectionUsageCheck); one `Iterable` value would add `Iterable.foreach`.
+        if membersUnindexed.contains(s.module.id) then memberTypes(descriptor(slot).state.spec).foreach(add)
+        else s.entry.memberAnnotations.foreach(add)
+        slot += 1
+      val built = m.iterator.map((k, v) => k -> v.toVector).toMap
+      memberIndex = built
+      built
+
+  /** What the generator records as `x M` (`Generator.memberAnnotationTypes`), from a decoded specification. */
+  private def memberTypes(spec: spi.ClassSpec): mutable.LinkedHashSet[String] =
+    val found = mutable.LinkedHashSet.empty[String]
+    def add(as: Seq[spi.AnnotationSpec]): Unit = as.foreach(a => found += a.annotationType)
+    def parameters(cs: Seq[spi.ParameterClause]): Unit = cs.foreach(_.parameters.foreach(p => { add(p.annotations); add(p.copiedAnnotations) }))
+    spec.constructors.foreach { k => add(k.annotations); parameters(k.clauses) }
+    spec.properties.foreach { p => add(p.annotations); add(p.copiedAnnotations) }
+    spec.methods.foreach { m => add(m.annotations); add(m.copiedAnnotations); parameters(m.clauses) }
+    found
+
+  def memberAnnotatedWith[A](using token: TypeToken[A]): Seq[ClassDescriptor[?]] =
+    byMemberAnnotation.get(symbolOf(token).value) match
+      case Some(list) => list.map(descriptor)
+      case None       => Vector.empty
+
+  def memberMetaAnnotatedWith[A](using token: TypeToken[A]): Seq[ClassDescriptor[?]] =
+    val index   = byMemberAnnotation
     val matched = new Array[Boolean](slots.size)
     stereotypesOf(symbolOf(token).value).foreach(t => index.get(t).foreach(_.foreach(s => matched(s) = true)))
     val b = Vector.newBuilder[ClassDescriptor[?]]

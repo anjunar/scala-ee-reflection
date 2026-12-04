@@ -1,6 +1,10 @@
 scala-ee-reflection-manifest 1
 m com_anjunar_ap0_phase5_app 4
+d java.io.Closeable
+d java.lang.AutoCloseable
 d p5.app.AppService
+d p5.app.Basket
+d p5.app.BasketProducer$
 d p5.app.ClockGreeter
 d p5.app.Decorated
 d p5.app.Inventory
@@ -10,10 +14,19 @@ d p5.app.LedgerImpl
 d p5.app.LogNotifier
 d p5.app.Notifier
 d p5.app.Producers$
+d p5.app.ResourceProducer$
+d p5.app.TallyProducer$
+d p5.app.TrackedResource
+p java.io.Closeable
+p java.lang.AutoCloseable
 p p5.app.Inventory
 p p5.app.Ledger
 p p5.app.Notifier
+r java.io.Closeable java/io/Closeable# 0 java/io/Closeable#close(). java/io/Closeable#close().
+r java.lang.AutoCloseable java/lang/AutoCloseable# 0 java/lang/AutoCloseable#close(). java/lang/AutoCloseable#close().
 r p5.app.Inventory p5/app/Inventory# 0 p5/app/Inventory#count(). p5/app/Inventory#count().
 r p5.app.Ledger p5/app/Ledger# 0 p5/app/Ledger#balance(). p5/app/Ledger#balance().
 r p5.app.Notifier p5/app/Notifier# 0 p5/app/Notifier#send(). p5/app/Notifier#send().
-z AF6503EA
+c p5.app.Basket p5/app/Basket# 0 p5/app/Basket#put(). = -
+c p5.app.Basket p5/app/Basket# 0 p5/app/Basket#label(). = -
+z 4337C91C

@@ -122,7 +122,7 @@ object Emitter:
     val tpe  = describedType(c)
     val env  = classEnv(spec)
 
-    sb ++= "final class `" ++= c.simpleBinaryName ++= "$$Reflection` extends " ++= Spi ++= "ClassMetadata:\n"
+    sb ++= "final class `" ++= c.metadataName ++= "$$Reflection` extends " ++= Spi ++= "ClassMetadata:\n"
     sb ++= "\n"
     sb ++= "  override def encoded: " ++= StringArray ++= " =\n"
     sb ++= "    " ++= strings(chunks, "    ") ++= "\n"
@@ -487,9 +487,9 @@ object Emitter:
     sb.toString
 
   private def metadataClassRef(c: Described): String =
-    val simple = "`" + c.simpleBinaryName + "$$Reflection`"
-    if c.packageName.isEmpty then simple
-    else "_root_." + c.packageName.split('.').map(Renderer.name).mkString(".") + "." + simple
+    val simple = "`" + c.metadataName + "$$Reflection`"
+    if c.metadataPackage.isEmpty then simple
+    else "_root_." + c.metadataPackage.split('.').map(Renderer.name).mkString(".") + "." + simple
 
   /** The service file of the module. */
   def serviceFile(moduleId: String): String = modulePackage(moduleId) + ".Module\n"
@@ -518,7 +518,10 @@ object Emitter:
       sb ++= "// Proxy shape " ++= i.toString ++= ": [" ++= s.interfaces.map(_.binaryName).mkString(", ") ++= "]\n"
       sb ++= "final class `Proxy$" ++= i.toString ++= "`"
       if s.typeParameters.nonEmpty then sb ++= s.typeParameters.mkString("[", ", ", "]")
-      sb ++= "(`$h`: " ++= Spi ++= "ProxyHandle)\n"
+      sb ++= "(`$h`: " ++= Spi ++= "ProxyHandle"
+      // Phase 6a: by-name constructor parameters of the class (S5), forwarded to the parent without a closure.
+      s.byNames.zipWithIndex.foreach((t, k) => sb ++= ", byName" ++= k.toString ++= ": => " ++= t)
+      sb ++= ")\n"
       sb ++= "    extends " ++= (s.parents :+ (Spi + "GeneratedProxy")).mkString(", ") ++= ":\n"
       sb ++= "  override def `$reflectionProxyHandle`: " ++= Spi ++= "ProxyHandle = `$h`\n"
       s.overrides.foreach(o => sb ++= o)
@@ -551,7 +554,16 @@ object Emitter:
     sb ++= "  override def id: _root_.java.lang.String = " ++= quote(moduleId) ++= "\n"
     sb ++= "\n"
     sb ++= "  override def abiVersion: _root_.scala.Int = " ++= abi.toString ++= "\n"
-    val cases = shapes.indices.map(i => (i, "new `Proxy$" + i + "`(h)"))
+    // Phase 6a: an S5 whose class takes by-name parameters is created inside one `ByNameCall` per parameter, so the
+    // creation needs no closure (ADR-006). Each thunk is an anonymous class (not a lambda) whose value is the
+    // placeholder `null.asInstanceOf[T]`: an inert initialiser may evaluate a by-name constructor parameter.
+    val cases = shapes.zipWithIndex.map { (s, i) =>
+      if s.byNames.isEmpty then (i, "new `Proxy$" + i + "`(h)")
+      else
+        val inner = "new `Proxy$" + i + "`(h" + s.byNames.indices.map(k => ", byName" + k).mkString + ")"
+        val thunks = s.byNames.map(t => ("(new _root_.scala.Function0[" + t + "] { def apply(): " + t + " = null.asInstanceOf[" + t + "] })", t))
+        (i, byNameCalls(inner, thunks, "_root_.scala.AnyRef"))
+    }
     if cases.isEmpty then
       sb ++= "\n"
       sb ++= "  override def newProxy(shape: _root_.scala.Int, h: " ++= Spi ++= "ProxyHandle): _root_.scala.AnyRef = noSuchShape(shape)\n"

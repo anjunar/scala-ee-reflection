@@ -10,7 +10,7 @@ import com.anjunar.scalaee.reflection.*
 import com.anjunar.scalaee.reflection.intercept.*
 import com.anjunar.scalaee.reflection.spi.{GeneratedProxy, InterceptedProxy}
 import com.acme.proxy.*
-import p5.app.{AppService, ClockGreeter, Decorated, Inventory, InventoryImpl, Ledger, LogNotifier, Notifier, Producers}
+import p5.app.{AppService, ClockGreeter, Decorated, Inventory, InventoryImpl, Ledger, LogNotifier, Notifier, Producers, TrackedResource}
 import p5.lib.Clock
 
 /** The conformance suite through `registry.proxies`: proxies are instances of the classes the generator wrote into the
@@ -690,6 +690,260 @@ object Checks:
       expect(missing.isInstanceOf[UnregisteredProxyShapeException] && missing.getMessage.contains("it is abstract"), "Channel -> UnregisteredProxyShapeException with the reason, got " + missing)
       System.err.println("# " + missing.getMessage)
       "classShape and interceptable give the generator's reason (D4 initialiser, abstract, final, no request, a trait); newIntercepted validates the constructor arguments before the class runs, and refuses a class without subclass with its reason"
+    }
+
+    // ---------------------------------------------------------------- 21
+    check(21, "Reflection.ofInstance and proxyShapeOf with generated proxies") {
+      def of(v: AnyRef): String = Reflection.ofInstance(v).map(_.fullName).getOrElse("None")
+      def shapeOf(v: Any): String = factory.proxyShapeOf(v).map(names).getOrElse("None")
+      val tariffD = descriptor("com.acme.proxy.Tariff").asInstanceOf[ClassDescriptor[Tariff]]
+      val tariff  = new Tariff(1, "t")
+      // S4: an instance of the class, also while its constructor runs.
+      val s4 = factory.newIntercepted(tariffD, Seq(2L, "s4"), noInterceptors)
+      same(of(s4), "com.acme.proxy.Tariff", "S4: the bean class")
+      same(shapeOf(s4), "None", "S4: no shape, it is an instance of its class")
+      val announcerD = descriptor("com.acme.proxy.Announcer").asInstanceOf[ClassDescriptor[Announcer]]
+      val during     = new StringBuilder
+      val seen: AnyRef => Unit = self => during.append(of(self)).append(' ').append(factory.isProxy(self)).append(' ').append(shapeOf(self))
+      val announcer = factory.newIntercepted(announcerD, Seq(seen), noInterceptors)
+      same(during.toString, "com.acme.proxy.Announcer false None", "S4 under construction: the bean class; not yet a proxy (isProxy), no shape")
+      expect(factory.isProxy(announcer), "S4 after construction: a proxy")
+      // S5: an instance of the bean class too, contextual and target-less.
+      val s5Shape = factory.classShape(tariffD).fold(r => throw new AssertionError(r), identity)
+      val s5      = factory.newProxy(s5Shape, TargetSource.fixed(tariff), noInterceptors)
+      same(of(s5), "com.acme.proxy.Tariff", "S5: the bean class, not the target's (no call)")
+      same(shapeOf(s5), "[Tariff]", "S5: the class's own shape")
+      val channelD = descriptor("com.acme.proxy.Channel")
+      val handler: ProxyHandler = (_, _, _) => "x"
+      val targetless = factory.newTargetless(factory.classShape(channelD).fold(r => throw new AssertionError(r), identity), handler)
+      same(of(targetless), "com.acme.proxy.Channel", "S5 target-less: the abstract bean class")
+      // A trait proxy: its class extends Object only.
+      val trait1 = factory.newProxy(repoShape, TargetSource.fixed(new UserRepoImpl("r")), noInterceptors)
+      same(of(trait1), "None", "trait proxy: no class")
+      same(shapeOf(trait1), names(repoShape), "trait proxy: its shape")
+      same(factory.proxyShapeOf(trait1).map(_.id), Some(repoShape.id), "trait proxy: the registered shape itself")
+      // No proxy.
+      same(of(tariff), "com.acme.proxy.Tariff", "a plain instance")
+      same(shapeOf(tariff), "None", "a plain instance has no shape")
+      same(shapeOf(null), "None", "null")
+      "S4 and S5 give the bean class's descriptor (also under construction and target-less), a trait proxy none; proxyShapeOf names the shape of a delegating proxy, none for an intercepted instance or a plain one (phase 6a)"
+    }
+
+    // ---------------------------------------------------------------- 22
+    check(22, "the forms a request names; a class result type's delegating class proxy") {
+      def forms(name: String): String =
+        val d = descriptor(name)
+        (if factory.classShape(d).isRight then "S5" else "-") + "/" + (if factory.interceptable(d).isRight then "S4" else "-")
+      same(forms("com.acme.proxy.Cart"), "S5/-", "Cart (@NormalScoped: delegating only)")
+      same(forms("com.acme.proxy.Audit"), "-/S4", "Audit (@Traced: intercepted only)")
+      same(forms("com.acme.proxy.Both"), "S5/S4", "Both (one form through each annotation)")
+      same(forms("com.acme.proxy.Tariff"), "S5/S4", "Tariff (@Scoped: both, by default)")
+      val noS4 = factory.interceptable(descriptor("com.acme.proxy.Cart"))
+      expect(noS4.left.exists(_.contains("it requests no intercepted subclass: its requests (@p5.lib.NormalScoped) ask for a delegating proxy only")), "Cart: " + noS4)
+      val noS5 = factory.classShape(descriptor("com.acme.proxy.Audit"))
+      expect(noS5.left.exists(_.contains("it requests no delegating proxy: its requests (@p5.lib.Traced) ask for the intercepted subclass only")), "Audit: " + noS5)
+      val cartD = descriptor("com.acme.proxy.Cart")
+      val cart  = new Cart("ann")
+      val c     = factory.newProxy(factory.classShape(cartD).toOption.get, TargetSource.fixed(cart), noInterceptors).asInstanceOf[Cart]
+      same(c.add("x") + c.add("y"), 3, "S5 of Cart delegates")
+      same(c.owner(), "ann", "owner")
+      val seen  = new StringBuilder
+      val trace = new Interceptor:
+        def aroundInvoke(ctx: InvocationContext): Any =
+          seen.append(ctx.member.name).append(' ')
+          ctx.proceed()
+      val a = factory.newIntercepted(descriptor("com.acme.proxy.Audit").asInstanceOf[ClassDescriptor[Audit]], Seq("log:"), _ => Seq(trace))
+      same(a.record("x"), "log:x", "S4 of Audit")
+      same(seen.toString, "record ", "intercepted")
+      // RR-3: the result type of a producer, a class without trait of the assembling module.
+      val basketD = descriptor("p5.app.Basket")
+      same(forms("p5.app.Basket"), "S5/-", "Basket (a producer's result type: delegating only)")
+      val basket = factory.newProxy(factory.classShape(basketD).toOption.get, TargetSource.fixed(p5.app.BasketProducer.basket), noInterceptors).asInstanceOf[p5.app.Basket]
+      same(basket.put("a"), 1, "the producer's product through its class proxy")
+      same(basket.label(), "producer:1", "label")
+      same(Reflection.ofInstance(basket).map(_.fullName), Some("p5.app.Basket"), "ofInstance of the class proxy")
+      "a request generates only the forms it names (RR-30), the reason of a form not requested says so; a class without trait that a producer returns gets its delegating class proxy (RR-3)"
+    }
+
+    // ---------------------------------------------------------------- 23
+    check(23, "class proxies over a described base class of another module; a produced class of another module") {
+      val greetingD = descriptor("com.acme.proxy.GreetingService").asInstanceOf[ClassDescriptor[GreetingService]]
+      same(factory.classShape(greetingD).isRight && factory.interceptable(greetingD).isRight, true,
+        "GreetingService has both forms: " + factory.classShape(greetingD) + " / " + factory.interceptable(greetingD))
+      val seen  = new StringBuilder
+      val trace = new Interceptor:
+        def aroundInvoke(ctx: InvocationContext): Any =
+          seen.append(ctx.member.name).append(' ')
+          ctx.proceed()
+      val g = factory.newIntercepted(greetingD, Nil, _ => Seq(trace))
+      same(g.shout("x"), "HI X", "S4: shout calls the inherited greet through the generated override")
+      same(g.kind(), "greeting", "kind")
+      same(seen.toString, "shout greet kind ", "the member of the other module's base class is intercepted too")
+      val p = factory.newProxy(factory.classShape(greetingD).toOption.get, TargetSource.fixed(new GreetingService), noInterceptors).asInstanceOf[GreetingService]
+      same(p.greet("y"), "hi y", "S5 delegates the inherited member to the target")
+      same(p.shout("z"), "HI Z", "S5 delegates the own member")
+      // RR-3 across modules: the assembling module generates the S5 of the library's class.
+      val tallyD = descriptor("p5.lib.Tally")
+      val shape  = factory.classShape(tallyD).fold(r => throw new AssertionError(r), identity)
+      val t      = factory.newProxy(shape, TargetSource.fixed(p5.app.TallyProducer.tally), noInterceptors).asInstanceOf[p5.lib.Tally]
+      same(t.add(5), 15, "the produced library class through the S5 the assembling module generated")
+      same(t.current(), 15, "current")
+      expect(factory.interceptable(tallyD).isLeft, "no S4 for a produced class")
+      "a subclass of another module's described class gets both class proxies from that module's member records (RR-29); a producer's result type of another module gets its S5 (RR-3)"
+    }
+
+    check(24, "placeholders of a delegating class proxy for value-class, by-name, repeated, using and opaque parameters") {
+      val thermoD = descriptor("com.acme.proxy.Thermostat")
+      expect(factory.interceptable(thermoD).isLeft, "Thermostat requests the delegating form only")
+      val shape  = factory.classShape(thermoD).fold(r => throw new AssertionError("Thermostat has no S5: " + r), identity)
+      val target = new Thermostat(new UserId(7L), new Meters(1.5), "warm", 1, 2)(using new Rates(3))
+      val p      = factory.newProxy(shape, TargetSource.fixed(target), noInterceptors).asInstanceOf[Thermostat]
+      expect(p ne target, "a proxy, not the target")
+      same(p.describe(), "7 1.5 warm 3 3", "S5 constructed with placeholders delegates to the target")
+      val heaterD = descriptor("com.acme.proxy.Heater")
+      val heater = factory.classShape(heaterD) match
+        case Right(s) =>
+          val h = factory.newProxy(s, TargetSource.fixed(new Heater(Units.Celsius(21.5))), noInterceptors).asInstanceOf[Heater]
+          same(h.level(), 21.5, "the S5 of a class with an opaque constructor parameter delegates")
+          "its S5 delegates"
+        case Left(r) => "no S5: " + r
+      // After the merge of part T: an opaque type of another module (p5.lib.Mass.Grams) as a placeholder.
+      val scaleD = descriptor("com.acme.proxy.Scale")
+      val scaleShape = factory.classShape(scaleD).fold(r => throw new AssertionError("Scale has no S5: " + r), identity)
+      val sc = factory.newProxy(scaleShape, TargetSource.fixed(new Scale(p5.lib.Mass.Grams(250))), noInterceptors).asInstanceOf[Scale]
+      same(sc.reading(), 250, "the S5 of a class with a constructor parameter of another module's opaque type delegates")
+      "value classes over Long and Double, a by-name and a repeated parameter and a using clause as placeholders: the S5 delegates; Heater (an opaque constructor parameter): " + heater +
+        "; Scale (another module's opaque type): its S5 delegates"
+    }
+
+    check(25, "extension methods and given members in proxied types") {
+      val formatterD = descriptor("com.acme.proxy.Formatter")
+      val shape      = factory.shapeFor(Seq(formatterD)).getOrElse(throw new AssertionError("no shape [Formatter]"))
+      val seen       = new StringBuilder
+      val trace = new Interceptor:
+        def aroundInvoke(ctx: InvocationContext): Any =
+          seen.append(ctx.member.name).append(' ')
+          ctx.proceed()
+      val f = factory.newProxy(shape, TargetSource.fixed(new FormatterImpl), _ => Seq(trace)).asInstanceOf[Formatter]
+      locally {
+        import f.{*, given}
+        same(5.formatted, "#5", "the extension method through the trait proxy")
+        same(summon[Ordering[String]].compare("a", "b") > 0, true, "the abstract given through the trait proxy")
+      }
+      val labelerD = descriptor("com.acme.proxy.Labeler").asInstanceOf[ClassDescriptor[Labeler]]
+      val l = factory.newIntercepted(labelerD, Seq("p:"), _ => Seq(trace))
+      locally {
+        import l.*
+        same("x".labelled, "p:x", "the extension method of the intercepted subclass (S4)")
+      }
+      val s5 = factory.newProxy(factory.classShape(labelerD).fold(r => throw new AssertionError(r), identity), TargetSource.fixed(new Labeler("q:")), _ => Seq(trace))
+        .asInstanceOf[Labeler]
+      locally {
+        import s5.*
+        same("y".labelled, "q:y", "the extension method of the delegating class proxy (S5)")
+      }
+      same(seen.toString, "formatted ordering labelled labelled ", "each call intercepted")
+      "an extension method and an abstract given of a trait, and a class's extension method in S4 and S5, intercepted and delegated"
+    }
+
+    Platform.serialize match
+      case None =>
+        skip(26, "serialisation of generated proxies",
+          if Platform.name == "JVM" then "under the agent trace of 13.5, which would record the serialisation this check performs"
+          else "no Java serialisation on " + Platform.name)
+      case Some(serialize) =>
+        check(26, "serialisation of generated proxies") {
+          val ticketD = descriptor("com.acme.proxy.Ticket")
+          val visitD  = descriptor("com.acme.proxy.Visit").asInstanceOf[ClassDescriptor[Visit]]
+          val ticket  = factory.newProxy(factory.shapeFor(Seq(ticketD)).get, TargetSource.fixed(new TicketImpl("t")), noInterceptors)
+          val s5      = factory.newProxy(factory.classShape(visitD).fold(r => throw new AssertionError(r), identity), TargetSource.fixed(new Visit("v")), noInterceptors)
+          val s4      = factory.newIntercepted(visitD, Seq("w"), noInterceptors)
+          // A native image serialises only classes registered for serialisation, and this program registers none: there
+          // the class itself is refused (MissingSerializationRegistrationError), and the proxies are refused as well.
+          serialize(new Visit("plain")).foreach { f =>
+            System.err.println("# check 26: the class itself: " + f)
+            expect(f.contains("MissingSerializationRegistration"), "the class itself does not serialise: " + f)
+          }
+          Seq("trait proxy" -> ticket, "S5" -> s5, "S4" -> s4).foreach { (what, v) =>
+            val failure = serialize(v)
+            System.err.println("# check 26: " + what + ": " + failure)
+            expect(failure.isDefined, "the " + what + " serialised")
+          }
+          "a trait proxy, a delegating class proxy (S5) and an intercepted instance (S4) of serialisable types do not serialise: their handle is not serialisable (documented, R151); in a native image no unregistered class does"
+        }
+
+    check(27, "class proxies through the constructor @proxiedConstructor chose") {
+      val d = descriptor("com.acme.proxy.Checkout").asInstanceOf[ClassDescriptor[Checkout]]
+      same(factory.interceptable(d), Right(()), "interceptable(Checkout)")
+      val seen  = new StringBuilder
+      val trace = new Interceptor:
+        def aroundInvoke(ctx: InvocationContext): Any =
+          seen.append(ctx.member.name).append(' ')
+          ctx.proceed()
+      val c = factory.newIntercepted(d, Seq("c1"), _ => Seq(trace))
+      same(c.total(100), 90, "S4 constructed through the @Inject constructor, which passes the discount")
+      same(c.owner(), "c1", "owner")
+      same(seen.toString, "total owner ", "both calls intercepted")
+      expect(thrown(factory.newIntercepted(d, Seq("c1", 5), noInterceptors)).isInstanceOf[ArgumentCountException],
+        "the primary constructor's arguments are refused: the subclass calls the chosen constructor")
+      val p = factory.newProxy(factory.classShape(d).fold(r => throw new AssertionError(r), identity), TargetSource.fixed(new Checkout("c2")), noInterceptors)
+        .asInstanceOf[Checkout]
+      same(p.total(50), 40, "S5, constructed through the @Inject constructor with placeholders, delegates")
+      "a class with a private primary constructor and an @Inject secondary one: newIntercepted takes the secondary constructor's arguments; its S5 delegates (RR-28)"
+    }
+
+    check(28, "member-annotation index: memberAnnotatedWith and memberMetaAnnotatedWith") {
+      val r = Reflection.registry
+      def names(ds: Seq[ClassDescriptor[?]]): Seq[String] = ds.map(_.fullName)
+      val inject    = names(r.memberAnnotatedWith[p5.lib.Inject])
+      val logged    = names(r.memberAnnotatedWith[p5.lib.Logged])
+      val produced  = names(r.memberAnnotatedWith[p5.lib.Produced])
+      val delegate  = names(r.memberAnnotatedWith[p5.lib.Delegate])
+      val proxied   = names(r.memberAnnotatedWith[com.anjunar.scalaee.reflection.annotation.proxied])
+      val stereo    = names(r.memberMetaAnnotatedWith[p5.lib.Produced])
+      val anyProxy  = names(r.memberMetaAnnotatedWith[com.anjunar.scalaee.reflection.annotation.proxied])
+      System.err.println("# check 28: Inject " + inject + "; Logged " + logged + "; Produced " + produced + "; Delegate " + delegate +
+        "; proxied " + proxied + "; meta Produced " + stereo + "; meta proxied " + anyProxy)
+      same(inject, Seq("com.acme.proxy.Checkout"), "a constructor annotation")
+      same(logged, Seq("com.acme.proxy.Billing", "com.acme.proxy.FriendlyGreeter"), "method annotations, in SymbolId order")
+      same(produced, Seq("p5.app.BasketProducer", "p5.app.Producers", "p5.app.ResourceProducer", "p5.app.TallyProducer"), "method annotations of objects")
+      same(delegate, Seq("p5.app.Decorated"), "a constructor parameter's (and its property's) annotation")
+      same(proxied, Nil, "no member carries @proxied itself")
+      same(stereo, produced, "meta: @Session carries @Produced, on a member of Producers, which has an @Produced one too")
+      same(anyProxy, Seq("com.acme.proxy.Billing", "com.acme.proxy.FriendlyGreeter", "p5.app.Producers"), "meta: @Logged and @Session carry @proxied")
+      same(r.memberAnnotatedWith[p5.lib.Scoped], Nil, "a class annotation is no member annotation")
+      "constructor, method and parameter annotations through the index (x M), stereotypes through meta-annotations (RR-24)"
+    }
+
+    check(29, "a JDK interface described from its class file as a proxy shape (reflectionAdopt)") {
+      val closeable = descriptor("java.io.Closeable")
+      same(Reflection.registry.modules.find(_.classes.contains(closeable.id)).map(_.id), Some("com_anjunar_ap0_phase5_app"),
+        "java.io.Closeable is described by the module that adopts it")
+      expect(Reflection.registry.find("java.lang.AutoCloseable").isDefined, "java.lang.AutoCloseable is adopted with it (R152)")
+      val shape = factory.shapeFor(Seq(closeable)).getOrElse(throw new AssertionError("[java.io.Closeable] is not registered"))
+      same(shape.interfaces.map(_.binaryName), Seq("java.io.Closeable"), "the shape of the producer's result type")
+      val seen  = new StringBuilder
+      val trace = new Interceptor:
+        def aroundInvoke(ctx: InvocationContext): Any =
+          seen.append(ctx.member.name).append(' ')
+          ctx.proceed()
+      val target = new TrackedResource
+      val p      = factory.newProxy(shape, TargetSource.fixed(target), _ => Seq(trace)).asInstanceOf[java.io.Closeable]
+      p.close()
+      same(target.closes, 1, "close() reaches the target")
+      same(seen.toString, "close ", "close() is intercepted")
+      same(factory.proxyShapeOf(p).map(_.id), Some(shape.id), "proxyShapeOf: the registered shape (ofInstance is None for a trait proxy, check 21)")
+      "[java.io.Closeable] from a producer's result type, java.io.Closeable and java.lang.AutoCloseable described from their class files; close() intercepted (CDI RR-15, Q-43)"
+    }
+
+    check(30, "a shape that two modules register") {
+      val greeters = factory.shapes.filter(_.interfaces.map(_.binaryName) == Seq("com.acme.proxy.Greeter"))
+      same(greeters.size, 1, "[Greeter]: the fixture module (FriendlyGreeter's @Logged member) and app (reflectionProxyShapes) register it, the factory lists it once")
+      val p = factory.newProxy(greeters.head, TargetSource.fixed(FriendlyGreeter("hi")), noInterceptors)
+      expect(p.getClass.getName.startsWith("com.anjunar.scalaee.reflection.generated.com_anjunar_ap0_phase5."),
+        "the proxy class of the first module in id order, com_anjunar_ap0_phase5: " + p.getClass.getName)
+      same(p.asInstanceOf[Greeter].greet("x"), "hi, x", "a call through it")
+      "[Greeter], registered by two modules, is one shape, the first module's in id order (RR-11, 9.6)"
     }
 
     println("RESULT: " + passed + " passed, " + failed + " failed" + (if skipped.isEmpty then "" else ", " + skipped.size + " skipped (" + skipped.mkString(", ") + ")"))

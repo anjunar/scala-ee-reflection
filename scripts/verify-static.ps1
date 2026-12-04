@@ -47,13 +47,18 @@ $Root = (Resolve-Path $Root).Path
 Set-Location $Root
 New-Item -ItemType Directory -Force $Evidence | Out-Null
 $Evidence = (Resolve-Path $Evidence).Path
-# A script runs in the caller's process: the variables set below for the sbt server would stay set there, and a later
-# build from the same shell would run with this run's Scala version or private cache (phase 6a, open issue 9). Their
-# previous values are restored at the end.
+# Phase 6a (docs/phase6/proxies-index.md, 11.3 issue 9) and 6b: the variables this script sets for the sbt server it
+# starts are restored when it ends, also on a terminating error, so that a later build from the calling process does not
+# run with them (before, a corpus run after `-ScalaVersion 3.10.1` built with 3.10.1, and a later build used the private
+# action cache of this run).
 $SavedEnv = @{}
 foreach ($name in 'SCALA_EE_SCALA_VERSION', 'SBT_OPTS', 'LLVM_BIN', 'SBT_LOCAL_CACHE') {
   $SavedEnv[$name] = [Environment]::GetEnvironmentVariable($name)
 }
+function Restore-CallerEnvironment {
+  foreach ($name in $SavedEnv.Keys) { [Environment]::SetEnvironmentVariable($name, $SavedEnv[$name]) }
+}
+trap { Restore-CallerEnvironment; break }
 $env:SCALA_EE_SCALA_VERSION = $ScalaVersion
 # The heap of the CI jobs that run these steps (docs/phase6/platforms.md): with sbt's default heap the Scala Native
 # links of the step scala-native ran out of memory. Applies to an sbt server this script starts; SBT_OPTS wins if set.
@@ -245,7 +250,7 @@ try {
 }
 finally {
   if (-not $KeepServer -and -not $Batch) { & sbt --client shutdown 2>&1 | Out-Null }
-  foreach ($name in $SavedEnv.Keys) { [Environment]::SetEnvironmentVariable($name, $SavedEnv[$name]) }
+  Restore-CallerEnvironment
 }
 
 # ---- Result files ------------------------------------------------------------------------------------------------------
@@ -272,4 +277,5 @@ if ($Compare) {
 }
 
 Add-Line "# done $(Get-Date -Format s); failed steps: $(if ($script:Failures.Count -eq 0) { 'none' } else { $script:Failures -join ', ' })"
+Restore-CallerEnvironment
 if ($script:Failures.Count -gt 0) { exit 1 }

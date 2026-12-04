@@ -1,0 +1,9 @@
+# sbtScalaEeReflection/scripted reflection/proxy-shapes on 004b081 plus the uncommitted test, sbt --server -batch, -Dsbt.ivy.home=<scratch>; exit code 0
+[info] Running reflection/proxy-shapes
+[info] [success] elapsed time: 13 s, cache 42%, 6 disk cache hits, 8 onsite tasks
+[info] [success] elapsed time: 4 s, cache 58%, 10 disk cache hits, 7 onsite tasks, 1 error
+[info] [info] running (fork) app.Main 
+[info] greet: hello x, now: 42, intercepted: greet now close , closes: 1, lib/Clock# at Some(lib/src/main/scala/lib/Traits.scala:3:7)
+[info] [success] elapsed time: 4 s, cache 66%, 12 disk cache hits, 6 onsite tasks, 1 error
+[info] + reflection/proxy-shapes 
+[success] elapsed time: 137 s (0:02:17.0), cache 69%, 56 disk cache hits, 25 onsite tasks

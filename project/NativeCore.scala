@@ -37,8 +37,8 @@ object NativeCore {
     // The digest is over lines that name the run-time class of main's parameter, [Ljava.lang.String; on the JVM.
     JsCore.Pinned("conformance", Native, "[PASS] 09 ", Seq("registry digest 30e65e80" -> "registry digest 2c414b8f"), Arrays),
     JsCore.Pinned("phase1", Native, "[PASS] 11 ", Seq("Point[] 3 Pair[] 2" -> "ObjectArray 3 ObjectArray 2"), Arrays),
-    JsCore.Pinned("phase5", Native, "[PASS] 09 ", Seq("14 registered shapes" -> "13 registered shapes", " [Counter, JNamed]" -> ""), JavaShape),
-    JsCore.Pinned("phase5", Native, "RESULT: ", Seq("RESULT: 20 passed, 0 failed" -> "RESULT: 19 passed, 0 failed, 1 skipped (12)"), JavaShape)
+    JsCore.Pinned("phase5", Native, "[PASS] 09 ", Seq("28 registered shapes" -> "27 registered shapes", " [Counter, JNamed]" -> ""), JavaShape),
+    JsCore.Pinned("phase5", Native, "RESULT: ", Seq("RESULT: 30 passed, 0 failed" -> "RESULT: 28 passed, 0 failed, 2 skipped (12, 26)"), JavaShape + "; phase 6a: no Java serialisation on Scala Native (check 26 skipped)")
   )
 
   /** Classes the Scala Native build of a fixture leaves out, as `JsCore.absent`. */

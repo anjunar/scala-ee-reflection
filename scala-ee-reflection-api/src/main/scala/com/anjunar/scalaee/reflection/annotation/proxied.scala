@@ -37,7 +37,30 @@ package com.anjunar.scalaee.reflection.annotation
   * final class NormalScope extends scala.annotation.StaticAnnotation
   * }}}
   *
-  * @param optional whether a class without proxyable trait is left to the downstream framework (an info) rather than
-  *                 reported (a warning)
+  * The forms (phase 6a, CDI requirement RR-30; the owner's decision 1b of 2026-12-03): a request names the proxy forms it
+  * needs. `delegating`: a delegating proxy, which is the shape of the class's proxyable traits and, for a class, its
+  * delegating class proxy (S5); `intercepted`: the class's intercepted subclass (S4). A class gets the union of the forms
+  * of all its requests, and a request through meta-annotations the union of the forms of every `@proxied` it reaches.
+  * Both by default, which is phase 5's behaviour. A dependency-injection container asks for the delegating form on its
+  * normal scopes and for the intercepted form on its interceptor bindings, so that a bean gets both only when it needs
+  * both:
+  *
+  * {{{
+  * @proxied(optional = true, intercepted = false)
+  * final class NormalScope extends scala.annotation.StaticAnnotation
+  *
+  * @proxied(delegating = false)
+  * final class InterceptorBinding extends scala.annotation.StaticAnnotation
+  * }}}
+  *
+  * A form a class does not request is not generated, and its reason says so (`ProxyFactory.classShape`,
+  * `ProxyFactory.interceptable`). A trait's own shape is a delegating proxy: a request without the delegating form
+  * registers nothing for a trait.
+  *
+  * @param optional    whether a class without any requested form is left to the downstream framework (an info) rather
+  *                    than reported (a warning)
+  * @param delegating  whether the request needs a delegating proxy: the trait shape, and for a class its S5
+  * @param intercepted whether the request needs the intercepted subclass of a class (S4)
   */
-final class proxied(val optional: Boolean = false) extends scala.annotation.StaticAnnotation
+final class proxied(val optional: Boolean = false, val delegating: Boolean = true, val intercepted: Boolean = true)
+    extends scala.annotation.StaticAnnotation

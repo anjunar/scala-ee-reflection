@@ -1,0 +1,48 @@
+Scala Native core conformance (docs/phase6/platforms.md, work item 1): JVM against Scala Native executables (nativeLink, debug mode)
+conformance            lines     12  identical     11  skipped  0  pinned   1  unpinned   0
+conformance-dump       lines    192  identical    192  skipped  0  pinned   0  unpinned   0
+annotations            lines     14  identical     14  skipped  0  pinned   0  unpinned   0
+annotations-dump       lines    631  identical    631  skipped  0  pinned   0  unpinned   0
+phase1                 lines     53  identical     52  skipped  0  pinned   1  unpinned   0
+phase1-dump            lines   2129  identical   2129  skipped  0  pinned   0  unpinned   0
+concurrency            lines      9  identical      9  skipped  0  pinned   0  unpinned   0
+phase2                 lines     18  identical     18  skipped  9  pinned   0  unpinned   0
+phase2-dump            lines   1442  identical   1442  skipped  0  pinned   0  unpinned   0
+ext                    lines     16  identical     16  skipped  0  pinned   0  unpinned   0
+ext-dump               lines    389  identical    389  skipped  0  pinned   0  unpinned   0
+synthetic              lines      2  identical      2  skipped  0  pinned   0  unpinned   0
+synthetic-dump         lines  87622  identical  87622  skipped  0  pinned   0  unpinned   0
+property-shape         lines     11  identical     11  skipped  0  pinned   0  unpinned   0
+property-shape-dump    lines    281  identical    281  skipped  0  pinned   0  unpinned   0
+phase5                 lines     30  identical     28  skipped  2  pinned   2  unpinned   0
+phase5-dump            lines   2363  identical   2363  skipped  0  pinned   0  unpinned   0
+phase4                 lines    133  identical    133  skipped  0  pinned   0  unpinned   0
+phase4-dump            lines   1585  identical   1585  skipped  0  pinned   0  unpinned   0
+array class names (13.7, not compared across platforms):
+  conformance-dump: array class names replaced in 1 JVM lines and 1 Scala Native lines
+  annotations-dump: array class names replaced in 0 JVM lines and 0 Scala Native lines
+  phase1-dump: array class names replaced in 2 JVM lines and 2 Scala Native lines
+  phase2-dump: array class names replaced in 6 JVM lines and 6 Scala Native lines
+  ext-dump: array class names replaced in 0 JVM lines and 0 Scala Native lines
+  synthetic-dump: array class names replaced in 3 JVM lines and 3 Scala Native lines
+  property-shape-dump: array class names replaced in 0 JVM lines and 0 Scala Native lines
+  phase5-dump: array class names replaced in 10 JVM lines and 10 Scala Native lines
+  phase4-dump: array class names replaced in 1 JVM lines and 1 Scala Native lines
+pinned differences (13.7): 4 listed, 4 occurred
+  conformance [PASS] 09: 13.7: array class names are not compared across platforms; on Scala Native every array of references is a scala.scalanative.runtime.ObjectArray
+  phase1 [PASS] 11: 13.7: array class names are not compared across platforms; on Scala Native every array of references is a scala.scalanative.runtime.ObjectArray
+  phase5 [PASS] 09: 7.4: Scala Native compiles no Java sources, so the Java interface p5.lib.JNamed and Counter, which implements it, and with them the shape [Counter, JNamed] exist on the JVM only (check 12 skipped)
+  phase5 RESULT:: 7.4: Scala Native compiles no Java sources, so the Java interface p5.lib.JNamed and Counter, which implements it, and with them the shape [Counter, JNamed] exist on the JVM only (check 12 skipped); phase 6a: no Java serialisation on Scala Native (check 26 skipped)
+classes absent on Scala Native: 1 entries
+  phase5-dump p5/lib/JNamed#, com/acme/proxy/Counter#, com/acme/proxy/NamedCounter#: 7.4: Scala Native compiles no Java sources, so the Java interface p5.lib.JNamed and Counter, which implements it, and with them the shape [Counter, JNamed] exist on the JVM only (check 12 skipped)
+executable conformance: ap0-sn-conformance.exe, 4847616 bytes
+executable annotations: ap0-sn-ann-checks.exe, 4846080 bytes
+executable phase1: ap0-sn-phase1-checks.exe, 5353472 bytes
+executable concurrency: ap0-sn-concurrency.exe, 4903424 bytes
+executable phase2: ap0-sn-phase2-checks.exe, 4919808 bytes
+executable ext: ap0-sn-ext-checks.exe, 4895744 bytes
+executable synthetic: ap0-sn-synth-meta.exe, 12281344 bytes
+executable property-shape: ap0-sn-property-shape-checks.exe, 4834816 bytes
+executable phase5: ap0-sn-phase5-checks.exe, 5494272 bytes
+executable phase4: ap0-sn-phase4-checks.exe, 5229568 bytes
+result: PASS

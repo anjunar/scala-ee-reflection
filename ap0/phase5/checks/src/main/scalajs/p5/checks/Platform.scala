@@ -16,6 +16,9 @@ object Platform:
 
   val javaInterfaces: Option[ProxyFactory => String] = None
 
+  /** Check 26 (phase 6a): no Java serialisation on this platform. */
+  val serialize: Option[AnyRef => Option[String]] = None
+
   def exit(code: Int): Unit =
     scala.scalajs.js.Dynamic.global.process.exit(code)
     ()

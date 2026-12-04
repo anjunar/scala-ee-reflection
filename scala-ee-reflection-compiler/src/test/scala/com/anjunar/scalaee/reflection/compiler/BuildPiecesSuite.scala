@@ -105,3 +105,34 @@ class BuildPiecesSuite extends munit.FunSuite:
     assert(text.contains("m(0) = new _root_.com.anjunar.scalaee.reflection.generated.com_a.Module()"), text)
     assert(text.contains("m(1) = new _root_.com.anjunar.scalaee.reflection.generated.com_b.Module()"), text)
     assert(!ModuleListGenerator.generate(cp, out, 3).written, "an unchanged list is not written again")
+
+  // Phase 6a (CDI requirement RR-12): the source positions next to the manifest.
+
+  test("source positions: the extractor's strings parse, a Windows drive and a Java class file included"):
+    import com.anjunar.scalaee.reflection.spi.PositionSpec
+    assertEquals(Generator.positionSpec("p/A#", "ap0/x/src/main/scala/p/A.scala:3:7"), PositionSpec("p/A#", "ap0/x/src/main/scala/p/A.scala", 3, 7))
+    assertEquals(Generator.positionSpec("p/A#", "C:/work/p/A.scala:10:1"), PositionSpec("p/A#", "C:/work/p/A.scala", 10, 1))
+    assertEquals(Generator.positionSpec("jx/Bean#", "jx/Bean.class"), PositionSpec("jx/Bean#", "jx/Bean.class", 0, 0))
+    assertEquals(Generator.positionSpec("p/B#", "odd:name.scala"), PositionSpec("p/B#", "odd:name.scala", 0, 0))
+
+  test("source positions round-trip in SymbolId order, each file once; a damaged text is rejected"):
+    import com.anjunar.scalaee.reflection.{MetadataAbiException, SourcePosition, SourcePositions, SymbolId}
+    import com.anjunar.scalaee.reflection.spi.{PositionSpec, SpecCodec}
+    val ps = Vector(
+      PositionSpec("p/B#run().", "src/p/B.scala", 4, 3),
+      PositionSpec("p/A#", "src/p/A b.scala", 1, 1),
+      PositionSpec("p/B#", "src/p/B.scala", 2, 1),
+      PositionSpec("jx/Bean#", "jx/Bean.class", 0, 0)
+    )
+    val text = SpecCodec.encodePositions(ps)
+    assertEquals(text.linesIterator.filter(_.startsWith("f ")).toVector, Vector("f jx/Bean.class", "f src/p/A%20b.scala", "f src/p/B.scala"))
+    assertEquals(SpecCodec.decodePositions(text, "t"), ps.sortBy(_.id))
+    val read = SourcePositions.parse(text, "t")
+    assertEquals(read(SymbolId("p/B#run().")), SourcePosition("src/p/B.scala", 4, 3))
+    assertEquals(read(SymbolId("p/B#run().")).toString, "src/p/B.scala:4:3")
+    assertEquals(read(SymbolId("jx/Bean#")).toString, "jx/Bean.class")
+    assertEquals(SourcePositions.resource("com_acme"), "META-INF/com/anjunar/scalaee/reflection/com_acme.positions")
+    assertEquals(SpecCodec.encodePositions(ps.reverse), text)
+    intercept[IllegalArgumentException](SpecCodec.encodePositions(ps :+ ps(0)))
+    intercept[MetadataAbiException](SourcePositions.parse(text.replace("run()", "ran()"), "t"))
+    intercept[MetadataAbiException](SourcePositions.parse(BuildManifest.Header + "\n", "t"))

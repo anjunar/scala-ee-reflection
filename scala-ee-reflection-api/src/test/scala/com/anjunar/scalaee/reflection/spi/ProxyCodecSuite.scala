@@ -24,9 +24,10 @@ class ProxyCodecSuite extends munit.FunSuite:
     val index = SpecCodec.decodeModuleIndex(Array(text), "test")
     assertEquals(index, ModuleIndex(Vector(auditable, event, impl, userRepo), Nil, Nil, shapes))
     val records = text.linesIterator.filter(_.startsWith("x ")).toVector
-    assertEquals(records.map(_.take(3)), Vector("x s", "x s", "x p", "x q", "x p"))
-    // The shape of another module's trait adds its symbol at the end of the table: existing numbers do not move.
-    assert(text.linesIterator.filter(_.startsWith("s ")).toVector.last == "s lib/Clock#")
+    assertEquals(records.map(_.take(3)), Vector("x s", "x s", "x p", "x Q", "x p"))
+    // The shape of another module's trait adds its symbol at the end of the table: existing numbers do not move. The reason
+    // texts follow every other symbol (phase 6a).
+    assertEquals(text.linesIterator.filter(_.startsWith("s ")).toVector.takeRight(2), Vector("s lib/Clock#", "s Scala%20sealed%20trait"))
     val plain = Vector(auditable, event, impl, userRepo).map(_.copy(proxyable = false, notProxyable = None))
     assert(!SpecCodec.encodeIndex(plain).contains("\nx "))
   }
@@ -114,12 +115,12 @@ class ProxyCodecSuite extends munit.FunSuite:
     InterceptedSpec("lib/Plain#")
   )
 
-  test("intercepted classes round-trip as x i records after the shapes; the reasons of a class as x u and x v") {
+  test("intercepted classes round-trip as x i records after the shapes; the reasons of a class as x U and x V") {
     val text  = SpecCodec.encodeIndex(Vector(billing, ledger), Nil, Nil, Seq(classShape), intercepted)
     val index = SpecCodec.decodeModuleIndex(Array(text), "test")
     assertEquals(index, ModuleIndex(Vector(billing, ledger), Nil, Nil, Seq(classShape), intercepted))
     val records = text.linesIterator.filter(_.startsWith("x ")).toVector
-    assertEquals(records.map(_.take(3)), Vector("x s", "x t", "x i", "x t", "x i", "x u", "x v"))
+    assertEquals(records.map(_.take(3)), Vector("x s", "x t", "x i", "x t", "x i", "x U", "x V"))
     // A class of another module joins the symbol table, as a shape's interface does.
     assert(text.linesIterator.filter(_.startsWith("s ")).toVector.contains("s lib/Plain#"))
   }
@@ -144,4 +145,77 @@ class ProxyCodecSuite extends munit.FunSuite:
     fails("s a/A#\ne Class 0 a.A a.A 0\nx u why\nx u again\n", "a second reason against a delegating class proxy")
     fails("s a/A#\ne Class 0 a.A a.A 0\nx v why\nx v again\n", "a second reason against an intercepted subclass")
     fails("s a/A#\ne Class 0 a.A a.A 0\nx u %\n", "an empty reason against a delegating class proxy")
+  }
+
+  // ---- phase 6a: each reason once, as a symbol (x Q, x U, x V) -----------------------------------------------------
+
+  test("a reason that several entries share is stored once, after every other symbol; x Q, x U and x V reference it") {
+    val Final  = "it is final: no generated class can extend it"
+    val finals = Vector.tabulate(3)(i =>
+      IndexEntry("com/acme/C" + i + "#", "com.acme.C" + i, "com.acme.C" + i, ClassKind.Class, Nil, Seq("java/lang/Object#"),
+        notDelegable = Some(Final), notInterceptable = Some(Final)))
+    val sealedTrait = event.copy(notProxyable = Some(Final))
+    val text    = SpecCodec.encodeIndex(finals :+ sealedTrait)
+    assertEquals(SpecCodec.decodeModuleIndex(Array(text), "test").entries, finals :+ sealedTrait)
+    assertEquals(text.split(java.util.regex.Pattern.quote("it%20is%20final"), -1).length - 1, 1, "the reason text once")
+    val symbols = text.linesIterator.filter(_.startsWith("s ")).toVector
+    assert(symbols.last.startsWith("s it%20is%20final"), "the reason after every other symbol: " + symbols)
+    val records = text.linesIterator.filter(_.startsWith("x ")).map(_.take(3)).toVector
+    assertEquals(records, Vector("x U", "x V", "x U", "x V", "x U", "x V", "x Q"))
+  }
+
+  test("the inline reasons of before (x q, x u, x v) still decode") {
+    val body = "s a/A#\ns a/T#\ne Class 0 a.A a.A 0\nx u why\nx v final\ne Trait 1 a.T a.T 0\nx q sealed\n"
+    val index = SpecCodec.decodeModuleIndex(Array(SpecCodec.seal(SpecCodec.IndexHeader + "\n" + body)), "idx")
+    assertEquals(index.entries.map(e => (e.notDelegable, e.notInterceptable, e.notProxyable)),
+      Vector((Some("why"), Some("final"), None), (None, None, Some("sealed"))))
+  }
+
+  test("a reason symbol that is not defined fails") {
+    def fails(body: String, fragment: String): Unit =
+      val e = intercept[MetadataAbiException](SpecCodec.decodeModuleIndex(Array(SpecCodec.seal(SpecCodec.IndexHeader + "\n" + body)), "idx"))
+      assert(e.getMessage.contains(fragment), e.getMessage)
+    fails("s a/A#\ne Class 0 a.A a.A 0\nx U 4\n", "symbol 4 is not defined")
+    fails("s a/A#\ns why\nx Q 1\n", "a reason against proxying without a preceding entry")
+    fails("s a/A#\ns why\ne Class 0 a.A a.A 0\nx V 1\nx v again\n", "a second reason against an intercepted subclass")
+  }
+
+  test("the constructor an intercepted subclass calls round-trips as x I after its members; a reader skips nothing it needs") {
+    val chosen = Seq(InterceptedSpec(Billing, Seq(ProxyMemberSpec(Billing, ProxyMemberSpec.Invoke, Billing + "charge().")), Some(Billing + "`<init>`(+1).")))
+    val text   = SpecCodec.encodeIndex(Vector(billing), Nil, Nil, Nil, chosen)
+    assertEquals(SpecCodec.decodeModuleIndex(Array(text), "test").intercepted, chosen)
+    assertEquals(text.linesIterator.filter(_.startsWith("x ")).map(_.take(3)).toVector, Vector("x i", "x t", "x I", "x U"))
+    // Without a chosen constructor nothing is written.
+    assert(!SpecCodec.encodeIndex(Vector(billing), Nil, Nil, Nil, intercepted).linesIterator.exists(_.startsWith("x I")))
+    def fails(body: String, fragment: String): Unit =
+      val e = intercept[MetadataAbiException](SpecCodec.decodeModuleIndex(Array(SpecCodec.seal(SpecCodec.IndexHeader + "\n" + body)), "idx"))
+      assert(e.getMessage.contains(fragment), e.getMessage)
+    fails("s a/A#\nx I k\ne Class 0 a.A a.A 0\n", "a constructor without a preceding intercepted class")
+    fails("s a/A#\nx i 0\nx I k\nx I l\ne Class 0 a.A a.A 0\n", "a second constructor for one intercepted subclass")
+    fails("s a/A#\nx i 0\ne Class 0 a.A a.A 0\nx I k\n", "an intercepted subclass's constructor after the first entry")
+  }
+
+  test("member annotation classes round-trip as x M after x c under the module flag x w; their symbols come last") {
+    val tagged = Vector(impl.copy(copiedAnnotations = Seq("com/acme/Audited#"), memberAnnotations = Seq("jakarta/inject/Inject#", "com/acme/Audited#")), userRepo)
+    val text   = SpecCodec.encodeIndex(tagged, membersIndexed = true)
+    assertEquals(SpecCodec.decodeModuleIndex(Array(text), "test"), ModuleIndex(tagged, Nil, membersIndexed = true))
+    assertEquals(text.linesIterator.filter(_.startsWith("x ")).map(_.take(3)).toVector, Vector("x w", "x c", "x M", "x p"))
+    // Without member annotations the table is the table of before: an annotation class known from x c keeps its number.
+    val plain = SpecCodec.encodeIndex(tagged.map(_.copy(memberAnnotations = Nil)))
+    assertEquals(text.linesIterator.filter(_.startsWith("s ")).toVector.dropRight(1), plain.linesIterator.filter(_.startsWith("s ")).toVector)
+    assertEquals(text.linesIterator.filter(_.startsWith("s ")).toVector.last, "s jakarta/inject/Inject#")
+    // The flag alone: a module whose classes carry no member annotations still says that it recorded them.
+    assertEquals(SpecCodec.decodeModuleIndex(Array(SpecCodec.encodeIndex(Vector(userRepo), membersIndexed = true)), "test").membersIndexed, true)
+    // A reader that skips the records sees the index of before; the writer refuses member annotations without the flag.
+    val stripped = SpecCodec.seal(text.linesWithSeparators.filterNot(l => l.startsWith("x w") || l.startsWith("x M") || l.startsWith("z ")).mkString)
+    assertEquals(SpecCodec.decodeModuleIndex(Array(stripped), "test"), ModuleIndex(tagged.map(_.copy(memberAnnotations = Nil)), Nil))
+    intercept[IllegalArgumentException](SpecCodec.encodeIndex(tagged))
+    def fails(body: String, fragment: String): Unit =
+      val e = intercept[MetadataAbiException](SpecCodec.decodeModuleIndex(Array(SpecCodec.seal(SpecCodec.IndexHeader + "\n" + body)), "idx"))
+      assert(e.getMessage.contains(fragment), e.getMessage)
+    fails("s a/A#\ne Class 0 a.A a.A 0\nx w\n", "the member-annotation flag after the first entry")
+    fails("s a/A#\nx w\nx M 0\n", "member annotation classes without a preceding entry")
+    fails("s a/A#\ne Class 0 a.A a.A 0\nx M 0\n", "member annotation classes in an index without the x w record")
+    fails("s a/A#\nx w\ne Class 0 a.A a.A 0\nx M 0\nx M 0\n", "a second list of member annotation classes for one entry")
+    fails("s a/A#\nx w\ne Class 0 a.A a.A 0\nx M\n", "an empty list of member annotation classes")
   }
