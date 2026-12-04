@@ -1,0 +1,151 @@
+# scan of generated and application class files for references to com/anjunar/scalaee/reflection/** (2026-12-04T19:03:24+01:00)
+# root C:/Users/Patrick/IdeaProjects/scala-ee-reflection/.claude/worktrees/nervous-brahmagupta-f48b91, git de07a37
+# Scala 3.9.0 build output of verify-static -FreshCache (git 19e2b88); reflect-classes = the generated metadata and proxy classes of every module with the plugin; classes = the modules' own classes (fixtures, check programs)
+
+## reflect-classes: 21 directories, 1511 class files
+     18 com/anjunar/scalaee/reflection/PrivateAccess
+      6 com/anjunar/scalaee/reflection/annotation/arrays
+      3 com/anjunar/scalaee/reflection/annotation/notInherited
+     34 com/anjunar/scalaee/reflection/annotation/proxied
+      3 com/anjunar/scalaee/reflection/annotation/proxiedConstructor
+      7 com/anjunar/scalaee/reflection/annotation/proxiedParameter
+      7 com/anjunar/scalaee/reflection/annotation/proxiedResult
+      3 com/anjunar/scalaee/reflection/annotation/reflect
+      5 com/anjunar/scalaee/reflection/annotation/unreflected
+      2 com/anjunar/scalaee/reflection/generated/com_anjunar_ap0_ann_app/Module
+      2 com/anjunar/scalaee/reflection/generated/com_anjunar_ap0_ann_base/Module
+      2 com/anjunar/scalaee/reflection/generated/com_anjunar_ap0_app/Module
+      2 com/anjunar/scalaee/reflection/generated/com_anjunar_ap0_domain/Module
+      2 com/anjunar/scalaee/reflection/generated/com_anjunar_ap0_dup_a/Module
+      2 com/anjunar/scalaee/reflection/generated/com_anjunar_ap0_dup_b/Module
+      2 com/anjunar/scalaee/reflection/generated/com_anjunar_ap0_dup_c/Module
+      2 com/anjunar/scalaee/reflection/generated/com_anjunar_ap0_dup_owner/Module
+      2 com/anjunar/scalaee/reflection/generated/com_anjunar_ap0_ext/Module
+      2 com/anjunar/scalaee/reflection/generated/com_anjunar_ap0_large_class/Module
+      2 com/anjunar/scalaee/reflection/generated/com_anjunar_ap0_link_check/Module
+      3 com/anjunar/scalaee/reflection/generated/com_anjunar_ap0_link_check/Proxies
+      3 com/anjunar/scalaee/reflection/generated/com_anjunar_ap0_link_check/Proxy
+      2 com/anjunar/scalaee/reflection/generated/com_anjunar_ap0_link_check_domain/Module
+      2 com/anjunar/scalaee/reflection/generated/com_anjunar_ap0_phase1/Module
+      2 com/anjunar/scalaee/reflection/generated/com_anjunar_ap0_phase2/Module
+      2 com/anjunar/scalaee/reflection/generated/com_anjunar_ap0_phase2_java/Module
+      2 com/anjunar/scalaee/reflection/generated/com_anjunar_ap0_phase4/Module
+     41 com/anjunar/scalaee/reflection/generated/com_anjunar_ap0_phase5/Intercepted
+      2 com/anjunar/scalaee/reflection/generated/com_anjunar_ap0_phase5/Module
+     15 com/anjunar/scalaee/reflection/generated/com_anjunar_ap0_phase5/Proxies
+     64 com/anjunar/scalaee/reflection/generated/com_anjunar_ap0_phase5/Proxy
+      2 com/anjunar/scalaee/reflection/generated/com_anjunar_ap0_phase5_app/Module
+      3 com/anjunar/scalaee/reflection/generated/com_anjunar_ap0_phase5_app/Proxies
+     27 com/anjunar/scalaee/reflection/generated/com_anjunar_ap0_phase5_app/Proxy
+      3 com/anjunar/scalaee/reflection/generated/com_anjunar_ap0_phase5_app/java_io_Closeable
+      3 com/anjunar/scalaee/reflection/generated/com_anjunar_ap0_phase5_app/java_lang_AutoCloseable
+      2 com/anjunar/scalaee/reflection/generated/com_anjunar_ap0_phase5_lib/Module
+      2 com/anjunar/scalaee/reflection/generated/com_anjunar_ap0_property_shape/Module
+      2 com/anjunar/scalaee/reflection/generated/com_anjunar_ap0_synthetic/Module
+     27 com/anjunar/scalaee/reflection/spi/ByNameCall
+   1467 com/anjunar/scalaee/reflection/spi/ClassMetadata
+     30 com/anjunar/scalaee/reflection/spi/GeneratedProxy
+     30 com/anjunar/scalaee/reflection/spi/InterceptedProxy
+     21 com/anjunar/scalaee/reflection/spi/MetadataModule
+    255 com/anjunar/scalaee/reflection/spi/ProxyHandle
+      9 com/anjunar/scalaee/reflection/spi/ProxyModule
+references to com/anjunar/scalaee/reflection/internal: 0 distinct
+files with internal references:
+
+## classes: 43 directories, 2053 class files
+      1 com/anjunar/scalaee/reflection/AmbiguousOverloadException
+      3 com/anjunar/scalaee/reflection/AnnotatedElement
+     48 com/anjunar/scalaee/reflection/Annotation
+     26 com/anjunar/scalaee/reflection/AnnotationData
+      2 com/anjunar/scalaee/reflection/AnnotationInstanceUnavailable
+      9 com/anjunar/scalaee/reflection/AnnotationSite
+    105 com/anjunar/scalaee/reflection/AnnotationValue
+      6 com/anjunar/scalaee/reflection/ArgumentCountException
+     11 com/anjunar/scalaee/reflection/ArgumentTypeException
+     18 com/anjunar/scalaee/reflection/Arguments
+    239 com/anjunar/scalaee/reflection/ClassDescriptor
+     32 com/anjunar/scalaee/reflection/ClassKind
+    143 com/anjunar/scalaee/reflection/ClassRegistry
+     20 com/anjunar/scalaee/reflection/Conformance
+     18 com/anjunar/scalaee/reflection/ConstantKind
+     65 com/anjunar/scalaee/reflection/Constructor
+     10 com/anjunar/scalaee/reflection/DeclaredMembers
+      7 com/anjunar/scalaee/reflection/EnumCase
+      6 com/anjunar/scalaee/reflection/EnumDescriptor
+     13 com/anjunar/scalaee/reflection/Executable
+     22 com/anjunar/scalaee/reflection/Field
+      7 com/anjunar/scalaee/reflection/IntegralWidth
+     26 com/anjunar/scalaee/reflection/Invocability
+     54 com/anjunar/scalaee/reflection/Member
+      1 com/anjunar/scalaee/reflection/MemberNotFoundException
+     87 com/anjunar/scalaee/reflection/Method
+      5 com/anjunar/scalaee/reflection/MethodModifiers
+     12 com/anjunar/scalaee/reflection/Modifiers
+     26 com/anjunar/scalaee/reflection/ModuleInfo
+      5 com/anjunar/scalaee/reflection/NotInvocableException
+     43 com/anjunar/scalaee/reflection/ObjectDescriptor
+     48 com/anjunar/scalaee/reflection/Parameter
+      3 com/anjunar/scalaee/reflection/ParameterList
+      2 com/anjunar/scalaee/reflection/ParameterListKind
+     51 com/anjunar/scalaee/reflection/PrivateAccess
+    120 com/anjunar/scalaee/reflection/Property
+     15 com/anjunar/scalaee/reflection/PropertyKind
+      5 com/anjunar/scalaee/reflection/ReadOnlyPropertyException
+     48 com/anjunar/scalaee/reflection/Reflection
+      2 com/anjunar/scalaee/reflection/RegistryConflictException
+      3 com/anjunar/scalaee/reflection/SubtypeCandidate
+     69 com/anjunar/scalaee/reflection/SymbolId
+      4 com/anjunar/scalaee/reflection/TraitDescriptor
+    656 com/anjunar/scalaee/reflection/Type
+      4 com/anjunar/scalaee/reflection/TypeAlgebra
+     78 com/anjunar/scalaee/reflection/TypeInfo
+     13 com/anjunar/scalaee/reflection/TypeInfoLevel
+     26 com/anjunar/scalaee/reflection/TypeLookup
+     20 com/anjunar/scalaee/reflection/TypeMatch
+     21 com/anjunar/scalaee/reflection/TypeParameter
+     34 com/anjunar/scalaee/reflection/TypeParameterInfo
+     62 com/anjunar/scalaee/reflection/TypeToken
+      5 com/anjunar/scalaee/reflection/UnknownTypeException
+      1 com/anjunar/scalaee/reflection/UnregisteredProxyShapeException
+     19 com/anjunar/scalaee/reflection/Variance
+     13 com/anjunar/scalaee/reflection/Visibility
+      1 com/anjunar/scalaee/reflection/annotation/proxied
+      2 com/anjunar/scalaee/reflection/generated/com_anjunar_ap0_phase4/Module
+     57 com/anjunar/scalaee/reflection/generated/com_anjunar_ap0_phase5_negative/Intercepted
+      2 com/anjunar/scalaee/reflection/generated/com_anjunar_ap0_phase5_negative/Module
+      3 com/anjunar/scalaee/reflection/generated/com_anjunar_ap0_phase5_negative/Proxies
+     63 com/anjunar/scalaee/reflection/generated/com_anjunar_ap0_phase5_negative/Proxy
+      3 com/anjunar/scalaee/reflection/generated/com_anjunar_ap0_phase5_negative/java_lang_AutoCloseable
+      6 com/anjunar/scalaee/reflection/generated/com_anjunar_ap0_phase5_negative/java_sql_Connection
+      3 com/anjunar/scalaee/reflection/generated/com_anjunar_ap0_phase5_negative/java_sql_Wrapper
+     72 com/anjunar/scalaee/reflection/intercept/Interceptor
+     92 com/anjunar/scalaee/reflection/intercept/InvocationContext
+      3 com/anjunar/scalaee/reflection/intercept/ObjectMethods
+     81 com/anjunar/scalaee/reflection/intercept/ProxyFactory
+      5 com/anjunar/scalaee/reflection/intercept/ProxyHandler
+     56 com/anjunar/scalaee/reflection/intercept/ProxyShape
+     24 com/anjunar/scalaee/reflection/intercept/TargetSource
+      6 com/anjunar/scalaee/reflection/internal/ClassSpec
+      1 com/anjunar/scalaee/reflection/internal/ConstructorSpec
+      4 com/anjunar/scalaee/reflection/internal/IndexEntry
+      4 com/anjunar/scalaee/reflection/internal/MethodSpec
+      4 com/anjunar/scalaee/reflection/internal/PropertySpec
+      2 com/anjunar/scalaee/reflection/internal/Results
+      4 com/anjunar/scalaee/reflection/internal/SpecCodec
+      4 com/anjunar/scalaee/reflection/internal/TypeFactory
+      3 com/anjunar/scalaee/reflection/internal/quoted/TypeConversion
+    120 com/anjunar/scalaee/reflection/spi/ClassMetadata
+     22 com/anjunar/scalaee/reflection/spi/GeneratedProxy
+     58 com/anjunar/scalaee/reflection/spi/InterceptedProxy
+      5 com/anjunar/scalaee/reflection/spi/MetadataModule
+    231 com/anjunar/scalaee/reflection/spi/ProxyHandle
+      3 com/anjunar/scalaee/reflection/spi/ProxyModule
+references to com/anjunar/scalaee/reflection/internal: 9 distinct
+
+## who references internal among the modules' own classes (B, by grep over the class files)
+internal/ClassSpec, IndexEntry, MethodSpec: ap0-ext-app (its checks decode specifications with the codec, on purpose)
+internal/SpecCodec, TypeFactory: ap0-ext-app, ap0-phase4-checks (the phase-4 check decodes the module's type information)
+internal/Results: ap0-oracle-macro (the ap0 oracle's one constructor, review finding F3)
+internal/quoted/TypeConversion: ap0-oracle-macro (oracle/data/Build: a macro implementation itself, run by the compiler)
+No other module's classes, and no generated class, reference internal: code expanded from the api's macros (typeOf,
+TypeToken) does not link to it.

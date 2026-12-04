@@ -5,8 +5,8 @@
 | Date | 2026-12-04 |
 | Scope | Session 6c of phase 6 (row "6c" of `docs/ARCHITECTURE.md` 18, the 6c criteria of 19): the API inventory and freeze (1), the experimental features of 16.5 (2), the ABI of 1.0 and the compatibility rule after it (3), MiMa and TASTy-MiMa in CI and the archived generated JARs (4), a test kit instead of `ProxyTesting` (5), the guides, compatibility matrix, README and changelog (6), Q-41 (7), version 1.0.0 and the publishing set-up without publishing (8), the items left "for 6c" by 6a-T, 6a-P, 6a-X and 6b, and Q-6, Q-36, Q-37, Q-42 (9) |
 | Environment | Windows 11 Pro, 28 logical CPUs, 32 GiB; Oracle GraalVM 25.3 (JDK 25), sbt 2.1.2, Scala 3.9.0 (and 3.10.1), Scala.js 1.23.0 with Node.js, Scala Native 0.5.13 |
-| Branch | `claude/nervous-brahmagupta-f48b91`, cut from `master` at `0edbb13` (revision 13, 6a-P folded in); commits in section 17 |
-| Status | **Section A done** (no build: the machine measured for 6b): inventory, decisions, code, test kit, build wiring, guides, this draft (`f88b1ee`). **The review of `f88b1ee` applied** (14.1: findings F1 to F11 and the nits, decided by the main session; edits only, still no build). **Section B pending**: merge of `master` with 6b, builds, every check, CI (sections 11 and 12 are filled in then). Not merged into `master`; nothing published; no tag |
+| Branch | `claude/nervous-brahmagupta-f48b91`, cut from `master` at `0edbb13` (revision 13, 6a-P folded in); `master` merged in at `8de344c` (6b, `1430c11`) and `0081626` (revision 14, `fd479b0`); commits in section 17 |
+| Status | **Section A done** (no build: the machine measured for 6b): inventory, decisions, code, test kit, build wiring, guides, this draft (`f88b1ee`). **The review of `f88b1ee` applied** (14.1: findings F1 to F11 and the nits, decided by the main session; edits only, still no build). **Section B done** (2026-12-04): `master` with 6b and revision 14 merged; F9's two fixes and the extended build-time-initialisation check; 6b's handover in the guides; every check of 11 and the budgets of 12 **[V]**, with the defects of A that B found fixed on the way (11.1); CI PENDING-CI-HEADER. Evidence id of this report: E-57 (15). Not merged into `master`; nothing published; no tag |
 
 Marks: **[V]** verified in this work, with the evidence file named; **[D]** taken from documentation or an earlier report
 of this repository (named); **[A]** assumed. Evidence is in [`evidence/freeze/`](evidence/freeze/) as `.txt` files.
@@ -23,16 +23,16 @@ key or tagged.
 
 | Work item | Result | Where |
 |---|---|---|
-| 1. API inventory and freeze | **Done** in A: [docs/guide/api-1.0.md](../guide/api-1.0.md) lists every public name of api, test kit, SPI, plugin, generator options, annotations, diagnostic codes, resources and system properties; Scaladoc on every public element of the api, the test kit and the plugin's contract; naming decisions F-1 to F-4, F-6; two removals and one addition (2.4). After the review: the codec moved to `internal` (F3), result types final classes (F5), overloads instead of defaults (F6), a release handshake (F1) and a forward-reading codec (F2), plugin internals out of the contract (F11) (14.1). Compiled and checked in B | 2 |
+| 1. API inventory and freeze | **Done** in A: [docs/guide/api-1.0.md](../guide/api-1.0.md) lists every public name of api, test kit, SPI, plugin, generator options, annotations, diagnostic codes, resources and system properties; Scaladoc on every public element of the api, the test kit and the plugin's contract; naming decisions F-1 to F-4, F-6; two removals and one addition (2.4). After the review: the codec moved to `internal` (F3), result types final classes (F5), overloads instead of defaults (F6), a release handshake (F1) and a forward-reading codec (F2), plugin internals out of the contract (F11) (14.1). Compiled and checked in B (11) | 2 |
 | 2. Experimental features of 16.5 | **Decided** in A: build-time initialisation of the registry promoted to a documented opt-in, a verified configuration outside the 1.x promise (F9); the other four removed from the 1.0 scope (never built) | 3 |
 | 3. ABI for 1.0; the rule after 1.0 | **Decided**: ABI 4 is the ABI of 1.x; semantic versioning with the rules of [compatibility.md](../guide/compatibility.md) | 4 |
-| 4. MiMa, TASTy-MiMa, archived JARs | **Built** in A: MiMa (api and test kit JVM rows, plugin) and TASTy-MiMa (api and test kit JVM and Scala.js rows, plugin) against the baseline set of `project/compatibility-baselines.txt` (1.0.0), the script `scripts/verify-compatibility.ps1`, which no longer compares with itself once the version is above the baseline (F7), and the CI job `compatibility`; section E of `scripts/verify-abi-compat.ps1` loads the modules of the first ABI 4 build on this runtime and runs their generated code (E3, F8). Run in B | 5 |
-| 5. Test kit | **Built** in A: `scala-ee-reflection-testkit` for every platform, with `Stubs` (F4), its suite on the JVM and Scala.js, and three runtime tests with proxies in generated form. Run in B | 6 |
+| 4. MiMa, TASTy-MiMa, archived JARs | **Built** in A: MiMa (api and test kit JVM rows, plugin) and TASTy-MiMa (api and test kit JVM and Scala.js rows, plugin) against the baseline set of `project/compatibility-baselines.txt` (1.0.0), the script `scripts/verify-compatibility.ps1`, which no longer compares with itself once the version is above the baseline (F7), and the CI job `compatibility`; section E of `scripts/verify-abi-compat.ps1` loads the modules of the first ABI 4 build on this runtime and runs their generated code (E3, F8). Run in B: all pass, after three fixes to the tooling (E0, E3, the TASTy-MiMa filters; 11.1) | 5 |
+| 5. Test kit | **Built** in A: `scala-ee-reflection-testkit` for every platform, with `Stubs` (F4), its suite on the JVM and Scala.js, and three runtime tests with proxies in generated form. Run in B: passes on the JVM and Node.js | 6 |
 | 6. Documentation | **Written**: [user guide](../guide/user-guide.md), [framework authors](../guide/framework-authors.md) with the RR-10 contract, [compatibility](../guide/compatibility.md), [API 1.0](../guide/api-1.0.md), [release](../guide/release.md), [README](../../README.md), [CHANGELOG](../../CHANGELOG.md) | 7 |
 | 7. Q-41 | **Decided: no triggered plugin** | 8 |
 | 8. Version, POM, signing, release | **Prepared**: version `1.0.0-SNAPSHOT` until the release commit, which the main session makes and tags `v1.0.0` (F10); POM metadata from the repository, sbt-pgp and the Central Portal set-up, the owner's release guide. Not published, no tag; the licence is the owner's (Maven Central requires one), the first step before the release commit | 9 |
 | 9. Items "for 6c"; Q-6, Q-36, Q-37, Q-42 | **Handled or deferred with a reason** (table in 10); Q-6 no extension point, Q-36 `JavaAnnotation` removed, Q-37 deprecation warnings silenced in the pass, Q-42 `ClassRegistry.warnings` | 10 |
-| Checks of 19, CI | **Pending (B)** | 11 to 13 |
+| Checks of 19, CI | **Done in B**: every check of 11 passes and the budgets of 12 are met, after eight defects of A were fixed (11.1); CI PENDING-CI-1 | 11 to 13 |
 
 ## 2. Work item 1: the API inventory and the freeze
 
@@ -61,8 +61,9 @@ Every public element of `scala-ee-reflection-api` (`com.anjunar.scalaee.reflecti
 says how higher-kinded parameters are described (their bounds are `Type.Lambda`); `typed[W]` says it compares canonical
 types for equality, not conformance; `ClassRegistry` no longer calls itself an AP0 subset; the user-implemented traits
 state their compatibility promise; `MetadataModule`'s ABI documentation states the 1.x rule. The generator's `Main`
-documents its options as a public contract and fixes the garbled description of `--signature-skeletons`. Whether
-`doc` and `packageDoc` accept all of it is checked in B by `publishAllLocal` into a scratch Ivy home.
+documents its options as a public contract and fixes the garbled description of `--signature-skeletons`. `publishAllLocal`
+into a scratch Ivy home produced a Scaladoc JAR for each of the eleven published modules in B **[V]** (11,
+`publish-local.txt`).
 
 ### 2.4 Changes to the API
 
@@ -80,8 +81,8 @@ That ground was wrong: generated code never links to them. The emitter writes ca
 `DefaultArguments` (and `PrivateAccess`, outside `spi`; the module list of Scala.js and Scala Native extends
 `ModuleList`) and passes the specifications as encoded text. So `SpecCodec`,
 `Specs.scala` and `TypeFactory` (which only the codec and the runtime use) moved to `internal`, which MiMa and
-TASTy-MiMa exclude; the runtime, the generator, the fixtures' probes and the golden test import them from there. A
-`javap` scan of the generated classes for references to `internal` confirms it in B.
+TASTy-MiMa exclude; the runtime, the generator, the fixtures' probes and the golden test import them from there. In B a scan
+of the constant pools of all generated classes found no reference to `internal` **[V]** (11, `internal-references.txt`).
 
 ### 2.5 Q-42: the registry's warnings through the API
 
@@ -90,7 +91,7 @@ TASTy-MiMa exclude; the runtime, the generator, the fixtures' probes and the gol
 versions, outside strict mode, 9.6). The runtime still writes each to standard error. The addition is a method with a
 default, so a registry of another implementation needs no change; the runtime keeps the entries in a `Vector` built
 with the builder type it already uses (`ReusableBuilder`), so that `collectionUsageCheck` sees no new collection call
-**[A]** (checked in B). Rejected: a logger SPI (an interface for one message kind), and a typed warning class (an API
+**[V]** (`collectionUsageCheck` in B, 11). Rejected: a logger SPI (an interface for one message kind), and a typed warning class (an API
 type for one kind; the string with a stable kind prefix leaves room for more kinds without a new type).
 
 ## 3. Work item 2: the experimental features of 16.5
@@ -158,7 +159,9 @@ code is the ABI.
 **TASTy-MiMa.** `sbt-tasty-mima` exists for sbt 1 only. `project/TastyMima.scala` ports its task to sbt 2 on the
 library `tasty-mima-interface` 1.4.1, which the metabuild has: the analyser `tasty-mima_3` 1.4.1 is resolved into its
 own class loader with `tasty-query_3` 1.10.0 instead of its own (the plugin's `tastyMiMaTastyQueryVersionOverride`),
-and `tastyMiMaReportIssues` compares the current classes with the previous artifact, with `internal` artifact-private.
+and `tastyMiMaReportIssues` compares the current classes with the previous artifact, with `internal` excluded (B: A had
+marked it artifact-private only, which in tasty-mima covers `private[pkg]` members and left its public ones checked;
+the first clean run failed on the generated version constants, see 11).
 After the review it also checks the Scala.js rows of api and test kit (their artifacts `_sjs1_3`; a nit of the review)
 and the plugin (F11; the previous plugin's class path gets the current one's provided dependencies, sbt, through the
 setting `tastyMiMaPreviousWithProvided`). The Scala Native rows are not checked by either tool, and
@@ -172,13 +175,15 @@ checkout against them. Without the tag it compares with the last commit only whi
 baseline (`1.0.0-SNAPSHOT`), and says "no released baseline yet": that proves the wiring, not the freeze. Once the
 version is above the baseline, a missing tag fails the check; before F7 the draft fell back to the last commit for
 ever, which would have passed every later incompatible change unnoticed. The CI job `compatibility` runs it on Linux
-with Scala 3.9.0. *Result: pending (B).* B also runs one deliberate incompatible change (a removed public method) to
-show that both tools fail on it, and checks whether either reports a concrete member added to a public trait (F4).
+with Scala 3.9.0. *Result (B):* every check passes (after `d060089`, 11.1); a deliberate negative run (a removed public
+method, an abstract member added to a trait frameworks implement, a concrete member added to a public trait) fails
+both tools on the first two, on every checked row, and neither on the third (F4) **[V]** (11, `compatibility-*.txt`).
 
 **Archived generated JARs (19: "still load, or are rejected with the ABI message").** `scripts/verify-abi-compat.ps1`
 already showed for every earlier generator that its modules are not found (before the rename of Q-1, `2a6ab68`) or
 rejected with the ABI message (ABI 3, `607d1e6`). Section E adds the remaining case: the synthetic, ext, phase-1 and
-domain modules of `0d22ece` (the merge of the generated proxies, the first ABI 4 build) on this build's api and
+domain modules of `0d22ece` (the merge of the generated proxies, the first ABI 4 build), and since B the three modules
+of its phase-5 proxy fixture (library, fixture, assembling application: the only ones with proxies), on this build's api and
 runtime: E0 their own runtime accepts them (control), E1 this runtime accepts them and decodes every class, E2 every
 class has the member counts their own runtime gave, and E3 (F8) their generated code runs on this runtime:
 `scripts/AbiExercise.java`, compiled against this build's api, calls every invocable constructor, method and readable
@@ -186,7 +191,8 @@ property of every archived class with placeholder arguments, and creates and cal
 intercepted proxies of every shape and class the modules register; handler and interceptors throw a marker, so a call
 that reaches them proves the generated proxy linked. What the called code throws is counted; a `LinkageError` fails.
 Once the tag `v1.0.0` exists it is the default archived build (`-Abi4Commit`), before that `0d22ece`; the summary
-names which. The CI steps of both `scenarios` jobs got longer time limits for the fourth build. *Result: pending (B).*
+names which. The CI steps of both `scenarios` jobs got longer time limits for the fourth build. *Result (B):* A to E
+pass; E3 creates and calls 32 proxies of all four kinds, without a linkage error **[V]** (11, `abi-compat.txt`).
 
 ## 6. Work item 5: the test kit
 
@@ -209,7 +215,9 @@ nit of the review, on Scala.js (Node.js, CI's Scala.js jobs), and three tests ap
 runtime's `ProxyRuntimeSuite`, which run the kit against the hand-written proxy in generated form: a recording
 interceptor and switchable source behind a proxy; a target-less proxy with `StubHandler`; `InterceptorChain` and a
 proxy giving the same result and the same validation message. The runtime depends on the test kit in `test` only.
-`scripts/verify-static.ps1` and CI's unit-test steps run `scalaEeReflectionTestkit/test`. *Result: pending (B).*
+`scripts/verify-static.ps1` and CI's unit-test steps run `scalaEeReflectionTestkit/test`. *Result (B):* `TestKitSuite`
+passes on the JVM (the `unit` step of both `verify-static` runs, with the runtime's three tests in
+`ProxyRuntimeSuite`) and on Node.js (`scalaEeReflectionTestkitJS/test`) **[V]** (11).
 
 ## 7. Work item 6: documentation
 
@@ -286,36 +294,77 @@ for single-project builds.
 
 ## 11. Verification
 
-*Pending (B).* Planned, each in a fresh `sbt --server -batch` or through the scripts, with evidence files in
-`evidence/freeze/`: the merge of `master` with 6b; `scripts/verify-static.ps1 -FreshCache` with Scala 3.9.0 and
-3.10.1 (and `SCALA_EE_SCALA_VERSION` checked afterwards); `ap0Corpus/corpusRun`; `jsConformance`; the Scala Native
-suites; the scripted tests and the three samples; `scripts/verify-compatibility.ps1` with the negative experiment;
-`scripts/verify-abi-compat.ps1` (sections A to E); `publishAllLocal` into a scratch Ivy home (Scaladoc of every
-published module, POMs inspected); a scan of the generated classes for references to `internal`; `collectionUsageCheck`;
-CI with the new job.
+Section B, 2026-12-04, on this machine (Windows 11, 28 logical CPUs; other repositories built at times), each check in
+a fresh `sbt --server -batch` or through its script. The scratch runs (publishing, samples, scripted tests, the
+release check, `verify-abi-compat.ps1`, `verify-compatibility.ps1`) ran in a detached worktree of the branch commit
+named, with a scratch Ivy home; nothing was written to `~/.ivy2/local`. **[V]** throughout, evidence in
+`evidence/freeze/`.
 
-Added by the review (14.1), also in B: the goldens and digests the codec changes touch regenerated by their tasks,
-never edited by hand (F2, F5); `project/collection-usage.txt` updated for removed uses only (F5 removed case-class
-code); `Reflection.scala` and `RuntimeProvider.scala` fixed for build-time initialisation and
-`ap0Native/nativeCompareBuildTimeInit` extended to the proxy program (F9); MiMa and TASTy-MiMa on a concrete member
-added to a public trait (F4); the plugin's TASTy-MiMa and the Scala.js rows' (F11, nit); `scalaEeReflectionTestkitJS/test`
-(nit); the release check of the plugin with a mismatched `reflectionVersion` in a scripted test or by hand (F1).
+| Check | Result | Evidence |
+|---|---|---|
+| Merge of `master` `8de344c` (6b) | `1430c11`, without textual conflicts; two adaptations in the merge commit: 6b's `FirstRead` moved to the plugin's `sbt.internal` (F11), `TypeDocumentProbe` imports the codec from `internal` (F3). Merge of `master` `0081626` (revision 14, documents only): `fd479b0` | `git log` |
+| `scripts/verify-static.ps1 -FreshCache`, Scala 3.9.0 | first run (`aefb5fa`): 22 of 25 steps passed; `collections` failed (F5's final classes hashed their sequences through `Seq.hashCode` and built a `Set`, uses not pinned), `phase4` and `scala-native` failed on the phase-4 check, which named `TypeInfo` kinds by `productPrefix` (F5: `ClassInfo` is no `Product`). Fixed in `c3671d7` and `19e2b88`; the run at `19e2b88`: **25 of 25 steps passed**, with a private, empty action cache | `verify-static-3.9.0.txt` |
+| `scripts/verify-static.ps1 -FreshCache`, Scala 3.10.1 | at `de07a37`: **25 of 25 steps passed**. `SCALA_EE_SCALA_VERSION` afterwards: unset in the process and for the user | `verify-static-3.10.1.txt` |
+| Goldens and digests (F2, F5) | **nothing to regenerate**: `ap0GoldenTest` passed unchanged with both Scala versions. F2 changed the reader only (the 1.0 generator never writes `x r`), F5 the api's result classes, which generated code does not use | `verify-static-*.txt`, step `golden` |
+| `project/collection-usage.txt` (F5) | **four removals, no addition** (`c3671d7`): `Predef$.Set`, `SetOps.apply`, `immutable/Set$.apply`, `mutable/LinkedHashSet.foreach` of the api. The result classes hash their sequences through `Object.hashCode` (the same value by virtual dispatch) and compare without a `Set`; `collectionUsageCheck` passes with 0 unpinned uses on both versions | `verify-static-*.txt`, step `collections` |
+| Printed form of the F5 result classes | B found that A's final classes printed differently from the case classes (spaces after commas, `Modifiers` as a bit set), which the CHANGELOG's "toString unchanged" and E1's line comparison across runtimes rely on. Restored in `8eac9ef` and pinned by the new `ResultClassesSuite` (JVM); `hashCode` is consistent with `equals`, its values are not the case classes' (CHANGELOG corrected) | `ResultClassesSuite` |
+| Release check of the plugin (F1), by hand | B found that A's check in the pass's `compile` ran after the compilation it guards (sbt evaluates every `.value` of a task body first). Moved to the base configuration's `dependencyClasspath` (`8eac9ef`): a build that resolves `scala-ee-reflection-api_3` 9.9.9 with `reflectionVersion` 1.0.0-SNAPSHOT now fails at `app / Compile / dependencyClasspath` with the F1 message, before anything compiles | `release-mismatch.txt` |
+| F9: build-time initialisation | `ap0Native/nativeCompareBuildTimeInit` with the conformance main, the phase-5 proxy program and the registry conflict (failing build without `strict=false`, warning kept with it): **all passed** at `de07a37` (the conformance lines and the 32 lines of the phase-5 program identical to the JVM's; the conflict build fails without the property, naming the exception and the build-time assembly, and builds, starts and keeps the warning with it), as at `b68ae90` | `rest.txt`, `build-time-init.txt` |
+| `ap0Corpus/corpusRun` | **PASS** at `de07a37`: scala-library, scala3-compiler and scalatest-core adopted, generated and compiled with 0 errors | `rest.txt` |
+| `ap0JsCore/jsConformance`; `scalaEeReflectionTestkitJS/test` | **PASS** at `de07a37`: every line of the nine programs (conformance, annotations, ext, phase 1, 2, 4 and 5, property shape, synthetic) and their registry dumps, fast and full linking, identical or one of the 13 pinned differences of 13.7, all 13 occurred; `TestKitSuite` 8 of 8 on Node.js | `rest.txt` |
+| Scala Native suites | `ap0ScalaNative/scalaNativeConformance` and `phase5Platforms` passed in both `verify-static` runs; the scripted test `reflection/scalanative` passed | `verify-static-*.txt`, `scripted.txt` |
+| Scripted tests | **12 of 12 passed** (11 at `8eac9ef`; `reflection/scalanative` failed there only because the run lacked `LLVM_BIN`, and passed with it at `de07a37`, no plugin change in between) | `scripted.txt` |
+| The three samples | `verify-sample.ps1`, `verify-sample-js.ps1`, `verify-sample-native.ps1` with the scratch Ivy home: **all PASS** (at `8eac9ef`) | `sample-summary.txt`, `sample-js-summary.txt`, `sample-native-summary.txt` |
+| `scripts/verify-abi-compat.ps1`, sections A to E | at `de07a37`: **all PASS**. E1 and E2: 1,239 archived classes of `0d22ece` decoded with the member counts of their own runtime; E3: constructors 1,086, methods 5,205, properties 8,139 called; 14 target-less, 14 delegating, 2 class and 2 intercepted proxies, 172 proxy calls of which 168 reached handler or interceptor and none threw; 1 proxy refused and 1 constructor threw, which the exercise counts and does not name; **0 linkage errors**. B found that A's E3 exercised no proxy at all (the four archived modules register none) and read the archived synthetic main's output as its summary line; `de07a37` adds the three phase-5 modules of `0d22ece` to the archived set and requires every proxy kind | `abi-compat.txt` |
+| `verify-compatibility.ps1`, clean | at `d060089`: **all nine checks pass**: the baseline (built from HEAD, "no released baseline yet": the wiring, not the freeze), MiMa for api, test kit and plugin, TASTy-MiMa for api and test kit (JVM and Scala.js rows) and plugin. The first clean run, at `de07a37`, failed TASTy-MiMa on api and plugin (11.1) | `compatibility-clean.txt`, `compatibility-first-clean-run.txt` |
+| `verify-compatibility.ps1`, negative experiment (F4) | at `d060089`, with a concrete member added to the public trait `ClassRegistry`, `Reflection.typeOf` removed and an abstract member added to `Interceptor` (never committed): the removal fails MiMa (`DirectMissingMethodProblem`) and TASTy-MiMa (`MissingTermMember`, JVM and Scala.js), the abstract member both (`ReversedMissingMethodProblem`, `NewAbstractMember`); **the concrete trait member is reported by neither** (F4: the rule needs no filter, and a violation of it, an abstract addition, fails both tools) | `compatibility-negative.txt` |
+| `publishAllLocal` into a scratch Ivy home | exit 0; eleven modules, each with a Scaladoc JAR (api 172 pages); the POMs carry the repository's URL and SCM and the developer's id and name from its `git config`, no e-mail address and no licence (the owner's) | `publish-local.txt` |
+| References to `internal` | no generated class (1,511 class files of 21 modules) references `com.anjunar.scalaee.reflection.internal`; among the modules' own classes only ap0 check programs that use the codec on purpose and the ap0 oracle's macro | `internal-references.txt` |
+| CI | PENDING-CI | — |
+
+### 11.1 Defects of section A that B found
+
+Section A was written without a build (6b was measuring); the review of `f88b1ee` (14.1) found eleven points by
+reading. B's builds and checks found the following, each fixed on the branch and checked again **[V]**:
+
+| Defect | Found by | Fix |
+|---|---|---|
+| The test kit's suite expected `java.lang.Integer` for a small `Int`; on Scala.js its class is `java.lang.Byte` (13.7) | `scalaEeReflectionTestkitJS/test` | the case uses a `Boolean` (`b68ae90`) |
+| F5's final classes hashed their sequences through `Seq.hashCode` and compared through a `Set`: collection calls on the runtime path not pinned | `collectionUsageCheck` (`verify-static`) | `Object.hashCode` by virtual dispatch, no `Set`; four pinned uses removed (`c3671d7`) |
+| F5's final classes printed differently from the case classes, though the CHANGELOG promised the same `toString` and E1 compares printed lines across runtimes | reading the classes against the CHANGELOG while fixing the above | the case-class forms restored and pinned by `ResultClassesSuite` (`8eac9ef`) |
+| F1's release check of the plugin ran after the compilation it guards | the check by hand (`release-mismatch.txt`) | on the base configuration's `dependencyClasspath` (`8eac9ef`) |
+| `verify-abi-compat.ps1` did not parse (E0's summary line) | its first run | the shortened line computed before the call (`8eac9ef`) |
+| The phase-4 check named `TypeInfo` kinds by `productPrefix`, which F5's `ClassInfo` lacks | `verify-static`, steps `phase4` and `scala-native` | a pattern over the four kinds (`19e2b88`) |
+| E3 (F8) exercised no proxy (the four archived modules register none) and took the archived synthetic main's output for its summary line | the first run of section E | the phase-5 proxy modules of `0d22ece` archived too; every proxy kind required; the summary line found by prefix (`de07a37`) |
+| TASTy-MiMa checked the public members of `internal` and `sbt.internal`: tasty-mima's artifact-private packages cover only `private[pkg]` members; the generated version constants have literal types and would have failed every release | the first clean run of `verify-compatibility.ps1` (`compatibility-first-clean-run.txt`) | a problem filter `<package>.*`, as MiMa excludes them (`d060089`) |
 
 ## 12. The budgets of 14.4
 
-*Pending (B).* The runtime changed (2.5): native metadata alone per member ≤ 450 bytes and the class-file size per
-generated class ≤ 4.5 KB are measured again; generated code did not change.
+The runtime changed (2.5, 14.1), generated code did not (the golden test passed unchanged, 11). Measured again with
+the method of docs/phase6/performance.md (2.8, 2.9) **[V]** (`budgets.txt`, `rest.txt`):
+
+| Budget of 14.4 | Limit | 6b (performance.md 11) | 6c, B | Verdict |
+|---|---|---|---|---|
+| Generated class file per class, module class included | at most 4.5 KB | 4,410 bytes | 4,410 bytes: the same 4,904,072 bytes over 1,114 files | met |
+| Generated source per class | at most 60 lines | 49.7 lines | 49.7 lines | met |
+| Native metadata alone per member, synthetic module | at most 450 bytes | 401.5 to 402.8 | 401.8 (4,878,336 bytes, 12,140 members) | met |
+
+The executable with metadata is 28,336,128 bytes, 8 to 20 KB above 6b's three builds, within the 21 KB that builds of
+one commit differ by (E-42). Not measured again: the realistic module (its generated code is unchanged too; 6b's
+median of 421.6 bytes stands **[D]**), and the timing budgets: `measureNative`'s bootstrap timings ran while other
+builds used the machine and are no budget evidence (native bootstrap median 1.89 ms against 6b's 1.75 to 1.77 ms and
+1.84 to 1.90 ms in disturbed builds); the timing budgets were 6b's work, on an otherwise idle machine.
 
 ## 13. Criteria of 19 (6c)
 
 | Criterion | State |
 |---|---|
-| Each experimental feature of 16.5 promoted, with tests and documentation, or removed | Decided (3); the promoted one's test is 6b's CI step, checked again in B |
-| API and ABI frozen; MiMa and TASTy-MiMa in CI; archived generated JARs load or are rejected with the ABI message | Frozen (2, 4); the tools and section E built, run in B |
-| A test kit replaces `ProxyTesting` | Built (6), run in B |
-| User guide, framework-author guide with RR-10, compatibility matrix | Written (7) |
+| Each experimental feature of 16.5 promoted, with tests and documentation, or removed | **Met**: build-time initialisation promoted as a documented opt-in outside the 1.x promise (F9), its two defects fixed and its check extended to the proxy program and a registry conflict, passing (3, 11); the other four removed (3) |
+| API and ABI frozen; MiMa and TASTy-MiMa in CI; archived generated JARs load or are rejected with the ABI message | **Met**: frozen (2, 4); MiMa and TASTy-MiMa pass and catch a removal and an abstract trait addition (11; CI job `compatibility`); earlier generators' modules are not found or rejected with the ABI message, the archived ABI 4 modules load and their generated code, proxies included, runs on this runtime (11, `abi-compat.txt`) |
+| A test kit replaces `ProxyTesting` | **Met** (6; its suite on the JVM and Node.js, 11) |
+| User guide, framework-author guide with RR-10, compatibility matrix | **Met**: written (7), with 6b's handover (10) |
 | Version 1.0 released | **Prepared, not released**: publishing needs the owner's credentials and licence (9); the tag is the main session's after the merge |
-| Requirements of every phase | Pending (B) |
+| Requirements of every phase | **Met** on this branch: `verify-static` (every phase's checks) with Scala 3.9.0 and 3.10.1, the corpus, Scala.js, Scala Native, the scripted tests, the samples, the ABI and the budgets (11, 12); CI PENDING-CI-13 |
 
 ## 14. Decisions
 
@@ -350,17 +399,17 @@ Where the main session left a choice to this session, the row says so.
 
 | Finding | Decision and what was done | Reason | Rejected alternative |
 |---|---|---|---|
-| **F1** api and runtime of different releases | A release handshake in 1.0.0: `spi.Abi.release`, a non-inline method of the api that returns the api's release (the generated constant `internal.ReleaseInfo.Version`); the runtime compares it with its own (`RuntimeRelease.Version`) first thing at registry assembly and throws a `ReflectionException` naming both versions and the fix. The sbt plugin fails the build when a resolved `scala-ee-reflection-api_*` or `-runtime_*` is not of `reflectionVersion` (`releaseMismatch`, in the pass's `compile`, with managed dependencies only); this session chose failing over pulling the runtime along. framework-authors.md, section 1, corrected: scala-ee-cdi depends on the runtime in compile scope (its `build.sbt`, line 106), so "a framework never depends on the runtime" was false; the guide now states the one-release rule for frameworks that do. Test: `RegistryAssemblySuite` | compatibility.md promised "api and runtime come from one release" without anything enforcing it; a framework that requires a newer api and an application that keeps the plugin's older runtime would fail later and obscurely (`NoSuchMethodError` in `internal`), which no MiMa run can catch | no check, documentation only; the plugin silently raising the runtime to the api's release (hides a version decision in the build; the user should see it and set `reflectionVersion`); an inline constant in the api (inlined into the runtime at compile time, it would compare the runtime with itself) |
+| **F1** api and runtime of different releases | A release handshake in 1.0.0: `spi.Abi.release`, a non-inline method of the api that returns the api's release (the generated constant `internal.ReleaseInfo.Version`); the runtime compares it with its own (`RuntimeRelease.Version`) first thing at registry assembly and throws a `ReflectionException` naming both versions and the fix. The sbt plugin fails the build when a resolved `scala-ee-reflection-api_*` or `-runtime_*` is not of `reflectionVersion` (`releaseMismatch`, with managed dependencies only; on the base configuration's `dependencyClasspath` since B, so that it fails before anything compiles: in the pass's `compile`, where A put it, sbt ran it after the compilation it names); this session chose failing over pulling the runtime along. framework-authors.md, section 1, corrected: scala-ee-cdi depends on the runtime in compile scope (its `build.sbt`, line 106), so "a framework never depends on the runtime" was false; the guide now states the one-release rule for frameworks that do. Test: `RegistryAssemblySuite` | compatibility.md promised "api and runtime come from one release" without anything enforcing it; a framework that requires a newer api and an application that keeps the plugin's older runtime would fail later and obscurely (`NoSuchMethodError` in `internal`), which no MiMa run can catch | no check, documentation only; the plugin silently raising the runtime to the api's release (hides a version decision in the build; the user should see it and set `reflectionVersion`); an inline constant in the api (inlined into the runtime at compile time, it would compare the runtime with itself) |
 | **F2** forward reading | The reader is forward compatible: `decodeTypes` skips `x` records between declarations; unknown modifier words are ignored in type information (`m`) and class specifications (`x m`); the index has an optional record `x r <major.minor>`, the release whose reader a module needs, written first after the header and never by the 1.0 generator; a 1.0 reader rejects a later release there with `MetadataAbiException` naming both releases. Tests: `ForwardCompatibilityCodecSuite` (new), `SpecCodecSuite`, `EntryPointCodecSuite`. Goldens and digests are regenerated in B by their tasks, never edited by hand | compatibility.md said a newer minor generator's module is read "as far as that runtime knows the format", but the 1.0 reader failed on an unknown `x` record in type information and on unknown modifier words; and an addition an older reader cannot skip safely needs a way to say so before 2.0 | a new ABI for every unskippable addition (one ABI per major release, F-8); the generator writing `x r` always (a 1.0 reader then pays for a record no 1.0 module needs) |
 | **F3** codec in `spi` | `SpecCodec`, the `Specs.scala` records and `TypeFactory` moved to `internal` (TypeFactory with them: this session's extension, since only codec and runtime use it); the runtime, generator, tests, ap0 fixtures (`internal.Results` gives the ap0 oracle, outside the package, the one constructor it needs) and `scripts/BootstrapProbe.java` import them from there. Generated code links only to `ClassMetadata`, `MetadataModule`, `ProxyModule`, `ProxyHandle`, `GeneratedProxy`, `InterceptedProxy`, `ByNameCall`, `DefaultArguments` and `PrivateAccess`, and the module list generated for Scala.js and Scala Native to `ModuleList` (found while applying F3: the emitter's `Spi` references and `ModuleListGenerator`). F-6 corrected (2.4, 14) | the draft froze the codec and every specification record as binary-stable SPI for 1.x on a wrong premise; frozen, they would have blocked every format change that is not a pure addition | keeping them in `spi` with a "not API" note (MiMa would still check them) |
-| **F4** traits gaining members | The rule "members added to public traits in 1.x always have an implementation" in compatibility.md and api-1.0.md; the test kit's `Stubs` (annotations, methods, properties, parameters) so that tests do not implement the API's traits. B checks whether MiMa or TASTy-MiMa report a concrete member added to a public trait, and if so documents the rule's filters | scala-ee-cdi implements `Annotation` in production code (`CodeAnnotation`) and tests implement `Member`; an abstract addition would break both | declaring the traits sealed (breaks existing implementations now); no rule (an abstract addition in 1.1 would be allowed by the letter of "may gain members") |
-| **F5** case classes as results | `Modifiers` and `MethodModifiers` are final classes over a bit set; `ParameterList`, `ModuleInfo`, `SubtypeCandidate`, `SourcePosition`, `TypeInfo.ClassInfo` and the test kit's `RecordedCall` final classes with accessors, `equals`, `hashCode`, `toString` and package-private constructors (`TypeInfo` became a sealed abstract class for it). The `Type` cases, `TypeParameterInfo`, `AnnotationData` and `AnnotationValue` stay case classes, documented as closed in api-1.0.md (the TypeToken macro embeds them). Migration in the CHANGELOG | a case class cannot gain a field without breaking `copy`, `apply`, `unapply` and every pattern; results are what a later release most likely extends | final case classes with `private` `copy`/`apply` (still frozen arity in `unapply`); leaving them and adding fields only in 2.0 |
+| **F4** traits gaining members | The rule "members added to public traits in 1.x always have an implementation" in compatibility.md and api-1.0.md; the test kit's `Stubs` (annotations, methods, properties, parameters) so that tests do not implement the API's traits. B checks whether MiMa or TASTy-MiMa report a concrete member added to a public trait, and if so documents the rule's filters. *B:* neither does, and both report an abstract addition, so no filter is needed (11) | scala-ee-cdi implements `Annotation` in production code (`CodeAnnotation`) and tests implement `Member`; an abstract addition would break both | declaring the traits sealed (breaks existing implementations now); no rule (an abstract addition in 1.1 would be allowed by the letter of "may gain members") |
+| **F5** case classes as results | `Modifiers` and `MethodModifiers` are final classes over a bit set; `ParameterList`, `ModuleInfo`, `SubtypeCandidate`, `SourcePosition`, `TypeInfo.ClassInfo` and the test kit's `RecordedCall` final classes with accessors, `equals`, `hashCode`, `toString` and package-private constructors (`TypeInfo` became a sealed abstract class for it). *B:* their printed forms restored to the case classes', their hashing without collection calls (11.1). The `Type` cases, `TypeParameterInfo`, `AnnotationData` and `AnnotationValue` stay case classes, documented as closed in api-1.0.md (the TypeToken macro embeds them). Migration in the CHANGELOG | a case class cannot gain a field without breaking `copy`, `apply`, `unapply` and every pattern; results are what a later release most likely extends | final case classes with `private` `copy`/`apply` (still frozen arity in `unapply`); leaving them and adding fields only in 2.0 |
 | **F6** default arguments | No default parameters on evolving entry points: `ProxyFactory.newProxy` (three overloads: without, with `ObjectMethods`, with the new `ProxyOptions`), `newTargetless` and `newIntercepted` aligned (a variant without and one with `ProxyOptions`, which must keep `Identity`), `InterceptorChain.run` (with and without `target`), `TypeLookup.of` (with and without parameters). `@proxied` keeps its defaults, the main session's decision: named arguments are the annotation idiom; a later parameter must add a secondary constructor of the 1.0 arity, because generated code calls `new proxied(a, b, c)` for typed instances; MiMa checks it | a default argument is compiled into the caller (`newProxy$default$4`); adding a parameter with a default later is binary-incompatible | default arguments kept everywhere; secondary constructors for `@proxied` now (no parameter needs one yet) |
 | **F7** compatibility check failing open | `scripts/verify-compatibility.ps1`: without a tag it compares with HEAD, visibly ("no released baseline yet"), only while the version is not above the baseline; after that a missing tag fails; the baseline commit is always printed; the baselines are a set of published versions (`project/compatibility-baselines.txt`, also read by `build.sbt`) | the draft compared with the last commit whenever the tag was missing, so a checkout without tags (a shallow CI clone, a fork) would have passed any incompatible change | keeping a single baseline in `build.sbt`; failing without a tag even before the release (the check could not run before 1.0.0 exists) |
-| **F8** archived JARs only decoded | `scripts/AbiExercise.java` in section E (E3): constructs, invokes, reads and proxies (target-less, delegating, class, intercepted) over the archived modules of `0d22ece`, compiled against the current api; a `LinkageError` fails. `v1.0.0` becomes the default archived build once tagged (`-Abi4Commit`; documented in the script and compatibility.md) | decoding proves the metadata, not that the generated code still links against the 1.x api and runtime; that is what an ABI promise is about | decoding only (E1, E2); a hand-written list of calls (misses classes the modules add) |
+| **F8** archived JARs only decoded | `scripts/AbiExercise.java` in section E (E3): constructs, invokes, reads and proxies (target-less, delegating, class, intercepted) over the archived modules of `0d22ece`, compiled against the current api; a `LinkageError` fails; *B:* with the phase-5 proxy modules, and every proxy kind required (11.1). `v1.0.0` becomes the default archived build once tagged (`-Abi4Commit`; documented in the script and compatibility.md) | decoding proves the metadata, not that the generated code still links against the 1.x api and runtime; that is what an ABI promise is about | decoding only (E1, E2); a hand-written list of calls (misses classes the modules add) |
 | **F9** build-time initialisation | Wording: "verified configuration for the matrix versions, not part of the 1.x compatibility promise" (compatibility.md, user guide, framework guide, 3); the user guide no longer says CI builds the program "with exactly this option" until B makes it true. In B: `nativeCompareBuildTimeInit` extended to the proxy program; the registry error stored in the image heap and the strict property read at build time fixed, so that the build fails on an error | the option depends on GraalVM's and Scala's initialisation behaviour, which this project does not control; and the two defects make a broken image build pass | promising it for 1.x; removing it from 1.0 (CDI's build-time bootstrap, RR-14, builds on it) |
 | **F10** version before the release | `version.sbt` is `1.0.0-SNAPSHOT` until the release commit; the main session sets `1.0.0` and the tag `v1.0.0`; release.md updated (licence first, release commit and tag, then the owner publishes from the tag) | a branch that says `1.0.0` before the release would publish snapshots as the release and make the compatibility check compare 1.0.0 with itself | `1.0.0` in the branch (the draft) |
-| **F11** plugin internals | `reflectionBench` out of `autoImport` (a `private[sbt]` key of the plugin object; the scripts run it by name); `GeneratorRunner`, `OutputArchive` (with `Synced`), `ReflectionReport` and the generated `PluginInfo` moved to `com.anjunar.scalaee.reflection.sbt.internal` (the build and `project/` import `GeneratorRunner` from there), excluded from MiMa and artifact-private for TASTy-MiMa, which the plugin gets too | public objects of a published plugin are frozen by MiMa whether documented or not; the build needs them, so `private[sbt]` (which `build.sbt` cannot reach) is not an option for those four | `private[sbt]` for all (the build and `project/` call `GeneratorRunner`); leaving them public with a "not API" note |
+| **F11** plugin internals | `reflectionBench` out of `autoImport` (a `private[sbt]` key of the plugin object; the scripts run it by name); `GeneratorRunner`, `OutputArchive` (with `Synced`), `ReflectionReport` and the generated `PluginInfo` moved to `com.anjunar.scalaee.reflection.sbt.internal` (the build and `project/` import `GeneratorRunner` from there), excluded from MiMa and TASTy-MiMa (for TASTy-MiMa by a problem filter since B; artifact-private alone did not exclude public members), which the plugin gets too | public objects of a published plugin are frozen by MiMa whether documented or not; the build needs them, so `private[sbt]` (which `build.sbt` cannot reach) is not an option for those four | `private[sbt]` for all (the build and `project/` call `GeneratorRunner`); leaving them public with a "not API" note |
 | Nits | The test kit's tests run in CI's Scala.js jobs (`scalaEeReflectionTestkitJS/test`), so "runs on every platform" is true where checked; TASTy-MiMa for the Scala.js rows of api and test kit (cheap: the same task on the `_sjs1_3` artifacts), compatibility.md says what is and is not checked (not the Scala Native rows); api-1.0.md lists `=:=` and `<:<` (not `<`) and `Arguments.Omitted`; `TypeAlgebra.builtIn` is a lookup method, with a CHANGELOG migration; the CDI repository stays untouched (`TypeAlgebra.builtIn.get(s.value)` there becomes `TypeAlgebra.builtIn(s)` when CDI moves to 1.0) | — | — |
 | Unchanged | The licence stays the owner's, with the Central namespace, credentials and upload; release.md names the licence as the first step before the upload. The main session makes the release commit and the tag `v1.0.0`; the owner publishes | — | — |
 
@@ -385,7 +434,9 @@ Where the main session left a choice to this session, the row says so.
 | 5.4, SPI row | the SPI includes the specification codec and records | "The SPI is what generated code links to (`ClassMetadata`, `MetadataModule`, `ProxyModule`, `ProxyHandle`, `GeneratedProxy`, `InterceptedProxy`, `ByNameCall`, `DefaultArguments`, `ModuleList`; `PrivateAccess`); the specification codec and its records are internal since 1.0 (6c, review finding F3)." |
 | 5.4, ABI row | additions are records an older reader skips | add: "A 1.0 reader skips unknown records and modifier words everywhere; a module that needs a newer reader names its release in the index record `x r` (6c, review finding F2)." |
 
-*Further rows may follow from B (6b's merge, the checks).*
+| Appendix A, after E-56 | — | "\| E-57 \| poc, ci \| Phase 6c, the API and ABI freeze and 1.0 (`docs/phase6/freeze.md`, evidence in `docs/phase6/evidence/freeze/`; branch `claude/nervous-brahmagupta-f48b91` cut from `master` at `0edbb13`, `master` `8de344c` merged as `1430c11` and `0081626` as `fd479b0`, head the report's last commit (its section 17); Scala 3.9.0 and 3.10.1): the API inventory of 1.0; build-time initialisation a documented opt-in outside the 1.x promise, the other features of 16.5 removed; ABI 4 for 1.x; MiMa and TASTy-MiMa against the baselines, a deliberate removal and an abstract trait addition reported by both, a concrete trait addition by neither; the archived ABI 4 modules of `0d22ece` load and their generated code and proxies run on the 1.0 runtime; the test kit; the budgets met (4,410 bytes of class file per class, 401.8 bytes of native metadata per member); CI run PENDING-CI-15. \|" |
+
+B added no other row: its fixes (11.1) correct this branch's code and scripts, not the architecture document.
 
 ## 16. Open points
 
@@ -393,15 +444,35 @@ Where the main session left a choice to this session, the row says so.
    and the tag `v1.0.0` are the main session's (release.md, F10). Until the tag exists, the compatibility job compares
    with the last commit and says so; once `version.sbt` is above 1.0.0 it fails without the tag (F7).
 2. **TASTy-MiMa on sbt 2** is this repository's port of the sbt-1 plugin's task; it depends on the library
-   `tasty-mima-interface` and on `tasty-query` reading the TASTy of Scala 3.9 (checked in B). If the TASTy-MiMa
-   project publishes an sbt-2 plugin, the port should be replaced.
+   `tasty-mima-interface` and on `tasty-query` 1.10.0 reading the TASTy of Scala 3.9.0, which it does (B, 11). If the
+   TASTy-MiMa project publishes an sbt-2 plugin, the port should be replaced; its filters of `internal` (`d060089`) go
+   with it.
 3. The items deferred in section 10.
-4. The B items of the review (11): goldens and digests regenerated, collection-usage removals, F9's fixes, MiMa and
-   TASTy-MiMa on trait additions (F4), the plugin's and the Scala.js rows' TASTy-MiMa, E3's first run (F8).
+4. The B items of the review are done (11): no golden or digest needed regenerating, `collection-usage.txt` lost four
+   entries and gained none, F9's fixes pass in native images, F4's question is answered, the plugin's and the Scala.js
+   rows' TASTy-MiMa pass, E3 ran. Left from B, none blocking 1.0: E3 counts one refused proxy and one throwing
+   constructor without naming them (naming them in `AbiExercise`'s output is a small change after 1.0); the realistic
+   module's native metadata and the timing budgets were not measured again (12); a plain `scripted` run needs
+   `LLVM_BIN` (or clang on the `PATH`) for `reflection/scalanative`, as `verify-static` and the native sample script set it.
 5. scala-ee-cdi, when it moves to 1.0: `TypeAlgebra.builtIn(s)`, type patterns for `TypeInfo.ClassInfo`, api and runtime
    of one release (F1). Not changed from here: another repository.
-6. *Section B results.*
+6. CI of the branch head: PENDING-CI-16.
 
 ## 17. Commits
 
-*Filled in at the end.*
+On `claude/nervous-brahmagupta-f48b91`, oldest first (first parent):
+
+| Commit | Content |
+|---|---|
+| `f88b1ee` | Section A: API inventory and freeze, test kit, MiMa and TASTy-MiMa, guides, version and publishing set-up |
+| `e771680` | The review of `f88b1ee` applied: F1 to F11 and the nits (14.1), edits only |
+| `1430c11` | Merge of `master` `8de344c` (6b); `FirstRead` to `sbt.internal` (F11), `TypeDocumentProbe` on `internal` (F3) |
+| `b68ae90` | F9: the registry error and strict mode in the image builder; `nativeCompareBuildTimeInit` with the proxy program and a conflict; 6b's handover in the guides; the test kit's Scala.js case |
+| `fd479b0` | Merge of `master` `0081626` (revision 14, documents only) |
+| `aefb5fa` | Build-time-initialisation evidence; section 15 against revision 14 |
+| `c3671d7` | F5's classes without collection calls on the runtime path; four removals from `collection-usage.txt` |
+| `8eac9ef` | The plugin's release check before compiling; the case-class printed forms; `verify-abi-compat.ps1` parses |
+| `19e2b88` | The phase-4 check without `productPrefix` |
+| `de07a37` | E3 with the archived proxy modules, every proxy kind required |
+| `d060089` | TASTy-MiMa excludes `internal` and `sbt.internal` |
+| PENDING-LAST | This report and the evidence of B |

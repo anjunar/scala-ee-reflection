@@ -1,0 +1,13 @@
+# 6c section B: the budgets of 14.4 (docs/phase6/freeze.md, section 12)
+# 2026-12-04T19:03:18+01:00; git de07a37 (generated code as of 19e2b88: verify-static -FreshCache 3.9.0, its golden test byte-identical)
+# Method of scripts/measure-phase1.ps1, part static (docs/phase6/performance.md, 2.8 and 11): class files below ap0-synthetic/reflect-classes, divided by the classes the generator described
+
+STATIC described classes: 1112 (reflectionGenerate[com_anjunar_ap0_synthetic]: classes=1112, log-golden.txt)
+STATIC generated sources: 1013 files, 55276 lines; per class 49.7 lines (budget 60)
+STATIC generated class files: 1114 files, 4904072 bytes; per class 4410 bytes (budget 4.5 KB = 4608 bytes; 6b: 4,410 bytes, the same 4,904,072 bytes over 1,114 files)
+
+NATIVE (ap0Synthetic/measureNative at de07a37, rest.txt): executable with metadata 28,336,128 bytes; without metadata
+14,761,984; without metadata, application reachable 23,457,792; metadata alone 4,878,336 bytes over the 12,140 members
+of the synthetic module (docs/phase6/performance.md, 2.9) = 401.8 bytes per member (budget 450; 6b: 401.5 to 402.8,
+executables 28,315,648 to 28,327,936: this build's 28,336,128 is 8 to 20 KB above, within the 21 KB that builds of one
+commit differ by, E-42)

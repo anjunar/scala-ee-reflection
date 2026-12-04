@@ -1,0 +1,27 @@
+# 6c section B: the plugin's scripted tests (sbtScalaEeReflection/scripted), in a detached worktree of the branch with a scratch Ivy home
+# run 1: 2026-12-04 18:46 to 18:54, commit 8eac9ef, all 12 tests; reflection/scalanative failed only because the run did not set LLVM_BIN (clang not found; verify-static and verify-sample-native.ps1 set it)
+# run 2: 2026-12-04 19:11 to 19:13, commit de07a37 (no plugin change since 8eac9ef), reflection/scalanative with LLVM_BIN = C:/Program Files/LLVM/bin
+
+## run 1
+[error]  Cause of test exception: {line 8}  Command failed: app/nativeLink failed
+[error] x reflection/scalanative 
+[info] + reflection/adopt 
+[info] + reflection/annotation-hash 
+[info] + reflection/basic 
+[info] + reflection/cache 
+[info] + reflection/export-jars-false 
+[info] + reflection/proxy-shapes 
+[info] + reflection/publish 
+[info] + reflection/scalajs 
+[info] + reflection/scope-annotated 
+[info] + reflection/stale-tasty 
+[info] + reflection/three-levels 
+[info] [error] 'clang' not found in PATH or via 'LLVM_BIN' environment variable.
+[info] [error] (Global / nativeConfig) 'clang' not found in PATH or via 'LLVM_BIN' environment variable.
+
+## run 2
+[info] Running 1 / 1 (100,00%) scripted tests with LauncherBased(C:\Users\Patrick\AppData\Local\Coursier\Cache\v1\https\repo1.maven.org\maven2\org\scala-sbt\sbt-launch\2.1.2\sbt-launch-2.1.2.jar)
+[info] + reflection/scalanative 
+
+## result
+12 of 12 scripted tests pass (11 in run 1, reflection/scalanative in run 2)
