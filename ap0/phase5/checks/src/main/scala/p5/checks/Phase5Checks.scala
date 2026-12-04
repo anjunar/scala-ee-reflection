@@ -807,7 +807,13 @@ object Checks:
           same(h.level(), 21.5, "the S5 of a class with an opaque constructor parameter delegates")
           "its S5 delegates"
         case Left(r) => "no S5: " + r
-      "value classes over Long and Double, a by-name and a repeated parameter and a using clause as placeholders: the S5 delegates; Heater (an opaque constructor parameter): " + heater
+      // After the merge of part T: an opaque type of another module (p5.lib.Mass.Grams) as a placeholder.
+      val scaleD = descriptor("com.acme.proxy.Scale")
+      val scaleShape = factory.classShape(scaleD).fold(r => throw new AssertionError("Scale has no S5: " + r), identity)
+      val sc = factory.newProxy(scaleShape, TargetSource.fixed(new Scale(p5.lib.Mass.Grams(250))), noInterceptors).asInstanceOf[Scale]
+      same(sc.reading(), 250, "the S5 of a class with a constructor parameter of another module's opaque type delegates")
+      "value classes over Long and Double, a by-name and a repeated parameter and a using clause as placeholders: the S5 delegates; Heater (an opaque constructor parameter): " + heater +
+        "; Scale (another module's opaque type): its S5 delegates"
     }
 
     check(25, "extension methods and given members in proxied types") {

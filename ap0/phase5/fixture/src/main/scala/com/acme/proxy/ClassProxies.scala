@@ -129,3 +129,10 @@ object Units:
 @p5.lib.NormalScoped
 class Heater(target: Units.Celsius):
   def level(): Double = target.degrees
+
+/** Phase 6a (11.7, after the merge of part T): a constructor parameter of another module's opaque type in a delegating
+  * class proxy (S5): its placeholder is `null.asInstanceOf[p5.lib.Mass.Grams]`.
+  */
+@p5.lib.NormalScoped
+class Scale(load: p5.lib.Mass.Grams):
+  def reading(): Int = load.amount
