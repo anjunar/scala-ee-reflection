@@ -174,7 +174,9 @@ abstract class ClassMetadata:
   protected final def noSuchMember(index: Int): Nothing =
     throw new IndexOutOfBoundsException(s"${getClass.getName} has no member with index $index")
 
+/** Limits of the generated metadata classes. */
 object ClassMetadata:
+
   /** The bit mask of omitted arguments is a `Long` (10.3): executables with more parameters get no `…WithDefaults`
     * case, and the runtime refuses to fill their defaults.
     */

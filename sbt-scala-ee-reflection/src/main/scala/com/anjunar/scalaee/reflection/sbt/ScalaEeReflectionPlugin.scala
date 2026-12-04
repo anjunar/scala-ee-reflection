@@ -39,6 +39,11 @@ import xsbti.HashedVirtualFileRef
   * sbt-wiring spike (`docs/ap0/sbt-wiring.md`): the class directory of the base configuration is put on the pass's
   * classpath together with its Zinc analysis (the amendment behind A-4), the generator runs in-process in a cached,
   * isolated class loader, the inspector is resolved for the project's Scala version through a hidden tool configuration.
+  *
+  * Since 1.0 the keys of `autoImport` but `reflectionBench`, the configurations, `reflectionBaseCompile`, `moduleIdOf`
+  * and the task order above are a public contract for the plugins of downstream frameworks, versioned as the API
+  * (docs/guide/framework-authors.md, docs/guide/compatibility.md). The plugin is not triggered: a project enables it
+  * with `enablePlugins` (Q-41).
   */
 object ScalaEeReflectionPlugin extends AutoPlugin:
   override def requires = JvmPlugin
@@ -129,9 +134,6 @@ object ScalaEeReflectionPlugin extends AutoPlugin:
   end autoImport
 
   import autoImport.*
-
-  @deprecated("use GeneratorRunner.MainClass", "phase 3")
-  val MainClass = GeneratorRunner.MainClass
 
   /** sbt's own compilation of a base configuration (`Defaults.compileTask`: Zinc, then the stored analysis), under a key
     * of its own. The pass depends on it, and the base configuration's `compile` is this plus the pass (Q-17).
@@ -292,6 +294,10 @@ object ScalaEeReflectionPlugin extends AutoPlugin:
     // generated classes are no API (ADR-004) and nothing reads them reflectively. 107 bytes per class on the synthetic
     // module; behaviour unchanged.
     scalacOptions += "-Xno-generic-signatures",
+    // Q-37 (decided in 6c): generated code names the classes and members it describes, deprecated ones included, so it
+    // compiled with deprecation warnings, noise in the user's build and an error under `-Werror`. Silenced for this
+    // pass only, where every source is generated. A later `-Wconf` takes precedence over the user's earlier ones.
+    scalacOptions += "-Wconf:cat=deprecation:s",
     // Phase 6 (docs/phase6/platforms.md, work item 4): on Scala.js the IR of every class records the URI of its source,
     // here an absolute path of the build machine to the generated source, so the IR of the same module differed between
     // machines, checkouts and systems. Relative to the generated-source directory it is the same everywhere. (Scala

@@ -45,7 +45,8 @@ private[runtime] final class InterningTypeFactory extends TypeFactory:
 private[runtime] object RegistryAssembly:
 
   /** Range of generated-code ABI versions this runtime accepts (5.4): exactly the ABI of this generator release,
-    * [[Abi.Version]], until 1.0 (Q-23). Modules of ABI 1 (AP0) and ABI 2 (the earlier phase-1 builds) are rejected.
+    * [[Abi.Version]] (Q-23; kept at 1.0: one ABI per major release line, docs/guide/compatibility.md). Modules of ABI 1
+    * (AP0), ABI 2 (the earlier phase-1 builds) and ABI 3 (phase 5) are rejected.
     */
   final val MinAbi = Abi.Version
   final val MaxAbi = Abi.Version
@@ -66,12 +67,17 @@ private[runtime] object RegistryAssembly:
 
   private def strictMode: Boolean = "true".equalsIgnoreCase(System.getProperty(StrictProperty))
 
-  private def warnOnStandardError(message: String): Unit = System.err.println("[scala-ee-reflection] warning RegistryConflict: " + message)
+  /** The kind of the warnings of 9.6, the prefix of their entries in [[ClassRegistry.warnings]]. */
+  final val RegistryConflict = "RegistryConflict"
+
+  private def warnOnStandardError(message: String): Unit = System.err.println("[scala-ee-reflection] warning " + RegistryConflict + ": " + message)
 
   /** Assembly from given modules; the ServiceLoader-free part, also used by tests. */
   def assemble(found: Vector[MetadataModule]): Registry = assemble(found, strictMode, warnOnStandardError)
 
-  /** Assembly with an explicit strict mode and a sink for the warnings of 9.6. */
+  /** Assembly with an explicit strict mode and a sink for the warnings of 9.6. Every warning also goes to the
+    * registry's [[ClassRegistry.warnings]], as `RegistryConflict: <message>` (Q-42).
+    */
   def assemble(found: Vector[MetadataModule], strict: Boolean, warn: String => Unit): Registry =
     val modules = found.sortBy(_.id)
 
@@ -110,15 +116,16 @@ private[runtime] object RegistryAssembly:
       // Phase 5: the proxy shapes the module registers (11.4), and its intercepted classes (milestone 3).
       if index.proxyShapes.nonEmpty || index.intercepted.nonEmpty then shapes += ((m, index.proxyShapes, index.intercepted))
     // A stable sort: the descriptors of one class stay in module id order.
-    val sorted = slots.sortBy(_.entry.id).toVector
-    val kept   = Vector.newBuilder[Slot]
-    var k      = 0
+    val sorted   = slots.sortBy(_.entry.id).toVector
+    val kept     = Vector.newBuilder[Slot]
+    val warnings = Vector.newBuilder[String]
+    var k        = 0
     while k < sorted.size do
       var end = k + 1
       while end < sorted.size && sorted(end).entry.id == sorted(k).entry.id do end += 1
-      kept += (if end == k + 1 then sorted(k) else resolve(sorted.slice(k, end), strict, warn))
+      kept += (if end == k + 1 then sorted(k) else resolve(sorted.slice(k, end), strict, warn, warnings))
       k = end
-    new Registry(modules, kept.result(), notInherited.toSet, metaEntries.toVector, shapes.toVector, unindexed.toSet)
+    new Registry(modules, kept.result(), notInherited.toSet, metaEntries.toVector, shapes.toVector, unindexed.toSet, warnings.result())
 
   /** One class described by more than one module (9.6), its descriptors in module id order. The owning module's
     * descriptor wins over adopted ones; two owning modules are a conflict. Among adopted descriptors with the same
@@ -126,7 +133,8 @@ private[runtime] object RegistryAssembly:
     * versions of the class: a warning, the first in id order winning, or in strict mode a `RegistryConflictException`.
     * A losing descriptor's slot is dropped; its module's other classes stay.
     */
-  private def resolve(group: Vector[Slot], strict: Boolean, warn: String => Unit): Slot =
+  // `warnings` has the builder's own type, as `kept` above: the same calls, no new collection method (collectionUsageCheck).
+  private def resolve(group: Vector[Slot], strict: Boolean, warn: String => Unit, warnings: scala.collection.mutable.ReusableBuilder[String, Vector[String]]): Slot =
     val id     = group.head.entry.id
     val owning = group.filter(!_.entry.adopted)
     if owning.size > 1 then
@@ -139,8 +147,9 @@ private[runtime] object RegistryAssembly:
         val modules = group.map(s => "'" + s.module.id + "' (fingerprint " + s.entry.fingerprint + ")").mkString(", ")
         val message = s"$id is adopted by modules $modules: they adopted different versions of the class (9.6)."
         if strict then throw new RegistryConflictException(message + s" Strict mode ($StrictProperty=true) makes this an error.")
-        warn(
+        val full =
           message + s" The descriptor of module '${first.module.id}', the first in id order, is used; which of the generated " +
             s"classes of that name the class loader loads is not defined. Align the versions, or set -D$StrictProperty=true to fail."
-        )
+        warnings += RegistryConflict + ": " + full
+        warn(full)
         first

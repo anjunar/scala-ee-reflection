@@ -27,8 +27,10 @@ class TypeFactory:
   /** `Type.Wildcard`: `? >: lower <: upper`, only as a type argument. */
   final def wildcard(lower: Type, upper: Type): Type = intern(Type.Wildcard(lower, upper))
 
+  /** `Type.Union`, normalised ([[Type.union]]). */
   final def union(members: Type*): Type = intern(Type.union(members))
 
+  /** `Type.Intersection`, normalised ([[Type.intersection]]). */
   final def intersection(members: Type*): Type = intern(Type.intersection(members))
 
   /** `Type.Singleton`: `O.type` for the object or stable value `id`. */
@@ -41,17 +43,23 @@ class TypeFactory:
   /** `Type.Opaque`: reference to the opaque type alias `id`. */
   final def opaque(id: String, arguments: Type*): Type = intern(Type.Opaque(SymbolId(id), arguments))
 
+  /** `Type.Member`: a path-dependent type or type projection `prefix#name`. */
   final def member(prefix: Type, name: String): Type = intern(Type.Member(prefix, name))
 
+  /** `Type.Lambda`: a type lambda whose body refers to its parameters as `Type.Bound`. */
   final def lambda(parameters: Seq[TypeParameterInfo], body: Type): Type = intern(Type.Lambda(parameters, body))
 
   /** `Type.Bound`: parameter `index` of the lambda `level` lambdas out (phase 4). */
   final def bound(level: Int, index: Int): Type = intern(Type.Bound(level, index))
 
+  /** `Type.ByName`: `=> underlying`, at the top of a parameter type. */
   final def byName(underlying: Type): Type = intern(Type.ByName(underlying))
 
+  /** `Type.Repeated`: `element*`, at the top of a parameter type. */
   final def repeated(element: Type): Type = intern(Type.Repeated(element))
 
+  /** `Type.Annotated`: `underlying` with annotations written on it. */
   final def annotated(underlying: Type, annotations: Seq[AnnotationData]): Type = intern(Type.Annotated(underlying, annotations))
 
+  /** `Type.Unsupported`: a form the conversion does not handle, with its description. */
   final def unsupported(description: String): Type = intern(Type.Unsupported(description))

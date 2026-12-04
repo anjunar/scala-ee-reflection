@@ -115,7 +115,9 @@ try {
   # ---- 1. Build-level checks -------------------------------------------------------------------------------------------
   # Phase 3: the generator's own unit tests (manifest, globs, archive, module list), where the checkout has them.
   $compilerTests = if (Test-Path (Join-Path $Root 'scala-ee-reflection-compiler/src/test')) { '; scalaEeReflectionCompiler/test' } else { '' }
-  $t = Invoke-Sbt 'unit' "scalaEeReflectionApi/test; scalaEeReflectionRuntime/test$compilerTests"
+  # 6c (docs/phase6/freeze.md, work item 5): the test kit's own suite, where the checkout has the module.
+  $testkitTests = if (Test-Path (Join-Path $Root 'scala-ee-reflection-testkit/src/test')) { '; scalaEeReflectionTestkit/test' } else { '' }
+  $t = Invoke-Sbt 'unit' "scalaEeReflectionApi/test; scalaEeReflectionRuntime/test$compilerTests$testkitTests"
   Add-Line ("UNIT test summaries: {0}" -f (([regex]::Matches($t, 'passed: total (\d+), failed (\d+)') | ForEach-Object { $_.Groups[1].Value + '/' + $_.Groups[2].Value + ' failed' }) -join ', '))
   Invoke-Sbt 'golden' 'ap0GoldenTest' | Out-Null
   Copy-Result 'scala-ee-reflection/ap0/golden/golden-test.txt' 'golden-test.txt'

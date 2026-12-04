@@ -204,8 +204,9 @@ if ($Parts -contains 'static') {
 if ($Parts -contains 'jars') {
   Invoke-Sbt 'jars' 'ap0Synthetic/packageBin; scalaEeReflectionApi/packageBin; scalaEeReflectionRuntime/packageBin' | Out-Null
   foreach ($n in 'ap0-synthetic', 'scala-ee-reflection-api', 'scala-ee-reflection-runtime') {
-    $j = Join-Path $Out "$n/${n}_3-0.1.0-SNAPSHOT.jar"
-    if (Test-Path $j) {
+    # Whatever the build's version (0.1.0-SNAPSHOT before 6c, 1.0.0 since).
+    $j = @(Get-ChildItem -ErrorAction SilentlyContinue (Join-Path $Out $n) -Filter "${n}_3-*.jar" | Where-Object { $_.Name -notmatch '-(sources|javadoc)\.jar$' } | ForEach-Object FullName)[0]
+    if ($j -and (Test-Path $j)) {
       $entries = [IO.Compression.ZipFile]::OpenRead($j)
       try { $count = $entries.Entries.Count; $uncompressed = ($entries.Entries | Measure-Object -Property Length -Sum).Sum } finally { $entries.Dispose() }
       Add-Line "JAR $n`: $((Get-Item $j).Length) bytes, $count entries, $uncompressed bytes uncompressed"

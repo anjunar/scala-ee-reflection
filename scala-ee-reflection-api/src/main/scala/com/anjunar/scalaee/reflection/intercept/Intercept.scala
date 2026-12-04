@@ -12,10 +12,15 @@ import com.anjunar.scalaee.reflection.{ClassDescriptor, Member}
 /** Supplies the target of a contextual proxy (11.2). Called once per invocation, before the interceptor chain, also when
   * an interceptor proceeds more than once; the target stays bound to that invocation. A source that returns `null` or an
   * object that does not implement the called member's trait raises `ArgumentTypeException` before the chain runs.
+  *
+  * Implemented by frameworks; it gains no abstract member before the next major release (docs/guide/compatibility.md).
   */
 trait TargetSource[+T]:
+
+  /** The target of the current invocation; a CDI client proxy looks it up in its context here. */
   def target(): T
 
+/** Target sources Reflection provides. */
 object TargetSource:
 
   /** A source that always returns `value`: a proxy with a fixed target, for interception without contextual
@@ -72,16 +77,26 @@ trait InvocationContext:
   * caller of [[ProxyFactory.newProxy]] supplies; exceptions propagate unchanged through the chain and the proxy, checked
   * exceptions a trait member does not declare included (a generated proxy wraps nothing; 11.5 described the JDK's
   * `UndeclaredThrowableException`, which is gone with the JDK proxies).
+  *
+  * Implemented by frameworks; it gains no abstract member before the next major release (docs/guide/compatibility.md).
   */
 trait Interceptor:
+
+  /** Runs around one invocation: usually does its work, calls `context.proceed()` and returns its result, which is
+    * what the caller of the proxied member receives (in descriptor representation).
+    */
   def aroundInvoke(context: InvocationContext): Any
 
 /** Answers every call of a target-less proxy (11.1, 11.6): abstract and concrete trait members alike, since a generated
   * proxy overrides every member of its shape and never runs a trait's own body (11.5, Q-16). `arguments` are in
   * descriptor representation, as for [[InvocationContext.parameters]]; the result is returned in descriptor
   * representation too.
+  *
+  * Implemented by frameworks; it gains no abstract member before the next major release (docs/guide/compatibility.md).
   */
 trait ProxyHandler:
+
+  /** Answers the call of `member` on `proxy` with `arguments`; what it returns is the call's result. */
   def invoke(proxy: AnyRef, member: Member, arguments: Seq[Any]): Any
 
 /** What `equals`, `hashCode` and `toString` do on a proxy (11.2). `getClass`, `wait` and `notify` are final and never
@@ -107,6 +122,8 @@ enum ObjectMethods:
   * may carry any id, the factory canonicalises its interfaces and looks the combination up.
   */
 final class ProxyShape(val id: Int, val interfaces: Seq[ClassDescriptor[?]]):
+
+  /** `ProxyShape(<id>, [<binary names of the interfaces>])`. */
   override def toString: String =
     val b = new java.lang.StringBuilder("ProxyShape(").append(id).append(", [")
     var i = 0

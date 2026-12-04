@@ -20,10 +20,18 @@ import com.anjunar.scalaee.reflection.ClassRegistry
   * intercepted classes (`x i`) and why a class has no class proxy (`x u`, `x v`).
   *
   * One version per generator release, not per module content (Q-23, decided 2026-12-02): every module this generator
-  * emits declares ABI 4, whatever its classes use, and the runtime accepts exactly 4 until 1.0; a module of another
-  * version is rejected at start-up with a message that names it and the supported range. Nothing has been published,
-  * so the ABI 3 modules of earlier builds are given up. (Phase 1 had briefly let a module declare the lowest version its
+  * emits declares ABI 4, whatever its classes use, and the runtime accepts exactly 4; a module of another version is
+  * rejected at start-up with a message that names it and the supported range. Nothing had been published before 1.0, so
+  * the ABI 3 modules of earlier builds are given up. (Phase 1 had briefly let a module declare the lowest version its
   * code needed, 2 to 4; docs/phase1/completion.md, section 13.)
+  *
+  * 1.0 keeps ABI 4 (decision of the 1.0 freeze, docs/phase6/freeze.md). From 1.0 on the ABI is constant within a major
+  * release line: a 1.x runtime reads every module a 1.y generator wrote, additions to the format are `x` records that
+  * older readers skip, and the API classes generated code calls (this package, `PrivateAccess`, the annotations) change
+  * only compatibly, which MiMa checks against 1.0.0 (docs/guide/compatibility.md). A new ABI comes with a new major
+  * release.
+  *
+  * The SPI is no API for applications: it is what generated code and the runtime use, and it is versioned with the ABI.
   */
 object Abi:
   /** The ABI of this release. Generated code writes the literal value, not a reference to this constant. */

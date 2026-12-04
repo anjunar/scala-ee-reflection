@@ -7,11 +7,23 @@ package com.anjunar.scalaee.reflection
   * can be counted.
   */
 enum Conformance:
-  case Yes, No
+
+  /** The left type certainly conforms to the right one. */
+  case Yes
+
+  /** The left type certainly does not conform to the right one. */
+  case No
+
+  /** The algebra cannot decide; `reason` says why. */
   case Unknown(reason: String)
 
+  /** This is `Yes`. */
   def isYes: Boolean     = this eq Conformance.Yes
+
+  /** This is `No`. */
   def isNo: Boolean      = this eq Conformance.No
+
+  /** This is `Unknown`. */
   def isUnknown: Boolean = this.isInstanceOf[Conformance.Unknown]
 
   /** Three-valued conjunction: `No` if either side is `No`, otherwise `Unknown` if either is, otherwise `Yes`. The right
@@ -36,7 +48,12 @@ enum Conformance:
   * class also has its members, annotations and dispatcher (a descriptor).
   */
 enum TypeInfoLevel:
-  case Skeleton, Full
+
+  /** Kind, type parameters, base types and modifiers only: an ancestor without descriptor, or a class a signature uses. */
+  case Skeleton
+
+  /** A described class: everything its descriptor has. */
+  case Full
 
 /** What the registry knows about a type declaration (6.5, 9.4 `typeInfo`; phase 4): a class (described, or a skeleton),
   * an opaque type alias, a transparent type alias, or a stable value whose singleton type appears in a signature.
@@ -76,6 +93,7 @@ enum TypeInfo:
     */
   case ValueInfo(symbol: SymbolId, widened: Type)
 
+  /** The symbol of the declaration. */
   def symbol: SymbolId
 
   /** The declaration's type parameters; none for a stable value. */
@@ -99,6 +117,7 @@ trait TypeLookup:
   def typeParameter(owner: SymbolId, index: Int): Option[TypeParameterInfo] =
     typeInfo(owner).flatMap(i => Type.at(i.parameters, index))
 
+/** Lookups that need no registry. */
 object TypeLookup:
 
   /** Knows nothing beyond the algebra's built-in classes ([[TypeAlgebra.builtIn]]). */
@@ -117,10 +136,17 @@ object TypeLookup:
   * a reason why the types cannot match, or a reason why the algebra cannot decide.
   */
 enum TypeMatch:
+
+  /** The types match under `bindings`, one type per variable that occurs in the pattern. */
   case Matched(bindings: Map[Type.Param, Type])
+
+  /** No bindings make the types match; `reason` says where they differ. */
   case Mismatched(reason: String)
+
+  /** The algebra cannot decide; `reason` says why. */
   case Undecided(reason: String)
 
+  /** This is `Matched`. */
   def isMatched: Boolean = this.isInstanceOf[TypeMatch.Matched]
 
 /** The conformance algebra of section 6.8: subtyping on the canonical [[Type]], three-valued (ADR-009), with
@@ -164,13 +190,29 @@ enum TypeMatch:
 object TypeAlgebra:
 
   private val S = SymbolId
+
+  /** `scala.Any`, the top of the lattice. */
   val AnySymbol: SymbolId       = Type.AnySymbol
+
+  /** `scala.Nothing`, the bottom of the lattice. */
   val NothingSymbol: SymbolId   = Type.NothingSymbol
+
+  /** `scala.Null`. */
   val NullSymbol: SymbolId      = S("scala/Null#")
+
+  /** `java.lang.Object`, the root of the reference classes. */
   val ObjectSymbol: SymbolId    = S("java/lang/Object#")
+
+  /** `scala.Matchable`. */
   val MatchableSymbol: SymbolId = S("scala/Matchable#")
+
+  /** `scala.AnyVal`, the root of the value classes. */
   val AnyValSymbol: SymbolId    = S("scala/AnyVal#")
+
+  /** `scala.Singleton`, the upper bound of singleton and constant types. */
   val SingletonSymbol: SymbolId = S("scala/Singleton#")
+
+  /** `scala.*:`, the class of generic tuples. */
   val PairSymbol: SymbolId      = S("scala/`*:`#")
 
   /** Recursion limit: F-bounded types and their bounds can lead the check through the same types again. */
@@ -203,6 +245,7 @@ object TypeAlgebra:
   // ---------------------------------------------------------------------------------------------------------------
   // Public operations
 
+  /** Whether `a` conforms to `b` (`a <: b`) by the rules above, with what `lookup` knows about the declarations. */
   def conforms(a: Type, b: Type, lookup: TypeLookup): Conformance = new Run(lookup).conf(a, b, 0)
 
   /** Equivalence: both directions conform. */

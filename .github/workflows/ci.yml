@@ -62,7 +62,7 @@ jobs:
           git config --get core.autocrlf || true
 
       - name: Compile everything and run the unit tests (codec, registry assembly)
-        run: sbt --server -batch compile ap0Synthetic/compile scalaEeReflectionApi/test scalaEeReflectionRuntime/test scalaEeReflectionCompiler/test
+        run: sbt --server -batch compile ap0Synthetic/compile scalaEeReflectionApi/test scalaEeReflectionRuntime/test scalaEeReflectionCompiler/test scalaEeReflectionTestkit/test
 
       - name: Golden test (generated sources and decoded model, fixture and synth/edge)
         run: sbt --server -batch ap0GoldenTest
@@ -336,14 +336,14 @@ jobs:
       matrix:
         os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 135
+    timeout-minutes: 150
     env:
       SBT_OPTS: -Xmx4g -Xss4M
     steps:
       - name: Check out
         uses: actions/checkout@v7
         with:
-          # The ABI compatibility step builds commit 2a6ab68 from a worktree.
+          # The ABI compatibility step builds commits 2a6ab68, 607d1e6 and 0d22ece from worktrees.
           fetch-depth: 0
 
       - name: GraalVM for JDK 25
@@ -372,10 +372,11 @@ jobs:
       # runtime and a module from different sides of the rename do not find each other: 2a6ab68's (ABI 3) synthetic
       # module is not found by this runtime, and 2a6ab68's runtime finds none of this build's modules (docs/rename-q1.md).
       # D5 (generated proxies): this build declares ABI 4; it and 607d1e6 (ABI 3, after the rename) reject each other's
-      # modules (docs/proxies/generated-proxies.md, 11.3).
-      - name: ABI compatibility across the rename of Q-1, with 2a6ab68, and with 607d1e6 (ABI 3)
+      # modules (docs/proxies/generated-proxies.md, 11.3). 6c (docs/phase6/freeze.md, work item 4): the modules of 0d22ece,
+      # the first ABI 4 build, load on this runtime with the member counts their own runtime gives.
+      - name: ABI compatibility across the rename of Q-1, with 2a6ab68, with 607d1e6 (ABI 3), and with 0d22ece (ABI 4)
         if: ${{ !cancelled() && (success() || contains(fromJSON('["failure", "cancelled"]'), steps.incremental.outcome)) }}
-        timeout-minutes: 55
+        timeout-minutes: 70
         shell: pwsh
         run: scripts/verify-abi-compat.ps1 -Batch -Evidence target/evidence/abi-compat
 
@@ -486,7 +487,7 @@ jobs:
 
       - name: Compile everything with Scala 3.10.1 and run the unit tests
         timeout-minutes: 20
-        run: sbt --server -batch compile ap0Synthetic/compile scalaEeReflectionApi/test scalaEeReflectionRuntime/test scalaEeReflectionCompiler/test
+        run: sbt --server -batch compile ap0Synthetic/compile scalaEeReflectionApi/test scalaEeReflectionRuntime/test scalaEeReflectionCompiler/test scalaEeReflectionTestkit/test
 
       - name: Golden test against the oracles of 3.9.0
         timeout-minutes: 15
@@ -626,6 +627,51 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: plugin-reports-${{ matrix.os }}
+          path: target/evidence/
+          if-no-files-found: warn
+          retention-days: 14
+
+  # 6c (docs/phase6/freeze.md, work item 4; docs/guide/compatibility.md): MiMa and TASTy-MiMa of the api, the test kit
+  # and the sbt plugin against 1.0.0. Until 1.0.0 is published, the script publishes the baseline (tag v1.0.0, else the
+  # commit HEAD) from a worktree into a scratch Ivy home and resolves it from there. Linux only: the check reads class
+  # files and TASTy, which do not depend on the operating system; Scala 3.9.0, the version 1.0.0 is published with.
+  compatibility:
+    name: binary and TASTy compatibility with 1.0.0 (MiMa, TASTy-MiMa)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      SBT_OPTS: -Xmx4g -Xss4M
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+        with:
+          # The baseline is a commit or the tag v1.0.0, checked out into a worktree.
+          fetch-depth: 0
+
+      - name: GraalVM for JDK 25
+        uses: graalvm/setup-graalvm@v1
+        with:
+          java-version: '25'
+          distribution: 'graalvm'
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          cache: 'sbt'
+
+      - name: sbt launcher
+        uses: sbt/setup-sbt@v1
+        with:
+          sbt-runner-version: 2.1.2
+          disk-cache: false
+
+      - name: MiMa and TASTy-MiMa against 1.0.0
+        timeout-minutes: 35
+        shell: pwsh
+        run: scripts/verify-compatibility.ps1 -Evidence target/evidence/compatibility
+
+      - name: Upload the reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: compatibility-reports
           path: target/evidence/
           if-no-files-found: warn
           retention-days: 14
@@ -936,7 +982,7 @@ jobs:
   scala-next-scenarios:
     name: Scala Next 3.10.1, scenarios, scripted tests and samples (ubuntu-latest)
     runs-on: ubuntu-latest
-    timeout-minutes: 150
+    timeout-minutes: 165
     env:
       SBT_OPTS: -Xmx4g -Xss4M
       SCALA_EE_SCALA_VERSION: '3.10.1'
@@ -944,7 +990,7 @@ jobs:
       - name: Check out
         uses: actions/checkout@v7
         with:
-          # The ABI compatibility step builds commits 2a6ab68 and 607d1e6 from worktrees.
+          # The ABI compatibility step builds commits 2a6ab68, 607d1e6 and 0d22ece from worktrees.
           fetch-depth: 0
 
       - name: GraalVM for JDK 25
@@ -988,9 +1034,9 @@ jobs:
           if ($LASTEXITCODE -ne 0) { $failed++ }
           exit $failed
 
-      - name: ABI compatibility with 2a6ab68 and 607d1e6, all three builds with Scala 3.10.1
+      - name: ABI compatibility with 2a6ab68, 607d1e6 and 0d22ece, all four builds with Scala 3.10.1
         if: ${{ !cancelled() }}
-        timeout-minutes: 55
+        timeout-minutes: 70
         shell: pwsh
         run: scripts/verify-abi-compat.ps1 -Batch -Evidence target/evidence/abi-compat
 

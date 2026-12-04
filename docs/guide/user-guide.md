@@ -1,0 +1,233 @@
+# Scala EE Reflection 1.0: user guide
+
+Scala EE Reflection describes the classes of a Scala 3 build at build time and gives the program a registry of those
+descriptions at run time: classes, constructors, properties, methods, parameters, annotations with typed instances,
+sealed hierarchies, enums, Scala types with conformance, and generated proxies for frameworks. Nothing at run time uses
+`java.lang.reflect`, so the same program runs on the JVM, in a GraalVM native image without reflection configuration,
+on Scala.js and on Scala Native.
+
+This guide is for application developers. Framework authors read [framework-authors.md](framework-authors.md) next;
+the supported versions and the compatibility promise are in [compatibility.md](compatibility.md); every public name of
+1.0 is listed in [api-1.0.md](api-1.0.md). The design behind it is [docs/ARCHITECTURE.md](../ARCHITECTURE.md); section
+numbers below (9.1, 12.2, ...) refer to it.
+
+## 1. How it works
+
+1. sbt compiles the project as usual.
+2. The plugin runs the generator over the project's own TASTy files (the TASTy Inspector of the project's Scala
+   version). It writes Scala sources: one metadata class per described class and one module class per build module.
+3. A second compilation of the same configuration compiles those sources; the classes go into the project's JAR next to
+   the application's classes.
+4. At run time the first use of `Reflection` assembles the registry from every metadata module on the class path
+   (`java.util.ServiceLoader` on the JVM and in a native image; a module list that the plugin generates for the linked
+   program on Scala.js and Scala Native). A class's metadata is decoded when its descriptor is first used.
+
+`compile` includes steps 2 and 3, so a failed generation fails `compile`. Nothing has to be registered by hand.
+
+## 2. Setting up a build
+
+sbt 2.1 and Scala 3.9 (LTS) or 3.10 ([compatibility.md](compatibility.md)).
+
+```scala
+// project/plugins.sbt
+addSbtPlugin("com.anjunar" % "sbt-scala-ee-reflection" % "1.0.0")
+
+// build.sbt
+lazy val domain = project.enablePlugins(ScalaEeReflectionPlugin)
+```
+
+The plugin is not triggered automatically: every project that should be described enables it. Enabling it adds
+`scala-ee-reflection-api` to the compile class path and `scala-ee-reflection-runtime` to the run-time class path (on
+Scala.js and Scala Native both to the compile class path, which their linkers read), each for the project's platform,
+and resolves the generator in the plugin's own version.
+
+A Scala.js or Scala Native project enables the platform plugin as well; nothing else changes:
+
+```scala
+lazy val web = project.enablePlugins(ScalaJSPlugin, ScalaEeReflectionPlugin)
+lazy val cli = project.enablePlugins(ScalaNativePlugin, ScalaEeReflectionPlugin)
+```
+
+The samples [samples/hello](../../samples/hello), [samples/hello-js](../../samples/hello-js) and
+[samples/hello-native](../../samples/hello-native) are complete builds of this kind.
+
+## 3. Reading the registry
+
+```scala
+import com.anjunar.scalaee.reflection.*
+
+final class Greeting(val language: String, var text: String):
+  def greet(name: String): String = text + ", " + name + "!"
+
+val greeting: ClassDescriptor[Greeting] = Reflection.of[Greeting]
+val hello    = greeting.constructors.head.newInstance("en", "Hello")
+val text     = greeting.property("text").flatMap(_.typed[String]).get   // Property[Greeting, String]
+text.get(hello)                                                          // "Hello"
+text.set(hello, "Hi")
+greeting.methodsNamed("greet").head.invoke(hello, "world")               // "Hi, world!"
+```
+
+The entry points are on `Reflection`:
+
+| Call | Result |
+|---|---|
+| `Reflection.of[T]` | the descriptor of `T`'s class; `UnknownTypeException` if it is not described |
+| `Reflection.find[T]` | the same as an `Option` |
+| `Reflection.ofInstance(value)` | the descriptor of a value's class (an enum case gives its enum; an intercepted instance or class proxy gives the bean class) |
+| `Reflection.typeOf[T]` | the canonical `Type` of `T` as written at the call site |
+| `Reflection.registry` | the `ClassRegistry`: every class, lookup by name, symbol or `Class`, annotation and subtype queries, type information, the modules found, the proxy factory, assembly warnings |
+
+A `ClassDescriptor[T]` has the class's kind, modifiers, companion, enclosing and nested classes, sealed children, type
+parameters, super and base types, constructors, properties, methods and fields (with `declared` for the declared ones
+only), annotations, `isInstance` and `newArray`.
+
+**Properties** unite a `val` or `var` with its getter, setter and primary-constructor parameter (7.2). `get`, `set` and
+`setAny` read and write; `updated` makes a copy of a case-class instance with the property changed. `typed[W]` gives the
+property with its value type when `W` is that type (equality of canonical types; conformance is `Type.conformsTo`).
+Because `Property` is a common name, a program that also has its own `Property` imports this one under another name:
+
+```scala
+import com.anjunar.scalaee.reflection.{Property as MemberProperty, *}
+```
+
+**Constructors and methods** take their arguments as `Any*` (`newInstance`, `invoke`) or as `Arguments`
+(`newInstanceWith`, `invokeWith`), which also passes arguments by name and leaves out those with defaults:
+
+```scala
+greeting.methodsNamed("greet").head.invokeWith(hello, Arguments.named("name" -> "world"))
+```
+
+`resolveMethod(name, arguments)` picks the overload whose parameters accept the arguments; `method(name, types*)` the one
+with exactly those parameter types. Wrong arguments raise `ArgumentCountException` or `ArgumentTypeException`; a member
+whose signature the generator cannot call is described but raises `NotInvocableException` (its `invocability` says why).
+
+**Exceptions** of constructors and methods arrive unchanged: no wrapper.
+
+## 4. What is described
+
+By default every public class of a project with the plugin is described (`reflectionScope := ReflectionScope.All`,
+ADR-018). A build that wants smaller output describes only roots and what they reach:
+
+```scala
+reflectionScope := ReflectionScope.Annotated     // @reflect roots, meta-annotated classes, and what their signatures reach
+reflectionInclude := Seq("com.acme.domain.**")    // globs over full class names: * within a segment, ** across
+reflectionExclude := Seq("com.acme.domain.internal.**")
+```
+
+| Directive | Effect |
+|---|---|
+| `@reflect` on an annotation class | the framework annotation: its uses get typed instances; classes carrying it are roots under `Annotated` |
+| `@reflect` on a class | the class is a root under `Annotated` |
+| `@unreflected` on a class or member | left out whatever the scope (R122, info) |
+| `@arrays` on a class | `newArray` is generated for it even where no array of it occurs in a signature |
+| `derives PrivateAccess` on a class | its private and protected members are described and callable (ADR-027) |
+| `reflectionAdopt := Seq("com.lib.Model")` | dependency classes described in this module (when no manifest of the dependency lists them) |
+
+All of them are Scala annotations in `com.anjunar.scalaee.reflection.annotation` (ADR-022: Java annotations are not
+modelled; the generator reports them as R103 and skips them).
+
+Private members are reached only through the class author's accessor:
+
+```scala
+final class OrderRecord private () derives PrivateAccess:
+  private var id: Long = 0L
+```
+
+## 5. Annotations
+
+Annotations are Scala annotations (`extends scala.annotation.StaticAnnotation`). An annotation class marked `@reflect`
+must have only public `val` constructor parameters (R115); its occurrences then have typed instances:
+
+```scala
+@reflect final class Entity(val table: String = "") extends scala.annotation.StaticAnnotation
+
+@Entity("users") final class User(val name: String)
+
+Reflection.of[User].annotation[Entity].map(_.table)     // Some("users")
+Reflection.registry.annotatedWith[Entity]               // every described class carrying it
+```
+
+`annotations` is the effective view: the declared annotations, then those inherited from base classes, traits and
+overridden members, nearest first (8.7, ADR-025); `declaredAnnotations` only the written ones. An annotation class that
+carries `@notInherited` is never inherited. Every occurrence also has its structural form (`Annotation.data`, `values`,
+`isExplicit`, `metaAnnotations`), which is available even where no typed instance could be generated (R102).
+
+## 6. Types
+
+`Type` is the canonical form of a Scala type: classes, applied types, type parameters, wildcards, unions,
+intersections, singletons, opaque types, type members, type lambdas, by-name and repeated types, annotated types.
+`ClassDescriptor.tpe`, `superTypes`, `baseTypes`, `typeArgumentsOf[B]`, and every member's types use it.
+`Type.conformsTo` and the registry's `subtypeCandidates` and `unify` answer conformance questions with
+`Conformance.Yes`, `No` or `Unknown(reason)`: never a guess (6.5). The type information of classes without a
+descriptor (ancestors, types the signatures use) is generated as skeletons and read on the first query that needs it.
+
+## 7. Native images
+
+A GraalVM native image needs no reflection configuration for the registry or for generated proxies: generated code
+calls constructors and members directly, and `ServiceLoader` registrations are found by the image builder. Build the
+image from the run-time class path as usual.
+
+**Optional: the registry initialised at image build time (13.4).** With
+
+```text
+--initialize-at-build-time=com.anjunar.scalaee.reflection,scala
+```
+
+the image builder assembles the registry once and stores it in the image heap: the registry costs no time at start-up
+(1 to 2 ms saved at 100 to 1,000 classes; docs/phase6/performance.md, section 5). It is the application's choice, not a
+default, because it initialises the whole Scala library at build time: GraalVM then rejects an image in which an object
+initialised at build time holds a `java.util.Random` (`scala.util.Random`), a thread or an open resource, and an
+application object reached from them needs its own `--initialize-at-run-time`. Without `scala` in the option the
+builder rejects the image (the registry is made of Scala collections). CI builds the conformance program with exactly
+this option and compares its output with the JVM's.
+
+## 8. Scala.js and Scala Native
+
+The plugin runs the generator on the JVM over the project's TASTy and compiles the metadata for the platform; for the
+linked program it generates the module list the platform's discovery reads (`reflectionModuleList`, on by default on
+both platforms). Generated proxies are Scala source and work the same on every platform. Differences:
+
+- Scala.js: a `@static` field of a Scala class is not readable (R112). A JDK class that Scala.js does not implement
+  (`java.sql.Connection`) must not be adopted or proxied in a Scala.js module: the generated code would not link, and
+  1.0 has no diagnostic for it (`java.io.Closeable` and the other classes Scala.js has work).
+- Scala Native: published and linked in CI, with the same conformance suite; it carries no support promise in 1.0
+  ([compatibility.md](compatibility.md)).
+
+## 9. Build diagnostics
+
+The generator reports with stable codes (R101 to R153, listed in [api-1.0.md](api-1.0.md#diagnostic-codes)):
+
+```text
+[reflection] warning R101 src/main/scala/com/acme/Repo.scala:12:7: com.acme.Repo.find is described but not invocable: ...
+```
+
+- `reflectionStrict := true` makes every warning fail the build.
+- `reflectionReport` (or `Reflect / reflectionReport`, `ReflectTest / reflectionReport`) writes what was described,
+  what was left out and why, and the sizes.
+- An unreadable TASTy file of the project itself (R111) fails the build; it is almost always left over by incremental
+  compilation, and `clean` repairs it.
+
+At run time the registry reports problems it can live with in `Reflection.registry.warnings` (and on standard error):
+in 1.0 only `RegistryConflict`, when two modules adopted the same class from different versions of it. The system
+property `com.anjunar.scalaee.reflection.strict=true` makes that an error. A module generated for another ABI is always
+rejected with `MetadataAbiException`, whose message names the module and the supported ABI.
+
+## 10. Testing
+
+`scala-ee-reflection-testkit` has test doubles for code that uses interceptors and proxies:
+
+```scala
+libraryDependencies += "com.anjunar" %% "scala-ee-reflection-testkit" % "1.0.0" % Test
+```
+
+See [framework-authors.md](framework-authors.md#testing-interceptors-and-proxies).
+
+## 11. Limits
+
+- Only what the generator saw at build time is described; classes loaded later (plug-ins loaded from a directory)
+  are not, and in a native image there are none (16.6).
+- Inner classes of class instances (a class nested in a class or trait) are not described (R104); classes nested in
+  objects are.
+- Members whose signatures fall outside the renderable subset are described but not invocable (R101), properties not
+  writable (R105) or readable (R112).
+- Java annotations are not modelled (ADR-022).

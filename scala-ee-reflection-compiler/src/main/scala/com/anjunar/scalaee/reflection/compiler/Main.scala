@@ -31,9 +31,12 @@ import java.nio.file.Paths
   *                                only: a `@static` field is not readable on Scala.js (R112)
   *       [--signature-skeletons true|false]  Q-7: the type information also holds the skeletons of the classes the
   *                                signatures use (default true since phase 6, decision P1 of phase 4; false: only of
-  *                                ancestors without descriptor, the smaller output of before)|true]  phase 4, for measuring Q-7: the type information also holds the skeletons
-  *                                of the classes the signatures use (default false: only of ancestors without descriptor)
+  *                                ancestors without descriptor, the smaller output of before)
   * }}}
+  *
+  * Since 1.0 these options, their defaults and the two modes are a public contract for build tools other than sbt,
+  * versioned as the API (docs/guide/compatibility.md): an option may be added in a minor release, never removed or
+  * changed in meaning before the next major one. The diagnostics' codes (R101 to R153) are stable in the same way.
   *
   * The generated code is the same for every platform: the proxy classes are Scala source. Of phase 5's options that
   * told JVM from Scala.js and Scala Native, `--native-image-dir` is gone (generated proxies, milestone 4), and

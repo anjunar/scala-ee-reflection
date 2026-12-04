@@ -2120,7 +2120,8 @@ object SpecCodec:
     case "JavaInterface"  => ClassKind.JavaInterface
     case "JavaEnum"       => ClassKind.JavaEnum
     case "JavaRecord"     => ClassKind.JavaRecord
-    case "JavaAnnotation" => ClassKind.JavaAnnotation
+    // `JavaAnnotation` was a kind no generator ever wrote (ADR-022); removed at the 1.0 freeze (Q-36), so it is an
+    // unknown kind like any other word.
     case _                => r.fail("unknown class kind '" + w + "'")
 
   private def propertyKind(r: Reader, w: String): PropertyKind = w match

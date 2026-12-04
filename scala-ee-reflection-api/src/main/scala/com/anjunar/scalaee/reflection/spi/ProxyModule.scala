@@ -16,12 +16,16 @@ abstract class ProxyHandle:
   /** Runs member `member` of the shape for `proxy`: the interceptor chain and the target, or the target-less handler. */
   def invoke(proxy: AnyRef, member: Int, args: Array[Any]): Any
 
+  /** `proxy.equals(other)`, as the proxy's `ObjectMethods` policy answers it. */
   def proxyEquals(proxy: AnyRef, other: Any): Boolean
 
+  /** `proxy.hashCode()`, as the proxy's `ObjectMethods` policy answers it. */
   def proxyHashCode(proxy: AnyRef): Int
 
+  /** `proxy.toString()`, as the proxy's `ObjectMethods` policy answers it. */
   def proxyToString(proxy: AnyRef): String
 
+/** Constants shared by generated proxies. */
 object ProxyHandle:
 
   /** The arguments of a call without arguments, shared by every generated proxy. Nothing writes to it: the runtime
@@ -33,6 +37,8 @@ object ProxyHandle:
   * (`ProxyFactory.isProxy`) and finds the handle of one.
   */
 trait GeneratedProxy:
+
+  /** The handle the runtime gave the proxy when it created it. */
   def `$reflectionProxyHandle`: ProxyHandle
 
 /** Implemented by every generated intercepted subclass (S4; generated proxies, milestone 3, decision D1): a subclass of

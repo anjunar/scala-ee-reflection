@@ -23,6 +23,11 @@
 #   D0 the ABI 3 runtime accepts its own synthetic module (control).
 #   D1 this runtime rejects the ABI 3 build's synthetic module, with its id and "this runtime supports ABI 4 to 4".
 #   D2 the ABI 3 runtime rejects this build's ext, phase-1 and domain modules ("this runtime supports ABI 3 to 3").
+#   E0 the runtime of -Abi4Commit (default 0d22ece, the merge of the generated proxies, the first ABI 4 build on master)
+#      accepts its own synthetic, ext, phase-1 and domain modules (control).
+#   E1 this runtime accepts those archived ABI 4 modules and decodes every class of them (6c, criterion of 19: generated
+#      JARs of earlier phases still load, or are rejected with the ABI message).
+#   E2 it describes every one of those classes with the same member counts as the runtime they were built with.
 #
 # AbiProbe.java assembles the registry on a given class path and prints whether it was accepted or rejected. For the old
 # runtime the script writes a copy of it with the old package names into the evidence directory (abi-probe-old/).
@@ -33,7 +38,7 @@
 # (scripts/SbtClient.ps1).
 #
 # Usage (PowerShell): scripts/verify-abi-compat.ps1 -Evidence <dir> [-Root <checkout>] [-OldCommit 2a6ab68] [-Old <checkout>]
-#                       [-AbiCommit 607d1e6] [-AbiOld <checkout>] [-Batch]
+#                       [-AbiCommit 607d1e6] [-AbiOld <checkout>] [-Abi4Commit 0d22ece] [-Abi4Old <checkout>] [-Batch]
 param(
   [Parameter(Mandatory)][string]$Evidence,
   [string]$Root = (Split-Path -Parent $PSScriptRoot),
@@ -41,6 +46,8 @@ param(
   [string]$Old = '',
   [string]$AbiCommit = '607d1e6',
   [string]$AbiOld = '',
+  [string]$Abi4Commit = '0d22ece',
+  [string]$Abi4Old = '',
   [switch]$Batch
 )
 
@@ -67,6 +74,12 @@ function Get-Out([string]$Checkout) {
   $dir
 }
 function Result([bool]$Ok, [string]$Text) { if (-not $Ok) { $script:Failures++ }; Add-Line ("{0} {1}" -f $(if ($Ok) { 'PASS' } else { 'FAIL' }), $Text) }
+# The JAR of a fixture module in a build's output, whatever the build's version (0.1.0-SNAPSHOT before 6c, 1.0.0 since).
+function Get-ModuleJar([string]$Out, [string]$Name) {
+  $jars = @(Get-ChildItem -Path (Join-Path $Out "ap0-$Name") -Filter "ap0-$($Name)_3-*.jar" | Where-Object { $_.Name -notmatch '-(sources|javadoc)\.jar$' })
+  if ($jars.Count -ne 1) { throw "expected one JAR of ap0-$Name in $Out, found $($jars.Count)" }
+  $jars[0].FullName
+}
 
 # sbt in $Dir with the private cache, through the thin client or with -Batch (scripts/SbtClient.ps1); throws on failure.
 function Invoke-Sbt([string]$Dir, [string]$Log, [string]$Commands) {
@@ -137,6 +150,14 @@ if (-not $AbiOld) {
 }
 $AbiOld = (Resolve-Path $AbiOld).Path
 Add-Line "# ABI 3 checkout $AbiOld at $(git -C $AbiOld rev-parse --short HEAD) $(git -C $AbiOld log -1 --format=%s)"
+$createdAbi4 = $false
+if (-not $Abi4Old) {
+  $Abi4Old = Join-Path ([IO.Path]::GetTempPath()) ('scala-ee-abi-4-' + (Get-Date -Format 'yyyyMMddHHmmss'))
+  git -C $Root worktree add --detach $Abi4Old $Abi4Commit 2>&1 | Out-Null
+  $createdAbi4 = $true
+}
+$Abi4Old = (Resolve-Path $Abi4Old).Path
+Add-Line "# archived ABI 4 checkout $Abi4Old at $(git -C $Abi4Old rev-parse --short HEAD) $(git -C $Abi4Old log -1 --format=%s)"
 
 # The probe for the old runtime: AbiProbe.java with the package names before the rename.
 $newProbe = Join-Path $Root 'scripts/AbiProbe.java'
@@ -154,6 +175,9 @@ try {
   $env:SBT_LOCAL_CACHE = Join-Path ([IO.Path]::GetTempPath()) ('scala-ee-abi-3-cache-' + (Get-Date -Format 'yyyyMMddHHmmss'))
   Invoke-Sbt $AbiOld 'abi3-build' 'ap0SyntheticDiff/memoryRun'
   Stop-Server $AbiOld 'abi3-shutdown'
+  $env:SBT_LOCAL_CACHE = Join-Path ([IO.Path]::GetTempPath()) ('scala-ee-abi-4-cache-' + (Get-Date -Format 'yyyyMMddHHmmss'))
+  Invoke-Sbt $Abi4Old 'abi4-build' 'ap0SyntheticDiff/memoryRun; ap0Ext/package; ap0Phase1/package; ap0Domain/package'
+  Stop-Server $Abi4Old 'abi4-shutdown'
   $env:SBT_LOCAL_CACHE = Join-Path ([IO.Path]::GetTempPath()) ('scala-ee-abi-new-cache-' + (Get-Date -Format 'yyyyMMddHHmmss'))
   Invoke-Sbt $Root 'new-build' 'ap0SyntheticDiff/memoryRun; ap0Ext/package; ap0Phase1/package; ap0Domain/package'
 
@@ -177,7 +201,7 @@ try {
   Add-Line "# old runtime class path: $(($oldBase | ForEach-Object { Split-Path -Leaf $_ }) -join ', ')"
   Test-Probe 'b-control' $oldProbe $oldCp 'ModuleInfo\(com_anjunar_ap0_synthetic,' 'B0 the old runtime accepts its own synthetic module'
   foreach ($name in 'ext', 'phase1', 'domain') {
-    $jar = Join-Path $newOut "ap0-$name/ap0-$($name)_3-0.1.0-SNAPSHOT.jar"
+    $jar = Get-ModuleJar $newOut $name
     Test-Probe "b-$name" $oldProbe (@($jar) + $oldBase) '' "B the old runtime does not find this build's $name module" -Empty
   }
 
@@ -185,7 +209,7 @@ try {
   # @(...): PowerShell unrolls a one-element array that a function returns into the element itself.
   $oldServices = @(Get-Services $oldSynthetic)
   Result ($oldServices.Count -eq 1 -and $oldServices[0] -eq $OldService) "C old synthetic JAR registers its module under: $($oldServices -join ', ')"
-  foreach ($jar in @($newSynthetic) + @('ext', 'phase1', 'domain' | ForEach-Object { Join-Path $newOut "ap0-$_/ap0-$($_)_3-0.1.0-SNAPSHOT.jar" })) {
+  foreach ($jar in @($newSynthetic) + @('ext', 'phase1', 'domain' | ForEach-Object { Get-ModuleJar $newOut $_ })) {
     $services = @(Get-Services $jar)
     Result ($services.Count -eq 1 -and $services[0] -eq $NewService) "C $(Split-Path -Leaf $jar) registers its module under: $($services -join ', ')"
   }
@@ -203,15 +227,39 @@ try {
   $abiBase = @($abiCp | Where-Object { $_ -notmatch 'ap0-' })
   Add-Line "# ABI 3 runtime class path: $(($abiBase | ForEach-Object { Split-Path -Leaf $_ }) -join ', ')"
   foreach ($name in 'ext', 'phase1', 'domain') {
-    $jar = Join-Path $newOut "ap0-$name/ap0-$($name)_3-0.1.0-SNAPSHOT.jar"
+    $jar = Get-ModuleJar $newOut $name
     Test-Rejected "d-$name" $newProbe (@($jar) + $abiBase) @("'com_anjunar_ap0_$name'", 'was generated for ABI 4', 'this runtime supports ABI 3 to 3') "D2 the ABI 3 runtime rejects this build's $name module"
   }
+
+  # ---- E: archived ABI 4 modules on this runtime (6c) -----------------------------------------------------------------
+  # The modules of an earlier ABI 4 build, as a JAR of that build holds them, on this build's api, runtime and Scala
+  # libraries. Each of the four modules depends on the api only. The probe is this build's; its API members are older.
+  $abi4Out  = Get-Out $Abi4Old
+  $abi4Cp   = Get-Classpath (Join-Path $abi4Out 'ap0-synthetic-diff/ap0/memory/memory.args')
+  $abi4Synthetic = @($abi4Cp | Where-Object { $_ -match 'ap0-synthetic_3-[^\\/]*\.jar$' })[0]
+  $abi4Jars = @($abi4Synthetic) + @('ext', 'phase1', 'domain' | ForEach-Object { Get-ModuleJar $abi4Out $_ })
+  Add-Line "# archived ABI 4 modules: $(($abi4Jars | ForEach-Object { Split-Path -Leaf $_ }) -join ', ')"
+  $abi4Base = @($abi4Cp | Where-Object { $_ -notmatch 'ap0-' })
+  $newBase  = @($newCp | Where-Object { $_ -notmatch 'ap0-' })
+  Add-Line "# this runtime's class path for E: $(($newBase | ForEach-Object { Split-Path -Leaf $_ }) -join ', ')"
+  $expected = @(Invoke-Java 'e-control' (@($abi4Jars) + $abi4Base) @($newProbe))
+  $actual   = @(Invoke-Java 'e-new' (@($abi4Jars) + $newBase) @($newProbe))
+  $expectedFirst = if ($expected.Count -gt 0) { [string]$expected[0] } else { '<no output>' }
+  $actualFirst   = if ($actual.Count -gt 0) { [string]$actual[0] } else { '<no output>' }
+  $ids = { param($lines) @($lines | Select-Object -Skip 1 | ForEach-Object { ($_.Trim() -split ' ')[0] }) }
+  Result ($expectedFirst.StartsWith('accepted') -and $expectedFirst -match 'ModuleInfo\(com_anjunar_ap0_synthetic,4,' -and $expected.Count -gt 1) "E0 the runtime of $Abi4Commit accepts its own modules: $(($expectedFirst -replace 'ModuleInfo\(([a-z0-9_]+),(\d+),.*?\)\)', 'ModuleInfo($1,$2,...)'))  ($($expected.Count - 1) described classes)"
+  $sameIds = (Compare-Object (& $ids $expected) (& $ids $actual) -SyncWindow 0 | Measure-Object).Count -eq 0
+  Result ($actualFirst -eq $expectedFirst -and $sameIds) "E1 this runtime accepts the archived ABI 4 modules of $Abi4Commit and decodes every class ($($actual.Count - 1) of $($expected.Count - 1))"
+  $diff = @(Compare-Object $expected $actual -SyncWindow 0)
+  $diff | ForEach-Object { "$($_.SideIndicator) $($_.InputObject)" } | Set-Content -Encoding utf8 (Join-Path $Evidence 'abi-e-diff.txt')
+  Result ($diff.Count -eq 0) "E2 the member counts of every archived class are those of the runtime they were built with ($($diff.Count) differing lines, abi-e-diff.txt)"
 }
 finally {
   Stop-Server $Root 'new-shutdown'
   $env:SBT_LOCAL_CACHE = $savedCache
   if ($created) { git -C $Root worktree remove --force $Old 2>&1 | Out-Null }
   if ($createdAbi) { git -C $Root worktree remove --force $AbiOld 2>&1 | Out-Null }
+  if ($createdAbi4) { git -C $Root worktree remove --force $Abi4Old 2>&1 | Out-Null }
 }
 
 Add-Line "# done $(Get-Date -Format s); failures: $script:Failures"

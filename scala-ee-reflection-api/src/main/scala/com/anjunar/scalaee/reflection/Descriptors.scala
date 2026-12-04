@@ -1,13 +1,18 @@
 package com.anjunar.scalaee.reflection
 
-/** Description of a class, trait or object declaration (architecture document 7.2), phase-1 subset.
+/** Description of a class, trait or object declaration (architecture document 7.2).
   *
   * Members are those declared by the class itself, with those of ancestors without descriptor flattened into it, then
   * those inherited from described base classes, resolved at run time through the stored base types and cached (7.4,
-  * ADR-012). Not yet part of the API: proxy shapes (phase 5).
+  * ADR-012). A descriptor is obtained from the registry ([[Reflection.of]], [[ClassRegistry.find]] and the other
+  * queries); applications do not implement this trait, and it may gain members in a minor release (docs/guide/
+  * compatibility.md).
   */
 trait ClassDescriptor[T] extends AnnotatedElement:
 
+  /** The symbol of the declaration, the key of the registry (9.4): `com/acme/domain/User#`, `com/acme/app/Conformance.`
+    * for an object.
+    */
   def id: SymbolId
 
   /** Simple name: `User`. */
@@ -19,8 +24,10 @@ trait ClassDescriptor[T] extends AnnotatedElement:
   /** JVM binary name: `com.acme.domain.User`, `com.acme.app.Conformance$` for an object. */
   def binaryName: String
 
+  /** The package the class is declared in, dot-separated: `com.acme.domain`; empty for the empty package. */
   def packageName: String
 
+  /** What kind of declaration this is: Scala class, trait, object, enum, enum case, or one of the Java kinds. */
   def kind: ClassKind
 
   /** Modifiers of the declaration (7.2): abstract (also every trait), final, sealed, case, open, value class. */
@@ -48,8 +55,12 @@ trait ClassDescriptor[T] extends AnnotatedElement:
     */
   def sealedChildren: Seq[ClassDescriptor[?]]
 
+  /** The class object of the declaration (for an object, the class of its singleton). Loading it does not initialise
+    * the class.
+    */
   def runtimeClass: Class[T]
 
+  /** The class's own type parameters, in declaration order. */
   def typeParameters: Seq[TypeParameter]
 
   /** The class applied to its own type parameters: `Repository[T]`; `Conformance.type` for an object. */
@@ -71,10 +82,19 @@ trait ClassDescriptor[T] extends AnnotatedElement:
     */
   def baseType(base: ClassDescriptor[?]): Option[Type]
 
+  /** Whether `other`'s class is among the base classes of this class ([[baseTypes]]); `true` for the class itself. A
+    * question about classes, not types: type arguments are not compared (for that, [[Type.conformsTo]]).
+    */
   def isSubclassOf(other: ClassDescriptor[?]): Boolean
 
+  /** The described constructors: the primary one first, then the secondary ones in declaration order. Empty for a
+    * trait, an object, an abstract class's private constructors without `derives PrivateAccess`.
+    */
   def constructors: Seq[Constructor[T]]
 
+  /** The primary constructor, if it is described (a public one, or a private one of a class that derives
+    * [[PrivateAccess]]).
+    */
   def primaryConstructor: Option[Constructor[T]]
 
   /** Properties declared by the class (including those of ancestors without descriptor, flattened into it), then those
@@ -83,11 +103,13 @@ trait ClassDescriptor[T] extends AnnotatedElement:
     */
   def properties: Seq[Property[T, ?]]
 
+  /** The property of [[properties]] with that name; `None` if there is none. */
   def property(name: String): Option[Property[T, ?]]
 
   /** Methods, as [[properties]]: declared (with the flattened ones), then inherited, overridden ones left out. */
   def methods: Seq[Method[T]]
 
+  /** The methods of [[methods]] with that name: every overload, in the order of [[methods]]. */
   def methodsNamed(name: String): Seq[Method[T]]
 
   /** The declared storage of the class (7.3 `Field`; phase 1b): its own `val`, `var` and `lazy val` members with storage
@@ -117,6 +139,7 @@ trait ClassDescriptor[T] extends AnnotatedElement:
     */
   def resolveMethod(name: String, arguments: Seq[Any]): Method[T]
 
+  /** Whether `value` is a non-null instance of [[runtimeClass]]. */
   def isInstance(value: Any): Boolean
 
   /** A new `Array[T]` of `length` elements (`null` or the zero value), created by generated code without
@@ -160,7 +183,11 @@ trait EnumDescriptor[T] extends ClassDescriptor[T]:
 
 /** One case of an enum. */
 trait EnumCase[T]:
+
+  /** The name of the case as written: `Red`. */
   def name: String
+
+  /** The position of the case in the enum's declaration, from 0 (the compiler's `ordinal`). */
   def ordinal: Int
 
   /** The value of a singleton case (`case Red`), read through generated code; accessing it initialises the enum's
@@ -176,16 +203,24 @@ trait EnumCase[T]:
 /** Modifiers of a described class (7.2). A trait is abstract. */
 final case class Modifiers(isAbstract: Boolean, isFinal: Boolean, isSealed: Boolean, isCase: Boolean, isOpen: Boolean, isValueClass: Boolean)
 
+/** Constants of [[Modifiers]]. */
 object Modifiers:
+
+  /** No modifier set. */
   val Empty: Modifiers = Modifiers(false, false, false, false, false, false)
 
 /** Modifiers of a described method (7.3): `isAbstract` for a method without body (`deferred`). */
 final case class MethodModifiers(isAbstract: Boolean, isFinal: Boolean, isOverride: Boolean, isInline: Boolean, isExtension: Boolean, isInfix: Boolean)
 
+/** Constants of [[MethodModifiers]]. */
 object MethodModifiers:
+
+  /** No modifier set. */
   val Empty: MethodModifiers = MethodModifiers(false, false, false, false, false, false)
 
-/** Kind of a parameter list (7.3, 7.4 "Contextual parameters"). */
+/** Kind of a parameter list (7.3, 7.4 "Contextual parameters"): a regular list, a `using` clause, or a Scala 2 style
+  * `implicit` list. Invocation passes every list explicitly.
+  */
 enum ParameterListKind:
   case Regular, Using, Implicit
 
@@ -196,25 +231,48 @@ final case class ParameterList(kind: ParameterListKind, parameters: Seq[Paramete
 
 /** Whether a constructor or method can be called through its descriptor (7.3, 10.3). */
 enum Invocability:
+
+  /** The build generated a dispatch case: the member can be called. */
   case Invocable
+
   /** The reason the build recorded; calls raise `NotInvocableException` with it. */
   case NotInvocable(reason: String)
 
-/** Type parameter of a described class or method. Higher-kinded parameters are not part of AP0. Its annotations are
-  * those written on it (site `TypeParameter`); type parameters have no override relation, so `annotations` equals
-  * `declaredAnnotations` (8.7; phase 2).
+/** Type parameter of a described class or method. Higher-kinded parameters are described with their bounds as type
+  * lambdas (6.5). Its annotations are those written on it (site `TypeParameter`); type parameters have no override
+  * relation, so `annotations` equals `declaredAnnotations` (8.7; phase 2).
   */
 trait TypeParameter extends AnnotatedElement:
+
+  /** The name as written: `T`. */
   def name: String
+
+  /** Position among the type parameters of its owner, from 0. */
   def index: Int
+
+  /** Declared variance: `+T`, `-T` or invariant. */
   def variance: Variance
+
+  /** Lower bound; `Nothing` when none is written. */
   def lowerBound: Type
+
+  /** Upper bound; `Any` when none is written. */
   def upperBound: Type
+
+  /** The parameter as a type, the form in which it occurs in the owner's signatures ([[Type.Param]]). */
   def ref: Type.Param
 
+/** A described member of a class: a [[Property]], [[Field]], [[Constructor]] or [[Method]] (7.3). */
 trait Member extends AnnotatedElement:
+
+  /** The symbol of the member: its owner's symbol, the name and, for a method, its signature. Stable across builds of
+    * the same source.
+    */
   def id: SymbolId
+
+  /** The member's name as written; `<init>` for a constructor. */
   def name: String
+
   /** The described class that declares the member: for an inherited one the base class, for one flattened from an
     * ancestor without descriptor the first described subclass (the ancestor has no descriptor to name).
     */
@@ -233,7 +291,11 @@ trait Member extends AnnotatedElement:
 enum Visibility:
   case Public, Protected, Private
 
-/** A named member read without arguments: `val`, `var`, parameterless `def` (7.4). */
+/** A named member read without arguments: `val`, `var`, parameterless `def` (7.4).
+  *
+  * Framework code that also uses a property abstraction of its own imports this one under another name: `import
+  * com.anjunar.scalaee.reflection.{Property as MemberProperty, *}` (docs/guide/framework-authors.md).
+  */
 trait Property[T, V] extends Member:
 
   /** Type as seen from the declaring class. */
@@ -242,8 +304,10 @@ trait Property[T, V] extends Member:
   /** Erased class of the value; a primitive class such as `int` for primitive properties. */
   def runtimeClass: Class[?]
 
+  /** How the property is declared: `val`, `var`, `lazy val`, parameterless `def`, or one of the Java forms. */
   def kind: PropertyKind
 
+  /** Whether [[set]] works: a `var`, a `val`/`def` with a setter `name_=`, a Java bean setter or a writable Java field. */
   def isWritable: Boolean
 
   /** `false` where the build could not generate a getter (the property's type or the class's type parameters are outside
@@ -251,6 +315,9 @@ trait Property[T, V] extends Member:
     */
   def isReadable: Boolean
 
+  /** Reads the property of `target` through generated code. Exceptions thrown by the getter propagate unchanged.
+    * @throws NotInvocableException if the property is not readable
+    */
   def get(target: T): V
 
   /** @throws ReadOnlyPropertyException if the property is not writable */
@@ -285,8 +352,8 @@ trait Property[T, V] extends Member:
 
   /** This property with its value type `W`, after a run-time check that `W` is its [[tpe]] (7.3, 7.6; phase 1b):
     * `descriptor.property("name").flatMap(_.typed[String])`. The check is equality of the canonical types, with `tpe` as
-    * seen from the descriptor the property was taken from; there is no conformance test before phase 4, so `typed[Any]`
-    * of a `String` property is `None`. The result is the same member, not a copy.
+    * seen from the descriptor the property was taken from; it is not a conformance test (for that, [[Type.conformsTo]]),
+    * so `typed[Any]` of a `String` property is `None`. The result is the same member, not a copy.
     */
   def typed[W](using TypeToken[W]): Option[Property[T, W]]
 
@@ -310,7 +377,9 @@ trait Field[T, V] extends Member:
   /** A JVM static field: a member of an object annotated `@scala.annotation.static`. */
   def isStatic: Boolean
 
+/** A member that takes arguments: a [[Constructor]] or a [[Method]] (7.3). */
 trait Executable extends Member:
+
   /** Parameters, flattened over parameter lists. */
   def parameters: Seq[Parameter]
 
@@ -323,8 +392,10 @@ trait Executable extends Member:
   /** Whether the build generated a dispatch case (7.3, 10.3). */
   def invocability: Invocability
 
+/** A described constructor (7.3): the primary one or a secondary one. */
 trait Constructor[T] extends Executable:
 
+  /** Whether this is the class's primary constructor. */
   def isPrimary: Boolean
 
   /** Validates count and run-time classes of the arguments (10.3) and calls the constructor.
@@ -335,8 +406,10 @@ trait Constructor[T] extends Executable:
   /** As [[newInstance]], with positional and named arguments; omitted parameters take their defaults (7.3, 10.3). */
   def newInstanceWith(args: Arguments): T
 
+/** A described method (7.3), called through generated dispatch code. */
 trait Method[T] extends Executable:
 
+  /** The result type as seen from the descriptor the method was taken from; `Unit` for a procedure. */
   def returnType: Type
 
   /** Modifiers of the method (7.3): abstract, final, override, inline, extension, infix. */
@@ -353,12 +426,18 @@ trait Method[T] extends Executable:
   /** As [[invoke]], with positional and named arguments; omitted parameters take their defaults (7.3, 10.3). */
   def invokeWith(target: T, args: Arguments): Any
 
+/** A parameter of a described constructor or method (7.3). Its annotations are those written on it and, through the
+  * override chain of its method, those of the corresponding parameters of overridden methods (8.7).
+  */
 trait Parameter extends AnnotatedElement:
+
+  /** The name as written. */
   def name: String
 
   /** Position in the flattened parameter sequence. */
   def index: Int
 
+  /** Type as seen from the descriptor the member was taken from. */
   def tpe: Type
 
   /** Erased class; a primitive class such as `int` for primitive parameters, `scala.Function0` for a by-name
@@ -393,9 +472,11 @@ final class Arguments private (val positional: Vector[Any], val named: Vector[(S
   /** These arguments and one more named value. */
   def and(name: String, value: Any): Arguments = new Arguments(positional, named :+ (name -> value))
 
+  /** The values as written: `Arguments(1, x = 2)`. */
   override def toString: String =
     (positional.map(String.valueOf) ++ named.map((n, v) => n + " = " + String.valueOf(v))).mkString("Arguments(", ", ", ")")
 
+/** Constructors of [[Arguments]]. */
 object Arguments:
 
   /** An omitted positional value: the parameter at that position takes its default. */
@@ -413,10 +494,21 @@ object Arguments:
 
 /** The members a class declares itself, including those flattened into it from ancestors without descriptor (7.2). */
 trait DeclaredMembers[T]:
+
+  /** The declared constructors, as [[ClassDescriptor.constructors]]. */
   def constructors: Seq[Constructor[T]]
+
+  /** The declared properties, in declaration order. */
   def properties: Seq[Property[T, ?]]
+
+  /** The declared property with that name. */
   def property(name: String): Option[Property[T, ?]]
+
+  /** The declared methods, in declaration order. */
   def methods: Seq[Method[T]]
+
+  /** The declared methods with that name: every declared overload. */
   def methodsNamed(name: String): Seq[Method[T]]
+
   /** The fields of the class itself and those flattened into it (phase 1b). */
   def fields: Seq[Field[T, ?]]

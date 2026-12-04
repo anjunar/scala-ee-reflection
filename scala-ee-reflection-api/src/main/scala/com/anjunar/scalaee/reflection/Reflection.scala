@@ -5,15 +5,31 @@ import com.anjunar.scalaee.reflection.spi.ReflectionProvider
 
 /** Entry point (architecture document 7.1). A thin facade over the [[ReflectionProvider]] that `scala-ee-reflection-runtime`
   * registers through `ServiceLoader` (ADR-020), found through the platform's `Discovery`.
+  *
+  * {{{
+  *   val user = Reflection.of[User]
+  *   user.properties.map(_.name)
+  * }}}
+  *
+  * The queries over all described classes are on the [[ClassRegistry]] (`Reflection.registry.annotatedWith[Entity]`);
+  * framework code takes the registry as a value, so that its tests can hand it another one (docs/guide/
+  * framework-authors.md).
   */
 object Reflection:
 
-  /** The registry; assembled once, on first use, through JVM class initialisation. */
+  /** The registry; assembled once, on first use, through JVM class initialisation.
+    * @throws ReflectionException if no runtime is on the class path, a module was generated for another ABI
+    *         ([[MetadataAbiException]]) or two modules conflict ([[RegistryConflictException]]); the same exception on
+    *         every call
+    */
   def registry: ClassRegistry = ProviderHolder.registry
 
-  /** @throws UnknownTypeException if the class of `T` is not registered */
+  /** The descriptor of `T`'s class: `Reflection.of[User]`.
+    * @throws UnknownTypeException if the class of `T` is not registered
+    */
   def of[T](using token: TypeToken[T]): ClassDescriptor[T] = registry.resolve[T]
 
+  /** The descriptor of `T`'s class, or `None` if it is not described (or `T` is no class type). */
   def find[T](using token: TypeToken[T]): Option[ClassDescriptor[T]] =
     token.tpe.classSymbol.flatMap(registry.bySymbol).map(_.asInstanceOf[ClassDescriptor[T]])
 
@@ -38,6 +54,7 @@ object Reflection:
           case _                     => registry.forClass(parent).filter(d => d.kind == ClassKind.Enum || d.kind == ClassKind.JavaEnum)
     }
 
+  /** The canonical [[Type]] of `T`, as the compiler wrote it at the call site (6.3): `Reflection.typeOf[List[User]]`. */
   def typeOf[T](using token: TypeToken[T]): Type = token.tpe
 
 /** Holds the provider. A top-level object is initialised by its class initialiser, so the provider is looked up exactly
@@ -74,11 +91,13 @@ private[reflection] object ProviderHolder:
       )
     providers(0).registry
 
-/** The closed set of described classes (architecture document 9.4), AP0 subset. All sequence results are ordered by
-  * [[SymbolId]].
+/** The closed set of described classes (architecture document 9.4). All sequence results are ordered by [[SymbolId]].
   *
   * Since phase 4 the registry is also the [[TypeLookup]] of the conformance algebra (6.8): `t.conformsTo(u)(using
   * Reflection.registry)` decides with what the descriptors and the modules' type information know.
+  *
+  * Applications and frameworks use the registry the runtime assembles ([[Reflection.registry]]); the trait may gain
+  * members in a minor release (docs/guide/compatibility.md).
   */
 trait ClassRegistry extends TypeLookup:
 
@@ -88,13 +107,18 @@ trait ClassRegistry extends TypeLookup:
   /** By Scala full name. Prefers the class, trait or enum of that name; returns the object if only an object has it. */
   def find(name: String): Option[ClassDescriptor[?]]
 
+  /** The object of that Scala full name, also where a class of the same name is described (a companion). */
   def findObject(name: String): Option[ObjectDescriptor[?]]
 
+  /** By symbol: `SymbolId("com/acme/User#")` for the class, `SymbolId("com/acme/User.")` for its companion. */
   def bySymbol(id: SymbolId): Option[ClassDescriptor[?]]
 
   /** @throws UnknownTypeException if the class of `T` is not registered */
   def resolve[T](using TypeToken[T]): ClassDescriptor[T]
 
+  /** By run-time class: the descriptor whose [[ClassDescriptor.runtimeClass]] is `cls`. Exact: a subclass that is not
+    * described gives `None` (for an instance, [[Reflection.ofInstance]] handles enum cases and proxies).
+    */
   def forClass[T](cls: Class[T]): Option[ClassDescriptor[T]]
 
   /** Classes whose effective class annotations (8.7) contain `A`: written on the class, or inherited from a base class
@@ -162,13 +186,23 @@ trait ClassRegistry extends TypeLookup:
   /** The metadata modules the platform's discovery found (on the JVM through `ServiceLoader`), ordered by id. */
   def modules: Seq[ModuleInfo]
 
+  /** The warnings of registry assembly, in the order they arose (Q-42; 9.6): each `"<kind>: <message>"`, in 1.0 only of
+    * kind `RegistryConflict` (a class adopted by several modules in different versions, outside strict mode). The
+    * runtime also writes each to standard error; a framework can pass them to its own logger. Empty when assembly had
+    * nothing to report.
+    */
+  def warnings: Seq[String] = Nil
+
   /** The proxy factory of 11.6 over the proxy shapes and intercepted classes the modules registered (phase 5; generated
     * proxies). Created on first use. The proxies are classes the generator wrote, so it creates them on every platform:
     * the JVM, a native image, Scala.js and Scala Native (generated proxies, milestone 5).
     */
   def proxies: com.anjunar.scalaee.reflection.intercept.ProxyFactory
 
-/** A metadata module as seen by the registry. */
+/** A metadata module as seen by the registry: its id (9.2, `<organisation>_<module name>`), the ABI it was generated
+  * for, and the classes whose descriptors the registry takes from it, adopted ones included; a class whose descriptor
+  * another module's wins (9.6) is not listed.
+  */
 final case class ModuleInfo(id: String, abiVersion: Int, classes: Seq[SymbolId])
 
 /** A described class that has the class of a type among its base classes, with whether it conforms to that type

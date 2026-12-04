@@ -17,12 +17,15 @@ package com.anjunar.scalaee.reflection
   */
 opaque type SymbolId = String
 
+/** Construction of and operations on [[SymbolId]]s. */
 object SymbolId:
 
+  /** The symbol with that text; not validated. */
   def apply(value: String): SymbolId = value
 
   extension (id: SymbolId)
 
+    /** The symbol's text. */
     def value: String = id
 
     /** `true` for classes, traits, type aliases and abstract types (`...#`). */
@@ -31,6 +34,7 @@ object SymbolId:
     /** `true` for objects, vals, vars and methods (`...(.)`). */
     def isTerm: Boolean = id.endsWith(".")
 
+    /** `true` for packages (`.../`). */
     def isPackage: Boolean = id.endsWith("/")
 
     /** The last name in the symbol, without descriptor and without backquotes: `com/acme/User#` gives `User`. */

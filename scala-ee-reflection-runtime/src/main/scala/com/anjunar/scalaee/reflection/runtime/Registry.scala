@@ -18,7 +18,8 @@ private[runtime] final class Registry(
     notInherited: Set[String] = Set.empty,
     metaEntries: Vector[(MetaAnnotationEntry, Slot)] = Vector.empty,
     moduleShapes: Vector[(MetadataModule, Seq[ProxyShapeSpec], Seq[InterceptedSpec])] = Vector.empty,
-    membersUnindexed: Set[String] = Set.empty
+    membersUnindexed: Set[String] = Set.empty,
+    warningList: Vector[String] = Vector.empty
 ) extends ClassRegistry:
 
   val types: InterningTypeFactory = new InterningTypeFactory
@@ -379,6 +380,9 @@ private[runtime] final class Registry(
   def packageOf(name: String): Seq[ClassDescriptor[?]] = descriptorsOf(byPackage.get(name))
 
   def modules: Seq[ModuleInfo] = moduleInfos
+
+  /** The warnings of assembly (Q-42), collected by [[RegistryAssembly]]. */
+  override def warnings: Seq[String] = warningList
 
   /** The proxy factory (11.6; phase 5, generated proxies), created on first use and published through a volatile field
     * (7.7): the shapes of every module from their indexes. A module's proxy classes are reached on the first proxy of
