@@ -409,7 +409,7 @@ final case class ProxyShapeSpec(interfaces: Seq[String], members: Seq[ProxyMembe
   * [[ProxyHandle.invoke]] and the subclass's terminal switch ([[InterceptedProxy]]) takes. The subclass is constructed
   * with the arguments of the class's primary constructor, or since phase 6a (CDI requirement RR-28) of the constructor
   * `constructor` names, the one a `@proxiedConstructor` annotation chose. Encoded as an `x i` record, then an `x t`
-  * record, then for a chosen constructor an `x K` record.
+  * record, then for a chosen constructor an `x I` record.
   */
 final case class InterceptedSpec(cls: String, members: Seq[ProxyMemberSpec] = Nil, constructor: Option[String] = None)
 

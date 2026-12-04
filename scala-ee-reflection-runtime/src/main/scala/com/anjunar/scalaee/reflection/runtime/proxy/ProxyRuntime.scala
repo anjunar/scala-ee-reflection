@@ -138,7 +138,7 @@ private[runtime] final class ShapeRuntime(val entry: ShapeEntry, registry: Regis
 private[runtime] final class InterceptedRuntime(val entry: InterceptedEntry, registry: Registry)
     extends MemberTable("intercepted subclass of " + entry.cls.fullName, entry.module, entry.spec.members, registry):
 
-  // The primary constructor, or since phase 6a (RR-28) the one a `@proxiedConstructor` annotation chose (`x K`).
+  // The primary constructor, or since phase 6a (RR-28) the one a `@proxiedConstructor` annotation chose (index record `x I`).
   private val constructor: ConstructorImpl[?] =
     val chosen = entry.spec.constructor match
       case None    => entry.cls.primaryConstructor

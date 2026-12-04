@@ -268,7 +268,7 @@ import com.anjunar.scalaee.reflection.*
   * x M nat*                                                   the annotation classes on the preceding entry's
   *                                                             constructors, properties, methods and parameters, each
   *                                                             once, sorted (phase 6a, CDI RR-24; after `x c`)
-  * x K str:constructor                                         the preceding intercepted subclass calls this
+  * x I str:constructor                                         the preceding intercepted subclass calls this
   *                                                             constructor of its class, not the primary one (phase 6a,
   *                                                             CDI RR-28; after its `x t`). A reader of before skips
   *                                                             it and validates against the primary constructor
@@ -763,10 +763,10 @@ object SpecCodec:
     intercepted.foreach { s =>
       w.tag('x'); w.word("i"); w.nat(symbols(s.cls)); w.end()
       memberList(s.members, w)
-      // x K: the constructor the subclass calls, where it is not the primary one (phase 6a, RR-28).
+      // x I: the constructor the subclass calls, where it is not the primary one (phase 6a, RR-28).
       s.constructor.foreach { k =>
         if k.isEmpty then throw new IllegalArgumentException("an empty constructor id for the intercepted subclass of " + s.cls)
-        w.tag('x'); w.word("K"); w.str(k); w.end()
+        w.tag('x'); w.word("I"); w.str(k); w.end()
       }
     }
     // x w: the entries record the annotation classes on their members (phase 6a, RR-24).
@@ -1947,7 +1947,7 @@ object SpecCodec:
               if owner == 's' then shapes(shapes.length - 1) = shapes.last.copy(members = list)
               else intercepted(intercepted.length - 1) = intercepted.last.copy(members = list)
               r.end()
-            case "K" => // phase 6a (RR-28): the constructor an intercepted subclass calls
+            case "I" => // phase 6a (RR-28): the constructor an intercepted subclass calls
               if seenEntry then r.fail("an intercepted subclass's constructor after the first entry")
               if intercepted.isEmpty then r.fail("a constructor without a preceding intercepted class")
               if intercepted.last.constructor.isDefined then r.fail("a second constructor for one intercepted subclass")
