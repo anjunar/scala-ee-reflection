@@ -93,6 +93,10 @@ jobs:
       - name: Conformance on the JVM and in a native image, result lines compared
         run: sbt --server -batch ap0Native/nativeCompare
 
+      # Phase 6b (docs/phase6/performance.md, section 5): the opt-in of 13.4, the registry initialised at image build time.
+      - name: Conformance in a native image whose registry is initialised at build time (13.4), result lines compared
+        run: sbt --server -batch ap0Native/nativeCompareBuildTimeInit
+
       # Equivalence oracles (docs/phase1/abi2.md): full registry dumps through the public API, the JVM and the native
       # image compared byte for byte; calls over every member of the synthetic module, JVM and native compared.
       - name: Registry dumps of the fixture and of the synthetic module (JVM and native image)

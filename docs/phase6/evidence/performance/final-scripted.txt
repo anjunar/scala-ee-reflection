@@ -1,0 +1,36 @@
+# sbtScalaEeReflection/scripted at f7e80ad (scratch Ivy home), rerun with LLVM_BIN set: test starts, results and the expected failures' lines
+# (the first run, without LLVM_BIN in the driver's shell, passed 11 and failed reflection/scalanative at 'app/nativeLink': "'clang' not found in PATH or via 'LLVM_BIN' environment variable"; final-checks-driver.txt)
+
+[info] Running 12 / 12 (100,00%) scripted tests with LauncherBased(C:\Users\Patrick\AppData\Local\Coursier\Cache\v1\https\repo1.maven.org\maven2\org\scala-sbt\sbt-launch\2.1.2\sbt-launch-2.1.2.jar)
+[info] Running reflection/adopt
+[info] + reflection/adopt 
+[info] Running reflection/annotation-hash
+[info] [error] (app / Reflect / reflectionGenerate) reflection generator failed for com_example_app: error: strict mode (reflectionStrict): 1 warnings; classes=1 written=0 unchanged=5 deleted=0 warnings=1 infos=0 encoded-bytes=375 generator-ms=74 type-infos=0 type-bytes=0
+[info] [error] (app / Reflect / reflectionGenerate) reflection generator failed for com_example_app: error: strict mode (reflectionStrict): 1 warnings; classes=1 written=0 unchanged=5 deleted=0 warnings=1 infos=0 encoded-bytes=375 generator-ms=48 type-infos=0 type-bytes=0
+[info] [error] (app / Reflect / reflectionGenerate) reflection generator failed for com_example_app: error: strict mode (reflectionStrict): 1 warnings; classes=1 written=0 unchanged=5 deleted=0 warnings=1 infos=0 encoded-bytes=375 generator-ms=48 type-infos=0 type-bytes=0
+[info] + reflection/annotation-hash 
+[info] Running reflection/basic
+[info] + reflection/basic 
+[info] Running reflection/cache
+[info] + reflection/cache 
+[info] Running reflection/export-jars-false
+[info] + reflection/export-jars-false 
+[info] Running reflection/proxy-shapes
+[info] + reflection/proxy-shapes 
+[info] Running reflection/publish
+[info] + reflection/publish 
+[info] Running reflection/scalajs
+[info] + reflection/scalajs 
+[info] Running reflection/scalanative
+[info] + reflection/scalanative 
+[info] Running reflection/scope-annotated
+[info] + reflection/scope-annotated 
+[info] Running reflection/stale-tasty
+[info] [error] (app / Reflect / reflectionGenerate) reflection generator failed for com_example_app: error: 1 TASTy file(s) of the module cannot be read, so their classes are not described; a clean build of the module repairs a file that incremental compilation left stale (R20). classes=1 written=4 unchanged=1 deleted=1 warnings=0 infos=0 encoded-bytes=589 generator-ms=884 type-infos=8 type-bytes=
+[info] [error] (app / Reflect / reflectionGenerate) reflection generator failed for com_example_app: error: 1 TASTy file(s) of the module cannot be read, so their classes are not described; a clean build of the module repairs a file that incremental compilation left stale (R20). classes=1 written=0 unchanged=5 deleted=0 warnings=0 infos=0 encoded-bytes=589 generator-ms=616 type-infos=8 type-bytes=
+[info] + reflection/stale-tasty 
+[info] Running reflection/three-levels
+[info] Summary: 7 passed, 0 failed
+[info] Summary: 7 passed, 0 failed
+[info] + reflection/three-levels 
+[success] elapsed time: 454 s (0:07:34.0), cache 98%, 80 disk cache hits, 1 onsite task

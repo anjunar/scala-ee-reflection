@@ -1,0 +1,47 @@
+# Phase 6b, final ABAB series of 2026-12-04 (driver scripts/measure-abab.ps1, processor affinity 0xFFFF, see abab-series.txt).
+# A = snapshot of master df95dec, B = this branch at 6eb915b (6b with df95dec merged).
+# p5.jmh.ContextFormBenchmark on B (forms A to D of the invocation context, the runtime's chain replicated outside the runtime), -f 1 -wi 4 -i 5 -w 1s -r 1s -prof gc. score ns/op, error, B/op, per-iteration values.
+
+## C2 (-XX:-UseJVMCICompiler)
+ContextFormBenchmark.formA                     chain=0                     0.777     ±0.353 ns/op       0.0 B/op  forks: 0.83 0.83 0.81 0.81 0.61
+ContextFormBenchmark.formA                     chain=1                     0.920     ±0.055 ns/op       0.0 B/op  forks: 0.93 0.92 0.93 0.92 0.90
+ContextFormBenchmark.formA                     chain=2distinct             9.986     ±0.132 ns/op     120.0 B/op  forks: 9.99 10.01 9.99 10.01 9.93
+ContextFormBenchmark.formA                     chain=3same                12.151     ±0.176 ns/op     152.0 B/op  forks: 12.07 12.18 12.15 12.18 12.16
+ContextFormBenchmark.formA                     chain=3distinct            12.125     ±0.356 ns/op     152.0 B/op  forks: 12.27 12.04 12.12 12.04 12.15
+ContextFormBenchmark.formB                     chain=0                     0.776     ±0.341 ns/op       0.0 B/op  forks: 0.80 0.82 0.82 0.82 0.62
+ContextFormBenchmark.formB                     chain=1                     0.925     ±0.079 ns/op       0.0 B/op  forks: 0.94 0.93 0.93 0.94 0.89
+ContextFormBenchmark.formB                     chain=2distinct             6.753     ±0.138 ns/op      72.0 B/op  forks: 6.76 6.71 6.72 6.78 6.80
+ContextFormBenchmark.formB                     chain=3same                 9.031     ±0.093 ns/op     104.0 B/op  forks: 9.01 9.02 9.01 9.04 9.07
+ContextFormBenchmark.formB                     chain=3distinct             9.079     ±0.291 ns/op     104.0 B/op  forks: 9.07 9.04 9.21 9.06 9.02
+ContextFormBenchmark.formC                     chain=0                     0.790     ±0.360 ns/op       0.0 B/op  forks: 0.84 0.83 0.82 0.84 0.62
+ContextFormBenchmark.formC                     chain=1                     0.891     ±0.017 ns/op       0.0 B/op  forks: 0.89 0.89 0.89 0.90 0.88
+ContextFormBenchmark.formC                     chain=2distinct             7.235     ±0.151 ns/op      80.0 B/op  forks: 7.23 7.20 7.24 7.30 7.21
+ContextFormBenchmark.formC                     chain=3same                 8.903     ±0.130 ns/op     104.0 B/op  forks: 8.89 8.96 8.89 8.88 8.90
+ContextFormBenchmark.formC                     chain=3distinct             8.981     ±0.281 ns/op     104.0 B/op  forks: 9.04 9.07 8.96 8.90 8.94
+ContextFormBenchmark.formD                     chain=0                     0.776     ±0.344 ns/op       0.0 B/op  forks: 0.81 0.83 0.82 0.81 0.62
+ContextFormBenchmark.formD                     chain=1                     0.987     ±0.226 ns/op       0.0 B/op  forks: 1.02 1.01 1.01 1.01 0.88
+ContextFormBenchmark.formD                     chain=2distinct             1.111     ±0.018 ns/op       0.0 B/op  forks: 1.11 1.11 1.12 1.11 1.11
+ContextFormBenchmark.formD                     chain=3same                 9.386     ±0.148 ns/op     112.0 B/op  forks: 9.37 9.42 9.39 9.42 9.33
+ContextFormBenchmark.formD                     chain=3distinct             1.305     ±0.012 ns/op       0.0 B/op  forks: 1.31 1.31 1.30 1.30 1.30
+
+## Graal JIT
+ContextFormBenchmark.formA                     chain=0                     0.485     ±0.032 ns/op       0.0 B/op  forks: 0.48 0.48 0.50 0.48 0.48
+ContextFormBenchmark.formA                     chain=1                     0.735     ±0.015 ns/op       0.0 B/op  forks: 0.74 0.74 0.73 0.73 0.74
+ContextFormBenchmark.formA                     chain=2distinct             0.925     ±0.017 ns/op       0.0 B/op  forks: 0.92 0.92 0.93 0.93 0.92
+ContextFormBenchmark.formA                     chain=3same                 1.482     ±0.025 ns/op       0.0 B/op  forks: 1.48 1.48 1.49 1.49 1.47
+ContextFormBenchmark.formA                     chain=3distinct             1.299     ±0.023 ns/op       0.0 B/op  forks: 1.30 1.30 1.30 1.29 1.31
+ContextFormBenchmark.formB                     chain=0                     0.481     ±0.007 ns/op       0.0 B/op  forks: 0.48 0.48 0.48 0.48 0.48
+ContextFormBenchmark.formB                     chain=1                     0.740     ±0.013 ns/op       0.0 B/op  forks: 0.74 0.75 0.74 0.74 0.74
+ContextFormBenchmark.formB                     chain=2distinct             1.291     ±0.015 ns/op       0.0 B/op  forks: 1.30 1.29 1.29 1.29 1.29
+ContextFormBenchmark.formB                     chain=3same                 1.476     ±0.028 ns/op       0.0 B/op  forks: 1.48 1.47 1.47 1.48 1.48
+ContextFormBenchmark.formB                     chain=3distinct             1.319     ±0.023 ns/op       0.0 B/op  forks: 1.31 1.33 1.32 1.32 1.32
+ContextFormBenchmark.formC                     chain=0                     0.481     ±0.009 ns/op       0.0 B/op  forks: 0.48 0.48 0.48 0.48 0.48
+ContextFormBenchmark.formC                     chain=1                     0.736     ±0.009 ns/op       0.0 B/op  forks: 0.73 0.73 0.74 0.74 0.74
+ContextFormBenchmark.formC                     chain=2distinct             1.296     ±0.023 ns/op       0.0 B/op  forks: 1.29 1.30 1.31 1.29 1.29
+ContextFormBenchmark.formC                     chain=3same                 1.478     ±0.018 ns/op       0.0 B/op  forks: 1.48 1.48 1.48 1.47 1.48
+ContextFormBenchmark.formC                     chain=3distinct             1.368     ±0.045 ns/op       0.0 B/op  forks: 1.38 1.37 1.36 1.35 1.38
+ContextFormBenchmark.formD                     chain=0                     0.482     ±0.012 ns/op       0.0 B/op  forks: 0.48 0.48 0.48 0.49 0.48
+ContextFormBenchmark.formD                     chain=1                     0.739     ±0.007 ns/op       0.0 B/op  forks: 0.74 0.74 0.74 0.74 0.74
+ContextFormBenchmark.formD                     chain=2distinct             0.923     ±0.019 ns/op       0.0 B/op  forks: 0.93 0.92 0.92 0.92 0.92
+ContextFormBenchmark.formD                     chain=3same                 1.108     ±0.014 ns/op       0.0 B/op  forks: 1.10 1.11 1.11 1.11 1.11
+ContextFormBenchmark.formD                     chain=3distinct             1.109     ±0.014 ns/op       0.0 B/op  forks: 1.10 1.11 1.11 1.11 1.11

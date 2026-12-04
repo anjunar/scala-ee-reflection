@@ -1,0 +1,49 @@
+# Phase 6b, final ABAB series of 2026-12-04 (driver scripts/measure-abab.ps1, processor affinity 0xFFFF, see abab-series.txt).
+# A = snapshot of master df95dec, B = this branch at 6eb915b (6b with df95dec merged).
+# Proxy JMH (ap0Phase5Jmh: ProxyCallBenchmark, ClassProxyCallBenchmark), -f 1 -wi 4 -i 5 -w 1s -r 1s -prof gc. Per run: score in ns/op (per-iteration range) and gc.alloc.rate.norm in bytes per op. Runs in the order A1 B1 A2 B2, C2 first, then the Graal JIT. The *_3_distinct_* benchmarks exist only on B.
+
+## C2 (-XX:-UseJVMCICompiler)
+benchmark                                                     A1                           B1                           A2                           B2                           
+ClassProxyCallBenchmark.class_direct_call                     0.45 (0.45-0.45) 0B          0.45 (0.44-0.45) 0B          0.45 (0.44-0.45) 0B          0.45 (0.44-0.46) 0B          
+ClassProxyCallBenchmark.s4_intercepted_0_interceptors         2.32 (2.28-2.38) 0B          2.43 (2.38-2.53) 0B          2.33 (2.28-2.41) 0B          2.44 (2.39-2.57) 0B          
+ClassProxyCallBenchmark.s4_intercepted_1_interceptor          2.74 (2.73-2.75) 0B          2.65 (2.58-2.75) 0B          2.74 (2.72-2.77) 0B          2.69 (2.61-2.79) 0B          
+ClassProxyCallBenchmark.s4_intercepted_3_interceptors         21.36 (21.31-21.42) 208B     11.03 (10.95-11.12) 128B     21.53 (21.48-21.63) 208B     11.23 (11.18-11.28) 128B     
+ClassProxyCallBenchmark.s5_delegating_0_interceptors          4.29 (4.26-4.33) 0B          4.49 (4.46-4.50) 0B          4.32 (4.30-4.35) 0B          4.56 (4.54-4.60) 0B          
+ClassProxyCallBenchmark.s5_delegating_1_interceptor           4.56 (4.53-4.58) 0B          4.65 (4.63-4.66) 0B          4.60 (4.59-4.61) 0B          4.69 (4.68-4.72) 0B          
+ClassProxyCallBenchmark.s5_delegating_3_interceptors          21.79 (21.72-21.90) 208B     11.82 (11.76-11.88) 128B     21.72 (21.64-21.79) 208B     11.81 (11.78-11.86) 128B     
+ProxyCallBenchmark.direct_call                                0.37 (0.37-0.37) 0B          0.37 (0.37-0.37) 0B          0.37 (0.37-0.37) 0B          0.37 (0.37-0.38) 0B          
+ProxyCallBenchmark.jdk_proxy_direct_handler                   0.81 (0.80-0.81) 0B          0.80 (0.80-0.81) 0B          0.81 (0.80-0.81) 0B          0.81 (0.80-0.81) 0B          
+ProxyCallBenchmark.jdk_proxy_method_invoke                    2.45 (2.38-2.50) 0B          2.39 (2.35-2.46) 0B          2.42 (2.37-2.44) 0B          2.40 (2.38-2.44) 0B          
+ProxyCallBenchmark.proxy_context_0_interceptors               7.08 (6.99-7.14) 56B         6.89 (6.84-6.94) 56B         7.04 (7.02-7.05) 56B         6.89 (6.85-6.90) 56B         
+ProxyCallBenchmark.proxy_context_1_interceptor                7.20 (7.12-7.28) 56B         7.08 (6.99-7.14) 56B         7.12 (7.08-7.20) 56B         7.13 (7.05-7.34) 56B         
+ProxyCallBenchmark.proxy_context_3_interceptors               22.18 (22.13-22.27) 200B     12.20 (12.13-12.24) 120B     22.15 (22.03-22.27) 200B     12.25 (12.18-12.33) 120B     
+ProxyCallBenchmark.proxy_fixed_0_interceptors                 7.00 (6.94-7.03) 56B         6.91 (6.88-6.94) 56B         6.85 (6.81-6.89) 56B         6.94 (6.90-6.98) 56B         
+ProxyCallBenchmark.proxy_fixed_1_interceptor                  7.18 (7.14-7.24) 56B         7.13 (7.10-7.16) 56B         7.17 (7.15-7.21) 56B         7.10 (7.07-7.14) 56B         
+ProxyCallBenchmark.proxy_fixed_3_interceptors                 22.12 (21.97-22.25) 200B     12.50 (12.32-12.78) 120B     22.02 (21.99-22.04) 200B     12.45 (12.42-12.48) 120B     
+ClassProxyCallBenchmark.s4_intercepted_3_distinct_interceptors-                            3.26 (3.24-3.28) 0B          -                            3.30 (3.28-3.35) 0B          
+ClassProxyCallBenchmark.s5_delegating_3_distinct_interceptors -                            5.19 (5.18-5.20) 0B          -                            5.20 (5.18-5.24) 0B          
+ProxyCallBenchmark.proxy_context_3_distinct_interceptors      -                            7.66 (7.57-7.73) 56B         -                            7.51 (7.46-7.55) 56B         
+ProxyCallBenchmark.proxy_fixed_3_distinct_interceptors        -                            7.82 (7.72-7.89) 56B         -                            7.80 (7.73-7.87) 56B         
+
+## Graal JIT
+benchmark                                                     A1                           B1                           A2                           B2                           
+ClassProxyCallBenchmark.class_direct_call                     0.48 (0.48-0.48) 0B          0.48 (0.48-0.48) 0B          0.48 (0.47-0.48) 0B          0.48 (0.48-0.49) 0B          
+ClassProxyCallBenchmark.s4_intercepted_0_interceptors         2.45 (2.42-2.46) 0B          2.45 (2.44-2.46) 0B          2.45 (2.44-2.46) 0B          2.45 (2.44-2.46) 0B          
+ClassProxyCallBenchmark.s4_intercepted_1_interceptor          2.74 (2.73-2.75) 0B          2.82 (2.80-2.83) 0B          2.74 (2.70-2.78) 0B          2.81 (2.78-2.83) 0B          
+ClassProxyCallBenchmark.s4_intercepted_3_interceptors         3.69 (3.66-3.71) 0B          3.44 (3.42-3.46) 0B          3.69 (3.67-3.72) 0B          3.42 (3.41-3.43) 0B          
+ClassProxyCallBenchmark.s5_delegating_0_interceptors          4.31 (4.29-4.33) 0B          4.26 (4.21-4.29) 0B          4.28 (4.24-4.30) 0B          4.26 (4.24-4.29) 0B          
+ClassProxyCallBenchmark.s5_delegating_1_interceptor           4.34 (4.32-4.36) 0B          4.49 (4.42-4.55) 0B          4.35 (4.33-4.38) 0B          4.47 (4.44-4.51) 0B          
+ClassProxyCallBenchmark.s5_delegating_3_interceptors          5.50 (5.47-5.52) 0B          4.84 (4.80-4.88) 0B          5.51 (5.49-5.54) 0B          4.88 (4.87-4.91) 0B          
+ProxyCallBenchmark.direct_call                                0.48 (0.48-0.49) 0B          0.48 (0.47-0.48) 0B          0.48 (0.48-0.49) 0B          0.48 (0.48-0.48) 0B          
+ProxyCallBenchmark.jdk_proxy_direct_handler                   0.81 (0.77-0.89) 0B          0.74 (0.74-0.75) 0B          0.74 (0.74-0.75) 0B          0.74 (0.74-0.74) 0B          
+ProxyCallBenchmark.jdk_proxy_method_invoke                    3.14 (3.07-3.18) 0B          3.04 (3.03-3.06) 0B          3.05 (3.03-3.06) 0B          3.04 (3.02-3.08) 0B          
+ProxyCallBenchmark.proxy_context_0_interceptors               4.48 (4.45-4.53) 0B          4.42 (4.38-4.44) 0B          4.47 (4.41-4.51) 0B          4.38 (4.35-4.44) 0B          
+ProxyCallBenchmark.proxy_context_1_interceptor                4.76 (4.63-4.99) 0B          4.70 (4.69-4.72) 0B          4.59 (4.56-4.67) 0B          4.68 (4.65-4.72) 0B          
+ProxyCallBenchmark.proxy_context_3_interceptors               5.64 (5.61-5.72) 0B          5.19 (5.09-5.25) 0B          5.71 (5.60-5.76) 0B          4.94 (4.92-4.97) 0B          
+ProxyCallBenchmark.proxy_fixed_0_interceptors                 4.60 (4.58-4.64) 0B          4.68 (4.63-4.72) 0B          4.66 (4.63-4.69) 0B          4.63 (4.60-4.65) 0B          
+ProxyCallBenchmark.proxy_fixed_1_interceptor                  4.60 (4.58-4.64) 0B          4.73 (4.70-4.75) 0B          4.61 (4.59-4.64) 0B          4.69 (4.67-4.71) 0B          
+ProxyCallBenchmark.proxy_fixed_3_interceptors                 5.65 (5.58-5.77) 0B          5.06 (4.96-5.13) 0B          5.66 (5.64-5.68) 0B          5.04 (5.00-5.08) 0B          
+ClassProxyCallBenchmark.s4_intercepted_3_distinct_interceptors-                            3.42 (3.40-3.44) 0B          -                            3.42 (3.41-3.46) 0B          
+ClassProxyCallBenchmark.s5_delegating_3_distinct_interceptors -                            4.87 (4.83-4.90) 0B          -                            4.84 (4.80-4.86) 0B          
+ProxyCallBenchmark.proxy_context_3_distinct_interceptors      -                            5.03 (4.94-5.07) 0B          -                            5.03 (4.96-5.08) 0B          
+ProxyCallBenchmark.proxy_fixed_3_distinct_interceptors        -                            5.12 (5.08-5.16) 0B          -                            5.02 (4.99-5.04) 0B          

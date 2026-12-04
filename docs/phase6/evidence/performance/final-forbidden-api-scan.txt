@@ -1,0 +1,84 @@
+# Forbidden-API scan of the final checks (verify-static, step "scan"), Scala 3.9.0, then Scala 3.10.1
+
+## Scala 3.9.0
+
+Forbidden-API scan (ADR-007, architecture section 13.5)
+scala-ee-reflection-api  282 class files,  34532 references checked, 688 invokedynamic constants (classes with lambdas: 24, with indy string concatenation: 43)
+scala-ee-reflection-runtime   77 class files,  13170 references checked, 326 invokedynamic constants (classes with lambdas: 26, with indy string concatenation: 32)
+ap0-domain (generated)    5 class files,    160 references checked,   0 invokedynamic constants (classes with lambdas: 0, with indy string concatenation: 0); generated code: must be 0
+ap0-app (generated)       3 class files,     86 references checked,   0 invokedynamic constants (classes with lambdas: 0, with indy string concatenation: 0); generated code: must be 0
+ap0-ann-base (generated)   10 class files,    355 references checked,   0 invokedynamic constants (classes with lambdas: 0, with indy string concatenation: 0); generated code: must be 0
+ap0-ann-app (generated)    6 class files,    233 references checked,   0 invokedynamic constants (classes with lambdas: 0, with indy string concatenation: 0); generated code: must be 0
+ap0-ext (generated)      13 class files,    615 references checked,   0 invokedynamic constants (classes with lambdas: 0, with indy string concatenation: 0); generated code: must be 0
+ap0-phase1 (generated)   77 class files,   2802 references checked,   0 invokedynamic constants (classes with lambdas: 0, with indy string concatenation: 0); generated code: must be 0
+ap0-phase2 (generated)   41 class files,   1506 references checked,   0 invokedynamic constants (classes with lambdas: 0, with indy string concatenation: 0); generated code: must be 0
+ap0-phase2-java (generated)   15 class files,    588 references checked,   0 invokedynamic constants (classes with lambdas: 0, with indy string concatenation: 0); generated code: must be 0
+ap0-phase5-lib (generated)   22 class files,    608 references checked,   0 invokedynamic constants (classes with lambdas: 0, with indy string concatenation: 0); generated code: must be 0
+ap0-phase5 (generated)   84 class files,   4276 references checked,   0 invokedynamic constants (classes with lambdas: 0, with indy string concatenation: 0); generated code: must be 0
+ap0-phase4 (generated)   54 class files,   1987 references checked,   0 invokedynamic constants (classes with lambdas: 0, with indy string concatenation: 0); generated code: must be 0
+ap0-phase5-app (generated)   28 class files,   1050 references checked,   0 invokedynamic constants (classes with lambdas: 0, with indy string concatenation: 0); generated code: must be 0
+ap0-ext (PrivateAccess expansions)    3 class files,    156 references checked,   0 invokedynamic constants (classes with lambdas: 0, with indy string concatenation: 0); generated code: must be 0
+note: scala-ee-reflection-api: com/anjunar/scalaee/reflection/internal/Discovery$ uses java.util.ServiceLoader (allowed for the two provider interfaces, ADR-007)
+java.lang.reflect references outside compile-time-only code: 0 (allowed: none, generated proxies)
+exempt (compile time only): scala-ee-reflection-api: com/anjunar/scalaee/reflection/internal/quoted/TypeLifter$ -> scala/runtime/LazyVals$Evaluating$: lazy val (13.1 rule 2)
+exempt (compile time only): scala-ee-reflection-api: com/anjunar/scalaee/reflection/internal/quoted/TypeLifter$ -> scala/runtime/LazyVals: lazy val (13.1 rule 2)
+exempt (compile time only): scala-ee-reflection-api: com/anjunar/scalaee/reflection/internal/quoted/TypeLifter$ -> scala/runtime/LazyVals$LazyValControlState: lazy val (13.1 rule 2)
+exempt (compile time only): scala-ee-reflection-api: com/anjunar/scalaee/reflection/internal/quoted/TypeLifter$ -> scala/runtime/LazyVals$NullValue$: lazy val (13.1 rule 2)
+exempt (compile time only): scala-ee-reflection-api: com/anjunar/scalaee/reflection/internal/quoted/TypeLifter$ -> scala/runtime/LazyVals$Waiting: lazy val (13.1 rule 2)
+exempt (compile time only): scala-ee-reflection-api: com/anjunar/scalaee/reflection/internal/quoted/TypeLifter$ -> java/lang/invoke/MethodHandles.lookup: MethodHandles lookup (ADR-007)
+exempt (compile time only): scala-ee-reflection-api: com/anjunar/scalaee/reflection/internal/quoted/TypeLifter$ -> java/lang/invoke/VarHandle: VarHandle: lazy val or reflective field access (13.1 rule 2)
+exempt (compile time only): scala-ee-reflection-api: com/anjunar/scalaee/reflection/internal/quoted/TypeLifter$ -> java/lang/invoke/MethodHandles$Lookup.findVarHandle: lookup through MethodHandles.Lookup (ADR-007)
+exempt (compile time only): scala-ee-reflection-api: com/anjunar/scalaee/reflection/internal/quoted/TypeLifter$ -> scala/runtime/LazyVals$NullValue$.MODULE$: lazy val (13.1 rule 2)
+exempt (compile time only): scala-ee-reflection-api: com/anjunar/scalaee/reflection/internal/quoted/TypeLifter$ -> scala/runtime/LazyVals$Evaluating$.MODULE$: lazy val (13.1 rule 2)
+exempt (compile time only): scala-ee-reflection-api: com/anjunar/scalaee/reflection/internal/quoted/TypeLifter$ -> java/lang/invoke/VarHandle.compareAndSet: VarHandle: lazy val or reflective field access (13.1 rule 2)
+exempt (compile time only): scala-ee-reflection-api: com/anjunar/scalaee/reflection/internal/quoted/TypeLifter$ -> scala/runtime/LazyVals$Waiting.countDown: lazy val (13.1 rule 2)
+exempt (compile time only): scala-ee-reflection-api: com/anjunar/scalaee/reflection/internal/quoted/TypeLifter$ -> scala/runtime/LazyVals$Waiting.<init>: lazy val (13.1 rule 2)
+exempt (compile time only): scala-ee-reflection-api: com/anjunar/scalaee/reflection/internal/quoted/TypeLifter$ -> scala/runtime/LazyVals$Waiting.await: lazy val (13.1 rule 2)
+result: PASS (0 violations, 14 exempt findings)
+
+Forbidden-API scan (ADR-007, architecture section 13.5)
+ap0-synthetic (generated) 1114 class files, 111335 references checked,   0 invokedynamic constants (classes with lambdas: 0, with indy string concatenation: 0); generated code: must be 0
+java.lang.reflect references outside compile-time-only code: 0 (allowed: none, generated proxies)
+result: PASS (0 violations, 0 exempt findings)
+
+## Scala 3.10.1
+
+Forbidden-API scan (ADR-007, architecture section 13.5)
+scala-ee-reflection-api  282 class files,  34354 references checked, 688 invokedynamic constants (classes with lambdas: 24, with indy string concatenation: 43)
+scala-ee-reflection-runtime   77 class files,  13081 references checked, 326 invokedynamic constants (classes with lambdas: 26, with indy string concatenation: 32)
+ap0-domain (generated)    5 class files,    160 references checked,   0 invokedynamic constants (classes with lambdas: 0, with indy string concatenation: 0); generated code: must be 0
+ap0-app (generated)       3 class files,     86 references checked,   0 invokedynamic constants (classes with lambdas: 0, with indy string concatenation: 0); generated code: must be 0
+ap0-ann-base (generated)   10 class files,    355 references checked,   0 invokedynamic constants (classes with lambdas: 0, with indy string concatenation: 0); generated code: must be 0
+ap0-ann-app (generated)    6 class files,    233 references checked,   0 invokedynamic constants (classes with lambdas: 0, with indy string concatenation: 0); generated code: must be 0
+ap0-ext (generated)      13 class files,    615 references checked,   0 invokedynamic constants (classes with lambdas: 0, with indy string concatenation: 0); generated code: must be 0
+ap0-phase1 (generated)   77 class files,   2802 references checked,   0 invokedynamic constants (classes with lambdas: 0, with indy string concatenation: 0); generated code: must be 0
+ap0-phase2 (generated)   41 class files,   1506 references checked,   0 invokedynamic constants (classes with lambdas: 0, with indy string concatenation: 0); generated code: must be 0
+ap0-phase2-java (generated)   15 class files,    588 references checked,   0 invokedynamic constants (classes with lambdas: 0, with indy string concatenation: 0); generated code: must be 0
+ap0-phase5-lib (generated)   22 class files,    608 references checked,   0 invokedynamic constants (classes with lambdas: 0, with indy string concatenation: 0); generated code: must be 0
+ap0-phase5 (generated)   84 class files,   4276 references checked,   0 invokedynamic constants (classes with lambdas: 0, with indy string concatenation: 0); generated code: must be 0
+ap0-phase4 (generated)   54 class files,   1987 references checked,   0 invokedynamic constants (classes with lambdas: 0, with indy string concatenation: 0); generated code: must be 0
+ap0-phase5-app (generated)   28 class files,   1050 references checked,   0 invokedynamic constants (classes with lambdas: 0, with indy string concatenation: 0); generated code: must be 0
+ap0-ext (PrivateAccess expansions)    3 class files,    156 references checked,   0 invokedynamic constants (classes with lambdas: 0, with indy string concatenation: 0); generated code: must be 0
+note: scala-ee-reflection-api: com/anjunar/scalaee/reflection/internal/Discovery$ uses java.util.ServiceLoader (allowed for the two provider interfaces, ADR-007)
+java.lang.reflect references outside compile-time-only code: 0 (allowed: none, generated proxies)
+exempt (compile time only): scala-ee-reflection-api: com/anjunar/scalaee/reflection/internal/quoted/TypeLifter$ -> scala/runtime/LazyVals$Evaluating$: lazy val (13.1 rule 2)
+exempt (compile time only): scala-ee-reflection-api: com/anjunar/scalaee/reflection/internal/quoted/TypeLifter$ -> scala/runtime/LazyVals: lazy val (13.1 rule 2)
+exempt (compile time only): scala-ee-reflection-api: com/anjunar/scalaee/reflection/internal/quoted/TypeLifter$ -> scala/runtime/LazyVals$LazyValControlState: lazy val (13.1 rule 2)
+exempt (compile time only): scala-ee-reflection-api: com/anjunar/scalaee/reflection/internal/quoted/TypeLifter$ -> scala/runtime/LazyVals$NullValue$: lazy val (13.1 rule 2)
+exempt (compile time only): scala-ee-reflection-api: com/anjunar/scalaee/reflection/internal/quoted/TypeLifter$ -> scala/runtime/LazyVals$Waiting: lazy val (13.1 rule 2)
+exempt (compile time only): scala-ee-reflection-api: com/anjunar/scalaee/reflection/internal/quoted/TypeLifter$ -> java/lang/invoke/MethodHandles.lookup: MethodHandles lookup (ADR-007)
+exempt (compile time only): scala-ee-reflection-api: com/anjunar/scalaee/reflection/internal/quoted/TypeLifter$ -> java/lang/invoke/VarHandle: VarHandle: lazy val or reflective field access (13.1 rule 2)
+exempt (compile time only): scala-ee-reflection-api: com/anjunar/scalaee/reflection/internal/quoted/TypeLifter$ -> java/lang/invoke/MethodHandles$Lookup.findVarHandle: lookup through MethodHandles.Lookup (ADR-007)
+exempt (compile time only): scala-ee-reflection-api: com/anjunar/scalaee/reflection/internal/quoted/TypeLifter$ -> scala/runtime/LazyVals$NullValue$.MODULE$: lazy val (13.1 rule 2)
+exempt (compile time only): scala-ee-reflection-api: com/anjunar/scalaee/reflection/internal/quoted/TypeLifter$ -> scala/runtime/LazyVals$Evaluating$.MODULE$: lazy val (13.1 rule 2)
+exempt (compile time only): scala-ee-reflection-api: com/anjunar/scalaee/reflection/internal/quoted/TypeLifter$ -> java/lang/invoke/VarHandle.compareAndSet: VarHandle: lazy val or reflective field access (13.1 rule 2)
+exempt (compile time only): scala-ee-reflection-api: com/anjunar/scalaee/reflection/internal/quoted/TypeLifter$ -> scala/runtime/LazyVals$Waiting.countDown: lazy val (13.1 rule 2)
+exempt (compile time only): scala-ee-reflection-api: com/anjunar/scalaee/reflection/internal/quoted/TypeLifter$ -> scala/runtime/LazyVals$Waiting.<init>: lazy val (13.1 rule 2)
+exempt (compile time only): scala-ee-reflection-api: com/anjunar/scalaee/reflection/internal/quoted/TypeLifter$ -> scala/runtime/LazyVals$Waiting.await: lazy val (13.1 rule 2)
+result: PASS (0 violations, 14 exempt findings)
+
+Forbidden-API scan (ADR-007, architecture section 13.5)
+ap0-synthetic (generated) 1114 class files, 111335 references checked,   0 invokedynamic constants (classes with lambdas: 0, with indy string concatenation: 0); generated code: must be 0
+java.lang.reflect references outside compile-time-only code: 0 (allowed: none, generated proxies)
+result: PASS (0 violations, 0 exempt findings)
+

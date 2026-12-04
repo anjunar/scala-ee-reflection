@@ -47,15 +47,16 @@ $Root = (Resolve-Path $Root).Path
 Set-Location $Root
 New-Item -ItemType Directory -Force $Evidence | Out-Null
 $Evidence = (Resolve-Path $Evidence).Path
-# Phase 6a (docs/phase6/proxies-index.md, 11.3 issue 9): the variables this script sets for the sbt server it starts are
-# restored when it ends, also on a terminating error, so that a later build from the calling process does not run with
-# them (before, a corpus run after `-ScalaVersion 3.10.1` built with 3.10.1).
-$PreviousScalaVersion = $env:SCALA_EE_SCALA_VERSION
-$PreviousSbtOpts = $env:SBT_OPTS
+# Phase 6a (docs/phase6/proxies-index.md, 11.3 issue 9) and 6b: the variables this script sets for the sbt server it
+# starts are restored when it ends, also on a terminating error, so that a later build from the calling process does not
+# run with them (before, a corpus run after `-ScalaVersion 3.10.1` built with 3.10.1, and a later build used the private
+# action cache of this run).
+$SavedEnv = @{}
+foreach ($name in 'SCALA_EE_SCALA_VERSION', 'SBT_OPTS', 'LLVM_BIN', 'SBT_LOCAL_CACHE') {
+  $SavedEnv[$name] = [Environment]::GetEnvironmentVariable($name)
+}
 function Restore-CallerEnvironment {
-  foreach ($v in @(@('SCALA_EE_SCALA_VERSION', $PreviousScalaVersion), @('SBT_OPTS', $PreviousSbtOpts))) {
-    if ($null -eq $v[1]) { Remove-Item "Env:$($v[0])" -ErrorAction SilentlyContinue } else { Set-Item "Env:$($v[0])" $v[1] }
-  }
+  foreach ($name in $SavedEnv.Keys) { [Environment]::SetEnvironmentVariable($name, $SavedEnv[$name]) }
 }
 trap { Restore-CallerEnvironment; break }
 $env:SCALA_EE_SCALA_VERSION = $ScalaVersion
@@ -251,6 +252,7 @@ try {
 }
 finally {
   if (-not $KeepServer -and -not $Batch) { & sbt --client shutdown 2>&1 | Out-Null }
+  Restore-CallerEnvironment
 }
 
 # ---- Result files ------------------------------------------------------------------------------------------------------

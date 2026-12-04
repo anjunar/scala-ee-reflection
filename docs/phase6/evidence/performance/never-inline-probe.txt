@@ -1,0 +1,101 @@
+Phase 6b, section 3.5: the bound of keeping the handle call out of every generated override. Builds of this branch at 657d275 (cold split) with
+SCALA_EE_NATIVE_PROBE_OPTIONS="-H:+UnlockExperimentalVMOptions -H:NeverInline=com.anjunar.scalaee.reflection.runtime.proxy.RuntimeHandle.invoke,com.anjunar.scalaee.reflection.runtime.proxy.InterceptedHandle.invoke -H:-UnlockExperimentalVMOptions"
+(trial, before the 6a-P merge; no build of the repository sets the variable). The builder lists the option as experimental:
+ 1 experimental option(s) unlocked:
+ - '-H:NeverInline' (origin(s): command line)
+
+== class proxies
+Native executable size per proxy shape (14.4, 11.8): per size, the proxy image (ProxyMain, generated proxy classes)
+and the descriptor-only image (MetadataMain, the same calls through descriptors), both --exact-reachability-metadata, no metadata on the class path.
+Open classes (generated proxies, milestone 6): per class its trait proxy, its delegating class proxy (S5) and its intercepted subclass (S4), each created and called; MetadataMain calls the target three times.
+shapes   1: proxies   15.745.024 bytes, descriptors only   15.556.608 bytes, difference    188.416 bytes; shapes 2, checksum 18
+shapes  10: proxies   15.859.712 bytes, descriptors only   15.585.280 bytes, difference    274.432 bytes; shapes 20, checksum 450
+shapes 100: proxies   17.850.368 bytes, descriptors only   15.962.112 bytes, difference  1.888.256 bytes; shapes 200, checksum 31770
+marginal per shape between 1 and 100 shapes: proxies 21.266 bytes, descriptors only 4.096 bytes, attributable to the proxy 17.170 bytes
+fixed cost of the proxy runtime and the first shape (difference at 1 shape): 188.416 bytes
+
+== trait shapes
+Native executable size per proxy shape (14.4, 11.8): per size, the proxy image (ProxyMain, generated proxy classes)
+and the descriptor-only image (MetadataMain, the same calls through descriptors), both --exact-reachability-metadata, no metadata on the class path.
+shapes   1: proxies   15.732.736 bytes, descriptors only   15.560.704 bytes, difference    172.032 bytes; shapes 1, checksum 6
+shapes  10: proxies   15.794.176 bytes, descriptors only   15.593.472 bytes, difference    200.704 bytes; shapes 10, checksum 150
+shapes 100: proxies   16.551.936 bytes, descriptors only   15.962.112 bytes, difference    589.824 bytes; shapes 100, checksum 10590
+marginal per shape between 1 and 100 shapes: proxies 8.275 bytes, descriptors only 4.055 bytes, attributable to the proxy 4.220 bytes
+fixed cost of the proxy runtime and the first shape (difference at 1 shape): 172.032 bytes
+
+== call overhead
+# HotSpot, Graal JIT, exit code 0
+platform: JVM Java HotSpot(TM) 64-Bit Server VM 25.0.4.1+1-LTS-jvmci-25.3-b22
+checksum 200000010000000
+method Exotic.++(Int): Int, 20000000 calls per round, 7 rounds, first 2 warm-up; ns per call: median [min, max] of the measured rounds, loop included
+  direct                               0.05  [  0.05,   0.05]
+  jdk proxy, direct handler            0.05  [  0.05,   0.05]
+  proxy, fixed, 0 interceptors         4.58  [  4.54,   5.04]
+  proxy, fixed, 1 interceptor          5.16  [  5.08,   5.20]
+  proxy, fixed, 3 interceptors         5.67  [  5.62,   5.70]
+  proxy, context, 0 interceptors       4.53  [  4.45,   4.59]
+  proxy, context, 1 interceptor        5.16  [  5.10,   5.23]
+  proxy, context, 3 interceptors       5.71  [  5.63,   5.77]
+  proxy, fixed, 3 distinct             5.74  [  5.71,   5.76]
+  proxy, context, 3 distinct           5.69  [  5.67,   5.90]
+checksum 599999970000000
+method Tariff.price(Int): Long, the same rounds
+  class, direct                        0.05  [  0.05,   0.05]
+  S4 intercepted, 0 interceptors       2.77  [  2.75,   2.84]
+  S4 intercepted, 1 interceptor        3.10  [  3.08,   6.92]
+  S4 intercepted, 3 interceptors       3.48  [  3.47,   3.56]
+  S5 delegating, 0 interceptors        4.89  [  4.85,   4.94]
+  S5 delegating, 1 interceptor         5.06  [  5.00,   5.07]
+  S5 delegating, 3 interceptors        5.82  [  5.79,   5.92]
+  S4 intercepted, 3 distinct           3.51  [  3.49,   3.55]
+  S5 delegating, 3 distinct            5.84  [  5.80,   5.92]
+# HotSpot, C2, exit code 0
+platform: JVM Java HotSpot(TM) 64-Bit Server VM 25.0.4.1+1-LTS-jvmci-25.3-b22
+checksum 200000010000000
+method Exotic.++(Int): Int, 20000000 calls per round, 7 rounds, first 2 warm-up; ns per call: median [min, max] of the measured rounds, loop included
+  direct                               0.19  [  0.19,   0.19]
+  jdk proxy, direct handler            0.55  [  0.55,   0.56]
+  proxy, fixed, 0 interceptors         6.83  [  6.69,   6.93]
+  proxy, fixed, 1 interceptor          8.49  [  8.41,   8.60]
+  proxy, fixed, 3 interceptors        11.75  [ 11.69,  11.85]
+  proxy, context, 0 interceptors       6.82  [  6.78,   6.90]
+  proxy, context, 1 interceptor        8.51  [  8.45,   8.77]
+  proxy, context, 3 interceptors      11.90  [ 11.75,  12.01]
+  proxy, fixed, 3 distinct             8.89  [  8.83,   8.98]
+  proxy, context, 3 distinct           8.90  [  8.82,   8.95]
+checksum 599999970000000
+method Tariff.price(Int): Long, the same rounds
+  class, direct                        0.28  [  0.27,   0.29]
+  S4 intercepted, 0 interceptors       5.47  [  5.41,   5.56]
+  S4 intercepted, 1 interceptor        8.24  [  8.19,   8.29]
+  S4 intercepted, 3 interceptors      11.33  [ 11.16,  11.44]
+  S5 delegating, 0 interceptors        6.47  [  6.39,   6.67]
+  S5 delegating, 1 interceptor         8.99  [  8.90,   9.21]
+  S5 delegating, 3 interceptors       12.39  [ 12.24,  12.47]
+  S4 intercepted, 3 distinct           8.53  [  8.45,   8.59]
+  S5 delegating, 3 distinct            9.36  [  9.33,   9.46]
+# native image, exit code 0
+platform: native image
+checksum 200000010000000
+method Exotic.++(Int): Int, 20000000 calls per round, 7 rounds, first 2 warm-up; ns per call: median [min, max] of the measured rounds, loop included
+  direct                               0.68  [  0.66,   0.68]
+  jdk proxy, direct handler            1.54  [  1.53,   1.62]
+  proxy, fixed, 0 interceptors         7.93  [  7.88,   8.04]
+  proxy, fixed, 1 interceptor         11.19  [ 11.01,  11.40]
+  proxy, fixed, 3 interceptors        15.90  [ 15.73,  16.06]
+  proxy, context, 0 interceptors       7.70  [  7.57,   7.74]
+  proxy, context, 1 interceptor       11.48  [ 11.14,  11.61]
+  proxy, context, 3 interceptors      16.26  [ 16.05,  16.52]
+  proxy, fixed, 3 distinct            15.91  [ 15.84,  16.34]
+  proxy, context, 3 distinct          15.95  [ 15.88,  16.00]
+checksum 599999970000000
+method Tariff.price(Int): Long, the same rounds
+  class, direct                        0.37  [  0.36,   0.37]
+  S4 intercepted, 0 interceptors       6.46  [  6.38,   6.79]
+  S4 intercepted, 1 interceptor        9.93  [  9.88,  10.05]
+  S4 intercepted, 3 interceptors      14.32  [ 14.01,  14.55]
+  S5 delegating, 0 interceptors        7.43  [  7.37,   7.53]
+  S5 delegating, 1 interceptor        11.07  [ 10.82,  11.30]
+  S5 delegating, 3 interceptors       15.84  [ 15.53,  15.87]
+  S4 intercepted, 3 distinct          14.61  [ 14.46,  15.01]
+  S5 delegating, 3 distinct           15.93  [ 15.77,  15.98]

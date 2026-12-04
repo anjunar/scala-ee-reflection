@@ -1,0 +1,120 @@
+# Phase 6b, second series of 2026-12-04, after the driver (see abab-series.txt): A = snapshot of master df95dec, B' = this branch at d79ff2a.
+# The type-document decode on the first typeInfo (phase-4 report 11.3 point 4), report 2.11: scripts/TypeDocumentProbe.java
+# in cold JVMs on the run-time class path of each module with metadata (from the argument files of measureNative), after
+# each run of boot-quiet.txt, through the scratch script typedoc-runs.js (source below), processor affinity 0xFFFF.
+
+################ run 1
+# typedoc-runs: 5 cold JVMs per module, 2026-12-04T15:14:44.111Z, probe scripts/TypeDocumentProbe.java
+## B-synthetic: class path of <scratch>/snap-6b/target/out/jvm/scala-3.9.0/ap0-synthetic/ap0/measure/synthetic-jvm-with-1.args (6 entries)
+run 1:
+  registry bootstrap through the API: 104179 us (1112 classes)
+  first typeInfo(java/io/Serializable#) through the registry (decodes every module's type document): 11364 us (found); second 6 us
+  module com_anjunar_ap0_synthetic: type document 1 chunks, 12500 chars, 50 entries; decoded again 1591 us and 1082 us
+run 2:
+  registry bootstrap through the API: 107395 us (1112 classes)
+  first typeInfo(java/io/Serializable#) through the registry (decodes every module's type document): 11165 us (found); second 6 us
+  module com_anjunar_ap0_synthetic: type document 1 chunks, 12500 chars, 50 entries; decoded again 1760 us and 897 us
+run 3:
+  registry bootstrap through the API: 106009 us (1112 classes)
+  first typeInfo(java/io/Serializable#) through the registry (decodes every module's type document): 11652 us (found); second 6 us
+  module com_anjunar_ap0_synthetic: type document 1 chunks, 12500 chars, 50 entries; decoded again 1508 us and 842 us
+run 4:
+  registry bootstrap through the API: 115066 us (1112 classes)
+  first typeInfo(java/io/Serializable#) through the registry (decodes every module's type document): 11444 us (found); second 3 us
+  module com_anjunar_ap0_synthetic: type document 1 chunks, 12500 chars, 50 entries; decoded again 1772 us and 1057 us
+run 5:
+  registry bootstrap through the API: 105949 us (1112 classes)
+  first typeInfo(java/io/Serializable#) through the registry (decodes every module's type document): 11598 us (found); second 6 us
+  module com_anjunar_ap0_synthetic: type document 1 chunks, 12500 chars, 50 entries; decoded again 1588 us and 979 us
+## B-realistic: class path of <scratch>/snap-6b/target/out/jvm/scala-3.9.0/ap0-realistic/ap0/measure/realistic-jvm-with-1.args (6 entries)
+run 1:
+  registry bootstrap through the API: 108972 us (1088 classes)
+  first typeInfo(java/io/Serializable#) through the registry (decodes every module's type document): 11448 us (found); second 1 us
+  module com_anjunar_ap0_realistic: type document 1 chunks, 26345 chars, 236 entries; decoded again 1896 us and 1193 us
+run 2:
+  registry bootstrap through the API: 107544 us (1088 classes)
+  first typeInfo(java/io/Serializable#) through the registry (decodes every module's type document): 12536 us (found); second 2 us
+  module com_anjunar_ap0_realistic: type document 1 chunks, 26345 chars, 236 entries; decoded again 1909 us and 1299 us
+run 3:
+  registry bootstrap through the API: 109961 us (1088 classes)
+  first typeInfo(java/io/Serializable#) through the registry (decodes every module's type document): 11261 us (found); second 1 us
+  module com_anjunar_ap0_realistic: type document 1 chunks, 26345 chars, 236 entries; decoded again 1737 us and 1001 us
+run 4:
+  registry bootstrap through the API: 110868 us (1088 classes)
+  first typeInfo(java/io/Serializable#) through the registry (decodes every module's type document): 12816 us (found); second 2 us
+  module com_anjunar_ap0_realistic: type document 1 chunks, 26345 chars, 236 entries; decoded again 2038 us and 1280 us
+run 5:
+  registry bootstrap through the API: 111465 us (1088 classes)
+  first typeInfo(java/io/Serializable#) through the registry (decodes every module's type document): 11688 us (found); second 2 us
+  module com_anjunar_ap0_realistic: type document 1 chunks, 26345 chars, 236 entries; decoded again 1669 us and 1111 us
+# machine load before: 1,60 cores over 15 s; affinity 0xFFFF
+
+################ run 2
+# typedoc-runs: 5 cold JVMs per module, 2026-12-04T15:16:37.218Z, probe scripts/TypeDocumentProbe.java
+## B-synthetic: class path of <scratch>/snap-6b/target/out/jvm/scala-3.9.0/ap0-synthetic/ap0/measure/synthetic-jvm-with-1.args (6 entries)
+run 1:
+  registry bootstrap through the API: 106681 us (1112 classes)
+  first typeInfo(java/io/Serializable#) through the registry (decodes every module's type document): 11697 us (found); second 6 us
+  module com_anjunar_ap0_synthetic: type document 1 chunks, 12500 chars, 50 entries; decoded again 1612 us and 1094 us
+run 2:
+  registry bootstrap through the API: 107547 us (1112 classes)
+  first typeInfo(java/io/Serializable#) through the registry (decodes every module's type document): 11315 us (found); second 6 us
+  module com_anjunar_ap0_synthetic: type document 1 chunks, 12500 chars, 50 entries; decoded again 1492 us and 961 us
+run 3:
+  registry bootstrap through the API: 105115 us (1112 classes)
+  first typeInfo(java/io/Serializable#) through the registry (decodes every module's type document): 11258 us (found); second 6 us
+  module com_anjunar_ap0_synthetic: type document 1 chunks, 12500 chars, 50 entries; decoded again 1630 us and 1019 us
+run 4:
+  registry bootstrap through the API: 110468 us (1112 classes)
+  first typeInfo(java/io/Serializable#) through the registry (decodes every module's type document): 11865 us (found); second 2 us
+  module com_anjunar_ap0_synthetic: type document 1 chunks, 12500 chars, 50 entries; decoded again 1536 us and 961 us
+run 5:
+  registry bootstrap through the API: 108348 us (1112 classes)
+  first typeInfo(java/io/Serializable#) through the registry (decodes every module's type document): 10956 us (found); second 3 us
+  module com_anjunar_ap0_synthetic: type document 1 chunks, 12500 chars, 50 entries; decoded again 1417 us and 1033 us
+## B-realistic: class path of <scratch>/snap-6b/target/out/jvm/scala-3.9.0/ap0-realistic/ap0/measure/realistic-jvm-with-1.args (6 entries)
+run 1:
+  registry bootstrap through the API: 113656 us (1088 classes)
+  first typeInfo(java/io/Serializable#) through the registry (decodes every module's type document): 12687 us (found); second 2 us
+  module com_anjunar_ap0_realistic: type document 1 chunks, 26345 chars, 236 entries; decoded again 2109 us and 1309 us
+run 2:
+  registry bootstrap through the API: 109606 us (1088 classes)
+  first typeInfo(java/io/Serializable#) through the registry (decodes every module's type document): 12633 us (found); second 2 us
+  module com_anjunar_ap0_realistic: type document 1 chunks, 26345 chars, 236 entries; decoded again 1944 us and 1129 us
+run 3:
+  registry bootstrap through the API: 110120 us (1088 classes)
+  first typeInfo(java/io/Serializable#) through the registry (decodes every module's type document): 12262 us (found); second 2 us
+  module com_anjunar_ap0_realistic: type document 1 chunks, 26345 chars, 236 entries; decoded again 1734 us and 1170 us
+run 4:
+  registry bootstrap through the API: 113666 us (1088 classes)
+  first typeInfo(java/io/Serializable#) through the registry (decodes every module's type document): 14471 us (found); second 2 us
+  module com_anjunar_ap0_realistic: type document 1 chunks, 26345 chars, 236 entries; decoded again 1846 us and 892 us
+run 5:
+  registry bootstrap through the API: 112996 us (1088 classes)
+  first typeInfo(java/io/Serializable#) through the registry (decodes every module's type document): 11976 us (found); second 2 us
+  module com_anjunar_ap0_realistic: type document 1 chunks, 26345 chars, 236 entries; decoded again 1719 us and 1207 us
+# machine load before: 1,80 cores over 15 s; affinity 0xFFFF
+
+# typedoc-runs.js:
+#   // Phase 6b, 2.11: scripts/TypeDocumentProbe.java in fresh JVMs on the run-time class path of a module with metadata
+#   // (taken from the argument file measureNative left). Usage: node typedoc-runs.js <runs> <name>=<args file> ...
+#   const { spawnSync } = require('child_process');
+#   const fs = require('fs');
+#   const JAVA = 'D:/Development/graalvm-25.3.4.1+1.1/bin/java.exe';
+#   const PROBE = 'C:/Users/Patrick/IdeaProjects/scala-ee-reflection/.claude/worktrees/phase6b-performance-d8816b/scripts/TypeDocumentProbe.java';
+#   const runs = +process.argv[2];
+#   console.log(`# typedoc-runs: ${runs} cold JVMs per module, ${new Date().toISOString()}, probe ${PROBE.split('/').slice(-2).join('/')}`);
+#   for (const a of process.argv.slice(3)) {
+#     const i = a.indexOf('=');
+#     const name = a.slice(0, i), file = a.slice(i + 1);
+#     const lines = fs.readFileSync(file, 'utf8').split(/\r?\n/).map(l => l.trim()).filter(Boolean).map(l => l.replace(/^"|"$/g, '').replace(/\\\\/g, '\\'));
+#     const cp = lines[lines.indexOf('-cp') + 1];
+#     console.log(`## ${name}: class path of ${file.replace(/^.*scratchpad[\\/]/, '<scratch>/')} (${cp.split(';').length} entries)`);
+#     for (let r = 0; r < runs; r++) {
+#       const p = spawnSync(JAVA, ['-cp', cp, PROBE], { encoding: 'utf8' });
+#       if (p.status !== 0) { console.log(`run ${r + 1}: exit ${p.status}\n${p.stdout}\n${p.stderr}`); break; }
+#       console.log(`run ${r + 1}:`);
+#       for (const l of p.stdout.split(/\r?\n/).filter(Boolean)) console.log('  ' + l);
+#     }
+#   }
+#   
