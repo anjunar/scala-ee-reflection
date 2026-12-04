@@ -89,7 +89,7 @@ What counts as public: everything in [api-1.0.md](api-1.0.md). In particular:
 | Check | What | Where |
 |---|---|---|
 | MiMa (`mimaReportBinaryIssues`) | the JVM rows of api and testkit, and the sbt plugin, against every baseline; the api's `internal` and the plugin's `sbt.internal` packages excluded | `scripts/verify-compatibility.ps1`, CI job `compatibility` |
-| TASTy-MiMa (`tastyMiMaReportIssues`) | api and testkit (JVM and Scala.js rows) and the sbt plugin against every baseline; `internal` and `sbt.internal` are artifact-private | same |
+| TASTy-MiMa (`tastyMiMaReportIssues`) | api and testkit (JVM and Scala.js rows) and the sbt plugin against every baseline; `internal` and `sbt.internal` are excluded, as for MiMa | same |
 | Not checked by MiMa or TASTy-MiMa | the Scala Native rows (compiled from the same shared sources as the JVM and Scala.js rows; only the discovery seam in `internal` is per platform), the runtime and the generator (no API) | — |
 | ABI across builds | this runtime rejects modules of ABI 3 and earlier package names with the ABI message; modules of the archived ABI 4 build (the tag `v1.0.0` once it exists, before that `0d22ece`) load on this runtime with the member counts their own runtime gave, and their generated code runs on it: constructors, methods, properties, and target-less, delegating, class and intercepted proxies, without a `LinkageError` (E3, review finding F8) | `scripts/verify-abi-compat.ps1`, CI job `scenarios` (and with Scala 3.10.1 in `scala-next-scenarios`) |
 | Forward reading | a 1.0 reader skips unknown records and modifier words; `x r` of a later release is rejected with both releases named | unit tests (`ForwardCompatibilityCodecSuite`, `SpecCodecSuite`, `EntryPointCodecSuite`) |

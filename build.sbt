@@ -154,7 +154,11 @@ def compatibilitySettings(internalPackages: Seq[String]): Seq[Setting[?]] = Tast
   mimaPreviousArtifacts := compatibilityBaselines((ThisBuild / baseDirectory).value).map(v => organization.value %% moduleName.value % v).toSet,
   mimaBinaryIssueFilters ++= internalPackages.map(p => com.typesafe.tools.mima.core.ProblemFilters.exclude[com.typesafe.tools.mima.core.Problem](p + ".*")),
   TastyMima.tastyMiMaPreviousArtifacts       := compatibilityBaselines((ThisBuild / baseDirectory).value).map(v => organization.value %% moduleName.value % v).toSet,
-  TastyMima.tastyMiMaArtifactPrivatePackages := internalPackages
+  TastyMima.tastyMiMaArtifactPrivatePackages := internalPackages,
+  // 6c, section B: artifact-private covers only `private[pkg]` members that name those packages; the public members of
+  // `internal` (and `private[reflection]` ones such as the generated ReleaseInfo, whose literal type changes with every
+  // version) are excluded as MiMa excludes them.
+  TastyMima.tastyMiMaProblemFilters := internalPackages.map(_ + ".*")
 )
 
 /** TASTy-MiMa for a Scala.js row (a nit of the review of f88b1ee, docs/phase6/freeze.md): the TASTy of the published
@@ -163,7 +167,8 @@ def compatibilitySettings(internalPackages: Seq[String]): Seq[Setting[?]] = Tast
   */
 def jsCompatibilitySettings(internalPackages: Seq[String]): Seq[Setting[?]] = TastyMima.settings ++ Seq(
   TastyMima.tastyMiMaPreviousArtifacts       := compatibilityBaselines((ThisBuild / baseDirectory).value).map(v => organization.value % (moduleName.value + "_sjs1_3") % v).toSet,
-  TastyMima.tastyMiMaArtifactPrivatePackages := internalPackages
+  TastyMima.tastyMiMaArtifactPrivatePackages := internalPackages,
+  TastyMima.tastyMiMaProblemFilters          := internalPackages.map(_ + ".*")
 )
 
 lazy val scalaEeReflectionCompiler = project
@@ -233,7 +238,9 @@ lazy val sbtScalaEeReflection = project
     TastyMima.settings,
     TastyMima.tastyMiMaPreviousArtifacts       := compatibilityBaselines((ThisBuild / baseDirectory).value).map(v => organization.value % "sbt-scala-ee-reflection_sbt2_3" % v).toSet,
     TastyMima.tastyMiMaArtifactPrivatePackages := Seq("com.anjunar.scalaee.reflection.sbt.internal"),
-    TastyMima.tastyMiMaProblemFilters          := Seq("com.anjunar.scalaee.reflection.sbt.ScalaEeReflectionPlugin.reflectionBench", "com.anjunar.scalaee.reflection.sbt.ScalaEeReflectionPlugin.releaseMismatch"),
+    // The whole of sbt.internal, as for MiMa: artifact-private alone leaves its public members checked (6c, section B:
+    // the generated PluginInfo.version has a literal type that changes with every version).
+    TastyMima.tastyMiMaProblemFilters          := Seq("com.anjunar.scalaee.reflection.sbt.internal.*", "com.anjunar.scalaee.reflection.sbt.ScalaEeReflectionPlugin.reflectionBench", "com.anjunar.scalaee.reflection.sbt.ScalaEeReflectionPlugin.releaseMismatch"),
     TastyMima.tastyMiMaPreviousWithProvided    := true,
     // The plugin resolves the framework for the platform of the project that enables it (sbt's `platform`): the JVM,
     // Scala.js and Scala Native rows of api and runtime are published with it (docs/platforms/scalajs-core.md).

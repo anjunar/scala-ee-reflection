@@ -24,7 +24,7 @@ object TastyMima {
   final val TastyQueryVersion = "1.10.0"
 
   val tastyMiMaPreviousArtifacts       = settingKey[Set[ModuleID]]("Earlier releases whose TASTy this project must stay compatible with.")
-  val tastyMiMaArtifactPrivatePackages = settingKey[Seq[String]]("Packages that are not API: their public members may change (tasty-mima's artifact-private packages).")
+  val tastyMiMaArtifactPrivatePackages = settingKey[Seq[String]]("tasty-mima's artifact-private packages: `private[pkg]` members naming them are private to the artifact. Their public members are still checked: exclude a package with tastyMiMaProblemFilters (`pkg.*`).")
   val tastyMiMaProblemFilters          = settingKey[Seq[String]]("Path patterns of accepted problems (`*` matches anything), as tasty-mima's ProblemMatcher.make.")
   val tastyMiMaReportIssues            = taskKey[Unit]("Fails if the TASTy of this project is incompatible with tastyMiMaPreviousArtifacts.")
   val tastyMiMaPreviousWithProvided    = settingKey[Boolean]("Puts the current dependencies (but this project) on the previous artifact's class path too: for an artifact whose POM leaves its platform out, as an sbt plugin leaves out sbt.")
