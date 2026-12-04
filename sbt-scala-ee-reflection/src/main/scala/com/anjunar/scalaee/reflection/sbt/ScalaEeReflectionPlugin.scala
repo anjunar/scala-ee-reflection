@@ -72,7 +72,9 @@ object ScalaEeReflectionPlugin extends AutoPlugin:
     val reflectionStrict = settingKey[Boolean]("Generator warnings fail the build (12.2). Default false.")
 
     /** Discovery scope (9.1): every public class of the module, or only the roots marked with `@reflect` (on the class,
-      * or on the class of one of its annotations) and the classes of the module their signatures reach.
+      * on a base class or trait, or on the class of one of its annotations, also through a chain of meta-annotations),
+      * the annotation classes that carry a meta-annotation, and the classes of the module their signatures and their
+      * requested proxy shapes reach (CDI RR-5).
       */
     enum ReflectionScope:
       case All, Annotated
