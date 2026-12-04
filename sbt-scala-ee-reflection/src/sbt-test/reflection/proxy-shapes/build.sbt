@@ -1,7 +1,7 @@
 // Phase 6a (a phase-5 leftover, docs/phase6/proxies-index.md): reflectionProxyShapes through the plugin, a shape of
 // traits of another module declared in the assembling module; with it a JDK interface described from its class file
 // (reflectionAdopt, RR-15) and the source positions next to the manifest (RR-12).
-ThisBuild / scalaVersion := "3.9.0"
+ThisBuild / scalaVersion := sys.props.getOrElse("scala.version", "3.9.0")
 ThisBuild / organization := "com.example"
 
 lazy val lib = project.enablePlugins(ScalaEeReflectionPlugin)

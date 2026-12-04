@@ -514,7 +514,8 @@ these sentences.
 | `09bf952` | Golden files regenerated after the merge |
 | `cee831f` | No collection calls outside the pinned list (`collectionUsageCheck`) |
 | `6624c38` | Phase-5 expectations after the merge: negative lines, Scala.js and Scala Native pins |
-| (this commit) | Section 13 and its evidence |
+| `564b0e1` | Section 13 and its evidence |
+| (this commit) | The scripted test `reflection/proxy-shapes` takes its Scala version from `scala.version` (13, CI after the merge) |
 
 ## 13. Merge of master a5ecf08
 
@@ -579,3 +580,13 @@ Corpus, scripted tests and samples were not repeated after `6624c38`. That commi
 the negative check in `build.sbt` and the pins in `project/JsCore.scala` and `project/NativeCore.scala`, which those
 checks do not read. The budgets of 14.4 (10) were not measured again: the merge adds no `@proxied` code to the measured
 modules; the size limits are checked by the CI job "size limits and corpus" on the pushed head.
+
+**CI after the merge.** [Run 47270938959](https://github.com/anjunar/scala-ee-reflection/actions/runs/47270938959) on
+`564b0e1` passed 15 of 16 jobs. The one that failed is "Scala Next 3.10.1, scenarios, scripted tests and samples",
+a job that `master` added after this work's first CI run. Its scripted step failed in `reflection/proxy-shapes`:
+the test's `build.sbt` set `scalaVersion := "3.9.0"` instead of reading `scala.version` as the other eleven scripted
+tests do. sbt 2 therefore stopped at a Scala library of 3.10.1 on a compiler of 3.9.0 **[V]**. The test now reads the
+property, with 3.9.0 as its default. It passes locally with `SCALA_EE_SCALA_VERSION=3.10.1` and without it; its outputs
+are under `scala-3.10.1` and `scala-3.9.0` respectively **[V]**
+([`scripted-proxy-shapes-scala-version.txt`](evidence/proxies-index/merge-a5ecf08/scripted-proxy-shapes-scala-version.txt)).
+The CI run of the fixed head is reported in the session's closing message.
