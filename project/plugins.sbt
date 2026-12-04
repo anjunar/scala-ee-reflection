@@ -5,7 +5,8 @@ addSbtPlugin("pl.project13.scala" % "sbt-jmh" % "0.4.8")
 // Phase 3 (docs/phase3/report.md, milestone 1): the sbt plugin is its own module, sbt-scala-ee-reflection/, published as
 // com.anjunar:sbt-scala-ee-reflection. This build compiles the same sources into its metabuild, so that every fixture
 // build of the repository runs the plugin as it is developed; the scripted tests of the module and samples/ consume the
-// published plugin. The fixtures use the generator of this build (reflectionManagedDependencies := false in build.sbt).
+// published plugin. The fixtures use the generator of this build (reflectionManagedDependencies := false in
+// ReflectionBuild.reflected, project/ReflectionBuild.scala).
 Compile / unmanagedSourceDirectories += baseDirectory.value.getParentFile / "sbt-scala-ee-reflection" / "src" / "main" / "scala"
 Compile / sourceGenerators += Def.task {
   val versionFile = baseDirectory.value.getParentFile / "version.sbt"

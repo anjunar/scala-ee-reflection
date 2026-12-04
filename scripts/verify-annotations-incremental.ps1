@@ -24,7 +24,7 @@ New-Item -ItemType Directory -Force $Evidence | Out-Null
 $Evidence = (Resolve-Path $Evidence).Path
 $Summary = Join-Path $Evidence 'annotations-incremental-summary.txt'
 Remove-Item -ErrorAction SilentlyContinue $Summary
-$ScalaV = $(if ($env:SCALA_EE_SCALA_VERSION) { $env:SCALA_EE_SCALA_VERSION } else { '3.9.0' })   # the build's Scala version (build.sbt reads SCALA_EE_SCALA_VERSION; docs/phase6/platforms.md, work item 3)
+$ScalaV = $(if ($env:SCALA_EE_SCALA_VERSION) { $env:SCALA_EE_SCALA_VERSION } else { '3.9.0' })   # the build's Scala version (project/ReflectionBuild.scala reads SCALA_EE_SCALA_VERSION; docs/phase6/platforms.md, work item 3)
 $Out = "target/out/jvm/scala-$ScalaV"
 $BaseFile = Join-Path $Root 'ap0/annotations/base/src/main/scala/ann/base/Ancestors.scala'
 $LibFile = Join-Path $Root 'ap0/annotations/lib/src/main/scala/ann/lib/Audited.scala'

@@ -15,9 +15,9 @@ it through the Central Portal API. No session of the project has published or up
 | Signing: `sbt-pgp` 2.4.0 (`publishSigned`) with the GnuPG of `GPG_COMMAND`, else `C:/Program Files/GnuPG/bin/gpg.exe`, else `gpg` on the path (`Global / gpgCommand`, as in json-mapper) | `project/plugins.sbt`, `build.sbt` |
 | Central Portal: `publishTo` is sbt's `localStaging` (`target/sona-staging`) for releases and Central's snapshot repository for snapshots; POMs without repositories (`pomIncludeRepository`) | `build.sbt` |
 | The upload: zips `target/sona-staging`, uploads it to the Central Portal API and waits until the deployment is published (or validated); refuses snapshots, and a checkout other than the clean tag `v<version>` | `scripts/publish-central.ps1`, ported from scalajs-ui |
-| The published artifacts | `publishedProjects` in `build.sbt`: api, runtime and testkit for the JVM, Scala.js and Scala Native; the generator; the sbt plugin |
-| One command for all of them | `publishAllLocal` (into the local Ivy repository) and `publishAllSigned` (signed, into the staging directory) |
-| The compatibility baselines (1.0.0) | `project/compatibility-baselines.txt`, read by `build.sbt` and `scripts/verify-compatibility.ps1` |
+| The published artifacts | `publishedProjects` in `project/ReflectionBuild.scala`: api, runtime and testkit for the JVM, Scala.js and Scala Native; the generator; the sbt plugin |
+| One command for all of them | `publishAllLocal` (into the local Ivy repository) and `publishAllSigned` (signed, into the staging directory): aliases of the root project in `build.sbt` |
+| The compatibility baselines (1.0.0) | `project/compatibility-baselines.txt`, read by the build (`project/Compatibility.scala`, the MiMa and TASTy-MiMa settings) and `scripts/verify-compatibility.ps1` |
 
 ## 2. What only the owner can do, once
 

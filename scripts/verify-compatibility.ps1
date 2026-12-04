@@ -8,9 +8,9 @@
 # wrote calls it, so it stays binary compatible like the rest of the api. The runtime is no API; its contract with
 # generated code is the ABI, which scripts/verify-abi-compat.ps1 checks (section E: archived ABI 4 modules).
 #
-# 1. The baselines: the versions in project/compatibility-baselines.txt, which build.sbt reads as well (review finding
-#    F7 of docs/phase6/freeze.md: a set of published versions). For each, the tag v<version> is built, and its commit is
-#    printed. Without the tag:
+# 1. The baselines: the versions in project/compatibility-baselines.txt, which the build reads as well
+#    (project/Compatibility.scala; review finding F7 of docs/phase6/freeze.md: a set of published versions). For each,
+#    the tag v<version> is built, and its commit is printed. Without the tag:
 #    - while this checkout's version (version.sbt) is not above the baseline (1.0.0-SNAPSHOT, or 1.0.0 on the release
 #      commit before the tag is set), the baseline is the commit HEAD, and the summary says "no released baseline yet":
 #      that proves the wiring, not the freeze;

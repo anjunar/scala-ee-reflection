@@ -457,9 +457,10 @@ jobs:
 
   # The Scala Next axis of 14.2 and section 19 (docs/phase1/phase1b.md, milestone 4): the whole build, framework,
   # generator and fixtures, with the current Scala Next release, the generator on the TASTy Inspector of that version
-  # (build.sbt reads SCALA_EE_SCALA_VERSION). The static checks of the checks job: unit tests, golden test (the oracles
-  # are those of 3.9.0, byte for byte), the 1,000-member class, forbidden-API scans, agent trace, and every conformance
-  # suite on the JVM and in a native image with the lines compared. Linux only; the incremental scenarios stay on 3.9.
+  # (project/ReflectionBuild.scala reads SCALA_EE_SCALA_VERSION). The static checks of the checks job: unit tests,
+  # golden test (the oracles are those of 3.9.0, byte for byte), the 1,000-member class, forbidden-API scans, agent
+  # trace, and every conformance suite on the JVM and in a native image with the lines compared. Linux only; the
+  # incremental scenarios stay on 3.9.
   scala-next:
     name: Scala Next 3.10.1 (ubuntu-latest)
     runs-on: ubuntu-latest
