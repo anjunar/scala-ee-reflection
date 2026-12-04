@@ -165,7 +165,14 @@ object Phase4Checks:
     // Every declaration the module recorded answers through the registry, as recorded (6.5 "Skeleton"; 9.4).
     val module   = new com.anjunar.scalaee.reflection.generated.com_anjunar_ap0_phase4.Module()
     val recorded = SpecCodec.decodeTypes(module.types, new TypeFactory, module.id)
-    val kinds    = recorded.groupBy(_.productPrefix).map((k, v) => k + " " + v.size).toVector.sorted.mkString(", ")
+    // TypeInfo.ClassInfo is a final class since the 1.0 freeze (review finding F5, docs/phase6/freeze.md), no Product.
+    val kindOf: TypeInfo => String = {
+      case _: TypeInfo.ClassInfo  => "ClassInfo"
+      case _: TypeInfo.OpaqueInfo => "OpaqueInfo"
+      case _: TypeInfo.AliasInfo  => "AliasInfo"
+      case _: TypeInfo.ValueInfo  => "ValueInfo"
+    }
+    val kinds    = recorded.groupBy(kindOf).map((k, v) => k + " " + v.size).toVector.sorted.mkString(", ")
     val missing  = recorded.filterNot(i => registry.typeInfo(i.symbol).contains(i))
     check(s"typeInfo answers for every declaration of the module's type information (${recorded.size}: $kinds)",
       missing.isEmpty && recorded.nonEmpty, "missing or different: " + missing.map(_.symbol.value).mkString(", "))
