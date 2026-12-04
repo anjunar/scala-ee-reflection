@@ -1,0 +1,113 @@
+# 6c section B: the checks verify-static does not run (CI runs them in its own steps), at de07a37, Scala 3.9.0, on 2026-12-04
+# sbt --server -batch ap0Corpus/corpusRun ap0JsCore/jsConformance scalaEeReflectionTestkitJS/test ap0Native/nativeCompareBuildTimeInit ap0Synthetic/measureNative: exit 0
+# Native images built one at a time, with -J-Xmx8g --exact-reachability-metadata (project/Ap0.scala)
+
+## ap0Corpus/corpusRun
+[info] [corpus] scala-library: scala-library.jar, 941 TASTy files
+[info] [corpus]   generator: exit 0 in 14184 ms: classes=1557 written=740 unchanged=0 deleted=0 warnings=167 infos=326 encoded-bytes=1982919 generator-ms=13842 type-infos=562 type-bytes=117518
+[info] [corpus]   diagnostics: 493
+[info] [corpus]   compile: exit 0 in 28893 ms; 737 generated sources, 1714 class files, 0 errors
+[info] [corpus] scala3-compiler: scala3-compiler_3-3.9.0.jar, 1148 TASTy files
+[info] [corpus]   generator: exit 0 in 20728 ms: classes=2791 written=1099 unchanged=0 deleted=0 warnings=507 infos=1221 encoded-bytes=3582173 generator-ms=20331 type-infos=1115 type-bytes=156411
+[info] [corpus]   diagnostics: 1728
+[info] [corpus]   compile: exit 0 in 35250 ms; 1096 generated sources, 2967 class files, 0 errors
+[info] [corpus] scalatest-core: scalatest-core_3-3.2.20.jar, 500 TASTy files
+[info] [corpus]   generator: exit 0 in 25147 ms: classes=387 written=291 unchanged=0 deleted=0 warnings=2348 infos=100 encoded-bytes=1524827 generator-ms=24625 type-infos=297 type-bytes=90787
+[info] [corpus]   diagnostics: 2448
+[info] [corpus]   compile: exit 0 in 13610 ms; 288 generated sources, 419 class files, 0 errors
+[info] [corpus] result: PASS
+
+## ap0JsCore/jsConformance (summary lines)
+[info] [corpus] result: PASS
+[info] [ext-jvm] [ran]     opaque type result: Accounts.next(id: Ids.UserId): Ids.UserId: 42 (Long)
+[info] [phase5-jvm] [PASS] 04 asynchronous result: resource held while the Future was pending, released by its completion; synchronous result released at once; no transaction semantics in Reflection
+[info] [phase5-jvm] [PASS] 13 value classes at the boundary: a value-class parameter through the trait and through a generic trait's bridge, a value-class result: boxed in descriptor representation; interceptors see UserId (11.2)
+[info] [phase4-jvm] result: PASS
+[info] [js-core] conformance            fast lines     12  identical     12  skipped  0  pinned   0  unpinned   0
+[info] [js-core] conformance-dump       fast lines    192  identical    192  skipped  0  pinned   0  unpinned   0
+[info] [js-core] conformance            full lines     12  identical     12  skipped  0  pinned   0  unpinned   0
+[info] [js-core] conformance-dump       full lines    192  identical    192  skipped  0  pinned   0  unpinned   0
+[info] [js-core] annotations            fast lines     14  identical     14  skipped  0  pinned   0  unpinned   0
+[info] [js-core] annotations-dump       fast lines    631  identical    631  skipped  0  pinned   0  unpinned   0
+[info] [js-core] annotations            full lines     14  identical     14  skipped  0  pinned   0  unpinned   0
+[info] [js-core] annotations-dump       full lines    631  identical    631  skipped  0  pinned   0  unpinned   0
+[info] [js-core] phase1                 fast lines     53  identical     49  skipped  0  pinned   4  unpinned   0
+[info] [js-core] phase1-dump            fast lines   2080  identical   2080  skipped  0  pinned   0  unpinned   0
+[info] [js-core] phase1                 full lines     53  identical     49  skipped  0  pinned   4  unpinned   0
+[info] [js-core] phase1-dump            full lines   2080  identical   2080  skipped  0  pinned   0  unpinned   0
+[info] [js-core] phase2                 fast lines     18  identical     18  skipped  9  pinned   0  unpinned   0
+[info] [js-core] phase2-dump            fast lines   1442  identical   1442  skipped  0  pinned   0  unpinned   0
+[info] [js-core] phase2                 full lines     18  identical     18  skipped  9  pinned   0  unpinned   0
+[info] [js-core] phase2-dump            full lines   1442  identical   1442  skipped  0  pinned   0  unpinned   0
+[info] [js-core] ext                    fast lines     16  identical     10  skipped  0  pinned   6  unpinned   0
+[info] [js-core] ext-dump               fast lines    389  identical    389  skipped  0  pinned   0  unpinned   0
+[info] [js-core] ext                    full lines     16  identical     10  skipped  0  pinned   6  unpinned   0
+[info] [js-core] ext-dump               full lines    389  identical    389  skipped  0  pinned   0  unpinned   0
+[info] [js-core] synthetic              fast lines      2  identical      2  skipped  0  pinned   0  unpinned   0
+[info] [js-core] synthetic-dump         fast lines  87622  identical  87622  skipped  0  pinned   0  unpinned   0
+[info] [js-core] synthetic              full lines      2  identical      2  skipped  0  pinned   0  unpinned   0
+[info] [js-core] synthetic-dump         full lines  87622  identical  87622  skipped  0  pinned   0  unpinned   0
+[info] [js-core] property-shape         fast lines     11  identical     11  skipped  0  pinned   0  unpinned   0
+[info] [js-core] property-shape-dump    fast lines    281  identical    281  skipped  0  pinned   0  unpinned   0
+[info] [js-core] property-shape         full lines     11  identical     11  skipped  0  pinned   0  unpinned   0
+[info] [js-core] property-shape-dump    full lines    281  identical    281  skipped  0  pinned   0  unpinned   0
+[info] [js-core] phase5                 fast lines     30  identical     27  skipped  2  pinned   3  unpinned   0
+[info] [js-core] phase5-dump            fast lines   2363  identical   2363  skipped  0  pinned   0  unpinned   0
+[info] [js-core] phase5                 full lines     30  identical     27  skipped  2  pinned   3  unpinned   0
+[info] [js-core] phase5-dump            full lines   2363  identical   2363  skipped  0  pinned   0  unpinned   0
+[info] [js-core] phase4                 fast lines    133  identical    133  skipped  0  pinned   0  unpinned   0
+[info] [js-core] phase4-dump            fast lines   1585  identical   1585  skipped  0  pinned   0  unpinned   0
+[info] [js-core] phase4                 full lines    133  identical    133  skipped  0  pinned   0  unpinned   0
+[info] [js-core] phase4-dump            full lines   1585  identical   1585  skipped  0  pinned   0  unpinned   0
+[info] [js-core] pinned differences (13.7): 13 listed, 13 occurred
+[info] [js-core] classes absent on Scala.js: 2 entries
+[info] [js-core] result: PASS
+[info] [phase5-build-time-init-jvm] [PASS] 04 asynchronous result: resource held while the Future was pending, released by its completion; synchronous result released at once; no transaction semantics in Reflection
+[info] [phase5-build-time-init-jvm] [PASS] 13 value classes at the boundary: a value-class parameter through the trait and through a generic trait's bridge, a value-class result: boxed in descriptor representation; interceptors see UserId (11.2)
+[info] [phase5-build-time-init-native] [PASS] 04 asynchronous result: resource held while the Future was pending, released by its completion; synchronous result released at once; no transaction semantics in Reflection
+[info] [phase5-build-time-init-native] [PASS] 13 value classes at the boundary: a value-class parameter through the trait and through a generic trait's bridge, a value-class result: boxed in descriptor representation; interceptors see UserId (11.2)
+
+## scalaEeReflectionTestkitJS/test
+com.anjunar.scalaee.reflection.testkit.TestKitSuite:
+  + the chain runs in order around the terminal, which receives the arguments the chain passes on 0.001s
+  + proceedWith replaces the arguments for the rest of the chain and is validated as a proxy validates them 0.001s
+  + a property read takes no arguments, a write one value of the property's class 0.000s
+  + proceedToTarget skips the rest of the chain; proceed may run twice; attributes are shared; exceptions pass unchanged 0.000s
+  + RecordingInterceptor records member and arguments in order; callsTo filters by name; clear forgets 0.000s
+  + StubHandler answers what it is defined for, records every call, and names an unexpected one 0.000s
+  + Stubs: annotations answer the queries over declared annotations; stub members cannot be called 0.001s
+  + SwitchableTargetSource gives the current target, counts resolutions, and fails without one 0.000s
+[info] passed: total 1, failed 0, errors 0, passed 1, cached 0
+
+## ap0Native/nativeCompareBuildTimeInit (results; the full log of an earlier run at b68ae90 is build-time-init.txt)
+[success] AP0: JVM and native result lines are identical and all checks passed
+[success] p5.checks.Phase5Checks: JVM and native result lines identical (32 lines)
+[info] PASS  without the property the image build fails
+[info] PASS  ... naming the RegistryConflictException and the class
+[info] PASS  ... and that strict mode applies while the image is built
+[info] PASS  with -Dcom.anjunar.scalaee.reflection.strict=false the image builds, the warning in the build output
+[info] PASS  the image starts with exit code 0
+[info] PASS  its lines are the JVM's (registry started, a describes dup.lib.Common, one warning kept)
+[info] PASS  no warning on standard error when the image runs (it was the build's)
+[success] build-time initialisation with a registry conflict: all checks passed
+
+## ap0Synthetic/measureNative (target/out/jvm/scala-3.9.0/ap0-synthetic/ap0/measure/synthetic-measurements.txt)
+# synthetic: measurements of 17.5 (main class synth.Main, 5 cold processes per configuration)
+JVM, with metadata:        registry bootstrap median 139793 us (min 121832, max 168292; all 121832,168292,137527,150708,139793); first descriptor median 183699 us (min 162699, max 220425; all 162699,220425,177353,202375,183699); first invocation median 190671 us (min 169013, max 227031; all 169013,227031,184697,209146,190671); process wall median 335 ms (min 315, max 375; all 315,375,335,344,333); exit codes 0
+JVM, without metadata:     registry bootstrap median 121863 us (min 120364, max 130016; all 130016,121366,125283,120364,121863); first descriptor median 124670 us (min 122729, max 132298; all 132298,124670,127547,122729,124227); first invocation n/a; process wall median 245 ms (min 239, max 268; all 268,239,247,245,239); exit codes 0
+JVM stdout (with):         synthetic module: 1112 described classes in modules com_anjunar_ap0_synthetic | C0500: 16 members; greet(String, Int) -> xfive hundredfive hundred; score -> 1.5; @Tag Map(name -> Str(c0500), weight -> Integral(500,Int))
+JVM stdout (without):      synthetic module: 0 described classes in modules  | C0500: not described (no metadata on the classpath)
+native build, with metadata:    35.743 s, executable 28336128 bytes (27,02 MiB)
+native build, without metadata: 24.997 s, executable 14761984 bytes (14,08 MiB)
+native build, without metadata, application reachable: 33.305 s, executable 23457792 bytes (22,37 MiB)
+metadata adds: 13574144 bytes (12,95 MiB)
+of which application code made reachable: 8695808 bytes (8,29 MiB); metadata alone: 4878336 bytes (4,65 MiB)
+native, with metadata:     registry bootstrap median 1890 us (min 1883, max 3188; all 3188,1888,1883,1890,2765); first descriptor median 2101 us (min 2093, max 3702; all 3702,2095,2093,2101,3077); first invocation median 2285 us (min 2267, max 3959; all 3959,2267,2285,2268,3332); process wall median 72 ms (min 41, max 101; all 101,79,72,41,51); exit codes 0
+native, without metadata:  registry bootstrap median 1006 us (min 969, max 1550; all 1168,969,997,1550,1006); first descriptor median 1009 us (min 972, max 1554; all 1173,972,1000,1554,1009); first invocation n/a; process wall median 41 ms (min 38, max 79; all 79,41,38,40,42); exit codes 0
+native, reachable:         registry bootstrap median 952 us (min 887, max 1314; all 1242,887,927,1314,952); first descriptor median 956 us (min 890, max 1318; all 1250,890,930,1318,956); first invocation n/a; process wall median 50 ms (min 35, max 82; all 70,35,43,50,82); exit codes 0
+native stdout (with):      synthetic module: 1112 described classes in modules com_anjunar_ap0_synthetic | C0500: 16 members; greet(String, Int) -> xfive hundredfive hundred; score -> 1.5; @Tag Map(name -> Str(c0500), weight -> Integral(500,Int))
+builder synthetic-with-metadata: 2,6s (7,9% of total time) in 687 GCs | Peak RSS: 2,65GiB | CPU load: 13,75
+builder synthetic-without-metadata: 1,7s (7,8% of total time) in 415 GCs | Peak RSS: 2,02GiB | CPU load: 13,10
+builder synthetic-reachable-without-metadata: 2,4s (8,0% of total time) in 395 GCs | Peak RSS: 3,44GiB | CPU load: 12,32
+
+metadata alone per member: 4,878,336 bytes / 12,140 members of the synthetic module (the count of docs/phase6/performance.md, 2.9; the module is unchanged) = 401.8 bytes (budget 450; 6b: 401.5 to 402.8)

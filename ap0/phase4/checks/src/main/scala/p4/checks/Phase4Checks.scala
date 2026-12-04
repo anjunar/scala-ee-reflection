@@ -4,7 +4,7 @@ import scala.collection.mutable
 import scala.collection.mutable.ArrayBuffer
 
 import com.anjunar.scalaee.reflection.*
-import com.anjunar.scalaee.reflection.spi.{SpecCodec, TypeFactory}
+import com.anjunar.scalaee.reflection.internal.{SpecCodec, TypeFactory}
 import p4.*
 
 /** Phase 4 checks (docs/phase4/report.md). Milestone 3: for every form of the type model of 6.3, the type the
@@ -165,7 +165,14 @@ object Phase4Checks:
     // Every declaration the module recorded answers through the registry, as recorded (6.5 "Skeleton"; 9.4).
     val module   = new com.anjunar.scalaee.reflection.generated.com_anjunar_ap0_phase4.Module()
     val recorded = SpecCodec.decodeTypes(module.types, new TypeFactory, module.id)
-    val kinds    = recorded.groupBy(_.productPrefix).map((k, v) => k + " " + v.size).toVector.sorted.mkString(", ")
+    // TypeInfo.ClassInfo is a final class since the 1.0 freeze (review finding F5, docs/phase6/freeze.md), no Product.
+    val kindOf: TypeInfo => String = {
+      case _: TypeInfo.ClassInfo  => "ClassInfo"
+      case _: TypeInfo.OpaqueInfo => "OpaqueInfo"
+      case _: TypeInfo.AliasInfo  => "AliasInfo"
+      case _: TypeInfo.ValueInfo  => "ValueInfo"
+    }
+    val kinds    = recorded.groupBy(kindOf).map((k, v) => k + " " + v.size).toVector.sorted.mkString(", ")
     val missing  = recorded.filterNot(i => registry.typeInfo(i.symbol).contains(i))
     check(s"typeInfo answers for every declaration of the module's type information (${recorded.size}: $kinds)",
       missing.isEmpty && recorded.nonEmpty, "missing or different: " + missing.map(_.symbol.value).mkString(", "))
@@ -175,24 +182,27 @@ object Phase4Checks:
     val described = registry.classes.filter(_.id.value.startsWith("p4/"))
     val notFull = described.filterNot { d =>
       registry.typeInfo(d.id) match
-        case Some(TypeInfo.ClassInfo(s, k, TypeInfoLevel.Full, tps, ps, bs, m)) =>
-          s == d.id && k == d.kind && tps.size == d.typeParameters.size && ps == d.superTypes && bs == d.baseTypes && m == d.modifiers
+        case Some(c: TypeInfo.ClassInfo) if c.level == TypeInfoLevel.Full =>
+          c.symbol == d.id && c.kind == d.kind && c.typeParameters.size == d.typeParameters.size && c.parents == d.superTypes &&
+          c.baseTypes == d.baseTypes && c.modifiers == d.modifiers
         case _ => false
     }
     check(s"typeInfo of every described class is Full and agrees with its descriptor (${described.size})", notFull.isEmpty, notFull.map(_.id.value).mkString(", "))
     val uncovered = described.flatMap(d => d.baseTypes.flatMap(_.classSymbol)).distinct
-      .filterNot(s => TypeAlgebra.builtIn.contains(s.value) || registry.typeInfo(s).isDefined)
+      .filterNot(s => TypeAlgebra.builtIn(s).isDefined || registry.typeInfo(s).isDefined)
     check("every base class of a described class has type information (descriptor or skeleton)", uncovered.isEmpty, uncovered.map(_.value).mkString(", "))
 
     // Skeletons: an ancestor left out with @unreflected, and library ancestors.
     val repository = sym("p4/Repository#")
     registry.typeInfo(sym("p4/HiddenRepository#")) match
-      case Some(TypeInfo.ClassInfo(_, ClassKind.Class, TypeInfoLevel.Skeleton, Seq(t), _, bases, _)) =>
+      case Some(c: TypeInfo.ClassInfo) if c.kind == ClassKind.Class && c.level == TypeInfoLevel.Skeleton && c.typeParameters.size == 1 =>
+        val bases = c.baseTypes
         check("skeleton of an ancestor without descriptor (@unreflected): HiddenRepository[T] with Repository[T] among its base types",
-          t.name == "T" && bases.contains(Type.Applied(Type.Class(repository), Seq(Type.Param(sym("p4/HiddenRepository#"), 0)))), bases.map(_.show).mkString(", "))
+          c.typeParameters.head.name == "T" && bases.contains(Type.Applied(Type.Class(repository), Seq(Type.Param(sym("p4/HiddenRepository#"), 0)))), bases.map(_.show).mkString(", "))
       case other => check("skeleton of an ancestor without descriptor (@unreflected)", false, String.valueOf(other))
     registry.typeInfo(sym("scala/math/PartialOrdering#")) match
-      case Some(TypeInfo.ClassInfo(_, ClassKind.Trait, TypeInfoLevel.Skeleton, Seq(t), _, bases, _)) =>
+      case Some(c: TypeInfo.ClassInfo) if c.kind == ClassKind.Trait && c.level == TypeInfoLevel.Skeleton && c.typeParameters.size == 1 =>
+        val bases = c.baseTypes
         check("skeleton of a library ancestor: scala.math.PartialOrdering[T] with Equiv[T] among its base types",
           bases.contains(Type.Applied(cls("scala/math/Equiv#"), Seq(Type.Param(sym("scala/math/PartialOrdering#"), 0)))), bases.map(_.show).mkString(", "))
       case other => check("skeleton of a library ancestor: scala.math.PartialOrdering", false, String.valueOf(other))

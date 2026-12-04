@@ -45,6 +45,7 @@ abstract class ModuleList extends ReflectivelyInstantiable:
     */
   def modules: Array[MetadataModule]
 
+/** The name under which a linked program's discovery finds the generated module list. */
 object ModuleList:
 
   /** The fixed binary name of the generated list. */

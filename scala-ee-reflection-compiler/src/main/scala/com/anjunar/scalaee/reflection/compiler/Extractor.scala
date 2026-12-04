@@ -10,7 +10,7 @@ import scala.tasty.inspector.*
 import scala.util.Using
 
 import com.anjunar.scalaee.reflection.{AnnotationSite, AnnotationValue, ClassKind, IntegralWidth, MethodModifiers, Modifiers, PropertyKind, Type, TypeAlgebra, TypeInfo, TypeInfoLevel, Variance, Visibility}
-import com.anjunar.scalaee.reflection.spi.{AnnotationSpec, ClassSpec, ClauseKind, ConstructorSpec, FieldSpec, IndexEntry, MethodSpec, ParameterClause, ParameterSpec, PropertySpec, ProxyMemberSpec, TypeParameterSpec}
+import com.anjunar.scalaee.reflection.internal.{AnnotationSpec, ClassSpec, ClauseKind, ConstructorSpec, FieldSpec, IndexEntry, MethodSpec, ParameterClause, ParameterSpec, PropertySpec, ProxyMemberSpec, TypeParameterSpec}
 import com.anjunar.scalaee.reflection.internal.quoted.{PrivateLayout, TypeConversion}
 
 /** Stages 1 and 2 of the pipeline (architecture document 4.1, 4.2, 9.1): discovers the public classes,
@@ -87,7 +87,7 @@ final class Extractor(
     */
   val proxyMembers: mutable.TreeMap[String, Vector[ProxyMemberRecord]] = mutable.TreeMap.empty
 
-  /** Phase 4 (6.5, 9.4): the module's type information by `SymbolId`, for [[com.anjunar.scalaee.reflection.spi.SpecCodec.encodeTypes]]:
+  /** Phase 4 (6.5, 9.4): the module's type information by `SymbolId`, for [[com.anjunar.scalaee.reflection.internal.SpecCodec.encodeTypes]]:
     * skeletons of the ancestors without descriptor, opaque types, aliases and stable values (`ExtractionRun.typeInformation`).
     */
   val typeInfos: mutable.TreeMap[String, TypeInfo] = mutable.TreeMap.empty
@@ -241,7 +241,7 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
           case e: VirtualMachineError => throw e
           case e: Throwable           => out.typeInfoProblems(try id(s) catch case _: Throwable => s.toString) = describeError(e)
     def skeleton(s: Symbol): Unit =
-      if s.isClassDef && !TypeAlgebra.builtIn.contains(id(s)) && !hasDescriptor(s) then
+      if s.isClassDef && !TypeAlgebra.builtIn(com.anjunar.scalaee.reflection.SymbolId(id(s))).isDefined && !hasDescriptor(s) then
         record(s)(conversion.classInfo(s, TypeInfoLevel.Skeleton))
     val described = symbolsById.toVector.sortBy(_._1).map(_._2)
     described.foreach(cls => This(cls).tpe.baseClasses.foreach(skeleton))
@@ -629,18 +629,18 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
       val (tps, cs, res, _) = javaSignature(self.memberType(m), mid, classEnv, tokens)
       MethodSpec(
         id = mid, name = m.name, index = i, typeParameters = tps, clauses = cs, returnType = res, annotations = Nil,
-        modifiers = MethodModifiers(m.flags.is(Flags.Deferred), m.flags.is(Flags.Final), false, false, false, false)
+        modifiers = MethodModifiers.of(m.flags.is(Flags.Deferred), m.flags.is(Flags.Final), false, false, false, false)
       )
     }
 
     val enumCases =
       if kind != ClassKind.JavaEnum then Nil
-      else javaCompanionMembers(s).filter(m => m.flags.is(Flags.Enum) && m.isValDef).zipWithIndex.map((m, i) => com.anjunar.scalaee.reflection.spi.EnumCaseSpec(m.name, i, None))
+      else javaCompanionMembers(s).filter(m => m.flags.is(Flags.Enum) && m.isValDef).zipWithIndex.map((m, i) => com.anjunar.scalaee.reflection.internal.EnumCaseSpec(m.name, i, None))
     val spec = ClassSpec(
       id = classId, fullName = fullNameOf(s), binaryName = binaryName, kind = kind, runtimeClass = 0,
       typeParameters = typeParameters, parents = parents, baseTypes = bases.map(b => toType(self.baseType(b))), annotations = Nil,
       constructors = constructors, properties = properties.toList, methods = methods,
-      modifiers = Modifiers(s.flags.is(Flags.Abstract) || isInterface, s.flags.is(Flags.Final), false, false, false, false),
+      modifiers = Modifiers.of(s.flags.is(Flags.Abstract) || isInterface, s.flags.is(Flags.Final), false, false, false, false),
       enumCases = enumCases
     )
     val entry     = IndexEntry(classId, spec.fullName, binaryName, kind, Nil, bases.drop(1).map(id))
@@ -685,7 +685,7 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
         members += mid -> JavaMember(static = Some(receiver))
         val (tps, cs, res, _) = javaSignature(s.companionModule.termRef.memberType(m), mid, env, tokens)
         MethodSpec(id = mid, name = m.name, index = i, typeParameters = tps, clauses = cs, returnType = res, annotations = Nil,
-          modifiers = MethodModifiers(false, m.flags.is(Flags.Final), false, false, false, false))
+          modifiers = MethodModifiers.of(false, m.flags.is(Flags.Final), false, false, false, false))
       }
       val spec = ClassSpec(
         id = classId, fullName = fullNameOf(s), binaryName = binaryNameOf(module), kind = ClassKind.Object, runtimeClass = 0,
@@ -956,7 +956,7 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
   /** The cases of enum `cls` in declaration order (7.4, milestone 3d), from the body of its companion: singleton cases
     * are values flagged `Enum` (numbered for `enumCase`), cases with parameters are case classes flagged `Enum`.
     */
-  private def enumCasesOf(cls: Symbol): List[com.anjunar.scalaee.reflection.spi.EnumCaseSpec] =
+  private def enumCasesOf(cls: Symbol): List[com.anjunar.scalaee.reflection.internal.EnumCaseSpec] =
     val companion = cls.companionModule
     if companion.isNoSymbol then Nil
     else
@@ -966,9 +966,9 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
           body.body.collect {
             case v: ValDef if v.symbol.flags.is(Flags.Enum) && !v.symbol.flags.is(Flags.Module) =>
               singleton += 1
-              com.anjunar.scalaee.reflection.spi.EnumCaseSpec(v.name, singleton - 1, None)
+              com.anjunar.scalaee.reflection.internal.EnumCaseSpec(v.name, singleton - 1, None)
             case c: ClassDef if isEnumCaseClass(c.symbol) =>
-              com.anjunar.scalaee.reflection.spi.EnumCaseSpec(c.name, -1, Some(id(c.symbol)))
+              com.anjunar.scalaee.reflection.internal.EnumCaseSpec(c.name, -1, Some(id(c.symbol)))
           }
         case _ => Nil
 
@@ -1274,7 +1274,7 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
         copiedAnnotations = copies,
         visibility = visibilityOf(d.symbol),
         // 7.3: modifiers from the symbol's flags (milestone 3a).
-        modifiers = MethodModifiers(
+        modifiers = MethodModifiers.of(
           isAbstract = d.symbol.flags.is(Flags.Deferred),
           isFinal = d.symbol.flags.is(Flags.Final),
           isOverride = d.symbol.flags.is(Flags.Override),
@@ -1320,7 +1320,7 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
       // module's signatures once every class is extracted.
       newArray = kind != ClassKind.Object && s.annotations.exists(_.tpe.typeSymbol.fullName == ArraysDirective),
       // 7.2: modifiers from the flags; a trait is abstract, a value class extends AnyVal (milestone 3a).
-      modifiers = Modifiers(
+      modifiers = Modifiers.of(
         isAbstract = f.is(Flags.Abstract) || f.is(Flags.Trait),
         isFinal = f.is(Flags.Final),
         isSealed = f.is(Flags.Sealed),
@@ -1675,7 +1675,7 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
                   notInvocable = reason,
                   overrides = refs,
                   copiedAnnotations = copies,
-                  modifiers = MethodModifiers(
+                  modifiers = MethodModifiers.of(
                     isAbstract = m.flags.is(Flags.Deferred),
                     isFinal = m.flags.is(Flags.Final),
                     isOverride = m.flags.is(Flags.Override),
@@ -3723,7 +3723,7 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
         .orElse(ctorProblem)
 
   /** The primary constructor as the class's descriptor lists it. */
-  private def primarySpec(c: Symbol): Option[com.anjunar.scalaee.reflection.spi.ConstructorSpec] =
+  private def primarySpec(c: Symbol): Option[com.anjunar.scalaee.reflection.internal.ConstructorSpec] =
     out.classes.find(_.id == id(c)).flatMap(_.spec.constructors.find(_.primary))
 
   /** The constructor the class proxies of class `c` call (phase 6a, CDI requirement RR-28): the one that carries
@@ -3742,7 +3742,7 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
       case ks       => Left("its constructors " + ks.map(shown).mkString(", ") + " all carry @proxiedConstructor: a generated class calls one constructor")
 
   /** The specification of the constructor [[chosenConstructor]] chose, from the descriptor of class `c` in this run. */
-  private def constructorSpec(c: Symbol): Option[com.anjunar.scalaee.reflection.spi.ConstructorSpec] =
+  private def constructorSpec(c: Symbol): Option[com.anjunar.scalaee.reflection.internal.ConstructorSpec] =
     chosenConstructor(c).toOption.flatMap(k => out.classes.find(_.id == id(c)).flatMap(_.spec.constructors.find(_.id == id(k))))
 
   /** The public members of class `c` that its descriptor and those of its described ancestors list, each with the
@@ -3800,8 +3800,8 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
   /** The specification of a described class after the generator's validation (Generator.validate), without its
     * diagnostics; once per class (phase 6a: the class member records of RR-29 read it for every extendable class).
     */
-  private val validatedSpecs = mutable.HashMap.empty[String, com.anjunar.scalaee.reflection.spi.ClassSpec]
-  private def validatedSpec(d: Described): com.anjunar.scalaee.reflection.spi.ClassSpec =
+  private val validatedSpecs = mutable.HashMap.empty[String, com.anjunar.scalaee.reflection.internal.ClassSpec]
+  private def validatedSpec(d: Described): com.anjunar.scalaee.reflection.internal.ClassSpec =
     validatedSpecs.getOrElseUpdate(d.id, Generator.validate(d, mutable.ArrayBuffer.empty[Diagnostic]).spec)
 
   /** The members a class or trait of this run lists in its specification, resolved to their declarations. */

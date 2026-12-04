@@ -1,16 +1,34 @@
 package com.anjunar.scalaee.reflection
 
-/** Structural value of an annotation argument (architecture document 8.1). */
+/** Structural value of an annotation argument (architecture document 8.1). The forms are those of the subset of 8.6;
+  * any other argument expression is kept as source text ([[AnnotationValue.Unevaluated]]).
+  */
 enum AnnotationValue:
+
+  /** A `Boolean` literal. */
   case Bool(value: Boolean)
+
+  /** An integral literal, with the width of its declared type: `Byte`, `Short`, `Char`, `Int` or `Long`. */
   case Integral(value: Long, width: IntegralWidth)
+
+  /** A floating-point literal; `isFloat` for a `Float`, else a `Double`. */
   case Floating(value: Double, isFloat: Boolean)
+
+  /** A `String` literal. */
   case Str(value: String)
+
   /** `classOf[X]` */
   case ClassRef(tpe: Type)
+
+  /** A case of a Scala or Java enum: the enum's symbol and the case's name. */
   case EnumCase(enumType: SymbolId, name: String)
+
+  /** An array of values or the arguments of a repeated parameter (8.6), in source order. */
   case Arr(elements: Seq[AnnotationValue])
+
+  /** An annotation used as an argument of another. */
   case Nested(annotation: AnnotationData)
+
   /** An argument expression outside the supported subset (8.6), kept as source text. */
   case Unevaluated(source: String)
 
@@ -26,7 +44,8 @@ enum AnnotationValue:
   *  - `Setter`: written on a user-written setter paired with a `def`, or targeted with `@setter` on a `var`;
   *  - `Method`: written on a method;
   *  - `Parameter`: written on a method parameter;
-  *  - `Type`: written on a type (`Type.Annotated`); reserved, not produced before phase 4 (6.3);
+  *  - `Type`: reserved for annotations written on a type. Annotations on types are structural, inside
+  *    [[Type.Annotated]], and have no site, so 1.0 produces no occurrence with this site (Q-36);
   *  - `TypeParameter`: written on a type parameter of a class or method.
   *
   * The model reports sites; it does not enforce placement rules (8.4).
@@ -34,6 +53,7 @@ enum AnnotationValue:
 enum AnnotationSite:
   case Class, Constructor, ConstructorParameter, Field, Getter, Setter, Method, Parameter, Type, TypeParameter
 
+/** The declared type of an integral annotation argument ([[AnnotationValue.Integral]]). */
 enum IntegralWidth:
   case Byte, Short, Char, Int, Long
 
@@ -49,6 +69,7 @@ final case class AnnotationData(annotationType: SymbolId, names: Seq[String], va
   */
 trait Annotation:
 
+  /** The symbol of the annotation class: `com/acme/Entity#`. */
   def annotationType: SymbolId
 
   /** The structural part (8.1): the annotation class and the arguments written at the use site, by parameter name in
@@ -126,12 +147,15 @@ trait AnnotatedElement:
   def isAnnotated[A](using TypeToken[A]): Boolean
 
 /** Kind of a described class (7.2). Java classes, interfaces, enums and records of a module's sources have the Java
-  * kinds (7.4; phase 2); the static members of a Java class are described on its companion, of kind `Object`.
-  * `JavaAnnotation` is not produced: Java annotations are not modelled (ADR-022).
+  * kinds (7.4; phase 2); the static members of a Java class are described on its companion, of kind `Object`. Java
+  * annotation types have no kind: Java annotations are not modelled (ADR-022), and the kind `JavaAnnotation` that no
+  * build produced was removed at the 1.0 freeze (Q-36).
   */
 enum ClassKind:
-  case Class, Trait, Object, Enum, EnumCase, JavaClass, JavaInterface, JavaEnum, JavaRecord, JavaAnnotation
+  case Class, Trait, Object, Enum, EnumCase, JavaClass, JavaInterface, JavaEnum, JavaRecord
 
-/** Kind of a property (7.3, 7.4). */
+/** Kind of a property (7.3, 7.4): a Scala `val`, `var`, `lazy val` or parameterless `def`; a Java bean property, a
+  * record component, or a public Java field.
+  */
 enum PropertyKind:
   case Val, Var, LazyVal, Def, JavaBean, JavaRecordComponent, JavaField

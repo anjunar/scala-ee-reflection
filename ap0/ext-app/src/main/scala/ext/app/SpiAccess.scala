@@ -3,6 +3,7 @@ package ext.app
 import java.util.ServiceLoader
 
 import com.anjunar.scalaee.reflection.spi.*
+import com.anjunar.scalaee.reflection.internal.*
 
 /** Benchmark helper (first written for the AP0-R prototype, docs/ap0r/prototype.md): the `ClassMetadata` of a described
   * class, found through the SPI exactly as the runtime finds it (`MetadataModule` providers), with its decoded

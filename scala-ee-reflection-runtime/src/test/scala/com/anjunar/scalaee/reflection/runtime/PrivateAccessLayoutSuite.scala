@@ -2,6 +2,7 @@ package com.anjunar.scalaee.reflection.runtime
 
 import com.anjunar.scalaee.reflection.*
 import com.anjunar.scalaee.reflection.spi.*
+import com.anjunar.scalaee.reflection.internal.*
 
 /** The runtime half of the layout check of ADR-027 (docs/phase1/annotations-and-private-access.md, milestone 3): the
   * layout the generator recorded in the specification (`x a`) is compared with the accessor's

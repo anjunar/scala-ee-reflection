@@ -10,7 +10,7 @@ import scala.util.Using
 
 import com.anjunar.scalaee.reflection.Type
 import com.anjunar.scalaee.reflection.compiler.Renderer.Env
-import com.anjunar.scalaee.reflection.spi.{AnnotationSpec, ClassSpec, SpecCodec, TypeFactory}
+import com.anjunar.scalaee.reflection.internal.{AnnotationSpec, ClassSpec, SpecCodec, TypeFactory}
 
 final class GeneratorException(message: String) extends RuntimeException(message)
 
@@ -77,10 +77,10 @@ object Generator:
     * properties and methods and of their parameters, each once, sorted (phase 6a, CDI requirement RR-24): the `x M`
     * record of the class's index entry.
     */
-  def memberAnnotationTypes(spec: com.anjunar.scalaee.reflection.spi.ClassSpec): Vector[String] =
+  def memberAnnotationTypes(spec: com.anjunar.scalaee.reflection.internal.ClassSpec): Vector[String] =
     val found = mutable.TreeSet.empty[String]
-    def add(as: Seq[com.anjunar.scalaee.reflection.spi.AnnotationSpec]): Unit = as.foreach(a => found += a.annotationType)
-    def parameters(cs: Seq[com.anjunar.scalaee.reflection.spi.ParameterClause]): Unit =
+    def add(as: Seq[com.anjunar.scalaee.reflection.internal.AnnotationSpec]): Unit = as.foreach(a => found += a.annotationType)
+    def parameters(cs: Seq[com.anjunar.scalaee.reflection.internal.ParameterClause]): Unit =
       cs.foreach(_.parameters.foreach(p => { add(p.annotations); add(p.copiedAnnotations) }))
     spec.constructors.foreach { k => add(k.annotations); parameters(k.clauses) }
     spec.properties.foreach { p => add(p.annotations); add(p.copiedAnnotations) }
@@ -97,13 +97,13 @@ object Generator:
     }
 
   /** Phase 6a (RR-12): a position of the extractor (`path:line:column`, or a path alone) as a record. */
-  def positionSpec(id: String, position: String): com.anjunar.scalaee.reflection.spi.PositionSpec =
+  def positionSpec(id: String, position: String): com.anjunar.scalaee.reflection.internal.PositionSpec =
     val c2 = position.lastIndexOf(':')
     val c1 = if c2 > 0 then position.lastIndexOf(':', c2 - 1) else -1
     def number(s: String) = s.nonEmpty && s.forall(_.isDigit)
     if c1 > 0 && number(position.substring(c1 + 1, c2)) && number(position.substring(c2 + 1)) then
-      com.anjunar.scalaee.reflection.spi.PositionSpec(id, position.substring(0, c1), position.substring(c1 + 1, c2).toInt, position.substring(c2 + 1).toInt)
-    else com.anjunar.scalaee.reflection.spi.PositionSpec(id, position, 0, 0)
+      com.anjunar.scalaee.reflection.internal.PositionSpec(id, position.substring(0, c1), position.substring(c1 + 1, c2).toInt, position.substring(c2 + 1).toInt)
+    else com.anjunar.scalaee.reflection.internal.PositionSpec(id, position, 0, 0)
 
   def generate(opts: Options): Result =
     if opts.adopt.isEmpty then generateWith(opts, None)
@@ -264,20 +264,20 @@ object Generator:
     // Phase 5 (11.4): the module's proxy shapes, sorted by their interfaces' binary names, with the members of their
     // generated proxy classes. Milestone 3: a class's own shape (S5) among them, and the intercepted subclasses (S4).
     val shapes     = extractor.proxyShapes.values.toVector
-    val shapeSpecs = shapes.map(s => com.anjunar.scalaee.reflection.spi.ProxyShapeSpec(
-      s.interfaces.map(_.id), s.members.map(m => com.anjunar.scalaee.reflection.spi.ProxyMemberSpec(m.owner, m.kind, m.member))))
+    val shapeSpecs = shapes.map(s => com.anjunar.scalaee.reflection.internal.ProxyShapeSpec(
+      s.interfaces.map(_.id), s.members.map(m => com.anjunar.scalaee.reflection.internal.ProxyMemberSpec(m.owner, m.kind, m.member))))
     val intercepted      = extractor.intercepted.values.toVector
-    val interceptedSpecs = intercepted.map(i => com.anjunar.scalaee.reflection.spi.InterceptedSpec(
-      i.cls.id, i.members.map(m => com.anjunar.scalaee.reflection.spi.ProxyMemberSpec(m.owner, m.kind, m.member)), i.constructor))
+    val interceptedSpecs = intercepted.map(i => com.anjunar.scalaee.reflection.internal.InterceptedSpec(
+      i.cls.id, i.members.map(m => com.anjunar.scalaee.reflection.internal.ProxyMemberSpec(m.owner, m.kind, m.member)), i.constructor))
     val notInherited = extractor.notInherited.toList
     // 8.5, phase 2: annotation classes without descriptor, with the slot of the class that carries their meta-annotations.
     val metaEntries = extractor.metaAnnotations.toList.flatMap { (tpe, carrier, metas) =>
       val slot = classes.indexWhere(_.id == carrier)
-      if slot < 0 then None else Some(com.anjunar.scalaee.reflection.spi.MetaAnnotationEntry(tpe, slot, metas))
+      if slot < 0 then None else Some(com.anjunar.scalaee.reflection.internal.MetaAnnotationEntry(tpe, slot, metas))
     }.sortBy(_.annotationType)
     val indexText = SpecCodec.encodeIndex(entries, notInherited, metaEntries, shapeSpecs, interceptedSpecs, membersIndexed = true)
     if SpecCodec.decodeModuleIndex(Array(indexText), opts.moduleId) !=
-        com.anjunar.scalaee.reflection.spi.ModuleIndex(entries.toVector, notInherited, metaEntries, shapeSpecs, interceptedSpecs, membersIndexed = true) then
+        com.anjunar.scalaee.reflection.internal.ModuleIndex(entries.toVector, notInherited, metaEntries, shapeSpecs, interceptedSpecs, membersIndexed = true) then
       throw new GeneratorException("round trip of the encoded module index changed it")
     val indexChunks = SpecCodec.chunks(indexText, opts.layout.chunkSize)
     bytes += indexText.length
@@ -454,7 +454,7 @@ object Generator:
           h
     def report(code: String, severity: String, position: String, message: String): Unit =
       diagnostics += Diagnostic(code, severity, position, message)
-    def signatureProblem(parameters: Seq[com.anjunar.scalaee.reflection.spi.ParameterSpec], typeParameterBounds: Seq[Type], eenv: Env): Option[String] =
+    def signatureProblem(parameters: Seq[com.anjunar.scalaee.reflection.internal.ParameterSpec], typeParameterBounds: Seq[Type], eenv: Env): Option[String] =
       val badBound = typeParameterBounds.find(b => Renderer.source(b, Env.empty).isEmpty)
       val badParam = parameters.find(p => Renderer.source(p.tpe, eenv).isEmpty || Renderer.erasure(p.tpe, eenv).isEmpty)
       // By-name parameters (10.3): the argument is a Function0, handed on through the SPI's ByNameCall, so generated
@@ -467,13 +467,13 @@ object Generator:
     // itself: the generated case passes the argument array on, so only the run-time classes of the parameters, which
     // the runtime validates against, must exist. The accessor's own reasons (inline, by-name, repeated, F-bounded) are
     // in `notInvocable` already.
-    def privateProblem(parameters: Seq[com.anjunar.scalaee.reflection.spi.ParameterSpec], eenv: Env): Option[String] =
+    def privateProblem(parameters: Seq[com.anjunar.scalaee.reflection.internal.ParameterSpec], eenv: Env): Option[String] =
       parameters.find(p => Renderer.erasure(p.tpe, eenv).isEmpty).map(p => "parameter " + p.name + ": " + p.tpe.show + " has no run-time class")
     def isPrivate(v: com.anjunar.scalaee.reflection.Visibility): Boolean = v != com.anjunar.scalaee.reflection.Visibility.Public
 
     // 10.3: an invocable public executable with defaults gets a `…WithDefaults` case at its own index where the
     // extractor found every default getter callable; otherwise it stays invocable with every argument given (R109).
-    def defaultsIndex(id: String, index: Int, visibility: com.anjunar.scalaee.reflection.Visibility, parameters: Seq[com.anjunar.scalaee.reflection.spi.ParameterSpec], what: String): Int =
+    def defaultsIndex(id: String, index: Int, visibility: com.anjunar.scalaee.reflection.Visibility, parameters: Seq[com.anjunar.scalaee.reflection.internal.ParameterSpec], what: String): Int =
       if index < 0 || isPrivate(visibility) || !parameters.exists(_.hasDefault) then -1
       else if generic(id) then
         // Phase 6: `DefaultArguments.get` applies a default getter to the upper bounds of its type parameters, which a
@@ -584,7 +584,7 @@ object Generator:
   private def numberInstances(spec: ClassSpec): ClassSpec =
     // The order is the codec's (SpecCodec.mapAnnotationOccurrences), which `x K` uses as well (phase 6).
     var next = 0
-    com.anjunar.scalaee.reflection.spi.SpecCodec.mapAnnotationOccurrences(spec) { (a, _) =>
+    com.anjunar.scalaee.reflection.internal.SpecCodec.mapAnnotationOccurrences(spec) { (a, _) =>
       if a.instance < 0 then a
       else
         val n = next

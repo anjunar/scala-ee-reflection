@@ -5,7 +5,7 @@ import scala.jdk.CollectionConverters.*
 import sbt.*
 import sbt.util.Logger
 
-import com.anjunar.scalaee.reflection.sbt.GeneratorRunner
+import com.anjunar.scalaee.reflection.sbt.internal.GeneratorRunner
 
 /** Phase 3, milestone 8 (Q-13): what extraction limited to the recompiled classes could save on an edit.
   *

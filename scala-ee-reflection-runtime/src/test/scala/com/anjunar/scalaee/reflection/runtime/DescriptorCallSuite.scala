@@ -2,6 +2,7 @@ package com.anjunar.scalaee.reflection.runtime
 
 import com.anjunar.scalaee.reflection.*
 import com.anjunar.scalaee.reflection.spi.*
+import com.anjunar.scalaee.reflection.internal.*
 
 /** The descriptor layer above the SPI (docs/phase1/spi-finalisation.md, milestone 5): what reaches the dispatcher on the
   * successful path (the caller's array, unchanged; a copy only for sequences that are not an immutable array sequence),

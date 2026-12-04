@@ -2,6 +2,7 @@ package com.anjunar.scalaee.reflection.runtime
 
 import com.anjunar.scalaee.reflection.*
 import com.anjunar.scalaee.reflection.spi.*
+import com.anjunar.scalaee.reflection.internal.*
 
 /** Everything a descriptor learns from its metadata class, built once on first member access: the decoded
   * specification (ABI 2, [[SpecCodec]]), the class tokens it refers to by position, and the member descriptors.
@@ -512,7 +513,7 @@ private def parameterListsOf(clauses: Seq[ParameterClause], params: Vector[Param
       case ClauseKind.Plain    => ParameterListKind.Regular
       case ClauseKind.Using    => ParameterListKind.Using
       case ClauseKind.Implicit => ParameterListKind.Implicit
-    ParameterList(kind, params.filter(_.clause == c))
+    new ParameterList(kind, params.filter(_.clause == c))
   }.toVector
 
 private def invocabilityOf(index: Int, reason: Option[String]): Invocability =
@@ -1176,7 +1177,7 @@ private[runtime] final class InheritedMethod[T](owner: ClassDescriptorImpl[T], b
   def isInherited: Boolean                 = true
   def visibility: Visibility               = base.visibility
   def parameters: Seq[Parameter]           = params
-  def parameterLists: Seq[ParameterList]   = base.parameterLists.map(l => ParameterList(l.kind, l.parameters.map(p => params(p.index))))
+  def parameterLists: Seq[ParameterList]   = base.parameterLists.map(l => new ParameterList(l.kind, l.parameters.map(p => params(p.index))))
   def typeParameters: Seq[TypeParameter]   = base.typeParameters
   def invocability: Invocability           = base.invocability
   def modifiers: MethodModifiers           = base.modifiers

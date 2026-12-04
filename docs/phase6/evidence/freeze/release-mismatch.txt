@@ -1,0 +1,49 @@
+# 6c section B: the plugin's release check (review finding F1 of docs/phase6/freeze.md), by hand
+# 2026-12-04T18:34:57+01:00; plugin, api and runtime 1.0.0-SNAPSHOT of the branch commit 8eac9ef (aefb5fa + c3671d7 + 8eac9ef, later fast-forwarded into the branch), published into a scratch Ivy home
+# The build: a project fakeApi publishes com.anjunar % scala-ee-reflection-api_3 % 9.9.9 into the same scratch Ivy home;
+# the project app has the plugin (reflectionVersion 1.0.0-SNAPSHOT) and depends on that api 9.9.9, which evicts the plugin's.
+# Command: sbt --server -batch fakeApi/publishLocal app/compile. Expected: app/compile fails before compiling anything.
+
+## build.sbt
+// Review finding F1 of the 1.0 freeze, by hand: a dependency that requires a newer scala-ee-reflection-api (here the
+// api itself, 9.9.9, published locally from fakeApi) evicts the plugin's; the build must stop before compiling.
+ThisBuild / scalaVersion := "3.9.0"
+
+lazy val fakeApi = project
+  .in(file("fake-api"))
+  .settings(organization := "com.anjunar", name := "scala-ee-reflection-api", version := "9.9.9")
+
+lazy val app = project
+  .in(file("app"))
+  .enablePlugins(ScalaEeReflectionPlugin)
+  .settings(libraryDependencies += "com.anjunar" %% "scala-ee-reflection-api" % "9.9.9")
+
+## project/plugins.sbt
+addSbtPlugin("com.anjunar" % "sbt-scala-ee-reflection" % "1.0.0-SNAPSHOT")
+
+## sbt output (stack trace left out)
+[info] welcome to sbt 2.1.2 (Oracle Corporation Java 25.0.4.1)
+[info] loading project definition from C:\Users\Patrick\AppData\Local\Temp\claude\s\721160430225\scratchpad\release-mismatch\project
+[info] set current project to release-mismatch-root (in build file:/C:/Users/Patrick/AppData/Local/Temp/claude/s/721160430225/scratchpad/release-mismatch/)
+[info] Wrote C:\Users\Patrick\AppData\Local\Temp\claude\s\721160430225\scratchpad\release-mismatch\target\out\jvm\scala-3.9.0\scala-ee-reflection-api\scala-ee-reflection-api_3-9.9.9.pom
+[warn] Option -classpath was updated
+[warn] one warning found
+[info] Ivyless publish (Ivy layout) to file repo: C:\Users\Patrick\AppData\Local\Temp\scala-ee-6c-ivy\local
+[info] Publishing to C:\Users\Patrick\AppData\Local\Temp\scala-ee-6c-ivy\local\com.anjunar\scala-ee-reflection-api_3\9.9.9
+[warn] C:\Users\Patrick\AppData\Local\Temp\scala-ee-6c-ivy\local\com.anjunar\scala-ee-reflection-api_3\9.9.9\ivys\ivy.xml already exists, overwriting (overwrite=false)
+[info] published C:\Users\Patrick\AppData\Local\Temp\scala-ee-6c-ivy\local\com.anjunar\scala-ee-reflection-api_3\9.9.9\ivys\ivy.xml
+[warn] C:\Users\Patrick\AppData\Local\Temp\scala-ee-6c-ivy\local\com.anjunar\scala-ee-reflection-api_3\9.9.9\poms\scala-ee-reflection-api_3.pom already exists, overwriting (overwrite=false)
+[info] published C:\Users\Patrick\AppData\Local\Temp\scala-ee-6c-ivy\local\com.anjunar\scala-ee-reflection-api_3\9.9.9\poms\scala-ee-reflection-api_3.pom
+[warn] C:\Users\Patrick\AppData\Local\Temp\scala-ee-6c-ivy\local\com.anjunar\scala-ee-reflection-api_3\9.9.9\jars\scala-ee-reflection-api_3.jar already exists, overwriting (overwrite=false)
+[info] published C:\Users\Patrick\AppData\Local\Temp\scala-ee-6c-ivy\local\com.anjunar\scala-ee-reflection-api_3\9.9.9\jars\scala-ee-reflection-api_3.jar
+[warn] C:\Users\Patrick\AppData\Local\Temp\scala-ee-6c-ivy\local\com.anjunar\scala-ee-reflection-api_3\9.9.9\srcs\scala-ee-reflection-api_3-sources.jar already exists, overwriting (overwrite=false)
+[info] published C:\Users\Patrick\AppData\Local\Temp\scala-ee-6c-ivy\local\com.anjunar\scala-ee-reflection-api_3\9.9.9\srcs\scala-ee-reflection-api_3-sources.jar
+[warn] C:\Users\Patrick\AppData\Local\Temp\scala-ee-6c-ivy\local\com.anjunar\scala-ee-reflection-api_3\9.9.9\docs\scala-ee-reflection-api_3-javadoc.jar already exists, overwriting (overwrite=false)
+[info] published C:\Users\Patrick\AppData\Local\Temp\scala-ee-6c-ivy\local\com.anjunar\scala-ee-reflection-api_3\9.9.9\docs\scala-ee-reflection-api_3-javadoc.jar
+[success] elapsed time: 11 s, cache 40%, 4 disk cache hits, 6 onsite tasks
+[error] java.lang.RuntimeException: Scala EE Reflection: the build resolves scala-ee-reflection-api_3 9.9.9, but reflectionVersion is 1.0.0-SNAPSHOT. api and runtime must come from one release (docs/guide/compatibility.md): a dependency probably requires a newer api. Set reflectionVersion to that release (and use the sbt plugin of that release), or align the dependency.
+[error] (app / Compile / dependencyClasspath) Scala EE Reflection: the build resolves scala-ee-reflection-api_3 9.9.9, but reflectionVersion is 1.0.0-SNAPSHOT. api and runtime must come from one release (docs/guide/compatibility.md): a dependency probably requires a newer api. Set reflectionVersion to that release (and use the sbt plugin of that release), or align the dependency.
+[error] elapsed time: 0 s, cache 100%, 2 disk cache hits
+
+## result
+PASS: no compilation of app; the check failed (app / Compile / dependencyClasspath) with the F1 message

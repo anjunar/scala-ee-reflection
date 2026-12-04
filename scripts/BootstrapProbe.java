@@ -1,7 +1,7 @@
 import java.util.ServiceLoader;
 
 import com.anjunar.scalaee.reflection.spi.MetadataModule;
-import com.anjunar.scalaee.reflection.spi.SpecCodec$;
+import com.anjunar.scalaee.reflection.internal.SpecCodec$;
 
 /**
  * Where the JVM registry bootstrap goes (docs/phase1/abi2.md, 7.4): times, in a cold JVM, the steps of registry

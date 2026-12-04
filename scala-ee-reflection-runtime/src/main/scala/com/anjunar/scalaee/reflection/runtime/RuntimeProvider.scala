@@ -7,6 +7,7 @@ import scala.collection.mutable.ArrayBuffer
 import com.anjunar.scalaee.reflection.*
 import com.anjunar.scalaee.reflection.internal.Discovery
 import com.anjunar.scalaee.reflection.spi.*
+import com.anjunar.scalaee.reflection.internal.*
 
 /** The runtime's [[ReflectionProvider]], registered in `META-INF/services/com.anjunar.scalaee.reflection.spi.ReflectionProvider`.
   * Public class with a public no-argument constructor, as `ServiceLoader` requires.
@@ -45,7 +46,8 @@ private[runtime] final class InterningTypeFactory extends TypeFactory:
 private[runtime] object RegistryAssembly:
 
   /** Range of generated-code ABI versions this runtime accepts (5.4): exactly the ABI of this generator release,
-    * [[Abi.Version]], until 1.0 (Q-23). Modules of ABI 1 (AP0) and ABI 2 (the earlier phase-1 builds) are rejected.
+    * [[Abi.Version]] (Q-23; kept at 1.0: one ABI per major release line, docs/guide/compatibility.md). Modules of ABI 1
+    * (AP0), ABI 2 (the earlier phase-1 builds) and ABI 3 (phase 5) are rejected.
     */
   final val MinAbi = Abi.Version
   final val MaxAbi = Abi.Version
@@ -54,24 +56,60 @@ private[runtime] object RegistryAssembly:
     * class and no application class.
     */
   def assemble(): Registry =
+    // Review finding F1: first, before anything of the api's package `internal` is called, whose members only the api's
+    // own release guarantees.
+    checkRelease(Abi.release, RuntimeRelease.Version)
     // The platform's discovery (com.anjunar.scalaee.reflection.internal.Discovery): on the JVM and in the native image the
     // `ServiceLoader` providers of `MetadataModule`, the anchor skipped by type. The list goes through one ABI check,
     // ordering and duplicate check below.
     assemble(Discovery.metadataModules())
+
+  /** Api and runtime come from one release (docs/guide/compatibility.md; review finding F1 of docs/phase6/freeze.md):
+    * `api` is the release of the `scala-ee-reflection-api` on the class path ([[Abi.release]]), `runtime` this runtime's.
+    * A build that resolves a newer api, because a framework requires it, and keeps an older runtime would otherwise fail
+    * later and obscurely (`NoSuchMethodError` in the api's internal package).
+    * @throws ReflectionException naming both releases if they differ
+    */
+  def checkRelease(api: String, runtime: String): Unit =
+    if api != runtime then
+      throw new ReflectionException(
+        "scala-ee-reflection-api " + api + " and scala-ee-reflection-runtime " + runtime + " are on the class path; " +
+          "api and runtime must come from one release (docs/guide/compatibility.md). A dependency probably requires api " + api +
+          ": use scala-ee-reflection-runtime " + api + " (with the sbt plugin: reflectionVersion := \"" + api + "\")."
+      )
 
   /** System property that makes adopted duplicates with different fingerprints an error (9.6): `true` for strict mode.
     * Read once, when the registry is assembled.
     */
   final val StrictProperty = "com.anjunar.scalaee.reflection.strict"
 
-  private def strictMode: Boolean = "true".equalsIgnoreCase(System.getProperty(StrictProperty))
+  /** Strict mode as assembly applies it. In the native-image builder, where the registry is assembled when it is
+    * initialised at image build time (13.4), the property is the image build's, and a conflict is an error unless the
+    * build sets it to `false`: what the program would set when it runs cannot be known, and the image must not carry a
+    * conflict the run would have refused (review finding F9 of docs/phase6/freeze.md).
+    */
+  private def strictMode: Boolean =
+    val value = System.getProperty(StrictProperty)
+    if ImageBuild.inProgress then !"false".equalsIgnoreCase(value) else "true".equalsIgnoreCase(value)
 
-  private def warnOnStandardError(message: String): Unit = System.err.println("[scala-ee-reflection] warning RegistryConflict: " + message)
+  /** How the error of strict mode names its cause: the property, or the image build that applies it (F9). */
+  private def strictCause: String =
+    if ImageBuild.inProgress then
+      s" The registry is assembled while the native image is built (--initialize-at-build-time, 13.4), where strict mode " +
+        s"applies unless the image build sets -D$StrictProperty=false; the property has no effect when the image runs."
+    else s" Strict mode ($StrictProperty=true) makes this an error."
+
+  /** The kind of the warnings of 9.6, the prefix of their entries in [[ClassRegistry.warnings]]. */
+  final val RegistryConflict = "RegistryConflict"
+
+  private def warnOnStandardError(message: String): Unit = System.err.println("[scala-ee-reflection] warning " + RegistryConflict + ": " + message)
 
   /** Assembly from given modules; the ServiceLoader-free part, also used by tests. */
   def assemble(found: Vector[MetadataModule]): Registry = assemble(found, strictMode, warnOnStandardError)
 
-  /** Assembly with an explicit strict mode and a sink for the warnings of 9.6. */
+  /** Assembly with an explicit strict mode and a sink for the warnings of 9.6. Every warning also goes to the
+    * registry's [[ClassRegistry.warnings]], as `RegistryConflict: <message>` (Q-42).
+    */
   def assemble(found: Vector[MetadataModule], strict: Boolean, warn: String => Unit): Registry =
     val modules = found.sortBy(_.id)
 
@@ -110,15 +148,16 @@ private[runtime] object RegistryAssembly:
       // Phase 5: the proxy shapes the module registers (11.4), and its intercepted classes (milestone 3).
       if index.proxyShapes.nonEmpty || index.intercepted.nonEmpty then shapes += ((m, index.proxyShapes, index.intercepted))
     // A stable sort: the descriptors of one class stay in module id order.
-    val sorted = slots.sortBy(_.entry.id).toVector
-    val kept   = Vector.newBuilder[Slot]
-    var k      = 0
+    val sorted   = slots.sortBy(_.entry.id).toVector
+    val kept     = Vector.newBuilder[Slot]
+    val warnings = Vector.newBuilder[String]
+    var k        = 0
     while k < sorted.size do
       var end = k + 1
       while end < sorted.size && sorted(end).entry.id == sorted(k).entry.id do end += 1
-      kept += (if end == k + 1 then sorted(k) else resolve(sorted.slice(k, end), strict, warn))
+      kept += (if end == k + 1 then sorted(k) else resolve(sorted.slice(k, end), strict, warn, warnings))
       k = end
-    new Registry(modules, kept.result(), notInherited.toSet, metaEntries.toVector, shapes.toVector, unindexed.toSet)
+    new Registry(modules, kept.result(), notInherited.toSet, metaEntries.toVector, shapes.toVector, unindexed.toSet, warnings.result())
 
   /** One class described by more than one module (9.6), its descriptors in module id order. The owning module's
     * descriptor wins over adopted ones; two owning modules are a conflict. Among adopted descriptors with the same
@@ -126,7 +165,8 @@ private[runtime] object RegistryAssembly:
     * versions of the class: a warning, the first in id order winning, or in strict mode a `RegistryConflictException`.
     * A losing descriptor's slot is dropped; its module's other classes stay.
     */
-  private def resolve(group: Vector[Slot], strict: Boolean, warn: String => Unit): Slot =
+  // `warnings` has the builder's own type, as `kept` above: the same calls, no new collection method (collectionUsageCheck).
+  private def resolve(group: Vector[Slot], strict: Boolean, warn: String => Unit, warnings: scala.collection.mutable.ReusableBuilder[String, Vector[String]]): Slot =
     val id     = group.head.entry.id
     val owning = group.filter(!_.entry.adopted)
     if owning.size > 1 then
@@ -138,9 +178,10 @@ private[runtime] object RegistryAssembly:
       else
         val modules = group.map(s => "'" + s.module.id + "' (fingerprint " + s.entry.fingerprint + ")").mkString(", ")
         val message = s"$id is adopted by modules $modules: they adopted different versions of the class (9.6)."
-        if strict then throw new RegistryConflictException(message + s" Strict mode ($StrictProperty=true) makes this an error.")
-        warn(
+        if strict then throw new RegistryConflictException(message + strictCause)
+        val full =
           message + s" The descriptor of module '${first.module.id}', the first in id order, is used; which of the generated " +
             s"classes of that name the class loader loads is not defined. Align the versions, or set -D$StrictProperty=true to fail."
-        )
+        warnings += RegistryConflict + ": " + full
+        warn(full)
         first

@@ -66,6 +66,7 @@ enum Type:
   /** Only at the top of a parameter type. */
   case Repeated(element: Type)
 
+  /** `underlying @a @b`: a type with annotations written on it, kept structurally (8.1). Conformance ignores them. */
   case Annotated(underlying: Type, annotations: Seq[AnnotationData])
 
   /** Match types, refinements, recursive types and every other form the conversion does not handle. */
@@ -74,6 +75,7 @@ enum Type:
   // Cached hash code; 0 means "not computed yet". A benign data race, as in java.lang.String.
   private var cachedHash: Int = 0
 
+  /** Structural hash, computed once and cached; alpha-equivalent lambdas hash alike. */
   override def hashCode(): Int =
     var h = cachedHash
     if h == 0 then
@@ -84,6 +86,9 @@ enum Type:
       cachedHash = h
     h
 
+  /** Structural equality (6.3): same case, equal elements; a constant's kind takes part, a lambda's parameter names do
+    * not.
+    */
   override def equals(that: Any): Boolean = that match
     case other: Type =>
       (this eq other) || (ordinal == other.ordinal && hashCode() == other.hashCode() && Type.sameElements(this, other))
@@ -136,9 +141,13 @@ enum Type:
   /** The base type of this type for class `base` (6.8; [[TypeAlgebra.baseType]]). */
   def baseType(base: SymbolId)(using lookup: TypeLookup): Option[Type] = TypeAlgebra.baseType(this, base, lookup)
 
+/** Constructors and operations of [[Type]]. */
 object Type:
 
+  /** `scala.Any`. */
   val AnySymbol: SymbolId     = SymbolId("scala/Any#")
+
+  /** `scala.Nothing`. */
   val NothingSymbol: SymbolId = SymbolId("scala/Nothing#")
 
   /** `?` without bounds. */
@@ -151,13 +160,29 @@ object Type:
     * platform): `constant(1)` is an `Int` constant, `constant(1.toByte)` a `Byte` constant, `constant(1.0f)` a `Float`.
     */
   def constant(value: Boolean): Type = Constant(value, ConstantKind.Boolean)
+
+  /** A `Byte` constant type; see the `Boolean` overload. */
   def constant(value: Byte): Type    = Constant(value, ConstantKind.Byte)
+
+  /** A `Short` constant type; see the `Boolean` overload. */
   def constant(value: Short): Type   = Constant(value, ConstantKind.Short)
+
+  /** A `Char` constant type; see the `Boolean` overload. */
   def constant(value: Char): Type    = Constant(value, ConstantKind.Char)
+
+  /** An `Int` constant type; see the `Boolean` overload. */
   def constant(value: Int): Type     = Constant(value, ConstantKind.Int)
+
+  /** A `Long` constant type; see the `Boolean` overload. */
   def constant(value: Long): Type    = Constant(value, ConstantKind.Long)
+
+  /** A `Float` constant type; see the `Boolean` overload. */
   def constant(value: Float): Type   = Constant(value, ConstantKind.Float)
+
+  /** A `Double` constant type; see the `Boolean` overload. */
   def constant(value: Double): Type  = Constant(value, ConstantKind.Double)
+
+  /** A `String` constant type; see the `Boolean` overload. */
   def constant(value: String): Type  = Constant(value, ConstantKind.String)
 
   /** Union with normalisation rule 3 of section 6.6. */
@@ -210,6 +235,9 @@ object Type:
     case Annotated(u, as)    => canonicalKey(u) + as.map(a => "@" + a.annotationType.value).mkString
     case Unsupported(d)      => "unsupported:" + d
 
+  /** Human-readable rendering with simple names, for messages and logs (`t.show`). Not an identity: two different
+    * types can show alike; [[canonicalKey]] is the identity.
+    */
   def show(t: Type): String = showIn(t, Nil)
 
   /** `env`: the parameters of the enclosing lambdas, innermost first, which name the [[Bound]]s. */
@@ -426,8 +454,11 @@ object Type:
 enum ConstantKind:
   case Boolean, Byte, Short, Char, Int, Long, Float, Double, String
 
-/** Type parameter of a [[Type.Lambda]]. */
+/** A type parameter as the type algebra sees it: of a [[Type.Lambda]], or of a declaration in [[TypeInfo]] and
+  * [[TypeLookup.typeParameter]]. The name is for messages only; it is not part of a lambda's equality.
+  */
 final case class TypeParameterInfo(name: String, variance: Variance, lowerBound: Type, upperBound: Type)
 
+/** Declared variance of a type parameter: `T`, `+T`, `-T`. */
 enum Variance:
   case Invariant, Covariant, Contravariant

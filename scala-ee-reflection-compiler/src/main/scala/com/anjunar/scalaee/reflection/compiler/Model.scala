@@ -1,7 +1,7 @@
 package com.anjunar.scalaee.reflection.compiler
 
 import com.anjunar.scalaee.reflection.ClassKind
-import com.anjunar.scalaee.reflection.spi.{ClassSpec, IndexEntry}
+import com.anjunar.scalaee.reflection.internal.{ClassSpec, IndexEntry}
 
 /** One described class as the generator holds it (architecture document 4.1, 4.2 item 3): the shared specification
   * model of `com.anjunar.scalaee.reflection.spi` (the index entry and the class specification, exactly what is encoded) plus what

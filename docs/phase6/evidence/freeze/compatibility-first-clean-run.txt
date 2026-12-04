@@ -1,0 +1,36 @@
+# 6c section B: the first clean run of scripts/verify-compatibility.ps1 (at de07a37), before d060089; kept as the evidence of the TASTy-MiMa defect of section 11.1
+# verify-compatibility.ps1, 2026-12-04T19:14:37: this checkout de07a37 (C:\Users\Patrick\AppData\Local\Temp\scala-ee-6c-pub), version 1.0.0-SNAPSHOT, Scala 3.9.0
+# baselines (project/compatibility-baselines.txt): 1.0.0
+# scratch Ivy home: C:\Users\Patrick\AppData\Local\Temp\scala-ee-6c-compat-ivy
+# baseline 1.0.0 built from HEAD = de07a37 (6c section B: E3 exercises the archived proxy modules and requires every proxy kind) - no released baseline yet: no tag v1.0.0, and version 1.0.0-SNAPSHOT is not above 1.0.0, so the baseline is this checkout's last commit; that proves the wiring, not the freeze
+# published baseline 1.0.0 JARs: sbt-scala-ee-reflection_sbt2_3.jar, scala-ee-reflection-api_3.jar, scala-ee-reflection-api_sjs1_3.jar, scala-ee-reflection-testkit_3.jar, scala-ee-reflection-testkit_sjs1_3.jar
+PASS the baseline 1.0.0 is in the scratch repository (5 JARs)
+PASS MiMa: scala-ee-reflection-api is binary compatible with 1.0.0 (mima-api; sbt --server -batch "-Dsbt.ivy.home=C:/Users/Patrick/AppData/Local/Temp/scala-ee-6c-compat-ivy" exit code: 0)
+PASS MiMa: scala-ee-reflection-testkit is binary compatible with 1.0.0 (mima-testkit; sbt --server -batch "-Dsbt.ivy.home=C:/Users/Patrick/AppData/Local/Temp/scala-ee-6c-compat-ivy" exit code: 0)
+PASS MiMa: sbt-scala-ee-reflection is binary compatible with 1.0.0 (mima-plugin; sbt --server -batch "-Dsbt.ivy.home=C:/Users/Patrick/AppData/Local/Temp/scala-ee-6c-compat-ivy" exit code: 0)
+FAIL TASTy-MiMa: scala-ee-reflection-api is TASTy compatible with 1.0.0 (tasty-api; sbt --server -batch "-Dsbt.ivy.home=C:/Users/Patrick/AppData/Local/Temp/scala-ee-6c-compat-ivy" exit code: 1)
+    [error] tastyMiMaReportIssues[scalaEeReflectionApi]: 1 TASTy incompatibilities with com.anjunar:scala-ee-reflection-api_3:1.0.0:
+    [error] * The symbol com.anjunar.scalaee.reflection.internal.ReleaseInfo.Version has an incompatible type in current version: before: "1.0.0"; after: "1.0.0-SNAPSHOT"
+    [error]   filter with: ProblemMatcher.make(ProblemKind.IncompatibleTypeChange, "com.anjunar.scalaee.reflection.internal.ReleaseInfo.Version")
+    [error] java.lang.RuntimeException: scalaEeReflectionApi: TASTy compatibility check failed
+    [error] 	at TastyMima$.settings$$anonfun$5(TastyMima.scala:113)
+    [error] (scalaEeReflectionApi / tastyMiMaReportIssues) scalaEeReflectionApi: TASTy compatibility check failed
+PASS TASTy-MiMa: scala-ee-reflection-testkit is TASTy compatible with 1.0.0 (tasty-testkit; sbt --server -batch "-Dsbt.ivy.home=C:/Users/Patrick/AppData/Local/Temp/scala-ee-6c-compat-ivy" exit code: 0)
+    [info] tastyMiMaReportIssues[scalaEeReflectionTestkit]: TASTy compatible with com.anjunar:scala-ee-reflection-testkit_3:1.0.0
+FAIL TASTy-MiMa: scala-ee-reflection-api (Scala.js) is TASTy compatible with 1.0.0 (tasty-api-js; sbt --server -batch "-Dsbt.ivy.home=C:/Users/Patrick/AppData/Local/Temp/scala-ee-6c-compat-ivy" exit code: 1)
+    [error] tastyMiMaReportIssues[scalaEeReflectionApiJS]: 1 TASTy incompatibilities with com.anjunar:scala-ee-reflection-api_sjs1_3:1.0.0:
+    [error] * The symbol com.anjunar.scalaee.reflection.internal.ReleaseInfo.Version has an incompatible type in current version: before: "1.0.0"; after: "1.0.0-SNAPSHOT"
+    [error]   filter with: ProblemMatcher.make(ProblemKind.IncompatibleTypeChange, "com.anjunar.scalaee.reflection.internal.ReleaseInfo.Version")
+    [error] java.lang.RuntimeException: scalaEeReflectionApiJS: TASTy compatibility check failed
+    [error] 	at TastyMima$.settings$$anonfun$5(TastyMima.scala:113)
+    [error] (scalaEeReflectionApiJS / tastyMiMaReportIssues) scalaEeReflectionApiJS: TASTy compatibility check failed
+PASS TASTy-MiMa: scala-ee-reflection-testkit (Scala.js) is TASTy compatible with 1.0.0 (tasty-testkit-js; sbt --server -batch "-Dsbt.ivy.home=C:/Users/Patrick/AppData/Local/Temp/scala-ee-6c-compat-ivy" exit code: 0)
+    [info] tastyMiMaReportIssues[scalaEeReflectionTestkitJS]: TASTy compatible with com.anjunar:scala-ee-reflection-testkit_sjs1_3:1.0.0
+FAIL TASTy-MiMa: sbt-scala-ee-reflection is TASTy compatible with 1.0.0 (tasty-plugin; sbt --server -batch "-Dsbt.ivy.home=C:/Users/Patrick/AppData/Local/Temp/scala-ee-6c-compat-ivy" exit code: 1)
+    [error] tastyMiMaReportIssues[sbtScalaEeReflection]: 1 TASTy incompatibilities with com.anjunar:sbt-scala-ee-reflection_sbt2_3:1.0.0:
+    [error] * The symbol com.anjunar.scalaee.reflection.sbt.internal.PluginInfo.version has an incompatible type in current version: before: "1.0.0"; after: "1.0.0-SNAPSHOT"
+    [error]   filter with: ProblemMatcher.make(ProblemKind.IncompatibleTypeChange, "com.anjunar.scalaee.reflection.sbt.internal.PluginInfo.version")
+    [error] java.lang.RuntimeException: sbtScalaEeReflection: TASTy compatibility check failed
+    [error] 	at TastyMima$.settings$$anonfun$5(TastyMima.scala:113)
+    [error] (sbtScalaEeReflection / tastyMiMaReportIssues) sbtScalaEeReflection: TASTy compatibility check failed
+# 3 check(s) failed

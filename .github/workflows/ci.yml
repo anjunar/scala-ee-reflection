@@ -62,7 +62,7 @@ jobs:
           git config --get core.autocrlf || true
 
       - name: Compile everything and run the unit tests (codec, registry assembly)
-        run: sbt --server -batch compile ap0Synthetic/compile scalaEeReflectionApi/test scalaEeReflectionRuntime/test scalaEeReflectionCompiler/test
+        run: sbt --server -batch compile ap0Synthetic/compile scalaEeReflectionApi/test scalaEeReflectionRuntime/test scalaEeReflectionCompiler/test scalaEeReflectionTestkit/test
 
       - name: Golden test (generated sources and decoded model, fixture and synth/edge)
         run: sbt --server -batch ap0GoldenTest
@@ -94,7 +94,9 @@ jobs:
         run: sbt --server -batch ap0Native/nativeCompare
 
       # Phase 6b (docs/phase6/performance.md, section 5): the opt-in of 13.4, the registry initialised at image build time.
-      - name: Conformance in a native image whose registry is initialised at build time (13.4), result lines compared
+      # 6c (review finding F9 of docs/phase6/freeze.md): also the phase-5 proxy program, and a registry conflict during the
+      # image build (the build fails, or with the strict property false the image keeps the warning).
+      - name: Conformance and proxies in native images whose registry is initialised at build time (13.4), lines compared; a registry conflict at build time
         run: sbt --server -batch ap0Native/nativeCompareBuildTimeInit
 
       # Equivalence oracles (docs/phase1/abi2.md): full registry dumps through the public API, the JVM and the native
@@ -340,14 +342,14 @@ jobs:
       matrix:
         os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 135
+    timeout-minutes: 150
     env:
       SBT_OPTS: -Xmx4g -Xss4M
     steps:
       - name: Check out
         uses: actions/checkout@v7
         with:
-          # The ABI compatibility step builds commit 2a6ab68 from a worktree.
+          # The ABI compatibility step builds commits 2a6ab68, 607d1e6 and 0d22ece from worktrees.
           fetch-depth: 0
 
       - name: GraalVM for JDK 25
@@ -376,10 +378,11 @@ jobs:
       # runtime and a module from different sides of the rename do not find each other: 2a6ab68's (ABI 3) synthetic
       # module is not found by this runtime, and 2a6ab68's runtime finds none of this build's modules (docs/rename-q1.md).
       # D5 (generated proxies): this build declares ABI 4; it and 607d1e6 (ABI 3, after the rename) reject each other's
-      # modules (docs/proxies/generated-proxies.md, 11.3).
-      - name: ABI compatibility across the rename of Q-1, with 2a6ab68, and with 607d1e6 (ABI 3)
+      # modules (docs/proxies/generated-proxies.md, 11.3). 6c (docs/phase6/freeze.md, work item 4): the modules of 0d22ece,
+      # the first ABI 4 build, load on this runtime with the member counts their own runtime gives.
+      - name: ABI compatibility across the rename of Q-1, with 2a6ab68, with 607d1e6 (ABI 3), and with 0d22ece (ABI 4)
         if: ${{ !cancelled() && (success() || contains(fromJSON('["failure", "cancelled"]'), steps.incremental.outcome)) }}
-        timeout-minutes: 55
+        timeout-minutes: 70
         shell: pwsh
         run: scripts/verify-abi-compat.ps1 -Batch -Evidence target/evidence/abi-compat
 
@@ -490,7 +493,7 @@ jobs:
 
       - name: Compile everything with Scala 3.10.1 and run the unit tests
         timeout-minutes: 20
-        run: sbt --server -batch compile ap0Synthetic/compile scalaEeReflectionApi/test scalaEeReflectionRuntime/test scalaEeReflectionCompiler/test
+        run: sbt --server -batch compile ap0Synthetic/compile scalaEeReflectionApi/test scalaEeReflectionRuntime/test scalaEeReflectionCompiler/test scalaEeReflectionTestkit/test
 
       - name: Golden test against the oracles of 3.9.0
         timeout-minutes: 15
@@ -634,6 +637,53 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
+  # 6c (docs/phase6/freeze.md, work item 4; docs/guide/compatibility.md): MiMa and TASTy-MiMa of the api, the test kit
+  # and the sbt plugin against the baselines of project/compatibility-baselines.txt (1.0.0). Until 1.0.0 is published,
+  # the script publishes each baseline from a worktree of its tag into a scratch Ivy home and resolves it from there;
+  # without the tag it compares with HEAD only while version.sbt is not above the baseline, and says so, and fails after
+  # that (review finding F7). Linux only: the check reads class files and TASTy, which do not depend on the operating
+  # system; Scala 3.9.0, the version 1.0.0 is published with.
+  compatibility:
+    name: binary and TASTy compatibility with 1.0.0 (MiMa, TASTy-MiMa)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      SBT_OPTS: -Xmx4g -Xss4M
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+        with:
+          # The baseline is a commit or the tag v1.0.0, checked out into a worktree.
+          fetch-depth: 0
+
+      - name: GraalVM for JDK 25
+        uses: graalvm/setup-graalvm@v1
+        with:
+          java-version: '25'
+          distribution: 'graalvm'
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          cache: 'sbt'
+
+      - name: sbt launcher
+        uses: sbt/setup-sbt@v1
+        with:
+          sbt-runner-version: 2.1.2
+          disk-cache: false
+
+      - name: MiMa and TASTy-MiMa against 1.0.0
+        timeout-minutes: 35
+        shell: pwsh
+        run: scripts/verify-compatibility.ps1 -Evidence target/evidence/compatibility
+
+      - name: Upload the reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: compatibility-reports
+          path: target/evidence/
+          if-no-files-found: warn
+          retention-days: 14
+
   # Phase 3, milestone 7 (13.7, decision on Q-29): the link check. scala-ee-reflection-api and -runtime are a projectMatrix
   # for the JVM, Scala.js and Scala Native; the program ap0LinkCheck is linked with fastLinkJS and nativeLink and run on
   # the JVM, Node.js and natively, with the lines compared. Node.js and clang are on both runners. Since phase 6
@@ -756,6 +806,13 @@ jobs:
       - name: Core conformance on the JVM and on Node.js (fastLinkJS, fullLinkJS), lines and registry dumps compared
         timeout-minutes: 45
         run: sbt --server -batch ap0JsCore/jsConformance
+
+      # 6c (a nit of the review of f88b1ee, docs/phase6/freeze.md): the test kit is published for Scala.js; its unit
+      # tests run there too, on Node.js.
+      - name: Test kit unit tests on Node.js
+        if: ${{ !cancelled() }}
+        timeout-minutes: 20
+        run: sbt --server -batch scalaEeReflectionTestkitJS/test
 
       # Phase 6 (docs/phase6/platforms.md, work item 4): the generated files of every module this job has built so far, the
       # Scala.js IR of the second pass included; the job determinism compares Linux and Windows. Before jsSize, which runs
@@ -903,7 +960,7 @@ jobs:
       - name: Core conformance on Node.js with Scala 3.10.1 (fastLinkJS, fullLinkJS)
         if: ${{ !cancelled() }}
         timeout-minutes: 45
-        run: sbt --server -batch ap0JsCore/jsConformance
+        run: sbt --server -batch ap0JsCore/jsConformance scalaEeReflectionTestkitJS/test
 
       - name: Core checks as Scala Native executables with Scala 3.10.1
         if: ${{ !cancelled() }}
@@ -940,7 +997,7 @@ jobs:
   scala-next-scenarios:
     name: Scala Next 3.10.1, scenarios, scripted tests and samples (ubuntu-latest)
     runs-on: ubuntu-latest
-    timeout-minutes: 150
+    timeout-minutes: 165
     env:
       SBT_OPTS: -Xmx4g -Xss4M
       SCALA_EE_SCALA_VERSION: '3.10.1'
@@ -948,7 +1005,7 @@ jobs:
       - name: Check out
         uses: actions/checkout@v7
         with:
-          # The ABI compatibility step builds commits 2a6ab68 and 607d1e6 from worktrees.
+          # The ABI compatibility step builds commits 2a6ab68, 607d1e6 and 0d22ece from worktrees.
           fetch-depth: 0
 
       - name: GraalVM for JDK 25
@@ -992,9 +1049,9 @@ jobs:
           if ($LASTEXITCODE -ne 0) { $failed++ }
           exit $failed
 
-      - name: ABI compatibility with 2a6ab68 and 607d1e6, all three builds with Scala 3.10.1
+      - name: ABI compatibility with 2a6ab68, 607d1e6 and 0d22ece, all four builds with Scala 3.10.1
         if: ${{ !cancelled() }}
-        timeout-minutes: 55
+        timeout-minutes: 70
         shell: pwsh
         run: scripts/verify-abi-compat.ps1 -Batch -Evidence target/evidence/abi-compat
 

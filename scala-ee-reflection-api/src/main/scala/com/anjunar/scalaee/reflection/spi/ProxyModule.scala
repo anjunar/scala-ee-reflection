@@ -4,7 +4,7 @@ package com.anjunar.scalaee.reflection.spi
   * Platform-neutral: the same on the JVM, in a native image, on Scala.js and on Scala Native.
   *
   * A generated proxy class overrides every member of its shape and passes each call here with the member's position in
-  * the shape's member list ([[ProxyShapeSpec.members]]) and the arguments in descriptor representation (10.3): a
+  * the shape's member list ([[com.anjunar.scalaee.reflection.internal.ProxyShapeSpec.members]]) and the arguments in descriptor representation (10.3): a
   * value-class argument as its boxed instance, a by-name argument as a `Function0`, a repeated argument as one `Seq`.
   * The proxy casts the result back to the member's result type. `equals`, `hashCode` and `toString` come here too; the
   * runtime's [[com.anjunar.scalaee.reflection.intercept.ObjectMethods]] policy answers them.
@@ -16,12 +16,16 @@ abstract class ProxyHandle:
   /** Runs member `member` of the shape for `proxy`: the interceptor chain and the target, or the target-less handler. */
   def invoke(proxy: AnyRef, member: Int, args: Array[Any]): Any
 
+  /** `proxy.equals(other)`, as the proxy's `ObjectMethods` policy answers it. */
   def proxyEquals(proxy: AnyRef, other: Any): Boolean
 
+  /** `proxy.hashCode()`, as the proxy's `ObjectMethods` policy answers it. */
   def proxyHashCode(proxy: AnyRef): Int
 
+  /** `proxy.toString()`, as the proxy's `ObjectMethods` policy answers it. */
   def proxyToString(proxy: AnyRef): String
 
+/** Constants shared by generated proxies. */
 object ProxyHandle:
 
   /** The arguments of a call without arguments, shared by every generated proxy. Nothing writes to it: the runtime
@@ -33,6 +37,8 @@ object ProxyHandle:
   * (`ProxyFactory.isProxy`) and finds the handle of one.
   */
 trait GeneratedProxy:
+
+  /** The handle the runtime gave the proxy when it created it. */
   def `$reflectionProxyHandle`: ProxyHandle
 
 /** Implemented by every generated intercepted subclass (S4; generated proxies, milestone 3, decision D1): a subclass of
@@ -79,7 +85,7 @@ trait InterceptedProxy extends GeneratedProxy:
   *
   * ==What a module contributes==
   *
-  * A module whose encoded index lists proxy shapes ([[ProxyShapeSpec]], 11.4) gets one more generated file,
+  * A module whose encoded index lists proxy shapes ([[com.anjunar.scalaee.reflection.internal.ProxyShapeSpec]], 11.4) gets one more generated file,
   * `com/anjunar/scalaee/reflection/generated/<module id>/Proxies.scala`: one class per shape, `Proxy$<n>`, and
   * `Proxies extends ProxyModule`, whose [[newProxy]] creates them. The module class returns it from
   * [[MetadataModule.proxies]]; there is no service file and no other discovery, so the same code runs on every
@@ -129,7 +135,7 @@ abstract class ProxyModule:
   def newProxy(shape: Int, h: ProxyHandle): AnyRef
 
   /** A new instance of the intercepted subclass `entry` (its position among the index's intercepted classes,
-    * [[InterceptedSpec]]; milestone 3), constructed with `h` and the primary constructor's arguments `args` in
+    * [[com.anjunar.scalaee.reflection.internal.InterceptedSpec]]; milestone 3), constructed with `h` and the primary constructor's arguments `args` in
     * descriptor representation, already validated by the runtime. A module without intercepted classes keeps the
     * default.
     */

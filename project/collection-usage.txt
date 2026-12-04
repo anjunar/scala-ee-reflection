@@ -24,7 +24,6 @@ scala-ee-reflection-api call java/util/ServiceLoader.stream
 scala-ee-reflection-api call java/util/stream/Stream.iterator
 scala-ee-reflection-api call scala/Predef$.ArrowAssoc
 scala-ee-reflection-api call scala/Predef$.Map
-scala-ee-reflection-api call scala/Predef$.Set
 scala-ee-reflection-api call scala/Predef$.augmentString
 scala-ee-reflection-api call scala/Predef$.charWrapper
 scala-ee-reflection-api call scala/Predef$.require
@@ -43,7 +42,6 @@ scala-ee-reflection-api call scala/collection/SeqOps.collect
 scala-ee-reflection-api call scala/collection/SeqOps.distinct
 scala-ee-reflection-api call scala/collection/SeqOps.size
 scala-ee-reflection-api call scala/collection/SeqOps.sortBy
-scala-ee-reflection-api call scala/collection/SetOps.apply
 scala-ee-reflection-api call scala/collection/StringOps$.$less$eq$extension
 scala-ee-reflection-api call scala/collection/StringOps$.forall$extension
 scala-ee-reflection-api call scala/collection/StringOps$.nonEmpty$extension
@@ -88,7 +86,6 @@ scala-ee-reflection-api call scala/collection/immutable/Seq.nonEmpty
 scala-ee-reflection-api call scala/collection/immutable/Seq.size
 scala-ee-reflection-api call scala/collection/immutable/Seq.toVector
 scala-ee-reflection-api call scala/collection/immutable/Seq.updated
-scala-ee-reflection-api call scala/collection/immutable/Set$.apply
 scala-ee-reflection-api call scala/collection/immutable/Vector$.empty
 scala-ee-reflection-api call scala/collection/immutable/Vector$.newBuilder
 scala-ee-reflection-api call scala/collection/immutable/Vector.$colon$plus
@@ -126,7 +123,6 @@ scala-ee-reflection-api call scala/collection/mutable/LinkedHashMap.update
 scala-ee-reflection-api call scala/collection/mutable/LinkedHashSet$.empty
 scala-ee-reflection-api call scala/collection/mutable/LinkedHashSet.add
 scala-ee-reflection-api call scala/collection/mutable/LinkedHashSet.apply
-scala-ee-reflection-api call scala/collection/mutable/LinkedHashSet.foreach
 scala-ee-reflection-api call scala/collection/mutable/LinkedHashSet.isEmpty
 scala-ee-reflection-api call scala/collection/mutable/ReusableBuilder.$plus$eq
 scala-ee-reflection-api call scala/collection/mutable/ReusableBuilder.$plus$plus$eq

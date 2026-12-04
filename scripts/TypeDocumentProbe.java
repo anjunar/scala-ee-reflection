@@ -3,8 +3,8 @@ import java.util.List;
 import java.util.ServiceLoader;
 
 import com.anjunar.scalaee.reflection.spi.MetadataModule;
-import com.anjunar.scalaee.reflection.spi.SpecCodec$;
-import com.anjunar.scalaee.reflection.spi.TypeFactory;
+import com.anjunar.scalaee.reflection.internal.SpecCodec$;
+import com.anjunar.scalaee.reflection.internal.TypeFactory;
 
 /**
  * Phase 6b (phase-4 report 11.3, open issue 4): what the first conformance question of a module costs for decoding its

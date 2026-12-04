@@ -51,8 +51,9 @@ object OracleCodec:
     def types(ts: Seq[Type]): Writer = { int(ts.size); ts.foreach(tpe); this }
 
     def info(i: TypeInfo): Writer = i match
-      case TypeInfo.ClassInfo(s, kind, level, tps, parents, bases, _) =>
-        tok("ci").tok(s.value).tok(kind.toString).tok(level.toString).int(tps.size); tps.foreach(param); types(parents).types(bases)
+      case c: TypeInfo.ClassInfo =>
+        tok("ci").tok(c.symbol.value).tok(c.kind.toString).tok(c.level.toString).int(c.typeParameters.size); c.typeParameters.foreach(param)
+        types(c.parents).types(c.baseTypes)
       case TypeInfo.OpaqueInfo(s, tps, upper, underlying) =>
         tok("oi").tok(s.value).int(tps.size); tps.foreach(param); tpe(upper).tpe(underlying)
       case TypeInfo.AliasInfo(s, tps, alias) =>
@@ -130,7 +131,7 @@ object OracleCodec:
         val level = TypeInfoLevel.valueOf(tok())
         val tps   = seq(param())
         val ps    = seq(tpe())
-        TypeInfo.ClassInfo(s, kind, level, tps, ps, seq(tpe()), Modifiers.Empty)
+        com.anjunar.scalaee.reflection.internal.Results.classInfo(s, kind, level, tps, ps, seq(tpe()), Modifiers.Empty)
       case "oi" =>
         val s   = sym()
         val tps = seq(param())

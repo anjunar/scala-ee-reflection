@@ -2,6 +2,7 @@ package com.anjunar.scalaee.reflection.compiler
 
 import com.anjunar.scalaee.reflection.{AnnotationValue, Type}
 import com.anjunar.scalaee.reflection.spi.*
+import com.anjunar.scalaee.reflection.internal.*
 
 /** The decoded model of a module in a readable, stable form (architecture document 10.9, "Inspection"): what the
   * runtime reads, decoded from the generated chunks. Golden tests compare it, together with the generated dispatch

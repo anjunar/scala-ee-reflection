@@ -40,14 +40,19 @@ abstract class PrivateAccess[T]:
   /** The members this accessor dispatches, in index order: the text of `PrivateLayout.render` at expansion time. */
   def layout: String
 
+  /** Calls the private or protected constructor with that index. Called by generated code only. */
   def construct(index: Int, args: Array[Any]): Any = PrivateAccess.noSuchMember(layout, index)
 
+  /** Reads the private member with that index of `target`. Called by generated code only. */
   def get(index: Int, target: AnyRef): Any = PrivateAccess.noSuchMember(layout, index)
 
+  /** Writes the private `var` with that index of `target`. Called by generated code only. */
   def set(index: Int, target: AnyRef, value: Any): Unit = PrivateAccess.noSuchMember(layout, index)
 
+  /** Calls the private or protected method with that index on `target`. Called by generated code only. */
   def invoke(index: Int, target: AnyRef, args: Array[Any]): Any = PrivateAccess.noSuchMember(layout, index)
 
+/** Derivation of [[PrivateAccess]] (`derives PrivateAccess`) and the check generated code makes. */
 object PrivateAccess:
 
   /** Expands, in the companion object of `T`, to an accessor of `T`'s own private and protected members. Fails at

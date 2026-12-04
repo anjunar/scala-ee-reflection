@@ -1,0 +1,64 @@
+# 6c section B: publishAllLocal (build.sbt's alias) of commit 8eac9ef into a scratch Ivy home (never ~/.ivy2/local); nothing uploaded or signed
+# 2026-12-04T19:15:06+01:00; sbt --server -batch publishAllLocal: exit 0 in 200 s
+
+## published modules, version 1.0.0-SNAPSHOT: Scaladoc JAR (size, HTML pages)
+sbt-scala-ee-reflection_sbt2_3-javadoc.jar                 751949 bytes,   13 html
+scala-ee-reflection-api_3-javadoc.jar                     1745815 bytes,  172 html
+scala-ee-reflection-api_native0.5_3-javadoc.jar           1745579 bytes,  172 html
+scala-ee-reflection-api_sjs1_3-javadoc.jar                1745575 bytes,  172 html
+scala-ee-reflection-compiler_3-javadoc.jar                 874747 bytes,   38 html
+scala-ee-reflection-runtime_3-javadoc.jar                  714422 bytes,    4 html
+scala-ee-reflection-runtime_native0.5_3-javadoc.jar        714422 bytes,    4 html
+scala-ee-reflection-runtime_sjs1_3-javadoc.jar             714422 bytes,    4 html
+scala-ee-reflection-testkit_3-javadoc.jar                  745844 bytes,   12 html
+scala-ee-reflection-testkit_native0.5_3-javadoc.jar        745844 bytes,   12 html
+scala-ee-reflection-testkit_sjs1_3-javadoc.jar             745844 bytes,   12 html
+
+## POM of scala-ee-reflection-api_3 (the others differ in artifactId, name and dependencies)
+<?xml version='1.0' encoding='UTF-8'?>
+<project xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns="http://maven.apache.org/POM/4.0.0">
+    <modelVersion>4.0.0</modelVersion>
+    <groupId>com.anjunar</groupId>
+    <artifactId>scala-ee-reflection-api_3</artifactId>
+    <version>1.0.0-SNAPSHOT</version>
+    <packaging>jar</packaging>
+    <name>scala-ee-reflection-api</name>
+    <description>Scala EE Reflection: build-time reflection for Scala 3, with generated metadata and generated proxies.</description>
+    <url>https://github.com/anjunar/scala-ee-reflection</url>
+    <organization>
+        <name>com.anjunar</name>
+        <url>https://github.com/anjunar/scala-ee-reflection</url>
+    </organization>
+    <scm>
+        <url>https://github.com/anjunar/scala-ee-reflection</url>
+        <connection>scm:git:https://github.com/anjunar/scala-ee-reflection.git</connection>
+    </scm>
+    <developers>
+        <developer>
+            <id>anjunar</id>
+            <name>Patrick Bittner</name>
+            <url>https://github.com/anjunar</url>
+        </developer>
+    </developers>
+    <properties>
+        <info.versionScheme>early-semver</info.versionScheme>
+    </properties>
+    <dependencies>
+        <dependency>
+            <groupId>org.scala-lang</groupId>
+            <artifactId>scala3-library_3</artifactId>
+            <version>3.9.0</version>
+        </dependency>
+        <dependency>
+            <groupId>org.scalameta</groupId>
+            <artifactId>munit_3</artifactId>
+            <version>1.2.0</version>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+</project>
+
+## checks over all eleven POMs
+e-mail addresses or '@': 0
+<license> elements: 0  (the licence is the owner's first release step, docs/guide/release.md)
+developer: id and name from the repository's git config and GitHub URL, no e-mail; url and scm: the GitHub repository

@@ -4,6 +4,7 @@ import com.anjunar.scalaee.reflection.*
 import com.anjunar.scalaee.reflection.intercept.*
 import com.anjunar.scalaee.reflection.runtime.RegistryAssembly
 import com.anjunar.scalaee.reflection.spi.*
+import com.anjunar.scalaee.reflection.internal.*
 
 final class Meters(val value: Double) extends AnyVal
 
@@ -122,7 +123,7 @@ class ProxyRuntimeSuite extends munit.FunSuite:
       MethodSpec(GreeterT + "greet().", "greet", 0, Nil, plain(ParameterSpec("name", Str, 1, Nil)), Str, Nil),
       MethodSpec(GreeterT + "length().", "length", 1, Nil, plain(ParameterSpec("m", MetersTy, 2, Nil)), MetersTy, Nil)
     ),
-    modifiers = Modifiers.Empty.copy(isAbstract = true)
+    modifiers = Modifiers.of(isAbstract = true, isFinal = false, isSealed = false, isCase = false, isOpen = false, isValueClass = false)
   )
 
   private val metersSpec = ClassSpec(
@@ -132,7 +133,7 @@ class ProxyRuntimeSuite extends munit.FunSuite:
     constructors = Seq(ConstructorSpec(MetersT + "`<init>`().", 0, true, plain(ParameterSpec("value", Dbl, 1, Nil)), Nil)),
     properties = Seq(PropertySpec(MetersT + "value.", "value", PropertyKind.Val, Dbl, 1, 0, -1, Nil, field = Some(FieldSpec()), constructorParameter = 0)),
     methods = Nil,
-    modifiers = Modifiers.Empty.copy(isFinal = true, isValueClass = true)
+    modifiers = Modifiers.of(isAbstract = false, isFinal = true, isSealed = false, isCase = false, isOpen = false, isValueClass = true)
   )
 
   final class GreeterMetadata extends ClassMetadata:
@@ -266,6 +267,17 @@ class ProxyRuntimeSuite extends munit.FunSuite:
     val delegated = factory.newProxy(factory.shapes.head, TargetSource.fixed(target), _ => Nil, ObjectMethods.Target)
     assert(delegated.equals(target))
     assertEquals(delegated.hashCode, target.hashCode)
+  }
+
+  test("proxy options (review finding F6): the ObjectMethods overload is the options overload; a target-less proxy refuses delegation") {
+    val (_, factory) = fixture()
+    val target  = new Friendly("Hi")
+    val options = ProxyOptions.Default.withObjectMethods(ObjectMethods.TargetToString)
+    assertEquals(factory.newProxy(factory.shapes.head, TargetSource.fixed(target), _ => Nil, options).toString, target.toString)
+    assertEquals(options, ProxyOptions.Default.withObjectMethods(ObjectMethods.TargetToString))
+    assertEquals(ProxyOptions.Default.objectMethods, ObjectMethods.Identity)
+    val handler: ProxyHandler = (_, _, _) => null
+    intercept[IllegalArgumentException](factory.newTargetless(factory.shapes.head, handler, options))
   }
 
   test("target-less proxies answer through the handler, with value classes in descriptor representation") {
@@ -497,4 +509,49 @@ class ProxyRuntimeSuite extends munit.FunSuite:
     assert(a.remove("k", 4))
     a -= "other"
     assert(a.isEmpty)
+  }
+
+  // ---- The test kit (scala-ee-reflection-testkit, 6c) against proxies in generated form ----------------------------
+
+  test("test kit: a recording interceptor and a switchable target source on a contextual proxy") {
+    import com.anjunar.scalaee.reflection.testkit.*
+    val (registry, factory) = fixture()
+    val log    = new RecordingInterceptor
+    val source = SwitchableTargetSource[AnyRef](new Friendly("Hello"))
+    val p      = factory.newProxy(factory.shapes.head, source, _ => Seq(log)).asInstanceOf[Greeter]
+    assertEquals(p.greet("Ann"), "Hello, Ann")
+    source.set(new Friendly("Hi"))
+    assertEquals(p.greeting, "Hi")
+    assertEquals(log.calls.map(_.toString), Seq("greet(Ann)", "greeting()"))
+    val greeter = registry.bySymbol(SymbolId(GreeterT)).get
+    assert(log.calls.head.member eq TestKit.member(greeter, "greet"))
+    assertEquals(source.resolutions, 2)
+    source.unset()
+    intercept[IllegalStateException](p.greet("x"))
+  }
+
+  test("test kit: a stub handler answers a target-less proxy and names a call it has no answer for") {
+    import com.anjunar.scalaee.reflection.testkit.*
+    val (_, factory) = fixture()
+    val handler = StubHandler.byName("greet" -> (args => "stub " + args.head), "length" -> (args => new Meters(args.head.asInstanceOf[Meters].value + 1)))
+    val p       = factory.newTargetless(factory.shapes.head, handler).asInstanceOf[Greeter]
+    assertEquals(p.greet("x"), "stub x")
+    assertEquals(p.length(new Meters(1.0)).value, 2.0)
+    assertEquals(intercept[UnsupportedOperationException](p.greeting).getMessage, "StubHandler has no answer for greeting()")
+    assertEquals(handler.calls.map(_.name), Seq("greet", "length", "greeting"))
+  }
+
+  test("test kit: InterceptorChain.run gives an interceptor what a proxy gives it, validation of proceedWith included") {
+    import com.anjunar.scalaee.reflection.testkit.*
+    val (registry, factory) = fixture()
+    val greet = TestKit.member(registry.bySymbol(SymbolId(GreeterT)).get, "greet")
+    val upper: Interceptor = c => c.proceedWith(c.parameters.map(_.toString.toUpperCase))
+    val viaProxy = factory.newProxy(factory.shapes.head, TargetSource.fixed(new Friendly("Hi")), _ => Seq(upper)).asInstanceOf[Greeter].greet("ann")
+    val viaChain = InterceptorChain.run(greet, Seq("ann"), Seq(upper), target = new Friendly("Hi"))(args => new Friendly("Hi").greet(args.head.asInstanceOf[String]))
+    assertEquals(viaChain, viaProxy)
+    val wrong: Interceptor = _.proceedWith(Seq(42))
+    val fromProxy = intercept[ArgumentTypeException](factory.newProxy(factory.shapes.head, TargetSource.fixed(new Friendly("Hi")), _ => Seq(wrong)).asInstanceOf[Greeter].greet("x"))
+    val fromChain = intercept[ArgumentTypeException](InterceptorChain.run(greet, Seq("x"), Seq(wrong))(_.head))
+    assert(fromProxy.getMessage.contains("parameter 'name' expects java.lang.String"), fromProxy.getMessage)
+    assert(fromChain.getMessage.contains("parameter 'name' expects java.lang.String"), fromChain.getMessage)
   }

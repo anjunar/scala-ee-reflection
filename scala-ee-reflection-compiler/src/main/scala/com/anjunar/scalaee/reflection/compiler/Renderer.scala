@@ -1,7 +1,7 @@
 package com.anjunar.scalaee.reflection.compiler
 
 import com.anjunar.scalaee.reflection.{AnnotationValue, ConstantKind, IntegralWidth, SymbolId, Type}
-import com.anjunar.scalaee.reflection.spi.TypeParameterSpec
+import com.anjunar.scalaee.reflection.internal.TypeParameterSpec
 
 /** Renders canonical types and values as Scala source text (ADR-003). Every reference is rooted with `_root_.`.
   *
