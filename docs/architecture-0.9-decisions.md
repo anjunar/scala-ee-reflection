@@ -25,10 +25,10 @@ document lists the changes by section.
   instruction of 2026-12-03; the review findings F1 to F11 of the section-A commit `f88b1ee` (a Fable review) were
   decided by the main session (below). Q-6, Q-36, Q-37, Q-41 and Q-42 are closed. Q-38 stays open for the owner's
   confirmation; the behaviour it asks about is built.
-* **Release.** Version 1.0 is prepared, not released: the owner chose the licence that Maven Central requires, MIT,
-  on 2026-12-04 (`master` `ac44447`, merged into this revision), and the release commit and the tag `v1.0.0` follow;
-  publishing is the owner's (`docs/guide/release.md`). A short addendum to this revision will record the release commit
-  and the tag.
+* **Release.** Version 1.0 is prepared, not released: licence MIT (the owner, 2026-12-04, `master` `ac44447`, merged
+  into this revision); the release commit and the tag `v1.0.0` follow on `master` directly after this revision;
+  publishing to Maven Central is the owner's (`docs/guide/release.md`). A short addendum to this revision will record
+  the release commit and the tag.
 
 ## Revision 14: summary
 
