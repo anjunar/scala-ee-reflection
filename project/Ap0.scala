@@ -158,13 +158,16 @@ object Ap0 {
   ): NativeBuild = {
     IO.createDirectory(out)
     val exeBase = out / name
+    // Phase 6b: options for an analysis of one build (an inlining trace, a build report), from the environment; no
+    // build of the repository sets it, CI never does.
+    val probe = sys.env.get("SCALA_EE_NATIVE_PROBE_OPTIONS").map(_.trim).filter(_.nonEmpty).toSeq.flatMap(_.split(' ').toSeq)
     val options = Seq(
       "-cp",
       classpathString(cp),
       "-J-Xmx8g",
       "--exact-reachability-metadata",
       "-H:+ReportExceptionStackTraces"
-    ) ++ extraOptions ++ Seq(
+    ) ++ extraOptions ++ probe ++ Seq(
       "-o",
       exeBase.getAbsolutePath,
       mainClass

@@ -74,6 +74,69 @@ The API is unchanged: `InvocationContext` is the same trait, `proceed` works fro
 the attributes are shared by every context of a call (A-15); the phase-5 checks and the runtime's proxy tests pass
 unchanged **[V]**.
 
+### 3.2 Three interceptors in a native image (decision (4) of 11.7)
+
+**Profiled [V]** (`call-overhead-closed-worlds.txt`, `native-inlining-traces.txt`). The loop harness of 11.8
+(`p5.checks.CallOverhead`) was run the same day on a snapshot of `master` and on this branch, each with two versions
+of the harness: the milestone-6 harness, whose only interceptor class is `Pass` (three interceptors are three instances
+of it), and this branch's, which adds three more classes `PassA` to `PassC` and the variants "3 distinct". A native
+image is a closed world: what the static analysis sees decides which calls are direct and which are inlined, so the
+second harness changes the first harness's variants too. Trait proxy over `Exotic`, fixed target, ns per call, median
+of five rounds (trial runs without the processor affinity; the final values are in section 2):
+
+| Three interceptors | One interceptor class in the program: `master` | … this branch | Four interceptor classes: `master` | … this branch |
+|---|---|---|---|---|
+| Native image | 14.04 | 15.04 | 16.78 (3 distinct: 16.03) | 15.92 (15.74 to 16.19) |
+| HotSpot, Graal JIT | 5.43 | 5.23 | 12.65 (12.59) | 6.13 (5.88) |
+| HotSpot, C2 | 22.43 | 11.01 | 22.29 (22.65) | 12.29 (9.21) |
+| S4, native image | 11.79 | 12.88 | 14.60 (14.33) | 14.00 (14.29) |
+
+**What the native image does.** The builder's inlining trace (`-H:+TraceInlining`, one compiler thread) shows the
+difference in the program with one interceptor class. With `master`'s single context class, `Pass.aroundInvoke`,
+`Invocation.proceed` and one level of the recursive `Invocation.next` are inlined into one another, so two of the
+three positions are compiled into one method and the inner position's context is scalar-replaced: two calls out of
+line and two contexts of 48 bytes per invocation. With form D, each position's `proceed` inlines the interceptor but
+calls the next position's `proceed` out of line ("the reason for not inlining is unspecified"; the analysis does know
+the receiver, so the call is direct): three calls out of line and four objects (the state and three contexts), about
+1 ns more. With four interceptor classes in the program `aroundInvoke` is a virtual call in both forms, and the two
+are equal within the spread. The generated override's call into the handle is inlined in both (section 3.5).
+
+**Decision [D]: no further change; 11.8 takes the new values**, decided as recommended (decision (4) of 11.7). A
+program with interceptors of several classes is CDI's case (its gate, the application's interceptors, decorators);
+there form D is as fast as before in a native image and two to three times faster on both JITs, and with a single
+interceptor class it costs 1 ns in a native image and gains 11 ns on C2. Phase 5's 12.35 ns were measured with JDK
+proxies in the one-class program; no form reaches them in the four-class program **[A]** (phase 5's code was not
+measured again). Rejected: a context form for the native image alone, which a shared runtime can only select at run
+time, so that both forms are in every image and the analysis sees both, for 1 ns in a program with one interceptor
+class.
+
+### 3.3 The first use of a shape on HotSpot
+
+**Profiled [V]** (`first-use-split.txt`). `FirstCallMain` of the size harness (100 shapes, medians over shapes 2 to
+100) now times the first call in three parts, the trait's metadata class loaded by name first (JVM only), then the
+trait descriptor's methods, then the call through the proxy, and runs the program also with JDK 25's AOT cache
+(13.6): three cold runs on C2, a training run, three runs that read the cache.
+
+| First use of a shape, µs | HotSpot, Graal JIT (five JVMs) | HotSpot, C2 | C2 with the AOT cache | Native image |
+|---|---|---|---|---|
+| First proxy | 97 to 100 | 97 to 98 | 7 | 2.1 |
+| First call | 224 to 249 | 229 to 232 | 79 to 83 | 8.3 |
+| … the trait's metadata class loaded | 66 to 68 | 65 to 67 | 3 | — |
+| … its specification decoded, its member descriptors built | 139 to 157 | 141 to 145 | 62 to 63 | 5.9 |
+| … the first call through the proxy (member resolved, chain built, call) | 24 | 24 | 13 to 15 | 2.4 |
+| All 100 shapes, proxy and first call, ms | 40 to 43 | 41 to 42 | 14.7 to 16.5 | 1.2 |
+| Registry, factory and descriptors at start, ms | 116 to 121 | 117 to 124 | 37 to 38 | 1.6 |
+
+The first call pays for the first use of the trait's descriptor (9.3): one generated class loaded, verified and
+initialised, its specification decoded and its descriptors built by a decoder that is still being compiled; the call
+through the proxy itself is 24 µs. A proxy's first call needs the member's descriptor whatever the program does, since
+the interceptor selection receives it (`interceptorsOf(member)`). Phase 5's first call took 44 to 54 µs because its
+proxy creation had decoded the trait already (805 to 969 µs per first proxy); first proxy and first call together fell
+from 850 to 1,020 µs to about 330 µs. **Decision [D]: no change**, decided as recommended: the cost is the descriptor's
+own first use, which an application that uses the descriptor pays anyway, and the AOT cache of 13.6 takes 65 % of it
+off. Rejected: decoding a trait's specification when its proxy class is created, which moves the cost to the first
+proxy and makes every proxy creation decode, used or not.
+
 ### 3.4 The 56 bytes per call of a trait proxy over `Exotic` on C2
 
 A trait proxy over `Exotic` allocates 56 bytes per call on C2 with any number of interceptors, and 0 bytes on the
@@ -198,6 +261,44 @@ validation and serialisation libraries have no roots of their own. The saving de
 mark (37 % here, with two root concepts that reach half the module). Rejected: `Annotated` as the default, which would
 make every such library ask its users for annotations; and a third, size-driven default (for example `Annotated` only
 for native builds), which would make the JVM and the native image describe different classes.
+
+### 7.2 CDI RR-5: a root-driven scope that follows CDI's discovery
+
+**Built [V]** (`bbfb0e6`, merged as `aa712f4`). Under `reflectionScope := Annotated` the extractor (`Selection`,
+`Extractor.select`) now also takes as roots:
+
+1. classes that carry an annotation whose class reaches `@reflect` through a chain of meta-annotations (a user
+   stereotype that carries a scope that carries `@reflect`): breadth first, each annotation class visited once, at most
+   16 links, written or inherited (8.7) as before;
+2. classes that inherit `@reflect` from a base class or trait of any module (a framework's `@reflect trait Extension`
+   makes every application `Extension` a root);
+3. annotation classes that carry a meta-annotation (CDI's `@Qualifier`, `@InterceptorBinding`, `@Stereotype`, a scope),
+   whose members CDI compares structurally; the compiler's own annotations and the directives `@notInherited` and
+   `@arrays` do not count (`Selection.ignoredMetaAnnotation`);
+4. the admitted classes and traits that make up the proxy shapes a selected class requests (`@proxied`,
+   `@proxiedResult`, `@proxiedParameter`, as `proxies` computes them), with their signature closure, so that
+   `registry.proxies` finds them described.
+
+Event classes are reached, as before, through the signatures of the roots' observer methods. Scope `All` is unchanged
+(its golden files byte-identical). The scripted test `scope-annotated` covers rules 1 to 4 and the negative cases (an
+annotation class without meta-annotations, one with only the compiler's own, a class whose annotation's chain ends
+without `@reflect`, and one whose chain is a cycle), and checks the registered proxy shapes; a unit test covers the exclusion list. That is RR-5 as the
+CDI draft states it (its section 14, E-C1): the stereotyped `OrderService`, the bean types, and the qualifier `Premium`
+of its `scoped` run are the cases of rules 1, 4 and 3. What CDI marks with `@reflect` (its scopes, `Extension`) is
+CDI's part.
+
+### 7.3 Q-39: a parallel first read of the generated sources
+
+**Built and always on [V]** (`49a708f`). After the generator has written the module's sources and resources, the sbt
+plugin reads every file modified since the generator started in parallel and discards the bytes
+(`FirstRead.warm`); `managedSources`, which stamps every generated file by content one after the other, then reads
+files that the scanner has already seen. An edit that rewrites one file reads one file. On a machine without on-access
+scanning the read hits the page cache and costs next to nothing, so it needs no setting. TBD: clean-build figures of the
+final measurement (section 8).
+
+**Decision [D]: always on**, decided as recommended. Rejected: a setting to switch it off, which would only add an
+option for a read that costs milliseconds where the scan is absent; and leaving it out, which leaves about 4 s of a
+clean build of 1,000 classes on Windows machines with on-access scanning, as the question measured.
 
 ## 5. Build-time initialisation (13.4, CDI RR-14)
 
