@@ -232,9 +232,10 @@ final class Modifiers private (private val bits: Int):
 
   override def hashCode: Int = bits
 
-  /** `Modifiers(final, case)`: the modifiers set, in the order of the accessors. */
-  override def toString: String =
-    Modifiers.render("Modifiers(", bits, "abstract", "final", "sealed", "case", "open", "value")
+  /** `Modifiers(false,true,false,true,false,false)`: the six flags in the order of the accessors, as the case class of
+    * the development builds printed them.
+    */
+  override def toString: String = Modifiers.render("Modifiers(", bits)
 
 /** Constants of [[Modifiers]]. */
 object Modifiers:
@@ -259,22 +260,15 @@ object Modifiers:
         (if isCase then CaseBit else 0) | (if isOpen then OpenBit else 0) | (if isValueClass then ValueClassBit else 0)
     )
 
-  /** `prefix` and the names of the set bits (bit `i` named by the `i`-th of the six names), comma-separated, then `)`. */
-  private[reflection] def render(prefix: String, bits: Int, n0: String, n1: String, n2: String, n3: String, n4: String, n5: String): String =
-    val b     = new java.lang.StringBuilder(prefix)
-    var first = true
-    var i     = 0
+  /** `prefix`, the six flags (bit `i` the `i`-th accessor) as `true` or `false`, comma-separated, then `)`: the form the
+    * case classes of the development builds printed, kept for [[Modifiers]] and [[MethodModifiers]] (review finding F5).
+    */
+  private[reflection] def render(prefix: String, bits: Int): String =
+    val b = new java.lang.StringBuilder(prefix)
+    var i = 0
     while i < 6 do
-      if (bits & (1 << i)) != 0 then
-        if !first then b.append(", ")
-        first = false
-        b.append(i match
-          case 0 => n0
-          case 1 => n1
-          case 2 => n2
-          case 3 => n3
-          case 4 => n4
-          case _ => n5)
+      if i > 0 then b.append(',')
+      b.append((bits & (1 << i)) != 0)
       i += 1
     b.append(')').toString
 
@@ -307,9 +301,10 @@ final class MethodModifiers private (private val bits: Int):
 
   override def hashCode: Int = bits
 
-  /** `MethodModifiers(final, override)`: the modifiers set, in the order of the accessors. */
-  override def toString: String =
-    Modifiers.render("MethodModifiers(", bits, "abstract", "final", "override", "inline", "extension", "infix")
+  /** `MethodModifiers(false,true,true,false,false,false)`: the six flags in the order of the accessors, as the case
+    * class of the development builds printed them.
+    */
+  override def toString: String = Modifiers.render("MethodModifiers(", bits)
 
 /** Constants of [[MethodModifiers]]. */
 object MethodModifiers:
@@ -352,7 +347,7 @@ final class ParameterList private[reflection] (val kind: ParameterListKind, val 
   // The sequence through Object.hashCode: no collection method on the runtime path (collectionUsageCheck, 14.4).
   override def hashCode: Int = 31 * kind.hashCode + (parameters: AnyRef).hashCode
 
-  override def toString: String = "ParameterList(" + kind + ", " + parameters + ")"
+  override def toString: String = "ParameterList(" + kind + "," + parameters + ")"
 
 /** Whether a constructor or method can be called through its descriptor (7.3, 10.3). */
 enum Invocability:

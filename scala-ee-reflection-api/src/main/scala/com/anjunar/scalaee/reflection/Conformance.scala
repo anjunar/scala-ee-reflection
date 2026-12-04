@@ -112,7 +112,7 @@ object TypeInfo:
       31 * h + modifiers.hashCode
 
     override def toString: String =
-      "ClassInfo(" + symbol + ", " + kind + ", " + level + ", " + typeParameters + ", " + parents + ", " + baseTypes + ", " + modifiers + ")"
+      "ClassInfo(" + symbol + "," + kind + "," + level + "," + typeParameters + "," + parents + "," + baseTypes + "," + modifiers + ")"
 
   /** An opaque type alias (6.6 rule 2): nominal. `underlying` is representation detail, visible only where the alias is
     * declared; outside, an opaque type conforms to itself, to its `upperBound` and to `Any` (6.8).

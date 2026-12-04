@@ -260,13 +260,19 @@ object ScalaEeReflectionPlugin extends AutoPlugin:
       // generated code stops a plain `compile` too. Up to phase 3 the pass was triggered by `compile`, and sbt does not
       // fail a command for a failed triggered task (docs/phase3/report.md, 11, item 3). The pass depends on
       // `reflectionBaseCompile`, never on `compile`, which would be a cycle.
-      base / compile := Def.uncached {
-        // Review finding F1 of the 1.0 freeze (docs/phase6/freeze.md): api and runtime of one release, before anything
-        // is compiled against an api the runtime does not match.
-        val report   = update.value
-        val managed  = reflectionManagedDependencies.value
-        val expected = reflectionVersion.value
+      // Review finding F1 of the 1.0 freeze (docs/phase6/freeze.md): api and runtime of one release, checked before
+      // anything of the configuration is compiled against an api the runtime does not match. On the class path, which
+      // every compilation of the configuration and the generator wait for: in a task body the check would run only
+      // after the tasks it names (`.value`), the compilation and the generator among them.
+      base / dependencyClasspath := Def.uncached {
+        val classpath = (base / dependencyClasspath).value
+        val report    = update.value
+        val managed   = reflectionManagedDependencies.value
+        val expected  = reflectionVersion.value
         if managed then releaseMismatch(report, PluginInfo.organization, expected).foreach(message => sys.error(message))
+        classpath
+      },
+      base / compile := Def.uncached {
         val analysis = (base / reflectionBaseCompile).value
         val _        = (cfg / compile).value
         analysis

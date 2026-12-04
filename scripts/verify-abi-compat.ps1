@@ -259,7 +259,9 @@ try {
   $expectedFirst = if ($expected.Count -gt 0) { [string]$expected[0] } else { '<no output>' }
   $actualFirst   = if ($actual.Count -gt 0) { [string]$actual[0] } else { '<no output>' }
   $ids = { param($lines) @($lines | Select-Object -Skip 1 | ForEach-Object { ($_.Trim() -split ' ')[0] }) }
-  Result ($expectedFirst.StartsWith('accepted') -and $expectedFirst -match 'ModuleInfo\(com_anjunar_ap0_synthetic,4,' -and $expected.Count -gt 1) "E0 the runtime of $Abi4Commit accepts its own modules: $(($expectedFirst -replace 'ModuleInfo\(([a-z0-9_]+),(\d+),.*?\)\)', 'ModuleInfo($1,$2,...)'))  ($($expected.Count - 1) described classes)"
+  # The class lists of the ModuleInfo lines are long: the report keeps id and ABI version.
+  $e0Text = $expectedFirst -replace 'ModuleInfo\(([a-z0-9_]+),(\d+),.*?\)\)', 'ModuleInfo($1,$2,...)'
+  Result ($expectedFirst.StartsWith('accepted') -and $expectedFirst -match 'ModuleInfo\(com_anjunar_ap0_synthetic,4,' -and $expected.Count -gt 1) "E0 the runtime of $Abi4Commit accepts its own modules: $e0Text  ($($expected.Count - 1) described classes)"
   $sameIds = (Compare-Object (& $ids $expected) (& $ids $actual) -SyncWindow 0 | Measure-Object).Count -eq 0
   Result ($actualFirst -eq $expectedFirst -and $sameIds) "E1 this runtime accepts the archived ABI 4 modules of $Abi4Commit and decodes every class ($($actual.Count - 1) of $($expected.Count - 1))"
   $diff = @(Compare-Object $expected $actual -SyncWindow 0)

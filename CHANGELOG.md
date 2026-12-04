@@ -53,7 +53,8 @@ Changes of the 1.0 freeze review (docs/phase6/freeze.md, review findings F1 to F
 
 - **Result classes are final classes, no longer case classes**: `Modifiers`, `MethodModifiers`, `ParameterList`,
   `ModuleInfo`, `SubtypeCandidate`, `SourcePosition`, `TypeInfo.ClassInfo` and the test kit's `RecordedCall`. Their
-  accessors, `equals`, `hashCode` and `toString` are unchanged; gone are `copy`, `unapply` (constructor patterns) and
+  accessors, `equals` and `toString` are unchanged, `hashCode` is consistent with `equals` (its values are not those of
+  the case classes; nothing should store them); gone are `copy`, `unapply` (constructor patterns) and
   public construction. Replace `case ModuleInfo(id, abi, classes) =>` with `case m: ModuleInfo =>` and `m.id`;
   `case TypeInfo.ClassInfo(s, k, ...) =>` with `case c: TypeInfo.ClassInfo =>`; `call.parameters` instead of
   `case RecordedCall(member, parameters)`. `Modifiers` and `MethodModifiers` are bit sets; a test that built one uses

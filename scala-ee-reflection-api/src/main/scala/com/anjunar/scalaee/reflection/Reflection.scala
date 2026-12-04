@@ -218,7 +218,7 @@ final class ModuleInfo private[reflection] (val id: String, val abiVersion: Int,
   // The sequence through Object.hashCode: no collection method on the runtime path (collectionUsageCheck, 14.4).
   override def hashCode: Int = (31 * id.hashCode + abiVersion) * 31 + (classes: AnyRef).hashCode
 
-  override def toString: String = "ModuleInfo(" + id + ", " + abiVersion + ", " + classes + ")"
+  override def toString: String = "ModuleInfo(" + id + "," + abiVersion + "," + classes + ")"
 
 /** A described class that has the class of a type among its base classes, with whether it conforms to that type
   * (`Yes` or `Unknown`; [[ClassRegistry.subtypeCandidates]], phase 4). A result the registry creates, not a case class
@@ -232,4 +232,4 @@ final class SubtypeCandidate private[reflection] (val descriptor: ClassDescripto
 
   override def hashCode: Int = 31 * descriptor.hashCode + conformance.hashCode
 
-  override def toString: String = "SubtypeCandidate(" + descriptor + ", " + conformance + ")"
+  override def toString: String = "SubtypeCandidate(" + descriptor + "," + conformance + ")"
