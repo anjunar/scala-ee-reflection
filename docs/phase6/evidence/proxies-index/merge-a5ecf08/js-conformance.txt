@@ -1,0 +1,92 @@
+conformance-fast: exit 0, 12 lines, 112 ms
+conformance-fast-dump: exit 0, 1 lines, 117 ms
+conformance-full: exit 0, 12 lines, 103 ms
+conformance-full-dump: exit 0, 1 lines, 108 ms
+annotations-fast: exit 0, 14 lines, 114 ms
+annotations-fast-dump: exit 0, 1 lines, 120 ms
+annotations-full: exit 0, 14 lines, 108 ms
+annotations-full-dump: exit 0, 1 lines, 109 ms
+phase1-fast: exit 0, 53 lines, 143 ms
+phase1-fast-dump: exit 0, 1 lines, 151 ms
+phase1-full: exit 0, 53 lines, 121 ms
+phase1-full-dump: exit 0, 1 lines, 129 ms
+phase2-fast: exit 0, 27 lines, 119 ms
+phase2-fast-dump: exit 0, 1 lines, 136 ms
+phase2-full: exit 0, 27 lines, 107 ms
+phase2-full-dump: exit 0, 1 lines, 114 ms
+ext-fast: exit 0, 16 lines, 115 ms
+ext-fast-dump: exit 0, 1 lines, 115 ms
+ext-full: exit 0, 16 lines, 111 ms
+ext-full-dump: exit 0, 1 lines, 100 ms
+synthetic-fast: exit 0, 2 lines, 279 ms
+synthetic-fast-dump: exit 0, 1 lines, 2514 ms
+synthetic-full: exit 0, 2 lines, 241 ms
+synthetic-full-dump: exit 0, 1 lines, 2266 ms
+property-shape-fast: exit 0, 11 lines, 127 ms
+property-shape-fast-dump: exit 0, 1 lines, 145 ms
+property-shape-full: exit 0, 11 lines, 110 ms
+property-shape-full-dump: exit 0, 1 lines, 103 ms
+phase5-fast: exit 0, 32 lines, 156 ms
+phase5-fast-dump: exit 0, 1 lines, 176 ms
+phase5-full: exit 0, 32 lines, 129 ms
+phase5-full-dump: exit 0, 1 lines, 165 ms
+phase4-fast: exit 0, 133 lines, 154 ms
+phase4-fast-dump: exit 0, 1 lines, 157 ms
+phase4-full: exit 0, 133 lines, 121 ms
+phase4-full-dump: exit 0, 1 lines, 126 ms
+Scala.js core conformance (docs/platforms/scalajs-core.md, milestone 3): JVM against Node.js, fastLinkJS and fullLinkJS
+conformance            fast lines     12  identical     12  skipped  0  pinned   0  unpinned   0
+conformance-dump       fast lines    192  identical    192  skipped  0  pinned   0  unpinned   0
+conformance            full lines     12  identical     12  skipped  0  pinned   0  unpinned   0
+conformance-dump       full lines    192  identical    192  skipped  0  pinned   0  unpinned   0
+annotations            fast lines     14  identical     14  skipped  0  pinned   0  unpinned   0
+annotations-dump       fast lines    631  identical    631  skipped  0  pinned   0  unpinned   0
+annotations            full lines     14  identical     14  skipped  0  pinned   0  unpinned   0
+annotations-dump       full lines    631  identical    631  skipped  0  pinned   0  unpinned   0
+phase1                 fast lines     53  identical     49  skipped  0  pinned   4  unpinned   0
+phase1-dump            fast lines   2080  identical   2080  skipped  0  pinned   0  unpinned   0
+phase1                 full lines     53  identical     49  skipped  0  pinned   4  unpinned   0
+phase1-dump            full lines   2080  identical   2080  skipped  0  pinned   0  unpinned   0
+phase2                 fast lines     18  identical     18  skipped  9  pinned   0  unpinned   0
+phase2-dump            fast lines   1442  identical   1442  skipped  0  pinned   0  unpinned   0
+phase2                 full lines     18  identical     18  skipped  9  pinned   0  unpinned   0
+phase2-dump            full lines   1442  identical   1442  skipped  0  pinned   0  unpinned   0
+ext                    fast lines     16  identical     10  skipped  0  pinned   6  unpinned   0
+ext-dump               fast lines    389  identical    389  skipped  0  pinned   0  unpinned   0
+ext                    full lines     16  identical     10  skipped  0  pinned   6  unpinned   0
+ext-dump               full lines    389  identical    389  skipped  0  pinned   0  unpinned   0
+synthetic              fast lines      2  identical      2  skipped  0  pinned   0  unpinned   0
+synthetic-dump         fast lines  87622  identical  87622  skipped  0  pinned   0  unpinned   0
+synthetic              full lines      2  identical      2  skipped  0  pinned   0  unpinned   0
+synthetic-dump         full lines  87622  identical  87622  skipped  0  pinned   0  unpinned   0
+property-shape         fast lines     11  identical     11  skipped  0  pinned   0  unpinned   0
+property-shape-dump    fast lines    281  identical    281  skipped  0  pinned   0  unpinned   0
+property-shape         full lines     11  identical     11  skipped  0  pinned   0  unpinned   0
+property-shape-dump    full lines    281  identical    281  skipped  0  pinned   0  unpinned   0
+phase5                 fast lines     30  identical     27  skipped  2  pinned   3  unpinned   0
+phase5-dump            fast lines   2363  identical   2363  skipped  0  pinned   0  unpinned   0
+phase5                 full lines     30  identical     27  skipped  2  pinned   3  unpinned   0
+phase5-dump            full lines   2363  identical   2363  skipped  0  pinned   0  unpinned   0
+phase4                 fast lines    133  identical    133  skipped  0  pinned   0  unpinned   0
+phase4-dump            fast lines   1585  identical   1585  skipped  0  pinned   0  unpinned   0
+phase4                 full lines    133  identical    133  skipped  0  pinned   0  unpinned   0
+phase4-dump            full lines   1585  identical   1585  skipped  0  pinned   0  unpinned   0
+pinned differences (13.7): 13 listed, 13 occurred
+  phase1 [fast,full] [PASS] 16: 13.7, class names in messages: on Scala.js the class of a number is the smallest box that holds it (3 and 2.0 are java.lang.Byte)
+  phase1 [fast,full] [PASS] 20: 13.7, class names in messages: on Scala.js the class of a number is the smallest box that holds it (3 and 2.0 are java.lang.Byte)
+  phase1 [fast,full] [PASS] 44: 13.7, number formatting: on Scala.js a Double with an integral value prints without a fraction (1.0 is 1); 13.7, class names in messages: on Scala.js the class of a number is the smallest box that holds it (3 and 2.0 are java.lang.Byte)
+  phase1 [fast,full] [PASS] 47: p1.Counters is not in the Scala.js build of the phase-1 fixture (Statics.scala; its @static field fails fullLinkJS)
+  ext [fast,full] [ran]     generic class with the val form:: 13.7, class names in messages: on Scala.js the class of a number is the smallest box that holds it (3 and 2.0 are java.lang.Byte)
+  ext [fast,full] [ran]     (a) hydrate 1000 Order rows: 13.7, number formatting: on Scala.js a Double with an integral value prints without a fraction (1.0 is 1)
+  ext [fast,full] [ran]     (b) hydrate 1000 OrderRecord rows: 13.7, number formatting: on Scala.js a Double with an integral value prints without a fraction (1.0 is 1)
+  ext [fast,full] [refused] opaque type parameter rejects widening:: 13.7, class names in messages: on Scala.js the class of a number is the smallest box that holds it (3 and 2.0 are java.lang.Byte)
+  ext [fast,full] [ran]     higher-kinded type parameter:: 13.7, class names in messages: on Scala.js the class of a number is the smallest box that holds it (3 and 2.0 are java.lang.Byte)
+  ext [fast,full] [ran]     top-level definitions:: 13.7, class names in messages: on Scala.js the class of a number is the smallest box that holds it (3 and 2.0 are java.lang.Byte)
+  phase5 [fast,full] [PASS] 03: 13.7, A-15: Scala.js has no threads, so proceed on another thread is not tried
+  phase5 [fast,full] [PASS] 09: 7.4: Scala.js compiles no Java sources, so the Java interface p5.lib.JNamed and Counter, which implements it, and with them the shape [Counter, JNamed] exist on the JVM only (check 12 skipped)
+  phase5 [fast,full] RESULT:: 7.4: Scala.js compiles no Java sources, so the Java interface p5.lib.JNamed and Counter, which implements it, and with them the shape [Counter, JNamed] exist on the JVM only (check 12 skipped); phase 6a: no Java serialisation on Scala.js (check 26 skipped)
+classes absent on Scala.js: 2 entries
+  phase1-dump p1/Counters#, p1/Counters.: p1/Statics.scala is not in the Scala.js build of the phase-1 fixture: Scala 3's Scala.js back end emits a class initializer for its @static field, which fullLinkJS refuses
+  phase5-dump p5/lib/JNamed#, com/acme/proxy/Counter#, com/acme/proxy/NamedCounter#: 7.4: Scala.js compiles no Java sources, so the Java interface p5.lib.JNamed and Counter, which implements it, and with them the shape [Counter, JNamed] exist on the JVM only (check 12 skipped)
+@static on Scala.js: R112 info for p1/Counters.instances (present), generated getter absent; JVM: R112 absent, generated getter present
+result: PASS

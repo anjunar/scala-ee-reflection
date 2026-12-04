@@ -6,7 +6,7 @@
 | Scope | Phase 6a, part P (session 6a-P of `docs/ARCHITECTURE.md` 18, phase 6): `Reflection.ofInstance` with generated proxies (1), proxy reasons once in the index (2), the form selection of class proxies (3), the CDI requirements RR-3, RR-12, RR-15 (Q-43), RR-19, RR-21 (Q-45), RR-24, RR-28 and RR-29 (4), the open points of 11.7 of `docs/proxies/generated-proxies.md` (5), the leftovers of phase 5 (6); the budgets of 14.4 |
 | Environment | Windows 11 Pro, 28 logical CPUs, 32 GiB; Oracle GraalVM 25.3 (JDK 25), sbt 2.1.2, Scala 3.9.0 (and 3.10.1 for the static set), Scala.js with Node.js as in the Scala.js core, Scala Native linked |
 | Branch | `claude/phase6a-proxies-468b73`, cut from `master` at `5345ed4` (ABI 4, generated proxies and phase 4 merged); commits in section 12 |
-| Status | Items 1 to 6 built; every check of section 9 green at `4edd4b5` on Windows, with Scala 3.9.0 and 3.10.1; the budgets of 14.4 met (10). Not merged into `master`; the merge with parts T and X is the main session's (11.3, 3) |
+| Status | Items 1 to 6 built; every check of section 9 green at `4edd4b5` on Windows, with Scala 3.9.0 and 3.10.1; the budgets of 14.4 met (10). `master` `a5ecf08` (revision 11, parts X and T) merged into this branch, every check green again at `6624c38` (13). Not merged into `master` |
 
 Marks: **[V]** verified in this work, with the evidence file named; **[D]** taken from documentation or an earlier report
 of this repository (named); **[A]** assumed. Evidence is in [`evidence/proxies-index/`](evidence/proxies-index/) as
@@ -19,7 +19,7 @@ rejected alternative in 11.1.
 
 Index and codec changes are additive under ABI 4 (format 2): a reader of before skips every record this work adds, and
 no ABI or format version was raised. The records are listed in section 8 for the merge with part T, which reserved a
-*class-specification* sub-tag `x K`; the index sub-tag `x K` of this work is a different record of a different document.
+*class-specification* record `x K`; since the merge (13) the index record of this work that names a chosen constructor is `x I`, so that each sub-tag has one meaning.
 
 ## 1. Result
 
@@ -256,7 +256,7 @@ stereotypes included **[V]** (`final-phase5-checks-jvm.txt`; registry and codec 
 
 As built (P-16): a build-time marker `@proxiedConstructor`, on a constructor or on an annotation class (CDI's `@Inject`
 is annotated with it), chooses the public constructor that both class proxies call. The index records it as
-`x K str` after the class's `x i`/`x t` when it is not the primary one; `newIntercepted` validates its arguments against
+`x I str` (named `x K` before the merge, 13) after the class's `x i`/`x t` when it is not the primary one; `newIntercepted` validates its arguments against
 it. A chosen secondary constructor must be inert for S5 (its body only `this(...)` with its own parameters, literals or
 allowlisted values); two chosen constructors give no class proxies, with R138/R139 naming both. A protected primary
 constructor is not supported: the descriptor lists public constructors only, so a framework could not learn its
@@ -279,7 +279,7 @@ both class proxies; check 23 intercepts and delegates such a class **[V]** (`fin
 |---|---|---|
 | S5 and the private state of another instance | P-9: no S5 when the code of the class, of an ancestor class or of their companion objects reaches a member that is not public on an instance other than `this` (R138 names member and line); S4 is unaffected | Negative fixtures **[V]** (`final-phase5-negative.txt`) |
 | Inertness as a closed rule set | P-10: the rules as built (literals, constructor parameters, `None`, `Nil`, empty allowlisted collections by `empty`, empty factory call or allocation with literal arguments, atomics and locks, `uninitialized`; lazy vals, objects and definitions not run); one negative fixture per expression form that is not inert, one positive class with every inert form; `uninitialized` recognised by its owner | **[V]** (`final-phase5-negative.txt`) |
-| Placeholders for value-class, opaque and `using` parameters | P-11: `null.asInstanceOf[T]` for value classes (over `Long` and `Double`), repeated and `using` constructor parameters; a by-name parameter is forwarded by a by-name parameter of the proxy class, filled through SPI `ByNameCall` with a thunk object of value `null.asInstanceOf[T]` (no closure, ADR-006; 9); an opaque type of the class's own module works; other modules' opaque types are part T's renderer | Check 24 on every platform **[V]** (`final-phase5-checks-jvm.txt`, `final-phase5-checks-native.txt`, `final-phase5-checks-js.txt`, `final-phase5-checks-scala-native.txt`) |
+| Placeholders for value-class, opaque and `using` parameters | P-11: `null.asInstanceOf[T]` for value classes (over `Long` and `Double`), repeated and `using` constructor parameters; a by-name parameter is forwarded by a by-name parameter of the proxy class, filled through SPI `ByNameCall` with a thunk object of value `null.asInstanceOf[T]` (no closure, ADR-006; 9); an opaque type of the class's own module works, and since the merge (13) one of another module (`Scale`, `p5.lib.Mass.Grams`) | Check 24 on every platform **[V]** (`final-phase5-checks-jvm.txt`, `final-phase5-checks-native.txt`, `final-phase5-checks-js.txt`, `final-phase5-checks-scala-native.txt`) |
 | Extension methods | P-12: overridden in extension form; a receiver that is not one parameter in the first clause is not proxyable (R131, R138) | Check 25 **[V]** |
 | `given` members | P-13: an abstract given is overridden; a given alias is final, so a trait with one is not proxyable and a class with one has no S5, with "a given alias, which Scala makes final" | Check 25, negative fixtures **[V]** |
 | `js.Object` subclasses | P-14: a type extending `scala.scalajs.js.Any` is not proxyable and has no class proxies (R131, R130), recognised by name | Negative module with a stand-in **[V]** |
@@ -304,7 +304,7 @@ intercepts `Closeable.close()` and reads a position **[V]** (`scripted-proxy-sha
 | Document | Record | Content | A reader of before |
 |---|---|---|---|
 | Module index | `x Q nat`, `x U nat`, `x V nat` | proxy reasons as symbols (2) | skips them: "no reason recorded" |
-| Module index | `x K str` | the constructor both class proxies call, when not the primary one (RR-28) | skips it: the primary constructor |
+| Module index | `x I str` (`x K` before the merge, 13) | the constructor both class proxies call, when not the primary one (RR-28) | skips it: the primary constructor |
 | Module index | `x w` | before the first entry: the module writes member-annotation records (RR-24) | skips it |
 | Module index | `x M nat*` | after `x c`: annotation classes on the entry's members and parameters (RR-24) | skips it |
 | Build manifest | `c ...` | members of a class another module's generated class can extend (RR-29) | skips it |
@@ -312,7 +312,7 @@ intercepts `Closeable.close()` and reads a position **[V]** (`scripted-proxy-sha
 
 Diagnostics added: R150 (self-invocation, info), R151 (proxied type declares `Serializable`, info), R152 (adopted base
 interface, info), R153 (adopt name without TASTy or class file, warning). Part T's class-specification sub-tags (`x N`,
-and `x K` reserved) are in another document and do not collide.
+and `x K`, P8) are in another document; the index record of RR-28 took `x I` at the merge (13).
 
 ## 9. Verification
 
@@ -424,12 +424,12 @@ Every decision below was taken as recommended, on the owner's instruction of 202
 | P-8 | RR-19: an info R150 per class when interception is requested, no intercepted subclass exists and a delegating proxy (trait shape or S5) serves it, naming each call through `this` (written, implicit or a self alias; not `super`, not constructors) in the class's own method bodies to a member the proxy delegates, with caller and line | A warning; a report for every class with a delegating proxy; inherited bodies too | Only the framework knows which members are bound, so the generator cannot say a call is wrong; without requested interception a self-call loses nothing; inherited bodies are reported on their own class |
 | P-9 | 11.7: no S5 when the code of the class, of an ancestor class or of their companion objects reaches a member that is not public on an instance other than `this` (R138 names it and its line); S4 is unaffected | Generate S5 and document the hazard; check the class's own body only | A call on the proxy reads placeholders silently; ancestors and companions reach the same private state; S4 runs on real state |
 | P-10 | 11.7: the inertness rule set stays closed as built (literals, constructor parameters, `None`, `Nil`, empty allowlisted collections by `empty`, empty factory call or allocation with literal arguments, atomics and locks, `uninitialized`; lazy vals, objects and definitions are not run); one negative fixture per expression form that is not inert; `uninitialized` is recognised by owner, not by the package object's name | Admit side-effect-free expressions (arithmetic, lambdas, conditionals) | A closed list is auditable; a lambda captures `this`, which on the proxy is placeholders; arithmetic on placeholders gains nothing |
-| P-11 | 11.7, placeholders: value classes (over `Long` and `Double`), repeated and `using` constructor parameters are written `null.asInstanceOf[T]` as built; a by-name parameter becomes a by-name parameter `byName<k>` of the proxy class, forwarded to the superclass, and the creation fills it through SPI `ByNameCall` with an anonymous `Function0` whose value is `null.asInstanceOf[T]` (a by-name parameter whose type names a class type parameter is not proxyable); check 24 constructs and calls such an S5 on every platform, its initialiser evaluating the by-name parameter. An opaque type of the class's own module renders and works (check 24, `Heater`); opaque types of other modules are part T's renderer work | A placeholder per kind (`0L`, a dummy value class); a `null` thunk for by-name parameters | `null.asInstanceOf[V]` of a value class over a primitive is its zero, of a reference its null; the target, not the proxy, holds the state. A placeholder expression passed by name compiles to a closure, which ADR-006 forbids in generated code; a `null` thunk throws where an inert initialiser evaluates the parameter (9) |
+| P-11 | 11.7, placeholders: value classes (over `Long` and `Double`), repeated and `using` constructor parameters are written `null.asInstanceOf[T]` as built; a by-name parameter becomes a by-name parameter `byName<k>` of the proxy class, forwarded to the superclass, and the creation fills it through SPI `ByNameCall` with an anonymous `Function0` whose value is `null.asInstanceOf[T]` (a by-name parameter whose type names a class type parameter is not proxyable); check 24 constructs and calls such an S5 on every platform, its initialiser evaluating the by-name parameter. An opaque type of the class's own module renders and works (check 24, `Heater`); since the merge with part T (13) also an opaque type of another module (check 24, `Scale` over `p5.lib.Mass.Grams`) | A placeholder per kind (`0L`, a dummy value class); a `null` thunk for by-name parameters | `null.asInstanceOf[V]` of a value class over a primitive is its zero, of a reference its null; the target, not the proxy, holds the state. A placeholder expression passed by name compiles to a closure, which ADR-006 forbids in generated code; a `null` thunk throws where an inert initialiser evaluates the parameter (9) |
 | P-12 | 11.7, extension methods: overridden as extension methods (`extension (p0: T) override def m...`), since E164 forbids a plain override; one whose receiver is not one parameter in its first clause (a leading `using` clause) is not proxyable (R131, R138) | Not proxyable at all | A trait or bean with an extension method is ordinary Scala; the receiver form covers it, the leading-`using` form is rare |
 | P-13 | 11.7, given members: an abstract given is overridden like any `def`; a given alias is final, so a trait with one is not proxyable and a class with one has no S5 (its S4 leaves it alone), with "a given alias, which Scala makes final" in R131 or R138 | Treat given aliases specially (override the alias's lazy val) | Scala makes given aliases final; the diagnostic names the cause, and an abstract given in a trait is the remedy |
 | P-14 | 11.7, `js.Object` and facades: a type that extends `scala.scalajs.js.Any` is not proxyable and has no class proxies (R131, R130), recognised by name, tested on the JVM with a stand-in in the negative library | Generate and let the Scala.js compiler fail | A generated Scala class cannot extend a JavaScript trait; the build should not fail in generated code |
 | P-15 | 11.7, serialisation: generated proxies are not serializable; `ObjectOutputStream` throws `NotSerializableException` naming the handle class on the JVM; a native image without serialisation registrations refuses every class earlier, the proxied class itself included, with `MissingSerializationRegistrationError` (check 26 on the JVM and in the native image, skipped on Scala.js and Scala Native); R151, an info, where a proxied type declares `java.io.Serializable` in its source (not case classes, enums, objects) | A transient handle; serializable handles | A transient handle would deserialise a proxy that silently skips interception; serializable handles need serializable interceptors and target sources, which is CDI passivation work (its phase C4) |
-| P-16 | RR-28: a new build-time marker `@proxiedConstructor`, on a constructor or on an annotation class (CDI's `@Inject`), chooses the constructor both class proxies call; it must be public; the index records it as `x K str:constructor` after the intercepted class's `x t` when it is not the primary one, and `newIntercepted` validates against it. A chosen secondary constructor must be inert for S5 (its body only `this(...)` with its parameters, literals or allowlisted values). Two chosen constructors: no class proxies. A protected primary constructor is not built: the descriptor lists public constructors only, so a framework could not learn its parameters; R130/R138/R139 now suggest `@proxiedConstructor` | Recognise CDI's `@Inject` by name; one intercepted subclass per public constructor; describe protected constructors | Reflection knows no CDI names (the marker pattern of `@proxied`); a subclass calls one superclass constructor, so one per constructor multiplies classes; generated metadata cannot call a protected constructor |
+| P-16 | RR-28: a new build-time marker `@proxiedConstructor`, on a constructor or on an annotation class (CDI's `@Inject`), chooses the constructor both class proxies call; it must be public; the index records it as `x I str:constructor` (`x K` before the merge, 13) after the intercepted class's `x t` when it is not the primary one, and `newIntercepted` validates against it. A chosen secondary constructor must be inert for S5 (its body only `this(...)` with its parameters, literals or allowlisted values). Two chosen constructors: no class proxies. A protected primary constructor is not built: the descriptor lists public constructors only, so a framework could not learn its parameters; R130/R138/R139 now suggest `@proxiedConstructor` | Recognise CDI's `@Inject` by name; one intercepted subclass per public constructor; describe protected constructors | Reflection knows no CDI names (the marker pattern of `@proxied`); a subclass calls one superclass constructor, so one per constructor multiplies classes; generated metadata cannot call a protected constructor |
 | P-17 | RR-24: `ClassRegistry.memberAnnotatedWith[A]` and `memberMetaAnnotatedWith[A]` list the classes whose constructors, properties, methods or their parameters carry `A` in their effective annotations (stereotypes as in `metaAnnotatedWith`). The index records the annotation classes per entry as `x M nat*` after `x c`, and the module flag `x w` before the first entry says that it does; the symbols follow every symbol of before. A module without `x w` (generated before 6a) has its classes' specifications decoded on the first query. Which member carries it is left to the descriptor | One `x M` per member with its id; a query that returns members; no module flag (an empty `x M` list as the marker) | A class list is what a CDI bean scan needs first (then it reads the descriptor it has to read anyway); per-member records cost a string per member in every index; without the flag a reader could not tell "no member annotations" from "generated before 6a" |
 | P-18 | RR-12: a side file `META-INF/com/anjunar/scalaee/reflection/<module>.positions` (format `anjunar-positions 1`: a file table `f`, one `p SymbolId file line column` per class, constructor, property and method in `SymbolId` order, the end record of the index) next to the build manifest; `SourcePositions.resource(moduleId)` and `SourcePositions.parse` in the API for build-time tools; positions as the generator's diagnostics name them (relative to the build's base directory, never absolute); none for members flattened from ancestors outside the module. The runtime never reads it; native images do not contain it | Positions in the index or the class specifications; positions in the build manifest | The index and specifications are on the run-time path and in every native image (14.4 budgets); the manifest is the generator's input on dependency class paths and would grow for every downstream generator run |
 | P-19 | RR-15, Q-43: yes, the generator describes JDK interfaces (and any Java class without TASTy) from their class files, on request: a literal `reflectionAdopt` name that matches no TASTy file and has a class file in the JDK or on the class path is adopted as in 9.6 (index flag and fingerprint), together with the Java interfaces it extends that declare members and that no module describes (R152, an info); its metadata class lives in the module's generated package as `java_sql_Connection$$Reflection`, because `java.*` and named JDK modules' packages cannot hold classes of the class path; a name without class file is R153. A bean setter of a Java interface is matched by name and parameter type (`setClientInfo` is overloaded). `java.sql.Connection` gets a generated proxy that compiles (negative module); `java.io.Closeable` is proxied and intercepted on every platform (check 29) | Adopt every JDK interface a shape request names, without a setting; JDK proxies for them; no JDK interfaces | Explicit over transparent: the build names what it describes, as for library classes (9.6); JDK proxies were replaced by generated ones on 2026-12-03; CDI's standard producer pattern (`def connection: java.sql.Connection`) needs it (RR-15, P1) |
@@ -448,7 +448,7 @@ these sentences.
 | 11.6, "As built" | "where two modules register one combination it is one shape, the first module's, by the code, not yet tested" | "where two modules register one combination it is one shape, the first module's **[V]** (phase 6a-P, check 30)" |
 | 11.9, rows RR-3, RR-11, RR-15, RR-19, RR-21 | "Met: `@proxiedResult`"; "... not tested"; "JDK interfaces open **[Q-43]**"; "Not built: the generator does not enter method bodies"; "Met as decided: `@proxied(optional = true)` ..." | "Met, S5 for class result types of this or another module"; "Met for shapes, tested (check 30)"; "Met, JDK interfaces through `reflectionAdopt`"; "Met: R150, an info"; "Met for classes, results and parameters (Q-45)"; and new rows RR-12 (positions side file), RR-24 (`memberAnnotatedWith`), RR-28 (`@proxiedConstructor`, public constructors only), RR-29 (`c` records), RR-30 (`@proxied(delegating, intercepted)`) |
 | 9.2, manifest lines | lines `p` and `q` for traits | add "and `c` for the members of classes another module's generated class can extend (phase 6a)" |
-| 10.9 or 9.2, the index's records | the records `x b`, `x s`, `x p`, `x q` (and `x u`, `x v` of generated proxies) | add `x Q`, `x U`, `x V` (reasons as symbols, replacing the text records in writing), `x K`, `x w`, `x M` (section 8 of this report) |
+| 10.9 or 9.2, the index's records | the records `x b`, `x s`, `x p`, `x q` (and `x u`, `x v` of generated proxies) | add `x Q`, `x U`, `x V` (reasons as symbols, replacing the text records in writing), `x I`, `x w`, `x M` (section 8 of this report) |
 | 12.5, diagnostics | R130 to R139 | add R150 to R153 |
 | 16, R15 | "a build-time report of self-invocations is not built (CDI's RR-19, 11.9)" | "a build-time report of self-invocations is built (R150, an info; CDI's RR-19)" |
 | 16.4, Q-43, Q-44, Q-45 | open | resolved: Q-43 yes, on request through `reflectionAdopt`; Q-44 by reasons once as symbols (each text once per module); Q-45 yes |
@@ -459,14 +459,10 @@ these sentences.
 1. **RR-28, protected primary constructors.** Not built (P-16): the descriptor would have to list protected
    constructors and generated metadata could not call them. A CDI bean whose only constructor is protected needs a
    public `@Inject` constructor; if CDI needs more, the descriptor change belongs to the freeze (6c).
-2. **Opaque types of other modules in S5 placeholders.** The placeholder semantics are built (P-11); rendering such a
-   parameter type is part T's renderer work. After the merge of 6a-T, check 24 should gain a parameter of another
-   module's opaque type.
-3. **Merge with 6a-T and 6a-X.** The index sub-tag `x K` of this work and part T's reserved class-specification `x K`
-   live in different documents and decoders and do not collide; if one name per meaning is wanted, one of them should
-   take another letter before the freeze. Part X's `collectionUsageCheck` will list this work's new uses of existing
-   collection types in `Registry` and `RuntimeProvider` (no new type, 10): `project/collection-usage.txt` is to be
-   updated with `collectionUsageUpdate` at the merge.
+2. **Opaque types of other modules in S5 placeholders.** Closed at the merge (13): check 24 constructs the S5 of
+   `Scale`, whose constructor takes `p5.lib.Mass.Grams`, on every platform.
+3. **Merge with 6a-T and 6a-X.** Done (13): the index record of RR-28 is `x I`, part T's class-specification record
+   keeps `x K`; the collection-usage list is unchanged (three calls rewritten instead of pinned).
 4. **Positions of parameters (RR-12).** The side file has classes, constructors, properties and methods; CDI's
    injection points are often parameters, whose positions a later additive `p` record per parameter could carry.
 5. **Serializable proxies (P-15).** CDI passivation (its phase C4) needs serializable client proxies; generated
@@ -486,7 +482,8 @@ these sentences.
    every override (one call per override, a stable size).
 9. **`scripts/verify-static.ps1 -ScalaVersion` leaks its version.** It sets `SCALA_EE_SCALA_VERSION` in the calling
    PowerShell process and leaves it there, so a later build from the same process runs with that Scala version (9).
-   Proposed for 6b: restore the previous value at the end of the script.
+   Fixed at the merge (13, `5f71cb7`): the script restores `SCALA_EE_SCALA_VERSION` and `SBT_OPTS` when it ends, also
+   on a terminating error.
 
 ## 12. Commits
 
@@ -497,7 +494,7 @@ these sentences.
 | `1d552ed` | RR-29 and RR-3: class member records `c` in the manifest, S5 of another module's produced class; check 23 |
 | `e805f58` | RR-19 and 11.7: R150, no S5 over another instance's private state, inertness negatives |
 | `06eef9f` | 11.7: extension methods and given members, `js.Any` types, serialisation (R151); placeholder check 24, checks 25 and 26 |
-| `2b19746` | RR-28: `@proxiedConstructor`, `x K`; check 27 |
+| `2b19746` | RR-28: `@proxiedConstructor`, `x K` (now `x I`); check 27 |
 | `262e369` | RR-24: `x w`, `x M`, `memberAnnotatedWith`, `memberMetaAnnotatedWith`; check 28 |
 | `9ab792f` | RR-12: `<module>.positions`, `SourcePositions` |
 | `004b081` | RR-15 and Q-43: JDK interfaces from their class files through `reflectionAdopt` (R152, R153); check 29 |
@@ -508,4 +505,77 @@ these sentences.
 | `c2c3102` | The by-name placeholder a thunk object, not a `null` thunk; `Thermostat`'s initialiser evaluates its by-name parameter (check 24) |
 | `e4afe5d` | Found by the final checks (9): the agent trace of 13.5 records only the `ServiceLoader` resources again (check 26 skipped under the agent; `FormatterImpl`'s given alias without lazy val) |
 | `4edd4b5` | Found by the final checks (9): no positions for members flattened from ancestors outside the module (the golden test on Scala 3.10.1) |
-| (this report's commit) | This report and its evidence |
+| `a293132` | This report and its evidence |
+| `37fbb7b` | Section 9: the CI run of `a293132` |
+| `c2c294a` | Merge of `master` `a5ecf08` (13) |
+| `0d35780` | The index record of RR-28 is `x I`, not `x K` (13) |
+| `5f71cb7` | `verify-static.ps1` restores `SCALA_EE_SCALA_VERSION` and `SBT_OPTS` (11.3, 9) |
+| `6e4afbe` | Check 24: an S5 over another module's opaque type (`Scale`, `p5.lib.Mass.Grams`) |
+| `09bf952` | Golden files regenerated after the merge |
+| `cee831f` | No collection calls outside the pinned list (`collectionUsageCheck`) |
+| `6624c38` | Phase-5 expectations after the merge: negative lines, Scala.js and Scala Native pins |
+| (this commit) | Section 13 and its evidence |
+
+## 13. Merge of master a5ecf08
+
+`master` moved to `a5ecf08`: architecture revision 11, part X (platforms: Scala Native suites, `collectionUsageCheck`,
+LF sources, the `@preview` skip, the plugin's Scala.js source mapping) and part T (types: the renderer for opaque
+types, `x N`, `x K` of P8, generic helpers). It was merged into this branch as `c2c294a` **[V]**.
+
+**Conflicts.** Three source files, resolved by hand: `build.sbt` (the negative check's registered shapes gain part T's
+`neg.Thermo` beside this work's), `Extractor` (`signatureSkeletons` defaults to `true` as on `master`, plus this work's
+`adoptedJava`), `Model.Described` (part T's `opaques` and `generic`, plus this work's `metadataIn`). Ten generated files
+conflicted; they were taken from `master` in the merge commit and regenerated with `ap0GoldenUpdate` (`09bf952`), not
+merged by hand. The worktree's 1,391 Scala and Java files still had CRLF from before part X's `.gitattributes`; they were
+checked out again as LF before any build, since the TASTy positions depend on them.
+
+**`x K` and `x I`** (decided as recommended, owner's instruction of 2026-12-03). Part T's class-specification record
+`x K` (P8: the constructors annotation occurrences call) is on `master`. This work's index record of RR-28 (the
+constructor an intercepted subclass calls) moved to `x I`, free in both documents and next to its `x i`; codec,
+decoder, tests and golden files use it (`0d35780`). Rejected: keeping both as `x K`. They never met in one decoder, but
+one letter with two meanings invites a wrong reader, and no reader of before knew either record, so renaming costs
+nothing before the freeze.
+
+**Collection usage (R7, 14.4).** Part X's `collectionUsageCheck` found three calls of this work outside the pinned list:
+`Seq.sortBy` in `SpecCodec.encodePositions`, `Vector.iterator` in `SourcePositions.parse` (api) and `Iterable.foreach` in
+`Registry.byMemberAnnotation` (runtime). Decision (as recommended, as part T's T14): no new pins. Each call now goes
+through one the list already has (`SeqOps.sortBy`, `Iterable.iterator`, `LinkedHashSet.foreach` and `Seq.foreach`,
+`cee831f`). The list is unchanged, 309 entries, PASS **[V]** ([`collection-usage.txt`](evidence/proxies-index/merge-a5ecf08/collection-usage.txt)).
+Rejected: `collectionUsageUpdate` with three entries, because 14.4 asks for code with the types already listed first,
+and each change is one line.
+
+**Opaque types of other modules (11.3, 2).** With part T's renderer, the S5 of `com.acme.proxy.Scale`, whose
+constructor takes `p5.lib.Mass.Grams` (opaque over `Int`, another module), renders its placeholder as
+`null.asInstanceOf[_root_.p5.lib.Mass.Grams]`; check 24 constructs it and its call delegates, on the JVM, in a native
+image, on Node.js and in the Scala Native link (`6e4afbe`) **[V]**. `Scale` is also a registered shape, so check 9 counts
+28 shapes on the JVM.
+
+**Expectations after the merge** (`6624c38`). The first check run after the merge (at `cee831f`) failed in three
+places, none a fault of the code: part T's lines in `neg/Negative.scala` moved this work's negatives by two lines, the
+Scala.js pins of check 9 counted 27 shapes, and part X's Scala Native pins of the phase-5 suite were written for
+`master`'s 20 checks (now 30, with checks 12 and 26 skipped on Scala Native as on Scala.js). The expected lines and pins
+were updated, and the failed steps were run again **[V]** ([`checks-driver.txt`](evidence/proxies-index/merge-a5ecf08/checks-driver.txt)).
+
+**`verify-static.ps1` (11.3, 9).** The script restores `SCALA_EE_SCALA_VERSION` and `SBT_OPTS` in the calling process
+when it ends, and on a terminating error through a `trap` (`5f71cb7`). Tested with a copy of the script whose sbt
+client throws: afterwards the variable is unset again and `SBT_OPTS` keeps its value **[V]**
+([`verify-static-env-restore.txt`](evidence/proxies-index/merge-a5ecf08/verify-static-env-restore.txt)).
+
+**Checks after the merge** (one after the other in this worktree, each build in a fresh sbt server, `-FreshCache`):
+
+| Check | Result | Evidence |
+|---|---|---|
+| `verify-static.ps1 -FreshCache`, Scala 3.9.0, at `6624c38`: 25 steps, among them unit tests, golden test, scans, `collectionUsageCheck`, the checks of phases 1, 4 and 5, native images, the agent trace, `phase5Platforms`, `ap0ScalaNative/scalaNativeConformance` | every step ok | [`final-verify-static.txt`](evidence/proxies-index/merge-a5ecf08/final-verify-static.txt) |
+| The same with Scala 3.10.1, golden test against the oracles of 3.9.0 | every step ok | [`final-verify-static-3.10.1.txt`](evidence/proxies-index/merge-a5ecf08/final-verify-static-3.10.1.txt), [`golden-test-3.10.1.txt`](evidence/proxies-index/merge-a5ecf08/golden-test-3.10.1.txt) |
+| Forbidden-API scan | 0 violations, 14 exempt findings; generated code 0 `invokedynamic` constants, `ap0-phase5` 84 class files | [`forbidden-api-scan.txt`](evidence/proxies-index/merge-a5ecf08/forbidden-api-scan.txt) |
+| Phase-5 suite | 30 passed on the JVM and in the image; 28 passed, 2 skipped (12, 26) on Node.js and Scala Native; negative PASS; agent trace PASS | `final-phase5-*.txt` in [`merge-a5ecf08/`](evidence/proxies-index/merge-a5ecf08/) |
+| Part X's Scala Native suite (`scalaNativeConformance`) | PASS with 3.9.0 and 3.10.1; 4 pins listed, 4 occurred | [`scala-native-core.txt`](evidence/proxies-index/merge-a5ecf08/scala-native-core.txt), [`scala-native-core-3.10.1.txt`](evidence/proxies-index/merge-a5ecf08/scala-native-core-3.10.1.txt) |
+| `ap0JsCore/jsConformance` at `6624c38` | PASS; 13 pins listed, 13 occurred | [`js-conformance.txt`](evidence/proxies-index/merge-a5ecf08/js-conformance.txt) |
+| `ap0Corpus/corpusRun` (Scala 3.9.0) at `cee831f` | PASS: scala-library (941 TASTy files), scala3-compiler (1,148), scalatest-core (500) | [`final-corpus.txt`](evidence/proxies-index/merge-a5ecf08/final-corpus.txt) |
+| `sbtScalaEeReflection/scripted` (scratch Ivy home) at `cee831f` | 12 passed, 0 failed (part X's `scalanative` added) | [`final-scripted.txt`](evidence/proxies-index/merge-a5ecf08/final-scripted.txt) |
+| `verify-sample.ps1`, `verify-sample-js.ps1` at `cee831f` | PASS: `samples/hello` on the JVM; `samples/hello-js` with `fastLinkJS`, `fullLinkJS` and `sbt run` on Node.js | [`final-sample.txt`](evidence/proxies-index/merge-a5ecf08/final-sample.txt), [`final-sample-js.txt`](evidence/proxies-index/merge-a5ecf08/final-sample-js.txt) |
+
+Corpus, scripted tests and samples were not repeated after `6624c38`. That commit changes only the expected lines of
+the negative check in `build.sbt` and the pins in `project/JsCore.scala` and `project/NativeCore.scala`, which those
+checks do not read. The budgets of 14.4 (10) were not measured again: the merge adds no `@proxied` code to the measured
+modules; the size limits are checked by the CI job "size limits and corpus" on the pushed head.
