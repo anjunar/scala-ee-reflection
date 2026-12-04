@@ -3,58 +3,14 @@ package com.anjunar.scalaee.reflection.testkit
 import com.anjunar.scalaee.reflection.*
 import com.anjunar.scalaee.reflection.intercept.*
 
-/** Members built by hand: the kit needs nothing from a registry. The runtime's suite runs the kit against generated-form
-  * proxies (ProxyRuntimeSuite).
+/** The kit needs nothing from a registry: its members are the kit's own stubs ([[Stubs]], review finding F4), so no test
+  * implements the API's traits. The runtime's suite runs the kit against generated-form proxies (ProxyRuntimeSuite).
   */
-object Stubs:
-
-  trait NoAnnotations extends AnnotatedElement:
-    def declaredAnnotations: Seq[Annotation]            = Nil
-    def annotations: Seq[Annotation]                    = Nil
-    def annotation[A](using TypeToken[A]): Option[A]    = None
-    def annotationsOf[A](using TypeToken[A]): Seq[A]    = Nil
-    def findAnnotation[A](using TypeToken[A]): Option[Annotation] = None
-    def isAnnotated[A](using TypeToken[A]): Boolean     = false
-
-  trait StubMember extends Member, NoAnnotations:
-    def id: SymbolId                        = SymbolId("stub/Greeter#" + name + "().")
-    def declaringClass: ClassDescriptor[?]  = throw new UnsupportedOperationException("stub")
-    def isInherited: Boolean                = false
-    def visibility: Visibility              = Visibility.Public
-    override def toString: String           = "stub.Greeter." + name
-
-  final class StubParameter(val name: String, val index: Int, val runtimeClass: Class[?]) extends Parameter, NoAnnotations:
-    def tpe: Type             = Type.Class(SymbolId("stub/" + runtimeClass.getName + "#"))
-    def hasDefault: Boolean   = false
-    def isByName: Boolean     = false
-    def isRepeated: Boolean   = false
-
-  final class StubExecutable(val name: String, parameterClasses: Class[?]*) extends Executable, StubMember:
-    val parameters: Seq[Parameter]          = parameterClasses.zipWithIndex.map((c, i) => new StubParameter("p" + i, i, c))
-    def parameterLists: Seq[ParameterList]  = Seq(ParameterList(ParameterListKind.Regular, parameters))
-    def typeParameters: Seq[TypeParameter]  = Nil
-    def invocability: Invocability          = Invocability.Invocable
-
-  final class StubProperty(val name: String, val runtimeClass: Class[?]) extends Property[Any, Any], StubMember:
-    def tpe: Type                                           = Type.Class(SymbolId("stub/" + runtimeClass.getName + "#"))
-    def kind: PropertyKind                                  = PropertyKind.Var
-    def isWritable: Boolean                                 = true
-    def isReadable: Boolean                                 = true
-    def get(target: Any): Any                               = ???
-    def set(target: Any, value: Any): Unit                  = ???
-    def setAny(target: Any, value: Any): Unit               = ???
-    def isUpdatable: Boolean                                = false
-    def updated(target: Any, value: Any): Any               = ???
-    def updatedAny(target: Any, value: Any): Any            = ???
-    def constructorParameter: Option[Parameter]             = None
-    def typed[W](using TypeToken[W]): Option[Property[Any, W]] = None
-
 class TestKitSuite extends munit.FunSuite:
-  import Stubs.*
 
-  private val greet = new StubExecutable("greet", classOf[String])
-  private val count = new StubExecutable("count", classOf[Int])
-  private val text  = new StubProperty("text", classOf[String])
+  private val greet = Stubs.method("stub.Greeter", "greet", classOf[String])
+  private val count = Stubs.method("stub.Greeter", "count", classOf[Int])
+  private val text  = Stubs.property("stub.Greeter", "text", classOf[String])
 
   /** An interceptor from a function, typed for `Seq(...)`. */
   private def ic(f: InvocationContext => Any): Interceptor = c => f(c)
@@ -133,8 +89,28 @@ class TestKitSuite extends munit.FunSuite:
     val e = intercept[UnsupportedOperationException](handler.invoke(new AnyRef, count, Seq(1)))
     assertEquals(e.getMessage, "StubHandler has no answer for count(1)")
     assertEquals(handler.calls.map(_.name), Seq("greet", "count"))
-    val partial = StubHandler { case RecordedCall(m, Seq(n: Int)) if m.name == "count" => n + 1 }
+    val partial = StubHandler { case c if c.name == "count" => c.parameters.head.asInstanceOf[Int] + 1 }
     assertEquals(partial.invoke(new AnyRef, count, Seq(1)), 2)
+  }
+
+  test("Stubs: annotations answer the queries over declared annotations; stub members cannot be called") {
+    final class Audited(val level: Int) extends scala.annotation.StaticAnnotation
+    val audited = Stubs.annotation(SymbolId("stub/Audited#"), Map("level" -> AnnotationValue.Integral(2L, IntegralWidth.Int)), Some(new Audited(2)), Nil)
+    val plain   = Stubs.annotation(SymbolId("stub/Plain#"))
+    val m       = Stubs.method("stub.Greeter", "greet", Seq(audited, plain), classOf[String])
+    assertEquals(m.declaredAnnotations, Seq(audited, plain))
+    assertEquals(m.annotations.map(_.annotationType.value), Seq("stub/Audited#", "stub/Plain#"))
+    assertEquals(audited.data.names, Seq("level"))
+    assert(audited.isExplicit("level") && !audited.isExplicit("other"))
+    assertEquals(plain.instance, None)
+    assertEquals(m.parameters.map(p => (p.name, p.index, p.runtimeClass)), Seq(("p0", 0, classOf[String])))
+    assertEquals(m.parameterLists.map(_.parameters), Seq(m.parameters))
+    assertEquals(m.id.value, "stub/Greeter#greet().")
+    assertEquals(m.toString, "stub.Greeter.greet")
+    intercept[UnsupportedOperationException](m.invoke(new AnyRef, "Ann"))
+    intercept[UnsupportedOperationException](m.declaringClass)
+    intercept[UnsupportedOperationException](text.get(new AnyRef))
+    assertEquals(Stubs.parameter("x", 0, classOf[String]).tpe, Type.Class(SymbolId("java/lang/String#")))
   }
 
   test("SwitchableTargetSource gives the current target, counts resolutions, and fails without one") {

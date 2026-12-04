@@ -1,4 +1,4 @@
-package com.anjunar.scalaee.reflection.spi
+package com.anjunar.scalaee.reflection.internal
 
 import com.anjunar.scalaee.reflection.*
 
@@ -116,10 +116,10 @@ class EntryPointCodecSuite extends munit.FunSuite:
     assertEquals(decode(SpecCodec.seal(body)).properties.last.notReadable, None)
   }
 
-  test("x m: class and method modifiers round-trip; none set writes nothing; misplaced or unknown ones fail") {
+  test("x m: class and method modifiers round-trip; none set writes nothing; misplaced ones fail, unknown ones are ignored") {
     val withModifiers = spec.copy(
-      modifiers = Modifiers(isAbstract = false, isFinal = true, isSealed = false, isCase = true, isOpen = false, isValueClass = false),
-      methods = spec.methods.map(_.copy(modifiers = MethodModifiers(false, true, true, false, true, true)))
+      modifiers = Modifiers.of(isAbstract = false, isFinal = true, isSealed = false, isCase = true, isOpen = false, isValueClass = false),
+      methods = spec.methods.map(_.copy(modifiers = MethodModifiers.of(false, true, true, false, true, true)))
     )
     val text = SpecCodec.encodeClass(withModifiers)
     assertEquals(decode(text), withModifiers)
@@ -130,7 +130,13 @@ class EntryPointCodecSuite extends munit.FunSuite:
     def broken(edit: Vector[String] => Vector[String], expected: String): Unit =
       val e = intercept[MetadataAbiException](decode(SpecCodec.seal(edit(lines).mkString)))
       assert(e.getMessage.contains(expected), e.getMessage)
-    broken(ls => ls.map(l => if l == "x m final case\n" then "x m final cased\n" else l), "unknown class modifier")
+    // 1.0 (review finding F2): a modifier word of a later release is ignored, for the class and for a method.
+    val later = lines.map {
+      case "x m final case\n"                     => "x m final transparent case\n"
+      case "x m final override extension infix\n" => "x m final override tracked extension infix\n"
+      case l                                      => l
+    }
+    assertEquals(decode(SpecCodec.seal(later.mkString)), withModifiers)
     broken(ls => ls.map(l => if l == "x m final case\n" then "x m final final\n" else l), "twice")
     broken(ls => ls.patch(ls.indexWhere(_.startsWith("v ")) + 1, Seq("x m final\n"), 0), "modifiers after a constructor or property")
   }

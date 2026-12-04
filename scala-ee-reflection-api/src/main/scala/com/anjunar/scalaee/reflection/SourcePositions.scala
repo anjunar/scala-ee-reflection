@@ -6,8 +6,16 @@ package com.anjunar.scalaee.reflection
   *               sets it), with `/`; for a Java class its class file, relative to the class directory
   * @param line   1-based line, `0` where only the file is known (Java classes)
   * @param column 1-based column, `0` where only the file is known
+  *
+  * A result, not a case class (review finding F5 of docs/phase6/freeze.md).
   */
-final case class SourcePosition(file: String, line: Int, column: Int):
+final class SourcePosition private[reflection] (val file: String, val line: Int, val column: Int):
+
+  override def equals(other: Any): Boolean = other match
+    case p: SourcePosition => p.file == file && p.line == line && p.column == column
+    case _                 => false
+
+  override def hashCode: Int = (31 * file.hashCode + line) * 31 + column
 
   /** `file:line:column`, as the generator's diagnostics name positions (12.5), or the file alone. */
   override def toString: String = if line == 0 then file else file + ":" + line + ":" + column
@@ -37,4 +45,4 @@ object SourcePositions:
     */
   def parse(text: String, source: String): Map[SymbolId, SourcePosition] =
     // Through `Iterable.iterator`, a call the api already pins (collectionUsageCheck), not `Vector.iterator`.
-    (spi.SpecCodec.decodePositions(text, source): Iterable[spi.PositionSpec]).iterator.map(p => SymbolId(p.id) -> SourcePosition(p.file, p.line, p.column)).toMap
+    (internal.SpecCodec.decodePositions(text, source): Iterable[internal.PositionSpec]).iterator.map(p => SymbolId(p.id) -> new SourcePosition(p.file, p.line, p.column)).toMap

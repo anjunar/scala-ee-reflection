@@ -1,7 +1,7 @@
 package com.anjunar.scalaee.reflection.compiler
 
 import com.anjunar.scalaee.reflection.{SymbolId, Type, TypeParameterInfo, Variance}
-import com.anjunar.scalaee.reflection.spi.TypeParameterSpec
+import com.anjunar.scalaee.reflection.internal.TypeParameterSpec
 
 /** Phase 6 (docs/phase6/types.md, section 2): the class-literal arguments of `Renderer.literalArgument`, which lift R113
   * for a higher-kinded parameter bounded by the class's own parameters, and keep it where a lambda to `Nothing` is not

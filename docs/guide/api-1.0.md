@@ -5,9 +5,15 @@ Everything listed here follows the rule of [compatibility.md](compatibility.md);
 libraries against 1.0.0 (`scripts/verify-compatibility.ps1`). Every element has its Scaladoc in the sources; this file
 names them, it does not repeat them.
 
-Legend: **[impl]** the library implements it, so it may gain members in a minor release (never implement it);
-**[user]** frameworks implement it, so it never gains an abstract member before 2.0; **[data]** a value class or enum,
-closed within 1.x.
+Legend: **[impl]** the library implements it, so it may gain members in a minor release, each with an implementation
+(compatibility.md; tests use the test kit's `Stubs` instead of implementing it); **[user]** frameworks implement it, so
+it never gains an abstract member before 2.0; **[closed]** an enum or case class whose cases and fields are fixed within
+1.x, so that pattern matches over it stay exhaustive and keep their arity; **[result]** a final class (not a case
+class) that the library returns: read its accessors, it may gain fields in a minor release (review finding F5 of
+docs/phase6/freeze.md).
+
+No public method or constructor that may still evolve takes a default argument: a later parameter comes as an overload
+or a field of an options class (review finding F6). `@proxied` is the documented exception (see its package).
 
 ## Artifacts
 
@@ -28,8 +34,8 @@ closed within 1.x.
   `resolve[T]`, `forClass(cls)`, `annotatedWith[A]`, `declaredAnnotatedWith[A]`, `metaAnnotatedWith[A]`,
   `memberAnnotatedWith[A]`, `memberMetaAnnotatedWith[A]`, `subtypesOf[T]`, `subtypeCandidates(tpe)`, `typeInfo(symbol)`,
   `unify(beanType, requiredType)`, `packageOf(name)`, `modules`, `warnings` (new in 1.0, Q-42), `proxies`
-- `final case class ModuleInfo(id, abiVersion, classes)` **[data]**
-- `final case class SubtypeCandidate(descriptor, conformance)` **[data]**
+- `final class ModuleInfo` **[result]**: `id`, `abiVersion`, `classes`, `equals`, `hashCode`, `toString`
+- `final class SubtypeCandidate` **[result]**: `descriptor`, `conformance`, `equals`, `hashCode`, `toString`
 - `final class TypeToken[T](val tpe: Type)`: `equals`, `hashCode`, `toString`; `object TypeToken`: `apply[T]`,
   `inline given derived[T]` (macro)
 - `opaque type SymbolId = String`; `object SymbolId`: `apply(value)`; extensions `value`, `isType`, `isTerm`,
@@ -59,10 +65,12 @@ closed within 1.x.
 - `trait TypeParameter extends AnnotatedElement` **[impl]**: `name`, `index`, `variance`, `lowerBound`, `upperBound`,
   `ref`
 - `final class Arguments`: `positional`, `named`, `and(name, value)`, `toString`; `object Arguments`: `apply(values*)`,
-  `named(values*)`, `of(positional, named)`
-- **[data]** `final case class Modifiers(isAbstract, isFinal, isSealed, isCase, isOpen, isValueClass)` with
-  `Modifiers.Empty`; `final case class MethodModifiers(isAbstract, isFinal, isOverride, isInline, isExtension, isInfix)`
-  with `MethodModifiers.Empty`; `final case class ParameterList(kind, parameters)`; `enum ParameterListKind`
+  `named(values*)`, `of(positional, named)`, `Omitted` (the positional value that takes the parameter's default)
+- **[result]** `final class Modifiers`: `isAbstract`, `isFinal`, `isSealed`, `isCase`, `isOpen`, `isValueClass`,
+  `equals`, `hashCode`, `toString`, with `Modifiers.Empty`; `final class MethodModifiers`: `isAbstract`, `isFinal`,
+  `isOverride`, `isInline`, `isExtension`, `isInfix`, `equals`, `hashCode`, `toString`, with `MethodModifiers.Empty` (both bit sets since 1.0; review
+  finding F5); `final class ParameterList`: `kind`, `parameters`, `equals`, `hashCode`, `toString`
+- **[closed]** `enum ParameterListKind`
   (`Regular`, `Using`, `Implicit`); `enum Invocability` (`Invocable`, `NotInvocable(reason)`); `enum Visibility`
   (`Public`, `Protected`, `Private`); `enum ClassKind` (`Class`, `Trait`, `Object`, `Enum`, `EnumCase`, `JavaClass`,
   `JavaInterface`, `JavaEnum`, `JavaRecord`; `JavaAnnotation` removed in 1.0, Q-36); `enum PropertyKind` (`Val`, `Var`,
@@ -74,7 +82,7 @@ closed within 1.x.
   `findAnnotation[A]`, `isAnnotated[A]`
 - `trait Annotation` **[impl]**: `annotationType`, `data`, `site`, `targets`, `values`, `isExplicit(name)`,
   `metaAnnotations`, `instance`, `source`, `isInherited`
-- **[data]** `final case class AnnotationData(annotationType, names, values)`; `enum AnnotationValue` (`Bool`,
+- **[closed]** `final case class AnnotationData(annotationType, names, values)`; `enum AnnotationValue` (`Bool`,
   `Integral`, `Floating`, `Str`, `ClassRef`, `EnumCase`, `Arr`, `Nested`, `Unevaluated`); `enum IntegralWidth` (`Byte`,
   `Short`, `Char`, `Int`, `Long`); `enum AnnotationSite` (`Class`, `Constructor`, `ConstructorParameter`, `Field`,
   `Getter`, `Setter`, `Method`, `Parameter`, `Type`, `TypeParameter`; `Type` is reserved: 1.0 produces no occurrence
@@ -82,28 +90,32 @@ closed within 1.x.
 
 ### Types and conformance
 
-- `enum Type` **[data]**: `Class`, `Applied`, `Param`, `Wildcard`, `Union`, `Intersection`, `Singleton`, `Constant`,
+- `enum Type` **[closed]**: `Class`, `Applied`, `Param`, `Wildcard`, `Union`, `Intersection`, `Singleton`, `Constant`,
   `Opaque`, `Member`, `Lambda`, `Bound`, `ByName`, `Repeated`, `Annotated`, `Unsupported`; members `show`,
-  `classSymbol`, `typeArguments`, `substitute`, `conformsTo`, `<`, `baseType`, `equals`, `hashCode`, `toString`;
-  `object Type`: `AnySymbol`, `NothingSymbol`, `unbounded`, `seq`, `constant` (overloads per constant kind), `union`,
-  `intersection`, `canonicalKey`, `show`, `mentions`
-- **[data]** `enum ConstantKind`, `final case class TypeParameterInfo(name, variance, lowerBound, upperBound)`,
+  `classSymbol`, `typeArguments`, `substitute`, `=:=` (structural equality), `conformsTo`, `<:<` (`conformsTo(...).isYes`),
+  `baseType`, `equals`, `hashCode`, `toString`; `object Type`: `AnySymbol`, `NothingSymbol`, `unbounded`, `seq`,
+  `constant` (overloads per constant kind), `union`, `intersection`, `canonicalKey`, `show`, `mentions`
+- **[closed]** `enum ConstantKind`, `final case class TypeParameterInfo(name, variance, lowerBound, upperBound)`,
   `enum Variance` (`Invariant`, `Covariant`, `Contravariant`)
-- `enum Conformance` **[data]**: `Yes`, `No`, `Unknown(reason)`; `isYes`, `isNo`, `isUnknown`, `&&`, `||`
-- `enum TypeInfo` **[data]**: `ClassInfo(symbol, kind, level, typeParameters, parents, baseTypes, modifiers)`,
-  `OpaqueInfo`, `AliasInfo`, `ValueInfo`; `symbol`, `parameters`; `enum TypeInfoLevel` (`Skeleton`, `Full`)
-- `trait TypeLookup` **[impl]**: `typeInfo`, `typeParameter`; `object TypeLookup`: `empty`, `of`
-- `enum TypeMatch` **[data]**: `Matched(bindings)`, `Mismatched(reason)`, `Undecided(reason)`; `isMatched`
+- `enum Conformance` **[closed]**: `Yes`, `No`, `Unknown(reason)`; `isYes`, `isNo`, `isUnknown`, `&&`, `||`
+- `sealed abstract class TypeInfo` (`symbol`, `parameters`) with `TypeInfo.ClassInfo` **[result]** (`symbol`, `kind`,
+  `level`, `typeParameters`, `parents`, `baseTypes`, `modifiers`; a final class since 1.0, review finding F5: match it
+  with a type pattern `case c: TypeInfo.ClassInfo`) and the **[closed]** case classes `OpaqueInfo(symbol,
+  typeParameters, upperBound, underlying)`, `AliasInfo(symbol, typeParameters, alias)`, `ValueInfo(symbol, widened)`;
+  `enum TypeInfoLevel` (`Skeleton`, `Full`)
+- `trait TypeLookup` **[impl]**: `typeInfo`, `typeParameter`; `object TypeLookup`: `empty`, `of(infos)`,
+  `of(infos, parameters)`
+- `enum TypeMatch` **[closed]**: `Matched(bindings)`, `Mismatched(reason)`, `Undecided(reason)`; `isMatched`
 - `object TypeAlgebra`: `AnySymbol`, `NothingSymbol`, `NullSymbol`, `ObjectSymbol`, `MatchableSymbol`, `AnyValSymbol`,
-  `SingletonSymbol`, `PairSymbol`, `builtIn`, `conforms`, `equivalent`, `baseType`, `asSeenFrom`, `substitute`,
-  `matchType`
+  `SingletonSymbol`, `PairSymbol`, `builtIn(symbol)` (a lookup since 1.0, no longer the map), `conforms`, `equivalent`,
+  `baseType`, `asSeenFrom`, `substitute`, `matchType`
 
 ### Private access and source positions
 
 - `abstract class PrivateAccess[T]`: `layout`, and `construct`, `get`, `set`, `invoke` (called by generated code only);
   `object PrivateAccess`: `derived` (`derives PrivateAccess`), `checked`, `noSuchMember` (generated code)
-- `final case class SourcePosition(file, line, column)`; `object SourcePositions`: `resource(moduleId)`,
-  `parse(text, source)`
+- `final class SourcePosition` **[result]**: `file`, `line`, `column`, `equals`, `hashCode`, `toString`;
+  `object SourcePositions`: `resource(moduleId)`, `parse(text, source)`
 
 ### Exceptions
 
@@ -119,6 +131,10 @@ Scala annotations, read at build time: `reflect`, `unreflected`, `arrays`, `notI
 `proxiedParameter(optional = false)`, `proxiedConstructor`. The type class `PrivateAccess` (`derives PrivateAccess`) is
 the fourth kind of directive.
 
+The defaults of `@proxied` stay (decided by the main session on review finding F6): named arguments are how an
+annotation is written. A parameter a later release adds to it comes with a secondary constructor of the 1.0 arity,
+because code generated for typed instances calls `new proxied(a, b, c)`; MiMa checks that the constructor stays.
+
 ## Package `com.anjunar.scalaee.reflection.intercept`
 
 - `trait TargetSource[+T]` **[user]**: `target()`; `object TargetSource`: `fixed(value)`
@@ -126,32 +142,45 @@ the fourth kind of directive.
 - `trait ProxyHandler` **[user]**: `invoke(proxy, member, arguments)`
 - `trait InvocationContext` **[impl]**: `target`, `member`, `parameters`, `proceed()`, `proceedWith(parameters)`,
   `proceedToTarget()`, `attributes`
-- `trait ProxyFactory` **[impl]**: `shapes`, `shapeOf`, `proxyability`, `shapeFor`, `newProxy`, `newTargetless`,
-  `isProxy`, `proxyShapeOf`, `classShape`, `interceptable`, `newIntercepted`
+- `trait ProxyFactory` **[impl]**: `shapes`, `shapeOf`, `proxyability`, `shapeFor`, `newProxy(shape, source,
+  interceptors)`, `newProxy(shape, source, interceptors, objectMethods)`, `newProxy(shape, source, interceptors,
+  options)`, `newTargetless(shape, handler)`, `newTargetless(shape, handler, options)`, `isProxy`, `proxyShapeOf`,
+  `classShape`, `interceptable`, `newIntercepted(cls, arguments, interceptors)`, `newIntercepted(cls, arguments,
+  interceptors, options)` (overloads in place of default arguments since 1.0, review finding F6)
+- `final class ProxyOptions` (new in 1.0): `objectMethods`, `withObjectMethods(objectMethods)`, `equals`, `hashCode`,
+  `toString`; `object ProxyOptions`: `Default` (`Identity`). Target-less proxies and intercepted instances take
+  `Identity` only
 - `final class ProxyShape(val id, val interfaces)`: `toString`
-- `enum ObjectMethods` **[data]**: `Identity`, `Target`, `TargetToString`
+- `enum ObjectMethods` **[closed]**: `Identity`, `Target`, `TargetToString`
 
 ## Package `com.anjunar.scalaee.reflection.testkit` (new in 1.0)
 
-`object TestKit` (`member`, `describe`), `final case class RecordedCall(member, parameters)` (`name`, `toString`),
-`sealed abstract class CallLog` (`calls`, `callsTo`, `clear`), `final class RecordingInterceptor`,
-`final class StubHandler` with `object StubHandler` (`apply`, `byName`), `final class SwitchableTargetSource[T]`
-(`target`, `set`, `unset`, `resolutions`) with `object SwitchableTargetSource` (`apply`, `empty`),
-`object InterceptorChain` (`run`). It replaces phase 5's `ProxyTesting`, which was removed with the JDK proxies.
+`object TestKit` (`member`, `describe`), `final class RecordedCall` **[result]** (`member`, `parameters`, `name`,
+`equals`, `hashCode`, `toString`), `sealed abstract class CallLog` (`calls`, `callsTo`, `clear`),
+`final class RecordingInterceptor`, `final class StubHandler` with `object StubHandler` (`apply`, `byName`),
+`final class SwitchableTargetSource[T]` (`target`, `set`, `unset`, `resolutions`) with `object SwitchableTargetSource`
+(`apply`, `empty`), `object InterceptorChain` (`run(member, parameters, interceptors)(terminal)` and
+`run(member, parameters, interceptors, target)(terminal)`), `object Stubs` (`annotation`, `parameter`, `method`,
+`property`, each with and without annotations: hand-built API values for tests, review finding F4). It replaces phase
+5's `ProxyTesting`, which was removed with the JDK proxies. Its tests run on the JVM and on Scala.js.
 
 ## SPI: package `com.anjunar.scalaee.reflection.spi`
 
 Called by generated code and implemented by the runtime; binary-stable within 1.x, versioned with the ABI
-(`spi.Abi.Version = 4`); no API for applications or frameworks: `Abi`, `MetadataModule`, `ReflectionProvider`,
-`ReflectivelyInstantiable`, `ModuleList`, `ClassMetadata`, `ByNameCall`, `DefaultArguments`, `TypeFactory`,
-`ProxyModule`, `ProxyHandle`, `GeneratedProxy`, `InterceptedProxy`, `SpecCodec` and the specification records of
-`Specs.scala` (`ClassSpec`, `PropertySpec`, `MethodSpec`, ..., `PositionSpec`). The text formats `SpecCodec` reads are
-part of the ABI (`SpecCodec.FormatVersion`).
+(`spi.Abi.Version = 4`; `spi.Abi.release`, the release of the api, which the runtime compares with its own: review
+finding F1); no API for applications or frameworks: `Abi`, `MetadataModule`, `ReflectionProvider`,
+`ReflectivelyInstantiable`, `ModuleList`, `ClassMetadata`, `ByNameCall`, `DefaultArguments`, `ProxyModule`,
+`ProxyHandle`, `GeneratedProxy`, `InterceptedProxy`. Generated code links only to `ClassMetadata`, `MetadataModule`,
+`ProxyModule`, `ProxyHandle`, `GeneratedProxy`, `InterceptedProxy`, `ByNameCall`, `DefaultArguments`, `ModuleList`
+(the module list generated for Scala.js and Scala Native) and (outside `spi`) `PrivateAccess`. The specification codec `SpecCodec`, the specification records of `Specs.scala` (`ClassSpec`,
+`PropertySpec`, ..., `PositionSpec`) and `TypeFactory` moved to `internal` in 1.0 (review finding F3): generated code
+passes the encoded text, never these classes. The text formats the codec reads are part of the ABI
+(`FormatVersion`), and a 1.0 reader skips what a later 1.x writer adds (compatibility.md).
 
 ## Not public
 
-`com.anjunar.scalaee.reflection.internal` (macro implementations, the platform seam of discovery), `private[reflection]` members, the runtime's
-classes, the generator's classes, message texts.
+`com.anjunar.scalaee.reflection.internal` (macro implementations, the specification codec, the platform seam of
+discovery), `private[reflection]` members, the runtime's classes, the generator's classes, message texts.
 
 ## sbt plugin
 
@@ -180,8 +209,10 @@ classes, the generator's classes, message texts.
 Configurations `Reflect`, `ReflectTest`, `ReflectTool`, `ReflectLink`, `ReflectLinkTest`; outside `autoImport`
 `ScalaEeReflectionPlugin.reflectionBaseCompile` and `ScalaEeReflectionPlugin.moduleIdOf(organization, name)`; the task
 order of [framework-authors.md, section 5](framework-authors.md#5-the-sbt-plugin-as-a-public-contract).
-`reflectionBench` is a measurement task and not public. The deprecated `ScalaEeReflectionPlugin.MainClass` was removed
-in 1.0.
+Not public (review finding F11): the package `com.anjunar.scalaee.reflection.sbt.internal` (`GeneratorRunner`,
+`OutputArchive`, `ReflectionReport`, `PluginInfo`) and the measurement task `reflectionBench`, which is outside
+`autoImport` since 1.0. The deprecated `ScalaEeReflectionPlugin.MainClass` was removed in 1.0. The plugin fails a build
+whose resolved `scala-ee-reflection-api` or `-runtime` is not of `reflectionVersion` (review finding F1).
 
 ## Generator command line
 

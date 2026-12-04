@@ -23,11 +23,17 @@
 #   D0 the ABI 3 runtime accepts its own synthetic module (control).
 #   D1 this runtime rejects the ABI 3 build's synthetic module, with its id and "this runtime supports ABI 4 to 4".
 #   D2 the ABI 3 runtime rejects this build's ext, phase-1 and domain modules ("this runtime supports ABI 3 to 3").
-#   E0 the runtime of -Abi4Commit (default 0d22ece, the merge of the generated proxies, the first ABI 4 build on master)
-#      accepts its own synthetic, ext, phase-1 and domain modules (control).
+#   E0 the runtime of -Abi4Commit accepts its own synthetic, ext, phase-1 and domain modules (control). Default: the
+#      tag v1.0.0 once the checkout has it (the first release; review finding F8 of docs/phase6/freeze.md), until then
+#      0d22ece (the merge of the generated proxies, the first ABI 4 build on master). The summary names which. A later
+#      release that wants to check against more than one archived build runs the script once per -Abi4Commit.
 #   E1 this runtime accepts those archived ABI 4 modules and decodes every class of them (6c, criterion of 19: generated
 #      JARs of earlier phases still load, or are rejected with the ABI message).
 #   E2 it describes every one of those classes with the same member counts as the runtime they were built with.
+#   E3 it runs their generated code (review finding F8): AbiExercise.java, compiled against this build's api, calls
+#      every invocable constructor, method and readable property of every archived class, and creates and calls
+#      target-less, delegating, class and intercepted proxies of every shape and class the modules register; no call
+#      may end in a LinkageError (generated code of the earlier build that no longer links against this runtime).
 #
 # AbiProbe.java assembles the registry on a given class path and prints whether it was accepted or rejected. For the old
 # runtime the script writes a copy of it with the old package names into the evidence directory (abi-probe-old/).
@@ -38,7 +44,7 @@
 # (scripts/SbtClient.ps1).
 #
 # Usage (PowerShell): scripts/verify-abi-compat.ps1 -Evidence <dir> [-Root <checkout>] [-OldCommit 2a6ab68] [-Old <checkout>]
-#                       [-AbiCommit 607d1e6] [-AbiOld <checkout>] [-Abi4Commit 0d22ece] [-Abi4Old <checkout>] [-Batch]
+#                       [-AbiCommit 607d1e6] [-AbiOld <checkout>] [-Abi4Commit v1.0.0|0d22ece] [-Abi4Old <checkout>] [-Batch]
 param(
   [Parameter(Mandatory)][string]$Evidence,
   [string]$Root = (Split-Path -Parent $PSScriptRoot),
@@ -46,7 +52,7 @@ param(
   [string]$Old = '',
   [string]$AbiCommit = '607d1e6',
   [string]$AbiOld = '',
-  [string]$Abi4Commit = '0d22ece',
+  [string]$Abi4Commit = '',
   [string]$Abi4Old = '',
   [switch]$Batch
 )
@@ -150,6 +156,12 @@ if (-not $AbiOld) {
 }
 $AbiOld = (Resolve-Path $AbiOld).Path
 Add-Line "# ABI 3 checkout $AbiOld at $(git -C $AbiOld rev-parse --short HEAD) $(git -C $AbiOld log -1 --format=%s)"
+# Review finding F8: the archived ABI 4 build is the first release once its tag exists.
+if (-not $Abi4Commit) {
+  git -C $Root rev-parse -q --verify 'refs/tags/v1.0.0' 2>&1 | Out-Null
+  $Abi4Commit = if ($LASTEXITCODE -eq 0) { 'v1.0.0' } else { '0d22ece' }
+  Add-Line "# -Abi4Commit not given: $Abi4Commit ($(if ($Abi4Commit -eq 'v1.0.0') { 'the tag of the first release' } else { 'no tag v1.0.0 yet: the first ABI 4 build on master' }))"
+}
 $createdAbi4 = $false
 if (-not $Abi4Old) {
   $Abi4Old = Join-Path ([IO.Path]::GetTempPath()) ('scala-ee-abi-4-' + (Get-Date -Format 'yyyyMMddHHmmss'))
@@ -253,6 +265,13 @@ try {
   $diff = @(Compare-Object $expected $actual -SyncWindow 0)
   $diff | ForEach-Object { "$($_.SideIndicator) $($_.InputObject)" } | Set-Content -Encoding utf8 (Join-Path $Evidence 'abi-e-diff.txt')
   Result ($diff.Count -eq 0) "E2 the member counts of every archived class are those of the runtime they were built with ($($diff.Count) differing lines, abi-e-diff.txt)"
+  # E3 (review finding F8): the archived generated code runs on this runtime: constructors, methods, properties, proxies.
+  $exercise = @(Invoke-Java 'e-exercise' (@($abi4Jars) + $newBase) @((Join-Path $Root 'scripts/AbiExercise.java')))
+  $exerciseFirst = if ($exercise.Count -gt 0) { [string]$exercise[0] } else { '<no output>' }
+  $exerciseOk = $exerciseFirst.StartsWith('exercised: ') -and $exerciseFirst.EndsWith('; linkage errors 0') -and
+    $exerciseFirst -notmatch 'classes 0;' -and $exerciseFirst -notmatch '; constructors 0 '
+  Result $exerciseOk "E3 the generated code of the archived modules of $Abi4Commit runs on this runtime: $exerciseFirst"
+  $exercise | Select-Object -Skip 1 | Select-Object -First 20 | ForEach-Object { Add-Line "    $_" }
 }
 finally {
   Stop-Server $Root 'new-shutdown'

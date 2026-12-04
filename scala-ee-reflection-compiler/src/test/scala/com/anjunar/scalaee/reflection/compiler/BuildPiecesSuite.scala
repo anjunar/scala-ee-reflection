@@ -97,7 +97,7 @@ class BuildPiecesSuite extends munit.FunSuite:
   // Phase 6a (CDI requirement RR-12): the source positions next to the manifest.
 
   test("source positions: the extractor's strings parse, a Windows drive and a Java class file included"):
-    import com.anjunar.scalaee.reflection.spi.PositionSpec
+    import com.anjunar.scalaee.reflection.internal.PositionSpec
     assertEquals(Generator.positionSpec("p/A#", "ap0/x/src/main/scala/p/A.scala:3:7"), PositionSpec("p/A#", "ap0/x/src/main/scala/p/A.scala", 3, 7))
     assertEquals(Generator.positionSpec("p/A#", "C:/work/p/A.scala:10:1"), PositionSpec("p/A#", "C:/work/p/A.scala", 10, 1))
     assertEquals(Generator.positionSpec("jx/Bean#", "jx/Bean.class"), PositionSpec("jx/Bean#", "jx/Bean.class", 0, 0))
@@ -105,7 +105,7 @@ class BuildPiecesSuite extends munit.FunSuite:
 
   test("source positions round-trip in SymbolId order, each file once; a damaged text is rejected"):
     import com.anjunar.scalaee.reflection.{MetadataAbiException, SourcePosition, SourcePositions, SymbolId}
-    import com.anjunar.scalaee.reflection.spi.{PositionSpec, SpecCodec}
+    import com.anjunar.scalaee.reflection.internal.{PositionSpec, SpecCodec}
     val ps = Vector(
       PositionSpec("p/B#run().", "src/p/B.scala", 4, 3),
       PositionSpec("p/A#", "src/p/A b.scala", 1, 1),
@@ -116,7 +116,7 @@ class BuildPiecesSuite extends munit.FunSuite:
     assertEquals(text.linesIterator.filter(_.startsWith("f ")).toVector, Vector("f jx/Bean.class", "f src/p/A%20b.scala", "f src/p/B.scala"))
     assertEquals(SpecCodec.decodePositions(text, "t"), ps.sortBy(_.id))
     val read = SourcePositions.parse(text, "t")
-    assertEquals(read(SymbolId("p/B#run().")), SourcePosition("src/p/B.scala", 4, 3))
+    assertEquals(read(SymbolId("p/B#run().")), new SourcePosition("src/p/B.scala", 4, 3))
     assertEquals(read(SymbolId("p/B#run().")).toString, "src/p/B.scala:4:3")
     assertEquals(read(SymbolId("jx/Bean#")).toString, "jx/Bean.class")
     assertEquals(SourcePositions.resource("com_acme"), "META-INF/com/anjunar/scalaee/reflection/com_acme.positions")

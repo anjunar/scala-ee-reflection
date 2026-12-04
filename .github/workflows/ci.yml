@@ -632,9 +632,11 @@ jobs:
           retention-days: 14
 
   # 6c (docs/phase6/freeze.md, work item 4; docs/guide/compatibility.md): MiMa and TASTy-MiMa of the api, the test kit
-  # and the sbt plugin against 1.0.0. Until 1.0.0 is published, the script publishes the baseline (tag v1.0.0, else the
-  # commit HEAD) from a worktree into a scratch Ivy home and resolves it from there. Linux only: the check reads class
-  # files and TASTy, which do not depend on the operating system; Scala 3.9.0, the version 1.0.0 is published with.
+  # and the sbt plugin against the baselines of project/compatibility-baselines.txt (1.0.0). Until 1.0.0 is published,
+  # the script publishes each baseline from a worktree of its tag into a scratch Ivy home and resolves it from there;
+  # without the tag it compares with HEAD only while version.sbt is not above the baseline, and says so, and fails after
+  # that (review finding F7). Linux only: the check reads class files and TASTy, which do not depend on the operating
+  # system; Scala 3.9.0, the version 1.0.0 is published with.
   compatibility:
     name: binary and TASTy compatibility with 1.0.0 (MiMa, TASTy-MiMa)
     runs-on: ubuntu-latest
@@ -799,6 +801,13 @@ jobs:
         timeout-minutes: 45
         run: sbt --server -batch ap0JsCore/jsConformance
 
+      # 6c (a nit of the review of f88b1ee, docs/phase6/freeze.md): the test kit is published for Scala.js; its unit
+      # tests run there too, on Node.js.
+      - name: Test kit unit tests on Node.js
+        if: ${{ !cancelled() }}
+        timeout-minutes: 20
+        run: sbt --server -batch scalaEeReflectionTestkitJS/test
+
       # Phase 6 (docs/phase6/platforms.md, work item 4): the generated files of every module this job has built so far, the
       # Scala.js IR of the second pass included; the job determinism compares Linux and Windows. Before jsSize, which runs
       # on Linux only and builds further modules.
@@ -945,7 +954,7 @@ jobs:
       - name: Core conformance on Node.js with Scala 3.10.1 (fastLinkJS, fullLinkJS)
         if: ${{ !cancelled() }}
         timeout-minutes: 45
-        run: sbt --server -batch ap0JsCore/jsConformance
+        run: sbt --server -batch ap0JsCore/jsConformance scalaEeReflectionTestkitJS/test
 
       - name: Core checks as Scala Native executables with Scala 3.10.1
         if: ${{ !cancelled() }}

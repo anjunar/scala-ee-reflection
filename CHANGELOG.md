@@ -30,9 +30,11 @@ The first release. Everything below is new; the notes for users of the unpublish
   support promise), Scala Native (published and linked, no support promise).
 - **Performance** (6b): every budget of 14.4 measured; the registry can be initialised at native-image build time as an
   opt-in of the application ([user guide, section 7](docs/guide/user-guide.md#7-native-images)).
-- **The 1.0 freeze** (6c): `ClassRegistry.warnings` (Q-42); the test kit `scala-ee-reflection-testkit`; the plugin's
-  keys, task order, generator options and diagnostic codes are a public contract; Scaladoc on every public element;
-  MiMa and TASTy-MiMa against 1.0.0 in CI; the user guide, framework-author guide, compatibility matrix and API
+- **The 1.0 freeze** (6c): `ClassRegistry.warnings` (Q-42); the test kit `scala-ee-reflection-testkit` with `Stubs`;
+  the plugin's keys, task order, generator options and diagnostic codes are a public contract; Scaladoc on every public
+  element; result types as final classes and overloads instead of default arguments, so that 1.x can grow without
+  breaking; api and runtime checked to be of one release; a reader that skips what later 1.x writers add; MiMa and
+  TASTy-MiMa against the published releases in CI; the user guide, framework-author guide, compatibility matrix and API
   inventory in `docs/guide/`.
 
 ### For users of development builds
@@ -46,3 +48,34 @@ The first release. Everything below is new; the notes for users of the unpublish
 - The second compilation pass no longer reports deprecation warnings for generated code that calls deprecated members
   of the application (`-Wconf:cat=deprecation:s` in the pass only, Q-37); the application's own compilation still does.
 - The package is `com.anjunar.scalaee.reflection` since the rename of Q-1; the artifacts are `scala-ee-reflection-*`.
+
+Changes of the 1.0 freeze review (docs/phase6/freeze.md, review findings F1 to F11), with the migration:
+
+- **Result classes are final classes, no longer case classes**: `Modifiers`, `MethodModifiers`, `ParameterList`,
+  `ModuleInfo`, `SubtypeCandidate`, `SourcePosition`, `TypeInfo.ClassInfo` and the test kit's `RecordedCall`. Their
+  accessors, `equals`, `hashCode` and `toString` are unchanged; gone are `copy`, `unapply` (constructor patterns) and
+  public construction. Replace `case ModuleInfo(id, abi, classes) =>` with `case m: ModuleInfo =>` and `m.id`;
+  `case TypeInfo.ClassInfo(s, k, ...) =>` with `case c: TypeInfo.ClassInfo =>`; `call.parameters` instead of
+  `case RecordedCall(member, parameters)`. `Modifiers` and `MethodModifiers` are bit sets; a test that built one uses
+  `Modifiers.Empty` or a descriptor's own.
+- **`TypeInfo` is a sealed abstract class**, no longer an enum: `TypeInfo.ClassInfo` (a final class) and the case
+  classes `OpaqueInfo`, `AliasInfo`, `ValueInfo`. A `match` over the four stays exhaustive; `ordinal` and
+  `TypeInfo.values`-style enum members are gone.
+- **`TypeAlgebra.builtIn` is a lookup**: `TypeAlgebra.builtIn(symbol): Option[TypeInfo]` instead of the map
+  (`TypeAlgebra.builtIn.get(s.value)` becomes `TypeAlgebra.builtIn(s)`).
+- **No default arguments on evolving entry points**: `ProxyFactory.newProxy(shape, source, interceptors)` and
+  `newProxy(shape, source, interceptors, objectMethods)` (positional calls compile unchanged), with the new
+  `ProxyOptions` for the options a later release adds; `newTargetless` and `newIntercepted` the same;
+  `InterceptorChain.run(member, parameters, interceptors)(terminal)` and the overload with `target`;
+  `TypeLookup.of(infos)` and `TypeLookup.of(infos, parameters)`. A call with a named argument `objectMethods = ...` passes it
+  positionally or through `ProxyOptions`. `@proxied` keeps its defaults (an annotation).
+- **The specification codec is internal**: `SpecCodec`, the specification classes of `Specs.scala` and `TypeFactory`
+  moved from `spi` to `internal`. Generated code never called them; code that did (tests of earlier builds) imports
+  `com.anjunar.scalaee.reflection.internal.*` or, better, uses the API.
+- **One release for api and runtime**: the runtime fails at start-up with a `ReflectionException` naming both
+  versions when `scala-ee-reflection-api` is of another release, and the plugin fails the build when the resolved api
+  or runtime is not of `reflectionVersion`.
+- **The sbt plugin's internals** (`GeneratorRunner`, `OutputArchive`, `ReflectionReport`, `PluginInfo`) moved to
+  `com.anjunar.scalaee.reflection.sbt.internal`, and `reflectionBench` left `autoImport`: neither is public.
+- **The test kit** has `Stubs`, hand-built annotations, methods, properties and parameters for tests; implement none of
+  the API's traits in a test.

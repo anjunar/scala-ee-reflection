@@ -7,6 +7,7 @@ import scala.collection.mutable.ArrayBuffer
 import com.anjunar.scalaee.reflection.*
 import com.anjunar.scalaee.reflection.internal.Discovery
 import com.anjunar.scalaee.reflection.spi.*
+import com.anjunar.scalaee.reflection.internal.*
 
 /** The runtime's [[ReflectionProvider]], registered in `META-INF/services/com.anjunar.scalaee.reflection.spi.ReflectionProvider`.
   * Public class with a public no-argument constructor, as `ServiceLoader` requires.
@@ -55,10 +56,27 @@ private[runtime] object RegistryAssembly:
     * class and no application class.
     */
   def assemble(): Registry =
+    // Review finding F1: first, before anything of the api's package `internal` is called, whose members only the api's
+    // own release guarantees.
+    checkRelease(Abi.release, RuntimeRelease.Version)
     // The platform's discovery (com.anjunar.scalaee.reflection.internal.Discovery): on the JVM and in the native image the
     // `ServiceLoader` providers of `MetadataModule`, the anchor skipped by type. The list goes through one ABI check,
     // ordering and duplicate check below.
     assemble(Discovery.metadataModules())
+
+  /** Api and runtime come from one release (docs/guide/compatibility.md; review finding F1 of docs/phase6/freeze.md):
+    * `api` is the release of the `scala-ee-reflection-api` on the class path ([[Abi.release]]), `runtime` this runtime's.
+    * A build that resolves a newer api, because a framework requires it, and keeps an older runtime would otherwise fail
+    * later and obscurely (`NoSuchMethodError` in the api's internal package).
+    * @throws ReflectionException naming both releases if they differ
+    */
+  def checkRelease(api: String, runtime: String): Unit =
+    if api != runtime then
+      throw new ReflectionException(
+        "scala-ee-reflection-api " + api + " and scala-ee-reflection-runtime " + runtime + " are on the class path; " +
+          "api and runtime must come from one release (docs/guide/compatibility.md). A dependency probably requires api " + api +
+          ": use scala-ee-reflection-runtime " + api + " (with the sbt plugin: reflectionVersion := \"" + api + "\")."
+      )
 
   /** System property that makes adopted duplicates with different fingerprints an error (9.6): `true` for strict mode.
     * Read once, when the registry is assembled.

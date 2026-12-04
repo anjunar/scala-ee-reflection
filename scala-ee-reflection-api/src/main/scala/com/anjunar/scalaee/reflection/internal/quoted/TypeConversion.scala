@@ -179,7 +179,7 @@ class TypeConversion[Q <: Quotes](val quotes: Q):
     val parents = Nil
     val bases   = self.baseClasses.map(b => toType(self.baseType(b)))
     val tps     = if kind == ClassKind.Object then Nil else typeParameterInfos(cls)
-    val modifiers = Modifiers(
+    val modifiers = Modifiers.of(
       isAbstract = f.is(Flags.Abstract) || f.is(Flags.Trait),
       isFinal = f.is(Flags.Final),
       isSealed = f.is(Flags.Sealed),
@@ -187,7 +187,7 @@ class TypeConversion[Q <: Quotes](val quotes: Q):
       isOpen = f.is(Flags.Open),
       isValueClass = cls.typeRef.baseClasses.contains(defn.AnyValClass) && !defn.ScalaPrimitiveValueClasses.contains(cls)
     )
-    TypeInfo.ClassInfo(symbolId(cls), kind, level, tps, parents, bases, modifiers)
+    new TypeInfo.ClassInfo(symbolId(cls), kind, level, tps, parents, bases, modifiers)
 
   /** The [[TypeInfo.OpaqueInfo]] of an opaque type alias (phase 4, 6.5), seen from `prefix` (the type of the
     * enclosing object or package object): its type parameters, declared upper bound and underlying type. The

@@ -1,4 +1,4 @@
-package com.anjunar.scalaee.reflection.spi
+package com.anjunar.scalaee.reflection.internal
 
 import scala.collection.immutable.ArraySeq
 import scala.collection.mutable
@@ -19,8 +19,13 @@ import com.anjunar.scalaee.reflection.*
   *    `String.hashCode` over all text before it. The reader checks it before it reads any other record, so a text that
   *    was truncated, partly lost, duplicated, reordered or changed in a single character never yields a model.
   *  - Every further line is one record: a tag, then fields. Tags are one character. The tag `x` marks an extension
-  *    record; it may stand wherever a member record or an index record may stand, and this reader skips it, so that
-  *    additions an older reader can ignore do not change the version (10.9). Any other unknown tag is an error.
+  *    record; it may stand wherever a member record or an index record may stand, and between the declarations of the
+  *    type-information document, and this reader skips it, so that additions an older reader can ignore do not change
+  *    the version (10.9). Any other unknown tag is an error.
+  *  - Forward compatibility (1.0, review finding F2 of docs/phase6/freeze.md): this reader skips `x` records with a
+  *    sub-tag it does not know in all three documents and ignores modifier words (`x m`, and `m` of the type
+  *    information) it does not know, so that the generator of a later 1.x release can add both. What a later reader
+  *    must understand goes into the index record `x r` (the release the module needs), which this reader reads.
   *  - ''str'': a string field. Characters `0x21`-`0x7E` stand for themselves, except `%`, `"`, `\` and a leading `~`;
   *    those and every other character are escaped as `%XX` (two hex digits, code below `0x100`) or `%uXXXX` (one UTF-16
   *    code unit). The field `%` alone is the empty string.
@@ -29,7 +34,7 @@ import com.anjunar.scalaee.reflection.*
   *    and `~` alone is the class id itself.
   *  - ''nat'': a decimal number without sign; ''idx'': a ''nat'' or `-` for "none" (`-1` in the model).
   *  - ''t'': a ''nat'' referring to an entry of the type table; ''c'': a ''nat'' referring to a position in the
-  *    class-token array of the generated class ([[ClassMetadata.classes]]).
+  *    class-token array of the generated class ([[com.anjunar.scalaee.reflection.spi.ClassMetadata.classes]]).
   *
   * =Class specification=
   *
@@ -237,6 +242,9 @@ import com.anjunar.scalaee.reflection.*
   *
   * {{{
   * anjunar-index 2
+  * x r str:release                                             the module needs a reader of this release or later,
+  *                                                             `major.minor` (1.0; the first record after the header,
+  *                                                             optional; review finding F2 of docs/phase6/freeze.md)
   * s sym                                                       symbol table, numbered from 0 (before any entry)
   * x n nat*                                                    annotation symbols whose class is `@notInherited`
   *                                                             (extension of format 2; before the first entry)
@@ -298,7 +306,9 @@ import com.anjunar.scalaee.reflection.*
   * The writer is deterministic: the same model gives the same text. Decoding the text of a model gives an equal model.
   * The reader checks the header, the end record, every tag, every field, every reference and the record order, and
   * fails with a `MetadataAbiException` that names the source, the line and the problem; it never returns a model for
-  * malformed text. A header with another format version fails with a message that names both versions.
+  * malformed text. A header with another format version fails with a message that names both versions. An index whose
+  * `x r` record names a later release than this reader's ([[ReleaseInfo.Version]]) fails with a message that names
+  * both releases.
   */
 object SpecCodec:
 
@@ -317,6 +327,22 @@ object SpecCodec:
 
   /** Class-file limit of a string constant, in bytes of modified UTF-8 (one byte per character of this ASCII text). */
   final val MaxChunk = 65535
+
+  /** `(major, minor)` of a release such as `1.0.0`, `1.2` or `1.0.0-SNAPSHOT`; `None` if it does not start with two
+    * decimal numbers separated by a dot.
+    */
+  private[reflection] def majorMinor(release: String): Option[(Int, Int)] =
+    def digits(from: Int): Int =
+      var i = from
+      while i < release.length && release.charAt(i) >= '0' && release.charAt(i) <= '9' do i += 1
+      i
+    val majorEnd = digits(0)
+    if majorEnd == 0 || majorEnd > 6 || majorEnd >= release.length || release.charAt(majorEnd) != '.' then None
+    else
+      val minorEnd = digits(majorEnd + 1)
+      if minorEnd == majorEnd + 1 || minorEnd - majorEnd > 7 then None
+      else if minorEnd < release.length && release.charAt(minorEnd) != '.' && release.charAt(minorEnd) != '-' then None
+      else Some((release.substring(0, majorEnd).toInt, release.substring(majorEnd + 1, minorEnd).toInt))
 
   // ===============================================================================================================
   // Writing
@@ -606,7 +632,7 @@ object SpecCodec:
     spec.copy(annotations = classAnnotations, constructors = constructors, properties = propertyCopies, methods = methodTypeParameters,
       copiedAnnotations = classCopies, typeParameters = classTypeParameters, carriedMetaAnnotations = carried)
 
-  private[spi] def derivedStorage(spec: ClassSpec): ClassSpec =
+  private[internal] def derivedStorage(spec: ClassSpec): ClassSpec =
     val primary = primaryNames(spec.constructors)
     derivedSites(spec.copy(properties = spec.properties.map { p =>
       val stored = storageKind(p.kind)
@@ -617,7 +643,7 @@ object SpecCodec:
   /** `spec` with every annotation's site set as the decoder derives it where no `x s` record states one (phase 2); for
     * tests, which build models by hand.
     */
-  private[spi] def derivedSites(spec: ClassSpec): ClassSpec =
+  private[internal] def derivedSites(spec: ClassSpec): ClassSpec =
     def at(as: Seq[AnnotationSpec], site: AnnotationSite): Seq[AnnotationSpec] = as.map(_.copy(site = site))
     def clauses(cs: Seq[ParameterClause], site: AnnotationSite): Seq[ParameterClause] =
       cs.map(c => c.copy(parameters = c.parameters.map(p => p.copy(annotations = at(p.annotations, site), copiedAnnotations = at(p.copiedAnnotations, site)))))
@@ -706,7 +732,8 @@ object SpecCodec:
     w.tag('x'); w.word(sub.toString); w.sym(a.source); annotationFields(w, a, types); w.end()
 
   /** The encoded module index of `entries`, in slot order; `notInherited` lists the annotation classes marked
-    * `@notInherited` that the module's specifications use (8.7).
+    * `@notInherited` that the module's specifications use (8.7). `requiresRelease`, if not empty, is written as the
+    * `x r` record: the earliest release, `major.minor`, whose reader the module needs. The 1.0 generator writes none.
     */
   def encodeIndex(
       entries: Seq[IndexEntry],
@@ -714,8 +741,13 @@ object SpecCodec:
       metaAnnotations: Seq[MetaAnnotationEntry] = Nil,
       proxyShapes: Seq[ProxyShapeSpec] = Nil,
       intercepted: Seq[InterceptedSpec] = Nil,
-      membersIndexed: Boolean = false
+      membersIndexed: Boolean = false,
+      requiresRelease: String = ""
   ): String =
+    if requiresRelease.nonEmpty &&
+      (majorMinor(requiresRelease).isEmpty || requiresRelease.indexOf('.') != requiresRelease.lastIndexOf('.') || requiresRelease.indexOf('-') >= 0)
+    then
+      throw new IllegalArgumentException("a required release is major.minor: " + requiresRelease)
     val symbols = mutable.LinkedHashMap.empty[String, Int]
     def symbol(s: String): Unit = if !symbols.contains(s) then symbols(s) = symbols.size
     entries.foreach { e =>
@@ -742,6 +774,9 @@ object SpecCodec:
         w.end()
     val w = new Writer("")
     w.header(IndexHeader)
+    // x r first, so that an older reader meets it before any record it might not understand (review finding F2).
+    if requiresRelease.nonEmpty then
+      w.tag('x'); w.word("r"); w.str(requiresRelease); w.end()
     symbols.keys.foreach { s => w.tag('s'); w.str(s); w.end() }
     if notInherited.nonEmpty then
       w.tag('x'); w.word("n"); notInherited.foreach(a => w.nat(symbols(a))); w.end()
@@ -883,7 +918,7 @@ object SpecCodec:
         start = cut + 1
     out.result()
 
-  /** The type-information document of a module (phase 4; 6.5, 9.4; [[MetadataModule.types]]): what the registry knows
+  /** The type-information document of a module (phase 4; 6.5, 9.4; [[com.anjunar.scalaee.reflection.spi.MetadataModule.types]]): what the registry knows
     * about declarations without descriptor that the module's classes need for conformance, as [[TypeInfo]]s in
     * `SymbolId` order, each symbol once. One type table for the whole document (type records as in a class
     * specification, `D` included), then per declaration:
@@ -1169,7 +1204,7 @@ object SpecCodec:
   private val Hex = "0123456789ABCDEF"
 
   /** `body` (header and records, each ending with `\n`) with its end record; for tests that build texts by hand. */
-  private[spi] def seal(body: String): String =
+  private[internal] def seal(body: String): String =
     val h = checksum(body, 0, body.length)
     val sb = new java.lang.StringBuilder(body).append("z ")
     var shift = 28
@@ -1517,13 +1552,12 @@ object SpecCodec:
                 case ' ' =>
                   if classModifiersSet then r.fail("a second modifiers record for the class")
                   classModifiersSet = true
-                  set.foreach(w => if !Set("abstract", "final", "sealed", "case", "open", "value")(w) then r.fail("unknown class modifier '" + w + "'"))
-                  classModifiers = Modifiers(set("abstract"), set("final"), set("sealed"), set("case"), set("open"), set("value"))
+                  // A word this reader does not know is a modifier of a later release: ignored (review finding F2).
+                  classModifiers = Modifiers.of(set("abstract"), set("final"), set("sealed"), set("case"), set("open"), set("value"))
                 case 'm' =>
                   val m = methods.last
                   if m.modifiers != MethodModifiers.Empty then r.fail("a second modifiers record for one method")
-                  set.foreach(w => if !Set("abstract", "final", "override", "inline", "extension", "infix")(w) then r.fail("unknown method modifier '" + w + "'"))
-                  methods(methods.length - 1) = m.copy(modifiers = MethodModifiers(set("abstract"), set("final"), set("override"), set("inline"), set("extension"), set("infix")))
+                  methods(methods.length - 1) = m.copy(modifiers = MethodModifiers.of(set("abstract"), set("final"), set("override"), set("inline"), set("extension"), set("infix")))
                 case _ => r.fail("modifiers after a constructor or property")
               r.end()
             case "i" =>
@@ -1773,21 +1807,21 @@ object SpecCodec:
               refs()
             else Vector.empty
           r.expect('b')
-          val bases     = refs()
-          var modifiers = Modifiers.Empty
+          val bases = refs()
+          var bits  = 0
           if r.peek == 'm' then
             r.record()
             while r.more do
               r.word() match
-                case "abstract" => modifiers = modifiers.copy(isAbstract = true)
-                case "final"    => modifiers = modifiers.copy(isFinal = true)
-                case "sealed"   => modifiers = modifiers.copy(isSealed = true)
-                case "case"     => modifiers = modifiers.copy(isCase = true)
-                case "open"     => modifiers = modifiers.copy(isOpen = true)
-                case "value"    => modifiers = modifiers.copy(isValueClass = true)
-                case w          => r.fail("unknown class modifier '" + w + "'")
+                case "abstract" => bits |= Modifiers.AbstractBit
+                case "final"    => bits |= Modifiers.FinalBit
+                case "sealed"   => bits |= Modifiers.SealedBit
+                case "case"     => bits |= Modifiers.CaseBit
+                case "open"     => bits |= Modifiers.OpenBit
+                case "value"    => bits |= Modifiers.ValueClassBit
+                case _          => () // a modifier of a later release (review finding F2)
             r.end()
-          out += TypeInfo.ClassInfo(s, kind, TypeInfoLevel.Skeleton, tps, parents, bases, modifiers)
+          out += new TypeInfo.ClassInfo(s, kind, TypeInfoLevel.Skeleton, tps, parents, bases, Modifiers.fromBits(bits))
         case 'o' =>
           r.record()
           val s          = symbol()
@@ -1807,6 +1841,10 @@ object SpecCodec:
           val widened = table.ref()
           r.end()
           out += TypeInfo.ValueInfo(s, widened)
+        case 'x' =>
+          // An extension record of a later release, between declarations (review finding F2): skipped.
+          r.record()
+          r.skip()
         case t => r.fail("unknown record '" + t + "'")
     out.result()
 
@@ -1814,8 +1852,14 @@ object SpecCodec:
 
   /** Decodes the module index in `chunks`: the entries in slot order and the module's `@notInherited` annotation
     * classes (8.7).
+    * @throws com.anjunar.scalaee.reflection.MetadataAbiException also if the index's `x r` record names a release later
+    *         than this reader's ([[ReleaseInfo.Version]]): the module needs a newer runtime
     */
   def decodeModuleIndex(chunks: Array[String], source: String): ModuleIndex =
+    decodeModuleIndex(chunks, source, ReleaseInfo.Version)
+
+  /** [[decodeModuleIndex]] as a reader of release `reader` (tests). */
+  private[reflection] def decodeModuleIndex(chunks: Array[String], source: String, reader: String): ModuleIndex =
     val r = new Reader(join(chunks), "module index of " + source)
     r.header(IndexHeader)
     val symbols = new mutable.ArrayBuffer[String](64)
@@ -1838,6 +1882,7 @@ object SpecCodec:
     var copiesSet    = false
     var adoptedSet   = false
     var membersIndexed = false
+    var requires     = ""
     while !r.atEnd do
       r.peek match
         case 's' =>
@@ -1873,6 +1918,19 @@ object SpecCodec:
         case 'x' =>
           r.record()
           r.word() match
+            // ---- 1.0 (review finding F2): the release whose reader the module needs ----
+            case "r" =>
+              if requires.nonEmpty then r.fail("a second required release")
+              val release = r.str()
+              val needed  = majorMinor(release).getOrElse(r.fail("a required release is major.minor: '" + release + "'"))
+              val own     = majorMinor(reader).getOrElse((0, 0))
+              if needed._1 > own._1 || (needed._1 == own._1 && needed._2 > own._2) then
+                throw new MetadataAbiException(
+                  "The module index of " + source + " needs Scala EE Reflection " + release + " or later; this runtime is " + reader +
+                    ". Use scala-ee-reflection-api and -runtime of release " + release + " or later (one release, docs/guide/compatibility.md)."
+                )
+              requires = release
+              r.end()
             case "n" =>
               if seenEntry then r.fail("the not-inherited annotation classes after the first entry")
               if notInherited.nonEmpty then r.fail("a second list of not-inherited annotation classes")
@@ -1991,7 +2049,7 @@ object SpecCodec:
         case t   => r.fail("unexpected record '" + t + "' (expected a symbol 's' or an entry 'e')")
     val metaList = metas.result()
     metaList.foreach(m => if m.carrier >= entries.size then r.fail("meta-annotations of " + m.annotationType + " carried by slot " + m.carrier + " of " + entries.size))
-    ModuleIndex(entries.toVector, notInherited, metaList, shapes.toVector, intercepted.toVector, membersIndexed)
+    ModuleIndex(entries.toVector, notInherited, metaList, shapes.toVector, intercepted.toVector, membersIndexed, requires)
 
   private def join(chunks: Array[String]): String =
     if chunks == null then throw new MetadataAbiException("encoded text is missing (null)")

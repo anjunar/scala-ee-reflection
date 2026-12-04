@@ -6,8 +6,8 @@ import com.anjunar.scalaee.reflection.ClassRegistry
   * generated for; the runtime rejects versions outside the range it supports with a `MetadataAbiException`.
   *
   * ABI 1 was the AP0 layout: the specification of a class built by generated code. ABI 2 is the encoded layout of
-  * ADR-024: specifications and the module index are text in string constants, read by [[SpecCodec]]; generated code
-  * contains only what executes. The format of that text is part of the ABI; its version is [[SpecCodec.FormatVersion]].
+  * ADR-024: specifications and the module index are text in string constants, read by [[com.anjunar.scalaee.reflection.internal.SpecCodec]]; generated code
+  * contains only what executes. The format of that text is part of the ABI; its version is [[com.anjunar.scalaee.reflection.internal.SpecCodec.FormatVersion]].
   *
   * ABI 3 was the phase-1 SPI: private access through the class author's `PrivateAccess` (ADR-027,
   * [[ClassMetadata.accessorLayout]]), [[ByNameCall]] for by-name parameters, `update`, `…WithDefaults`, `newArray`,
@@ -36,6 +36,14 @@ import com.anjunar.scalaee.reflection.ClassRegistry
 object Abi:
   /** The ABI of this release. Generated code writes the literal value, not a reference to this constant. */
   final val Version = 4
+
+  /** The release of the `scala-ee-reflection-api` on the class path, such as `1.0.0` (review finding F1 of
+    * docs/phase6/freeze.md). A method, not a constant: a runtime or a framework compiled against another release reads
+    * the value of the api it runs with. The runtime compares it with its own release when it assembles the registry
+    * and fails with a `ReflectionException` that names both if they differ: api and runtime come from one release
+    * (docs/guide/compatibility.md).
+    */
+  def release: String = com.anjunar.scalaee.reflection.internal.ReleaseInfo.Version
 
 /** The metadata of one build module, found at run time through `java.util.ServiceLoader` (9.2, 9.3, ADR-005).
   *
@@ -91,7 +99,7 @@ abstract class MetadataModule:
     */
   def abiVersion: Int
 
-  /** The encoded module index ([[SpecCodec.decodeIndex]]), in chunks that each stay within the class-file limit of a
+  /** The encoded module index ([[com.anjunar.scalaee.reflection.internal.SpecCodec.decodeIndex]]), in chunks that each stay within the class-file limit of a
     * string constant and end at a line boundary. Read once at registry assembly; must not load any metadata class or
     * application class.
     */
@@ -109,7 +117,7 @@ abstract class MetadataModule:
     */
   def proxies: ProxyModule = null
 
-  /** The module's type information ([[SpecCodec.decodeTypes]]; phase 4, 6.5, 9.4), in chunks as [[index]]: the
+  /** The module's type information ([[com.anjunar.scalaee.reflection.internal.SpecCodec.decodeTypes]]; phase 4, 6.5, 9.4), in chunks as [[index]]: the
     * skeletons of the ancestors of its classes that have no descriptor, and the opaque types, aliases and stable values
     * its classes declare or their signatures use. `null` for a module without any (or of an earlier generator). An
     * addition with a default (ADR-028). Read on the first query that needs type information (`typeInfo`, conformance

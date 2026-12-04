@@ -59,49 +59,74 @@ enum TypeInfoLevel:
   * an opaque type alias, a transparent type alias, or a stable value whose singleton type appears in a signature.
   *
   * Type parameters are referenced in bounds, base types, upper bounds and aliases as `Type.Param(symbol, index)`.
+  *
+  * A sealed class, not an enum, since 1.0 (review finding F5 of docs/phase6/freeze.md): [[TypeInfo.ClassInfo]] is a
+  * result with accessors that a later release can extend; the other three are closed case classes.
   */
-enum TypeInfo:
-
-  /** A class, trait, object or Java class.
-    *
-    * @param baseTypes every base type in linearisation order as seen from this class, as the compiler computed them,
-    *                  starting with the class applied to its own type parameters (`Type.Singleton(symbol)` for an object)
-    * @param parents   declared parents as the compiler reports them; empty where the level does not record them
-    */
-  case ClassInfo(
-      symbol: SymbolId,
-      kind: ClassKind,
-      level: TypeInfoLevel,
-      typeParameters: Seq[TypeParameterInfo],
-      parents: Seq[Type],
-      baseTypes: Seq[Type],
-      modifiers: Modifiers
-  )
-
-  /** An opaque type alias (6.6 rule 2): nominal. `underlying` is representation detail, visible only where the alias is
-    * declared; outside, an opaque type conforms to itself, to its `upperBound` and to `Any` (6.8).
-    */
-  case OpaqueInfo(symbol: SymbolId, typeParameters: Seq[TypeParameterInfo], upperBound: Type, underlying: Type)
-
-  /** A transparent type alias. Aliases are dealiased in every `Type` (6.6 rule 1), so this only describes the
-    * declaration: `type Name = String` has `alias` `String`.
-    */
-  case AliasInfo(symbol: SymbolId, typeParameters: Seq[TypeParameterInfo], alias: Type)
-
-  /** A stable value that is not an object, such as an enum case without parameters (`Color.Red`): `Type.Singleton(symbol)`
-    * conforms to what `widened`, the value's declared type, conforms to.
-    */
-  case ValueInfo(symbol: SymbolId, widened: Type)
+sealed abstract class TypeInfo:
 
   /** The symbol of the declaration. */
   def symbol: SymbolId
 
   /** The declaration's type parameters; none for a stable value. */
   def parameters: Seq[TypeParameterInfo] = this match
-    case c: ClassInfo  => c.typeParameters
-    case o: OpaqueInfo => o.typeParameters
-    case a: AliasInfo  => a.typeParameters
-    case _: ValueInfo  => Nil
+    case c: TypeInfo.ClassInfo  => c.typeParameters
+    case o: TypeInfo.OpaqueInfo => o.typeParameters
+    case a: TypeInfo.AliasInfo  => a.typeParameters
+    case _: TypeInfo.ValueInfo  => Nil
+
+/** The kinds of [[TypeInfo]]. */
+object TypeInfo:
+
+  /** A class, trait, object or Java class. A result the registry creates, not a case class (review finding F5): match
+    * it by type (`case c: TypeInfo.ClassInfo`) and read its accessors.
+    *
+    * @param baseTypes every base type in linearisation order as seen from this class, as the compiler computed them,
+    *                  starting with the class applied to its own type parameters (`Type.Singleton(symbol)` for an object)
+    * @param parents   declared parents as the compiler reports them; empty where the level does not record them
+    */
+  final class ClassInfo private[reflection] (
+      val symbol: SymbolId,
+      val kind: ClassKind,
+      val level: TypeInfoLevel,
+      val typeParameters: Seq[TypeParameterInfo],
+      val parents: Seq[Type],
+      val baseTypes: Seq[Type],
+      val modifiers: Modifiers
+  ) extends TypeInfo:
+
+    override def equals(other: Any): Boolean = other match
+      case c: ClassInfo =>
+        c.symbol == symbol && c.kind == kind && c.level == level && c.typeParameters == typeParameters && c.parents == parents &&
+        c.baseTypes == baseTypes && c.modifiers == modifiers
+      case _ => false
+
+    override def hashCode: Int =
+      var h = symbol.hashCode
+      h = 31 * h + kind.hashCode
+      h = 31 * h + level.hashCode
+      h = 31 * h + typeParameters.hashCode
+      h = 31 * h + parents.hashCode
+      h = 31 * h + baseTypes.hashCode
+      31 * h + modifiers.hashCode
+
+    override def toString: String =
+      "ClassInfo(" + symbol + ", " + kind + ", " + level + ", " + typeParameters + ", " + parents + ", " + baseTypes + ", " + modifiers + ")"
+
+  /** An opaque type alias (6.6 rule 2): nominal. `underlying` is representation detail, visible only where the alias is
+    * declared; outside, an opaque type conforms to itself, to its `upperBound` and to `Any` (6.8).
+    */
+  final case class OpaqueInfo(symbol: SymbolId, typeParameters: Seq[TypeParameterInfo], upperBound: Type, underlying: Type) extends TypeInfo
+
+  /** A transparent type alias. Aliases are dealiased in every `Type` (6.6 rule 1), so this only describes the
+    * declaration: `type Name = String` has `alias` `String`.
+    */
+  final case class AliasInfo(symbol: SymbolId, typeParameters: Seq[TypeParameterInfo], alias: Type) extends TypeInfo
+
+  /** A stable value that is not an object, such as an enum case without parameters (`Color.Red`): `Type.Singleton(symbol)`
+    * conforms to what `widened`, the value's declared type, conforms to.
+    */
+  final case class ValueInfo(symbol: SymbolId, widened: Type) extends TypeInfo
 
 /** What the conformance algebra needs to know about declarations (6.8): their [[TypeInfo]] and the bounds of type
   * parameters. The [[ClassRegistry]] is one; tests and the build use others.
@@ -124,8 +149,13 @@ object TypeLookup:
   val empty: TypeLookup = new TypeLookup:
     def typeInfo(symbol: SymbolId): Option[TypeInfo] = None
 
-  /** A lookup over fixed declarations and type-parameter bounds, for tests and the build. */
-  def of(infos: Iterable[TypeInfo], parameters: Map[(SymbolId, Int), TypeParameterInfo] = Map.empty): TypeLookup =
+  /** A lookup over fixed declarations, for tests and the build. */
+  def of(infos: Iterable[TypeInfo]): TypeLookup = of(infos, Map.empty)
+
+  /** A lookup over fixed declarations and type-parameter bounds, for tests and the build. An overload, not a default
+    * parameter (review finding F6 of docs/phase6/freeze.md), so that a later variant is another overload.
+    */
+  def of(infos: Iterable[TypeInfo], parameters: Map[(SymbolId, Int), TypeParameterInfo]): TypeLookup =
     val bySymbol = infos.iterator.map(i => i.symbol.value -> i).toMap
     new TypeLookup:
       def typeInfo(symbol: SymbolId): Option[TypeInfo] = bySymbol.get(symbol.value)
@@ -221,12 +251,17 @@ object TypeAlgebra:
   /** The classes the language defines, which every lookup knows (6.8 "lattice ends"; the primitive types, whose base
     * classes the compiler reports as the class, `AnyVal`, `Matchable` and `Any`; `Object` as `Object`, `Matchable` and
     * `Any`; `Nothing` and `Null` with the base classes the compiler reports). A lookup's own information takes
-    * precedence.
+    * precedence. `None` for any other symbol.
+    *
+    * A lookup, not the map itself (1.0, a finding of the review of docs/phase6/freeze.md): the collection that holds
+    * the built-in classes is no API.
     */
-  val builtIn: Map[String, TypeInfo] =
+  def builtIn(symbol: SymbolId): Option[TypeInfo] = builtInInfos.get(symbol.value)
+
+  private val builtInInfos: Map[String, TypeInfo] =
     // Lists and a builder, not `Seq(...)` and varargs (`Type.at` says why).
     def info(symbol: String, bases: List[String]): (String, TypeInfo) =
-      symbol -> TypeInfo.ClassInfo(S(symbol), ClassKind.Class, TypeInfoLevel.Skeleton, Nil, Nil, (symbol :: bases).map(b => Type.Class(S(b))), Modifiers.Empty)
+      symbol -> new TypeInfo.ClassInfo(S(symbol), ClassKind.Class, TypeInfoLevel.Skeleton, Nil, Nil, (symbol :: bases).map(b => Type.Class(S(b))), Modifiers.Empty)
     val any       = "scala/Any#"
     val matchable = "scala/Matchable#"
     val anyVal    = "scala/AnyVal#"
@@ -321,7 +356,7 @@ object TypeAlgebra:
 
   private final class Run(val lookup: TypeLookup):
 
-    def info(s: SymbolId): Option[TypeInfo] = lookup.typeInfo(s).orElse(builtIn.get(s.value))
+    def info(s: SymbolId): Option[TypeInfo] = lookup.typeInfo(s).orElse(builtInInfos.get(s.value))
 
     def classInfo(s: SymbolId): Option[TypeInfo.ClassInfo] = info(s) match
       case Some(c: TypeInfo.ClassInfo) => Some(c)

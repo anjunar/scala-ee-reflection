@@ -9,7 +9,8 @@ import scala.collection.immutable.ArraySeq
 import com.anjunar.scalaee.reflection.*
 import com.anjunar.scalaee.reflection.intercept.*
 import com.anjunar.scalaee.reflection.runtime.{ArgumentArrays, ClassDescriptorImpl, ConstructorImpl, MethodImpl, ParameterImpl, PropertyImpl, Registry, Validation}
-import com.anjunar.scalaee.reflection.spi.{Abi, ClassMetadata, GeneratedProxy, InterceptedProxy, MetadataModule, ProxyHandle, ProxyMemberSpec, ProxyModule}
+import com.anjunar.scalaee.reflection.spi.{Abi, ClassMetadata, GeneratedProxy, InterceptedProxy, MetadataModule, ProxyHandle, ProxyModule}
+import com.anjunar.scalaee.reflection.internal.ProxyMemberSpec
 
 // =====================================================================================================================
 // The proxy runtime (architecture document 11.2 to 11.6) for generated proxies (docs/proxies/generated-proxies.md):
@@ -50,16 +51,25 @@ private[runtime] final class GeneratedProxyFactory(registry: Registry, data: Pro
   def proxyability(cls: ClassDescriptor[?]): Either[String, ProxyShape] = data.proxyability(cls)
   def shapeFor(interfaces: Seq[ClassDescriptor[?]]): Option[ProxyShape]  = data.shapeFor(interfaces)
 
-  def newProxy(shape: ProxyShape, source: TargetSource[AnyRef], interceptors: Member => Seq[Interceptor], objectMethods: ObjectMethods): AnyRef =
+  def newProxy(shape: ProxyShape, source: TargetSource[AnyRef], interceptors: Member => Seq[Interceptor], options: ProxyOptions): AnyRef =
     if source == null then throw new IllegalArgumentException("source is null")
-    if objectMethods == null then throw new IllegalArgumentException("objectMethods is null")
+    if options == null then throw new IllegalArgumentException("options is null")
     val r = runtime(data.registered(shape))
-    r.create(new RuntimeHandle(r, source, interceptors, null, objectMethods))
+    r.create(new RuntimeHandle(r, source, interceptors, null, options.objectMethods))
 
-  def newTargetless(shape: ProxyShape, handler: ProxyHandler): AnyRef =
+  def newTargetless(shape: ProxyShape, handler: ProxyHandler, options: ProxyOptions): AnyRef =
     if handler == null then throw new IllegalArgumentException("handler is null")
+    identityOnly(options, "a target-less proxy")
     val r = runtime(data.registered(shape))
     r.create(new RuntimeHandle(r, null, null, handler, ObjectMethods.Identity))
+
+  /** Review finding F6: the options of a proxy without target source, whose `equals`, `hashCode` and `toString` cannot
+    * be delegated.
+    */
+  private def identityOnly(options: ProxyOptions, what: String): Unit =
+    if options == null then throw new IllegalArgumentException("options is null")
+    if options.objectMethods != ObjectMethods.Identity then
+      throw new IllegalArgumentException(what + " has no target to delegate equals, hashCode or toString to: " + options)
 
   def isProxy(value: Any): Boolean = value match
     case p: GeneratedProxy => p.`$reflectionProxyHandle`.isInstanceOf[FrameworkHandle]
@@ -76,8 +86,9 @@ private[runtime] final class GeneratedProxyFactory(registry: Registry, data: Pro
 
   def interceptable(cls: ClassDescriptor[?]): Either[String, Unit] = data.interceptedEntry(cls).map(_ => ())
 
-  def newIntercepted[T](cls: ClassDescriptor[T], arguments: Seq[Any], interceptors: Member => Seq[Interceptor]): T =
+  def newIntercepted[T](cls: ClassDescriptor[T], arguments: Seq[Any], interceptors: Member => Seq[Interceptor], options: ProxyOptions): T =
     if arguments == null then throw new IllegalArgumentException("arguments is null")
+    identityOnly(options, "an intercepted instance (it keeps its class's own equals, hashCode and toString)")
     val e = data.interceptedEntry(cls) match
       case Right(entry) => entry
       case Left(why)    => throw new UnregisteredProxyShapeException(why)

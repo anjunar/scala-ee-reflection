@@ -8,6 +8,9 @@ import _root_.sbt.plugins.JvmPlugin
 import _root_.sbt.util.CacheImplicits.given
 import xsbti.HashedVirtualFileRef
 
+// Explicit: `_root_.sbt.*` brings sbt's own package `internal` into scope, which a bare `internal.X` would name.
+import com.anjunar.scalaee.reflection.sbt.internal.{GeneratorRunner, OutputArchive, PluginInfo, ReflectionReport}
+
 /** The sbt plugin of Scala EE Reflection (architecture document 12.1, 12.2): `sbt-scala-ee-reflection`.
   *
   * {{{
@@ -40,10 +43,11 @@ import xsbti.HashedVirtualFileRef
   * classpath together with its Zinc analysis (the amendment behind A-4), the generator runs in-process in a cached,
   * isolated class loader, the inspector is resolved for the project's Scala version through a hidden tool configuration.
   *
-  * Since 1.0 the keys of `autoImport` but `reflectionBench`, the configurations, `reflectionBaseCompile`, `moduleIdOf`
-  * and the task order above are a public contract for the plugins of downstream frameworks, versioned as the API
-  * (docs/guide/framework-authors.md, docs/guide/compatibility.md). The plugin is not triggered: a project enables it
-  * with `enablePlugins` (Q-41).
+  * Since 1.0 the keys of `autoImport`, the configurations, `reflectionBaseCompile`, `moduleIdOf` and the task order
+  * above are a public contract for the plugins of downstream frameworks, versioned as the API
+  * (docs/guide/framework-authors.md, docs/guide/compatibility.md). The package `sbt.internal` (generator runner,
+  * output archive, report, build constants) and [[reflectionBench]] are not (review finding F11 of
+  * docs/phase6/freeze.md). The plugin is not triggered: a project enables it with `enablePlugins` (Q-41).
   */
 object ScalaEeReflectionPlugin extends AutoPlugin:
   override def requires = JvmPlugin
@@ -127,13 +131,16 @@ object ScalaEeReflectionPlugin extends AutoPlugin:
     val reflectionArchive = settingKey[File]("The archive of the generator's output: the one declared output of reflectionGenerate.")
     @transient
     val reflectionFork = settingKey[Boolean]("Run the generator in a forked JVM instead of a cached class loader.")
-
-    /** AP0 measurement (17.5): generator time cold and warm, written to `target/.../reflect-bench/<config>.txt`. */
-    @transient
-    val reflectionBench = taskKey[Unit]("Times the generator: forked JVM, new class loader, cached class loader.")
   end autoImport
 
   import autoImport.*
+
+  /** AP0 measurement (17.5): generator time cold and warm, written to `target/.../reflect-bench/<config>.txt`. A
+    * measurement task of this repository, not part of the public contract: outside `autoImport` since 1.0 (review
+    * finding F11 of docs/phase6/freeze.md). The measurement scripts run it by name (`ap0App/Reflect/reflectionBench`).
+    */
+  @transient
+  private[sbt] val reflectionBench = taskKey[Unit]("Times the generator: forked JVM, new class loader, cached class loader.")
 
   /** sbt's own compilation of a base configuration (`Defaults.compileTask`: Zinc, then the stored analysis), under a key
     * of its own. The pass depends on it, and the base configuration's `compile` is this plus the pass (Q-17).
@@ -252,6 +259,12 @@ object ScalaEeReflectionPlugin extends AutoPlugin:
       // fail a command for a failed triggered task (docs/phase3/report.md, 11, item 3). The pass depends on
       // `reflectionBaseCompile`, never on `compile`, which would be a cycle.
       base / compile := Def.uncached {
+        // Review finding F1 of the 1.0 freeze (docs/phase6/freeze.md): api and runtime of one release, before anything
+        // is compiled against an api the runtime does not match.
+        val report   = update.value
+        val managed  = reflectionManagedDependencies.value
+        val expected = reflectionVersion.value
+        if managed then releaseMismatch(report, PluginInfo.organization, expected).foreach(message => sys.error(message))
         val analysis = (base / reflectionBaseCompile).value
         val _        = (cfg / compile).value
         analysis
@@ -270,6 +283,30 @@ object ScalaEeReflectionPlugin extends AutoPlugin:
       // keeps them.
       base / packageBin / mappings := Def.uncached((base / packageBin / mappings).value.filterNot((_, path) => isGeneratedTasty(path)))
     )
+
+  /** Review finding F1 of the 1.0 freeze: the message for a build whose resolved `scala-ee-reflection-api` or
+    * `-runtime` is not of release `expected` (`reflectionVersion`), as when a framework that requires a newer api evicts
+    * the plugin's; `None` if both are of `expected`. The runtime refuses such a pair at start-up; the build says so
+    * first, with what to change.
+    */
+  private[sbt] def releaseMismatch(report: _root_.sbt.librarymanagement.UpdateReport, organization: String, expected: String): Option[String] =
+    val resolved = report.configurations.iterator
+      .flatMap(_.modules)
+      .filterNot(_.evicted)
+      .map(_.module)
+      .filter(m => m.organization == organization && (m.name.startsWith("scala-ee-reflection-api_") || m.name.startsWith("scala-ee-reflection-runtime_")))
+      .map(m => m.name + " " + m.revision)
+      .toVector
+      .distinct
+      .sorted
+    val other = resolved.filterNot(_.endsWith(" " + expected))
+    if other.isEmpty then None
+    else
+      Some(
+        "Scala EE Reflection: the build resolves " + other.mkString(", ") + ", but reflectionVersion is " + expected +
+          ". api and runtime must come from one release (docs/guide/compatibility.md): a dependency probably requires a newer " +
+          "api. Set reflectionVersion to that release (and use the sbt plugin of that release), or align the dependency."
+      )
 
   /** The TASTy file of a generated metadata class (`p/C$$Reflection.tasty`), which the JAR leaves out (Q-18). */
   private[sbt] def isGeneratedTasty(path: String): Boolean = path.endsWith("$$Reflection.tasty")

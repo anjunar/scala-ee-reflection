@@ -4,6 +4,7 @@ import com.anjunar.scalaee.reflection.*
 import com.anjunar.scalaee.reflection.intercept.*
 import com.anjunar.scalaee.reflection.runtime.RegistryAssembly
 import com.anjunar.scalaee.reflection.spi.*
+import com.anjunar.scalaee.reflection.internal.*
 
 final class Meters(val value: Double) extends AnyVal
 
@@ -122,7 +123,7 @@ class ProxyRuntimeSuite extends munit.FunSuite:
       MethodSpec(GreeterT + "greet().", "greet", 0, Nil, plain(ParameterSpec("name", Str, 1, Nil)), Str, Nil),
       MethodSpec(GreeterT + "length().", "length", 1, Nil, plain(ParameterSpec("m", MetersTy, 2, Nil)), MetersTy, Nil)
     ),
-    modifiers = Modifiers.Empty.copy(isAbstract = true)
+    modifiers = Modifiers.of(isAbstract = true, isFinal = false, isSealed = false, isCase = false, isOpen = false, isValueClass = false)
   )
 
   private val metersSpec = ClassSpec(
@@ -132,7 +133,7 @@ class ProxyRuntimeSuite extends munit.FunSuite:
     constructors = Seq(ConstructorSpec(MetersT + "`<init>`().", 0, true, plain(ParameterSpec("value", Dbl, 1, Nil)), Nil)),
     properties = Seq(PropertySpec(MetersT + "value.", "value", PropertyKind.Val, Dbl, 1, 0, -1, Nil, field = Some(FieldSpec()), constructorParameter = 0)),
     methods = Nil,
-    modifiers = Modifiers.Empty.copy(isFinal = true, isValueClass = true)
+    modifiers = Modifiers.of(isAbstract = false, isFinal = true, isSealed = false, isCase = false, isOpen = false, isValueClass = true)
   )
 
   final class GreeterMetadata extends ClassMetadata:
@@ -266,6 +267,17 @@ class ProxyRuntimeSuite extends munit.FunSuite:
     val delegated = factory.newProxy(factory.shapes.head, TargetSource.fixed(target), _ => Nil, ObjectMethods.Target)
     assert(delegated.equals(target))
     assertEquals(delegated.hashCode, target.hashCode)
+  }
+
+  test("proxy options (review finding F6): the ObjectMethods overload is the options overload; a target-less proxy refuses delegation") {
+    val (_, factory) = fixture()
+    val target  = new Friendly("Hi")
+    val options = ProxyOptions.Default.withObjectMethods(ObjectMethods.TargetToString)
+    assertEquals(factory.newProxy(factory.shapes.head, TargetSource.fixed(target), _ => Nil, options).toString, target.toString)
+    assertEquals(options, ProxyOptions.Default.withObjectMethods(ObjectMethods.TargetToString))
+    assertEquals(ProxyOptions.Default.objectMethods, ObjectMethods.Identity)
+    val handler: ProxyHandler = (_, _, _) => null
+    intercept[IllegalArgumentException](factory.newTargetless(factory.shapes.head, handler, options))
   }
 
   test("target-less proxies answer through the handler, with value classes in descriptor representation") {

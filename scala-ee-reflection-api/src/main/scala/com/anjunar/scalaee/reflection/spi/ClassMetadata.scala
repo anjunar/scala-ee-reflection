@@ -32,7 +32,7 @@ package com.anjunar.scalaee.reflection.spi
   *   ...
   * }}}
   *
-  * Three kinds of content: the encoded specification ([[encoded]], read by [[SpecCodec.decodeClass]]), the class
+  * Three kinds of content: the encoded specification ([[encoded]], read by [[com.anjunar.scalaee.reflection.internal.SpecCodec.decodeClass]]), the class
   * tokens the specification refers to by position ([[classes]]), and the dispatch methods.
   *
   *  - Name: the simple binary name of the described class followed by `$$Reflection`: `User$$Reflection`,
@@ -71,7 +71,7 @@ package com.anjunar.scalaee.reflection.spi
   *
   * ==Index conventions==
   *
-  * Each operation has its own index space; the indexes are recorded in the [[ClassSpec]]:
+  * Each operation has its own index space; the indexes are recorded in the [[com.anjunar.scalaee.reflection.internal.ClassSpec]]:
   *
   *  - constructors: `ConstructorSpec.index` = position in `ClassSpec.constructors`; used by [[construct]].
   *  - properties: `PropertySpec.getter` = position in `ClassSpec.properties`; used by [[get]].
@@ -104,7 +104,7 @@ package com.anjunar.scalaee.reflection.spi
   */
 abstract class ClassMetadata:
 
-  /** The encoded specification of the class ([[SpecCodec.decodeClass]]), in chunks that each stay within the class-file
+  /** The encoded specification of the class ([[com.anjunar.scalaee.reflection.internal.SpecCodec.decodeClass]]), in chunks that each stay within the class-file
     * limit of a string constant and end at a line boundary. A fresh array on every call.
     */
   def encoded: Array[String]

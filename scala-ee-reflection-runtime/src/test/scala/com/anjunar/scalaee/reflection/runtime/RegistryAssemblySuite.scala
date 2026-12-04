@@ -2,6 +2,7 @@ package com.anjunar.scalaee.reflection.runtime
 
 import com.anjunar.scalaee.reflection.*
 import com.anjunar.scalaee.reflection.spi.*
+import com.anjunar.scalaee.reflection.internal.*
 
 /** Registry assembly with hand-built modules (docs/phase1/abi2.md): the ABI check, and the decoding of the index and of
   * a class specification through the runtime's own path.
@@ -54,6 +55,14 @@ class RegistryAssemblySuite extends munit.FunSuite:
       case 0 => new PointMetadata(specText)
       case _ => noSuchSlot(slot)
 
+  test("api and runtime of one release (review finding F1): the build's api and runtime agree; another api release is rejected naming both") {
+    assertEquals(Abi.release, RuntimeRelease.Version)
+    RegistryAssembly.checkRelease(RuntimeRelease.Version, RuntimeRelease.Version)
+    val e = intercept[ReflectionException](RegistryAssembly.checkRelease("1.2.0", "1.0.0"))
+    assert(e.getMessage.contains("scala-ee-reflection-api 1.2.0 and scala-ee-reflection-runtime 1.0.0"), e.getMessage)
+    assert(e.getMessage.contains("reflectionVersion := \"1.2.0\""), e.getMessage)
+  }
+
   test("a module generated for another ABI is rejected with its id and the supported range, before its index is read (Q-23, D5: exactly 4)") {
     for version <- Seq(1, 2, 3, 5) do
       val module = new TestModule("com_acme_old", version)
@@ -68,7 +77,7 @@ class RegistryAssemblySuite extends munit.FunSuite:
     val module   = new TestModule("com_acme_test", Abi.Version)
     val registry = RegistryAssembly.assemble(Vector(module))
     assertEquals(module.indexCalls, 1)
-    assertEquals(registry.modules, Seq(ModuleInfo("com_acme_test", Abi.Version, Seq(SymbolId(pointId)))))
+    assertEquals(registry.modules, Seq(new ModuleInfo("com_acme_test", Abi.Version, Seq(SymbolId(pointId)))))
     val d = registry.bySymbol(SymbolId(pointId)).get.asInstanceOf[ClassDescriptor[Point]]
     assertEquals(d.fullName, "test.Point")
     assertEquals(d.runtimeClass, classOf[Point])

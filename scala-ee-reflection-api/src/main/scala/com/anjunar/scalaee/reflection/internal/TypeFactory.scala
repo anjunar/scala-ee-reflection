@@ -1,4 +1,4 @@
-package com.anjunar.scalaee.reflection.spi
+package com.anjunar.scalaee.reflection.internal
 
 import com.anjunar.scalaee.reflection.{AnnotationData, ConstantKind, SymbolId, Type, TypeParameterInfo}
 

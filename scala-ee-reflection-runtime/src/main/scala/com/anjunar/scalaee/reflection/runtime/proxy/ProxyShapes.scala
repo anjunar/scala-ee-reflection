@@ -5,7 +5,8 @@ import scala.collection.mutable
 import com.anjunar.scalaee.reflection.*
 import com.anjunar.scalaee.reflection.intercept.*
 import com.anjunar.scalaee.reflection.runtime.{ClassDescriptorImpl, Registry}
-import com.anjunar.scalaee.reflection.spi.{InterceptedSpec, MetadataModule, ProxyShapeSpec}
+import com.anjunar.scalaee.reflection.spi.MetadataModule
+import com.anjunar.scalaee.reflection.internal.{InterceptedSpec, ProxyShapeSpec}
 
 /** One shape a module registers (11.4), resolved against the registry: its interfaces' descriptors in canonical order,
   * the module that registers it, the shape's position in that module's index, which is the case of the module's

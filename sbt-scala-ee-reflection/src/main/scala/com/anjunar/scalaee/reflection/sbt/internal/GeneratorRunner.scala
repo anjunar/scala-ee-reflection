@@ -1,4 +1,4 @@
-package com.anjunar.scalaee.reflection.sbt
+package com.anjunar.scalaee.reflection.sbt.internal
 
 import java.nio.file.{Files, Path}
 
@@ -11,6 +11,9 @@ import scala.jdk.CollectionConverters.*
   * `scala3-tasty-inspector` of the module's Scala version, whose parent is the platform loader, so that nothing of the
   * metabuild's Scala leaks in. Loaders are cached by the content hashes of their JARs. On Windows a loader works on
   * copies of the JARs, because an open loader locks them.
+  *
+  * Internal to the plugin and its build (review finding F11 of docs/phase6/freeze.md): not part of the public contract
+  * of docs/guide/framework-authors.md, may change in any release.
   */
 object GeneratorRunner:
   import java.net.URLClassLoader

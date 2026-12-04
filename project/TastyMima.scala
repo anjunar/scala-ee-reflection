@@ -27,11 +27,13 @@ object TastyMima {
   val tastyMiMaArtifactPrivatePackages = settingKey[Seq[String]]("Packages that are not API: their public members may change (tasty-mima's artifact-private packages).")
   val tastyMiMaProblemFilters          = settingKey[Seq[String]]("Path patterns of accepted problems (`*` matches anything), as tasty-mima's ProblemMatcher.make.")
   val tastyMiMaReportIssues            = taskKey[Unit]("Fails if the TASTy of this project is incompatible with tastyMiMaPreviousArtifacts.")
+  val tastyMiMaPreviousWithProvided    = settingKey[Boolean]("Puts the current dependencies (but this project) on the previous artifact's class path too: for an artifact whose POM leaves its platform out, as an sbt plugin leaves out sbt.")
 
   def settings: Seq[Setting[?]] = Seq(
     tastyMiMaPreviousArtifacts       := Set.empty,
     tastyMiMaArtifactPrivatePackages := Nil,
     tastyMiMaProblemFilters          := Nil,
+    tastyMiMaPreviousWithProvided    := false,
     tastyMiMaReportIssues := Def.uncached {
       val s          = streams.value
       val log        = s.log
@@ -42,6 +44,7 @@ object TastyMima {
       val previous   = tastyMiMaPreviousArtifacts.value.toList
       val filters    = tastyMiMaProblemFilters.value
       val privates   = tastyMiMaArtifactPrivatePackages.value
+      val provided   = tastyMiMaPreviousWithProvided.value
       val classDir   = (Compile / classDirectory).value.toPath
       val jar        = converter.toPath((Compile / packageBin).value)
       val currentCp0 = (Compile / fullClasspath).value.map(e => converter.toPath(e.data))
@@ -93,7 +96,9 @@ object TastyMima {
           .find((m, _) => m.organization == id.organization && m.name == id.name)
           .map(_._2)
           .getOrElse(sys.error(s"$label: no artifact of $id among " + resolved.map(_._1).mkString(", ")))
-        val previousCp = javaBoot ++ resolved.map(_._2).distinct
+        // An sbt plugin's POM has sbt as provided: the previous plugin's signatures name sbt's types, which the current
+        // class path holds (review finding F11 of docs/phase6/freeze.md: TASTy-MiMa for the plugin).
+        val previousCp = javaBoot ++ resolved.map(_._2).distinct ++ (if (provided) currentCp0.filterNot(p => p == currentEntry || p == jar || p == classDir) else Nil)
         val problems   = mima.analyze(previousCp.asJava, entry, currentCp.asJava, currentEntry).asScala
         if problems.isEmpty then log.info(s"tastyMiMaReportIssues[$label]: TASTy compatible with $id")
         else {

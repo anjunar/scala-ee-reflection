@@ -1,11 +1,11 @@
-package com.anjunar.scalaee.reflection.spi
+package com.anjunar.scalaee.reflection.internal
 
 import com.anjunar.scalaee.reflection.{AnnotationSite, AnnotationValue, ClassKind, MethodModifiers, Modifiers, PropertyKind, Type, Variance, Visibility}
 
 /** The specification model of one described class (architecture document 4.2 item 3, 10.9, ADR-024).
   *
   * Pure data: strings, numbers, [[com.anjunar.scalaee.reflection.Type]] values and positions. It holds no `Class` value; a run-time
-  * class is a position in the class-token array of the generated class ([[ClassMetadata.classes]]), so the generator
+  * class is a position in the class-token array of the generated class ([[com.anjunar.scalaee.reflection.spi.ClassMetadata.classes]]), so the generator
   * builds the model without loading application classes, and the runtime resolves positions against the array of the
   * metadata class it loaded. The generator builds this model, writes it with [[SpecCodec]] into string constants, and
   * the runtime reads it back with the same codec; nothing else creates it.
@@ -20,7 +20,7 @@ import com.anjunar.scalaee.reflection.{AnnotationSite, AnnotationValue, ClassKin
   * @param fullName       Scala full name (`com.acme.domain.User`)
   * @param binaryName     JVM binary name (`com.acme.app.Conformance$` for an object)
   * @param kind           kind of the declaration
-  * @param runtimeClass   position of the described class in [[ClassMetadata.classes]]: `classOf[C]`, `classOf[C[?]]`
+  * @param runtimeClass   position of the described class in [[com.anjunar.scalaee.reflection.spi.ClassMetadata.classes]]: `classOf[C]`, `classOf[C[?]]`
   *                       for a generic class, `classOf[O.type]` for an object
   * @param typeParameters type parameters of the class, in order; `Type.Param(id, i)` refers to element `i`
   * @param parents        declared parents as the compiler reports them, in order (including the implicit
@@ -39,7 +39,7 @@ import com.anjunar.scalaee.reflection.{AnnotationSite, AnnotationValue, ClassKin
   *                       build time with `source` naming the base class, in linearisation order and source order
   *                       within one base class; annotations whose class carries `@notInherited` are not copied.
   *                       Encoded as `x c` records (an addition within format 2).
-  * @param newArray       whether the metadata class implements [[ClassMetadata.newArray]] (7.2): for a class, trait or enum
+  * @param newArray       whether the metadata class implements [[com.anjunar.scalaee.reflection.spi.ClassMetadata.newArray]] (7.2): for a class, trait or enum
   *                       that is the element type of an array in a described signature of its module, or carries
   *                       `@com.anjunar.scalaee.reflection.annotation.arrays`; never for objects. Encoded as `x y` (format 2).
   * @param enumCases      the cases of an enum, in declaration order (their ordinals; 7.4, milestone 3d). Encoded as `x n`
@@ -93,7 +93,7 @@ final case class FieldSpec(isStatic: Boolean = false, annotations: Seq[Int] = Ni
 /** One case of an enum (7.4, 10.1; milestone 3d).
   *
   * @param name      the case's name
-  * @param index     dispatch index for [[ClassMetadata.enumCase]] for a singleton case (`case Red`), `-1` for a case with
+  * @param index     dispatch index for [[com.anjunar.scalaee.reflection.spi.ClassMetadata.enumCase]] for a singleton case (`case Red`), `-1` for a case with
   *                  parameters, which is a class
   * @param caseClass `SymbolId` of the class of a case with parameters (`p/Color.Rgb#`), `None` for a singleton case
   */
@@ -112,15 +112,15 @@ final case class TypeParameterSpec(name: String, variance: Variance, lowerBound:
   *
   * @param id         `SymbolId` of the constructor: ``com/acme/domain/User#`<init>`().``, overloads disambiguated as
   *                   methods are
-  * @param index      dispatch index for [[ClassMetadata.construct]]: the position in `ClassSpec.constructors`, or `-1`
+  * @param index      dispatch index for [[com.anjunar.scalaee.reflection.spi.ClassMetadata.construct]]: the position in `ClassSpec.constructors`, or `-1`
   *                   if the constructor is not invocable (abstract class, signature outside the renderable subset)
   * @param primary    `true` for the primary constructor
   * @param notInvocable why no dispatch case exists; defined exactly when `index` is `-1` (10.3)
   * @param visibility   `Public`, or `Private`/`Protected` for a member reached through the class author's private
   *                     accessor (ADR-027); encoded as an `x v` record after the member's block (format 2)
-  * @param defaultsIndex dispatch index for [[ClassMetadata.constructWithDefaults]]: `index` itself if the generated class
+  * @param defaultsIndex dispatch index for [[com.anjunar.scalaee.reflection.spi.ClassMetadata.constructWithDefaults]]: `index` itself if the generated class
   *                     has a case that fills omitted arguments from the default getters, `-1` otherwise (no parameter
-  *                     has a default, more than [[ClassMetadata.MaxDefaultParameters]] parameters, a private member, or
+  *                     has a default, more than [[com.anjunar.scalaee.reflection.spi.ClassMetadata.MaxDefaultParameters]] parameters, a private member, or
   *                     not invocable). Encoded with the parameters' defaults as an `x f` record (format 2).
   */
 final case class ConstructorSpec(
@@ -139,7 +139,7 @@ final case class ConstructorSpec(
 /** A public method.
   *
   * @param id             `SymbolId`, overloads disambiguated in declaration order: `greet().`, `greet(+1).`
-  * @param index          dispatch index for [[ClassMetadata.invoke]]: the position in `ClassSpec.methods`, or `-1` if
+  * @param index          dispatch index for [[com.anjunar.scalaee.reflection.spi.ClassMetadata.invoke]]: the position in `ClassSpec.methods`, or `-1` if
   *                       the method is not invocable (inline method, signature outside the renderable subset)
   * @param typeParameters the method's own type parameters; `Type.Param(id, i)` refers to element `i`
   * @param clauses        parameter clauses in order; a method declared with `()` has one clause without parameters
@@ -153,7 +153,7 @@ final case class ConstructorSpec(
   *                       Encoded as an `x o` record.
   * @param copiedAnnotations annotations of overridden members whose owner has no descriptor, copied at build time, each
   *                       with `source` naming the overridden member, in the order of `overrides`. Encoded as `x d`.
-  * @param defaultsIndex  dispatch index for [[ClassMetadata.invokeWithDefaults]], as for constructors (`x f`)
+  * @param defaultsIndex  dispatch index for [[com.anjunar.scalaee.reflection.spi.ClassMetadata.invokeWithDefaults]], as for constructors (`x f`)
   * @param inheritedFrom  the `SymbolId` of the ancestor without descriptor that declares the method, which the generator
   *                       flattened into this, its first described subclass (7.4, ADR-012; milestone 3b); encoded `x i`
   */
@@ -196,7 +196,7 @@ enum ClauseKind:
 /** A parameter of a constructor or method.
   *
   * @param tpe          declared type, normalised (6.6)
-  * @param runtimeClass position in [[ClassMetadata.classes]] of the erased class used for argument validation (10.3):
+  * @param runtimeClass position in [[com.anjunar.scalaee.reflection.spi.ClassMetadata.classes]] of the erased class used for argument validation (10.3):
   *                     `classOf[Int]` (the primitive `int`) for `Int`, `classOf[Map[?, ?]]` for `Map[String, Int]`
   * @param annotations  annotations as written on the parameter, in source order
   * @param copiedAnnotations annotations of the parameter at the same position (clause, index within the clause) of
@@ -227,14 +227,14 @@ final case class ParameterSpec(
   *
   * @param id           `SymbolId` of the getter (`com/acme/domain/User#name.`)
   * @param tpe          type as seen from the declaring class
-  * @param runtimeClass position in [[ClassMetadata.classes]] of the erased class of the value
-  * @param getter       dispatch index for [[ClassMetadata.get]]: the position in `ClassSpec.properties`
-  * @param setter       dispatch index for [[ClassMetadata.set]]: the same position if writable, `-1` otherwise
+  * @param runtimeClass position in [[com.anjunar.scalaee.reflection.spi.ClassMetadata.classes]] of the erased class of the value
+  * @param getter       dispatch index for [[com.anjunar.scalaee.reflection.spi.ClassMetadata.get]]: the position in `ClassSpec.properties`
+  * @param setter       dispatch index for [[com.anjunar.scalaee.reflection.spi.ClassMetadata.set]]: the same position if writable, `-1` otherwise
   * @param annotations  annotations on the field or getter, on a user-written setter paired with a parameterless `def`,
   *                     and on the primary-constructor parameter of the same name (8.4), merged in source order
   * @param overrides    `SymbolId`s of the members the getter overrides, as for [[MethodSpec.overrides]] (`x o`)
   * @param copiedAnnotations annotations of overridden members whose owner has no descriptor, as for methods (`x d`)
-  * @param updater      dispatch index for [[ClassMetadata.update]]: the same position if the property is a parameter of
+  * @param updater      dispatch index for [[com.anjunar.scalaee.reflection.spi.ClassMetadata.update]]: the same position if the property is a parameter of
   *                     the case class's public `copy` (immutable update, 7.4), `-1` otherwise. Encoded as `x u` (format 2).
   * @param notReadable  why the generated class has no getter case for the property (its type, or the class's type
   *                     parameters, are outside the renderable subset; docs/phase1/completion.md, milestone 8); the runtime
@@ -274,7 +274,7 @@ final case class PropertySpec(
   * @param annotationType `SymbolId` of the annotation class
   * @param names          names of the explicitly written arguments, in parameter order (8.1, F4 of the AP0 report)
   * @param values         values of those arguments, parallel to `names`
-  * @param instance       index for [[ClassMetadata.annotationInstance]], or `-1` if no instance can be generated.
+  * @param instance       index for [[com.anjunar.scalaee.reflection.spi.ClassMetadata.annotationInstance]], or `-1` if no instance can be generated.
   *                       Numbered from 0 across the class in this order: class annotations; for each constructor its
   *                       annotations, then those of its parameters; for each property its annotations; for each method
   *                       its annotations, then those of its parameters; then the copied annotations (8.7): those of the
@@ -372,6 +372,9 @@ final case class IndexEntry(
   * `membersIndexed`: the module records the annotation classes on its classes' members ([[IndexEntry.memberAnnotations]];
   * phase 6a, CDI requirement RR-24), so that an entry without them has none. Encoded as an `x w` record before the first
   * entry. A module generated before phase 6a has no such record: the registry reads its classes' specifications instead.
+  *
+  * `requiresRelease`: the earliest release, `major.minor`, whose reader the module needs (1.0, review finding F2); empty
+  * when the index has no `x r` record. A reader of an earlier release rejects the module with a `MetadataAbiException`.
   */
 final case class ModuleIndex(
     entries: Vector[IndexEntry],
@@ -379,7 +382,8 @@ final case class ModuleIndex(
     metaAnnotations: Seq[MetaAnnotationEntry] = Nil,
     proxyShapes: Seq[ProxyShapeSpec] = Nil,
     intercepted: Seq[InterceptedSpec] = Nil,
-    membersIndexed: Boolean = false
+    membersIndexed: Boolean = false,
+    requiresRelease: String = ""
 )
 
 /** The meta-annotations of an annotation class that has no descriptor (8.5; phase 2), stored once per module that uses
@@ -399,14 +403,14 @@ final case class MetaAnnotationEntry(annotationType: String, carrier: Int, metaT
   * the module index.
   *
   * `members` are the members the shape's generated proxy class overrides, in the order of the index each override passes
-  * to [[ProxyHandle.invoke]] (generated proxies, docs/proxies/generated-proxies.md): member `n` of the shape is
+  * to [[com.anjunar.scalaee.reflection.spi.ProxyHandle.invoke]] (generated proxies, docs/proxies/generated-proxies.md): member `n` of the shape is
   * `members(n)`. Encoded as an `x t` record after the shape's `x s`.
   */
 final case class ProxyShapeSpec(interfaces: Seq[String], members: Seq[ProxyMemberSpec] = Nil)
 
 /** A class of the module with a generated intercepted subclass (S4; generated proxies, milestone 3, decision D1): the
   * `SymbolId` of the class, and the members the subclass intercepts, in the order of the index each override passes to
-  * [[ProxyHandle.invoke]] and the subclass's terminal switch ([[InterceptedProxy]]) takes. The subclass is constructed
+  * [[com.anjunar.scalaee.reflection.spi.ProxyHandle.invoke]] and the subclass's terminal switch ([[com.anjunar.scalaee.reflection.spi.InterceptedProxy]]) takes. The subclass is constructed
   * with the arguments of the class's primary constructor, or since phase 6a (CDI requirement RR-28) of the constructor
   * `constructor` names, the one a `@proxiedConstructor` annotation chose. Encoded as an `x i` record, then an `x t`
   * record, then for a chosen constructor an `x I` record.

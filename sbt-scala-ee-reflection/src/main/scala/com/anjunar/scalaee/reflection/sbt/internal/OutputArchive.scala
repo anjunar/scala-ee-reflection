@@ -1,4 +1,4 @@
-package com.anjunar.scalaee.reflection.sbt
+package com.anjunar.scalaee.reflection.sbt.internal
 
 import java.nio.charset.StandardCharsets.UTF_8
 import java.nio.file.{Files, Path}
@@ -17,6 +17,9 @@ import scala.jdk.CollectionConverters.*
   * A marker file next to the archive records the content hash of the archive the directories were last brought to,
   * and how: `generated` when the generator wrote them itself, `restored` when [[sync]] extracted them. While it names
   * the current archive, [[sync]] only lists the archive's entries. The marker is no output of the cached task.
+  *
+  * Internal to the plugin and its build (review finding F11 of docs/phase6/freeze.md): not part of the public contract
+  * of docs/guide/framework-authors.md, may change in any release.
   */
 object OutputArchive:
 

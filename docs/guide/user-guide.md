@@ -178,8 +178,12 @@ the image builder assembles the registry once and stores it in the image heap: t
 default, because it initialises the whole Scala library at build time: GraalVM then rejects an image in which an object
 initialised at build time holds a `java.util.Random` (`scala.util.Random`), a thread or an open resource, and an
 application object reached from them needs its own `--initialize-at-run-time`. Without `scala` in the option the
-builder rejects the image (the registry is made of Scala collections). CI builds the conformance program with exactly
-this option and compares its output with the JVM's.
+builder rejects the image (the registry is made of Scala collections).
+
+Build-time initialisation is a verified configuration for the GraalVM, Scala and Scala.js versions of
+[compatibility.md](compatibility.md), not part of the 1.x compatibility promise (review finding F9 of
+docs/phase6/freeze.md): a later GraalVM or Scala release may need further `--initialize-at-run-time` options, and a
+release of Scala EE Reflection may change which classes the registry reaches.
 
 ## 8. Scala.js and Scala Native
 

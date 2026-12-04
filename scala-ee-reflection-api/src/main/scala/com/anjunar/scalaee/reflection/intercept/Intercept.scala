@@ -117,6 +117,35 @@ enum ObjectMethods:
     */
   case TargetToString
 
+/** Options of the proxies a [[ProxyFactory]] creates (1.0, review finding F6 of docs/phase6/freeze.md): one value in
+  * place of default parameters, so that an option a later release adds is one more `with…` method, not a change of the
+  * factory's signatures.
+  *
+  * {{{
+  *   factory.newProxy(shape, source, interceptors, ProxyOptions.Default.withObjectMethods(ObjectMethods.TargetToString))
+  * }}}
+  */
+final class ProxyOptions private (val objectMethods: ObjectMethods):
+
+  /** These options with `equals`, `hashCode` and `toString` as `objectMethods` says. */
+  def withObjectMethods(objectMethods: ObjectMethods): ProxyOptions =
+    if objectMethods == null then throw new IllegalArgumentException("objectMethods is null")
+    new ProxyOptions(objectMethods)
+
+  override def equals(other: Any): Boolean = other match
+    case o: ProxyOptions => o.objectMethods == objectMethods
+    case _               => false
+
+  override def hashCode: Int = objectMethods.hashCode
+
+  override def toString: String = "ProxyOptions(objectMethods = " + objectMethods + ")"
+
+/** The default [[ProxyOptions]]. */
+object ProxyOptions:
+
+  /** `ObjectMethods.Identity`. */
+  val Default: ProxyOptions = new ProxyOptions(ObjectMethods.Identity)
+
 /** A registered proxy shape (11.4): the ordered interfaces of one generated proxy class, in canonical order (by JVM
   * binary name). `id` is the shape's position in [[ProxyFactory.shapes]]; a shape built by a caller (to ask for a combination)
   * may carry any id, the factory canonicalises its interfaces and looks the combination up.
@@ -135,6 +164,10 @@ final class ProxyShape(val id: Int, val interfaces: Seq[ClassDescriptor[?]]):
 
 /** Creates proxies of registered shapes (11.4, 11.6): `registry.proxies`. Closed world, the same on every platform: a
   * shape is a generated class, and a shape that no module registered raises `UnregisteredProxyShapeException`.
+  *
+  * Each creating method takes [[ProxyOptions]] in its last overload; the shorter overloads pass `ProxyOptions.Default`
+  * (review finding F6: no default parameters). The runtime implements this trait; it gains members in minor releases,
+  * always with an implementation (docs/guide/compatibility.md).
   */
 trait ProxyFactory:
 
@@ -158,24 +191,32 @@ trait ProxyFactory:
     */
   def shapeFor(interfaces: Seq[ClassDescriptor[?]]): Option[ProxyShape]
 
+  /** A contextual proxy (11.2) with the default options: `newProxy(shape, source, interceptors, ProxyOptions.Default)`. */
+  def newProxy(shape: ProxyShape, source: TargetSource[AnyRef], interceptors: Member => Seq[Interceptor]): AnyRef =
+    newProxy(shape, source, interceptors, ProxyOptions.Default)
+
+  /** `newProxy(shape, source, interceptors, ProxyOptions.Default.withObjectMethods(objectMethods))`. */
+  def newProxy(shape: ProxyShape, source: TargetSource[AnyRef], interceptors: Member => Seq[Interceptor], objectMethods: ObjectMethods): AnyRef =
+    newProxy(shape, source, interceptors, ProxyOptions.Default.withObjectMethods(objectMethods))
+
   /** A contextual proxy (11.2): every call resolves its target through `source`, once, and runs the interceptors that
     * `interceptors` gives for the called member. `interceptors` is evaluated once per member and proxy, not on every call.
+    * `options.objectMethods` says what `equals`, `hashCode` and `toString` do.
     *
     * @throws UnregisteredProxyShapeException if `shape`'s interfaces are not a registered combination
     */
-  def newProxy(
-      shape: ProxyShape,
-      source: TargetSource[AnyRef],
-      interceptors: Member => Seq[Interceptor],
-      objectMethods: ObjectMethods = ObjectMethods.Identity
-  ): AnyRef
+  def newProxy(shape: ProxyShape, source: TargetSource[AnyRef], interceptors: Member => Seq[Interceptor], options: ProxyOptions): AnyRef
+
+  /** A target-less proxy (11.1) with the default options: `newTargetless(shape, handler, ProxyOptions.Default)`. */
+  def newTargetless(shape: ProxyShape, handler: ProxyHandler): AnyRef = newTargetless(shape, handler, ProxyOptions.Default)
 
   /** A target-less proxy (11.1): `handler` answers every call but those of `equals`, `hashCode` and `toString`, which
     * use proxy identity.
     *
     * @throws UnregisteredProxyShapeException if `shape`'s interfaces are not a registered combination
+    * @throws IllegalArgumentException if `options.objectMethods` is not `Identity`: there is no target to delegate to
     */
-  def newTargetless(shape: ProxyShape, handler: ProxyHandler): AnyRef
+  def newTargetless(shape: ProxyShape, handler: ProxyHandler, options: ProxyOptions): AnyRef
 
   /** Exact: `true` only for a proxy whose handler is this framework's, delegating or intercepted ([[newIntercepted]]).
     * An intercepted instance counts only once its constructor has returned.
@@ -221,5 +262,10 @@ trait ProxyFactory:
     *
     * @throws UnregisteredProxyShapeException if no module registers an intercepted subclass of `cls` (the message says
     *                                         why, as [[interceptable]])
+    * @throws IllegalArgumentException if `options.objectMethods` is not `Identity`: the instance keeps its own methods
     */
-  def newIntercepted[T](cls: ClassDescriptor[T], arguments: Seq[Any], interceptors: Member => Seq[Interceptor]): T
+  def newIntercepted[T](cls: ClassDescriptor[T], arguments: Seq[Any], interceptors: Member => Seq[Interceptor], options: ProxyOptions): T
+
+  /** An intercepted instance with the default options: `newIntercepted(cls, arguments, interceptors, ProxyOptions.Default)`. */
+  def newIntercepted[T](cls: ClassDescriptor[T], arguments: Seq[Any], interceptors: Member => Seq[Interceptor]): T =
+    newIntercepted(cls, arguments, interceptors, ProxyOptions.Default)

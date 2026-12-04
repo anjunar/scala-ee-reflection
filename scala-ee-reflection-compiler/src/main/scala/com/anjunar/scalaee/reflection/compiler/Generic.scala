@@ -2,7 +2,7 @@ package com.anjunar.scalaee.reflection.compiler
 
 import com.anjunar.scalaee.reflection.Type
 import com.anjunar.scalaee.reflection.compiler.Renderer.Env
-import com.anjunar.scalaee.reflection.spi.{ClassSpec, ParameterSpec, TypeParameterSpec}
+import com.anjunar.scalaee.reflection.internal.{ClassSpec, ParameterSpec, TypeParameterSpec}
 
 /** Generic helpers (phase 6; milestone 6 of phase 4, docs/phase6/types.md): the dispatch of members whose type
   * parameters have no instantiation the direct cases can write.

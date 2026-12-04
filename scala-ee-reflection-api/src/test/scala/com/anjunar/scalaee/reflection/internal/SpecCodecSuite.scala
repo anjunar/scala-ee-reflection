@@ -1,4 +1,4 @@
-package com.anjunar.scalaee.reflection.spi
+package com.anjunar.scalaee.reflection.internal
 
 import com.anjunar.scalaee.reflection.*
 
@@ -424,9 +424,9 @@ class SpecCodecSuite extends munit.FunSuite:
       TypeInfo.AliasInfo(pair, Seq(TypeParameterInfo("A", Variance.Invariant, NothingT, AnyT)), ap(c("scala/Tuple2#"), Type.Param(pair, 0), Type.Param(pair, 0))),
       TypeInfo.OpaqueInfo(tag, Seq(TypeParameterInfo("A", Variance.Covariant, NothingT, AnyT)), Type.Param(tag, 0), Type.Param(tag, 0)),
       TypeInfo.ValueInfo(SymbolId("p/Level.Low."), c("p/Level#")),
-      TypeInfo.ClassInfo(SymbolId("p/W#"), ClassKind.Class, TypeInfoLevel.Skeleton, Nil, Seq(ap(c("p/Box#"), lam)), Seq(c("p/W#"), ap(c("p/Box#"), lam), AnyT),
-        Modifiers(isAbstract = true, isFinal = false, isSealed = true, isCase = false, isOpen = false, isValueClass = false)),
-      TypeInfo.ClassInfo(po, ClassKind.Trait, TypeInfoLevel.Skeleton, Seq(tp), Nil, Seq(ap(c(po.value), t), ap(c("scala/math/Equiv#"), t), AnyT), Modifiers.Empty)
+      new TypeInfo.ClassInfo(SymbolId("p/W#"), ClassKind.Class, TypeInfoLevel.Skeleton, Nil, Seq(ap(c("p/Box#"), lam)), Seq(c("p/W#"), ap(c("p/Box#"), lam), AnyT),
+        Modifiers.of(isAbstract = true, isFinal = false, isSealed = true, isCase = false, isOpen = false, isValueClass = false)),
+      new TypeInfo.ClassInfo(po, ClassKind.Trait, TypeInfoLevel.Skeleton, Seq(tp), Nil, Seq(ap(c(po.value), t), ap(c("scala/math/Equiv#"), t), AnyT), Modifiers.Empty)
     )
     val text = SpecCodec.encodeTypes(infos)
     assert(text.startsWith("anjunar-types 1\n"), text)
@@ -434,15 +434,20 @@ class SpecCodecSuite extends munit.FunSuite:
     // A type table shared by all declarations: Any once.
     assertEquals(text.linesIterator.count(_ == "C scala/Any#"), 1)
     // Only skeletons, each symbol once, in SymbolId order.
-    intercept[IllegalArgumentException](SpecCodec.encodeTypes(Seq(infos(4).asInstanceOf[TypeInfo.ClassInfo].copy(level = TypeInfoLevel.Full))))
+    val trait4 = infos(4).asInstanceOf[TypeInfo.ClassInfo]
+    intercept[IllegalArgumentException](SpecCodec.encodeTypes(Seq(
+      new TypeInfo.ClassInfo(trait4.symbol, trait4.kind, TypeInfoLevel.Full, trait4.typeParameters, trait4.parents, trait4.baseTypes, trait4.modifiers))))
     intercept[IllegalArgumentException](SpecCodec.encodeTypes(infos.reverse))
     intercept[IllegalArgumentException](SpecCodec.encodeTypes(Seq(infos(1), infos(1))))
-    // The reader checks the order too, and rejects unknown records and modifiers and another header.
+    // The reader checks the order too, and rejects unknown records (other than x) and another header.
     val two = SpecCodec.seal("anjunar-types 1\nC p/Level#\nv p/b. 0\nv p/a. 0\n")
     assert(intercept[MetadataAbiException](SpecCodec.decodeTypes(Array(two), new TypeFactory, "t")).getMessage.contains("out of SymbolId order"))
     val unknown = SpecCodec.seal("anjunar-types 1\nC p/Level#\nq p/a. 0\n")
     assert(intercept[MetadataAbiException](SpecCodec.decodeTypes(Array(unknown), new TypeFactory, "t")).getMessage.contains("unknown record 'q'"))
-    val modifier = SpecCodec.seal("anjunar-types 1\nC p/A#\nc p/A# Class\nb 0\nm lazy\n")
-    assert(intercept[MetadataAbiException](SpecCodec.decodeTypes(Array(modifier), new TypeFactory, "t")).getMessage.contains("unknown class modifier 'lazy'"))
+    // 1.0 (review finding F2): a modifier word and an x record of a later release are ignored.
+    val modifier = SpecCodec.seal("anjunar-types 1\nC p/A#\nc p/A# Class\nb 0\nm lazy final\nx later 0\nv p/b. 0\n")
+    val read     = SpecCodec.decodeTypes(Array(modifier), new TypeFactory, "t")
+    assertEquals(read.map(_.symbol), Vector(SymbolId("p/A#"), SymbolId("p/b.")))
+    assertEquals(read.head.asInstanceOf[TypeInfo.ClassInfo].modifiers, Modifiers.of(false, true, false, false, false, false))
     assert(intercept[MetadataAbiException](SpecCodec.decodeTypes(Array(SpecCodec.seal("anjunar-types 2\n")), new TypeFactory, "t")).getMessage.contains("anjunar-types 1"))
   }

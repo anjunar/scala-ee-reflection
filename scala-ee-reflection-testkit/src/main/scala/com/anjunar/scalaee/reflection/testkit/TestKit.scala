@@ -21,8 +21,9 @@ import com.anjunar.scalaee.reflection.intercept.*
   * }}}
   *
   * An interceptor alone is tested without any proxy through [[InterceptorChain.run]], which follows the semantics of
-  * 11.6 that the generated proxies follow. Every class here is thread-safe; none uses anything beyond the API, so the
-  * kit runs on the JVM, Scala.js and Scala Native.
+  * 11.6 that the generated proxies follow, over a member of a descriptor or a hand-built one ([[Stubs]]). Every class
+  * here is thread-safe; none uses anything beyond the API, so the kit links on the JVM, Scala.js and Scala Native. Its
+  * own tests run on the JVM and on Scala.js (docs/guide/compatibility.md).
   */
 object TestKit:
 
@@ -50,12 +51,20 @@ object TestKit:
     member.name + parameters.map(String.valueOf).mkString("(", ", ", ")")
 
 /** One call that a [[RecordingInterceptor]] or a [[StubHandler]] saw: the member and its arguments in descriptor
-  * representation (10.3; [[InvocationContext.parameters]]).
+  * representation (10.3; [[InvocationContext.parameters]]). A result the kit creates, not a case class (review finding
+  * F5 of docs/phase6/freeze.md): match it by its accessors, `case c if c.name == "count" => ...`.
   */
-final case class RecordedCall(member: Member, parameters: Seq[Any]):
+final class RecordedCall private[testkit] (val member: Member, val parameters: Seq[Any]):
 
   /** The member's name. */
   def name: String = member.name
+
+  /** Equal when member and arguments are. */
+  override def equals(other: Any): Boolean = other match
+    case c: RecordedCall => c.member == member && c.parameters == parameters
+    case _               => false
+
+  override def hashCode: Int = 31 * member.hashCode + parameters.hashCode
 
   /** `greet(Ann)`. */
   override def toString: String = TestKit.describe(member, parameters)
@@ -84,7 +93,7 @@ final class RecordingInterceptor extends CallLog, Interceptor:
 
   /** Records the invocation, then `context.proceed()`. */
   def aroundInvoke(context: InvocationContext): Any =
-    record(RecordedCall(context.member, context.parameters))
+    record(new RecordedCall(context.member, context.parameters))
     context.proceed()
 
 /** The handler of a target-less proxy ([[ProxyFactory.newTargetless]]) that answers from `answers` and records every
@@ -96,7 +105,7 @@ final class StubHandler(answers: PartialFunction[RecordedCall, Any]) extends Cal
 
   /** Records the call and returns the answer. */
   def invoke(proxy: AnyRef, member: Member, arguments: Seq[Any]): Any =
-    val call = RecordedCall(member, arguments)
+    val call = new RecordedCall(member, arguments)
     record(call)
     if answers.isDefinedAt(call) then answers(call)
     else throw new UnsupportedOperationException("StubHandler has no answer for " + call)
@@ -167,8 +176,14 @@ object InterceptorChain:
     * `proceed` may be called any number of times and from any thread, as on a proxy (A-15). Exceptions propagate
     * unchanged.
     */
-  def run(member: Member, parameters: Seq[Any], interceptors: Seq[Interceptor], target: Any = null)(terminal: Seq[Any] => Any): Any =
+  def run(member: Member, parameters: Seq[Any], interceptors: Seq[Interceptor], target: Any)(terminal: Seq[Any] => Any): Any =
     new Run(member, parameters.isEmpty, interceptors.toVector, target, terminal).at(0, parameters)
+
+  /** As the other `run`, with `target` `null`. An overload, not a default parameter (review finding F6 of
+    * docs/phase6/freeze.md), so that a later variant is another overload.
+    */
+  def run(member: Member, parameters: Seq[Any], interceptors: Seq[Interceptor])(terminal: Seq[Any] => Any): Any =
+    run(member, parameters, interceptors, null)(terminal)
 
   private final class Run(val member: Member, isRead: Boolean, chain: Vector[Interceptor], val target: Any, terminal: Seq[Any] => Any):
 

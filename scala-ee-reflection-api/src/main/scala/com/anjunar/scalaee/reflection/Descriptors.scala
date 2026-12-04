@@ -200,23 +200,139 @@ trait EnumCase[T]:
     */
   def caseClass: Option[ClassDescriptor[?]]
 
-/** Modifiers of a described class (7.2). A trait is abstract. */
-final case class Modifiers(isAbstract: Boolean, isFinal: Boolean, isSealed: Boolean, isCase: Boolean, isOpen: Boolean, isValueClass: Boolean)
+/** Modifiers of a described class (7.2). A trait is abstract.
+  *
+  * A result, not a case class (1.0, review finding F5 of docs/phase6/freeze.md): a set of flags with one accessor each,
+  * equal when the flags are, so that a modifier a later release adds is one more accessor, not a change of a
+  * constructor, `copy` or `unapply`. The registry creates the values.
+  */
+final class Modifiers private (private val bits: Int):
+
+  /** `abstract`, or a trait. */
+  def isAbstract: Boolean = (bits & Modifiers.AbstractBit) != 0
+
+  /** `final`. */
+  def isFinal: Boolean = (bits & Modifiers.FinalBit) != 0
+
+  /** `sealed`. */
+  def isSealed: Boolean = (bits & Modifiers.SealedBit) != 0
+
+  /** A `case` class or object. */
+  def isCase: Boolean = (bits & Modifiers.CaseBit) != 0
+
+  /** `open`. */
+  def isOpen: Boolean = (bits & Modifiers.OpenBit) != 0
+
+  /** A value class (`extends AnyVal`). */
+  def isValueClass: Boolean = (bits & Modifiers.ValueClassBit) != 0
+
+  override def equals(other: Any): Boolean = other match
+    case m: Modifiers => m.bits == bits
+    case _            => false
+
+  override def hashCode: Int = bits
+
+  /** `Modifiers(final, case)`: the modifiers set, in the order of the accessors. */
+  override def toString: String =
+    Modifiers.render("Modifiers(", bits, "abstract", "final", "sealed", "case", "open", "value")
 
 /** Constants of [[Modifiers]]. */
 object Modifiers:
 
-  /** No modifier set. */
-  val Empty: Modifiers = Modifiers(false, false, false, false, false, false)
+  private[reflection] final val AbstractBit   = 1
+  private[reflection] final val FinalBit      = 2
+  private[reflection] final val SealedBit     = 4
+  private[reflection] final val CaseBit       = 8
+  private[reflection] final val OpenBit       = 16
+  private[reflection] final val ValueClassBit = 32
 
-/** Modifiers of a described method (7.3): `isAbstract` for a method without body (`deferred`). */
-final case class MethodModifiers(isAbstract: Boolean, isFinal: Boolean, isOverride: Boolean, isInline: Boolean, isExtension: Boolean, isInfix: Boolean)
+  /** No modifier set. */
+  val Empty: Modifiers = new Modifiers(0)
+
+  /** The modifiers of these flags (`*Bit`); for the codec. */
+  private[reflection] def fromBits(bits: Int): Modifiers = if bits == 0 then Empty else new Modifiers(bits)
+
+  /** The modifiers with these flags set; for the generator, the codec and tests. */
+  private[reflection] def of(isAbstract: Boolean, isFinal: Boolean, isSealed: Boolean, isCase: Boolean, isOpen: Boolean, isValueClass: Boolean): Modifiers =
+    fromBits(
+      (if isAbstract then AbstractBit else 0) | (if isFinal then FinalBit else 0) | (if isSealed then SealedBit else 0) |
+        (if isCase then CaseBit else 0) | (if isOpen then OpenBit else 0) | (if isValueClass then ValueClassBit else 0)
+    )
+
+  /** `prefix` and the names of the set bits (bit `i` named by the `i`-th of the six names), comma-separated, then `)`. */
+  private[reflection] def render(prefix: String, bits: Int, n0: String, n1: String, n2: String, n3: String, n4: String, n5: String): String =
+    val b     = new java.lang.StringBuilder(prefix)
+    var first = true
+    var i     = 0
+    while i < 6 do
+      if (bits & (1 << i)) != 0 then
+        if !first then b.append(", ")
+        first = false
+        b.append(i match
+          case 0 => n0
+          case 1 => n1
+          case 2 => n2
+          case 3 => n3
+          case 4 => n4
+          case _ => n5)
+      i += 1
+    b.append(')').toString
+
+/** Modifiers of a described method (7.3): `isAbstract` for a method without body (`deferred`). A result, not a case
+  * class, for the reason [[Modifiers]] gives (review finding F5).
+  */
+final class MethodModifiers private (private val bits: Int):
+
+  /** Without body (`deferred`). */
+  def isAbstract: Boolean = (bits & MethodModifiers.AbstractBit) != 0
+
+  /** `final`. */
+  def isFinal: Boolean = (bits & MethodModifiers.FinalBit) != 0
+
+  /** `override`. */
+  def isOverride: Boolean = (bits & MethodModifiers.OverrideBit) != 0
+
+  /** `inline`. */
+  def isInline: Boolean = (bits & MethodModifiers.InlineBit) != 0
+
+  /** An extension method. */
+  def isExtension: Boolean = (bits & MethodModifiers.ExtensionBit) != 0
+
+  /** `infix`. */
+  def isInfix: Boolean = (bits & MethodModifiers.InfixBit) != 0
+
+  override def equals(other: Any): Boolean = other match
+    case m: MethodModifiers => m.bits == bits
+    case _                  => false
+
+  override def hashCode: Int = bits
+
+  /** `MethodModifiers(final, override)`: the modifiers set, in the order of the accessors. */
+  override def toString: String =
+    Modifiers.render("MethodModifiers(", bits, "abstract", "final", "override", "inline", "extension", "infix")
 
 /** Constants of [[MethodModifiers]]. */
 object MethodModifiers:
 
+  private[reflection] final val AbstractBit  = 1
+  private[reflection] final val FinalBit     = 2
+  private[reflection] final val OverrideBit  = 4
+  private[reflection] final val InlineBit    = 8
+  private[reflection] final val ExtensionBit = 16
+  private[reflection] final val InfixBit     = 32
+
   /** No modifier set. */
-  val Empty: MethodModifiers = MethodModifiers(false, false, false, false, false, false)
+  val Empty: MethodModifiers = new MethodModifiers(0)
+
+  /** The modifiers of these flags (`*Bit`). */
+  private[reflection] def fromBits(bits: Int): MethodModifiers = if bits == 0 then Empty else new MethodModifiers(bits)
+
+  /** The modifiers with these flags set; for the generator, the codec and tests. */
+  private[reflection] def of(isAbstract: Boolean, isFinal: Boolean, isOverride: Boolean, isInline: Boolean, isExtension: Boolean, isInfix: Boolean): MethodModifiers =
+    fromBits(
+      (if isAbstract then AbstractBit else 0) | (if isFinal then FinalBit else 0) | (if isOverride then OverrideBit else 0) |
+        (if isInline then InlineBit else 0) | (if isExtension then ExtensionBit else 0) | (if isInfix then InfixBit else 0)
+    )
 
 /** Kind of a parameter list (7.3, 7.4 "Contextual parameters"): a regular list, a `using` clause, or a Scala 2 style
   * `implicit` list. Invocation passes every list explicitly.
@@ -227,7 +343,15 @@ enum ParameterListKind:
 /** One parameter list of a constructor or method, in declaration order (7.4 "Multiple parameter lists"). Invocation takes
   * the flattened parameters ([[Executable.parameters]]); `using` and implicit lists are passed explicitly.
   */
-final case class ParameterList(kind: ParameterListKind, parameters: Seq[Parameter])
+final class ParameterList private[reflection] (val kind: ParameterListKind, val parameters: Seq[Parameter]):
+
+  override def equals(other: Any): Boolean = other match
+    case l: ParameterList => l.kind == kind && l.parameters == parameters
+    case _                => false
+
+  override def hashCode: Int = 31 * kind.hashCode + parameters.hashCode
+
+  override def toString: String = "ParameterList(" + kind + ", " + parameters + ")"
 
 /** Whether a constructor or method can be called through its descriptor (7.3, 10.3). */
 enum Invocability:

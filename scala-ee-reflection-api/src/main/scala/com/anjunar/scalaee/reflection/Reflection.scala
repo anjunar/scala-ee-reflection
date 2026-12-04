@@ -201,11 +201,28 @@ trait ClassRegistry extends TypeLookup:
 
 /** A metadata module as seen by the registry: its id (9.2, `<organisation>_<module name>`), the ABI it was generated
   * for, and the classes whose descriptors the registry takes from it, adopted ones included; a class whose descriptor
-  * another module's wins (9.6) is not listed.
+  * another module's wins (9.6) is not listed. A result the registry creates, not a case class (review finding F5).
   */
-final case class ModuleInfo(id: String, abiVersion: Int, classes: Seq[SymbolId])
+final class ModuleInfo private[reflection] (val id: String, val abiVersion: Int, val classes: Seq[SymbolId]):
+
+  override def equals(other: Any): Boolean = other match
+    case m: ModuleInfo => m.id == id && m.abiVersion == abiVersion && m.classes == classes
+    case _             => false
+
+  override def hashCode: Int = (31 * id.hashCode + abiVersion) * 31 + classes.hashCode
+
+  override def toString: String = "ModuleInfo(" + id + ", " + abiVersion + ", " + classes + ")"
 
 /** A described class that has the class of a type among its base classes, with whether it conforms to that type
-  * (`Yes` or `Unknown`; [[ClassRegistry.subtypeCandidates]], phase 4).
+  * (`Yes` or `Unknown`; [[ClassRegistry.subtypeCandidates]], phase 4). A result the registry creates, not a case class
+  * (review finding F5).
   */
-final case class SubtypeCandidate(descriptor: ClassDescriptor[?], conformance: Conformance)
+final class SubtypeCandidate private[reflection] (val descriptor: ClassDescriptor[?], val conformance: Conformance):
+
+  override def equals(other: Any): Boolean = other match
+    case c: SubtypeCandidate => c.descriptor == descriptor && c.conformance == conformance
+    case _                   => false
+
+  override def hashCode: Int = 31 * descriptor.hashCode + conformance.hashCode
+
+  override def toString: String = "SubtypeCandidate(" + descriptor + ", " + conformance + ")"

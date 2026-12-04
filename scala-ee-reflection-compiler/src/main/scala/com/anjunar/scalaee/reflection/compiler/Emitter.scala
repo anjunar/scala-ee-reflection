@@ -4,7 +4,7 @@ import scala.collection.mutable
 
 import com.anjunar.scalaee.reflection.{AnnotationValue, Type, Visibility}
 import com.anjunar.scalaee.reflection.compiler.Renderer.{Env, quote}
-import com.anjunar.scalaee.reflection.spi.{AnnotationSpec, ClassSpec, ClauseKind, ParameterClause}
+import com.anjunar.scalaee.reflection.internal.{AnnotationSpec, ClassSpec, ClauseKind, ParameterClause}
 
 /** Stage 5 of the pipeline (4.1): renders validated classes as Scala source in the shape of architecture document 4.4
   * (ABI 2, ADR-024): per described class one metadata class with the encoded specification, the class-token array and
@@ -41,7 +41,7 @@ object Emitter:
   val UpdateLocals = 2048
 
   /** Generated literals and limits that tests may lower. */
-  final case class Layout(chunkSize: Int = com.anjunar.scalaee.reflection.spi.SpecCodec.MaxChunk, dispatchRange: Int = DispatchRange, loadRange: Int = LoadRange)
+  final case class Layout(chunkSize: Int = com.anjunar.scalaee.reflection.internal.SpecCodec.MaxChunk, dispatchRange: Int = DispatchRange, loadRange: Int = LoadRange)
 
   // ---------------------------------------------------------------------------------------------------------------
   // Class files
@@ -66,7 +66,7 @@ object Emitter:
   def classEnv(spec: ClassSpec): Env = Env.empty.withOwner(spec.id, spec.typeParameters.map(_.upperBound).toList)
 
   /** The environment of a method: the class's plus the method's own type parameters. */
-  def methodEnv(spec: ClassSpec, m: com.anjunar.scalaee.reflection.spi.MethodSpec): Env =
+  def methodEnv(spec: ClassSpec, m: com.anjunar.scalaee.reflection.internal.MethodSpec): Env =
     classEnv(spec).withOwner(m.id, m.typeParameters.map(_.upperBound).toList)
 
   /** The described type, the target of the dispatch casts: the class applied to the upper bounds of its type parameters,
@@ -155,7 +155,7 @@ object Emitter:
     val self       = if targetless then "target" else "t"
     val helpers    = new StringBuilder
     val opaques    = env.withOpaques(c.opaques)
-    def helper(name: String, memberId: String, typeParameters: Seq[com.anjunar.scalaee.reflection.spi.TypeParameterSpec], params: String, result: String, body: String): Unit =
+    def helper(name: String, memberId: String, typeParameters: Seq[com.anjunar.scalaee.reflection.internal.TypeParameterSpec], params: String, result: String, body: String): Unit =
       val clause = Generic.clause(spec, memberId, typeParameters).getOrElse(throw new GeneratorException("no generic helper for " + memberId))
       helpers ++= "\n"
       helpers ++= "  private def " ++= name ++= clause ++= "(" ++= params ++= "): " ++= result ++= " =\n"
@@ -180,8 +180,8 @@ object Emitter:
     // 7.4, phase 2: a Java member is reached through its accessor (`t.getName()`, `t.setName(v)`, `t.x()`), a static one
     // through the class's path (`_root_.p.C.util(...)`).
     def receiver(memberId: String, instance: String = "t"): String = c.javaMembers.get(memberId).flatMap(_.static).getOrElse(instance)
-    def getter(p: com.anjunar.scalaee.reflection.spi.PropertySpec): String = c.javaMembers.get(p.id).flatMap(_.get).getOrElse(Renderer.name(p.name))
-    def setter(p: com.anjunar.scalaee.reflection.spi.PropertySpec, value: String, instance: String = "t"): String =
+    def getter(p: com.anjunar.scalaee.reflection.internal.PropertySpec): String = c.javaMembers.get(p.id).flatMap(_.get).getOrElse(Renderer.name(p.name))
+    def setter(p: com.anjunar.scalaee.reflection.internal.PropertySpec, value: String, instance: String = "t"): String =
       c.javaMembers.get(p.id).flatMap(_.set) match
         case Some(call) if call.endsWith("(") => receiver(p.id, instance) + "." + call + value + ")"
         case Some(assign)                     => receiver(p.id, instance) + "." + assign + value

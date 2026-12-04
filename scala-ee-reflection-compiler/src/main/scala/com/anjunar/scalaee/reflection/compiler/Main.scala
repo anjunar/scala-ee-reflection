@@ -116,7 +116,7 @@ object Main:
       diagnostics = map.get("diagnostics").map(Paths.get(_)),
       report = map.get("report").map(Paths.get(_)),
       layout = Emitter.Layout(
-        chunkSize = number(map, "chunk-size").getOrElse(com.anjunar.scalaee.reflection.spi.SpecCodec.MaxChunk),
+        chunkSize = number(map, "chunk-size").getOrElse(com.anjunar.scalaee.reflection.internal.SpecCodec.MaxChunk),
         dispatchRange = number(map, "dispatch-range").getOrElse(Emitter.DispatchRange),
         loadRange = number(map, "load-range").getOrElse(Emitter.LoadRange)
       ),
@@ -144,6 +144,6 @@ object Main:
   private def number(map: Map[String, String], key: String): Option[Int] =
     map.get(key).map { v =>
       val n = v.toIntOption.getOrElse(throw new GeneratorException("--" + key + " needs a number: " + v))
-      if n < 1 || (key == "chunk-size" && n > com.anjunar.scalaee.reflection.spi.SpecCodec.MaxChunk) then throw new GeneratorException("--" + key + " out of range: " + v)
+      if n < 1 || (key == "chunk-size" && n > com.anjunar.scalaee.reflection.internal.SpecCodec.MaxChunk) then throw new GeneratorException("--" + key + " out of range: " + v)
       n
     }

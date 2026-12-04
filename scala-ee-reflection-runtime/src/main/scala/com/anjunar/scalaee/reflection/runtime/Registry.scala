@@ -6,7 +6,8 @@ import scala.collection.mutable
 
 import com.anjunar.scalaee.reflection.*
 import com.anjunar.scalaee.reflection.intercept.ProxyFactory
-import com.anjunar.scalaee.reflection.spi.{InterceptedSpec, MetaAnnotationEntry, MetadataModule, ProxyShapeSpec, SpecCodec}
+import com.anjunar.scalaee.reflection.spi.MetadataModule
+import com.anjunar.scalaee.reflection.internal.{InterceptedSpec, MetaAnnotationEntry, ProxyShapeSpec, SpecCodec}
 
 /** The immutable registry (9.3, 9.4, 9.7). Index maps are filled in the constructor and never changed afterwards;
   * they are published through the final fields of this instance. Descriptors are created on first access to their slot;
@@ -54,7 +55,7 @@ private[runtime] final class Registry(
   def nestedIn(owner: SymbolId): Seq[ClassDescriptor[?]] = descriptorsOf(byOwner.get(owner.value))
 
   private val moduleInfos: Vector[ModuleInfo] =
-    moduleList.map(m => ModuleInfo(m.id, m.abiVersion, slots.filter(_.module eq m).map(s => SymbolId(s.entry.id))))
+    moduleList.map(m => new ModuleInfo(m.id, m.abiVersion, slots.filter(_.module eq m).map(s => SymbolId(s.entry.id))))
 
   /** The descriptor of a slot, created on first access. Creation is cheap and idempotent; the first published
     * instance wins.
@@ -231,10 +232,10 @@ private[runtime] final class Registry(
       built
 
   /** What the generator records as `x M` (`Generator.memberAnnotationTypes`), from a decoded specification. */
-  private def memberTypes(spec: spi.ClassSpec): mutable.LinkedHashSet[String] =
+  private def memberTypes(spec: internal.ClassSpec): mutable.LinkedHashSet[String] =
     val found = mutable.LinkedHashSet.empty[String]
-    def add(as: Seq[spi.AnnotationSpec]): Unit = as.foreach(a => found += a.annotationType)
-    def parameters(cs: Seq[spi.ParameterClause]): Unit = cs.foreach(_.parameters.foreach(p => { add(p.annotations); add(p.copiedAnnotations) }))
+    def add(as: Seq[internal.AnnotationSpec]): Unit = as.foreach(a => found += a.annotationType)
+    def parameters(cs: Seq[internal.ParameterClause]): Unit = cs.foreach(_.parameters.foreach(p => { add(p.annotations); add(p.copiedAnnotations) }))
     spec.constructors.foreach { k => add(k.annotations); parameters(k.clauses) }
     spec.properties.foreach { p => add(p.annotations); add(p.copiedAnnotations) }
     spec.methods.foreach { m => add(m.annotations); add(m.copiedAnnotations); parameters(m.clauses) }
@@ -257,7 +258,7 @@ private[runtime] final class Registry(
     b.result()
 
   /** The meta-annotations of annotation class `annotationType` (8.5): the declared class annotations of its descriptor,
-    * or the ones a module carries for it when it has none ([[spi.ClassSpec.carriedMetaAnnotations]]). Cached.
+    * or the ones a module carries for it when it has none ([[internal.ClassSpec.carriedMetaAnnotations]]). Cached.
     */
   private val metaCache = new java.util.concurrent.ConcurrentHashMap[String, Vector[Annotation]]()
 
@@ -312,13 +313,13 @@ private[runtime] final class Registry(
     // Without type arguments, or with unbounded wildcards only, every class with the base class conforms: no
     // specification is decoded (9.4).
     if arguments.forall(_ == Type.unbounded) then descriptorsOf(byBaseClass.get(symbol.value))
-    else subtypeCandidates(token.tpe).collect { case SubtypeCandidate(d, Conformance.Yes) => d }
+    else subtypeCandidates(token.tpe).collect { case c if c.conformance == Conformance.Yes => c.descriptor }
 
   def subtypeCandidates(tpe: Type): Seq[SubtypeCandidate] =
     val symbol = tpe.classSymbol.getOrElse(throw new UnknownTypeException(s"${tpe.show} does not denote a class or object"))
     descriptorsOf(byBaseClass.get(symbol.value)).flatMap { d =>
       val answer = TypeAlgebra.conforms(d.tpe, tpe, this)
-      if answer.isNo then None else Some(SubtypeCandidate(d, answer))
+      if answer.isNo then None else Some(new SubtypeCandidate(d, answer))
     }
 
   // ---------------------------------------------------------------------------------------------------------------
@@ -355,7 +356,7 @@ private[runtime] final class Registry(
         if cached != null then Some(cached)
         else
           val d = descriptor(slot)
-          val info = TypeInfo.ClassInfo(
+          val info = new TypeInfo.ClassInfo(
             d.id, d.kind, TypeInfoLevel.Full,
             d.typeParameters.map(tp => TypeParameterInfo(tp.name, tp.variance, tp.lowerBound, tp.upperBound)),
             d.superTypes, d.baseTypes, d.modifiers

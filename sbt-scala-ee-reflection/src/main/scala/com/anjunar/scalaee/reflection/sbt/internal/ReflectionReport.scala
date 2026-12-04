@@ -1,10 +1,13 @@
-package com.anjunar.scalaee.reflection.sbt
+package com.anjunar.scalaee.reflection.sbt.internal
 
 import java.nio.file.{Files, Path}
 
 /** The text of `reflectionReport` (architecture document 12.2, 12.5; phase 3): put together from what the generator
   * returns for a run with `--report`, its summary, its diagnostics and the decoded model, and from the sizes of the
   * generated sources and class files. No extraction or emission happens here.
+  *
+  * Internal to the plugin and its build (review finding F11 of docs/phase6/freeze.md): not part of the public contract
+  * of docs/guide/framework-authors.md, may change in any release.
   */
 object ReflectionReport:
 
