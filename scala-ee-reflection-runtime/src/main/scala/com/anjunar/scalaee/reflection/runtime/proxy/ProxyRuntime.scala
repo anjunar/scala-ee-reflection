@@ -107,17 +107,21 @@ private[runtime] abstract class MemberTable(val label: String, metadataModule: M
   /** Member `index` of the list, resolved on its first call. */
   final def member(index: Int): ProxyMember =
     val existing = members.get(index)
-    if existing ne null then existing
-    else
-      if index < 0 || index >= specs.size then
-        throw new MetadataAbiException(label + " has no member " + index + " (" + specs.size + " members)")
-      val s = specs(index)
-      val owner = registry.bySymbol(SymbolId(s.owner)) match
-        case Some(d: ClassDescriptorImpl[?]) => d
-        case _ =>
-          throw new MetadataAbiException(label + ": member " + index + " belongs to " + SymbolId(s.owner).fullName + ", which no module describes")
-      val created = ProxyMember.of(index, s.kind, owner, s.member)
-      if members.compareAndSet(index, null, created) then created else members.get(index)
+    if existing ne null then existing else resolve(index)
+
+  /** The first call of member `index`, out of line: a native image inlines the handle's `invoke` into the generated
+    * overrides, and each of them should carry only the read above (phase 6b, docs/phase6/performance.md section 3.5).
+    */
+  private def resolve(index: Int): ProxyMember =
+    if index < 0 || index >= specs.size then
+      throw new MetadataAbiException(label + " has no member " + index + " (" + specs.size + " members)")
+    val s = specs(index)
+    val owner = registry.bySymbol(SymbolId(s.owner)) match
+      case Some(d: ClassDescriptorImpl[?]) => d
+      case _ =>
+        throw new MetadataAbiException(label + ": member " + index + " belongs to " + SymbolId(s.owner).fullName + ", which no module describes")
+    val created = ProxyMember.of(index, s.kind, owner, s.member)
+    if members.compareAndSet(index, null, created) then created else members.get(index)
 
 /** A registered shape at run time. */
 private[runtime] final class ShapeRuntime(val entry: ShapeEntry, registry: Registry)
@@ -155,9 +159,11 @@ private[proxy] final class ProxyMember(
     val where: String
 ):
   def checkTarget(target: AnyRef): Unit =
-    if (target == null) || !owner.isInstance(target) then
-      if target == null then throw new ArgumentTypeException(where + ": the target source returned null")
-      throw new ArgumentTypeException(where + ": the target source returned a " + target.getClass.getName + ", which is not a " + owner.fullName)
+    if (target == null) || !owner.isInstance(target) then wrongTarget(target)
+
+  private def wrongTarget(target: AnyRef): Nothing =
+    if target == null then throw new ArgumentTypeException(where + ": the target source returned null")
+    throw new ArgumentTypeException(where + ": the target source returned a " + target.getClass.getName + ", which is not a " + owner.fullName)
 
   /** Calls the application member through the generated dispatcher. */
   def call(target: AnyRef, args: Array[Any]): Any = (kind: @switch) match
@@ -215,31 +221,36 @@ private[runtime] abstract class FrameworkHandle(memberCount: Int, interceptorsOf
 
   protected final def chainOf(pm: ProxyMember): Array[Interceptor] =
     val existing = chains.get(pm.slot)
-    if existing ne null then existing
-    else
-      this.synchronized {
-        val again = chains.get(pm.slot)
-        if again ne null then again
-        else
-          val seq   = if interceptorsOf == null then Nil else interceptorsOf(pm.member)
-          val chain = new Array[Interceptor](if seq == null then 0 else seq.size)
-          var i     = 0
-          if seq != null then
-            val it = seq.iterator
-            while it.hasNext do
-              val next = it.next()
-              if next == null then throw new IllegalArgumentException("interceptor " + i + " for " + pm.where + " is null")
-              chain(i) = next
-              i += 1
-          chains.set(pm.slot, chain)
-          chain
-      }
+    if existing ne null then existing else evaluate(pm)
+
+  /** The member's chain on its first call, out of line (see [[MemberTable.member]]). */
+  private def evaluate(pm: ProxyMember): Array[Interceptor] =
+    this.synchronized {
+      val again = chains.get(pm.slot)
+      if again ne null then again
+      else
+        val seq   = if interceptorsOf == null then Nil else interceptorsOf(pm.member)
+        val chain = new Array[Interceptor](if seq == null then 0 else seq.size)
+        var i     = 0
+        if seq != null then
+          val it = seq.iterator
+          while it.hasNext do
+            val next = it.next()
+            if next == null then throw new IllegalArgumentException("interceptor " + i + " for " + pm.where + " is null")
+            chain(i) = next
+            i += 1
+        chains.set(pm.slot, chain)
+        chain
+    }
 
   /** The member's interceptors around `terminal`, on `target`. */
   protected final def run(pm: ProxyMember, target: AnyRef, args: Array[Any]): Any =
     val chain = chainOf(pm)
-    if chain.length == 0 then terminal(pm, target, args)
-    else chain(0).aroundInvoke(new Invocation0(new InvocationState(pm, target, chain, this), args))
+    if chain.length == 0 then terminal(pm, target, args) else around(pm, target, chain, args)
+
+  /** A call with interceptors, out of line (see [[MemberTable.member]]). */
+  private def around(pm: ProxyMember, target: AnyRef, chain: Array[Interceptor], args: Array[Any]): Any =
+    chain(0).aroundInvoke(new Invocation0(new InvocationState(pm, target, chain, this), args))
 
 /** The domain-neutral handler of 11.2 behind every delegating proxy of this runtime. Per call: the member of the shape
   * (resolved once), the target resolved once, the interceptor chain, the generated dispatcher. Exactly one of `source`
@@ -255,11 +266,15 @@ private[runtime] final class RuntimeHandle(
 
   def invoke(proxy: AnyRef, member: Int, args: Array[Any]): Any =
     val pm = shape.member(member)
-    if targetless ne null then targetless.invoke(proxy, pm.member, ProxyArguments.seq(args))
+    if targetless ne null then withoutTarget(proxy, pm, args)
     else
       val target = source.target()
       pm.checkTarget(target)
       run(pm, target, args)
+
+  /** A target-less proxy's call, out of line (see [[MemberTable.member]]). */
+  private def withoutTarget(proxy: AnyRef, pm: ProxyMember, args: Array[Any]): Any =
+    targetless.invoke(proxy, pm.member, ProxyArguments.seq(args))
 
   def terminal(pm: ProxyMember, target: AnyRef, args: Array[Any]): Any = pm.call(target, args)
 
