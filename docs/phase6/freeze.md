@@ -6,7 +6,7 @@
 | Scope | Session 6c of phase 6 (row "6c" of `docs/ARCHITECTURE.md` 18, the 6c criteria of 19): the API inventory and freeze (1), the experimental features of 16.5 (2), the ABI of 1.0 and the compatibility rule after it (3), MiMa and TASTy-MiMa in CI and the archived generated JARs (4), a test kit instead of `ProxyTesting` (5), the guides, compatibility matrix, README and changelog (6), Q-41 (7), version 1.0.0 and the publishing set-up without publishing (8), the items left "for 6c" by 6a-T, 6a-P, 6a-X and 6b, and Q-6, Q-36, Q-37, Q-42 (9) |
 | Environment | Windows 11 Pro, 28 logical CPUs, 32 GiB; Oracle GraalVM 25.3 (JDK 25), sbt 2.1.2, Scala 3.9.0 (and 3.10.1), Scala.js 1.23.0 with Node.js, Scala Native 0.5.13 |
 | Branch | `claude/nervous-brahmagupta-f48b91`, cut from `master` at `0edbb13` (revision 13, 6a-P folded in); `master` merged in at `8de344c` (6b, `1430c11`) and `0081626` (revision 14, `fd479b0`); commits in section 17 |
-| Status | **Section A done** (no build: the machine measured for 6b): inventory, decisions, code, test kit, build wiring, guides, this draft (`f88b1ee`). **The review of `f88b1ee` applied** (14.1: findings F1 to F11 and the nits, decided by the main session; edits only, still no build). **Section B done** (2026-12-04): `master` with 6b and revision 14 merged; F9's two fixes and the extended build-time-initialisation check; 6b's handover in the guides; every check of 11 and the budgets of 12 **[V]**, with the defects of A that B found fixed on the way (11.1); CI PENDING-CI-HEADER. Evidence id of this report: E-57 (15). Not merged into `master`; nothing published; no tag |
+| Status | **Section A done** (no build: the machine measured for 6b): inventory, decisions, code, test kit, build wiring, guides, this draft (`f88b1ee`). **The review of `f88b1ee` applied** (14.1: findings F1 to F11 and the nits, decided by the main session; edits only, still no build). **Section B done** (2026-12-04): `master` with 6b and revision 14 merged; F9's two fixes and the extended build-time-initialisation check; 6b's handover in the guides; every check of 11 and the budgets of 12 **[V]**, with the defects of A that B found fixed on the way (11.1); CI run 47399453393 on `dda5941` green, 17 of 17 jobs (11). Evidence id of this report: E-57 (15). Not merged into `master`; nothing published; no tag |
 
 Marks: **[V]** verified in this work, with the evidence file named; **[D]** taken from documentation or an earlier report
 of this repository (named); **[A]** assumed. Evidence is in [`evidence/freeze/`](evidence/freeze/) as `.txt` files.
@@ -32,7 +32,7 @@ key or tagged.
 | 7. Q-41 | **Decided: no triggered plugin** | 8 |
 | 8. Version, POM, signing, release | **Prepared**: version `1.0.0-SNAPSHOT` until the release commit, which the main session makes and tags `v1.0.0` (F10); POM metadata from the repository, sbt-pgp and the Central Portal set-up, the owner's release guide. Not published, no tag; the licence is the owner's (Maven Central requires one), the first step before the release commit | 9 |
 | 9. Items "for 6c"; Q-6, Q-36, Q-37, Q-42 | **Handled or deferred with a reason** (table in 10); Q-6 no extension point, Q-36 `JavaAnnotation` removed, Q-37 deprecation warnings silenced in the pass, Q-42 `ClassRegistry.warnings` | 10 |
-| Checks of 19, CI | **Done in B**: every check of 11 passes and the budgets of 12 are met, after eight defects of A were fixed (11.1); CI PENDING-CI-1 | 11 to 13 |
+| Checks of 19, CI | **Done in B**: every check of 11 passes and the budgets of 12 are met, after eight defects of A were fixed (11.1); CI run 47399453393 green, 17 of 17 jobs | 11 to 13 |
 
 ## 2. Work item 1: the API inventory and the freeze
 
@@ -320,7 +320,7 @@ named, with a scratch Ivy home; nothing was written to `~/.ivy2/local`. **[V]** 
 | `verify-compatibility.ps1`, negative experiment (F4) | at `d060089`, with a concrete member added to the public trait `ClassRegistry`, `Reflection.typeOf` removed and an abstract member added to `Interceptor` (never committed): the removal fails MiMa (`DirectMissingMethodProblem`) and TASTy-MiMa (`MissingTermMember`, JVM and Scala.js), the abstract member both (`ReversedMissingMethodProblem`, `NewAbstractMember`); **the concrete trait member is reported by neither** (F4: the rule needs no filter, and a violation of it, an abstract addition, fails both tools) | `compatibility-negative.txt` |
 | `publishAllLocal` into a scratch Ivy home | exit 0; eleven modules, each with a Scaladoc JAR (api 172 pages); the POMs carry the repository's URL and SCM and the developer's id and name from its `git config`, no e-mail address and no licence (the owner's) | `publish-local.txt` |
 | References to `internal` | no generated class (1,511 class files of 21 modules) references `com.anjunar.scalaee.reflection.internal`; among the modules' own classes only ap0 check programs that use the codec on purpose and the ap0 oracle's macro | `internal-references.txt` |
-| CI | PENDING-CI | — |
+| CI | run 47399453393 on `dda5941` (the report and evidence of B; code as at `d060089`): **17 of 17 jobs green**: the checks on Ubuntu and Windows, the compatibility job (MiMa and TASTy-MiMa), the plugin's scripted tests and samples on both, Scala.js and Scala Native with their samples, Scala 3.10.1 with the corpus, the size limits, the incremental and ABI scenarios, the link check, and the comparison of the generated files on Linux and Windows. The last commit (17) changes only this report's CI lines | GitHub Actions run 47399453393 |
 
 ### 11.1 Defects of section A that B found
 
@@ -364,7 +364,7 @@ builds used the machine and are no budget evidence (native bootstrap median 1.89
 | A test kit replaces `ProxyTesting` | **Met** (6; its suite on the JVM and Node.js, 11) |
 | User guide, framework-author guide with RR-10, compatibility matrix | **Met**: written (7), with 6b's handover (10) |
 | Version 1.0 released | **Prepared, not released**: publishing needs the owner's credentials and licence (9); the tag is the main session's after the merge |
-| Requirements of every phase | **Met** on this branch: `verify-static` (every phase's checks) with Scala 3.9.0 and 3.10.1, the corpus, Scala.js, Scala Native, the scripted tests, the samples, the ABI and the budgets (11, 12); CI PENDING-CI-13 |
+| Requirements of every phase | **Met** on this branch: `verify-static` (every phase's checks) with Scala 3.9.0 and 3.10.1, the corpus, Scala.js, Scala Native, the scripted tests, the samples, the ABI and the budgets (11, 12); CI run 47399453393 green, 17 of 17 jobs |
 
 ## 14. Decisions
 
@@ -434,7 +434,7 @@ Where the main session left a choice to this session, the row says so.
 | 5.4, SPI row | the SPI includes the specification codec and records | "The SPI is what generated code links to (`ClassMetadata`, `MetadataModule`, `ProxyModule`, `ProxyHandle`, `GeneratedProxy`, `InterceptedProxy`, `ByNameCall`, `DefaultArguments`, `ModuleList`; `PrivateAccess`); the specification codec and its records are internal since 1.0 (6c, review finding F3)." |
 | 5.4, ABI row | additions are records an older reader skips | add: "A 1.0 reader skips unknown records and modifier words everywhere; a module that needs a newer reader names its release in the index record `x r` (6c, review finding F2)." |
 
-| Appendix A, after E-56 | — | "\| E-57 \| poc, ci \| Phase 6c, the API and ABI freeze and 1.0 (`docs/phase6/freeze.md`, evidence in `docs/phase6/evidence/freeze/`; branch `claude/nervous-brahmagupta-f48b91` cut from `master` at `0edbb13`, `master` `8de344c` merged as `1430c11` and `0081626` as `fd479b0`, head the report's last commit (its section 17); Scala 3.9.0 and 3.10.1): the API inventory of 1.0; build-time initialisation a documented opt-in outside the 1.x promise, the other features of 16.5 removed; ABI 4 for 1.x; MiMa and TASTy-MiMa against the baselines, a deliberate removal and an abstract trait addition reported by both, a concrete trait addition by neither; the archived ABI 4 modules of `0d22ece` load and their generated code and proxies run on the 1.0 runtime; the test kit; the budgets met (4,410 bytes of class file per class, 401.8 bytes of native metadata per member); CI run PENDING-CI-15. \|" |
+| Appendix A, after E-56 | — | "\| E-57 \| poc, ci \| Phase 6c, the API and ABI freeze and 1.0 (`docs/phase6/freeze.md`, evidence in `docs/phase6/evidence/freeze/`; branch `claude/nervous-brahmagupta-f48b91` cut from `master` at `0edbb13`, `master` `8de344c` merged as `1430c11` and `0081626` as `fd479b0`, head the report's last commit (its section 17); Scala 3.9.0 and 3.10.1): the API inventory of 1.0; build-time initialisation a documented opt-in outside the 1.x promise, the other features of 16.5 removed; ABI 4 for 1.x; MiMa and TASTy-MiMa against the baselines, a deliberate removal and an abstract trait addition reported by both, a concrete trait addition by neither; the archived ABI 4 modules of `0d22ece` load and their generated code and proxies run on the 1.0 runtime; the test kit; the budgets met (4,410 bytes of class file per class, 401.8 bytes of native metadata per member); CI run 47399453393 green. \|" |
 
 B added no other row: its fixes (11.1) correct this branch's code and scripts, not the architecture document.
 
@@ -456,7 +456,7 @@ B added no other row: its fixes (11.1) correct this branch's code and scripts, n
    `LLVM_BIN` (or clang on the `PATH`) for `reflection/scalanative`, as `verify-static` and the native sample script set it.
 5. scala-ee-cdi, when it moves to 1.0: `TypeAlgebra.builtIn(s)`, type patterns for `TypeInfo.ClassInfo`, api and runtime
    of one release (F1). Not changed from here: another repository.
-6. CI of the branch head: PENDING-CI-16.
+6. CI of the branch head: run 47399453393 on `dda5941` (code as at `d060089`), **17 of 17 jobs green**; the last commit (17) changes only this report's CI lines.
 
 ## 17. Commits
 
@@ -475,4 +475,5 @@ On `claude/nervous-brahmagupta-f48b91`, oldest first (first parent):
 | `19e2b88` | The phase-4 check without `productPrefix` |
 | `de07a37` | E3 with the archived proxy modules, every proxy kind required |
 | `d060089` | TASTy-MiMa excludes `internal` and `sbt.internal` |
-| PENDING-LAST | This report and the evidence of B |
+| `dda5941` | This report and the evidence of B |
+| (last) | The CI run of `dda5941` in this report (11, 13, 15, 16) |
