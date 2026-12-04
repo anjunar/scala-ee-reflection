@@ -33,6 +33,8 @@ class ProxyCallBenchmark:
   var context0: Exotic      = null
   var context1: Exotic      = null
   var context3: Exotic      = null
+  var fixed3d: Exotic       = null
+  var context3d: Exotic     = null
   var argument: Int         = 0
 
   @Setup
@@ -54,6 +56,11 @@ class ProxyCallBenchmark:
     context0 = factory.newProxy(shape, contextual, chain(0)).asInstanceOf[Exotic]
     context1 = factory.newProxy(shape, contextual, chain(1)).asInstanceOf[Exotic]
     context3 = factory.newProxy(shape, contextual, chain(3)).asInstanceOf[Exotic]
+    // Phase 6b: three interceptors of three classes, the chains CDI builds (gate, business chain, decorator); with one
+    // class three times C2 does not inline its aroundInvoke a third time, whatever the context (ContextFormBenchmark).
+    val distinct: Member => Seq[Interceptor] = { val i = Seq[Interceptor](new PassA, new PassB, new PassC); (_: Member) => i }
+    fixed3d = factory.newProxy(shape, fixed, distinct).asInstanceOf[Exotic]
+    context3d = factory.newProxy(shape, contextual, distinct).asInstanceOf[Exotic]
 
   @Benchmark def direct_call(): Int                  = { argument += 1; direct ++ argument }
   @Benchmark def jdk_proxy_direct_handler(): Int     = { argument += 1; jdkDirect ++ argument }
@@ -64,6 +71,8 @@ class ProxyCallBenchmark:
   @Benchmark def proxy_context_0_interceptors(): Int = { argument += 1; context0 ++ argument }
   @Benchmark def proxy_context_1_interceptor(): Int  = { argument += 1; context1 ++ argument }
   @Benchmark def proxy_context_3_interceptors(): Int = { argument += 1; context3 ++ argument }
+  @Benchmark def proxy_fixed_3_distinct_interceptors(): Int   = { argument += 1; fixed3d ++ argument }
+  @Benchmark def proxy_context_3_distinct_interceptors(): Int = { argument += 1; context3d ++ argument }
 
 final class PassThrough extends Interceptor:
   def aroundInvoke(c: InvocationContext): Any = c.proceed()

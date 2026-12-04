@@ -448,6 +448,38 @@ lazy val ap0RealisticReach = project
     Compile / mainClass := Some("real.reach.Main")
   )
 
+// Phase 6b, Q-2 (14.4 "Native executable size, scope All versus Annotated"): the realistic module with the scope
+// Annotated, `Entity` and `Repository` marked @reflect (scripts/GenerateRealistic.java --annotated), the same main.
+// `measureNative` measures it as ap0Realistic is measured, without the third executable: the growth with metadata
+// against ap0Realistic's growth. Not aggregated by root.
+lazy val ap0RealisticAnnotated = project
+  .in(file("ap0/realistic-annotated"))
+  .enablePlugins(ScalaEeReflectionPlugin)
+  .dependsOn(scalaEeReflectionApi, scalaEeReflectionRuntime % "runtime->compile", ap0RegistryDump)
+  .settings(
+    name := "ap0-realistic-annotated",
+    reflected,
+    reflectionScope := ReflectionScope.Annotated,
+    Compile / unmanagedSourceDirectories += (ThisBuild / baseDirectory).value / "ap0" / "realistic" / "src" / "main" / "scala",
+    Compile / sourceGenerators += Def.task {
+      Ap0.scriptSources((ThisBuild / baseDirectory).value / "scripts" / "GenerateRealistic.java", "--module", realisticPackages, (Compile / sourceManaged).value / "real", streams.value.log, Seq("--annotated"))
+    }.taskValue,
+    Compile / mainClass := Some("real.Main"),
+    run / fork := true,
+    Ap0.measureNative := {
+      val converter = fileConverter.value
+      val cp        = (Runtime / fullClasspath).value.map(entry => converter.toPath(entry.data).toFile)
+      Ap0.measure(
+        "realistic-annotated",
+        cp,
+        Ap0.withoutMetadata(cp, Seq("ap0-realistic-annotated_3" -> (Compile / classDirectory).value)),
+        "real.Main",
+        target.value / "ap0" / "measure",
+        streams.value.log
+      )
+    }
+  )
+
 // Calls over every member of the synthetic module and the memory of its registry (first written for the AP0-R prototype):
 // programs outside the module, so that they are not described themselves. No plugin.
 lazy val ap0SyntheticDiff = project

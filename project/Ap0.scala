@@ -140,7 +140,14 @@ object Ap0 {
     log.success("agent trace: framework and application code made no reflective access; only the two ServiceLoader resources were recorded")
   }
 
-  def buildNative(cp: Seq[File], out: File, log: Logger, mainClass: String = ConformanceMain, name: String = "ap0-conformance"): NativeBuild = {
+  def buildNative(
+      cp: Seq[File],
+      out: File,
+      log: Logger,
+      mainClass: String = ConformanceMain,
+      name: String = "ap0-conformance",
+      extraOptions: Seq[String] = Nil
+  ): NativeBuild = {
     IO.createDirectory(out)
     val exeBase = out / name
     val options = Seq(
@@ -148,7 +155,8 @@ object Ap0 {
       classpathString(cp),
       "-J-Xmx8g",
       "--exact-reachability-metadata",
-      "-H:+ReportExceptionStackTraces",
+      "-H:+ReportExceptionStackTraces"
+    ) ++ extraOptions ++ Seq(
       "-o",
       exeBase.getAbsolutePath,
       mainClass
@@ -294,15 +302,15 @@ object Ap0 {
     * marker file records them) and listed on every call. For the size limits of 10.7, whose thousands of sources are
     * not kept in version control.
     */
-  def scriptSources(script: File, mode: String, count: Int, out: File, log: Logger): Seq[File] = {
+  def scriptSources(script: File, mode: String, count: Int, out: File, log: Logger, extra: Seq[String] = Nil): Seq[File] = {
     // The marker names the script's content hash too: an edited script writes the sources again.
-    val marker = out / s".generated$mode-$count-${Hash.toHex(Hash(script)).take(16)}"
+    val marker = out / s".generated$mode-$count${extra.mkString("")}-${Hash.toHex(Hash(script)).take(16)}"
     if (!marker.isFile) {
       IO.delete(out)
       IO.createDirectory(out)
       val java = new File(javaHome, if (isWindows) "bin/java.exe" else "bin/java")
       val (exit, wall) = exec(
-        Seq(java.getAbsolutePath, script.getAbsolutePath, mode, out.getAbsolutePath, count.toString),
+        Seq(java.getAbsolutePath, script.getAbsolutePath, mode, out.getAbsolutePath, count.toString) ++ extra,
         out.getParentFile / (out.getName + "-generate-stdout.txt"),
         out.getParentFile / (out.getName + "-generate-stderr.txt")
       )
