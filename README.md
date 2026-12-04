@@ -33,7 +33,7 @@ greeting.methodsNamed("greet").head.invoke(hello, "world")    // "Hello, world!"
 
 | Document | For |
 |---|---|
-| [User guide](docs/guide/user-guide.md) | application developers: setup, the registry, what is described, annotations, native images, Scala.js and Scala Native, diagnostics |
+| [User guide](docs/guide/user-guide.md) | application developers: setup, the registry, what is described, annotations, native images and JVM start-up, Scala.js and Scala Native, diagnostics |
 | [Framework authors](docs/guide/framework-authors.md) | framework annotations, discovery, proxies and interception, the sbt plugin contract, the test kit |
 | [Compatibility](docs/guide/compatibility.md) | supported Scala, JDK, GraalVM, sbt, Scala.js and Scala Native versions; the compatibility promise from 1.0 on |
 | [API 1.0](docs/guide/api-1.0.md) | every public name of 1.0, the plugin keys, generator options and diagnostic codes |

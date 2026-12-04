@@ -243,7 +243,7 @@ Second mode: `--module-list <dir> --classpath <entries>`. Exit code 0 on success
 | `META-INF/services/com.anjunar.scalaee.reflection.spi.ReflectionProvider` | the runtime |
 | `META-INF/com/anjunar/scalaee/reflection/<module id>.manifest` | the build manifest (9.2), read by later generator runs |
 | `META-INF/com/anjunar/scalaee/reflection/<module id>.positions` | source positions (`SourcePositions`) |
-| system property `com.anjunar.scalaee.reflection.strict=true` | a `RegistryConflict` is an error instead of a warning |
+| system property `com.anjunar.scalaee.reflection.strict=true` | a `RegistryConflict` is an error instead of a warning; in a native image whose registry is initialised at build time the image build's value applies, and a conflict is an error unless it is `false` (user guide 7, review finding F9) |
 | system property `com.anjunar.scalaee.reflection.debug` | the generator prints stack traces of extraction failures (diagnostic aid, not public) |
 
 ## Diagnostic codes
