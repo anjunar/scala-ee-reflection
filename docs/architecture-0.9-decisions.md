@@ -1,6 +1,32 @@
 # Architecture draft 0.9: decisions for the project owner
 
-Date 2026-12-04. Companion to `docs/ARCHITECTURE.md`, draft 0.9, revision 14.
+Date 2026-12-04. Companion to `docs/ARCHITECTURE.md`, version 1.0, frozen (revision 15); revisions 1 to 14 were draft 0.9.
+
+## Revision 15: summary
+
+Revision 15 is the architecture of 1.0, frozen. It folds in 6c, the API and ABI freeze and 1.0
+(`docs/phase6/freeze.md`, evidence in `docs/phase6/evidence/freeze/`, branch `claude/nervous-brahmagupta-f48b91`,
+merged into `master` as `2254b13`; evidence E-57, with CI run 47399453393 on `dda5941`, 17 of 17 jobs green). It also
+cites the green `master` run 47381744167 on `8de344c`. With 6c phase 6 is done in content; the document's status is
+"1.0, frozen". Appendix C of the architecture document lists the changes by section.
+
+* **6c.** The API inventory of 1.0 (`docs/guide/api-1.0.md`); ABI 4 for 1.x and semantic versioning after 1.0
+  (`docs/guide/compatibility.md`); MiMa and TASTy-MiMa in CI against the baselines, catching a removal and an abstract
+  trait addition; the archived ABI 4 modules of `0d22ece` load and their generated code and proxies run on the 1.0
+  runtime; the test kit `scala-ee-reflection-testkit`; the user guide, the framework-author guide with the RR-10
+  contract, the compatibility matrix, README and CHANGELOG; the budgets of 14.4 met. Every row of its section 15 is
+  applied (5.4, 5.5, 7.2, 7.3, 11.6, 12.2, 13.4, 16.4, 16.5, 18, 19, Appendix A).
+* **16.5.** No experimental features in 1.0: build-time initialisation of the registry is a documented opt-in, a
+  verified configuration for the matrix versions outside the 1.x promise; one registry per class loader and opt-in
+  accessors for qualified-private members are removed from 1.0; call-site handles derived by macro and
+  `invokeUnchecked` are candidates after 1.0.
+* **Decisions.** F-1 to F-17 were taken by the session as its report recommended, under the owner's standing
+  instruction of 2026-12-03; the review findings F1 to F11 of the section-A commit `f88b1ee` (a Fable review) were
+  decided by the main session (below). Q-6, Q-36, Q-37, Q-41 and Q-42 are closed. Q-38 stays open for the owner's
+  confirmation; the behaviour it asks about is built.
+* **Release.** Version 1.0 is prepared, not released: the release commit and the tag `v1.0.0` follow once the owner
+  has chosen the licence that Maven Central requires; publishing is the owner's (`docs/guide/release.md`). A short
+  addendum to this revision will record the release commit and the tag.
 
 ## Revision 14: summary
 
@@ -1339,3 +1365,213 @@ module), no budget applies, and a cache per applied type is internal; a framewor
 without API change (14.4). *Reason:* the allocation is the caller's array and its wrapper, as before 6b, within the
 allocation budget; a smaller compiled `invoke` that C2 inlines again is an internal runtime change. *Rejected:*
 changing the runtime before the freeze.
+
+## Decisions of phase 6c (revision 15)
+
+Taken by session 6c on 2026-12-04 under the owner's standing instruction of 2026-12-03 ("nimm bei jeder Entscheidung
+deine eigene Empfehlung und frag nicht nach"), each as its report recommends (`docs/phase6/freeze.md`, sections 2 to 10
+and 14; E-57), and adopted in revision 15 unchanged. They close Q-6 (F-13), Q-36 (F-5), Q-37 (F-14), Q-41 (F-12) and
+Q-42 (F-15). None changes the ABI: ABI 4 is the ABI of 1.x (F-8). The review findings F1 to F11 of the section-A commit
+follow in their own subsection. The decision leads each paragraph, then the reason and the alternative not taken; where
+the report gives no reason of its own, the reason is this revision's wording and says so.
+
+**F-1 — `Property` collides with the Property Framework's own type (its Q-P2).** **Decided on 2026-12-04:** keep the
+name; the Scaladoc and the user guide show `import com.anjunar.scalaee.reflection.{Property as MemberProperty, *}`
+(architecture 7.3). *Reason:* Scala 3's renaming import solves a collision at the use site at no cost to anyone else,
+and the API's member names follow one scheme (`Property`, `Method`, `Constructor`, `Field`, `Parameter`). *Rejected:*
+`PropertyMember`, `PropertyDescriptor`, or an alias, two names for one type.
+
+**F-2 — Flatten the registry onto `Reflection`.** **Decided on 2026-12-04:** no (7.1). *Reason:* `Reflection` has the
+five entry points an application needs; a framework works with `ClassRegistry`, which a test can also pass around;
+adding the registry's 19 members twice doubles the surface to freeze. *Rejected:* the registry's members duplicated on
+`Reflection`.
+
+**F-3 — An extension `x.reflect`.** **Decided on 2026-12-04:** not in 1.0 (7.1). *Reason:* `Reflection.ofInstance(x)`
+is the same, and an extension on `AnyRef` enters every scope that imports the package; it can be added later.
+*Rejected:* the extension in 1.0.
+
+**F-4 — Renames before the freeze.** **Decided on 2026-12-04:** none for taste; the deprecated
+`ScalaEeReflectionPlugin.MainClass` removed, the entry point being `compiler.Main` (12.2). *Reason:* every rename
+before 1.0 costs every consumer (CDI, Property, Validation) a migration for no behaviour, and the inventory found no
+misleading name. *Rejected:* renaming for consistency before 1.0.
+
+**F-5 — Q-36, `ClassKind.JavaAnnotation`.** **Decided on 2026-12-04:** the case removed, and the codec no longer
+decodes the word; `AnnotationSite.Type` kept and documented as reserved (7.2). *Reason:* no build ever produced
+`JavaAnnotation`, since Java annotation interfaces are not described (ADR-022), and an unused case of a closed enum
+promises something that never comes; type annotations are carried structurally by `Type.Annotated`, typed instances of
+them are an addition after 1.0, and removing `AnnotationSite.Type` now would make that addition a new case of a closed
+enum. *Rejected:* stating the case unused; removing `AnnotationSite.Type`.
+
+**F-6 — `private[reflection]` for `SpecCodec` and the `Specs` records.** **Decided on 2026-12-04, corrected by review
+finding F3:** moved to `internal` with `TypeFactory` (5.4). *Reason:* see F3 below: generated code never links to them.
+*Rejected:* the draft's "none; documented as SPI", whose reason, binary compatibility with generated code, was wrong.
+
+**F-7 — The experimental features of 16.5.** **Decided on 2026-12-04:** build-time initialisation of the registry
+promoted to a documented opt-in of the application, a verified configuration for the versions of the compatibility
+matrix, outside the 1.x promise (F9); one registry per class loader and opt-in accessors for qualified-private members
+removed from 1.0; call-site handles derived by macro and `invokeUnchecked` removed, candidates after 1.0 (16.5, 13.4).
+*Reason:* the 6c criterion of 19 asks for each feature to be promoted or removed; build-time initialisation is checked
+by CI on every push, its restriction can be stated exactly, and CDI's build-time bootstrap (RR-14) builds on it; the
+other four were never built, a registry per class loader is outside the closed world, no consumer asked for
+qualified-private accessors, and 6b found the handles and `invokeUnchecked` additive, without ABI change. *Rejected:*
+keeping a feature "experimental" in 1.0 (6b's recommendation B9 for the first).
+
+**F-8 — The ABI of 1.0.** **Decided on 2026-12-04:** ABI 4 is the ABI of 1.x; a new ABI only with a new major release
+(5.4, ADR-028). *Reason:* nothing in the freeze changes the generated code's contract: `spi.Abi.Version` stays 4, the
+format versions stay, and every addition since the generated proxies was an `x` record that older readers skip.
+*Rejected:* a new ABI 5 for 1.0, which no change to generated code asks for.
+
+**F-9 — Compatibility after 1.0.** **Decided on 2026-12-04:** semantic versioning with the rules of
+`docs/guide/compatibility.md`: patch releases fix bugs and add nothing; minor releases add API, plugin keys, generator
+options, diagnostic codes and additive format records; major releases may break after a deprecation of at least one
+minor release; traits frameworks implement never gain an abstract member before 2.0; API enums are closed within 1.x;
+the SPI is binary-stable within 1.x; a 1.x runtime reads every module of a 1.y generator with y ≤ x; api and runtime
+come from one release (5.4). *Reason:* this revision's wording: the report states the rule and the review made it
+enforceable (F1, F2, F4 to F6); downstream frameworks need to know what a minor release may do. *Rejected:* binary
+compatibility only, without TASTy; no promise for the SPI.
+
+**F-10 — How compatibility is checked.** **Decided on 2026-12-04:** MiMa for api, test kit (JVM rows) and plugin,
+TASTy-MiMa for api and test kit with their Scala.js rows and the plugin, against the baselines of
+`project/compatibility-baselines.txt`, published from their tags into a scratch Ivy home by
+`scripts/verify-compatibility.ps1` and the CI job `compatibility`; section E of `scripts/verify-abi-compat.ps1` with E3
+(F7, F8, F11; 14.2). *Reason:* the runtime is no API, its contract with generated code is the ABI, which section E
+checks by running archived generated code; TASTy-MiMa sees what MiMa cannot, the TASTy that downstream Scala 3
+compilations read. *Rejected:* MiMa only; checking the runtime with MiMa.
+
+**F-11 — Test kit.** **Decided on 2026-12-04:** `scala-ee-reflection-testkit`, for the JVM, Scala.js and Scala
+Native, depending on the api only, with `InterceptorChain`, `RecordingInterceptor`, `StubHandler`,
+`SwitchableTargetSource` and `Stubs` (11.6). *Reason:* it replaces phase 5's `ProxyTesting`, removed with the JDK
+proxies, with test doubles of the interception API that keep its semantics, so that frameworks test interceptors
+without a proxy. *Rejected:* test doubles in each framework.
+
+**F-12 — Q-41, a triggered plugin.** **Decided on 2026-12-04:** no second, triggered plugin (12.2). *Reason:* "one
+line of configuration" (19) is met by `addSbtPlugin` and `enablePlugins`; an `allRequirements` trigger would describe
+every project of a build, including projects that must stay undescribed (a framework's own modules, build tooling), and
+a single-project build gains one line. *Rejected:* an `allRequirements` companion plugin for single-project builds.
+
+**F-13 — Q-6, a generator extension point.** **Decided on 2026-12-04:** none in 1.0; the framework guide documents
+the pattern CDI built, a validation task after the second pass over `Runtime / fullClasspath` in a forked JVM (5.5).
+*Reason:* a generator plug-in SPI would freeze the generator's model as API; an extension point remains possible as an
+addition. *Rejected:* a generator plug-in SPI.
+
+**F-14 — Q-37, deprecation warnings in generated code.** **Decided on 2026-12-04:** `-Wconf:cat=deprecation:s` in the
+second pass only (12.1). *Reason:* the warnings are about the application's deprecated members, which its own
+compilation already reports; generated TASTy gains nothing. *Rejected:* `@nowarn` on every generated class, an
+annotation in every generated TASTy file (E-40's cost); silencing the base configuration, which would hide the
+application's own warnings.
+
+**F-15 — Q-42, the registry's diagnostics through the API.** **Decided on 2026-12-04:** `ClassRegistry.warnings:
+Seq[String]`, a method with the default `Nil`, the warnings of assembly in the order they arose as `"<kind>:
+<message>"`, in 1.0 only `RegistryConflict`; the runtime still writes each to standard error; `Property.getAny`, raised
+with it, deferred (9.6). *Reason:* a method with a default needs no change in another registry implementation, and a
+stable kind prefix leaves room for more kinds without a new type; reading has `get` and `typed[W]`, so `getAny` has no
+need `setAny` has. *Rejected:* a logger SPI, an interface for one message kind; a typed warning class, an API type for
+one kind.
+
+**F-16 — Version and publishing.** **Decided on 2026-12-04:** `version.sbt` is `1.0.0-SNAPSHOT` until the release
+commit, which sets `1.0.0` and is tagged `v1.0.0` by the main session (F10); the POM's description, home page, SCM and
+developer from the repository, no e-mail address; `sbt-pgp` and the Central Portal configured; no licence invented;
+nothing published (18, 19). *Reason:* publishing, the licence, the namespace and the credentials are the owner's; the
+repository has no licence and Maven Central requires one, so it is the owner's first release step
+(`docs/guide/release.md`). *Rejected:* a `0.x` release first; inventing a licence; `1.0.0` on the branch before the
+release commit (the draft).
+
+**F-17 — Where the guides live.** **Decided on 2026-12-04:** `docs/guide/` (user guide, framework authors,
+compatibility, API 1.0, release), README and CHANGELOG at the root (Appendix B). *Reason:* this revision's wording: the
+guides are versioned with the code they describe and reviewed with it. *Rejected:* a separate documentation site.
+
+### Review findings F1 to F11 (Fable review of `f88b1ee`), decided by the main session
+
+A review of the section-A commit `f88b1ee` by a Fable session of the main session on 2026-12-04 found eleven points and
+some nits, written **Fn** without a hyphen. The main session decided each; session 6c applied them on top of `f88b1ee`
+and checked them in its section B (`docs/phase6/freeze.md`, 11 and 14.1; E-57).
+
+**F1 — api and runtime of different releases.** **Decided on 2026-12-04 by the main session:** a release handshake in
+1.0.0: `spi.Abi.release`, a non-inline method of the api, returns the api's release; the runtime compares it with its
+own first thing at registry assembly and throws a `ReflectionException` naming both versions and the fix; the sbt
+plugin fails the build when a resolved api or runtime is not of `reflectionVersion`, on the base configuration's
+`dependencyClasspath`, before anything compiles; the framework guide states the one-release rule for frameworks that
+depend on the runtime, as scala-ee-cdi does (5.4, 12.2). *Reason:* the compatibility rule promised one release for api
+and runtime without anything enforcing it; a framework that requires a newer api with an application that keeps the
+plugin's older runtime would fail later and obscurely (`NoSuchMethodError` in `internal`), which no MiMa run catches.
+*Rejected:* documentation only; the plugin silently raising the runtime to the api's release, which hides a version
+decision in the build; an inline constant, which would compare the runtime with itself.
+
+**F2 — Forward reading.** **Decided on 2026-12-04 by the main session:** the reader is forward compatible: it skips
+`x` records between declarations and ignores unknown modifier words in type information and class specifications; an
+optional index record `x r <major.minor>`, written first after the header and never by the 1.0 generator, names the
+release whose reader a module needs, and a 1.0 reader rejects a later one with `MetadataAbiException` naming both (5.4,
+10.9). *Reason:* the compatibility rule said a newer minor generator's module is read as far as the runtime knows the
+format, but the 1.0 reader failed on unknown `x` records in type information and on unknown modifier words, and an
+addition an older reader cannot skip needs a way to say so before 2.0. *Rejected:* a new ABI for every unskippable
+addition (F-8); writing `x r` always.
+
+**F3 — The codec in `spi`.** **Decided on 2026-12-04 by the main session:** `SpecCodec`, the `Specs.scala` records
+and `TypeFactory` moved to `internal`, which MiMa and TASTy-MiMa exclude; generated code links only to `ClassMetadata`,
+`MetadataModule`, `ProxyModule`, `ProxyHandle`, `GeneratedProxy`, `InterceptedProxy`, `ByNameCall`, `DefaultArguments`,
+`PrivateAccess` and, on Scala.js and Scala Native, `ModuleList`; no generated class references `internal` (5.4).
+*Reason:* the draft froze the codec and every specification record as binary-stable SPI for 1.x on a wrong premise;
+frozen, they would have blocked every format change that is not a pure addition. *Rejected:* keeping them in `spi` with
+a "not API" note, which MiMa would still check.
+
+**F4 — Traits gaining members.** **Decided on 2026-12-04 by the main session:** members added to public traits in 1.x
+always have an implementation; the test kit's `Stubs`, so that tests do not implement the API's traits. Section B found
+that neither MiMa nor TASTy-MiMa reports a concrete addition and both report an abstract one, so the rule needs no
+filter (5.4, 11.6). *Reason:* scala-ee-cdi implements `Annotation` in production code and tests implement `Member`; an
+abstract addition would break both. *Rejected:* declaring the traits sealed, which breaks existing implementations now;
+no rule.
+
+**F5 — Case classes as results.** **Decided on 2026-12-04 by the main session:** `Modifiers` and `MethodModifiers`
+final classes over a bit set; `ParameterList`, `ModuleInfo`, `SubtypeCandidate`, `SourcePosition`, `TypeInfo.ClassInfo`
+and the test kit's `RecordedCall` final classes with accessors, `equals`, `hashCode`, `toString` and package-private
+constructors, printed as the case classes were; the `Type` cases, `TypeParameterInfo`, `AnnotationData` and
+`AnnotationValue` stay case classes, closed (7.2, 7.3). *Reason:* a case class cannot gain a field without breaking
+`copy`, `apply`, `unapply` and every pattern, and results are what a later release most likely extends. *Rejected:*
+final case classes with private `copy` and `apply`, whose `unapply` still freezes the arity; adding fields only in 2.0.
+
+**F6 — Default arguments.** **Decided on 2026-12-04 by the main session:** no default parameters on evolving entry
+points: `ProxyFactory.newProxy` in three overloads (without options, with `ObjectMethods`, with `ProxyOptions`),
+`newTargetless` and `newIntercepted` with and without `ProxyOptions`, `InterceptorChain.run` with and without a target,
+`TypeLookup.of` with and without parameters; `@proxied` keeps its defaults, and a later parameter adds a constructor of
+the 1.0 arity (11.6). *Reason:* a default argument is compiled into the caller, so adding a parameter with a default
+later is binary-incompatible; named arguments are the annotation idiom, and generated code calls `new proxied(a, b, c)`
+for typed instances. *Rejected:* default arguments everywhere; secondary constructors for `@proxied` now.
+
+**F7 — A compatibility check that fails open.** **Decided on 2026-12-04 by the main session:** without a tag
+`scripts/verify-compatibility.ps1` compares with HEAD, visibly ("no released baseline yet"), only while the version is
+not above the baseline; after that a missing tag fails; the baseline commit is always printed; the baselines are a set
+of published versions (14.2). *Reason:* the draft compared with the last commit whenever the tag was missing, so a
+checkout without tags would have passed any incompatible change. *Rejected:* a single baseline in `build.sbt`; failing
+without a tag before 1.0.0 exists, when the check could not run at all.
+
+**F8 — Archived JARs only decoded.** **Decided on 2026-12-04 by the main session:** section E of the ABI run calls
+every invocable constructor, method and readable property of the archived ABI 4 modules of `0d22ece` and creates and
+calls proxies of every kind, compiled against the current api; a `LinkageError` fails; `v1.0.0` becomes the archived
+build once tagged (14.2). *Reason:* decoding proves the metadata, not that the generated code still links against the
+1.x api and runtime, which is what an ABI promise is about. *Rejected:* decoding only; a hand-written list of calls,
+which misses classes the modules add.
+
+**F9 — Build-time initialisation.** **Decided on 2026-12-04 by the main session:** "a verified configuration for the
+matrix versions, not part of the 1.x compatibility promise" in the guides; a registry error while the image is built
+fails the build; strict mode applies in the builder unless the build sets
+`-Dcom.anjunar.scalaee.reflection.strict=false`; the CI check extended to the phase-5 proxy program and a registry
+conflict (13.4, 16.5). *Reason:* the option depends on GraalVM's and Scala's initialisation behaviour, which this
+project does not control, and the two defects let a broken image build pass. *Rejected:* promising it for 1.x; removing
+it from 1.0, on which CDI's build-time bootstrap (RR-14) builds.
+
+**F10 — The version before the release.** **Decided on 2026-12-04 by the main session:** `1.0.0-SNAPSHOT` until the
+release commit; the main session sets `1.0.0` and the tag `v1.0.0`; the owner then publishes from the tag (18, 19).
+*Reason:* a branch that says `1.0.0` before the release would publish snapshots as the release and make the
+compatibility check compare 1.0.0 with itself. *Rejected:* `1.0.0` on the branch (the draft).
+
+**F11 — Plugin internals.** **Decided on 2026-12-04 by the main session:** `reflectionBench` out of `autoImport`, a
+`private[sbt]` key; `GeneratorRunner`, `OutputArchive`, `ReflectionReport` and the generated `PluginInfo` moved to
+`com.anjunar.scalaee.reflection.sbt.internal`, excluded from MiMa and TASTy-MiMa (12.2). *Reason:* public objects of a
+published plugin are frozen by MiMa whether documented or not, and the build needs these four, so `private[sbt]` is no
+option for them. *Rejected:* `private[sbt]` for all, which `build.sbt` and `project/` cannot reach; leaving them public
+with a "not API" note.
+
+**Nits and unchanged points.** The test kit's suite runs in CI's Scala.js jobs; TASTy-MiMa checks the Scala.js rows of
+api and test kit; `TypeAlgebra.builtIn` is a lookup method, with a CHANGELOG migration; the CDI repository stays
+untouched. The licence stays the owner's, with the Central namespace, the credentials and the upload; the release
+commit and the tag `v1.0.0` are the main session's.
