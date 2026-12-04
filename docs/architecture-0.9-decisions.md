@@ -1,6 +1,28 @@
 # Architecture draft 0.9: decisions for the project owner
 
-Date 2026-12-04. Companion to `docs/ARCHITECTURE.md`, draft 0.9, revision 13.
+Date 2026-12-04. Companion to `docs/ARCHITECTURE.md`, draft 0.9, revision 14.
+
+## Revision 14: summary
+
+Revision 14 folds in 6b, performance and native optimisation (`docs/phase6/performance.md`, evidence in
+`docs/phase6/evidence/performance/`, branch `claude/phase6b-performance-d8816b`, merged into `master` as `8de344c`;
+evidence E-56, with CI run 47363861877 on its code `f7e80ad`, all sixteen jobs green, one after a rerun for HTTP 429).
+It also cites the green `master` runs 47286864399 on `df95dec` and 47291209600 on `0edbb13`. 6c is next. Appendix C of
+the architecture document lists the changes by section.
+
+* **6b.** Every benchmark of 14.4 on the final code, megamorphic call sites and the error path included; every budget
+  met, the JVM bootstrap added by the index 10.0 to 10.5 ms on a quiet machine; a context form C2 scalar-replaces (form
+  D); the native three-interceptor path and the first call per shape profiled; the handles' cold paths out of line, the
+  native size of class proxies explained; the argument checks without a loop; none of the alternatives of 10.8 for 1.0;
+  build-time initialisation an opt-in option line verified in CI; the notes of 13.2 GraalVM's own; Q-2 (`All` stays),
+  RR-5 and Q-39 built. No ABI, SPI or generated-code change. Every row of its section 12 is applied (1, 7.6, 9.1, 10.8,
+  11.8, 11.9, 11.10, 13.2, 13.4, 14.4, 16.4, 18, 19, ADR-018), but 16.5.
+* **Decisions.** B1 to B18 were taken by the session as its report recommended, under the owner's standing
+  instruction of 2026-12-03 (below). B9's first part, build-time initialisation as experimental, is replaced by the
+  main session's decision for 6c: a documented opt-in of the application, a verified configuration for the matrix
+  versions, not part of the 1.x compatibility promise (architecture 16.5); its final wording comes with 6c. 6b's open
+  points 1 (`subtypesOf` with type arguments uncached) and 4 (48 bytes per four-argument `invoke` on C2) are decided
+  for after 1.0, without API change (B-O1, B-O4). None is left open for the owner.
 
 ## Revision 13: summary
 
@@ -1186,3 +1208,134 @@ asks for code with the types already listed first, and each change is one line, 
 *Reason:* `-ScalaVersion 3.10.1` left the variable set, so a later build from the same process ran with 3.10.1, which
 invalidated one run of the checks driver. *Rejected:* clearing the variable in each caller, as the checks driver first did
 (named here; the report records the fix, not an alternative).
+
+## Decisions of phase 6b (revision 14)
+
+Taken by session 6b on 2026-12-04 under the owner's standing instruction of 2026-12-03 ("nimm bei jeder Entscheidung
+deine eigene Empfehlung und frag nicht nach"), each as its report recommends (`docs/phase6/performance.md`, sections 3
+to 7 and 13; E-56), and adopted in revision 14 unchanged but for B9, whose first part the main session's decision for
+6c on 16.5 replaces. B-O1 and B-O4 are 6b's open points 1 and 4, decided by the main session on 2026-12-04. None
+changes the ABI, the SPI or the generated code. The decision leads each paragraph, then the reason and the alternative
+not taken.
+
+**B1 — A context form C2 can scalar-replace (decision 8(b) of phase 5).** **Decided on 2026-12-04:** form D: chain
+positions 0 to 2 have context classes of their own, from position 3 a generic one, and the call's member, target,
+chain, handle and attributes are one shared `InvocationState`; built in the runtime (architecture 11.8). *Reason:* C2
+inlines a method at most twice into one inline chain and at most 15 calls deep; with one context class the third
+position was never inlined and its context escaped. With form D no runtime method occurs twice in a call's chain, and
+C2 scalar-replaces chains of up to three interceptors of different classes: a trait proxy with three interceptors 22
+→ 7.7 ns on C2. The API is unchanged. *Rejected:* smaller contexts of one class (forms B, C), which C2 still
+allocates; raising C2's inlining limits, which is the application's JVM option and did not help.
+
+**B2 — The native three-interceptor path (decision (4) of 2026-12-03).** **Decided on 2026-12-04:** no further
+change; 6b's values (its section 2.6) replace 11.8's as the reference of section 19's overhead criterion (11.8, 19).
+*Reason:* since 6b three interceptors cost 12.65 ns in the native image with 11.8's harness, 1.4 ns less than before,
+and as much as before in a program with four interceptor classes. *Rejected:* a context form for the native image
+alone, selected at run time, so that both forms are in every image.
+
+**B3 — The first call per shape on HotSpot.** **Decided on 2026-12-04:** no change (11.8). *Reason:* the cost is the
+trait descriptor's own first use (loading its metadata class, decoding its specification, building its member
+descriptors), which an application that uses the descriptor pays anyway; JDK 25's AOT cache takes 64 % of it off.
+*Rejected:* decoding a trait's specification when its proxy class is created, which moves the cost to every proxy
+creation.
+
+**B4 — 56 bytes per call of a trait proxy over `Exotic` on C2.** **Decided on 2026-12-04:** accepted (11.8).
+*Reason:* they are the generated override's argument array and two boxes, which criterion (3) of 2026-12-03 allows; C2
+cannot remove them because `Exotic`'s dispatcher is over its inlining limit. *Rejected:* splitting large dispatchers
+into methods of a few cases, against the class-file budget's margin of 90 bytes.
+
+**B5 — The native size of a proxy (open issue 8 of 6a-P).** **Decided on 2026-12-04:** the handles' cold paths (first
+resolution of a member, first evaluation of a chain, the call with interceptors, the target-less call, a wrong target)
+are private methods of their own; built and kept (11.8). *Reason:* the native compiler inlines the handle's `invoke`
+into every override whenever the handle field holds one class; with the cold paths out of line an inlined override
+carries a field read, two checks and the call, 15 to 36 % less per shape or class where the compiler inlines.
+*Rejected:* leaving them inline, so that every inlined override carries the first resolution and the message building.
+
+**B6 — The handle's `invoke` never inlined.** **Decided on 2026-12-04:** not shipped; the guides of 6c may name
+`-H:NeverInline` for the two handles as an application's own size option, experimental and GraalVM-version dependent
+(11.8, 13.2). *Reason:* the option is experimental in GraalVM 25.3 and needs `-H:+UnlockExperimentalVMOptions`;
+shipping it means a `native-image.properties` in the runtime JAR, which no framework JAR has by design. *Rejected:*
+shipping the option in the runtime JAR.
+
+**B7 — The descriptor's argument array.** **Decided on 2026-12-04:** the argument checks run without a loop for up to
+four arguments, one small method per count, the loop kept for five and more (10.8, 14.4). *Reason:* escape analysis
+replaces no array read at a variable index, so the loop kept the caller's array allocated on every inlined call; with
+constant indices the Graal JIT allocates nothing for `invoke` and `newInstance`, C2 nothing up to one argument. One
+method for all counts was 647 bytes, over C2's `FreqInlineSize`, and made `invoke` without arguments slower.
+*Rejected:* keeping the loop; one method for every count.
+
+**B8 — The four alternatives of 10.8.** **Decided on 2026-12-04:** none is built for 1.0; primitive-specialised entry
+points and function views are rejected, call-site handles by macro and `invokeUnchecked` are candidates after 1.0,
+additive and without ABI change (7.6, 10.8). *Reason:* a `Long` read through `get` allocates nothing once the JIT
+inlines the descriptor, so a specialised entry point has no box to remove and would cost a dispatcher per kind against
+the class-file margin; `p.get` is already a function; a call-site handle needs the static type, where the caller can
+make the direct call itself, and is an API question; `invokeUnchecked` saves under 1 ns per `get` and gives up the
+check of each call's target. *Rejected:* building any of them in 6b.
+
+**B9 — 16.5.** **Recommended by 6b on 2026-12-04:** build-time initialisation stays an experimental opt-in in 16.5;
+call-site handles by macro and `invokeUnchecked` leave 16.5 as candidates after 1.0. *Taken for the second part; the
+first part replaced:* the main session decided for 6c that registry initialisation at image build time is a documented
+opt-in of the application, a verified configuration for the versions of the compatibility matrix, not part of the 1.x
+compatibility promise (architecture 16.5). *Reason of the replacement, as this revision reads the main session's decision:* "experimental" would tell CDI, whose build-time
+container (RR-14) builds on it, that the option line may disappear in 1.x, while CI verifies it on every run; "not part
+of the compatibility promise" says what is true, that it depends on GraalVM's class-initialisation rules. *Rejected:*
+keeping it experimental as 6b recommended.
+
+**B10 — Build-time initialisation (13.4, CDI's RR-14).** **Decided on 2026-12-04:** an opt-in option line of the
+application, `--initialize-at-build-time=com.anjunar.scalaee.reflection,scala`, verified in CI
+(`ap0Native/nativeCompareBuildTimeInit`); not the default (13.4). *Reason:* limited to the framework's packages GraalVM
+rejects the image, because the registry is made of Scala collections initialised at run time; with the Scala library
+every program tried builds and runs unchanged, without registry bootstrap at run time and with no larger image, but
+initialising the Scala library at build time is the application's decision. *Rejected:* the default through a
+`native-image.properties` in the runtime JAR; a list of single Scala classes, which depends on the module and breaks
+with a new Scala library; removal, which leaves RR-14 without its foundation.
+
+**B11 — The native-image notes of 13.2.** **Decided on 2026-12-04:** both are GraalVM's own, nothing to change
+(13.2). *Reason:* "Binary includes Java deserialization" appears for a Java hello world without options, and "2
+warnings" for every build, because the driver always passes `-H:DriverWarningsCount=2`. *Rejected:* options that hide
+them, which would hide real warnings too.
+
+**B12 — Q-2, the default discovery scope.** **Decided on 2026-12-04:** `All` stays the default (9.1, ADR-018).
+*Reason:* `Annotated` took 37 % off the realistic module's native growth with two root concepts marked, but a class no
+root reaches has no descriptor and the caller learns it at run time, which contradicts "the user must not register
+anything" for libraries that work on any user class; the saving depends entirely on what the frameworks mark.
+*Rejected:* `Annotated` as the default; a default that depends on the platform, which would make the JVM and the native
+image describe different classes.
+
+**B13 — CDI's RR-5, a root-driven scope.** **Decided on 2026-12-04:** four root rules in the `Annotated` scope,
+built: meta-annotation chains to `@reflect` (at most 16 links), `@reflect` inherited from a base class or trait of any
+module, annotation classes with a meta-annotation, and the classes and traits of requested proxy shapes with their
+signature closure (9.1, 11.9). *Reason:* that is CDI's discovery as its draft states it; the scripted test
+`scope-annotated` covers each rule and the negative cases. *Rejected:* leaving CDI to mark every root with `@reflect`.
+
+**B14 — Q-39, a parallel first read of the generated sources.** **Decided on 2026-12-04:** built and always on
+(`FirstRead.warm` in the sbt plugin), no setting (12.1). *Reason:* on a machine without on-access scanning the read
+hits the page cache and costs next to nothing; with it, it takes 7 to 10 s off a clean build of 1,112 classes.
+*Rejected:* a setting to switch it off; leaving it out.
+
+**B15 — The budget of megamorphic call sites.** **Decided on 2026-12-04:** at most direct + 15 ns per call at 64
+receiver classes, the monomorphic budget; measured direct + 3.4 to 4.2 ns (14.4). *Reason:* 14.4 set it "when
+measured", and an open row should not survive 1.0. *Rejected:* leaving the row without a budget; a budget relative to
+`java.lang.reflect`, which is no stable reference on JDK 25 (a constant `Method` is folded, one in a field is not).
+
+**B16 — `verify-static.ps1` at the merge of `df95dec`.** **Decided on 2026-12-04:** both changes kept: the caller's
+`SCALA_EE_SCALA_VERSION`, `SBT_OPTS`, `LLVM_BIN` and `SBT_LOCAL_CACHE` are restored at the end and on a terminating
+error (14.2). *Reason:* 6a-P's trap and 6b's two further variables address the same leak. *Rejected:* taking one side.
+
+**B17 — The ABAB driver.** **Decided on 2026-12-04:** committed as `scripts/measure-abab.ps1` beside
+`measure-phase1.ps1` (14.4). *Reason:* the load accounting of 6b's series can then be repeated. *Rejected:* keeping it
+outside the repository.
+
+**B18 — The type-document decode on the first `typeInfo`.** **Decided on 2026-12-04:** no change for 1.0 (9.4).
+*Reason:* about 2 ms of decode once per JVM, outside the bootstrap. *Rejected:* decoding per symbol on demand through
+an index of the document's entries, a format addition for 2 ms.
+
+**B-O1 — `subtypesOf` with type arguments.** **Decided on 2026-12-04 by the main session:** after 1.0, without API
+change (9.4). *Reason:* it decides conformance for every candidate on every call (114 to 128 µs on the synthetic
+module), no budget applies, and a cache per applied type is internal; a framework keeps its result meanwhile.
+*Rejected:* a cache before the freeze.
+
+**B-O4 — 48 bytes per four-argument `invoke` on C2.** **Decided on 2026-12-04 by the main session:** after 1.0,
+without API change (14.4). *Reason:* the allocation is the caller's array and its wrapper, as before 6b, within the
+allocation budget; a smaller compiled `invoke` that C2 inlines again is an internal runtime change. *Rejected:*
+changing the runtime before the freeze.
