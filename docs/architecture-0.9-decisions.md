@@ -23,8 +23,8 @@ document lists the changes by section.
   `invokeUnchecked` are candidates after 1.0.
 * **Decisions.** F-1 to F-17 were taken by the session as its report recommended, under the owner's standing
   instruction of 2026-12-03; the review findings F1 to F11 of the section-A commit `f88b1ee` (a Fable review) were
-  decided by the main session (below). Q-6, Q-36, Q-37, Q-41 and Q-42 are closed. Q-38 stays open for the owner's
-  confirmation; the behaviour it asks about is built.
+  decided by the main session (below). Q-6, Q-36, Q-37, Q-41 and Q-42 are closed, and Q-38 is decided as built by the
+  main session on 2026-12-05 (below), so no open question remains (architecture 16.4).
 * **Release.** Version 1.0 is prepared, not released: licence MIT (the owner, 2026-12-04, `master` `ac44447`), and
   publishing set up as in the owner's other `com.anjunar` repositories (`master` `a4eb2f5`:
   `scripts/publish-central.ps1` through the Central Portal API), both merged into this revision; the release commit and
@@ -1583,3 +1583,13 @@ with a "not API" note.
 api and test kit; `TypeAlgebra.builtIn` is a lookup method, with a CHANGELOG migration; the CDI repository stays
 untouched. The licence stays the owner's, with the Central namespace, the credentials and the upload; the release
 commit and the tag `v1.0.0` are the main session's.
+
+## Decision on Q-38 (revision 15)
+
+**Q-38 — R115 and `@reflect` on classes that are not annotation classes.** **Decided on 2026-12-05 by the main
+session, under the owner's standing instruction of 2026-12-03:** confirmed as built (E-42): R115 applies only to
+annotation classes, those that extend `scala.annotation.Annotation`; `@reflect` on any other class makes that class a
+discovery root of the `Annotated` scope (architecture 8.2, 9.1). *Reason:* it is what phases 2 and 3 built, what the
+1.0 guides describe and what the frozen 1.0 API promises; changing it now would be a behaviour change after the freeze.
+*Rejected (this revision's wording):* R115 as an error on every class marked `@reflect` that is not an annotation
+class, as 8.2 alone could be read before the merge of phases 2 and 3.
