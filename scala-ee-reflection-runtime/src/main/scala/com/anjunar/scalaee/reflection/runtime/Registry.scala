@@ -219,15 +219,18 @@ private[runtime] final class Registry(
       var slot = 0
       while slot < slots.size do
         val s = slots(slot)
-        val types: Iterable[String] = if membersUnindexed.contains(s.module.id) then memberTypes(descriptor(slot).state.spec) else s.entry.memberAnnotations
-        types.foreach(a => m.getOrElseUpdate(a, mutable.ArrayBuffer.empty) += slot)
+        val add: String => Unit = a => m.getOrElseUpdate(a, mutable.ArrayBuffer.empty) += slot
+        // Each branch through the foreach of its own collection type, calls the runtime already pins
+        // (collectionUsageCheck); one `Iterable` value would add `Iterable.foreach`.
+        if membersUnindexed.contains(s.module.id) then memberTypes(descriptor(slot).state.spec).foreach(add)
+        else s.entry.memberAnnotations.foreach(add)
         slot += 1
       val built = m.iterator.map((k, v) => k -> v.toVector).toMap
       memberIndex = built
       built
 
   /** What the generator records as `x M` (`Generator.memberAnnotationTypes`), from a decoded specification. */
-  private def memberTypes(spec: spi.ClassSpec): Iterable[String] =
+  private def memberTypes(spec: spi.ClassSpec): mutable.LinkedHashSet[String] =
     val found = mutable.LinkedHashSet.empty[String]
     def add(as: Seq[spi.AnnotationSpec]): Unit = as.foreach(a => found += a.annotationType)
     def parameters(cs: Seq[spi.ParameterClause]): Unit = cs.foreach(_.parameters.foreach(p => { add(p.annotations); add(p.copiedAnnotations) }))

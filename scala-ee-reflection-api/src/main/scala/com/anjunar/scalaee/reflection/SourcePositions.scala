@@ -36,4 +36,5 @@ object SourcePositions:
     * @throws MetadataAbiException if the text is not a positions resource or is damaged
     */
   def parse(text: String, source: String): Map[SymbolId, SourcePosition] =
-    spi.SpecCodec.decodePositions(text, source).iterator.map(p => SymbolId(p.id) -> SourcePosition(p.file, p.line, p.column)).toMap
+    // Through `Iterable.iterator`, a call the api already pins (collectionUsageCheck), not `Vector.iterator`.
+    (spi.SpecCodec.decodePositions(text, source): Iterable[spi.PositionSpec]).iterator.map(p => SymbolId(p.id) -> SourcePosition(p.file, p.line, p.column)).toMap

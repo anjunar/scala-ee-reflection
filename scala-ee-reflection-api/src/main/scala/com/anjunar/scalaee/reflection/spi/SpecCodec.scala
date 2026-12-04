@@ -830,7 +830,8 @@ object SpecCodec:
     * A reader skips records with another tag.
     */
   def encodePositions(positions: Seq[PositionSpec]): String =
-    val sorted = positions.sortBy(_.id)
+    // Through `SeqOps.sortBy`, a call the api already pins (collectionUsageCheck), not `Seq.sortBy` or `Vector.sortBy`.
+    val sorted = (positions: scala.collection.SeqOps[PositionSpec, Seq, Seq[PositionSpec]]).sortBy(_.id)
     if sorted.map(_.id).distinct.size != sorted.size then throw new IllegalArgumentException("a symbol with two positions")
     val files = mutable.LinkedHashMap.empty[String, Int]
     sorted.foreach(p => if !files.contains(p.file) then files(p.file) = files.size)
