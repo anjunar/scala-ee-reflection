@@ -2158,12 +2158,24 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
     s.annotations.exists(_.tpe.typeSymbol.fullName == annotationClass)
 
   /** The classes the selection describes, in the order found. Include and exclude globs and `@unreflected` admit
-    * classes; with the `Annotated` scope the roots are the admitted classes that carry `@reflect`, or an annotation whose
-    * class carries `@reflect`, written on them or inherited from a base class (8.7, without `@notInherited` ones); to them
-    * come, transitively, the admitted classes of the module that their public members' signatures name. An enum brings
-    * its cases with parameters. The module's Java classes (phase 2) are admitted by the globs; they carry no Scala
-    * annotations (ADR-022), so in the `Annotated` scope they come in only when a signature reaches them. The classes left
-    * out are reported once, as R122.
+    * classes. With the `Annotated` scope (9.1; CDI RR-5, a root-driven discovery that follows CDI's) the roots are the
+    * admitted classes
+    *
+    *  1. that carry an annotation whose class reaches `@reflect` ([[reachesReflect]]: it carries `@reflect`, or an
+    *     annotation whose class does, through a chain of meta-annotations of any length), written on them or inherited
+    *     from a base class or trait (8.7, without `@notInherited` ones);
+    *  1. that carry `@reflect`, or inherit it from a base class or trait of any module (`@reflect` is not
+    *     `@notInherited`: the subtypes of a framework's `@reflect trait Extension` are roots);
+    *  1. that are annotation classes (they extend `scala.annotation.Annotation`) and carry a meta-annotation: a Scala
+    *     annotation that is not the compiler's own ([[Selection.ignoredMetaAnnotation]]), such as a framework's
+    *     `@Qualifier` or `@Stereotype` that carries no `@reflect`.
+    *
+    * To them come, transitively, the admitted classes of the module that the public members' signatures of a selected
+    * class name ([[signatureClasses]]), and the admitted classes and traits that make up the proxy shapes a selected
+    * class requests ([[shapeClasses]]), so that the shape logic of [[proxies]], which runs after the selection, finds
+    * them described. An enum brings its cases with parameters. The module's Java classes (phase 2) are admitted by the
+    * globs; they carry no Scala annotations (ADR-022), so in the `Annotated` scope they come in only when a signature
+    * or a shape reaches them. The classes left out are reported once, as R122.
     */
   private def select(found: List[Found], java: List[FoundJava]): (List[Found], List[FoundJava]) =
     val sel = out.selection
@@ -2174,27 +2186,18 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
       val (chosen, chosenJava) =
         if !sel.annotated then (admitted, admittedJava)
         else
-          val allowed = admitted.map(_.cd.symbol).toSet ++ admittedJava.map(_.cls)
-          def isRoot(s: Symbol): Boolean =
-            carries(s, ReflectClass) ||
-              This(s).tpe.baseClasses.exists { b =>
-                b.annotations.exists { a =>
-                  val ac = a.tpe.typeSymbol
-                  (b == s || !isNotInherited(ac)) && carries(ac, ReflectClass)
-                }
-              }
+          val allowed  = admitted.map(_.cd.symbol).toSet ++ admittedJava.map(_.cls)
           val selected = mutable.LinkedHashSet.empty[Symbol]
           val queue    = mutable.Queue.empty[Symbol]
-          admitted.map(_.cd.symbol).filter(s => try isRoot(s) catch { case e: VirtualMachineError => throw e; case _: Throwable => false }).foreach { s =>
-            selected += s
-            queue += s
-          }
+          def add(s: Symbol): Unit =
+            if allowed(s) && !selected(s) then
+              selected += s
+              queue += s
+          admitted.map(_.cd.symbol).filter(s => try isRoot(s) catch { case e: VirtualMachineError => throw e; case _: Throwable => false }).foreach(add)
           while queue.nonEmpty do
-            signatureClasses(queue.dequeue()).foreach { r =>
-              if allowed(r) && !selected(r) then
-                selected += r
-                queue += r
-            }
+            val s = queue.dequeue()
+            signatureClasses(s).foreach(add)
+            shapeClasses(s).foreach(add)
           val scala = admitted.filter { f =>
             val s = f.cd.symbol
             selected(s) || (isEnumCaseClass(s) && selected(s.owner.companionClass))
@@ -2212,6 +2215,103 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
         )
       (chosen, chosenJava)
 
+  /** Whether class `s` is a root of the `Annotated` scope (rules 1 to 3 of [[select]]). */
+  private def isRoot(s: Symbol): Boolean =
+    carries(s, ReflectClass) ||
+      This(s).tpe.baseClasses.exists { b =>
+        b.annotations.exists { a =>
+          val ac = a.tpe.typeSymbol
+          (b == s || !isNotInherited(ac)) && (ac.fullName == ReflectClass || reachesReflect(ac))
+        }
+      } ||
+      (isAnnotationClass(s) && s.annotations.exists { a =>
+        val ac = a.tpe.typeSymbol
+        !ac.flags.is(Flags.JavaDefined) && !Selection.ignoredMetaAnnotation(ac.fullName)
+      })
+
+  /** The longest chain of meta-annotations [[reachesReflect]] follows: `@reflect` on the annotation class itself is a
+    * chain of one.
+    */
+  private val MetaAnnotationDepth = 16
+
+  /** Whether annotation class `a` reaches `@reflect` (rule 1 of [[select]]): `a` carries `@reflect`, or an annotation
+    * whose class carries `@reflect`, or one whose class carries such an annotation, and so on: annotation class A1
+    * carries A2, whose class carries A3, ..., whose class carries `@reflect`. Breadth first, each class visited once (a
+    * cycle of meta-annotations ends), chains of at most [[MetaAnnotationDepth]] links; the compiler's internal
+    * annotations and Java annotations, which carry no Scala annotation of a framework, are not followed. Cached per
+    * annotation class.
+    */
+  private val reachesReflectCache = mutable.HashMap.empty[Symbol, Boolean]
+  private def reachesReflect(a: Symbol): Boolean =
+    def metaClasses(c: Symbol): List[Symbol] =
+      try c.annotations.map(_.tpe.typeSymbol).filter(m => !isInternalAnnotation(m) && !m.flags.is(Flags.JavaDefined))
+      catch
+        case e: VirtualMachineError => throw e
+        case _: Throwable           => Nil
+    reachesReflectCache.getOrElseUpdate(a, {
+      val visited = mutable.HashSet(a)
+      var level   = List(a)
+      var links   = 0
+      var found   = false
+      while !found && level.nonEmpty do
+        found = level.exists(c => metaClasses(c).exists(_.fullName == ReflectClass))
+        links += 1
+        level = if found || links >= MetaAnnotationDepth then Nil else level.flatMap(metaClasses).filter(visited.add)
+      found
+    })
+
+  /** The classes and traits that make up the proxy shapes class `c` requests (rule 4 of [[select]]), with the logic of
+    * [[proxies]]: for a request of the class ([[requestsOf]]: `@proxied` or an annotation that carries it, on the class or
+    * its members, written or inherited) the class itself, and for a request of a member's result type (`@proxiedResult`)
+    * or a parameter's type (`@proxiedParameter`) the classes and traits of that type (both parts of an intersection);
+    * each with all its base classes and traits, of which [[select]] keeps the module's admitted ones. The minimal set of
+    * proxyable traits that [[minimalSet]] takes the shape from depends on which traits are described, so all of them
+    * are; a class proxy's members come from the class and its ancestors. Annotation and Java classes request nothing.
+    */
+  private def shapeClasses(c: Symbol): List[Symbol] =
+    def safely(f: => List[Symbol]): List[Symbol] =
+      try f
+      catch
+        case e: VirtualMachineError => throw e
+        case _: Throwable           => Nil
+    if c.flags.is(Flags.JavaDefined) || isAnnotationClass(c) then Nil
+    else
+      val own   = safely(if requestsOf(c).nonEmpty then List(c) else Nil)
+      val typed = safely(requestedTypes(c).flatMap(classesOfType))
+      (own ++ typed).distinct.flatMap(s => safely(This(s).tpe.baseClasses))
+
+  /** The result types and parameter types that the members of class `c` request the proxy shapes of, as [[typeRequests]]
+    * reads them.
+    */
+  private def requestedTypes(c: Symbol): List[TypeRepr] =
+    c.declarations.flatMap { m =>
+      if !m.isTerm || m.flags.is(Flags.Module) then Nil
+      else
+        val result =
+          if !m.isClassConstructor && m.annotations.exists(t => requestingResult(t.tpe.typeSymbol)) then List(signatureTypes(m)._2)
+          else Nil
+        val parameters =
+          if !m.isDefDef then Nil
+          else
+            val params   = m.paramSymss.flatten.filter(_.isTerm)
+            val requests = params.map(_.annotations.exists(t => requestingParameter(t.tpe.typeSymbol)))
+            if !requests.contains(true) then Nil
+            else
+              val types = signatureTypes(m)._1
+              if params.size != types.size then Nil else types.zip(requests).collect { case (t, true) => t }
+        result ++ parameters
+    }
+
+  /** The classes and traits a requested type stands for, as [[shapeOfType]] reads it: its class, or those of the parts
+    * of an intersection; none for a type parameter or abstract type.
+    */
+  private def classesOfType(t: TypeRepr): List[Symbol] =
+    t.dealias match
+      case AndType(a, b) => classesOfType(a) ++ classesOfType(b)
+      case _: ParamRef   => Nil
+      case other =>
+        val s = other.typeSymbol
+        if s.isClassDef then List(s) else Nil
 
   /** The classes named in the signatures of the public constructors, properties and methods `cls` declares. */
   private def signatureClasses(cls: Symbol): Set[Symbol] =

@@ -66,6 +66,18 @@ class BuildPiecesSuite extends munit.FunSuite:
     assert(Selection().admits("anything.at.All"))
     assertEquals(Selection.globs(" a.* , b.** ,"), List("a.*", "b.**"))
 
+  test("CDI RR-5: the compiler's own annotations and this library's directives are no meta-annotations; a framework's are"):
+    Seq(
+      "scala.annotation.internal.SourceFile", "scala.annotation.internal.Child", "scala.annotation.meta.field",
+      "scala.annotation.unchecked.uncheckedVariance", "scala.deprecated", "scala.annotation.nowarn",
+      "scala.annotation.unused", "scala.annotation.experimental", "scala.SerialVersionUID",
+      "com.anjunar.scalaee.reflection.annotation.notInherited", "com.anjunar.scalaee.reflection.annotation.arrays"
+    ).foreach(n => assert(Selection.ignoredMetaAnnotation(n), n))
+    Seq(
+      "framework.Qualifier", "jakarta.inject.Qualifier", "com.anjunar.scalaee.reflection.annotation.proxied",
+      "com.anjunar.scalaee.reflection.annotation.reflect", "scala.annotation.internalX", "scala.annotation.StaticAnnotation"
+    ).foreach(n => assert(!Selection.ignoredMetaAnnotation(n), n))
+
   test("the archive of a run is the same bytes for the same entries, in any order, and holds them sorted"):
     val entries = Seq("sources/b/B.scala" -> "b".getBytes(UTF_8), "resources/META-INF/x" -> "x".getBytes(UTF_8), "sources/a/A.scala" -> "a".getBytes(UTF_8))
     val one     = Archive.render(entries)
