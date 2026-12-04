@@ -18,10 +18,10 @@ without the owner's credentials. No session of the project has published, upload
 
 ## 2. What only the owner can do, once
 
-1. **A licence, first.** Maven Central rejects a POM without one, and the repository has none. Add a `LICENSE` file
-   and the matching setting, for example `ThisBuild / licenses := List("Apache-2.0" -> url("https://www.apache.org/licenses/LICENSE-2.0"))`;
-   the choice is the owner's. Then the README's licence line. This comes before the release commit of section 3, so
-   that the tagged commit carries it, and so before any upload.
+1. **A licence, first.** Done: the owner chose the MIT licence on 2026-12-04, before the release commit of section 3,
+   so that the tagged commit carries it. It is the file `LICENSE`, the setting `ThisBuild / licenses := List(License.MIT)`
+   in `build.sbt`, which puts it into every POM (Maven Central rejects a POM without one), and the README's licence
+   line.
 2. **The namespace.** Register and verify the namespace `com.anjunar` in the Central Portal
    (<https://central.sonatype.com>). If it cannot be verified for this account, the organisation has to change (for
    example to an `io.github.` namespace verified through GitHub): that changes every artifact's coordinates, the
