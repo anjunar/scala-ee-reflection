@@ -150,6 +150,45 @@ array and boxes". Rejected: splitting large dispatchers into methods of a few ca
 group to every large class's class file against the class-file budget's margin of 102 bytes, for an allocation the
 criterion accepts.
 
+### 3.5 The native size of a proxy (open issue 8 of the 6a-P report)
+
+**Cause [V]** (`native-inlining-traces.txt`). The native image's compiler inlines the handle's `invoke` into every
+generated override (`RuntimeHandle.invoke`: "worth inlining according to the cost-benefit analysis") whenever the
+override's handle field only ever holds one handle class, which the closed-world analysis sees per field. With it, it
+inlined everything `invoke` reaches that is not a call of its own: the member's first resolution (`MemberTable.member`
+with the `VarHandle` compare-and-set, the registry lookup and the error messages' string building) and the message
+building of `ProxyMember.checkTarget`. Every override of every proxy class carried that code, used once per member or
+never. Which change of the runtime tips such inlining explains why 6a-P saw the per-class size move by a factor of three
+with identical generated code **[D]** (`docs/phase6/proxies-index.md`, section 4).
+
+**Built: the cold paths out of line** (`ProxyRuntime.scala`): the first resolution of a member (`resolve`), the first
+evaluation of a chain (`evaluate`), the call with interceptors (`around`), the target-less call (`withoutTarget`) and the
+failure of `checkTarget` (`wrongTarget`) are private methods of their own; what stays inline is a field read, a null
+check, the target's class check and the call. Behaviour, messages, API, SPI, ABI and generated code are unchanged. Trial
+before the 6a-P merge, bytes per proxy in a native image (difference to the descriptor-only image) **[V]**
+(`cold-split-trial.txt`, `never-inline-probe.txt`):
+
+| Native size | Before | Cold paths out of line (built) | Handle `invoke` never inlined (probe) |
+|---|---|---|---|
+| Per trait shape (`Phase5Size`, 1 to 100 shapes) | 14,067 | 8,813 | 4,220 |
+| Per class with all three forms (`Phase5SizeClasses`) | 46,214 | 39,388 | 17,170 |
+| Fixed part, trait shapes; classes | 163,840; 208,896 | 172,032; 212,992 | 172,032; 188,416 |
+
+Call overhead with the split, ns per call (`p5.checks.CallOverhead`, five rounds): equal on the Graal JIT within the
+spread, equal or lower on C2 and in the native image (trait proxy with three interceptors natively 16.43 → 15.58).
+
+**Probe: the handle's `invoke` never inlined.** `-H:NeverInline=…RuntimeHandle.invoke,…InterceptedHandle.invoke`
+(through `SCALA_EE_NATIVE_PROBE_OPTIONS`, section 12) gives "one call per override, a stable size" as 6a-P proposed it:
+half the size again, for 0.2 to 0.6 ns more per call of a trait proxy and 1.0 to 1.8 ns more for S4, 1.2 ns less for
+S5. **Decision [D]: not shipped**, decided as recommended. The option is experimental in GraalVM 25.3 (the builder lists
+it under "experimental option(s) unlocked" and needs `-H:+UnlockExperimentalVMOptions`), and the runtime would have to
+carry it in a `META-INF/native-image/…/native-image.properties`, which no framework JAR has by design (13.2; phase-5
+check 9 verifies that the class path holds no such file). An application may add the option line to its own build; the
+guides of 6c can name it with the numbers above and the restriction "experimental, GraalVM-version dependent"
+(section 9). Rejected: shipping the option. A generated-code change cannot hide the handle's class from the analysis:
+every proxy class declares its own field `$h`, already typed by the SPI interface `ProxyHandle` (`Emitter.scala`), and
+the analysis follows the objects stored in each field.
+
 ## 4. The alternatives of 10.8, and the experimental features of 16.5
 
 Each alternative was measured by what it would call, without building it (`perf.jmh.AlternativesBenchmark`, and
