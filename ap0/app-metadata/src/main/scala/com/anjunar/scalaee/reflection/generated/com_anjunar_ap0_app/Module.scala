@@ -11,6 +11,9 @@ final class Module extends _root_.com.anjunar.scalaee.reflection.spi.MetadataMod
   override def index: _root_.scala.Array[_root_.java.lang.String] =
     _root_.scala.Array[_root_.java.lang.String]("anjunar-index 2\ns com/acme/app/AuditEntry#\ns com/acme/domain/Entity#\ns java/lang/Object#\ns scala/Matchable#\ns scala/Any#\ns com/acme/app/Conformance.\nx w\ne Class 0 com.acme.app.AuditEntry com.acme.app.AuditEntry 1 1 2 3 4\ne Object 5 com.acme.app.Conformance com.acme.app.Conformance$ 0 2 3 4\nz E0D74185\n")
 
+  override def types: _root_.scala.Array[_root_.java.lang.String] =
+    _root_.scala.Array[_root_.java.lang.String]("anjunar-types 1\nC java/io/Serializable#\nC scala/Any#\nC java/lang/CharSequence#\nC java/lang/Object#\nC scala/Matchable#\nC java/lang/Cloneable#\nC scala/Nothing#\nC java/lang/Comparable#\nP java/lang/Comparable# 0\nA 7 8\nC java/lang/String#\nC java/lang/constant/ConstantDesc#\nC java/lang/constant/Constable#\nA 7 10\nC scala/Array#\nP scala/Array# 0\nA 14 15\nc java/io/Serializable# JavaInterface\nb 0 1\nm abstract\nc java/lang/CharSequence# JavaInterface\nb 2 3 4 1\nm abstract\nc java/lang/Cloneable# JavaInterface\nb 5 1\nm abstract\nc java/lang/Comparable# JavaInterface\ng T = 6 3\nb 9 3 4 1\nm abstract\nc java/lang/String# JavaClass\nb 10 11 12 2 13 0 3 4 1\nm final\nc java/lang/constant/Constable# JavaInterface\nb 12 3 4 1\nm abstract\nc java/lang/constant/ConstantDesc# JavaInterface\nb 11 3 4 1\nm abstract sealed\nc scala/Array# Class\ng T = 6 1\nb 16 5 0 3 4 1\nm final\nz F455E51A\n")
+
   override def load(slot: _root_.scala.Int): _root_.com.anjunar.scalaee.reflection.spi.ClassMetadata =
     (slot: @_root_.scala.annotation.switch) match
       case 0 => (new _root_.com.acme.app.`AuditEntry$$Reflection`(): _root_.scala.AnyRef).asInstanceOf[_root_.com.anjunar.scalaee.reflection.spi.ClassMetadata]

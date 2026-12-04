@@ -13,3 +13,11 @@ ap0/phase2/*-metadata/** text eol=lf
 sbt-scala-ee-reflection/src/sbt-test/** text eol=lf
 # Phase 5: the golden oracles of the proxy fixtures.
 ap0/phase5/*-metadata/** text eol=lf
+# Phase 6 (docs/phase6/platforms.md): the pinned list of the collection-usage scan, compared line by line.
+project/collection-usage.txt text eol=lf
+# Phase 6 (docs/phase6/platforms.md, work item 4): Scala and Java sources LF in every working tree. Generated code expands
+# inline methods of scala-ee-reflection-api (DefaultArguments.get), and the TASTy of the expansion records offsets in the
+# api's source file; a CRLF checkout shifts them by one character per line, which changed 16 second-pass class files
+# (their TASTY attribute) between Linux and Windows. With the same source bytes on every system they are identical.
+*.scala text eol=lf
+*.java text eol=lf

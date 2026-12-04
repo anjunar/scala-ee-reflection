@@ -49,9 +49,10 @@ final case class Options(
     // not readable on Scala.js (R112; docs/platforms/scalajs-core.md, milestone 3). The generated code does not depend
     // on it.
     platform: String = "jvm",
-    // Phase 4, for the measurement of Q-7: the module's type information also holds the skeletons of the classes its
-    // signatures use, not only of the ancestors without descriptor (6.5).
-    signatureSkeletons: Boolean = false
+    // Q-7: the module's type information also holds the skeletons of the classes its signatures use, not only of the
+    // ancestors without descriptor (6.5). On by default since phase 6 (decision P1 of phase 4, CDI RR-8); `false` gives
+    // the smaller output of before.
+    signatureSkeletons: Boolean = true
 )
 
 final case class Result(classes: Int, written: Int, unchanged: Int, deleted: Int, diagnostics: List[Diagnostic], millis: Long, encodedBytes: Long, typeBytes: Long = 0, typeInfos: Int = 0):
@@ -433,18 +434,24 @@ object Generator:
 
   private[compiler] def validate(c: Described, diagnostics: mutable.ArrayBuffer[Diagnostic], platform: String = "jvm"): Described =
     val spec = c.spec
-    val env  = Emitter.classEnv(spec)
+    val env  = Emitter.classEnv(spec).withOpaques(c.opaques)
     val unboundedClassParams = spec.typeParameters.filter(tp => Renderer.source(tp.upperBound, Env.empty).isEmpty)
     // A higher-kinded class type parameter (`CC[x] <: IterableOps[x, CC, CC[x]]`) has no argument the dispatch casts
-    // could use: `C[?]` for it does not type-check (recursion limit). Such a class gets no dispatch case that takes a
-    // target; its members stay described and report why (milestone 8, found by the corpus run).
-    def higherKinded(t: Type): Boolean = t match
-      case _: Type.Lambda         => true
-      case Type.Unsupported(d)    => d.startsWith("type lambda")
-      case _                      => false
+    // could use: `C[?]` for it does not type-check (recursion limit). Such a class has no direct case that takes a
+    // target (milestone 8, found by the corpus run); since phase 6 its members go through generic helpers ([[Generic]]).
     val targetless: Option[String] =
-      spec.typeParameters.find(tp => higherKinded(tp.upperBound) || higherKinded(tp.lowerBound))
+      spec.typeParameters.find(tp => Generic.higherKinded(tp.upperBound) || Generic.higherKinded(tp.lowerBound))
         .map(tp => "class type parameter " + tp.name + " is higher-kinded with a bound outside the renderable subset")
+    // Phase 6: the members dispatched through a generic helper, by id.
+    val generic = mutable.LinkedHashSet.empty[String]
+    // Where the direct case has a problem, a generic helper may have none; the helper's problem is the reason then.
+    def orGeneric(id: String, direct: Option[String], helper: => Option[String]): Option[String] =
+      direct match
+        case None => None
+        case Some(_) =>
+          val h = helper
+          if h.isEmpty then generic += id
+          h
     def report(code: String, severity: String, position: String, message: String): Unit =
       diagnostics += Diagnostic(code, severity, position, message)
     def signatureProblem(parameters: Seq[com.anjunar.scalaee.reflection.spi.ParameterSpec], typeParameterBounds: Seq[Type], eenv: Env): Option[String] =
@@ -468,6 +475,11 @@ object Generator:
     // extractor found every default getter callable; otherwise it stays invocable with every argument given (R109).
     def defaultsIndex(id: String, index: Int, visibility: com.anjunar.scalaee.reflection.Visibility, parameters: Seq[com.anjunar.scalaee.reflection.spi.ParameterSpec], what: String): Int =
       if index < 0 || isPrivate(visibility) || !parameters.exists(_.hasDefault) then -1
+      else if generic(id) then
+        // Phase 6: `DefaultArguments.get` applies a default getter to the upper bounds of its type parameters, which a
+        // member that needs a generic helper does not have.
+        report(Diagnostic.DefaultsNotFillable, "warning", c.position(id), what + " " + id + ": omitted arguments cannot take their defaults: its default getters take type parameters that have no renderable instantiation (it is dispatched through a generic helper)")
+        -1
       else
         c.defaultGetters.get(id) match
           case Some(Right(_)) => index
@@ -482,9 +494,14 @@ object Generator:
       val reason =
         if isPrivate(k.visibility) then k.notInvocable.orElse(privateProblem(k.parameters, env))
         else
-          k.notInvocable
-            .orElse(if unboundedClassParams.nonEmpty then Some("type parameter " + unboundedClassParams.head.name + " has a bound outside the renderable subset") else None)
-            .orElse(signatureProblem(k.parameters, Nil, env))
+          k.notInvocable.orElse(
+            orGeneric(
+              k.id,
+              (if unboundedClassParams.nonEmpty then Some("type parameter " + unboundedClassParams.head.name + " has a bound outside the renderable subset") else None)
+                .orElse(signatureProblem(k.parameters, Nil, env)),
+              Generic.problem(spec, k.id, Nil, k.parameters, env)
+            )
+          )
       reason.foreach { r =>
         if r != "abstract class" then report(Diagnostic.NotInvocable, "warning", c.position(k.id), "constructor " + k.id + " is not invocable: " + r)
       }
@@ -492,23 +509,31 @@ object Generator:
       else k.copy(defaultsIndex = defaultsIndex(k.id, k.index, k.visibility, k.parameters, "constructor"))
     }
     val methods = spec.methods.map { m =>
+      val menv = Emitter.methodEnv(spec, m).withOpaques(c.opaques)
       val reason =
-        if isPrivate(m.visibility) then m.notInvocable.orElse(privateProblem(m.parameters, Emitter.methodEnv(spec, m)))
+        if isPrivate(m.visibility) then m.notInvocable.orElse(privateProblem(m.parameters, menv))
         else
           m.notInvocable
-            .orElse(targetless)
-            .orElse(signatureProblem(m.parameters, m.typeParameters.map(_.upperBound), Emitter.methodEnv(spec, m)))
             .orElse(
-              // Instantiated at its upper bound, a type parameter with a lower bound (`B >: A <: AnyRef`) may violate
-              // it (milestone 8, `List.mapConserve`).
-              m.typeParameters
-                .find(tp => tp.lowerBound != Type.Class(Type.NothingSymbol) && tp.upperBound != Type.Class(Type.AnySymbol))
-                .map(tp => "type parameter " + tp.name + " has a lower bound and an upper bound")
+              orGeneric(
+                m.id,
+                targetless
+                  .orElse(signatureProblem(m.parameters, m.typeParameters.map(_.upperBound), menv))
+                  .orElse(
+                    // Instantiated at its upper bound, a type parameter with a lower bound (`B >: A <: AnyRef`) may
+                    // violate it (milestone 8, `List.mapConserve`).
+                    m.typeParameters
+                      .find(tp => tp.lowerBound != Type.Class(Type.NothingSymbol) && tp.upperBound != Type.Class(Type.AnySymbol))
+                      .map(tp => "type parameter " + tp.name + " has a lower bound and an upper bound")
+                  ),
+                Generic.problem(spec, m.id, m.typeParameters, m.parameters, menv)
+              )
             )
             .orElse(
               // A context function result would be applied to a given at the call in generated code (milestone 8).
               if Renderer.isContextFunction(m.returnType) then Some("result type " + m.returnType.show + " is a context function type") else None
             )
+      if reason.isDefined then generic -= m.id
       reason.foreach { r =>
         val severity = if r == "inline method" then "info" else "warning"
         report(Diagnostic.NotInvocable, severity, c.position(m.id), "method " + m.id + " is not invocable: " + r)
@@ -517,76 +542,55 @@ object Generator:
       else m.copy(defaultsIndex = defaultsIndex(m.id, m.index, m.visibility, m.parameters, "method"))
     }
     val properties = spec.properties.map { p0 =>
-      // A property the generated class cannot read: its class has no target-taking dispatch, or its type is a context
-      // function (milestone 8). Neither writable nor updatable then. On Scala.js also a `@static` field (JsStaticField),
-      // reported as info: nothing in the class can change it.
+      // A property the generated class cannot read: its type is a context function (milestone 8), or, in a class with a
+      // higher-kinded type parameter, the generic helper's type parameter clause cannot be written. Neither writable nor
+      // updatable then. On Scala.js also a `@static` field (JsStaticField), reported as info: nothing in the class can
+      // change it.
       val unreadable =
         if isPrivate(p0.visibility) then None
         else
-          targetless
-            .orElse(if Renderer.isContextFunction(p0.tpe) then Some("its type " + p0.tpe.show + " is a context function type") else None)
+          (if Renderer.isContextFunction(p0.tpe) then Some("its type " + p0.tpe.show + " is a context function type") else None)
             .orElse(if platform == "js" && p0.field.exists(_.isStatic) then Some(JsStaticField) else None)
+            .orElse(orGeneric(p0.id, targetless, Generic.clause(spec, p0.id, Nil).left.toOption))
       val p = unreadable match
         case Some(r) =>
+          generic -= p0.id
           report(Diagnostic.NotReadable, if r == JsStaticField then "info" else "warning", c.position(p0.id), "property " + p0.id + " is not readable: " + r)
           p0.copy(setter = -1, updater = -1, notReadable = Some(r))
         case None =>
           p0.notReadable.foreach(r => report(Diagnostic.NotReadable, if r == "inline method" then "info" else "warning", c.position(p0.id), "property " + p0.id + " is not readable: " + r))
           p0
+      // Phase 6: a property whose type the direct setter cannot cast to (a type parameter with an F-bound) is written
+      // and updated through a generic helper where one can be written.
+      val direct = Renderer.source(p.tpe, env).isDefined
+      if !direct && !isPrivate(p.visibility) && p.notReadable.isEmpty && (p.setter >= 0 || p.updater >= 0) && Generic.propertyProblem(spec, p.id, p.tpe).isEmpty then
+        generic += p.id
+      val typed = if generic(p.id) then Generic.render(p.tpe, spec, p.id).isDefined else direct
       val writable =
-        if p.setter >= 0 && !isPrivate(p.visibility) && Renderer.source(p.tpe, env).isEmpty then
+        if p.setter >= 0 && !isPrivate(p.visibility) && !typed then
           report(Diagnostic.NotWritable, "warning", c.position(p.id), "property " + p.id + " is described as read-only: its type " + p.tpe.show + " is outside the renderable subset")
           p.copy(setter = -1)
         else p
-      if writable.updater >= 0 && (Renderer.source(p.tpe, env).isEmpty || unboundedClassParams.nonEmpty) then
+      if writable.updater >= 0 && (!typed || (unboundedClassParams.nonEmpty && !generic(p.id))) then
         report(Diagnostic.NotUpdatable, "warning", c.position(p.id), "property " + p.id + " is not updatable: its type " + p.tpe.show + " or a bound of the class is outside the renderable subset")
         writable.copy(updater = -1)
       else writable
     }
-    c.copy(spec = numberInstances(spec.copy(constructors = constructors, methods = methods, properties = properties)))
+    c.copy(spec = numberInstances(spec.copy(constructors = constructors, methods = methods, properties = properties)), generic = generic.toSet)
 
   /** Numbers the annotation instances of a class in the order documented on `AnnotationSpec.instance`: an annotation
     * whose provisional index is 0 (an instance can be generated) gets the next number, the others keep `-1`.
     */
   private def numberInstances(spec: ClassSpec): ClassSpec =
+    // The order is the codec's (SpecCodec.mapAnnotationOccurrences), which `x K` uses as well (phase 6).
     var next = 0
-    def number(as: Seq[AnnotationSpec]): Seq[AnnotationSpec] =
-      as.map { a =>
-        if a.instance < 0 then a
-        else
-          val n = next
-          next += 1
-          a.copy(instance = n)
-      }
-    def clauses(cs: Seq[com.anjunar.scalaee.reflection.spi.ParameterClause]) =
-      cs.map(cl => cl.copy(parameters = cl.parameters.map(p => p.copy(annotations = number(p.annotations)))))
-    val classAnnotations = number(spec.annotations)
-    val constructors = spec.constructors.map { k =>
-      val own = number(k.annotations)
-      k.copy(annotations = own, clauses = clauses(k.clauses))
+    com.anjunar.scalaee.reflection.spi.SpecCodec.mapAnnotationOccurrences(spec) { (a, _) =>
+      if a.instance < 0 then a
+      else
+        val n = next
+        next += 1
+        a.copy(instance = n)
     }
-    val properties = spec.properties.map(p => p.copy(annotations = number(p.annotations)))
-    val methods = spec.methods.map { m =>
-      val own = number(m.annotations)
-      m.copy(annotations = own, clauses = clauses(m.clauses))
-    }
-    // The copied annotations of 8.7 after every declared one, so that a class without copies keeps its numbering.
-    val classCopies    = number(spec.copiedAnnotations)
-    val propertyCopies = properties.map(p => p.copy(copiedAnnotations = number(p.copiedAnnotations)))
-    val methodCopies = methods.map { m =>
-      val own = number(m.copiedAnnotations)
-      m.copy(
-        copiedAnnotations = own,
-        clauses = m.clauses.map(cl => cl.copy(parameters = cl.parameters.map(p => p.copy(copiedAnnotations = number(p.copiedAnnotations)))))
-      )
-    }
-    // Phase 2, after everything of before, so that a class without these keeps its numbering: the annotations of the
-    // class's type parameters, of each method's type parameters, then the carried meta-annotations (8.1, 8.5).
-    val classTypeParameters = spec.typeParameters.map(tp => tp.copy(annotations = number(tp.annotations)))
-    val methodTypeParameters = methodCopies.map(m => m.copy(typeParameters = m.typeParameters.map(tp => tp.copy(annotations = number(tp.annotations)))))
-    val carried = number(spec.carriedMetaAnnotations)
-    spec.copy(annotations = classAnnotations, constructors = constructors, properties = propertyCopies, methods = methodTypeParameters, copiedAnnotations = classCopies,
-      typeParameters = classTypeParameters, carriedMetaAnnotations = carried)
 
   /** Phase 2 (8.2, 8.6): an error diagnostic (an argument outside the subset for an annotation class marked `@reflect`,
     * R102; a malformed `@reflect` annotation class, R115) fails the generator, and with it the build, after the

@@ -1,5 +1,5 @@
-# Decoded model of module com_anjunar_ap0_ext (ABI 4, format 2): 11 classes
-index (689 bytes encoded)
+# Decoded model of module com_anjunar_ap0_ext (ABI 4, format 2): 12 classes
+index (772 bytes encoded)
   slot 0 ext/Accounts# Class ext.Accounts ext.Accounts
     annotations []
     baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
@@ -27,15 +27,18 @@ index (689 bytes encoded)
   slot 8 ext/Target# Class ext.Target ext.Target
     annotations []
     baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
-  slot 9 ext/Vault# Class ext.Vault ext.Vault
+  slot 9 ext/TopLevel$package. Object ext.TopLevel$package ext.TopLevel$package$
     annotations []
     baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
-  slot 10 ext/Vault. Object ext.Vault ext.Vault$
+  slot 10 ext/Vault# Class ext.Vault ext.Vault
     annotations []
     baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
-class ext/Accounts# (466 bytes encoded)
+  slot 11 ext/Vault. Object ext.Vault ext.Vault$
+    annotations []
+    baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
+class ext/Accounts# (330 bytes encoded)
   fullName ext.Accounts; binaryName ext.Accounts; kind Class; runtimeClass #0
-  classes #0 _root_.ext.Accounts, #1 _root_.java.lang.Object, #2 _root_.scala.Long
+  classes #0 _root_.ext.Accounts, #1 _root_.scala.Long
   parent java/lang/Object#
   base ext/Accounts#
   base java/lang/Object#
@@ -43,15 +46,15 @@ class ext/Accounts# (466 bytes encoded)
   base scala/Any#
   constructor `<init>`(). index 0 primary
     clause plain
-  method describe(). describe index - returns java/lang/String# (not invocable: parameter id: UserId is outside the renderable subset)
+  method describe(). describe index 0 returns java/lang/String#
     clause plain
       parameter id: ext/Ids.UserId#[] class #1
-  method next(). next index - returns ext/Ids.UserId#[] (not invocable: parameter id: UserId is outside the renderable subset)
+  method next(). next index 1 returns ext/Ids.UserId#[]
     clause plain
       parameter id: ext/Ids.UserId#[] class #1
   method plain(). plain index 2 returns java/lang/String#
     clause plain
-      parameter id: scala/Long# class #2
+      parameter id: scala/Long# class #1
 class ext/Box# (467 bytes encoded)
   fullName ext.Box; binaryName ext.Box; kind Class; runtimeClass #0
   classes #0 _root_.ext.Box[?], #1 _root_.java.lang.Object
@@ -86,7 +89,7 @@ class ext/Box. (317 bytes encoded)
     typeParameter A Invariant >: scala/Nothing# <: scala/Any#
     clause plain
       parameter a: ext/Box.of().{0} class #2
-class ext/Ids. (281 bytes encoded)
+class ext/Ids. (213 bytes encoded)
   fullName ext.Ids; binaryName ext.Ids$; kind Object; runtimeClass #0
   classes #0 _root_.ext.Ids.type, #1 _root_.java.lang.Object
   parent java/lang/Object#
@@ -95,7 +98,7 @@ class ext/Ids. (281 bytes encoded)
   base scala/Matchable#
   base scala/Any#
   modifiers final
-  method raw(). raw index - returns scala/Long# (not invocable: parameter id: UserId is outside the renderable subset)
+  method raw(). raw index 0 returns scala/Long#
     modifiers extension
     clause plain
       parameter id: ext/Ids.UserId#[] class #1
@@ -159,9 +162,9 @@ class ext/OrderRecord# (826 bytes encoded)
     field
   property total(). total Def: scala/Double# class #3 get 5 set -
   property toString(). toString Def: java/lang/String# class #2 get 6 set -
-class ext/Ranking# (605 bytes encoded)
+class ext/Ranking# (419 bytes encoded)
   fullName ext.Ranking; binaryName ext.Ranking; kind Class; runtimeClass #0
-  classes #0 _root_.ext.Ranking, #1 _root_.java.lang.Comparable[?], #2 _root_.java.lang.Object
+  classes #0 _root_.ext.Ranking, #1 _root_.java.lang.Comparable[?], #2 _root_.scala.collection.Iterable[?]
   parent java/lang/Object#
   base ext/Ranking#
   base java/lang/Object#
@@ -169,12 +172,12 @@ class ext/Ranking# (605 bytes encoded)
   base scala/Any#
   constructor `<init>`(). index 0 primary
     clause plain
-  method max(). max index - returns ext/Ranking#max().{0} (not invocable: type parameter bound Comparable[max()#0] is outside the renderable subset)
+  method max(). max index 0 returns ext/Ranking#max().{0}
     typeParameter A Invariant >: scala/Nothing# <: java/lang/Comparable#[ext/Ranking#max().{0}]
     clause plain
       parameter a: ext/Ranking#max().{0} class #1
       parameter b: ext/Ranking#max().{0} class #1
-  method sizeOf(). sizeOf index - returns scala/Int# (not invocable: type parameter bound [_$1] =>> Iterable[?] is outside the renderable subset)
+  method sizeOf(). sizeOf index 1 returns scala/Int#
     typeParameter F Invariant >: scala/Nothing# <: [=>:scala/Nothing#<:scala/Any#]=>>scala/collection/Iterable#[?>:scala/Nothing#<:scala/Any#]
     clause plain
       parameter items: ext/Ranking#sizeOf().{0}[scala/Int#] class #2
@@ -206,6 +209,20 @@ class ext/Target# (390 bytes encoded)
       parameter b: scala/Int# class #1
       parameter c: scala/Int# class #1
       parameter d: scala/Int# class #1
+class ext/TopLevel$package. (282 bytes encoded)
+  fullName ext.TopLevel$package; binaryName ext.TopLevel$package$; kind Object; runtimeClass #0
+  classes #0 _root_.ext.`TopLevel$package`.type, #1 _root_.scala.Int, #2 _root_.java.lang.String
+  parent java/lang/Object#
+  base ext/TopLevel$package.type
+  base java/lang/Object#
+  base scala/Matchable#
+  base scala/Any#
+  modifiers final
+  property answer. answer Val: scala/Int# class #1 get 0 set -
+    field
+  method shout(). shout index 0 returns java/lang/String#
+    clause plain
+      parameter text: java/lang/String# class #2
 class ext/Vault# (854 bytes encoded)
   fullName ext.Vault; binaryName ext.Vault; kind Class; runtimeClass #0
   classes #0 _root_.ext.Vault, #1 _root_.java.lang.String, #2 _root_.scala.Long, #3 _root_.scala.Int
@@ -244,5 +261,29 @@ class ext/Vault. (218 bytes encoded)
   method open(). open index 0 returns ext/Vault#
     clause plain
       parameter owner: java/lang/String# class #1
-types (1 declarations, 76 bytes encoded)
+types (13 declarations, 2139 bytes encoded)
+  skeleton com/anjunar/scalaee/reflection/PrivateAccess# Class abstract [T Invariant scala/Nothing# .. scala/Any#]
+    bases com/anjunar/scalaee/reflection/PrivateAccess#[com/anjunar/scalaee/reflection/PrivateAccess#{0}], java/lang/Object#, scala/Matchable#, scala/Any#
   opaque ext/Ids.UserId# <: scala/Any# = scala/Long#
+  skeleton java/io/Serializable# JavaInterface abstract
+    bases java/io/Serializable#, scala/Any#
+  skeleton java/lang/CharSequence# JavaInterface abstract
+    bases java/lang/CharSequence#, java/lang/Object#, scala/Matchable#, scala/Any#
+  skeleton java/lang/Comparable# JavaInterface abstract [T Invariant scala/Nothing# .. java/lang/Object#]
+    bases java/lang/Comparable#[java/lang/Comparable#{0}], java/lang/Object#, scala/Matchable#, scala/Any#
+  skeleton java/lang/String# JavaClass final
+    bases java/lang/String#, java/lang/constant/ConstantDesc#, java/lang/constant/Constable#, java/lang/CharSequence#, java/lang/Comparable#[java/lang/String#], java/io/Serializable#, java/lang/Object#, scala/Matchable#, scala/Any#
+  skeleton java/lang/constant/Constable# JavaInterface abstract
+    bases java/lang/constant/Constable#, java/lang/Object#, scala/Matchable#, scala/Any#
+  skeleton java/lang/constant/ConstantDesc# JavaInterface abstract sealed
+    bases java/lang/constant/ConstantDesc#, java/lang/Object#, scala/Matchable#, scala/Any#
+  skeleton scala/collection/Iterable# Trait abstract [A Covariant scala/Nothing# .. scala/Any#]
+    bases scala/collection/Iterable#[scala/collection/Iterable#{0}], scala/collection/IterableFactoryDefaults#[scala/collection/Iterable#{0},scala/collection/Iterable#], scala/collection/IterableOps#[scala/collection/Iterable#{0},scala/collection/Iterable#,scala/collection/Iterable#[scala/collection/Iterable#{0}]], scala/collection/IterableOnceOps#[scala/collection/Iterable#{0},scala/collection/Iterable#,scala/collection/Iterable#[scala/collection/Iterable#{0}]], scala/collection/IterableOnce#[scala/collection/Iterable#{0}], java/lang/Object#, scala/Matchable#, scala/Any#
+  skeleton scala/collection/IterableFactoryDefaults# Trait abstract [A Covariant scala/Nothing# .. scala/Any#, CC Covariant scala/Nothing# .. [=>:scala/Nothing#<:scala/Any#]=>>scala/collection/IterableOps#[^0.0,scala/collection/IterableFactoryDefaults#{1},scala/collection/IterableFactoryDefaults#{1}[^0.0]]]
+    bases scala/collection/IterableFactoryDefaults#[scala/collection/IterableFactoryDefaults#{0},scala/collection/IterableFactoryDefaults#{1}], scala/collection/IterableOps#[scala/collection/IterableFactoryDefaults#{0},scala/collection/IterableFactoryDefaults#{1},scala/collection/IterableFactoryDefaults#{1}[scala/collection/IterableFactoryDefaults#{0}]], scala/collection/IterableOnceOps#[scala/collection/IterableFactoryDefaults#{0},scala/collection/IterableFactoryDefaults#{1},scala/collection/IterableFactoryDefaults#{1}[scala/collection/IterableFactoryDefaults#{0}]], scala/collection/IterableOnce#[scala/collection/IterableFactoryDefaults#{0}], java/lang/Object#, scala/Matchable#, scala/Any#
+  skeleton scala/collection/IterableOnce# Trait abstract [A Covariant scala/Nothing# .. scala/Any#]
+    bases scala/collection/IterableOnce#[scala/collection/IterableOnce#{0}], scala/Any#
+  skeleton scala/collection/IterableOnceOps# Trait abstract [A Covariant scala/Nothing# .. scala/Any#, CC Covariant scala/Nothing# .. [=>:scala/Nothing#<:scala/Any#]=>>scala/Any#, C Covariant scala/Nothing# .. scala/Any#]
+    bases scala/collection/IterableOnceOps#[scala/collection/IterableOnceOps#{0},scala/collection/IterableOnceOps#{1},scala/collection/IterableOnceOps#{2}], scala/collection/IterableOnce#[scala/collection/IterableOnceOps#{0}], scala/Any#
+  skeleton scala/collection/IterableOps# Trait abstract [A Covariant scala/Nothing# .. scala/Any#, CC Covariant scala/Nothing# .. [=>:scala/Nothing#<:scala/Any#]=>>scala/Any#, C Covariant scala/Nothing# .. scala/Any#]
+    bases scala/collection/IterableOps#[scala/collection/IterableOps#{0},scala/collection/IterableOps#{1},scala/collection/IterableOps#{2}], scala/collection/IterableOnceOps#[scala/collection/IterableOps#{0},scala/collection/IterableOps#{1},scala/collection/IterableOps#{2}], scala/collection/IterableOnce#[scala/collection/IterableOps#{0}], scala/Any#

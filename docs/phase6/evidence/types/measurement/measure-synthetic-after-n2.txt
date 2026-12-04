@@ -1,0 +1,25 @@
+# measure-phase1.ps1 -Tag 6t-after-n2, root C:\Users\Patrick\AppData\Local\Temp\claude\s\619051025887\scratchpad\snap-after, 2026-12-03T23:29:26, 28 logical CPUs, 5 runs per number
+# git: e1436c0 Phase 6 types: fixes from verify-static, CI and the Scala.js conformance; report draft
+sbt server restarted; private action cache C:\Users\Patrick\AppData\Local\Temp\scala-ee-measure-6t-after-n2-20261203232926; SBT_OPTS -Dsbt.task.timings=true -Dsbt.task.timings.threshold=50
+machine load (start): CPU 23 %, 24 JVM/tool processes (see load-start.txt)
+warm-up build: client wall 68981 ms (not counted)
+machine load (before-native): CPU 3 %, 22 JVM/tool processes (see load-before-native.txt)
+NATIVE # synthetic: measurements of 17.5 (main class synth.Main, 5 cold processes per configuration)
+NATIVE JVM, with metadata:        registry bootstrap median 146521 us (min 132187, max 322932; all 141111,132187,185055,322932,146521); first descriptor median 260648 us (min 171313, max 458127; all 193893,171313,260648,458127,388835); first invocation median 269153 us (min 177332, max 467316; all 200648,177332,269153,467316,458729); process wall median 492 ms (min 357, max 1170; all 383,357,492,1035,1170); exit codes 0
+NATIVE JVM, without metadata:     registry bootstrap median 436160 us (min 137609, max 754487; all 665169,754487,436160,332905,137609); first descriptor median 479588 us (min 141318, max 758831; all 667537,758831,479588,336205,141318); first invocation n/a; process wall median 1114 ms (min 278, max 1202; all 1114,1202,1133,762,278); exit codes 0
+NATIVE JVM stdout (with):         synthetic module: 1112 described classes in modules com_anjunar_ap0_synthetic | C0500: 16 members; greet(String, Int) -> xfive hundredfive hundred; score -> 1.5; @Tag Map(name -> Str(c0500), weight -> Integral(500,Int))
+NATIVE JVM stdout (without):      synthetic module: 0 described classes in modules  | C0500: not described (no metadata on the classpath)
+NATIVE native build, with metadata:    41.172 s, executable 28311552 bytes (27,00 MiB)
+NATIVE native build, without metadata: 36.051 s, executable 14733312 bytes (14,05 MiB)
+NATIVE native build, without metadata, application reachable: 44.574 s, executable 23363584 bytes (22,28 MiB)
+NATIVE metadata adds: 13578240 bytes (12,95 MiB)
+NATIVE of which application code made reachable: 8630272 bytes (8,23 MiB); metadata alone: 4947968 bytes (4,72 MiB)
+NATIVE native, with metadata:     registry bootstrap median 1743 us (min 1708, max 1834; all 1834,1743,1733,1743,1708); first descriptor median 1944 us (min 1920, max 2060; all 2060,1944,1935,1947,1920); first invocation median 2078 us (min 2064, max 2204; all 2204,2078,2078,2084,2064); process wall median 23 ms (min 23, max 49; all 49,23,23,23,23); exit codes 0
+NATIVE native, without metadata:  registry bootstrap median 924 us (min 881, max 1014; all 1014,893,924,944,881); first descriptor median 928 us (min 884, max 1018; all 1018,897,928,948,884); first invocation n/a; process wall median 22 ms (min 21, max 48; all 45,48,22,21,22); exit codes 0
+NATIVE native, reachable:         registry bootstrap median 851 us (min 821, max 935; all 935,851,859,822,821); first descriptor median 854 us (min 823, max 938; all 938,854,862,825,823); first invocation n/a; process wall median 22 ms (min 22, max 48; all 48,22,22,22,22); exit codes 0
+NATIVE native stdout (with):      synthetic module: 1112 described classes in modules com_anjunar_ap0_synthetic | C0500: 16 members; greet(String, Int) -> xfive hundredfive hundred; score -> 1.5; @Tag Map(name -> Str(c0500), weight -> Integral(500,Int))
+NATIVE builder synthetic-with-metadata: 3,1s (7,9% of total time) in 913 GCs | Peak RSS: 2,55GiB | CPU load: 9,55
+NATIVE builder synthetic-without-metadata: 2,2s (6,3% of total time) in 705 GCs | Peak RSS: 1,80GiB | CPU load: 8,31
+NATIVE builder synthetic-reachable-without-metadata: 3,0s (7,1% of total time) in 574 GCs | Peak RSS: 2,85GiB | CPU load: 8,25
+machine load (end): CPU 14 %, 21 JVM/tool processes (see load-end.txt)
+# done 2026-12-03T23:33:10

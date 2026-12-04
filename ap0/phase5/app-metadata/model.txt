@@ -1,124 +1,60 @@
-# Decoded model of module com_anjunar_ap0_phase5_app (ABI 4, format 2): 17 classes
-index (2934 bytes encoded)
-  metaAnnotations scala/volatile# carrier 16 [scala/annotation/meta/field#]
+# Decoded model of module com_anjunar_ap0_phase5_app (ABI 4, format 2): 10 classes
+index (1721 bytes encoded)
   proxyShape 0 [com/acme/proxy/Auditable#, p5/lib/Clock#]
     member 0 invoke com/acme/proxy/Auditable# com/acme/proxy/Auditable#find().
     member 1 invoke com/acme/proxy/Auditable# com/acme/proxy/Auditable#audit().
     member 2 get p5/lib/Clock# p5/lib/Clock#zone().
     member 3 invoke p5/lib/Clock# p5/lib/Clock#now().
-  proxyShape 1 [com/acme/proxy/Greeter#]
-    member 0 get com/acme/proxy/Greeter# com/acme/proxy/Greeter#greeting().
-    member 1 invoke com/acme/proxy/Greeter# com/acme/proxy/Greeter#greet().
-    member 2 invoke com/acme/proxy/Greeter# com/acme/proxy/Greeter#greetLater().
-    member 3 invoke com/acme/proxy/Greeter# com/acme/proxy/Greeter#shout().
-  proxyShape 2 [com/acme/proxy/Greeter#, p5/lib/Clock#]
+  proxyShape 1 [com/acme/proxy/Greeter#, p5/lib/Clock#]
     member 0 get com/acme/proxy/Greeter# com/acme/proxy/Greeter#greeting().
     member 1 invoke com/acme/proxy/Greeter# com/acme/proxy/Greeter#greet().
     member 2 invoke com/acme/proxy/Greeter# com/acme/proxy/Greeter#greetLater().
     member 3 invoke com/acme/proxy/Greeter# com/acme/proxy/Greeter#shout().
     member 4 get p5/lib/Clock# p5/lib/Clock#zone().
     member 5 invoke p5/lib/Clock# p5/lib/Clock#now().
-  proxyShape 3 [java/io/Closeable#]
-    member 0 invoke java/io/Closeable# java/io/Closeable#close().
-  proxyShape 4 [p5/app/Basket#]
-    member 0 invoke p5/app/Basket# p5/app/Basket#put().
-    member 1 invoke p5/app/Basket# p5/app/Basket#label().
-  proxyShape 5 [p5/app/Inventory#]
+  proxyShape 2 [p5/app/Inventory#]
     member 0 invoke p5/app/Inventory# p5/app/Inventory#count().
-  proxyShape 6 [p5/app/Ledger#]
+  proxyShape 3 [p5/app/Ledger#]
     member 0 invoke p5/app/Ledger# p5/app/Ledger#balance().
-  proxyShape 7 [p5/app/Notifier#]
+  proxyShape 4 [p5/app/Notifier#]
     member 0 invoke p5/app/Notifier# p5/app/Notifier#send().
-  proxyShape 8 [p5/lib/Tally#]
-    member 0 invoke p5/lib/Tally# p5/lib/Tally#add().
-    member 1 invoke p5/lib/Tally# p5/lib/Tally#current().
-  slot 0 java/io/Closeable# JavaInterface java.io.Closeable java.io.Closeable
-    annotations []
-    baseClasses [java/lang/AutoCloseable#, java/lang/Object#, scala/Matchable#, scala/Any#]
-    proxyable
-  slot 1 java/lang/AutoCloseable# JavaInterface java.lang.AutoCloseable java.lang.AutoCloseable
-    annotations []
-    baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
-    proxyable
-  slot 2 p5/app/AppService# Class p5.app.AppService p5.app.AppService
+  slot 0 p5/app/AppService# Class p5.app.AppService p5.app.AppService
     annotations [p5/lib/RequestScoped#]
     baseClasses [com/acme/proxy/Auditable#, p5/lib/Clock#, java/lang/Object#, scala/Matchable#, scala/Any#]
     notDelegable it is final: no generated class can extend it
     notInterceptable it is final: no generated class can extend it
-  slot 3 p5/app/Basket# Class p5.app.Basket p5.app.Basket
-    annotations []
-    baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
-    notInterceptable it requests no intercepted subclass: its requests (requested by the result type of p5.app.BasketProducer.basket) ask for a delegating proxy only
-  slot 4 p5/app/BasketProducer. Object p5.app.BasketProducer p5.app.BasketProducer$
-    annotations []
-    baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
-  slot 5 p5/app/ClockGreeter# Class p5.app.ClockGreeter p5.app.ClockGreeter
+  slot 1 p5/app/ClockGreeter# Class p5.app.ClockGreeter p5.app.ClockGreeter
     annotations []
     baseClasses [p5/lib/Clock#, com/acme/proxy/Greeter#, java/lang/Object#, scala/Matchable#, scala/Any#]
-  slot 6 p5/app/Decorated# Class p5.app.Decorated p5.app.Decorated
+  slot 2 p5/app/Decorated# Class p5.app.Decorated p5.app.Decorated
     annotations []
     baseClasses [p5/app/Notifier#, java/lang/Object#, scala/Matchable#, scala/Any#]
-  slot 7 p5/app/Inventory# Trait p5.app.Inventory p5.app.Inventory
+  slot 3 p5/app/Inventory# Trait p5.app.Inventory p5.app.Inventory
     annotations []
     baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
     proxyable
-  slot 8 p5/app/InventoryImpl# Class p5.app.InventoryImpl p5.app.InventoryImpl
+  slot 4 p5/app/InventoryImpl# Class p5.app.InventoryImpl p5.app.InventoryImpl
     annotations [p5/lib/OptionalScoped#]
     baseClasses [p5/app/Inventory#, java/lang/Object#, scala/Matchable#, scala/Any#]
     notDelegable it is final: no generated class can extend it
     notInterceptable it is final: no generated class can extend it
-  slot 9 p5/app/Ledger# Trait p5.app.Ledger p5.app.Ledger
+  slot 5 p5/app/Ledger# Trait p5.app.Ledger p5.app.Ledger
     annotations []
     baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
     proxyable
-  slot 10 p5/app/LedgerImpl# Class p5.app.LedgerImpl p5.app.LedgerImpl
+  slot 6 p5/app/LedgerImpl# Class p5.app.LedgerImpl p5.app.LedgerImpl
     annotations []
     baseClasses [p5/app/Ledger#, java/lang/Object#, scala/Matchable#, scala/Any#]
-  slot 11 p5/app/LogNotifier# Class p5.app.LogNotifier p5.app.LogNotifier
+  slot 7 p5/app/LogNotifier# Class p5.app.LogNotifier p5.app.LogNotifier
     annotations []
     baseClasses [p5/app/Notifier#, java/lang/Object#, scala/Matchable#, scala/Any#]
-  slot 12 p5/app/Notifier# Trait p5.app.Notifier p5.app.Notifier
+  slot 8 p5/app/Notifier# Trait p5.app.Notifier p5.app.Notifier
     annotations []
     baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
     proxyable
-  slot 13 p5/app/Producers. Object p5.app.Producers p5.app.Producers$
+  slot 9 p5/app/Producers. Object p5.app.Producers p5.app.Producers$
     annotations []
     baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
-  slot 14 p5/app/ResourceProducer. Object p5.app.ResourceProducer p5.app.ResourceProducer$
-    annotations []
-    baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
-  slot 15 p5/app/TallyProducer. Object p5.app.TallyProducer p5.app.TallyProducer$
-    annotations []
-    baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
-  slot 16 p5/app/TrackedResource# Class p5.app.TrackedResource p5.app.TrackedResource
-    annotations []
-    baseClasses [java/io/Closeable#, java/lang/AutoCloseable#, java/lang/Object#, scala/Matchable#, scala/Any#]
-class java/io/Closeable# (266 bytes encoded)
-  fullName java.io.Closeable; binaryName java.io.Closeable; kind JavaInterface; runtimeClass #0
-  classes #0 _root_.java.io.Closeable
-  parent java/lang/Object#
-  parent java/lang/AutoCloseable#
-  base java/io/Closeable#
-  base java/lang/AutoCloseable#
-  base java/lang/Object#
-  base scala/Matchable#
-  base scala/Any#
-  modifiers abstract
-  method close(). close index 0 returns scala/Unit#
-    modifiers abstract
-    clause plain
-class java/lang/AutoCloseable# (253 bytes encoded)
-  fullName java.lang.AutoCloseable; binaryName java.lang.AutoCloseable; kind JavaInterface; runtimeClass #0
-  classes #0 _root_.java.lang.AutoCloseable
-  parent java/lang/Object#
-  base java/lang/AutoCloseable#
-  base java/lang/Object#
-  base scala/Matchable#
-  base scala/Any#
-  modifiers abstract
-  method close(). close index 0 returns scala/Unit#
-    modifiers abstract
-    clause plain
 class p5/app/AppService# (552 bytes encoded)
   fullName p5.app.AppService; binaryName p5.app.AppService; kind Class; runtimeClass #0
   classes #0 _root_.p5.app.AppService, #1 _root_.java.lang.String, #2 _root_.scala.Int
@@ -147,33 +83,6 @@ class p5/app/AppService# (552 bytes encoded)
   method audit(). audit index 2 returns java/lang/String#
     overrides [com/acme/proxy/Auditable#audit().]
     clause plain
-class p5/app/Basket# (276 bytes encoded)
-  fullName p5.app.Basket; binaryName p5.app.Basket; kind Class; runtimeClass #0
-  classes #0 _root_.p5.app.Basket, #1 _root_.java.lang.String
-  parent java/lang/Object#
-  base p5/app/Basket#
-  base java/lang/Object#
-  base scala/Matchable#
-  base scala/Any#
-  constructor `<init>`(). index 0 primary
-    clause plain
-      parameter owner: java/lang/String# class #1
-  method put(). put index 0 returns scala/Int#
-    clause plain
-      parameter item: java/lang/String# class #1
-  method label(). label index 1 returns java/lang/String#
-    clause plain
-class p5/app/BasketProducer. (255 bytes encoded)
-  fullName p5.app.BasketProducer; binaryName p5.app.BasketProducer$; kind Object; runtimeClass #0
-  classes #0 _root_.p5.app.BasketProducer.type, #1 _root_.p5.app.Basket
-  parent java/lang/Object#
-  base p5/app/BasketProducer.type
-  base java/lang/Object#
-  base scala/Matchable#
-  base scala/Any#
-  modifiers final
-  property basket(). basket Def: p5/app/Basket# class #1 get 0 set -
-    annotation p5/lib/Produced# instance 0 () site Getter
 class p5/app/ClockGreeter# (652 bytes encoded)
   fullName p5.app.ClockGreeter; binaryName p5.app.ClockGreeter; kind Class; runtimeClass #0
   classes #0 _root_.p5.app.ClockGreeter, #1 _root_.java.lang.String
@@ -328,47 +237,20 @@ class p5/app/Producers. (311 bytes encoded)
   method service(). service index 0 returns p5/app/AppService#
     annotation p5/lib/Session# instance 1 () site Method
     clause plain
-class p5/app/ResourceProducer. (269 bytes encoded)
-  fullName p5.app.ResourceProducer; binaryName p5.app.ResourceProducer$; kind Object; runtimeClass #0
-  classes #0 _root_.p5.app.ResourceProducer.type, #1 _root_.java.io.Closeable
-  parent java/lang/Object#
-  base p5/app/ResourceProducer.type
-  base java/lang/Object#
-  base scala/Matchable#
-  base scala/Any#
-  modifiers final
-  property resource(). resource Def: java/io/Closeable# class #1 get 0 set -
-    annotation p5/lib/Produced# instance 0 () site Getter
-class p5/app/TallyProducer. (249 bytes encoded)
-  fullName p5.app.TallyProducer; binaryName p5.app.TallyProducer$; kind Object; runtimeClass #0
-  classes #0 _root_.p5.app.TallyProducer.type, #1 _root_.p5.lib.Tally
-  parent java/lang/Object#
-  base p5/app/TallyProducer.type
-  base java/lang/Object#
-  base scala/Matchable#
-  base scala/Any#
-  modifiers final
-  property tally(). tally Def: p5/lib/Tally# class #1 get 0 set -
-    annotation p5/lib/Produced# instance 0 () site Getter
-class p5/app/TrackedResource# (481 bytes encoded)
-  fullName p5.app.TrackedResource; binaryName p5.app.TrackedResource; kind Class; runtimeClass #0
-  classes #0 _root_.p5.app.TrackedResource, #1 _root_.scala.Int
-  parent java/lang/Object#
-  parent java/io/Closeable#
-  base p5/app/TrackedResource#
-  base java/io/Closeable#
-  base java/lang/AutoCloseable#
-  base java/lang/Object#
-  base scala/Matchable#
-  base scala/Any#
-  carriedMetaAnnotations
-    annotation scala/annotation/meta/field# instance 1 () on scala/volatile# site Class
-  modifiers final
-  constructor `<init>`(). index 0 primary
-    clause plain
-  property closes. closes Var: scala/Int# class #1 get 0 set 0
-    field annotations [0]
-    annotation scala/volatile# instance 0 () site Field
-  method close(). close index 0 returns scala/Unit#
-    overrides [java/io/Closeable#close()., java/lang/AutoCloseable#close().]
-    clause plain
+types (8 declarations, 965 bytes encoded)
+  skeleton java/io/Serializable# JavaInterface abstract
+    bases java/io/Serializable#, scala/Any#
+  skeleton java/lang/CharSequence# JavaInterface abstract
+    bases java/lang/CharSequence#, java/lang/Object#, scala/Matchable#, scala/Any#
+  skeleton java/lang/Comparable# JavaInterface abstract [T Invariant scala/Nothing# .. java/lang/Object#]
+    bases java/lang/Comparable#[java/lang/Comparable#{0}], java/lang/Object#, scala/Matchable#, scala/Any#
+  skeleton java/lang/String# JavaClass final
+    bases java/lang/String#, java/lang/constant/ConstantDesc#, java/lang/constant/Constable#, java/lang/CharSequence#, java/lang/Comparable#[java/lang/String#], java/io/Serializable#, java/lang/Object#, scala/Matchable#, scala/Any#
+  skeleton java/lang/constant/Constable# JavaInterface abstract
+    bases java/lang/constant/Constable#, java/lang/Object#, scala/Matchable#, scala/Any#
+  skeleton java/lang/constant/ConstantDesc# JavaInterface abstract sealed
+    bases java/lang/constant/ConstantDesc#, java/lang/Object#, scala/Matchable#, scala/Any#
+  skeleton scala/concurrent/Awaitable# Trait abstract [T Covariant scala/Nothing# .. scala/Any#]
+    bases scala/concurrent/Awaitable#[scala/concurrent/Awaitable#{0}], java/lang/Object#, scala/Matchable#, scala/Any#
+  skeleton scala/concurrent/Future# Trait abstract [T Covariant scala/Nothing# .. scala/Any#]
+    bases scala/concurrent/Future#[scala/concurrent/Future#{0}], scala/concurrent/Awaitable#[scala/concurrent/Future#{0}], java/lang/Object#, scala/Matchable#, scala/Any#

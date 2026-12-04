@@ -179,11 +179,23 @@ class ann/app/PlainAudited# (504 bytes encoded)
     clause plain
       parameter who: java/lang/String# class #1
         annotation ann/base/Named# instance 2 (value = Str(Audited.audit.who)) copied from ann/lib/Audited#audit(). site Parameter
-types (4 declarations, 337 bytes encoded)
+types (10 declarations, 942 bytes encoded)
   skeleton ann/lib/Audited# Trait abstract
     bases ann/lib/Audited#, java/lang/Object#, scala/Matchable#, scala/Any#
   skeleton java/io/Serializable# JavaInterface abstract
     bases java/io/Serializable#, scala/Any#
+  skeleton java/lang/CharSequence# JavaInterface abstract
+    bases java/lang/CharSequence#, java/lang/Object#, scala/Matchable#, scala/Any#
+  skeleton java/lang/Comparable# JavaInterface abstract [T Invariant scala/Nothing# .. java/lang/Object#]
+    bases java/lang/Comparable#[java/lang/Comparable#{0}], java/lang/Object#, scala/Matchable#, scala/Any#
+  skeleton java/lang/String# JavaClass final
+    bases java/lang/String#, java/lang/constant/ConstantDesc#, java/lang/constant/Constable#, java/lang/CharSequence#, java/lang/Comparable#[java/lang/String#], java/io/Serializable#, java/lang/Object#, scala/Matchable#, scala/Any#
+  skeleton java/lang/constant/Constable# JavaInterface abstract
+    bases java/lang/constant/Constable#, java/lang/Object#, scala/Matchable#, scala/Any#
+  skeleton java/lang/constant/ConstantDesc# JavaInterface abstract sealed
+    bases java/lang/constant/ConstantDesc#, java/lang/Object#, scala/Matchable#, scala/Any#
+  skeleton scala/DummyImplicit# Class final
+    bases scala/DummyImplicit#, java/lang/Object#, scala/Matchable#, scala/Any#
   skeleton scala/Equals# Trait abstract
     bases scala/Equals#, scala/Any#
   skeleton scala/Product# Trait abstract

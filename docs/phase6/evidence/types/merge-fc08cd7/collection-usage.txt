@@ -1,0 +1,14 @@
+[info] [collection-usage] Collection-usage scan (R7; architecture section 14.4, "Runtime code is paid per class")
+[info] [collection-usage] scala-ee-reflection-api       273 class files (16 compile time only, not scanned),  1418 uses of collection classes,  142 distinct: new 4, call 128, module 8, lambda 2
+[info] [collection-usage] scala-ee-reflection-runtime    72 class files (0 compile time only, not scanned),   773 uses of collection classes,  168 distinct: new 4, call 154, module 8, lambda 2
+[info] [collection-usage] collection classes: the packages java.util, scala.collection, scala.jdk, scala.runtime.java8; the classes scala.Array, scala.Array$, scala.Predef$, scala.runtime.Arrays$, scala.runtime.RichInt, scala.runtime.RichInt$, scala.runtime.ScalaRunTime$
+[info] [collection-usage] pinned list: collection-usage.txt, 309 entries
+[error] [collection-usage] NOT PINNED: scala-ee-reflection-api call scala/collection/mutable/ArrayBuffer.apply$mcII$sp  (in spi/SpecCodec$)
+[info] [collection-usage] result: FAIL (1 uses not pinned, 0 pinned uses that no longer occur)
+--- after 077656d ---
+[info] [collection-usage] Collection-usage scan (R7; architecture section 14.4, "Runtime code is paid per class")
+[info] [collection-usage] scala-ee-reflection-api       273 class files (16 compile time only, not scanned),  1418 uses of collection classes,  141 distinct: new 4, call 127, module 8, lambda 2
+[info] [collection-usage] scala-ee-reflection-runtime    72 class files (0 compile time only, not scanned),   773 uses of collection classes,  168 distinct: new 4, call 154, module 8, lambda 2
+[info] [collection-usage] collection classes: the packages java.util, scala.collection, scala.jdk, scala.runtime.java8; the classes scala.Array, scala.Array$, scala.Predef$, scala.runtime.Arrays$, scala.runtime.RichInt, scala.runtime.RichInt$, scala.runtime.ScalaRunTime$
+[info] [collection-usage] pinned list: collection-usage.txt, 309 entries
+[info] [collection-usage] result: PASS (0 uses not pinned, 0 pinned uses that no longer occur)

@@ -2,7 +2,7 @@
 // the first, and nothing configured but enablePlugins next to the Scala.js plugin. The plugin resolves api and runtime
 // for Scala.js (_sjs1_3), runs the generator on the JVM over the TASTy of the Scala.js compilation, compiles the metadata
 // to Scala.js IR and generates the module list of the linked program; fastLinkJS and fullLinkJS link it, Node.js runs it.
-ThisBuild / scalaVersion := "3.9.0"
+ThisBuild / scalaVersion := sys.props.getOrElse("scala.version", "3.9.0")
 ThisBuild / organization := "com.example"
 
 lazy val lib = project.enablePlugins(ScalaJSPlugin, ScalaEeReflectionPlugin)

@@ -3,7 +3,7 @@
 // across modules, inherited members with types as seen from the subclass, effective annotations from two modules up,
 // invocation through each module's generated code. Then an annotation in a changes, and c follows on an incremental
 // build.
-ThisBuild / scalaVersion := "3.9.0"
+ThisBuild / scalaVersion := sys.props.getOrElse("scala.version", "3.9.0")
 ThisBuild / organization := "com.example"
 
 lazy val a = project.enablePlugins(ScalaEeReflectionPlugin)

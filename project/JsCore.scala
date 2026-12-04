@@ -56,6 +56,10 @@ object JsCore {
     Pinned("ext", Both, "[ran]     generic class with the val form: ", Seq("-> 3 (Integer)" -> "-> 3 (Byte)"), BoxedClass),
     Pinned("ext", Both, "[ran]     (a) hydrate 1000 Order rows ", Seq("sum of amounts 249750.0" -> "sum of amounts 249750", "customer-0, 0.0, true" -> "customer-0, 0, true"), NumberText),
     Pinned("ext", Both, "[ran]     (b) hydrate 1000 OrderRecord rows ", Seq("customer-0, 0.0, true" -> "customer-0, 0, true"), NumberText),
+    // Phase 6 (docs/phase6/types.md, section 2): opaque parameters, generic helpers, top-level wrappers.
+    Pinned("ext", Both, "[refused] opaque type parameter rejects widening: ", Seq("got java.lang.Integer" -> "got java.lang.Byte"), BoxedClass),
+    Pinned("ext", Both, "[ran]     higher-kinded type parameter: ", Seq(": 3 (Integer)" -> ": 3 (Byte)"), BoxedClass),
+    Pinned("ext", Both, "[ran]     top-level definitions: ", Seq("answer = 42 (Integer)" -> "answer = 42 (Byte)"), BoxedClass),
     // Generated proxies, milestone 5 (docs/proxies/generated-proxies.md, 11.4).
     Pinned("phase5", Both, "[PASS] 03 ", Seq("proceed on another thread ran the method there (A-15)" -> "proceed on another thread not tried: no threads on Scala.js (A-15)"), NoThreads),
     Pinned("phase5", Both, "[PASS] 09 ", Seq("27 registered shapes" -> "26 registered shapes", " [Counter, JNamed]" -> ""), JavaShape),
@@ -135,8 +139,10 @@ object JsCore {
 
   final case class Outcome(where: String, variant: String, lines: Int, identical: Int, skipped: Int, pinnedUsed: Seq[Pinned], unpinned: Seq[String])
 
-  /** Compares the JVM's lines with one Scala.js output's. */
-  def compare(where: String, variant: String, jvm: Seq[String], js: Seq[String]): Outcome = {
+  /** Compares the JVM's lines with one output of another platform (`platform`, for the messages), with `pins` the
+    * differences that platform declares (Scala Native uses the same comparison with its own, project/NativeCore.scala).
+    */
+  def compare(where: String, variant: String, jvm: Seq[String], js: Seq[String], pins: Seq[Pinned] = pinned, platform: String = "Node.js"): Outcome = {
     val skips  = js.collect { case l @ Skip(n, title, _) => (l, n.toInt, title) }
     val unpinned = Vector.newBuilder[String]
     // A [SKIP] line is paired with the JVM's [PASS] line of the same number and title.
@@ -156,13 +162,13 @@ object JsCore {
     }
     val used      = Vector.newBuilder[Pinned]
     var identical = 0
-    if (jvmRest.size != jsRest.size) unpinned += s"$where/$variant: ${jvmRest.size} lines on the JVM, ${jsRest.size} on Node.js (after pairing ${skips.size} skipped checks)"
+    if (jvmRest.size != jsRest.size) unpinned += s"$where/$variant: ${jvmRest.size} lines on the JVM, ${jsRest.size} on $platform (after pairing ${skips.size} skipped checks)"
     jvmRest.zip(jsRest).zipWithIndex.foreach { case ((j, s), i) =>
       if (j == s || (skips.nonEmpty && summary(j, s))) identical += 1
       else
-        pinned.find(p => p.where == where && p.variants(variant) && p.matches(j, s)) match {
+        pins.find(p => p.where == where && p.variants(variant) && p.matches(j, s)) match {
           case Some(p) => used += p
-          case None    => unpinned += s"$where/$variant line ${i + 1}:\n  jvm  $j\n  js   $s"
+          case None    => unpinned += s"$where/$variant line ${i + 1}:\n  jvm    $j\n  ${if (platform == "Node.js") "js    " else "native"} $s"
         }
     }
     Outcome(where, variant, jvmRest.size, identical, skips.size, used.result(), unpinned.result())

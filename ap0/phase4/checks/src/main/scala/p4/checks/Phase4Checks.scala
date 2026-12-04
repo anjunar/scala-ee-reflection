@@ -30,6 +30,13 @@ object Phase4Checks:
   def main(args: Array[String]): Unit =
     tokens()
     types()
+    generics()
+    topLevel()
+    valueClasses()
+    unreflectedMembers()
+    compilerThrows()
+    secondaryConstructorDefaults()
+    selfBoundedHigherKinded()
     out += (if failures == 0 then "result: PASS" else s"result: FAIL ($failures)")
     out.result().foreach(println)
 
@@ -226,8 +233,15 @@ object Phase4Checks:
     check("conformance through a skeleton: PartialOrdering[User] <: Equiv[Admin] is No (invariant)", po.conformsTo(Reflection.typeOf[Equiv[Admin]]).isNo)
     check("a singleton type through its value: Level.Low.type <: Level is Yes",
       Type.Singleton(sym("p4/Level.Low.")).conformsTo(cls("p4/Level#")).isYes)
-    val q7 = Reflection.typeOf[ArrayBuffer[String]].conformsTo(Reflection.typeOf[Seq[String]])
-    check(s"Q-7: a class only in a signature has no skeleton: ArrayBuffer[String] <: Seq[String] is ${answer(q7)} (the compiler says yes)", !q7.isNo)
+    // Since phase 6 (P1) the module records the skeletons of the classes its signatures use: `Types.buffer` returns one.
+    // `Seq` is `scala.collection.immutable.Seq`, which `ArrayBuffer` does not extend: the compiler's own answer is asked
+    // (the phase-4 check said "the compiler says yes" for it, which was wrong).
+    val q7  = Reflection.typeOf[ArrayBuffer[String]].conformsTo(Reflection.typeOf[collection.Seq[String]])
+    val q7i = Reflection.typeOf[ArrayBuffer[String]].conformsTo(Reflection.typeOf[Seq[String]])
+    val compilerQ7  = scala.compiletime.testing.typeChecks("summon[ArrayBuffer[String] <:< collection.Seq[String]]")
+    val compilerQ7i = scala.compiletime.testing.typeChecks("summon[ArrayBuffer[String] <:< Seq[String]]")
+    check(s"Q-7: a class only in a signature has a skeleton: ArrayBuffer[String] <: collection.Seq[String] is ${answer(q7)} (the compiler: $compilerQ7)", q7.isYes && compilerQ7)
+    check(s"Q-7: ArrayBuffer[String] <: Seq[String] (immutable) is ${answer(q7i)} (the compiler: $compilerQ7i)", q7i.isNo && !compilerQ7i)
 
     // subtypesOf by conformance (9.4): Unknown is left out of subtypesOf and reported by subtypeCandidates.
     def names(ds: Seq[ClassDescriptor[?]]) = ds.map(_.name).mkString(", ")
@@ -259,11 +273,185 @@ object Phase4Checks:
       m2 == TypeMatch.Matched(Map(Type.Param(sym("p4/BoundedRepository#"), 0) -> cls("p4/Admin#"))))
     val m3 = registry.unify(bounded, Reflection.typeOf[Repository[Pet]])
     check(s"unify(Repository[T <: User], Repository[Pet]) violates the bound: ${shownMatch(m3)}", m3.isInstanceOf[TypeMatch.Mismatched])
-    // Q-7: String is in no module's type information (it is not an ancestor of a described class), so the registry
-    // cannot tell that it does not extend User.
+    // Q-7: String occurs in the module's signatures, so since phase 6 (P1) its skeleton tells that it does not extend
+    // User (before: Undecided, String was in no module's type information).
     val m3s = registry.unify(bounded, Reflection.typeOf[Repository[String]])
-    check(s"Q-7: unify(Repository[T <: User], Repository[String]) is ${shownMatch(m3s)} without a skeleton of String", m3s.isInstanceOf[TypeMatch.Undecided])
+    check(s"Q-7: unify(Repository[T <: User], Repository[String]) is ${shownMatch(m3s)} with the skeleton of String", m3s.isInstanceOf[TypeMatch.Mismatched])
     val m4 = registry.unify(bounded, Reflection.typeOf[Repository[Pet { def name: String }]])
     check(s"unify(Repository[T <: User], Repository[Pet { def name: String }]) cannot check the bound: ${shownMatch(m4)}", m4.isInstanceOf[TypeMatch.Undecided])
     val m5 = registry.unify(generic, Reflection.typeOf[Source[User]])
     check(s"unify(Repository[T], Source[User]): another class: ${shownMatch(m5)}", m5.isInstanceOf[TypeMatch.Mismatched])
+
+  // -----------------------------------------------------------------------------------------------------------------
+  // Phase 6 (docs/phase6/types.md; milestone 6 of phase 4): generic helpers and opaque parameter types (CDI RR-20)
+
+  private def throwsArgumentType(body: => Any): Boolean =
+    try { body; false }
+    catch case _: ArgumentTypeException => true
+
+  private def invocable(e: Executable): Boolean = e.invocability == Invocability.Invocable
+
+  private def generics(): Unit =
+    val g      = Reflection.of[Generics]
+    val target = new Generics
+    def method(name: String): Method[Generics] = g.methodsNamed(name).head
+    def call(name: String, args: Any*): Any    = method(name).invoke(target, args*)
+    val names = Seq("max", "least", "sizeOf", "show", "orString", "widen", "warmer", "codeLength")
+    val notInvocable = names.filterNot(n => invocable(method(n)))
+    check(s"every member of Generics is invocable: ${if notInvocable.isEmpty then "yes" else notInvocable.mkString(", ")}", notInvocable.isEmpty,
+      notInvocable.map(n => n + ": " + method(n).invocability).mkString("; "))
+    check("F-bound: max[T <: Ordered[T]](List(1, 3, 2)) is Version(3)", call("max", List(Version(1), Version(3), Version(2))).toString == "Version(3)")
+    check("F-bound: least[T <: Comparable[T]](\"b\", \"a\") is a", call("least", "b", "a") == "a")
+    check(s"F-bound: the run-time class of least's parameter is its bound's erasure: ${method("least").parameters.head.runtimeClass.getName}",
+      method("least").parameters.head.runtimeClass == classOf[Comparable[?]])
+    check("higher-kinded with a bound: sizeOf[F[_] <: Iterable[?]](List(1, 2, 3)) is 3", call("sizeOf", List(1, 2, 3)) == 3)
+    check("higher-kinded: sizeOf rejects a value outside its bound's erasure", throwsArgumentType(call("sizeOf", "x")))
+    check("higher-kinded without a bound: show[F[_]](Vector(a)) is Vector(a)", call("show", Vector("a")) == "Vector(a)")
+    check("lower and upper bound: orString[B >: String <: AnyRef](s) is s", call("orString", "s") == "s")
+    check("bound that is another type parameter: widen[A <: AnyRef, B <: A](x) is x", call("widen", "x") == "x")
+    check("opaque parameter (RR-20): warmer(Celsius(20.0), 1.5) is 21.5", call("warmer", Units.celsius(20.0), 1.5) == 21.5)
+    check(s"opaque parameter: its run-time class is the underlying type's erasure: ${method("warmer").parameters.head.runtimeClass.getName}",
+      method("warmer").parameters.head.runtimeClass == classOf[Double])
+    check("opaque parameter: null is rejected like for a Double", throwsArgumentType(call("warmer", null, 1.0)))
+    check("opaque parameter: a String is rejected", throwsArgumentType(call("warmer", "20", 1.0)))
+    check("applied opaque parameter: codeLength(Code(a, b)) is 2", call("codeLength", Units.code("a", "b")) == 2)
+    check("applied opaque parameter: a Vector is not a List", throwsArgumentType(call("codeLength", Vector("a"))))
+    val forms = Reflection.of[Forms]
+    check("Forms.bounded[F[_] <: Iterable[?]] is invocable now", forms.methodsNamed("bounded").head.invoke(new Forms, List(1)) == 0)
+    check(s"a refinement in a parameter stays outside the subset (decided): ${method("named").invocability}",
+      method("named").invocability.isInstanceOf[Invocability.NotInvocable])
+
+    // A class type parameter with an F-bound: constructor, setter and method through helpers.
+    val ranked = Reflection.of[Ranked[Version]]
+    val r      = ranked.primaryConstructor.get.newInstance(Version(1))
+    check("F-bounded class: the constructor of Ranked[T <: Ordered[T]] is invocable", r.best.n == 1)
+    check("F-bounded class: offer(Version(5)) is true", ranked.methodsNamed("offer").head.invoke(r, Version(5)) == true)
+    val best = ranked.property("best").get
+    check("F-bounded class: best is writable", best.isWritable)
+    best.setAny(r, Version(7))
+    check("F-bounded class: best set to Version(7)", best.get(r).toString == "Version(7)")
+    check("F-bounded class: the setter rejects a String", throwsArgumentType(best.setAny(r, "x")))
+
+    // A higher-kinded class type parameter: every member through helpers.
+    val wrap = Reflection.of[Wrap[List, Int]]
+    val w    = wrap.primaryConstructor.get.newInstance(List(1, 2))
+    check("higher-kinded class: the constructor of Wrap[F[_], A] is invocable", w.value == List(1, 2))
+    check("higher-kinded class: the property value is readable", wrap.property("value").get.get(w) == List(1, 2))
+    check("higher-kinded class: describe is readable", wrap.property("describe").get.get(w) == "List(1, 2)")
+    check("higher-kinded class: same(List(1, 2)) is true", wrap.methodsNamed("same").head.invoke(w, List(1, 2)) == true)
+
+    // `copy` of a case class with an F-bounded type parameter.
+    val pair = Reflection.of[Pair[String]]
+    val left = pair.property("left").get
+    check("F-bounded case class: left is updatable", left.isUpdatable)
+    check("F-bounded case class: updated(left = z)", left.updatedAny(Pair("a", "b"), "z") == Pair("z", "b"))
+
+  // Top-level definitions: the wrapper of each file is an object descriptor of its own, found by its name or among the
+  // descriptors of its package; its members are invoked on its instance.
+  private def topLevel(): Unit =
+    val r = Reflection.registry
+    val wrapper = r.findObject("p4.TopLevel$package")
+    check(s"top level: p4.TopLevel$$package is described: ${wrapper.map(_.binaryName).getOrElse("no")}", wrapper.exists(_.binaryName == "p4.TopLevel$package$"))
+    wrapper.map(_.asInstanceOf[ObjectDescriptor[Any]]).foreach { w =>
+      val o = w.instance
+      check("top level: its instance is the wrapper object", o.getClass.getName == "p4.TopLevel$package$")
+      check("top level: val topAnswer is read", w.property("topAnswer").exists(_.get(o) == 42))
+      val counter = w.property("topCounter")
+      check("top level: var topCounter is writable", counter.exists(_.isWritable))
+      counter.foreach(_.setAny(o, 5))
+      check("top level: topCounter set to 5 through the descriptor", p4.topCounter == 5)
+      def call(name: String, args: Any*): Any = w.methodsNamed(name).head.invoke(o, args*)
+      check("top level: twice(4) is 8", call("twice", 4) == 8)
+      check("top level, F-bounded: firstOf(\"b\", \"a\") is a", call("firstOf", "b", "a") == "a")
+      check("top level, a default: greet(\"Ada\") is Hello, Ada", w.methodsNamed("greet").head.invokeWith(o, Arguments.named("name" -> "Ada")) == "Hello, Ada")
+      check("top level, an extension method: shout(\"hi\") is HI!", call("shout", "hi") == "HI!")
+      check("top level: a private definition is not described", w.methodsNamed("hidden").isEmpty)
+    }
+    val wrappers = r.packageOf("p4").map(_.fullName).filter(_.endsWith("$package")).sorted
+    check(s"top level: one wrapper per file of the package: ${wrappers.mkString(", ")}", wrappers == Seq("p4.TopLevel$package", "p4.TopLevelMore$package"))
+    val more = r.findObject("p4.TopLevelMore$package")
+    check("top level: thrice(3) through the second wrapper is 9",
+      more.map(_.asInstanceOf[ObjectDescriptor[Any]]).exists(m => m.methodsNamed("thrice").head.invoke(m.instance, 3) == 9))
+
+  // `null` for value-class parameters and properties (10.3): rejected like for a primitive, on every platform.
+  private def valueClasses(): Unit =
+    val s      = Reflection.of[Scales]
+    val target = new Scales
+    def method(name: String): Method[Scales] = s.methodsNamed(name).head
+    check("value class: heavier(Grams(1), Grams(2)) is Grams(2.0)", method("heavier").invoke(target, Grams(1.0), Grams(2.0)).asInstanceOf[Grams].value == 2.0)
+    check("value class: null for a Grams parameter is rejected", throwsArgumentType(method("heavier").invoke(target, null, Grams(2.0))))
+    check("value class over a String: null for a Label parameter is rejected", throwsArgumentType(method("tag").invoke(target, null)))
+    check("value class: tag(Label(x)) is [x]", method("tag").invoke(target, Label("x")) == "[x]")
+    check("value class bound: null for G <: Grams is rejected", throwsArgumentType(method("weigh").invoke(target, null)))
+    check("value class bound: weigh(Grams(3)) is 3.0", method("weigh").invoke(target, Grams(3.0)) == 3.0)
+    check("an Option of a value class accepts null", method("maybe").invoke(target, null) == true)
+    val last = s.property("last").get
+    check("value-class property: setAny(null) is rejected", throwsArgumentType(last.setAny(target, null)))
+    last.setAny(target, Grams(4.0))
+    check("value-class property: set to Grams(4.0)", target.last.value == 4.0)
+    val message =
+      try { method("heavier").invoke(target, null, Grams(2.0)); "" }
+      catch case e: ArgumentTypeException => e.getMessage
+    check(s"value class: the message names the value class: $message", message.contains("value class p4.Grams does not accept null"))
+
+  // `@unreflected` on members (9.1): left out of the descriptor.
+  private def unreflectedMembers(): Unit =
+    val p = Reflection.of[Partly]
+    check("@unreflected: the class is described with its other members", p.property("shown").isDefined && p.methodsNamed("visible").nonEmpty)
+    check("@unreflected on a constructor val: no property secret", p.property("secret").isEmpty)
+    check("@unreflected on a var: no property hidden, no setter method", p.property("hidden").isEmpty && p.methodsNamed("hidden_=").isEmpty)
+    check("@unreflected on a method: no method internal", p.methodsNamed("internal").isEmpty)
+    check("@unreflected on a getter: no property level, its setter not a method either", p.property("level").isEmpty && p.methodsNamed("level_=").isEmpty)
+    check(s"@unreflected on a secondary constructor: one constructor left: ${p.constructors.size}", p.constructors.size == 1 && p.primaryConstructor.isDefined)
+    check("@unreflected: the primary constructor keeps the parameter", p.primaryConstructor.get.newInstance(1, "s").shown == 1)
+    val c = Reflection.of[Closed]
+    check(s"@unreflected on the primary constructor: no constructor: ${c.constructors.size}", c.constructors.isEmpty && c.primaryConstructor.isEmpty)
+    check("@unreflected on the primary constructor: property n is read, with no constructor parameter",
+      c.property("n").get.get(new Closed(3)) == 3 && c.property("n").get.constructorParameter.isEmpty)
+
+  // CDI RR-23: nothing is copied from a Java-defined ancestor element (8.7, ADR-022), so the `@throws[Exception]` the
+  // class-file reader puts on `AutoCloseable.close` is no annotation of `Closer.close` and reports no R102. A `@throws`
+  // written in source stays a declared annotation.
+  private def compilerThrows(): Unit =
+    val c      = Reflection.of[Closer]
+    val close  = c.methodsNamed("close").head
+    val target = new Closer
+    close.invoke(target)
+    check("RR-23: Closer.close (an override of AutoCloseable.close) is invocable", target.closed)
+    val inherited = close.annotations.map(_.annotationType.value)
+    check(s"RR-23: Closer.close has no annotation copied from AutoCloseable.close: $inherited", inherited.isEmpty)
+    val read = Reflection.of[Thrower].methodsNamed("read").head.declaredAnnotations.map(_.annotationType.value)
+    check(s"RR-23: a @throws written in source stays declared: $read", read == Vector("scala/throws#"))
+
+  // P8 of phase 2 (built in phase 6): an occurrence written through a secondary constructor gets that constructor's
+  // defaults, not the primary constructor's.
+  private def secondaryConstructorDefaults(): Unit =
+    import AnnotationValue.{Floating, Integral, Str}
+    def values(m: String) = Reflection.of[Weighed].methodsNamed(m).head.annotations.head.values
+    val int = IntegralWidth.Int
+    val a   = values("primaryDefaults")
+    check(s"P8: @Weight through the primary constructor gets its defaults: $a", a == Map("grams" -> Integral(5, int), "unit" -> Str("g")))
+    val b = values("secondary")
+    check(s"P8: @Weight(kilos = 2.5) gets no default of the primary constructor: $b", b == Map("kilos" -> Floating(2.5, false)))
+    val c = values("primaryWithout")
+    check(s"P8: @Span(1, 2) has the explicit arguments only: $c", c == Map("from" -> Integral(1, int), "to" -> Integral(2, int)))
+    val d = values("secondaryDefaults")
+    check(s"P8: @Span(length = 3) gets the secondary constructor's default: $d", d == Map("length" -> Integral(3, int), "label" -> Str("span")))
+    val spec = Reflection.of[Weighed].methodsNamed("secondaryDefaults").head.annotations.head
+    check("P8: the default is not explicit", spec.isExplicit("length") && !spec.isExplicit("label"))
+
+  // R113 lifted (phase 6): a trait whose higher-kinded parameter is bounded by the trait itself has a metadata class;
+  // its members are invoked on an instance of a class that is not described through it.
+  private def selfBoundedHigherKinded(): Unit =
+    val d   = Reflection.of[Seqish[Int, Box1]]
+    val box = new Box1(5)
+    check(s"R113 lifted: Seqish is described, runtime class ${d.runtimeClass.getName}", d.runtimeClass.getName == "p4.Seqish")
+    def read(name: String): Any = d.properties.find(_.name == name).get.get(box)
+    check("R113 lifted: Seqish.size is read", read("size") == 1)
+    val again = read("again")
+    val shown = again match
+      case b: Box1[?] => "Box1(" + b.first + ")"
+      case other      => String.valueOf(other)
+    check(s"R113 lifted: Seqish.again (of the higher-kinded parameter's type) is read: $shown", shown == "Box1(5)")
+    check("R113 lifted: Seqish.sameSize (parameter of the higher-kinded parameter) is invoked", d.methodsNamed("sameSize").head.invoke(box, new Box1(7)) == true)
+    check("R113 lifted: Seqish.first is read", d.properties.find(_.name == "first").exists(_.get(box) == 5))

@@ -37,3 +37,20 @@ class com/acme/app/Conformance. (284 bytes encoded)
   method main(). main index 0 returns scala/Unit#
     clause plain
       parameter args: scala/Array#[java/lang/String#] class #1
+types (8 declarations, 860 bytes encoded)
+  skeleton java/io/Serializable# JavaInterface abstract
+    bases java/io/Serializable#, scala/Any#
+  skeleton java/lang/CharSequence# JavaInterface abstract
+    bases java/lang/CharSequence#, java/lang/Object#, scala/Matchable#, scala/Any#
+  skeleton java/lang/Cloneable# JavaInterface abstract
+    bases java/lang/Cloneable#, scala/Any#
+  skeleton java/lang/Comparable# JavaInterface abstract [T Invariant scala/Nothing# .. java/lang/Object#]
+    bases java/lang/Comparable#[java/lang/Comparable#{0}], java/lang/Object#, scala/Matchable#, scala/Any#
+  skeleton java/lang/String# JavaClass final
+    bases java/lang/String#, java/lang/constant/ConstantDesc#, java/lang/constant/Constable#, java/lang/CharSequence#, java/lang/Comparable#[java/lang/String#], java/io/Serializable#, java/lang/Object#, scala/Matchable#, scala/Any#
+  skeleton java/lang/constant/Constable# JavaInterface abstract
+    bases java/lang/constant/Constable#, java/lang/Object#, scala/Matchable#, scala/Any#
+  skeleton java/lang/constant/ConstantDesc# JavaInterface abstract sealed
+    bases java/lang/constant/ConstantDesc#, java/lang/Object#, scala/Matchable#, scala/Any#
+  skeleton scala/Array# Class final [T Invariant scala/Nothing# .. scala/Any#]
+    bases scala/Array#[scala/Array#{0}], java/lang/Cloneable#, java/io/Serializable#, java/lang/Object#, scala/Matchable#, scala/Any#

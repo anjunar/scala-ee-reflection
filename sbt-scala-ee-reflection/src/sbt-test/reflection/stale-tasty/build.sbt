@@ -1,7 +1,7 @@
 // Scenario 9 of 14.3 (R20) as the owner decided on Q-17 (2026-12-02): after a change to an annotation class's
 // constructor, incremental compilation leaves the TASTy of a class that uses the annotation stale; the generator cannot
 // read it, reports it as an R111 error with the repair, still describes the rest (R4), and a plain `compile` fails.
-ThisBuild / scalaVersion := "3.9.0"
+ThisBuild / scalaVersion := sys.props.getOrElse("scala.version", "3.9.0")
 ThisBuild / organization := "com.example"
 
 lazy val app = project.enablePlugins(ScalaEeReflectionPlugin)

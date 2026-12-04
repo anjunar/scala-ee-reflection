@@ -1,7 +1,7 @@
 # Generation and the second pass run on compile; the metadata is Scala.js IR.
 > compile
-$ exists target/out/sjs1/scala-3.9.0/lib/src_managed/reflect/lib/Circle$$Reflection.scala
-$ exists target/out/sjs1/scala-3.9.0/lib/reflect-classes/lib/Circle$$Reflection.sjsir
+$ exists target/out/sjs1/scala-3*/lib/src_managed/reflect/lib/Circle$$Reflection.scala
+$ exists target/out/sjs1/scala-3*/lib/reflect-classes/lib/Circle$$Reflection.sjsir
 > checkClasspath
 > checkJar
 # Both linkers link the program with its generated module list; Node.js runs both outputs.

@@ -1,6 +1,6 @@
 // Two modules with the plugin, the second depending on the first: generation, the second pass, packaging and discovery
 // through ServiceLoader at run time, with nothing configured but enablePlugins.
-ThisBuild / scalaVersion := "3.9.0"
+ThisBuild / scalaVersion := sys.props.getOrElse("scala.version", "3.9.0")
 ThisBuild / organization := "com.example"
 
 lazy val lib = project.enablePlugins(ScalaEeReflectionPlugin)

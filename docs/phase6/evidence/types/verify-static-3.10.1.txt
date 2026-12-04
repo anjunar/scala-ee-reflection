@@ -1,0 +1,92 @@
+# verify-static.ps1, 2026-12-03T21:44:05, root C:\Users\Patrick\IdeaProjects\scala-ee-reflection\.claude\worktrees\phase6a-types-2b42b0
+# git e1436c0 Phase 6 types: fixes from verify-static, CI and the Scala.js conformance; report draft
+# Scala 3.10.1 (SCALA_EE_SCALA_VERSION for an sbt server this script starts)
+# sbt server started with a private, empty action cache: C:\Users\Patrick\AppData\Local\Temp\scala-ee-verify-20261203214405
+STEP unit           ok     in 157 s: scalaEeReflectionApi/test; scalaEeReflectionRuntime/test; scalaEeReflectionCompiler/test
+UNIT test summaries: 10/0 failed, 10/0 failed, 5/0 failed, 5/0 failed, 2/0 failed, 2/0 failed
+STEP golden         ok     in 299 s: ap0GoldenTest
+STEP scan           ok     in 49 s: forbiddenApiCheck; ap0Synthetic/forbiddenApiCheck
+STEP large          ok     in 32 s: ap0LargeClass/largeCheck
+STEP agent          ok     in 8 s: ap0Native/agentTrace
+STEP conformance    ok     in 106 s: all ap0Native/nativeCompare ap0Native/registryDump
+STEP synthetic      ok     in 119 s: ap0Synthetic/registryDumpNative
+STEP calls          ok     in 102 s: ap0SyntheticDiff/differentialCalls
+STEP no-module      ok     in 57 s: ap0Synthetic/noModuleCheck
+STEP ext            ok     in 68 s: ap0ExtApp/extChecks
+STEP annotations    ok     in 79 s: ap0AnnChecks/annotationChecks
+STEP phase1         ok     in 75 s: ap0Phase1Checks/phase1Checks
+STEP concurrency    ok     in 234 s: ap0Phase1Checks/concurrencyCheck; ap0SyntheticDiff/concurrencyCheck
+STEP allocation     ok     in 57 s: ap0Phase1Checks/allocationCheck
+STEP isolation      ok     in 13 s: ap0IsolationCheck
+STEP no-module-lookup ok     in 50 s: noModuleLookup
+STEP duplicates     ok     in 130 s: ap0DupConflict/duplicateChecks
+STEP phase5-static  ok     in 57 s: ap0Phase5Negative/phase5NegativeCheck; ap0Phase5NegativeGenerated/compile
+STEP phase5         ok     in 157 s: ap0Phase5Checks/phase5Checks; ap0Phase5Checks/phase5Native; ap0Phase5Checks/phase5Agent
+STEP link-check     ok     in 41 s: linkCheck
+STEP oracle         ok     in 10 s: oracleCheck
+STEP phase4         ok     in 14 s: ap0Phase4Checks/phase4Checks
+STEP phase5-platforms ok     in 45 s: phase5Platforms
+STEP extra-phase4-native ok     in 47 s: ap0Phase4Checks/phase4Native
+STEP extra-phase2-checks ok     in 33 s: ap0Phase2Checks/phase2Checks
+EXECUTABLE ap0-ann-checks/ap0/annotations/annotation-checks.exe                       15626240 bytes
+EXECUTABLE ap0-dup-conflict/ap0/duplicates/duplicates-app.exe                         15474688 bytes
+EXECUTABLE ap0-dup-conflict/ap0/duplicates/duplicates-conflict.exe                    14266368 bytes
+EXECUTABLE ap0-ext-app/ap0/ext/ext-checks.exe                                         15622144 bytes
+EXECUTABLE ap0-native/ap0/ap0-conformance.exe                                         16498688 bytes
+EXECUTABLE ap0-phase1-checks/ap0/phase1/concurrency.exe                               16261120 bytes
+EXECUTABLE ap0-phase1-checks/ap0/phase1/phase1-checks.exe                             16334848 bytes
+EXECUTABLE ap0-phase2-checks/ap0/phase2/phase2-checks.exe                             17444864 bytes
+EXECUTABLE ap0-phase4-checks/ap0/phase4/phase4-native.exe                             16769024 bytes
+EXECUTABLE ap0-phase5-checks/ap0/phase5-check9/image.exe                              16773120 bytes
+EXECUTABLE ap0-phase5-checks/ap0/phase5/phase5-checks.exe                             16773120 bytes
+EXECUTABLE ap0-synthetic-diff/ap0/calls/calls.exe                                     28217344 bytes
+EXECUTABLE ap0-synthetic-diff/ap0/concurrency/concurrency.exe                         18939904 bytes
+EXECUTABLE ap0-synthetic/ap0/dump-native/synthetic-dump.exe                           28045312 bytes
+EXECUTABLE ap0-synthetic/ap0/no-module/no-module.exe                                  14737408 bytes
+EXECUTABLE scala-ee-reflection/ap0/no-module-lookup/no-module.exe                     14323712 bytes
+RESULT agent-reachability-metadata.json.txt              10 lines  sha256 1AD5A20675DD7407
+RESULT allocation.txt                                    22 lines  sha256 6EFD796C80785318
+RESULT annotation-checks-jvm.txt                         15 lines  sha256 043C0025015A9DAC
+RESULT annotation-checks-native.txt                      15 lines  sha256 20D570F46689C3DC
+RESULT concurrency-phase1-jvm.txt                        10 lines  sha256 514DDAD39B57A825
+RESULT concurrency-phase1-native.txt                     10 lines  sha256 CAF3A8591FDA3DC4
+RESULT concurrency-synthetic-jvm.txt                     10 lines  sha256 92682893721D9BBE
+RESULT concurrency-synthetic-native.txt                  10 lines  sha256 9D06ADCEFFCB9D14
+RESULT conformance-compare.txt                            2 lines  sha256 85FF609C3B0D662D
+RESULT conformance-jvm.txt                               12 lines  sha256 AFD5C4984808DE9C
+RESULT conformance-native.txt                            12 lines  sha256 AFD5C4984808DE9C
+RESULT duplicates.txt                                    32 lines  sha256 5C71B8102C389408
+RESULT ext-checks-jvm.txt                                19 lines  sha256 FDF17A03A316C51A
+RESULT ext-checks-native.txt                             19 lines  sha256 2033CB98107E3BA3
+RESULT fixture-registry-dump-jvm.txt                    192 lines  sha256 EF4D0E8EF75782F6
+RESULT fixture-registry-dump-native.txt                 192 lines  sha256 EF4D0E8EF75782F6
+RESULT forbidden-api-scan-synthetic.txt                   4 lines  sha256 4CCF0C83382EAB3D
+RESULT forbidden-api-scan.txt                            33 lines  sha256 A3BE677881BF317C
+RESULT golden-test.txt                                   98 lines  sha256 75662AF541DF0824
+RESULT isolation.txt                                      8 lines  sha256 C6F8BA188F458246
+RESULT large-class.txt                                    3 lines  sha256 74F87E2F09D5042A
+RESULT link-check.txt                                     8 lines  sha256 C22263BE3E998568
+RESULT no-module-lookup.txt                               5 lines  sha256 90A76B3027F2E068
+RESULT no-module.txt                                      5 lines  sha256 CB67F649180F9D1A
+RESULT oracle-jvm.txt                                    27 lines  sha256 F77231AEBF05B823
+RESULT oracle.txt                                         5 lines  sha256 8009CA2822C9E09C
+RESULT phase1-checks-jvm.txt                             54 lines  sha256 CB501BE191CF9DCD
+RESULT phase1-checks-native.txt                          54 lines  sha256 DF574E9B280C2DF0
+RESULT phase2-checks-jvm.txt                             28 lines  sha256 C8A80FD8EE948399
+RESULT phase2-checks-native.txt                          28 lines  sha256 B8313273C1822939
+RESULT phase4-checks-jvm.txt                            134 lines  sha256 2BAAEEC27DC30201
+RESULT phase4-native-jvm.txt                            134 lines  sha256 2BAAEEC27DC30201
+RESULT phase4-native-native.txt                         134 lines  sha256 6154B0EF9A17A77B
+RESULT phase5-agent.txt                                  17 lines  sha256 886599F0CB736E28
+RESULT phase5-check9.txt                                 29 lines  sha256 475B76F752A3364F
+RESULT phase5-checks-js.txt                              22 lines  sha256 AE5574734762529F
+RESULT phase5-checks-jvm.txt                             30 lines  sha256 13C17D621FAA6904
+RESULT phase5-checks-native.txt                          30 lines  sha256 C99D86CADA3092A3
+RESULT phase5-checks-scala-native.txt                    22 lines  sha256 A397AD7FD8E29BE8
+RESULT phase5-negative.txt                               97 lines  sha256 D9FFCB1667272AAA
+RESULT phase5-platforms.txt                              13 lines  sha256 FA462F5135276A6C
+RESULT synthetic-calls-jvm.txt                        21249 lines  sha256 F39246A29A8A731D
+RESULT synthetic-calls-native.txt                     21249 lines  sha256 F39246A29A8A731D
+RESULT synthetic-registry-dump-jvm.txt                87622 lines  sha256 079C047A59308214
+RESULT synthetic-registry-dump-native.txt             87622 lines  sha256 079C047A59308214
+# done 2026-12-03T22:18:10; failed steps: none

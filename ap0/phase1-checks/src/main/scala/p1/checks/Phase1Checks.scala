@@ -143,8 +143,10 @@ object Phase1Checks:
       val points = Reflection.of[Point].newArray(3)
       val pairs  = Reflection.of[Pair[?]].newArray(2)
       points(0) = Point(1, 1)
-      expect(points.getClass.getComponentType eq classOf[Point], points.getClass.getName)
-      expect(pairs.getClass.getComponentType eq classOf[Pair[?]], pairs.getClass.getName)
+      // Scala Native: every array of references is an ObjectArray without an element class (Platform).
+      if Platform.arrayComponentTypes then
+        expect(points.getClass.getComponentType eq classOf[Point], points.getClass.getName)
+        expect(pairs.getClass.getComponentType eq classOf[Pair[?]], pairs.getClass.getName)
       s"${points.getClass.getSimpleName} ${points.length} ${pairs.getClass.getSimpleName} ${pairs.length}"
     }
     check(12, "newArray: an object has none; a class neither used in an array signature nor opted in has none") {
@@ -494,16 +496,19 @@ object Phase1Checks:
       s"Source[${tps(source)}] Sink[${tps(Reflection.of[Sink[?]])}] Store[${tps(Reflection.of[Store[?]])}]; Names.baseType(Source) = $base; " +
         s"typeArgumentsOf[Store] = $args; $first; longest$bound(List(a, abc, ab)) -> $result"
     }
-    check(42, "type aliases dealiased; not described: top-level wrapper, local and anonymous classes, non-public members") {
+    check(42, "type aliases dealiased; the top-level wrapper described (phase 6); not described: local and anonymous classes, non-public members") {
       val person  = Reflection.of[Person]
       val types   = person.properties.map(p => p.name + ": " + p.tpe.show).mkString(", ")
       val all     = Reflection.registry.classes.map(_.binaryName)
-      val wrapper = all.filter(_.contains("$package"))
+      val wrapper = all.filter(_.contains("$package")).mkString(",")
+      val helper  = Reflection.registry.findObject("p1.Categories$package").map(_.asInstanceOf[ObjectDescriptor[Any]])
+        .flatMap(w => w.property("helper").map(_.get(w.instance))).mkString
       val local   = all.filter(n => n.contains("Local") || n.contains("$anon"))
       val guarded = Reflection.of[Guarded]
       val members = (guarded.properties.map(_.name) ++ guarded.methods.map(_.name)).mkString(",")
-      expect(types == "name: String, scores: Map[String, List[Int]]" && wrapper.isEmpty && local.isEmpty && members == "visible", s"$types $wrapper $local $members")
-      s"Person: $types; wrappers described: ${wrapper.size}; local or anonymous classes described: ${local.size}; Guarded members: $members"
+      expect(types == "name: String, scores: Map[String, List[Int]]" && wrapper == "p1.Categories$package$" && helper == "1" && local.isEmpty && members == "visible",
+        s"$types $wrapper $helper $local $members")
+      s"Person: $types; wrappers described: $wrapper, helper $helper; local or anonymous classes described: ${local.size}; Guarded members: $members"
     }
     check(43, "errors that depend on milestone 3: inner class, newArray of a nested class, read-only inherited val, generic flattened member, enum constructor") {
       val box = Reflection.of[IntBox]

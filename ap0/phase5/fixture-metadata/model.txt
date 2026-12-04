@@ -1,6 +1,6 @@
-# Decoded model of module com_anjunar_ap0_phase5 (ABI 4, format 2): 40 classes
-index (10042 bytes encoded)
-  metaAnnotations scala/volatile# carrier 12 [scala/annotation/meta/field#]
+# Decoded model of module com_anjunar_ap0_phase5 (ABI 4, format 2): 24 classes
+index (6951 bytes encoded)
+  metaAnnotations scala/volatile# carrier 7 [scala/annotation/meta/field#]
   proxyShape 0 [com/acme/proxy/Auditable#, com/acme/proxy/UserRepo#]
     member 0 invoke com/acme/proxy/Auditable# com/acme/proxy/Auditable#find().
     member 1 invoke com/acme/proxy/Auditable# com/acme/proxy/Auditable#audit().
@@ -19,26 +19,18 @@ index (10042 bytes encoded)
     member 14 invoke com/acme/proxy/UserRepo# com/acme/proxy/UserRepo#async().
     member 15 invoke com/acme/proxy/Base# com/acme/proxy/Base#describe().
     member 16 invoke com/acme/proxy/Base# com/acme/proxy/Base#kind().
-  proxyShape 1 [com/acme/proxy/Both#]
-    member 0 invoke com/acme/proxy/Both# com/acme/proxy/Both#twice().
-  proxyShape 2 [com/acme/proxy/Cart#]
-    member 0 invoke com/acme/proxy/Cart# com/acme/proxy/Cart#add().
-    member 1 invoke com/acme/proxy/Cart# com/acme/proxy/Cart#owner().
-  proxyShape 3 [com/acme/proxy/Channel#]
+  proxyShape 1 [com/acme/proxy/Channel#]
     member 0 get com/acme/proxy/Channel# com/acme/proxy/Channel#name().
     member 1 invoke com/acme/proxy/Channel# com/acme/proxy/Channel#send().
     member 2 invoke com/acme/proxy/Channel# com/acme/proxy/Channel#broadcast().
-  proxyShape 4 [com/acme/proxy/Checkout#]
-    member 0 invoke com/acme/proxy/Checkout# com/acme/proxy/Checkout#total().
-    member 1 invoke com/acme/proxy/Checkout# com/acme/proxy/Checkout#owner().
-  proxyShape 5 [com/acme/proxy/Counter#, p5/lib/JNamed#]
+  proxyShape 2 [com/acme/proxy/Counter#, p5/lib/JNamed#]
     member 0 get com/acme/proxy/Counter# com/acme/proxy/Counter#total().
     member 1 invoke com/acme/proxy/Counter# com/acme/proxy/Counter#increment().
     member 2 get p5/lib/JNamed# p5/lib/JNamed#getName().
     member 3 set p5/lib/JNamed# p5/lib/JNamed#getName().
     member 4 invoke p5/lib/JNamed# p5/lib/JNamed#count().
     member 5 invoke p5/lib/JNamed# p5/lib/JNamed#greet().
-  proxyShape 6 [com/acme/proxy/Exotic#]
+  proxyShape 3 [com/acme/proxy/Exotic#]
     member 0 get com/acme/proxy/Exotic# com/acme/proxy/Exotic#unit().
     member 1 invoke com/acme/proxy/Exotic# com/acme/proxy/Exotic#length().
     member 2 invoke com/acme/proxy/Exotic# com/acme/proxy/Exotic#lazily().
@@ -60,51 +52,30 @@ index (10042 bytes encoded)
     member 18 invoke com/acme/proxy/Exotic# com/acme/proxy/Exotic#nothing().
     member 19 invoke com/acme/proxy/Exotic# com/acme/proxy/Exotic#concrete().
     member 20 invoke com/acme/proxy/Exotic# com/acme/proxy/Exotic#lengths().
-  proxyShape 7 [com/acme/proxy/Formatter#]
-    member 0 get com/acme/proxy/Formatter# com/acme/proxy/Formatter#ordering().
-    member 1 invoke com/acme/proxy/Formatter# com/acme/proxy/Formatter#formatted().
-  proxyShape 8 [com/acme/proxy/Greeter#]
+  proxyShape 4 [com/acme/proxy/Greeter#]
     member 0 get com/acme/proxy/Greeter# com/acme/proxy/Greeter#greeting().
     member 1 invoke com/acme/proxy/Greeter# com/acme/proxy/Greeter#greet().
     member 2 invoke com/acme/proxy/Greeter# com/acme/proxy/Greeter#greetLater().
     member 3 invoke com/acme/proxy/Greeter# com/acme/proxy/Greeter#shout().
-  proxyShape 9 [com/acme/proxy/GreetingService#]
-    member 0 invoke com/acme/proxy/GreetingService# com/acme/proxy/GreetingService#kind().
-    member 1 invoke com/acme/proxy/GreetingService# com/acme/proxy/GreetingService#shout().
-    member 2 invoke p5/lib/BaseService# p5/lib/BaseService#greet().
-  proxyShape 10 [com/acme/proxy/Heater#]
-    member 0 invoke com/acme/proxy/Heater# com/acme/proxy/Heater#level().
-  proxyShape 11 [com/acme/proxy/Labeler#]
-    member 0 invoke com/acme/proxy/Labeler# com/acme/proxy/Labeler#labelled().
-  proxyShape 12 [com/acme/proxy/RemoteCatalog#]
+  proxyShape 5 [com/acme/proxy/RemoteCatalog#]
     member 0 get com/acme/proxy/RemoteCatalog# com/acme/proxy/RemoteCatalog#region().
     member 1 invoke com/acme/proxy/RemoteCatalog# com/acme/proxy/RemoteCatalog#lookup().
     member 2 invoke com/acme/proxy/RemoteCatalog# com/acme/proxy/RemoteCatalog#describe().
     member 3 invoke com/acme/proxy/RemoteCatalog# com/acme/proxy/RemoteCatalog#fetch().
-  proxyShape 13 [com/acme/proxy/Store#]
+  proxyShape 6 [com/acme/proxy/Store#]
     member 0 get com/acme/proxy/Store# com/acme/proxy/Store#get().
     member 1 invoke com/acme/proxy/Store# com/acme/proxy/Store#put().
     member 2 invoke com/acme/proxy/Store# com/acme/proxy/Store#all().
-  proxyShape 14 [com/acme/proxy/Tariff#]
+  proxyShape 7 [com/acme/proxy/Tariff#]
     member 0 get com/acme/proxy/Tariff# com/acme/proxy/Tariff#label().
     member 1 invoke com/acme/proxy/Tariff# com/acme/proxy/Tariff#price().
     member 2 invoke com/acme/proxy/Tariff# com/acme/proxy/Tariff#adjust().
     member 3 invoke com/acme/proxy/Tariff# com/acme/proxy/Tariff#changes().
-  proxyShape 15 [com/acme/proxy/Thermostat#]
-    member 0 invoke com/acme/proxy/Thermostat# com/acme/proxy/Thermostat#describe().
-  proxyShape 16 [com/acme/proxy/Ticket#]
-    member 0 invoke com/acme/proxy/Ticket# com/acme/proxy/Ticket#code().
-  proxyShape 17 [com/acme/proxy/UserFinder#]
+  proxyShape 8 [com/acme/proxy/UserFinder#]
     member 0 invoke com/acme/proxy/UserFinder# com/acme/proxy/UserFinder#load().
     member 1 invoke com/acme/proxy/UserFinder# com/acme/proxy/UserFinder#first().
     member 2 invoke com/acme/proxy/Finder# com/acme/proxy/Finder#exists().
-  proxyShape 18 [com/acme/proxy/Visit#]
-    member 0 invoke com/acme/proxy/Visit# com/acme/proxy/Visit#visitor().
-  intercepted 0 com/acme/proxy/Announcer#
-    member 0 invoke com/acme/proxy/Announcer# com/acme/proxy/Announcer#hello().
-  intercepted 1 com/acme/proxy/Audit#
-    member 0 invoke com/acme/proxy/Audit# com/acme/proxy/Audit#record().
-  intercepted 2 com/acme/proxy/Billing#
+  intercepted 0 com/acme/proxy/Billing#
     member 0 get com/acme/proxy/Billing# com/acme/proxy/Billing#total().
     member 1 invoke com/acme/proxy/Billing# com/acme/proxy/Billing#charge().
     member 2 invoke com/acme/proxy/Billing# com/acme/proxy/Billing#describe().
@@ -115,209 +86,108 @@ index (10042 bytes encoded)
     member 7 invoke com/acme/proxy/Billing# com/acme/proxy/Billing#longest().
     member 8 invoke com/acme/proxy/Billing# com/acme/proxy/Billing#reveal().
     member 9 invoke com/acme/proxy/Billing# com/acme/proxy/Billing#logged().
-  intercepted 3 com/acme/proxy/Both#
-    member 0 invoke com/acme/proxy/Both# com/acme/proxy/Both#twice().
-  intercepted 4 com/acme/proxy/Checkout#
-    member 0 invoke com/acme/proxy/Checkout# com/acme/proxy/Checkout#total().
-    member 1 invoke com/acme/proxy/Checkout# com/acme/proxy/Checkout#owner().
-  intercepted 5 com/acme/proxy/GreetingService#
-    member 0 invoke com/acme/proxy/GreetingService# com/acme/proxy/GreetingService#kind().
-    member 1 invoke com/acme/proxy/GreetingService# com/acme/proxy/GreetingService#shout().
-    member 2 invoke p5/lib/BaseService# p5/lib/BaseService#greet().
-  intercepted 6 com/acme/proxy/Labeler#
-    member 0 invoke com/acme/proxy/Labeler# com/acme/proxy/Labeler#labelled().
-  intercepted 7 com/acme/proxy/Store#
+  intercepted 1 com/acme/proxy/Store#
     member 0 get com/acme/proxy/Store# com/acme/proxy/Store#get().
     member 1 invoke com/acme/proxy/Store# com/acme/proxy/Store#put().
     member 2 invoke com/acme/proxy/Store# com/acme/proxy/Store#all().
-  intercepted 8 com/acme/proxy/Tariff#
+  intercepted 2 com/acme/proxy/Tariff#
     member 0 get com/acme/proxy/Tariff# com/acme/proxy/Tariff#label().
     member 1 invoke com/acme/proxy/Tariff# com/acme/proxy/Tariff#price().
     member 2 invoke com/acme/proxy/Tariff# com/acme/proxy/Tariff#adjust().
     member 3 invoke com/acme/proxy/Tariff# com/acme/proxy/Tariff#changes().
-  intercepted 9 com/acme/proxy/Visit#
-    member 0 invoke com/acme/proxy/Visit# com/acme/proxy/Visit#visitor().
-  slot 0 com/acme/proxy/Announcer# Class com.acme.proxy.Announcer com.acme.proxy.Announcer
-    annotations [p5/lib/Scoped#]
-    baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
-    notDelegable the initialiser of com.acme.proxy.Announcer runs a statement (line 78), and a delegating proxy runs it with placeholder arguments (decision D4: only literals, constructor parameters and empty collections, atomics and locks of a fixed list are inert)
-  slot 1 com/acme/proxy/Audit# Class com.acme.proxy.Audit com.acme.proxy.Audit
-    annotations [p5/lib/Traced#]
-    baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
-    notDelegable it requests no delegating proxy: its requests (@p5.lib.Traced) ask for the intercepted subclass only (@proxied(delegating = false))
-  slot 2 com/acme/proxy/Auditable# Trait com.acme.proxy.Auditable com.acme.proxy.Auditable
+  slot 0 com/acme/proxy/Auditable# Trait com.acme.proxy.Auditable com.acme.proxy.Auditable
     annotations []
     baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
     proxyable
-  slot 3 com/acme/proxy/AuditedGreeter# Class com.acme.proxy.AuditedGreeter com.acme.proxy.AuditedGreeter
+  slot 1 com/acme/proxy/AuditedGreeter# Class com.acme.proxy.AuditedGreeter com.acme.proxy.AuditedGreeter
     annotations []
     baseClasses [com/acme/proxy/Auditable#, com/acme/proxy/Greeter#, java/lang/Object#, scala/Matchable#, scala/Any#]
-  slot 4 com/acme/proxy/Base# Trait com.acme.proxy.Base com.acme.proxy.Base
+  slot 2 com/acme/proxy/Base# Trait com.acme.proxy.Base com.acme.proxy.Base
     annotations []
     baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
     proxyable
-  slot 5 com/acme/proxy/Billing# Class com.acme.proxy.Billing com.acme.proxy.Billing
+  slot 3 com/acme/proxy/Billing# Class com.acme.proxy.Billing com.acme.proxy.Billing
     annotations [p5/lib/RequestScoped#]
     baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
     notDelegable the initialiser of com.acme.proxy.Billing initialises opened with code (line 16), and a delegating proxy runs it with placeholder arguments (decision D4: only literals, constructor parameters and empty collections, atomics and locks of a fixed list are inert)
-  slot 6 com/acme/proxy/Both# Class com.acme.proxy.Both com.acme.proxy.Both
-    annotations [p5/lib/NormalScoped#, p5/lib/Traced#]
-    baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
-  slot 7 com/acme/proxy/Cart# Class com.acme.proxy.Cart com.acme.proxy.Cart
-    annotations [p5/lib/NormalScoped#]
-    baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
-    notInterceptable it requests no intercepted subclass: its requests (@p5.lib.NormalScoped) ask for a delegating proxy only
-  slot 8 com/acme/proxy/Channel# Class com.acme.proxy.Channel com.acme.proxy.Channel
+  slot 4 com/acme/proxy/Channel# Class com.acme.proxy.Channel com.acme.proxy.Channel
     annotations [p5/lib/Scoped#]
     baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
     notInterceptable it is abstract: the intercepted subclass is an instance of the class itself
-  slot 9 com/acme/proxy/Checkout# Class com.acme.proxy.Checkout com.acme.proxy.Checkout
-    annotations [p5/lib/Scoped#]
-    baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
-  slot 10 com/acme/proxy/Counter# Trait com.acme.proxy.Counter com.acme.proxy.Counter
+  slot 5 com/acme/proxy/Counter# Trait com.acme.proxy.Counter com.acme.proxy.Counter
     annotations []
     baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
     proxyable
-  slot 11 com/acme/proxy/Exotic# Trait com.acme.proxy.Exotic com.acme.proxy.Exotic
+  slot 6 com/acme/proxy/Exotic# Trait com.acme.proxy.Exotic com.acme.proxy.Exotic
     annotations []
     baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
     proxyable
-  slot 12 com/acme/proxy/ExoticImpl# Class com.acme.proxy.ExoticImpl com.acme.proxy.ExoticImpl
+  slot 7 com/acme/proxy/ExoticImpl# Class com.acme.proxy.ExoticImpl com.acme.proxy.ExoticImpl
     annotations [p5/lib/Scoped#]
     baseClasses [com/acme/proxy/Exotic#, java/lang/Object#, scala/Matchable#, scala/Any#]
     notDelegable it is final: no generated class can extend it
     notInterceptable it is final: no generated class can extend it
-  slot 13 com/acme/proxy/Finder# Trait com.acme.proxy.Finder com.acme.proxy.Finder
+  slot 8 com/acme/proxy/Finder# Trait com.acme.proxy.Finder com.acme.proxy.Finder
     annotations []
     baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
     proxyable
-  slot 14 com/acme/proxy/Formatter# Trait com.acme.proxy.Formatter com.acme.proxy.Formatter
-    annotations []
-    baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
-    proxyable
-  slot 15 com/acme/proxy/FormatterImpl# Class com.acme.proxy.FormatterImpl com.acme.proxy.FormatterImpl
-    annotations [p5/lib/Scoped#]
-    baseClasses [com/acme/proxy/Formatter#, java/lang/Object#, scala/Matchable#, scala/Any#]
-    notDelegable it is final: no generated class can extend it
-    notInterceptable it is final: no generated class can extend it
-  slot 16 com/acme/proxy/FriendlyGreeter# Class com.acme.proxy.FriendlyGreeter com.acme.proxy.FriendlyGreeter
+  slot 9 com/acme/proxy/FriendlyGreeter# Class com.acme.proxy.FriendlyGreeter com.acme.proxy.FriendlyGreeter
     annotations []
     baseClasses [java/io/Serializable#, scala/Product#, scala/Equals#, com/acme/proxy/Greeter#, java/lang/Object#, scala/Matchable#, scala/Any#]
     notDelegable it is final: no generated class can extend it
     notInterceptable it is final: no generated class can extend it
-  slot 17 com/acme/proxy/Greeter# Trait com.acme.proxy.Greeter com.acme.proxy.Greeter
+  slot 10 com/acme/proxy/Greeter# Trait com.acme.proxy.Greeter com.acme.proxy.Greeter
     annotations []
     baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
     proxyable
-  slot 18 com/acme/proxy/GreetingService# Class com.acme.proxy.GreetingService com.acme.proxy.GreetingService
-    annotations [p5/lib/Scoped#]
-    baseClasses [p5/lib/BaseService#, java/lang/Object#, scala/Matchable#, scala/Any#]
-  slot 19 com/acme/proxy/Heater# Class com.acme.proxy.Heater com.acme.proxy.Heater
-    annotations [p5/lib/NormalScoped#]
-    baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
-    notInterceptable it requests no intercepted subclass: its requests (@p5.lib.NormalScoped) ask for a delegating proxy only
-  slot 20 com/acme/proxy/Labeler# Class com.acme.proxy.Labeler com.acme.proxy.Labeler
-    annotations [p5/lib/Scoped#]
-    baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
-  slot 21 com/acme/proxy/Meters# Class com.acme.proxy.Meters com.acme.proxy.Meters
+  slot 11 com/acme/proxy/Meters# Class com.acme.proxy.Meters com.acme.proxy.Meters
     annotations []
     baseClasses [scala/AnyVal#, scala/Matchable#, scala/Any#]
-  slot 22 com/acme/proxy/NamedCounter# Class com.acme.proxy.NamedCounter com.acme.proxy.NamedCounter
+  slot 12 com/acme/proxy/NamedCounter# Class com.acme.proxy.NamedCounter com.acme.proxy.NamedCounter
     annotations [p5/lib/RequestScoped#]
     baseClasses [p5/lib/JNamed#, com/acme/proxy/Counter#, java/lang/Object#, scala/Matchable#, scala/Any#]
     notDelegable it is final: no generated class can extend it
     notInterceptable it is final: no generated class can extend it
-  slot 23 com/acme/proxy/Outer. Object com.acme.proxy.Outer com.acme.proxy.Outer$
+  slot 13 com/acme/proxy/Outer. Object com.acme.proxy.Outer com.acme.proxy.Outer$
     annotations []
     baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
-  slot 24 com/acme/proxy/Outer.Inner# Class com.acme.proxy.Outer.Inner com.acme.proxy.Outer$Inner
+  slot 14 com/acme/proxy/Outer.Inner# Class com.acme.proxy.Outer.Inner com.acme.proxy.Outer$Inner
     annotations []
     baseClasses [java/io/Serializable#, scala/Product#, scala/Equals#, java/lang/Object#, scala/Matchable#, scala/Any#]
-  slot 25 com/acme/proxy/Rates# Class com.acme.proxy.Rates com.acme.proxy.Rates
+  slot 15 com/acme/proxy/Rates# Class com.acme.proxy.Rates com.acme.proxy.Rates
     annotations []
     baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
-  slot 26 com/acme/proxy/RemoteCatalog# Trait com.acme.proxy.RemoteCatalog com.acme.proxy.RemoteCatalog
+  slot 16 com/acme/proxy/RemoteCatalog# Trait com.acme.proxy.RemoteCatalog com.acme.proxy.RemoteCatalog
     annotations [p5/lib/Remote#]
     baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
     proxyable
-  slot 27 com/acme/proxy/Store# Class com.acme.proxy.Store com.acme.proxy.Store
+  slot 17 com/acme/proxy/Store# Class com.acme.proxy.Store com.acme.proxy.Store
     annotations [p5/lib/Scoped#]
     baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
-  slot 28 com/acme/proxy/Tariff# Class com.acme.proxy.Tariff com.acme.proxy.Tariff
+  slot 18 com/acme/proxy/Tariff# Class com.acme.proxy.Tariff com.acme.proxy.Tariff
     annotations [p5/lib/Scoped#]
     baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
-  slot 29 com/acme/proxy/Thermostat# Class com.acme.proxy.Thermostat com.acme.proxy.Thermostat
-    annotations [p5/lib/NormalScoped#]
-    baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
-    notInterceptable it requests no intercepted subclass: its requests (@p5.lib.NormalScoped) ask for a delegating proxy only
-  slot 30 com/acme/proxy/Ticket# Trait com.acme.proxy.Ticket com.acme.proxy.Ticket
-    annotations []
-    baseClasses [java/io/Serializable#, java/lang/Object#, scala/Matchable#, scala/Any#]
-    proxyable
-  slot 31 com/acme/proxy/TicketImpl# Class com.acme.proxy.TicketImpl com.acme.proxy.TicketImpl
-    annotations [p5/lib/Scoped#]
-    baseClasses [com/acme/proxy/Ticket#, java/io/Serializable#, java/lang/Object#, scala/Matchable#, scala/Any#]
-    notDelegable it is final: no generated class can extend it
-    notInterceptable it is final: no generated class can extend it
-  slot 32 com/acme/proxy/Units. Object com.acme.proxy.Units com.acme.proxy.Units$
-    annotations []
-    baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
-  slot 33 com/acme/proxy/Units.Celsius. Object com.acme.proxy.Units.Celsius com.acme.proxy.Units$Celsius$
-    annotations []
-    baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
-  slot 34 com/acme/proxy/UserFinder# Trait com.acme.proxy.UserFinder com.acme.proxy.UserFinder
+  slot 19 com/acme/proxy/UserFinder# Trait com.acme.proxy.UserFinder com.acme.proxy.UserFinder
     annotations []
     baseClasses [com/acme/proxy/Finder#, java/lang/Object#, scala/Matchable#, scala/Any#]
     proxyable
-  slot 35 com/acme/proxy/UserFinderImpl# Class com.acme.proxy.UserFinderImpl com.acme.proxy.UserFinderImpl
+  slot 20 com/acme/proxy/UserFinderImpl# Class com.acme.proxy.UserFinderImpl com.acme.proxy.UserFinderImpl
     annotations [p5/lib/Scoped#]
     baseClasses [com/acme/proxy/UserFinder#, com/acme/proxy/Finder#, java/lang/Object#, scala/Matchable#, scala/Any#]
     notDelegable it is final: no generated class can extend it
     notInterceptable it is final: no generated class can extend it
-  slot 36 com/acme/proxy/UserId# Class com.acme.proxy.UserId com.acme.proxy.UserId
+  slot 21 com/acme/proxy/UserId# Class com.acme.proxy.UserId com.acme.proxy.UserId
     annotations []
     baseClasses [scala/AnyVal#, scala/Matchable#, scala/Any#]
-  slot 37 com/acme/proxy/UserRepo# Trait com.acme.proxy.UserRepo com.acme.proxy.UserRepo
+  slot 22 com/acme/proxy/UserRepo# Trait com.acme.proxy.UserRepo com.acme.proxy.UserRepo
     annotations []
     baseClasses [com/acme/proxy/Base#, java/lang/Object#, scala/Matchable#, scala/Any#]
     proxyable
-  slot 38 com/acme/proxy/UserRepoImpl# Class com.acme.proxy.UserRepoImpl com.acme.proxy.UserRepoImpl
+  slot 23 com/acme/proxy/UserRepoImpl# Class com.acme.proxy.UserRepoImpl com.acme.proxy.UserRepoImpl
     annotations [p5/lib/RequestScoped#]
     baseClasses [com/acme/proxy/Auditable#, com/acme/proxy/UserRepo#, com/acme/proxy/Base#, java/lang/Object#, scala/Matchable#, scala/Any#]
     notDelegable it is final: no generated class can extend it
     notInterceptable it is final: no generated class can extend it
-  slot 39 com/acme/proxy/Visit# Class com.acme.proxy.Visit com.acme.proxy.Visit
-    annotations [p5/lib/Scoped#]
-    baseClasses [java/io/Serializable#, java/lang/Object#, scala/Matchable#, scala/Any#]
-class com/acme/proxy/Announcer# (322 bytes encoded)
-  fullName com.acme.proxy.Announcer; binaryName com.acme.proxy.Announcer; kind Class; runtimeClass #0
-  classes #0 _root_.com.acme.proxy.Announcer, #1 _root_.scala.Function1[?, ?]
-  parent java/lang/Object#
-  base com/acme/proxy/Announcer#
-  base java/lang/Object#
-  base scala/Matchable#
-  base scala/Any#
-  annotation p5/lib/Scoped# instance 0 () site Class
-  constructor `<init>`(). index 0 primary
-    clause plain
-      parameter seen: scala/Function1#[java/lang/Object#,scala/Unit#] class #1
-  method hello(). hello index 0 returns java/lang/String#
-    clause plain
-class com/acme/proxy/Audit# (285 bytes encoded)
-  fullName com.acme.proxy.Audit; binaryName com.acme.proxy.Audit; kind Class; runtimeClass #0
-  classes #0 _root_.com.acme.proxy.Audit, #1 _root_.java.lang.String
-  parent java/lang/Object#
-  base com/acme/proxy/Audit#
-  base java/lang/Object#
-  base scala/Matchable#
-  base scala/Any#
-  annotation p5/lib/Traced# instance 0 () site Class
-  constructor `<init>`(). index 0 primary
-    clause plain
-      parameter prefix: java/lang/String# class #1
-  method record(). record index 0 returns java/lang/String#
-    clause plain
-      parameter event: java/lang/String# class #1
 class com/acme/proxy/Auditable# (313 bytes encoded)
   fullName com.acme.proxy.Auditable; binaryName com.acme.proxy.Auditable; kind Trait; runtimeClass #0
   classes #0 _root_.com.acme.proxy.Auditable, #1 _root_.scala.Int
@@ -389,7 +259,7 @@ class com/acme/proxy/Base# (446 bytes encoded)
   method kind(). kind index 3 returns java/lang/String#
     modifiers abstract
     clause plain
-class com/acme/proxy/Billing# (964 bytes encoded)
+class com/acme/proxy/Billing# (970 bytes encoded)
   fullName com.acme.proxy.Billing; binaryName com.acme.proxy.Billing; kind Class; runtimeClass #0
   classes #0 _root_.com.acme.proxy.Billing, #1 _root_.java.lang.String, #2 _root_.scala.Function0[?], #3 _root_.scala.collection.immutable.Seq[?], #4 _root_.com.acme.proxy.Rates, #5 _root_.scala.Long, #6 _root_.com.acme.proxy.Meters
   parent java/lang/Object#
@@ -438,38 +308,6 @@ class com/acme/proxy/Billing# (964 bytes encoded)
   method logged(). logged index 9 returns java/lang/String#
     annotation p5/lib/Logged# instance 1 () site Method
     clause plain
-class com/acme/proxy/Both# (281 bytes encoded)
-  fullName com.acme.proxy.Both; binaryName com.acme.proxy.Both; kind Class; runtimeClass #0
-  classes #0 _root_.com.acme.proxy.Both, #1 _root_.scala.Int
-  parent java/lang/Object#
-  base com/acme/proxy/Both#
-  base java/lang/Object#
-  base scala/Matchable#
-  base scala/Any#
-  annotation p5/lib/NormalScoped# instance 0 () site Class
-  annotation p5/lib/Traced# instance 1 () site Class
-  constructor `<init>`(). index 0 primary
-    clause plain
-      parameter n: scala/Int# class #1
-  method twice(). twice index 0 returns scala/Int#
-    clause plain
-class com/acme/proxy/Cart# (317 bytes encoded)
-  fullName com.acme.proxy.Cart; binaryName com.acme.proxy.Cart; kind Class; runtimeClass #0
-  classes #0 _root_.com.acme.proxy.Cart, #1 _root_.java.lang.String
-  parent java/lang/Object#
-  base com/acme/proxy/Cart#
-  base java/lang/Object#
-  base scala/Matchable#
-  base scala/Any#
-  annotation p5/lib/NormalScoped# instance 0 () site Class
-  constructor `<init>`(). index 0 primary
-    clause plain
-      parameter who: java/lang/String# class #1
-  method add(). add index 0 returns scala/Int#
-    clause plain
-      parameter item: java/lang/String# class #1
-  method owner(). owner index 1 returns java/lang/String#
-    clause plain
 class com/acme/proxy/Channel# (413 bytes encoded)
   fullName com.acme.proxy.Channel; binaryName com.acme.proxy.Channel; kind Class; runtimeClass #0
   classes #0 _root_.com.acme.proxy.Channel, #1 _root_.java.lang.String, #2 _root_.scala.collection.immutable.Seq[?]
@@ -490,24 +328,6 @@ class com/acme/proxy/Channel# (413 bytes encoded)
   method broadcast(). broadcast index 1 returns scala/Int#
     clause plain
       parameter messages: java/lang/String#* class #2
-class com/acme/proxy/Checkout# (350 bytes encoded)
-  fullName com.acme.proxy.Checkout; binaryName com.acme.proxy.Checkout; kind Class; runtimeClass #0
-  classes #0 _root_.com.acme.proxy.Checkout, #1 _root_.java.lang.String, #2 _root_.scala.Int
-  parent java/lang/Object#
-  base com/acme/proxy/Checkout#
-  base java/lang/Object#
-  base scala/Matchable#
-  base scala/Any#
-  annotation p5/lib/Scoped# instance 0 () site Class
-  constructor `<init>`(+1). index 0
-    annotation p5/lib/Inject# instance 1 () site Constructor
-    clause plain
-      parameter cart: java/lang/String# class #1
-  method total(). total index 0 returns scala/Int#
-    clause plain
-      parameter price: scala/Int# class #2
-  method owner(). owner index 1 returns java/lang/String#
-    clause plain
 class com/acme/proxy/Counter# (288 bytes encoded)
   fullName com.acme.proxy.Counter; binaryName com.acme.proxy.Counter; kind Trait; runtimeClass #0
   classes #0 _root_.com.acme.proxy.Counter, #1 _root_.scala.Int
@@ -522,7 +342,7 @@ class com/acme/proxy/Counter# (288 bytes encoded)
     modifiers abstract
     clause plain
       parameter by: scala/Int# class #1
-class com/acme/proxy/Exotic# (1728 bytes encoded)
+class com/acme/proxy/Exotic# (1738 bytes encoded)
   fullName com.acme.proxy.Exotic; binaryName com.acme.proxy.Exotic; kind Trait; runtimeClass #0
   classes #0 _root_.com.acme.proxy.Exotic, #1 _root_.com.acme.proxy.Meters, #2 _root_.scala.Function0[?], #3 _root_.scala.collection.immutable.Seq[?], #4 _root_.java.lang.Object, #5 _root_.scala.Array[_root_.scala.Int], #6 _root_.scala.Array[_root_.java.lang.String], #7 _root_.scala.Array[_root_.scala.Array[_root_.scala.Long]], #8 _root_.com.acme.proxy.Outer.Inner, #9 _root_.java.lang.CharSequence, #10 _root_.scala.Char, #11 _root_.scala.Byte, #12 _root_.scala.Short, #13 _root_.scala.Float, #14 _root_.scala.Int, #15 _root_.java.lang.String, #16 _root_.scala.Array[_root_.com.acme.proxy.Meters]
   parent java/lang/Object#
@@ -616,7 +436,7 @@ class com/acme/proxy/Exotic# (1728 bytes encoded)
     modifiers abstract
     clause plain
       parameter xs: scala/Array#[com/acme/proxy/Meters#] class #16
-class com/acme/proxy/ExoticImpl# (2441 bytes encoded)
+class com/acme/proxy/ExoticImpl# (2451 bytes encoded)
   fullName com.acme.proxy.ExoticImpl; binaryName com.acme.proxy.ExoticImpl; kind Class; runtimeClass #0
   classes #0 _root_.com.acme.proxy.ExoticImpl, #1 _root_.scala.Int, #2 _root_.com.acme.proxy.Meters, #3 _root_.scala.Function0[?], #4 _root_.scala.collection.immutable.Seq[?], #5 _root_.java.lang.Object, #6 _root_.scala.Array[_root_.scala.Int], #7 _root_.scala.Array[_root_.java.lang.String], #8 _root_.scala.Array[_root_.scala.Array[_root_.scala.Long]], #9 _root_.com.acme.proxy.Outer.Inner, #10 _root_.java.lang.CharSequence, #11 _root_.scala.Char, #12 _root_.scala.Byte, #13 _root_.scala.Short, #14 _root_.scala.Float, #15 _root_.java.lang.String, #16 _root_.scala.Array[_root_.com.acme.proxy.Meters]
   parent java/lang/Object#
@@ -742,42 +562,6 @@ class com/acme/proxy/Finder# (359 bytes encoded)
     modifiers abstract
     clause plain
       parameter id: com/acme/proxy/Finder#{0} class #1
-class com/acme/proxy/Formatter# (358 bytes encoded)
-  fullName com.acme.proxy.Formatter; binaryName com.acme.proxy.Formatter; kind Trait; runtimeClass #0
-  classes #0 _root_.com.acme.proxy.Formatter, #1 _root_.scala.math.Ordering[?], #2 _root_.scala.Int
-  parent java/lang/Object#
-  base com/acme/proxy/Formatter#
-  base java/lang/Object#
-  base scala/Matchable#
-  base scala/Any#
-  modifiers abstract
-  property ordering(). ordering Def: scala/math/Ordering#[java/lang/String#] class #1 get 0 set -
-  method formatted(). formatted index 0 returns java/lang/String#
-    modifiers abstract extension
-    clause plain
-      parameter n: scala/Int# class #2
-class com/acme/proxy/FormatterImpl# (517 bytes encoded)
-  fullName com.acme.proxy.FormatterImpl; binaryName com.acme.proxy.FormatterImpl; kind Class; runtimeClass #0
-  classes #0 _root_.com.acme.proxy.FormatterImpl, #1 _root_.scala.math.Ordering[?], #2 _root_.scala.Int
-  parent java/lang/Object#
-  parent com/acme/proxy/Formatter#
-  base com/acme/proxy/FormatterImpl#
-  base com/acme/proxy/Formatter#
-  base java/lang/Object#
-  base scala/Matchable#
-  base scala/Any#
-  annotation p5/lib/Scoped# instance 0 () site Class
-  modifiers final
-  constructor `<init>`(). index 0 primary
-    clause plain
-  property ordering. ordering LazyVal: scala/math/Ordering#[java/lang/String#] class #1 get 0 set -
-    field
-    overrides [com/acme/proxy/Formatter#ordering().]
-  method formatted(). formatted index 0 returns java/lang/String#
-    modifiers extension
-    overrides [com/acme/proxy/Formatter#formatted().]
-    clause plain
-      parameter n: scala/Int# class #2
 class com/acme/proxy/FriendlyGreeter# (829 bytes encoded)
   fullName com.acme.proxy.FriendlyGreeter; binaryName com.acme.proxy.FriendlyGreeter; kind Class; runtimeClass #0
   classes #0 _root_.com.acme.proxy.FriendlyGreeter, #1 _root_.java.lang.String, #2 _root_.scala.Int
@@ -838,54 +622,6 @@ class com/acme/proxy/Greeter# (425 bytes encoded)
   method shout(). shout index 2 returns java/lang/String#
     clause plain
       parameter name: java/lang/String# class #1
-class com/acme/proxy/GreetingService# (377 bytes encoded)
-  fullName com.acme.proxy.GreetingService; binaryName com.acme.proxy.GreetingService; kind Class; runtimeClass #0
-  classes #0 _root_.com.acme.proxy.GreetingService, #1 _root_.java.lang.String
-  parent p5/lib/BaseService#
-  base com/acme/proxy/GreetingService#
-  base p5/lib/BaseService#
-  base java/lang/Object#
-  base scala/Matchable#
-  base scala/Any#
-  annotation p5/lib/Scoped# instance 0 () site Class
-  constructor `<init>`(). index 0 primary
-    clause plain
-  method kind(). kind index 0 returns java/lang/String#
-    overrides [p5/lib/BaseService#kind().]
-    clause plain
-  method shout(). shout index 1 returns java/lang/String#
-    clause plain
-      parameter who: java/lang/String# class #1
-class com/acme/proxy/Heater# (381 bytes encoded)
-  fullName com.acme.proxy.Heater; binaryName com.acme.proxy.Heater; kind Class; runtimeClass #0
-  classes #0 _root_.com.acme.proxy.Heater, #1 _root_.java.lang.Object
-  parent java/lang/Object#
-  base com/acme/proxy/Heater#
-  base java/lang/Object#
-  base scala/Matchable#
-  base scala/Any#
-  annotation p5/lib/NormalScoped# instance 0 () site Class
-  constructor `<init>`(). index - primary (not invocable: parameter target: Celsius is outside the renderable subset)
-    clause plain
-      parameter target: com/acme/proxy/Units.Celsius#[] class #1
-  method level(). level index 0 returns scala/Double#
-    clause plain
-class com/acme/proxy/Labeler# (305 bytes encoded)
-  fullName com.acme.proxy.Labeler; binaryName com.acme.proxy.Labeler; kind Class; runtimeClass #0
-  classes #0 _root_.com.acme.proxy.Labeler, #1 _root_.java.lang.String
-  parent java/lang/Object#
-  base com/acme/proxy/Labeler#
-  base java/lang/Object#
-  base scala/Matchable#
-  base scala/Any#
-  annotation p5/lib/Scoped# instance 0 () site Class
-  constructor `<init>`(). index 0 primary
-    clause plain
-      parameter prefix: java/lang/String# class #1
-  method labelled(). labelled index 0 returns java/lang/String#
-    modifiers extension
-    clause plain
-      parameter s: java/lang/String# class #1
 class com/acme/proxy/Meters# (268 bytes encoded)
   fullName com.acme.proxy.Meters; binaryName com.acme.proxy.Meters; kind Class; runtimeClass #0
   classes #0 _root_.com.acme.proxy.Meters, #1 _root_.scala.Double
@@ -1042,84 +778,7 @@ class com/acme/proxy/Tariff# (455 bytes encoded)
       parameter by: scala/Long# class #1
   method changes(). changes index 2 returns scala/Int#
     clause plain
-class com/acme/proxy/Thermostat# (441 bytes encoded)
-  fullName com.acme.proxy.Thermostat; binaryName com.acme.proxy.Thermostat; kind Class; runtimeClass #0
-  classes #0 _root_.com.acme.proxy.Thermostat, #1 _root_.com.acme.proxy.UserId, #2 _root_.com.acme.proxy.Meters, #3 _root_.scala.Function0[?], #4 _root_.scala.collection.immutable.Seq[?], #5 _root_.com.acme.proxy.Rates
-  parent java/lang/Object#
-  base com/acme/proxy/Thermostat#
-  base java/lang/Object#
-  base scala/Matchable#
-  base scala/Any#
-  annotation p5/lib/NormalScoped# instance 0 () site Class
-  constructor `<init>`(). index 0 primary
-    clause plain
-      parameter id: com/acme/proxy/UserId# class #1
-      parameter step: com/acme/proxy/Meters# class #2
-      parameter label: =>java/lang/String# class #3
-      parameter extra: scala/Int#* class #4
-    clause using
-      parameter rates: com/acme/proxy/Rates# class #5
-  method describe(). describe index 0 returns java/lang/String#
-    clause plain
-class com/acme/proxy/Ticket# (271 bytes encoded)
-  fullName com.acme.proxy.Ticket; binaryName com.acme.proxy.Ticket; kind Trait; runtimeClass #0
-  classes #0 _root_.com.acme.proxy.Ticket
-  parent java/lang/Object#
-  parent java/io/Serializable#
-  base com/acme/proxy/Ticket#
-  base java/io/Serializable#
-  base java/lang/Object#
-  base scala/Matchable#
-  base scala/Any#
-  modifiers abstract
-  method code(). code index 0 returns java/lang/String#
-    modifiers abstract
-    clause plain
-class com/acme/proxy/TicketImpl# (378 bytes encoded)
-  fullName com.acme.proxy.TicketImpl; binaryName com.acme.proxy.TicketImpl; kind Class; runtimeClass #0
-  classes #0 _root_.com.acme.proxy.TicketImpl, #1 _root_.java.lang.String
-  parent java/lang/Object#
-  parent com/acme/proxy/Ticket#
-  base com/acme/proxy/TicketImpl#
-  base com/acme/proxy/Ticket#
-  base java/io/Serializable#
-  base java/lang/Object#
-  base scala/Matchable#
-  base scala/Any#
-  annotation p5/lib/Scoped# instance 0 () site Class
-  modifiers final
-  constructor `<init>`(). index 0 primary
-    clause plain
-      parameter c: java/lang/String# class #1
-  method code(). code index 0 returns java/lang/String#
-    overrides [com/acme/proxy/Ticket#code().]
-    clause plain
-class com/acme/proxy/Units. (330 bytes encoded)
-  fullName com.acme.proxy.Units; binaryName com.acme.proxy.Units$; kind Object; runtimeClass #0
-  classes #0 _root_.com.acme.proxy.Units.type, #1 _root_.java.lang.Object
-  parent java/lang/Object#
-  base com/acme/proxy/Units.type
-  base java/lang/Object#
-  base scala/Matchable#
-  base scala/Any#
-  modifiers final
-  method degrees(). degrees index - returns scala/Double# (not invocable: parameter c: Celsius is outside the renderable subset)
-    modifiers extension
-    clause plain
-      parameter c: com/acme/proxy/Units.Celsius#[] class #1
-class com/acme/proxy/Units.Celsius. (288 bytes encoded)
-  fullName com.acme.proxy.Units.Celsius; binaryName com.acme.proxy.Units$Celsius$; kind Object; runtimeClass #0
-  classes #0 _root_.com.acme.proxy.Units.Celsius.type, #1 _root_.scala.Double
-  parent java/lang/Object#
-  base com/acme/proxy/Units.Celsius.type
-  base java/lang/Object#
-  base scala/Matchable#
-  base scala/Any#
-  modifiers final
-  method apply(). apply index 0 returns com/acme/proxy/Units.Celsius#[]
-    clause plain
-      parameter d: scala/Double# class #1
-class com/acme/proxy/UserFinder# (406 bytes encoded)
+class com/acme/proxy/UserFinder# (412 bytes encoded)
   fullName com.acme.proxy.UserFinder; binaryName com.acme.proxy.UserFinder; kind Trait; runtimeClass #0
   classes #0 _root_.com.acme.proxy.UserFinder, #1 _root_.com.acme.proxy.UserId
   parent java/lang/Object#
@@ -1138,7 +797,7 @@ class com/acme/proxy/UserFinder# (406 bytes encoded)
   method first(). first index 1 returns com/acme/proxy/UserId#
     modifiers abstract
     clause plain
-class com/acme/proxy/UserFinderImpl# (616 bytes encoded)
+class com/acme/proxy/UserFinderImpl# (628 bytes encoded)
   fullName com.acme.proxy.UserFinderImpl; binaryName com.acme.proxy.UserFinderImpl; kind Class; runtimeClass #0
   classes #0 _root_.com.acme.proxy.UserFinderImpl, #1 _root_.com.acme.proxy.UserId
   parent java/lang/Object#
@@ -1296,27 +955,60 @@ class com/acme/proxy/UserRepoImpl# (1551 bytes encoded)
   method audit(). audit index 10 returns java/lang/String#
     overrides [com/acme/proxy/Auditable#audit().]
     clause plain
-class com/acme/proxy/Visit# (301 bytes encoded)
-  fullName com.acme.proxy.Visit; binaryName com.acme.proxy.Visit; kind Class; runtimeClass #0
-  classes #0 _root_.com.acme.proxy.Visit, #1 _root_.java.lang.String
-  parent java/lang/Object#
-  parent java/io/Serializable#
-  base com/acme/proxy/Visit#
-  base java/io/Serializable#
-  base java/lang/Object#
-  base scala/Matchable#
-  base scala/Any#
-  annotation p5/lib/Scoped# instance 0 () site Class
-  constructor `<init>`(). index 0 primary
-    clause plain
-      parameter name: java/lang/String# class #1
-  method visitor(). visitor index 0 returns java/lang/String#
-    clause plain
-types (4 declarations, 285 bytes encoded)
-  opaque com/acme/proxy/Units.Celsius# <: scala/Any# = scala/Double#
+types (28 declarations, 4590 bytes encoded)
   skeleton java/io/Serializable# JavaInterface abstract
     bases java/io/Serializable#, scala/Any#
+  skeleton java/lang/AbstractStringBuilder# JavaClass abstract sealed
+    bases java/lang/AbstractStringBuilder#, java/lang/CharSequence#, java/lang/Appendable#, java/lang/Object#, scala/Matchable#, scala/Any#
+  skeleton java/lang/Appendable# JavaInterface abstract
+    bases java/lang/Appendable#, java/lang/Object#, scala/Matchable#, scala/Any#
+  skeleton java/lang/CharSequence# JavaInterface abstract
+    bases java/lang/CharSequence#, java/lang/Object#, scala/Matchable#, scala/Any#
+  skeleton java/lang/Cloneable# JavaInterface abstract
+    bases java/lang/Cloneable#, scala/Any#
+  skeleton java/lang/Comparable# JavaInterface abstract [T Invariant scala/Nothing# .. java/lang/Object#]
+    bases java/lang/Comparable#[java/lang/Comparable#{0}], java/lang/Object#, scala/Matchable#, scala/Any#
+  skeleton java/lang/String# JavaClass final
+    bases java/lang/String#, java/lang/constant/ConstantDesc#, java/lang/constant/Constable#, java/lang/CharSequence#, java/lang/Comparable#[java/lang/String#], java/io/Serializable#, java/lang/Object#, scala/Matchable#, scala/Any#
+  skeleton java/lang/StringBuilder# JavaClass final
+    bases java/lang/StringBuilder#, java/lang/Comparable#[java/lang/StringBuilder#], java/io/Serializable#, java/lang/AbstractStringBuilder#, java/lang/CharSequence#, java/lang/Appendable#, java/lang/Object#, scala/Matchable#, scala/Any#
+  skeleton java/lang/constant/Constable# JavaInterface abstract
+    bases java/lang/constant/Constable#, java/lang/Object#, scala/Matchable#, scala/Any#
+  skeleton java/lang/constant/ConstantDesc# JavaInterface abstract sealed
+    bases java/lang/constant/ConstantDesc#, java/lang/Object#, scala/Matchable#, scala/Any#
+  skeleton scala/Array# Class final [T Invariant scala/Nothing# .. scala/Any#]
+    bases scala/Array#[scala/Array#{0}], java/lang/Cloneable#, java/io/Serializable#, java/lang/Object#, scala/Matchable#, scala/Any#
   skeleton scala/Equals# Trait abstract
     bases scala/Equals#, scala/Any#
+  skeleton scala/Function1# Trait abstract [T1 Contravariant scala/Nothing# .. scala/Any#, R Covariant scala/Nothing# .. scala/Any#]
+    bases scala/Function1#[scala/Function1#{0},scala/Function1#{1}], java/lang/Object#, scala/Matchable#, scala/Any#
+  skeleton scala/PartialFunction# Trait abstract [A Contravariant scala/Nothing# .. scala/Any#, B Covariant scala/Nothing# .. scala/Any#]
+    bases scala/PartialFunction#[scala/PartialFunction#{0},scala/PartialFunction#{1}], scala/Function1#[scala/PartialFunction#{0},scala/PartialFunction#{1}], java/lang/Object#, scala/Matchable#, scala/Any#
   skeleton scala/Product# Trait abstract
     bases scala/Product#, scala/Equals#, scala/Any#
+  skeleton scala/caps/Pure# Trait abstract
+    bases scala/caps/Pure#, scala/Any#
+  skeleton scala/collection/Iterable# Trait abstract [A Covariant scala/Nothing# .. scala/Any#]
+    bases scala/collection/Iterable#[scala/collection/Iterable#{0}], scala/collection/IterableFactoryDefaults#[scala/collection/Iterable#{0},scala/collection/Iterable#], scala/collection/IterableOps#[scala/collection/Iterable#{0},scala/collection/Iterable#,scala/collection/Iterable#[scala/collection/Iterable#{0}]], scala/collection/IterableOnceOps#[scala/collection/Iterable#{0},scala/collection/Iterable#,scala/collection/Iterable#[scala/collection/Iterable#{0}]], scala/collection/IterableOnce#[scala/collection/Iterable#{0}], java/lang/Object#, scala/Matchable#, scala/Any#
+  skeleton scala/collection/IterableFactoryDefaults# Trait abstract [A Covariant scala/Nothing# .. scala/Any#, CC Covariant scala/Nothing# .. [=>:scala/Nothing#<:scala/Any#]=>>scala/collection/IterableOps#[^0.0,scala/collection/IterableFactoryDefaults#{1},scala/collection/IterableFactoryDefaults#{1}[^0.0]]]
+    bases scala/collection/IterableFactoryDefaults#[scala/collection/IterableFactoryDefaults#{0},scala/collection/IterableFactoryDefaults#{1}], scala/collection/IterableOps#[scala/collection/IterableFactoryDefaults#{0},scala/collection/IterableFactoryDefaults#{1},scala/collection/IterableFactoryDefaults#{1}[scala/collection/IterableFactoryDefaults#{0}]], scala/collection/IterableOnceOps#[scala/collection/IterableFactoryDefaults#{0},scala/collection/IterableFactoryDefaults#{1},scala/collection/IterableFactoryDefaults#{1}[scala/collection/IterableFactoryDefaults#{0}]], scala/collection/IterableOnce#[scala/collection/IterableFactoryDefaults#{0}], java/lang/Object#, scala/Matchable#, scala/Any#
+  skeleton scala/collection/IterableOnce# Trait abstract [A Covariant scala/Nothing# .. scala/Any#]
+    bases scala/collection/IterableOnce#[scala/collection/IterableOnce#{0}], scala/Any#
+  skeleton scala/collection/IterableOnceOps# Trait abstract [A Covariant scala/Nothing# .. scala/Any#, CC Covariant scala/Nothing# .. [=>:scala/Nothing#<:scala/Any#]=>>scala/Any#, C Covariant scala/Nothing# .. scala/Any#]
+    bases scala/collection/IterableOnceOps#[scala/collection/IterableOnceOps#{0},scala/collection/IterableOnceOps#{1},scala/collection/IterableOnceOps#{2}], scala/collection/IterableOnce#[scala/collection/IterableOnceOps#{0}], scala/Any#
+  skeleton scala/collection/IterableOps# Trait abstract [A Covariant scala/Nothing# .. scala/Any#, CC Covariant scala/Nothing# .. [=>:scala/Nothing#<:scala/Any#]=>>scala/Any#, C Covariant scala/Nothing# .. scala/Any#]
+    bases scala/collection/IterableOps#[scala/collection/IterableOps#{0},scala/collection/IterableOps#{1},scala/collection/IterableOps#{2}], scala/collection/IterableOnceOps#[scala/collection/IterableOps#{0},scala/collection/IterableOps#{1},scala/collection/IterableOps#{2}], scala/collection/IterableOnce#[scala/collection/IterableOps#{0}], scala/Any#
+  skeleton scala/collection/Seq# Trait abstract [A Covariant scala/Nothing# .. scala/Any#]
+    bases scala/collection/Seq#[scala/collection/Seq#{0}], scala/caps/Pure#, scala/Equals#, scala/collection/SeqOps#[scala/collection/Seq#{0},scala/collection/Seq#,scala/collection/Seq#[scala/collection/Seq#{0}]], scala/PartialFunction#[scala/Int#,scala/collection/Seq#{0}], scala/Function1#[scala/Int#,scala/collection/Seq#{0}], scala/collection/Iterable#[scala/collection/Seq#{0}], scala/collection/IterableFactoryDefaults#[scala/collection/Seq#{0},scala/collection/Seq#], scala/collection/IterableOps#[scala/collection/Seq#{0},scala/collection/Seq#,scala/collection/Seq#[scala/collection/Seq#{0}]], scala/collection/IterableOnceOps#[scala/collection/Seq#{0},scala/collection/Seq#,scala/collection/Seq#[scala/collection/Seq#{0}]], scala/collection/IterableOnce#[scala/collection/Seq#{0}], java/lang/Object#, scala/Matchable#, scala/Any#
+  skeleton scala/collection/SeqOps# Trait abstract [A Covariant scala/Nothing# .. scala/Any#, CC Covariant scala/Nothing# .. [=>:scala/Nothing#<:scala/Any#]=>>scala/Any#, C Covariant scala/Nothing# .. scala/Any#]
+    bases scala/collection/SeqOps#[scala/collection/SeqOps#{0},scala/collection/SeqOps#{1},scala/collection/SeqOps#{2}], scala/collection/IterableOps#[scala/collection/SeqOps#{0},scala/collection/SeqOps#{1},scala/collection/SeqOps#{2}], scala/collection/IterableOnceOps#[scala/collection/SeqOps#{0},scala/collection/SeqOps#{1},scala/collection/SeqOps#{2}], scala/collection/IterableOnce#[scala/collection/SeqOps#{0}], scala/Any#
+  skeleton scala/collection/immutable/Iterable# Trait abstract [A Covariant scala/Nothing# .. scala/Any#]
+    bases scala/collection/immutable/Iterable#[scala/collection/immutable/Iterable#{0}], scala/collection/Iterable#[scala/collection/immutable/Iterable#{0}], scala/collection/IterableFactoryDefaults#[scala/collection/immutable/Iterable#{0},scala/collection/immutable/Iterable#], scala/collection/IterableOps#[scala/collection/immutable/Iterable#{0},scala/collection/immutable/Iterable#,scala/collection/immutable/Iterable#[scala/collection/immutable/Iterable#{0}]], scala/collection/IterableOnceOps#[scala/collection/immutable/Iterable#{0},scala/collection/immutable/Iterable#,scala/collection/immutable/Iterable#[scala/collection/immutable/Iterable#{0}]], scala/collection/IterableOnce#[scala/collection/immutable/Iterable#{0}], java/lang/Object#, scala/Matchable#, scala/Any#
+  skeleton scala/collection/immutable/Seq# Trait abstract [A Covariant scala/Nothing# .. scala/Any#]
+    bases scala/collection/immutable/Seq#[scala/collection/immutable/Seq#{0}], scala/collection/immutable/SeqOps#[scala/collection/immutable/Seq#{0},scala/collection/immutable/Seq#,scala/collection/immutable/Seq#[scala/collection/immutable/Seq#{0}]], scala/collection/Seq#[scala/collection/immutable/Seq#{0}], scala/caps/Pure#, scala/Equals#, scala/collection/SeqOps#[scala/collection/immutable/Seq#{0},scala/collection/immutable/Seq#,scala/collection/immutable/Seq#[scala/collection/immutable/Seq#{0}]], scala/PartialFunction#[scala/Int#,scala/collection/immutable/Seq#{0}], scala/Function1#[scala/Int#,scala/collection/immutable/Seq#{0}], scala/collection/immutable/Iterable#[scala/collection/immutable/Seq#{0}], scala/collection/Iterable#[scala/collection/immutable/Seq#{0}], scala/collection/IterableFactoryDefaults#[scala/collection/immutable/Seq#{0},scala/collection/immutable/Seq#], scala/collection/IterableOps#[scala/collection/immutable/Seq#{0},scala/collection/immutable/Seq#,scala/collection/immutable/Seq#[scala/collection/immutable/Seq#{0}]], scala/collection/IterableOnceOps#[scala/collection/immutable/Seq#{0},scala/collection/immutable/Seq#,scala/collection/immutable/Seq#[scala/collection/immutable/Seq#{0}]], scala/collection/IterableOnce#[scala/collection/immutable/Seq#{0}], java/lang/Object#, scala/Matchable#, scala/Any#
+  skeleton scala/collection/immutable/SeqOps# Trait abstract [A Covariant scala/Nothing# .. scala/Any#, CC Covariant scala/Nothing# .. [=>:scala/Nothing#<:scala/Any#]=>>scala/caps/Pure#, C Covariant scala/Nothing# .. scala/Any#]
+    bases scala/collection/immutable/SeqOps#[scala/collection/immutable/SeqOps#{0},scala/collection/immutable/SeqOps#{1},scala/collection/immutable/SeqOps#{2}], scala/caps/Pure#, scala/collection/SeqOps#[scala/collection/immutable/SeqOps#{0},scala/collection/immutable/SeqOps#{1},scala/collection/immutable/SeqOps#{2}], scala/collection/IterableOps#[scala/collection/immutable/SeqOps#{0},scala/collection/immutable/SeqOps#{1},scala/collection/immutable/SeqOps#{2}], scala/collection/IterableOnceOps#[scala/collection/immutable/SeqOps#{0},scala/collection/immutable/SeqOps#{1},scala/collection/immutable/SeqOps#{2}], scala/collection/IterableOnce#[scala/collection/immutable/SeqOps#{0}], scala/Any#
+  skeleton scala/concurrent/Awaitable# Trait abstract [T Covariant scala/Nothing# .. scala/Any#]
+    bases scala/concurrent/Awaitable#[scala/concurrent/Awaitable#{0}], java/lang/Object#, scala/Matchable#, scala/Any#
+  skeleton scala/concurrent/Future# Trait abstract [T Covariant scala/Nothing# .. scala/Any#]
+    bases scala/concurrent/Future#[scala/concurrent/Future#{0}], scala/concurrent/Awaitable#[scala/concurrent/Future#{0}], java/lang/Object#, scala/Matchable#, scala/Any#

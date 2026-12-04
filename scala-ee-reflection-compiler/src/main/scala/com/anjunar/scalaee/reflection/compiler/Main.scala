@@ -29,7 +29,9 @@ import java.nio.file.Paths
   *                                `;`, the trait names of one shape by `,` (a single class name: that class's shape)
   *       [--platform jvm|js|native]   the platform the module is compiled for (default jvm); it changes one validation
   *                                only: a `@static` field is not readable on Scala.js (R112)
-  *       [--signature-skeletons false|true]  phase 4, for measuring Q-7: the type information also holds the skeletons
+  *       [--signature-skeletons true|false]  Q-7: the type information also holds the skeletons of the classes the
+  *                                signatures use (default true since phase 6, decision P1 of phase 4; false: only of
+  *                                ancestors without descriptor, the smaller output of before)|true]  phase 4, for measuring Q-7: the type information also holds the skeletons
   *                                of the classes the signatures use (default false: only of ancestors without descriptor)
   * }}}
   *
@@ -126,7 +128,7 @@ object Main:
       ownUnreadableIsError = choice(map, "own-unreadable", "error" -> true, "warning" -> false),
       requestedShapes = map.get("proxy-shapes").toList.flatMap(_.split(';').toList).map(_.split(',').toList.map(_.trim).filter(_.nonEmpty)).filter(_.nonEmpty),
       platform = choice(map, "platform", "jvm" -> "jvm", "js" -> "js", "native" -> "native"),
-      signatureSkeletons = choice(map, "signature-skeletons", "false" -> false, "true" -> true)
+      signatureSkeletons = choice(map, "signature-skeletons", "true" -> true, "false" -> false)
     )
 
   /** The value of an option that takes one of a few words; the first is the default. */

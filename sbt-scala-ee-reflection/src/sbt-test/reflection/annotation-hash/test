@@ -1,7 +1,7 @@
 # The module generated against version 1 records the hash of lib.Audited's annotations and warns about nothing.
 > mid/compile
 > expectDiagnostics mid !R120
-$ exists target/out/jvm/scala-3.9.0/mid/resource_managed/reflect/META-INF/com/anjunar/scalaee/reflection/com_example_mid.manifest
+$ exists target/out/jvm/scala-3*/mid/resource_managed/reflect/META-INF/com/anjunar/scalaee/reflection/com_example_mid.manifest
 
 # The application sees version 2 of lib.Audited: R120 names the module and the ancestor.
 > app/compile

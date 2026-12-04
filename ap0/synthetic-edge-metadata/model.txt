@@ -58,7 +58,7 @@ class synth/edge/Color# (328 bytes encoded)
   modifiers abstract sealed
   constructor `<init>`(). index - primary (not invocable: abstract class)
     clause plain
-class synth/edge/Edge# (1508 bytes encoded)
+class synth/edge/Edge# (1414 bytes encoded)
   fullName synth.edge.Edge; binaryName synth.edge.Edge; kind Class; runtimeClass #0
   classes #0 _root_.synth.edge.Edge, #1 _root_.scala.collection.immutable.List[?], #2 _root_.scala.Int, #3 _root_.java.lang.Object, #4 _root_.java.lang.Comparable[?], #5 _root_.scala.collection.immutable.Seq[?], #6 _root_.scala.Function0[?], #7 _root_.scala.Array[_root_.scala.Int], #8 _root_.scala.Array[_root_.java.lang.String]
   parent java/lang/Object#
@@ -80,7 +80,7 @@ class synth/edge/Edge# (1508 bytes encoded)
   method refined(). refined index - returns scala/Int# (not invocable: parameter x: <unsupported: refinement synth.edge.Shape {\n  def extra: scala.Int\n}> is outside the renderable subset)
     clause plain
       parameter x: unsupported:refinement synth.edge.Shape {\n  def extra: scala.Int\n} class #3
-  method bounded(). bounded index - returns scala/Int# (not invocable: type parameter bound Comparable[bounded()#0] is outside the renderable subset)
+  method bounded(). bounded index 2 returns scala/Int#
     typeParameter A Invariant >: scala/Nothing# <: java/lang/Comparable#[synth/edge/Edge#bounded().{0}]
     clause plain
       parameter a: synth/edge/Edge#bounded().{0} class #4
@@ -151,7 +151,7 @@ class synth/edge/Point# (338 bytes encoded)
     field constructorParameter 0
   property y. y Val: scala/Int# class #1 get 1 set - update 1
     field constructorParameter 1
-class synth/edge/Ranked# (497 bytes encoded)
+class synth/edge/Ranked# (347 bytes encoded)
   fullName synth.edge.Ranked; binaryName synth.edge.Ranked; kind Class; runtimeClass #0
   classes #0 _root_.synth.edge.Ranked[?], #1 _root_.java.lang.Comparable[?]
   typeParameter T Invariant >: scala/Nothing# <: java/lang/Comparable#[synth/edge/Ranked#{0}]
@@ -160,12 +160,12 @@ class synth/edge/Ranked# (497 bytes encoded)
   base java/lang/Object#
   base scala/Matchable#
   base scala/Any#
-  constructor `<init>`(). index - primary (not invocable: type parameter T has a bound outside the renderable subset)
+  constructor `<init>`(). index 0 primary
     clause plain
       parameter item: synth/edge/Ranked#{0} class #1
   property item. item Val: synth/edge/Ranked#{0} class #1 get 0 set -
     field constructorParameter 0
-  method better(). better index - returns scala/Boolean# (not invocable: parameter other: Ranked#0 is outside the renderable subset)
+  method better(). better index 0 returns scala/Boolean#
     clause plain
       parameter other: synth/edge/Ranked#{0} class #1
 class synth/edge/Shape# (215 bytes encoded)

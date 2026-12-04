@@ -1,0 +1,144 @@
+# unit tests at fb50694 (verify-static step unit, Scala 3.9.0): api, runtime, compiler suites
+com.anjunar.scalaee.reflection.ErrorModelSuite:
+  + every exception of 7.5 is a ReflectionException 0.013s
+  + InaccessibleMemberException is not part of the error model 0.008s
+  + UnmappedProxyMethodException is not part of the error model since generated proxies (milestone 4) 0.0s
+com.anjunar.scalaee.reflection.PrivateAccessSuite:
+  + the layout lists constructors, properties and methods with their visibility, as PrivateLayout renders them 0.014s
+  + construct, get, set and invoke reach the private members; a private val has no setter 0.005s
+  + a generic class through the val form, applied to the upper bound 0.001s
+  + refusals: outside the companion (checked before anything else of the class), for a trait 0.004s
+com.anjunar.scalaee.reflection.spi.AdoptionCodecSuite:
+  + an adopted entry and its fingerprint round-trip; an index without adopted entries is the one of before 0.023s
+  + a reader without the record sees the entry as the module's own (it skips unknown extension records) 0.004s
+  + the writer refuses an adopted entry without a fingerprint and a fingerprint without adoption 0.001s
+  + misplaced adoption records fail 0.008s
+com.anjunar.scalaee.reflection.spi.InheritanceCodecSuite:
+  + round trip: overrides, copied annotations of class, member and parameters 0.023s
+  + a reader without the extension records reads the declared model of before 0.004s
+  + unknown extension records are skipped wherever a member record may stand 0.002s
+  + placement: misplaced extension records fail with the line and the problem 0.009s
+  + the writer refuses a copy without source and a declared annotation with one 0.001s
+  + module index: not-inherited annotation classes and copied annotation classes round-trip; a reader without them sees the entries of before 0.002s
+  + module index: misplaced extension records fail 0.002s
+com.anjunar.scalaee.reflection.spi.Phase6CodecSuite:
+  + x N: value-class parameters and properties round-trip; a reader without the records sees none 0.039s
+  + x K: one record names the occurrences that call a secondary constructor, by their position in the instance order 0.004s
+  + the occurrence order of x K is the order of the instance numbers 0.002s
+  + a class whose occurrences call primary constructors only has no x K record 0.002s
+  + x K: misplaced positions fail with the problem 0.001s
+com.anjunar.scalaee.reflection.spi.StorageCodecSuite:
+  + a class whose properties follow the rule has no x l and no x p record, and decodes to its fields and parameters 0.025s
+  + each exception to the rule is written and read back 0.009s
+  + a constructor parameter that the rule would derive is stated as none where the property is not its val 0.004s
+  + sealed children are written before the members and read back; none for a class that has none 0.005s
+  + the writer refuses inconsistent models 0.007s
+  + the reader checks placement, flags, positions and references 0.01s
+com.anjunar.scalaee.reflection.spi.ProxyCodecSuite:
+  + shapes and proxyability round-trip; an index without them is the index of before 0.028s
+  + a reader without the records sees no shapes and no proxyability 0.003s
+  + the writer refuses a shape without interfaces or with one twice, and an entry both proxyable and not 0.007s
+  + misplaced proxy records of the index fail 0.002s
+  + a shape's members round-trip as one x t record after its x s; an owner of another module joins the symbol table 0.003s
+  + the writer refuses a member of an unknown kind or without id 0.002s
+  + misplaced or malformed member lists fail 0.001s
+  + intercepted classes round-trip as x i records after the shapes; the reasons of a class as x u and x v 0.015s
+  + the writer refuses a class with two intercepted subclasses and a class reason that is empty 0.005s
+  + misplaced or malformed class-proxy records fail 0.015s
+com.anjunar.scalaee.reflection.spi.AnnotationModelCodecSuite:
+  + round trip: sites, targets, type-parameter annotations 0.033s
+  + defaults of an annotation class, carried meta-annotations and the Java statics flag round-trip 0.006s
+  + a reader without the phase-2 records reads the model of before 0.026s
+  + a class without phase-2 additions encodes as before 0.008s
+  + placement and references: misplaced phase-2 records fail with the line and the problem 0.038s
+  + module index: meta-annotation entries round-trip; a reader without them sees the entries of before 0.013s
+com.anjunar.scalaee.reflection.spi.EntryPointCodecSuite:
+  + round trip; the records are written exactly where the model has them 0.027s
+  + a reader without the records sees no defaults, no update and no array creation 0.005s
+  + a model without the additions encodes as before: no x records 0.004s
+  + the writer refuses inconsistent models 0.002s
+  + misplaced or inconsistent records fail with the line and the problem 0.013s
+  + x r: an unreadable property round-trips; it can be neither writable nor updatable; a reader without it sees a getter 0.008s
+  + x m: class and method modifiers round-trip; none set writes nothing; misplaced or unknown ones fail 0.042s
+  + x i: members flattened from an ancestor without descriptor round-trip; a reader without the record sees declared members 0.019s
+  + x n: enum cases round-trip in declaration order; a reader without the record sees none; inconsistent ones fail 0.021s
+com.anjunar.scalaee.reflection.spi.SpecCodecSuite:
+  + round trip: decoding an encoded specification gives an equal model, for every form of the model 0.024s
+  + every type and every annotation value round-trips on its own 0.015s
+  + the text is deterministic, ASCII only, begins with the header and ends with the end record 0.011s
+  + interning: types of two decodes are the same instances when the factory interns 0.007s
+  + chunks split after line ends, stay within the limit, and decode to the same model 0.011s
+  + module index: round trip, symbol table, chunks 0.002s
+  + malformed: every truncation fails 0.035s
+  + malformed: every single changed character fails 0.143s
+  + malformed: lost, duplicated and reordered chunks fail 0.003s
+  + malformed: another format version is named in the error 0.0s
+  + malformed: well-sealed texts with structural errors fail with the line and the problem 0.004s
+  + format 3 (phase 4): a lambda's parameters as D records, the header 3 exactly where a D record is written 0.003s
+  + type lambdas (phase 4): names are not part of equality; show names the bound parameters; substitution reduces 0.009s
+  + malformed index: undefined symbols, symbols after entries, wrong annotation count 0.002s
+  + a member that is not invocable carries its reason; the writer and the reader enforce index -1 exactly with a reason 0.002s
+  + toString writes a constant's value by its kind and every other case as a case class (registry dumps on Scala.js) 0.003s
+  + constant types carry their kind: equality, interning, show and the codec tag follow the kind, not the boxed value 0.004s
+  + type information (phase 4): every kind of declaration round-trips in one document; order, header and modifiers are checked 0.01s
+[info] passed: total 10, failed 0, errors 0, passed 10, cached 0
+[info] passed: total 10, failed 0, errors 0, passed 10, cached 0
+com.anjunar.scalaee.reflection.runtime.SymbolIdsSuite:
+  + owner of methods, overloads, properties, constructors and backquoted names 0.008s
+com.anjunar.scalaee.reflection.runtime.PrivateAccessLayoutSuite:
+  + equal layouts: the members dispatch, private ones report their visibility 0.03s
+  + a stale pair fails on first member access with both layouts, and keeps failing 0.006s
+  + a class without an accessor is not compared, also when its metadata class reports none 0.002s
+  + visibility and the accessor layout round-trip through the codec; a reader without them sees public members 0.002s
+com.anjunar.scalaee.reflection.runtime.DescriptorCallSuite:
+  + successful calls: the caller's array reaches the dispatcher unchanged 0.003s
+  + a sequence that is not an array sequence (a List, a Vector) is copied once, so that what is validated is dispatched 0.002s
+  + properties: get, set, setAny 0.001s
+  + the error model of 7.5: every message of draft 0.7, in its order of checks 0.011s
+com.anjunar.scalaee.reflection.runtime.RegistryAssemblySuite:
+  + a module generated for another ABI is rejected with its id and the supported range, before its index is read (Q-23, D5: exactly 4) 0.023s
+  + ABI 4: the index is decoded at assembly, the specification on first member access 0.006s
+  + a malformed specification fails on first member access with the module and slot, not at assembly 0.002s
+  + an index entry and a specification that name different classes are rejected 0.006s
+  + two modules with the same id, and two modules describing the same class, are conflicts 0.003s
+  + UnknownTypeException names the plugin; on an empty registry it says that no module was found (9.4, R12) 0.003s
+  + 9.4: every sequence result is ordered by SymbolId and independent of the order in which modules are found 0.018s
+  + 9.6: the owning module's descriptor wins over adopted ones, whatever the id order, without a warning 0.002s
+  + 9.6: among adopted descriptors with the same fingerprint the first module in id order wins, without a warning 0.001s
+  + 9.6: adopted descriptors with different fingerprints: a warning and the first in id order, or in strict mode a conflict 0.004s
+  + 9.6: two owning modules are a conflict, also next to an adopted descriptor 0.001s
+  + 9.6: the system property com.anjunar.scalaee.reflection.strict switches strict mode on 0.001s
+com.anjunar.scalaee.reflection.runtime.proxy.ProxyRuntimeSuite:
+  + the shape is listed from the index; the shape of a class and of the trait; isProxy is exact 0.033s
+  + calls reach the target through the dispatcher; value classes pass as their instances; properties are read 0.008s
+  + the target is resolved once per invocation, before the chain; the chain runs in order; proceedWith is validated 0.007s
+  + a null target or one of the wrong class fails before the chain; object methods follow the policy 0.006s
+  + target-less proxies answer through the handler, with value classes in descriptor representation 0.005s
+  + an unregistered combination fails with UnregisteredProxyShapeException, naming the registered shapes 0.003s
+  + the factory of a registry is created on first use; registry.proxies lists the same shapes 0.001s
+  + members resolve by id on their first call; a member list that names an unknown member fails on that call 0.004s
+  + the module's proxy classes are checked on the first proxy: present, of this ABI, of this module 0.006s
+  + intercepted: the constructor runs once with the arguments and its own calls are not intercepted; later calls and self-invocation are 0.009s
+  + intercepted: proceedToTarget skips the rest of the chain, so a framework suppresses self-invocation with its own state 0.003s
+  + intercepted: the constructor arguments are validated; a class without an intercepted subclass says why 0.005s
+  + a delegating class proxy: classShape and shapeFor find it, calls reach the target, a handler answers a target-less one 0.005s
+  + a checked exception the trait does not declare passes through the proxy unchanged 0.002s
+  + an invocation's attributes: the operations of a concurrent map (milestone 5: no TrieMap, which Scala.js does not link) 0.004s
+[info] passed: total 5, failed 0, errors 0, passed 5, cached 0
+[info] passed: total 5, failed 0, errors 0, passed 5, cached 0
+com.anjunar.scalaee.reflection.compiler.RendererSuite:
+  + a proper type parameter takes a wildcard 0.01s
+  + a higher-kinded parameter whose bound does not mention the class's parameters takes a wildcard 0.001s
+  + a higher-kinded parameter bounded by the class's own parameters takes a lambda to Nothing 0.001s
+  + a lambda to Nothing is not enough: higher-kinded parameters of the parameter, or a lower bound (R113 stays) 0.0s
+  + the described class's literal joins the arguments 0.002s
+com.anjunar.scalaee.reflection.compiler.BuildPiecesSuite:
+  + a manifest round-trips, sorted, with escaped names 0.01s
+  + a damaged manifest is rejected, not read in part 0.002s
+  + a record of a later version is skipped 0.001s
+  + manifests are read from directories and JARs of a class path; unreadable ones are reported 0.026s
+  + globs: * within a segment, ** across segments, everything else literal 0.004s
+  + the archive of a run is the same bytes for the same entries, in any order, and holds them sorted 0.015s
+  + the module list instantiates every module of the class path once, in id order 0.038s
+[info] passed: total 2, failed 0, errors 0, passed 2, cached 0
+[info] passed: total 2, failed 0, errors 0, passed 2, cached 0

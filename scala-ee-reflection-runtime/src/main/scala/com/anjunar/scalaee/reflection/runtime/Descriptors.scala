@@ -355,7 +355,8 @@ private[runtime] final class AnnotationImpl(val spec: AnnotationSpec, metadata: 
   def targets: Seq[SymbolId] = if spec.targets.isEmpty then Vector.empty else spec.targets.map(SymbolId(_))
 
   /** Explicit arguments and the known defaults of the others (8.1; phase 2), assembled on first use: the defaults come
-    * from the annotation class's descriptor, which is decoded then and not before.
+    * from the annotation class's descriptor, which is decoded then and not before, and are those of the constructor the
+    * occurrence calls (phase 6, P8 of phase 2).
     */
   @volatile private var withDefaults: Map[String, AnnotationValue] = null
 
@@ -363,7 +364,7 @@ private[runtime] final class AnnotationImpl(val spec: AnnotationSpec, metadata: 
     val v = withDefaults
     if v ne null then v
     else
-      val defaults = registry.annotationDefaults(spec.annotationType)
+      val defaults = registry.annotationDefaults(spec.annotationType, spec.constructor)
       var m        = explicit
       defaults.foreach((n, d) => if !m.contains(n) then m = m.updated(n, d))
       withDefaults = m
@@ -486,6 +487,8 @@ private[runtime] final class ParameterImpl(
   def hasDefault: Boolean                = spec.hasDefault
   def isByName: Boolean                  = spec.tpe.isInstanceOf[Type.ByName]
   def isRepeated: Boolean                = spec.tpe.isInstanceOf[Type.Repeated]
+  /** The parameter's type is a value class: `null` is rejected (10.3; phase 6). */
+  private[runtime] def rejectsNull: Boolean = spec.rejectsNull
   val declaredImpls: Vector[AnnotationImpl] = AnnotationImpl.declared(spec.annotations, metadata, executable, registry)
   def declaredAnnotations: Seq[Annotation] = declaredImpls
   private val copies                     = AnnotationImpl.copied(spec.copiedAnnotations, metadata, registry)
@@ -556,10 +559,11 @@ private def signature(owner: ClassDescriptor[?], name: String, parameters: Vecto
   *
   * `cls` is the class a non-null value must be an instance of (the box for a primitive), or `null` when every value,
   * `null` included, passes: a parameter whose run-time class is `Object` (`Any`, `AnyRef`, a type parameter, a union).
-  * `primitive` rejects `null`.
+  * `primitive` rejects `null`: a primitive, or a value class (`valueClass`; phase 6), whose generated unboxing would
+  * throw a `NullPointerException` instead.
   */
-private[runtime] final class ValueCheck(declared: Class[?]):
-  val primitive: Boolean = Primitives.isPrimitive(declared)
+private[runtime] final class ValueCheck(declared: Class[?], valueClass: Boolean = false):
+  val primitive: Boolean = Primitives.isPrimitive(declared) || valueClass
   val cls: Class[?]      = if declared eq classOf[Object] then null else Primitives.boxed(declared)
 
   /** Whether `v` passes; the same decision as `Validation.value`. */
@@ -585,7 +589,7 @@ private[runtime] final class ArgumentChecks(parameters: Vector[ParameterImpl]):
     val a = new Array[Boolean](count)
     var i = 0
     while i < count do
-      a(i) = Primitives.isPrimitive(parameters(i).runtimeClass)
+      a(i) = Primitives.isPrimitive(parameters(i).runtimeClass) || parameters(i).rejectsNull
       i += 1
     a
 
@@ -622,7 +626,7 @@ private[runtime] object Overloads:
   def resolve[T](owner: ClassDescriptor[T], name: String, overloads: Seq[Method[T]], arguments: Seq[Any]): Method[T] =
     val args = arguments.toVector
     def accepts(m: Method[T]): Boolean =
-      m.parameters.length == args.length && m.parameters.indices.forall(i => ValueCheck(m.parameters(i).runtimeClass).accepts(args(i)))
+      m.parameters.length == args.length && m.parameters.indices.forall(i => ValueCheck(m.parameters(i).runtimeClass, rejectsNull(m.parameters(i))).accepts(args(i)))
     val candidates = overloads.filter(accepts)
     if candidates.isEmpty then
       throw new MemberNotFoundException(
@@ -642,6 +646,10 @@ private[runtime] object Overloads:
         throw new AmbiguousOverloadException(
           s"${owner.fullName}.${candidates.head.name}: ${candidates.size} overloads accept ${describe(args)} and none is most specific; candidates: ${candidates.mkString("; ")}"
         )
+
+  private def rejectsNull(p: Parameter): Boolean = p match
+    case impl: ParameterImpl => impl.rejectsNull
+    case _                   => false
 
   private def describe(args: Vector[Any]): String =
     args.map(a => if a == null then "null" else a.asInstanceOf[AnyRef].getClass.getName).mkString("(", ", ", ")")
@@ -757,7 +765,7 @@ private[runtime] final class PropertyImpl[T](owner: ClassDescriptorImpl[T], spec
 
   private val getter: Int   = spec.getter
   private val setter: Int   = spec.setter
-  private val check         = ValueCheck(runtimeClass)
+  private val check         = ValueCheck(runtimeClass, spec.rejectsNull)
   private def where: String = s"property ${owner.fullName}.${spec.name}"
 
   def isReadable: Boolean = readable
@@ -782,7 +790,7 @@ private[runtime] final class PropertyImpl[T](owner: ClassDescriptorImpl[T], spec
   private def rejectSet(target: Any, value: Any): Unit =
     if setter < 0 then throw new ReadOnlyPropertyException(s"$where is read-only")
     Validation.target(owner, where, target)
-    Validation.value(where, "value", runtimeClass, value)
+    Validation.value(where, "value", runtimeClass, value, spec.rejectsNull)
 
   /** The field behind the property, if it has storage (phase 1b). */
   private[runtime] def fieldSpec: Option[FieldSpec] = spec.field
@@ -814,7 +822,7 @@ private[runtime] final class PropertyImpl[T](owner: ClassDescriptorImpl[T], spec
     if updater < 0 then
       throw new NotInvocableException(s"$where is not updatable: it is not a parameter of a public copy method of a case class (7.4)")
     Validation.target(owner, where, target)
-    Validation.value(where, "value", runtimeClass, value)
+    Validation.value(where, "value", runtimeClass, value, spec.rejectsNull)
 
   override def toString: String = s"$where: ${tpe.show}"
 
@@ -1183,7 +1191,7 @@ private[runtime] object Validation:
     var i = 0
     while i < parameters.length do
       val p = parameters(i)
-      value(where, s"parameter '${p.name}'", p.runtimeClass, args(i))
+      value(where, s"parameter '${p.name}'", p.runtimeClass, args(i), p.rejectsNull)
       i += 1
 
   /** As above, for the parameters whose bit is not set in `omitted`. */
@@ -1192,7 +1200,7 @@ private[runtime] object Validation:
     while i < parameters.length do
       if (omitted & (1L << i)) == 0L then
         val p = parameters(i)
-        value(where, s"parameter '${p.name}'", p.runtimeClass, args(i))
+        value(where, s"parameter '${p.name}'", p.runtimeClass, args(i), p.rejectsNull)
       i += 1
 
   /** An argument was omitted, but the generated metadata has no `…WithDefaults` case for the executable. */
@@ -1202,10 +1210,13 @@ private[runtime] object Validation:
       else "the generated metadata has no entry point for its defaults (a module generated before defaults were supported, or a default getter the generator could not call; see the build's R109 diagnostic)"
     throw new NotInvocableException(s"$where: omitted arguments cannot take their defaults: $why")
 
-  /** `null` is accepted for reference types only; no numeric widening (an `Int` is not a `Long`). */
-  def value(where: String, what: String, cls: Class[?], v: Any): Unit =
+  /** `null` is accepted for reference types only, not for primitives and value classes (`valueClass`, phase 6); no
+  * numeric widening (an `Int` is not a `Long`).
+  */
+  def value(where: String, what: String, cls: Class[?], v: Any, valueClass: Boolean = false): Unit =
     if v == null then
       if Primitives.isPrimitive(cls) then throw new ArgumentTypeException(s"$where: $what of type ${cls.getName} does not accept null")
+      if valueClass then throw new ArgumentTypeException(s"$where: $what of value class ${cls.getName} does not accept null")
     else if !Primitives.boxed(cls).isInstance(v) then
       throw new ArgumentTypeException(s"$where: $what expects ${cls.getName}, got ${className(v)}")
 

@@ -5,10 +5,15 @@ package synth.edge
 final class `Ranked$$Reflection` extends _root_.com.anjunar.scalaee.reflection.spi.ClassMetadata:
 
   override def encoded: _root_.scala.Array[_root_.java.lang.String] =
-    _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc synth/edge/Ranked# synth.edge.Ranked synth.edge.Ranked Class 0\nC scala/Nothing#\nC java/lang/Comparable#\nP ~ 0\nA 1 2\nC java/lang/Object#\nC ~\nA 5 2\nC scala/Matchable#\nC scala/Any#\nC scala/Boolean#\ng T = 0 3\np 4\nb 6 4 7 8\nk ~`<init>`(). - 1 type%20parameter%20T%20has%20a%20bound%20outside%20the%20renderable%20subset\nl p\nq item 2 1\nv ~item. item Val 2 1 0 -\nm ~better(). better - 9 parameter%20other:%20Ranked#0%20is%20outside%20the%20renderable%20subset\nl p\nq other 2 1\nz 664936FE\n")
+    _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc synth/edge/Ranked# synth.edge.Ranked synth.edge.Ranked Class 0\nC scala/Nothing#\nC java/lang/Comparable#\nP ~ 0\nA 1 2\nC java/lang/Object#\nC ~\nA 5 2\nC scala/Matchable#\nC scala/Any#\nC scala/Boolean#\ng T = 0 3\np 4\nb 6 4 7 8\nk ~`<init>`(). 0 1\nl p\nq item 2 1\nv ~item. item Val 2 1 0 -\nm ~better(). better 0 9\nl p\nq other 2 1\nz 554653A5\n")
 
   override def classes: _root_.scala.Array[_root_.java.lang.Class[?]] =
     _root_.scala.Array[_root_.java.lang.Class[?]](_root_.scala.Predef.classOf[_root_.synth.edge.Ranked[?]], _root_.scala.Predef.classOf[_root_.java.lang.Comparable[?]])
+
+  override def construct(index: _root_.scala.Int, args: _root_.scala.Array[_root_.scala.Any]): _root_.scala.Any =
+    (index: @_root_.scala.annotation.switch) match
+      case 0 => `construct$0`(args)
+      case _ => noSuchMember(index)
 
   override def get(index: _root_.scala.Int, target: _root_.scala.AnyRef): _root_.scala.Any =
     val t = target.asInstanceOf[_root_.synth.edge.Ranked[?]]
@@ -16,3 +21,16 @@ final class `Ranked$$Reflection` extends _root_.com.anjunar.scalaee.reflection.s
       case 0 => t.item
       case _ => noSuchMember(index)
     ): _root_.scala.Any
+
+  override def invoke(index: _root_.scala.Int, target: _root_.scala.AnyRef, args: _root_.scala.Array[_root_.scala.Any]): _root_.scala.Any =
+    val t = target.asInstanceOf[_root_.synth.edge.Ranked[?]]
+    ((index: @_root_.scala.annotation.switch) match
+      case 0 => `invoke$0`(t, args)
+      case _ => noSuchMember(index)
+    ): _root_.scala.Any
+
+  private def `construct$0`[C0 <: _root_.java.lang.Comparable[C0]](args: _root_.scala.Array[_root_.scala.Any]): _root_.scala.Any =
+    new _root_.synth.edge.Ranked[C0](args(0).asInstanceOf[C0])
+
+  private def `invoke$0`[C0 <: _root_.java.lang.Comparable[C0]](target: _root_.scala.Any, args: _root_.scala.Array[_root_.scala.Any]): _root_.scala.Any =
+    target.asInstanceOf[_root_.synth.edge.Ranked[C0]].better(args(0).asInstanceOf[C0])
