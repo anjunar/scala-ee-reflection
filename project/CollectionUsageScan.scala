@@ -6,6 +6,7 @@ import scala.collection.immutable.{SortedMap, SortedSet}
 import scala.jdk.CollectionConverters.*
 
 import sbt.*
+import sbt.Keys.*
 import sbt.util.Logger
 
 /** Static fitness check for risk R7 and the rule "Runtime code is paid per class" of section 14.4 of the architecture
@@ -133,5 +134,33 @@ object CollectionUsageScan {
           "A new collection type or method on the runtime path is paid per described class in a native image (14.4, R7): write it as a loop over the types " +
           s"already listed in ${pinnedFile.getName}, or measure ap0Synthetic/measureNative against master and then run collectionUsageUpdate."
       )
+  }
+
+  /** The root's `collectionUsageCheck` and `collectionUsageUpdate` (R7, 14.4; docs/phase6/platforms.md, work item 5):
+    * what api and runtime instantiate and call among the collection classes, against the pinned list
+    * project/collection-usage.txt.
+    */
+  lazy val settings: Seq[Setting[?]] = Seq(
+    collectionUsageCheck  := collectionUsage(update = false).value,
+    collectionUsageUpdate := collectionUsage(update = true).value
+  )
+
+  /** The collection-usage scan of api and runtime (JVM rows; the Scala.js and Scala Native rows compile the same shared
+    * sources, and their platform seams hold no collection code of their own).
+    */
+  def collectionUsage(update: Boolean) = Def.task {
+    val _ = (LocalProject("scalaEeReflectionApi") / Compile / compile).value
+    val _ = (LocalProject("scalaEeReflectionRuntime") / Compile / compile).value
+    CollectionUsageScan.run(
+      Seq(
+        CollectionUsageScan.Target("scala-ee-reflection-api", (LocalProject("scalaEeReflectionApi") / Compile / classDirectory).value),
+        CollectionUsageScan.Target("scala-ee-reflection-runtime", (LocalProject("scalaEeReflectionRuntime") / Compile / classDirectory).value)
+      ),
+      (ThisBuild / baseDirectory).value / "project" / "collection-usage.txt",
+      target.value / "ap0" / "collection-usage.txt",
+      update,
+      (LocalProject("scalaEeReflectionApi") / scalaVersion).value,
+      streams.value.log
+    )
   }
 }

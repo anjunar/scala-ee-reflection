@@ -4,7 +4,12 @@ import java.util.zip.ZipFile
 import scala.jdk.CollectionConverters.*
 
 import sbt.*
+import sbt.Keys.*
 import sbt.util.Logger
+
+import com.anjunar.scalaee.reflection.sbt.ScalaEeReflectionPlugin.autoImport.*
+import org.scalajs.sbtplugin.ScalaJSPlugin.autoImport.{fastLinkJS, scalaJSLinkerOutputDirectory}
+import scala.scalanative.sbtplugin.ScalaNativePlugin.autoImport.nativeLink
 
 /** Phase 5 (docs/phase5/report.md), with generated proxy classes (docs/proxies/generated-proxies.md, milestone 2): the
   * native-image check of proxies (architecture document 13.2, 17.9 check 9) and the agent trace (13.5).
@@ -18,6 +23,7 @@ import sbt.util.Logger
   */
 object Phase5 {
 
+  @transient val phase5Checks = taskKey[Unit]("Phase 5: the proxy conformance suite on the JVM and in a native image, result lines compared")
   @transient val phase5Native = taskKey[Unit]("Phase 5, check 9: an image without any reachability metadata; JVM and native lines compared")
   @transient val phase5Agent  = taskKey[Unit]("Phase 5, 13.5: the conformance suite under native-image-agent records only ServiceLoader resources")
   @transient val callOverhead = taskKey[Unit]("Phase 5, 14.4 'Proxy overhead': the loop harness CallOverhead on HotSpot (Graal JIT, C2) and in a native image")
@@ -205,5 +211,101 @@ object Phase5 {
     IO.write(out / "summary.txt", summary.mkString("", "\n", "\n"))
     summary.foreach(l => log.info("[phase5-platforms] " + l))
     if (!pass) sys.error("phase-5 suite: the platforms differ beyond the declared differences, or a run failed; see " + (out / "summary.txt"))
+  }
+
+  /** ap0Phase5Checks: the conformance suite of 17.9 and phase 5 on the JVM and in a native image, check 9 (an image
+    * without any reachability metadata), the agent trace, and the call-overhead loop.
+    */
+  lazy val checksSettings: Seq[Setting[?]] = Seq(
+    phase5Checks := {
+      val converter = fileConverter.value
+      val cp        = (Runtime / fullClasspath).value.map(entry => converter.toPath(entry.data).toFile)
+      Ap0.jvmAndNative(cp, Phase5.Main, "phase5-checks", target.value / "ap0" / "phase5", streams.value.log)
+      ()
+    },
+    phase5Native := {
+      val converter = fileConverter.value
+      val cp        = (Runtime / fullClasspath).value.map(entry => converter.toPath(entry.data).toFile)
+      Phase5.check9(cp, target.value / "ap0" / "phase5-check9", streams.value.log)
+    },
+    phase5Agent := {
+      val converter = fileConverter.value
+      val cp        = (Runtime / fullClasspath).value.map(entry => converter.toPath(entry.data).toFile)
+      Phase5.agentTrace(cp, target.value / "ap0" / "phase5", streams.value.log)
+    },
+    // A measurement, not part of the checks (14.4 "Proxy overhead"; docs/phase5/report.md, 8).
+    callOverhead := {
+      val converter = fileConverter.value
+      val cp        = (Runtime / fullClasspath).value.map(entry => converter.toPath(entry.data).toFile)
+      Phase5.callOverheadRun(cp, target.value / "ap0" / "phase5-call-overhead", streams.value.log)
+    }
+  )
+
+  /** The root's `phase5Platforms` (generated proxies, milestone 5): the phase-5 suite on Scala.js (ap0JsPhase5Checks, the
+    * runner of jsConformance) and Scala Native (ap0Phase5ChecksXNative), compared with the JVM's lines.
+    */
+  lazy val platformsSettings: Seq[Setting[?]] = Seq(
+    phase5Platforms := {
+      val conv   = fileConverter.value
+      val jvmCp  = (LocalProject("ap0Phase5Checks") / Runtime / fullClasspath).value.map(e => conv.toPath(e.data).toFile)
+      val _      = (LocalProject("ap0JsPhase5Checks") / Compile / fastLinkJS).value
+      val jsDir  = (LocalProject("ap0JsPhase5Checks") / Compile / fastLinkJS / scalaJSLinkerOutputDirectory).value
+      val native = (LocalProject("ap0Phase5ChecksXNative") / Compile / nativeLink).value
+      Phase5.platforms(jvmCp, jsDir / "main.js", conv.toPath(native).toFile, target.value / "ap0" / "phase5-platforms", streams.value.log)
+    }
+  )
+
+  /** Generated proxies, milestone 5 (docs/proxies/generated-proxies.md, 11.4): the Scala Native rows of the phase-5
+    * fixtures (ap0Phase5LibX and the others in build.sbt) compile the Scala sources of the JVM projects under the same
+    * module names, so their module ids, and with them the proxy classes the generator writes, are the JVM's. Java
+    * sources compile for neither Scala Native nor Scala.js: the Java interface p5.lib.JNamed, and Counter.scala, which
+    * implements it, stay on the JVM; check 12 is skipped there (Platform, src/main/scalanative and src/main/scalajs of
+    * ap0/phase5/checks). The Scala.js build of the suite is ap0JsPhase5Checks, a suite of the Scala.js core conformance
+    * (jsConformance). Not aggregated by root; run with `phase5Platforms`, which runs the JVM, Scala.js and Scala Native
+    * builds.
+    */
+  def sources(dir: String, exclude: String*): Seq[Setting[?]] = Seq(
+    Compile / unmanagedSourceDirectories += (ThisBuild / baseDirectory).value / "ap0" / "phase5" / dir / "src" / "main" / "scala",
+    Compile / unmanagedSources / excludeFilter := exclude.foldLeft(HiddenFileFilter: FileFilter)((f, n) => f || n)
+  )
+
+  /** The phase-5 fixtures of the root's golden test, with the generator options the plugin derives for them (the
+    * native-image directory of reachability-metadata.json; reflectionProxyShapes of the application module).
+    */
+  lazy val goldenModules = Def.task {
+    val c    = fileConverter.value
+    val base = (ThisBuild / baseDirectory).value.toPath
+    Seq(
+      Ap0Golden.Module(
+        "ap0-phase5-lib",
+        (LocalProject("ap0Phase5Lib") / Reflect / reflectionModuleId).value,
+        (LocalProject("ap0Phase5Lib") / Compile / classDirectory).value.toPath,
+        (LocalProject("ap0Phase5Lib") / Reflect / reflectionDependencyClasspath).value.map(c.toPath(_)),
+        base.resolve("ap0/phase5/lib-metadata"),
+        (LocalProject("ap0Phase5Lib") / Reflect / reflectionSourceOutput).value.toPath,
+        (LocalProject("ap0Phase5Lib") / Reflect / reflectionResourceOutput).value.toPath,
+        options = (LocalProject("ap0Phase5Lib") / Reflect / reflectionGeneratorOptions).value
+      ),
+      Ap0Golden.Module(
+        "ap0-phase5",
+        (LocalProject("ap0Phase5") / Reflect / reflectionModuleId).value,
+        (LocalProject("ap0Phase5") / Compile / classDirectory).value.toPath,
+        (LocalProject("ap0Phase5") / Reflect / reflectionDependencyClasspath).value.map(c.toPath(_)),
+        base.resolve("ap0/phase5/fixture-metadata"),
+        (LocalProject("ap0Phase5") / Reflect / reflectionSourceOutput).value.toPath,
+        (LocalProject("ap0Phase5") / Reflect / reflectionResourceOutput).value.toPath,
+        options = (LocalProject("ap0Phase5") / Reflect / reflectionGeneratorOptions).value
+      ),
+      Ap0Golden.Module(
+        "ap0-phase5-app",
+        (LocalProject("ap0Phase5App") / Reflect / reflectionModuleId).value,
+        (LocalProject("ap0Phase5App") / Compile / classDirectory).value.toPath,
+        (LocalProject("ap0Phase5App") / Reflect / reflectionDependencyClasspath).value.map(c.toPath(_)),
+        base.resolve("ap0/phase5/app-metadata"),
+        (LocalProject("ap0Phase5App") / Reflect / reflectionSourceOutput).value.toPath,
+        (LocalProject("ap0Phase5App") / Reflect / reflectionResourceOutput).value.toPath,
+        options = (LocalProject("ap0Phase5App") / Reflect / reflectionGeneratorOptions).value
+      )
+    )
   }
 }

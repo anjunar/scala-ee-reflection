@@ -4,8 +4,10 @@ import java.nio.file.{Files, Path}
 import scala.jdk.CollectionConverters.*
 
 import sbt.*
+import sbt.Keys.*
 import sbt.util.Logger
 
+import com.anjunar.scalaee.reflection.sbt.ScalaEeReflectionPlugin.autoImport.*
 import com.anjunar.scalaee.reflection.sbt.internal.GeneratorRunner
 
 /** Golden test of the generator (architecture document 14.1, layer L1, and 10.9 "Inspection"; docs/phase1/abi2.md).
@@ -210,4 +212,140 @@ object Ap0Golden {
       }
       log.info(s"[golden] ${m.label}: wrote ${files.size} oracle files to ${m.oracle}")
     }
+
+  /** The root's golden test (L1): generated sources and decoded model equal the committed oracle; the edge cases of the
+    * synthetic module are compared as a subset. `goldenUpdate` rewrites the oracle. `isolationCheck` (R4,
+    * docs/phase1/completion.md, milestone 7): one unreadable TASTy file and one missing class in a copy of the phase-1
+    * module's class directory; the generator reports them and describes the rest. build.sbt names them ap0GoldenTest,
+    * ap0GoldenUpdate and ap0IsolationCheck.
+    */
+  lazy val settings: Seq[Setting[?]] = Seq(
+    goldenTest := {
+      val _ = (LocalProject("ap0Domain") / Reflect / compile).value
+      val _ = (LocalProject("ap0App") / Reflect / compile).value
+      val _ = (LocalProject("ap0Synthetic") / Reflect / compile).value
+      val _ = (LocalProject("ap0AnnBase") / Reflect / compile).value
+      val _ = (LocalProject("ap0AnnApp") / Reflect / compile).value
+      val _ = (LocalProject("ap0Ext") / Reflect / compile).value
+      val _ = (LocalProject("ap0Phase1") / Reflect / compile).value
+      // P7 (docs/phase2/report.md, D15): the phase-2 fixtures are in the root's golden test since phase 3.
+      val _ = (LocalProject("ap0Phase2") / Reflect / compile).value
+      val _ = (LocalProject("ap0Phase2Java") / Reflect / compile).value
+      // Phase 5: the proxy fixtures (key tables, shapes, call sites, reachability-metadata.json).
+      val _ = (LocalProject("ap0Phase5Lib") / Reflect / compile).value
+      val _ = (LocalProject("ap0Phase5") / Reflect / compile).value
+      val _ = (LocalProject("ap0Phase5App") / Reflect / compile).value
+      Ap0Golden.run(goldenModules.value ++ Phase2.goldenModules.value ++ Phase5.goldenModules.value, goldenGenerator.value, target.value / "ap0" / "golden", streams.value.log)
+    },
+    isolationCheck := {
+      val _ = (LocalProject("ap0Phase1") / Reflect / compile).value
+      val m = goldenModules.value.find(_.label == "ap0-phase1").get
+      Ap0Golden.isolation(m, goldenGenerator.value, "p1/Overloads.tasty", "p1/Texts", target.value / "ap0" / "isolation", streams.value.log)
+    },
+    goldenUpdate := {
+      val _ = (LocalProject("ap0Domain") / Reflect / compile).value
+      val _ = (LocalProject("ap0App") / Reflect / compile).value
+      val _ = (LocalProject("ap0Synthetic") / Reflect / compile).value
+      val _ = (LocalProject("ap0AnnBase") / Reflect / compile).value
+      val _ = (LocalProject("ap0AnnApp") / Reflect / compile).value
+      val _ = (LocalProject("ap0Ext") / Reflect / compile).value
+      val _ = (LocalProject("ap0Phase1") / Reflect / compile).value
+      val _ = (LocalProject("ap0Phase2") / Reflect / compile).value
+      val _ = (LocalProject("ap0Phase2Java") / Reflect / compile).value
+      val _ = (LocalProject("ap0Phase5Lib") / Reflect / compile).value
+      val _ = (LocalProject("ap0Phase5") / Reflect / compile).value
+      val _ = (LocalProject("ap0Phase5App") / Reflect / compile).value
+      Ap0Golden.update(goldenModules.value ++ Phase2.goldenModules.value ++ Phase5.goldenModules.value, goldenGenerator.value, target.value / "ap0" / "golden", streams.value.log)
+    }
+  )
+
+  /** The modules of the golden test and their oracles (the phase-2 and phase-5 fixtures are Phase2.goldenModules and
+    * Phase5.goldenModules).
+    */
+  lazy val goldenModules = Def.task {
+    val c    = fileConverter.value
+    val base = (ThisBuild / baseDirectory).value.toPath
+    def module(label: String, oracle: String, classDir: File, deps: Seq[xsbti.HashedVirtualFileRef], moduleId: String, src: File, res: File, subset: Option[String]) =
+      Ap0Golden.Module(label, moduleId, classDir.toPath, deps.map(c.toPath(_)), base.resolve(oracle), src.toPath, res.toPath, subset)
+    Seq(
+      module(
+        "ap0-domain",
+        "ap0/domain-metadata",
+        (LocalProject("ap0Domain") / Compile / classDirectory).value,
+        (LocalProject("ap0Domain") / Reflect / reflectionDependencyClasspath).value,
+        (LocalProject("ap0Domain") / Reflect / reflectionModuleId).value,
+        (LocalProject("ap0Domain") / Reflect / reflectionSourceOutput).value,
+        (LocalProject("ap0Domain") / Reflect / reflectionResourceOutput).value,
+        None
+      ),
+      module(
+        "ap0-app",
+        "ap0/app-metadata",
+        (LocalProject("ap0App") / Compile / classDirectory).value,
+        (LocalProject("ap0App") / Reflect / reflectionDependencyClasspath).value,
+        (LocalProject("ap0App") / Reflect / reflectionModuleId).value,
+        (LocalProject("ap0App") / Reflect / reflectionSourceOutput).value,
+        (LocalProject("ap0App") / Reflect / reflectionResourceOutput).value,
+        None
+      ),
+      module(
+        "ap0-synthetic (synth/edge)",
+        "ap0/synthetic-edge-metadata",
+        (LocalProject("ap0Synthetic") / Compile / classDirectory).value,
+        (LocalProject("ap0Synthetic") / Reflect / reflectionDependencyClasspath).value,
+        (LocalProject("ap0Synthetic") / Reflect / reflectionModuleId).value,
+        (LocalProject("ap0Synthetic") / Reflect / reflectionSourceOutput).value,
+        (LocalProject("ap0Synthetic") / Reflect / reflectionResourceOutput).value,
+        Some("synth/edge/")
+      ),
+      module(
+        "ap0-ann-base",
+        "ap0/annotations/base-metadata",
+        (LocalProject("ap0AnnBase") / Compile / classDirectory).value,
+        (LocalProject("ap0AnnBase") / Reflect / reflectionDependencyClasspath).value,
+        (LocalProject("ap0AnnBase") / Reflect / reflectionModuleId).value,
+        (LocalProject("ap0AnnBase") / Reflect / reflectionSourceOutput).value,
+        (LocalProject("ap0AnnBase") / Reflect / reflectionResourceOutput).value,
+        None
+      ),
+      module(
+        "ap0-ann-app",
+        "ap0/annotations/app-metadata",
+        (LocalProject("ap0AnnApp") / Compile / classDirectory).value,
+        (LocalProject("ap0AnnApp") / Reflect / reflectionDependencyClasspath).value,
+        (LocalProject("ap0AnnApp") / Reflect / reflectionModuleId).value,
+        (LocalProject("ap0AnnApp") / Reflect / reflectionSourceOutput).value,
+        (LocalProject("ap0AnnApp") / Reflect / reflectionResourceOutput).value,
+        None
+      ),
+      module(
+        "ap0-ext",
+        "ap0/ext-metadata",
+        (LocalProject("ap0Ext") / Compile / classDirectory).value,
+        (LocalProject("ap0Ext") / Reflect / reflectionDependencyClasspath).value,
+        (LocalProject("ap0Ext") / Reflect / reflectionModuleId).value,
+        (LocalProject("ap0Ext") / Reflect / reflectionSourceOutput).value,
+        (LocalProject("ap0Ext") / Reflect / reflectionResourceOutput).value,
+        None
+      ),
+      module(
+        "ap0-phase1",
+        "ap0/phase1-metadata",
+        (LocalProject("ap0Phase1") / Compile / classDirectory).value,
+        (LocalProject("ap0Phase1") / Reflect / reflectionDependencyClasspath).value,
+        (LocalProject("ap0Phase1") / Reflect / reflectionModuleId).value,
+        (LocalProject("ap0Phase1") / Reflect / reflectionSourceOutput).value,
+        (LocalProject("ap0Phase1") / Reflect / reflectionResourceOutput).value,
+        None
+      )
+    )
+  }
+
+  /** The generator's classpath (the plugin's generator and tool classpaths of ap0Domain), with which the golden test,
+    * the negative checks of phases 2 and 5 and the corpus run call the generator directly.
+    */
+  lazy val goldenGenerator = Def.task {
+    val c = fileConverter.value
+    ((LocalProject("ap0Domain") / Reflect / reflectionGeneratorClasspath).value ++ (LocalProject("ap0Domain") / reflectionToolClasspath).value).map(c.toPath(_))
+  }
 }

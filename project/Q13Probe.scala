@@ -3,8 +3,10 @@ import java.nio.file.{Files, Path}
 import scala.jdk.CollectionConverters.*
 
 import sbt.*
+import sbt.Keys.*
 import sbt.util.Logger
 
+import com.anjunar.scalaee.reflection.sbt.ScalaEeReflectionPlugin.autoImport.*
 import com.anjunar.scalaee.reflection.sbt.internal.GeneratorRunner
 
 /** Phase 3, milestone 8 (Q-13): what extraction limited to the recompiled classes could save on an edit.
@@ -72,4 +74,22 @@ object Q13Probe {
     IO.write(out / "q13-probe.txt", text.mkString("", "\n", "\n"))
     text.foreach(l => log.info("[q13] " + l))
   }
+
+  /** The root's `q13Probe` (phase 3, milestone 8, Q-13): the generator over the synthetic module and over 1, 10 and 100
+    * of its TASTy files.
+    */
+  lazy val settings: Seq[Setting[?]] = Seq(
+    q13Probe := Def.uncached {
+      val c = fileConverter.value
+      val _ = (LocalProject("ap0Synthetic") / Compile / compile).value
+      Q13Probe.run(
+        (LocalProject("ap0Synthetic") / Compile / classDirectory).value.toPath,
+        (LocalProject("ap0Synthetic") / Reflect / reflectionDependencyClasspath).value.map(c.toPath(_)),
+        ((LocalProject("ap0Synthetic") / Reflect / reflectionGeneratorClasspath).value ++ (LocalProject("ap0Synthetic") / reflectionToolClasspath).value).map(r => (c.toPath(r), r.contentHashStr)),
+        (LocalProject("ap0Synthetic") / Reflect / reflectionModuleId).value,
+        target.value / "ap0" / "q13",
+        streams.value.log
+      )
+    }
+  )
 }
