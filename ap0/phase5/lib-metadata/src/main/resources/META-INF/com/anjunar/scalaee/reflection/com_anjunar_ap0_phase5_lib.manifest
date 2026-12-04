@@ -6,6 +6,8 @@ d p5.lib.Delegate
 d p5.lib.Inject
 d p5.lib.JNamed
 d p5.lib.Logged
+d p5.lib.Mass$
+d p5.lib.Mass$Grams$
 d p5.lib.MixedScope
 d p5.lib.NormalScoped
 d p5.lib.OptionalDelegate
@@ -31,4 +33,4 @@ c p5.lib.BaseService p5/lib/BaseService# 0 p5/lib/BaseService#greet(). = -
 c p5.lib.BaseService p5/lib/BaseService# 0 p5/lib/BaseService#kind(). = -
 c p5.lib.Tally p5/lib/Tally# 0 p5/lib/Tally#add(). = -
 c p5.lib.Tally p5/lib/Tally# 0 p5/lib/Tally#current(). = -
-z 5759B268
+z C59781AB

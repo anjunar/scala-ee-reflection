@@ -5,7 +5,7 @@ package com.acme.proxy
 final class `Thermostat$$Reflection` extends _root_.com.anjunar.scalaee.reflection.spi.ClassMetadata:
 
   override def encoded: _root_.scala.Array[_root_.java.lang.String] =
-    _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc com/acme/proxy/Thermostat# com.acme.proxy.Thermostat com.acme.proxy.Thermostat Class 0\nC java/lang/Object#\nC ~\nC scala/Matchable#\nC scala/Any#\nC com/acme/proxy/UserId#\nC com/acme/proxy/Meters#\nC java/lang/String#\nB 6\nC scala/Int#\nR 8\nC com/acme/proxy/Rates#\np 0\nb 1 0 2 3\na p5/lib/NormalScoped# 0\nk ~`<init>`(). 0 1\nl p\nq id 4 1\nq step 5 2\nq label 7 3\nq extra 9 4\nl u\nq rates 10 5\nm ~describe(). describe 0 6\nl p\nz 6170087C\n")
+    _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc com/acme/proxy/Thermostat# com.acme.proxy.Thermostat com.acme.proxy.Thermostat Class 0\nC java/lang/Object#\nC ~\nC scala/Matchable#\nC scala/Any#\nC com/acme/proxy/UserId#\nC com/acme/proxy/Meters#\nC java/lang/String#\nB 6\nC scala/Int#\nR 8\nC com/acme/proxy/Rates#\np 0\nb 1 0 2 3\na p5/lib/NormalScoped# 0\nk ~`<init>`(). 0 1\nl p\nq id 4 1\nq step 5 2\nq label 7 3\nq extra 9 4\nl u\nq rates 10 5\nx N 0 1\nm ~describe(). describe 0 6\nl p\nz 65176F9F\n")
 
   override def classes: _root_.scala.Array[_root_.java.lang.Class[?]] =
     _root_.scala.Array[_root_.java.lang.Class[?]](_root_.scala.Predef.classOf[_root_.com.acme.proxy.Thermostat], _root_.scala.Predef.classOf[_root_.com.acme.proxy.UserId], _root_.scala.Predef.classOf[_root_.com.acme.proxy.Meters], _root_.scala.Predef.classOf[_root_.scala.Function0[?]], _root_.scala.Predef.classOf[_root_.scala.collection.immutable.Seq[?]], _root_.scala.Predef.classOf[_root_.com.acme.proxy.Rates])

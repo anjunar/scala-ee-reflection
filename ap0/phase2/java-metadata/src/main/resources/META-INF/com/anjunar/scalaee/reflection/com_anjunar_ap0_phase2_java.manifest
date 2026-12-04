@@ -28,7 +28,7 @@ c p2j.Bean p2j/Bean# 1 p2j/Bean#fixed. = -
 c p2j.Bean p2j/Bean# 0 p2j/Bean#greet(). = -
 c p2j.Bean p2j/Bean# 0 p2j/Bean#greet(+1). = -
 c p2j.Bean p2j/Bean# 0 p2j/Bean#join(). = -
-c p2j.Bean p2j/Bean# 0 p2j/Bean#max(). = type%20parameter%20bound%20Comparable[max()#0]%20is%20outside%20the%20renderable%20subset
+c p2j.Bean p2j/Bean# 0 p2j/Bean#max(). = -
 c p2j.Bean p2j/Bean# 0 p2j/Bean#twice(). = -
 c p2j.Bean p2j/Bean# 0 p2j/Bean#fail(). = -
 c p2j.Bean$Nested p2j/Bean.Nested# 1 p2j/Bean.Nested#getV(). = -
@@ -38,4 +38,4 @@ c p2j.Box p2j/Box# 0 p2j/Box#map(). = -
 c p2j.ScalaBean p2j/ScalaBean# 1 p2j/ScalaBean#shout(). = -
 c p2j.SpecialBean p2j/SpecialBean# 0 p2j/SpecialBean#greet(). = -
 c p2j.SpecialBean p2j/SpecialBean# 0 p2j/SpecialBean#extra(). = -
-z 6DE05C3E
+z 227949C1

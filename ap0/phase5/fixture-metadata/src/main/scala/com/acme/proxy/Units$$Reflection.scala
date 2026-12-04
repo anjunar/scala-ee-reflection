@@ -5,10 +5,17 @@ package com.acme.proxy
 final class `Units$$$Reflection` extends _root_.com.anjunar.scalaee.reflection.spi.ClassMetadata:
 
   override def encoded: _root_.scala.Array[_root_.java.lang.String] =
-    _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc com/acme/proxy/Units. com.acme.proxy.Units com.acme.proxy.Units$ Object 0\nC java/lang/Object#\nS ~\nC scala/Matchable#\nC scala/Any#\nC scala/Double#\nO ~Celsius#\np 0\nb 1 0 2 3\nx m final\nm ~degrees(). degrees - 4 parameter%20c:%20Celsius%20is%20outside%20the%20renderable%20subset\nl p\nq c 5 1\nx m extension\nz E12FDB4C\n")
+    _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc com/acme/proxy/Units. com.acme.proxy.Units com.acme.proxy.Units$ Object 0\nC java/lang/Object#\nS ~\nC scala/Matchable#\nC scala/Any#\nC scala/Double#\nO ~Celsius#\np 0\nb 1 0 2 3\nx m final\nm ~degrees(). degrees 0 4\nl p\nq c 5 1\nx m extension\nz C3C2066C\n")
 
   override def classes: _root_.scala.Array[_root_.java.lang.Class[?]] =
     _root_.scala.Array[_root_.java.lang.Class[?]](_root_.scala.Predef.classOf[_root_.com.acme.proxy.Units.type], _root_.scala.Predef.classOf[_root_.java.lang.Object])
+
+  override def invoke(index: _root_.scala.Int, target: _root_.scala.AnyRef, args: _root_.scala.Array[_root_.scala.Any]): _root_.scala.Any =
+    val t = target.asInstanceOf[_root_.com.acme.proxy.Units.type]
+    ((index: @_root_.scala.annotation.switch) match
+      case 0 => t.degrees(args(0).asInstanceOf[_root_.com.acme.proxy.Units.Celsius])
+      case _ => noSuchMember(index)
+    ): _root_.scala.Any
 
   override def instance: _root_.scala.Any = _root_.com.acme.proxy.Units
 

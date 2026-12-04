@@ -5,10 +5,15 @@ package com.acme.proxy
 final class `Heater$$Reflection` extends _root_.com.anjunar.scalaee.reflection.spi.ClassMetadata:
 
   override def encoded: _root_.scala.Array[_root_.java.lang.String] =
-    _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc com/acme/proxy/Heater# com.acme.proxy.Heater com.acme.proxy.Heater Class 0\nC java/lang/Object#\nC ~\nC scala/Matchable#\nC scala/Any#\nO com/acme/proxy/Units.Celsius#\nC scala/Double#\np 0\nb 1 0 2 3\na p5/lib/NormalScoped# 0\nk ~`<init>`(). - 1 parameter%20target:%20Celsius%20is%20outside%20the%20renderable%20subset\nl p\nq target 4 1\nm ~level(). level 0 5\nl p\nz EE845344\n")
+    _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc com/acme/proxy/Heater# com.acme.proxy.Heater com.acme.proxy.Heater Class 0\nC java/lang/Object#\nC ~\nC scala/Matchable#\nC scala/Any#\nO com/acme/proxy/Units.Celsius#\nC scala/Double#\np 0\nb 1 0 2 3\na p5/lib/NormalScoped# 0\nk ~`<init>`(). 0 1\nl p\nq target 4 1\nm ~level(). level 0 5\nl p\nz 17840AB4\n")
 
   override def classes: _root_.scala.Array[_root_.java.lang.Class[?]] =
-    _root_.scala.Array[_root_.java.lang.Class[?]](_root_.scala.Predef.classOf[_root_.com.acme.proxy.Heater], _root_.scala.Predef.classOf[_root_.java.lang.Object])
+    _root_.scala.Array[_root_.java.lang.Class[?]](_root_.scala.Predef.classOf[_root_.com.acme.proxy.Heater], _root_.scala.Predef.classOf[_root_.scala.Double])
+
+  override def construct(index: _root_.scala.Int, args: _root_.scala.Array[_root_.scala.Any]): _root_.scala.Any =
+    (index: @_root_.scala.annotation.switch) match
+      case 0 => new _root_.com.acme.proxy.Heater(args(0).asInstanceOf[_root_.com.acme.proxy.Units.Celsius])
+      case _ => noSuchMember(index)
 
   override def invoke(index: _root_.scala.Int, target: _root_.scala.AnyRef, args: _root_.scala.Array[_root_.scala.Any]): _root_.scala.Any =
     val t = target.asInstanceOf[_root_.com.acme.proxy.Heater]

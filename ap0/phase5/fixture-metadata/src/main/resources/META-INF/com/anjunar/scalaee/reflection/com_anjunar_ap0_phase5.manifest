@@ -27,6 +27,7 @@ d com.acme.proxy.Outer$
 d com.acme.proxy.Outer$Inner
 d com.acme.proxy.Rates
 d com.acme.proxy.RemoteCatalog
+d com.acme.proxy.Scale
 d com.acme.proxy.Store
 d com.acme.proxy.Tariff
 d com.acme.proxy.Thermostat
@@ -138,6 +139,7 @@ c com.acme.proxy.GreetingService com/acme/proxy/GreetingService# 0 com/acme/prox
 c com.acme.proxy.GreetingService com/acme/proxy/GreetingService# 0 com/acme/proxy/GreetingService#shout(). = -
 c com.acme.proxy.Heater com/acme/proxy/Heater# 0 com/acme/proxy/Heater#level(). = -
 c com.acme.proxy.Labeler com/acme/proxy/Labeler# 0 com/acme/proxy/Labeler#labelled(). = -
+c com.acme.proxy.Scale com/acme/proxy/Scale# 0 com/acme/proxy/Scale#reading(). = -
 c com.acme.proxy.Store com/acme/proxy/Store# 1 com/acme/proxy/Store#get(). = -
 c com.acme.proxy.Store com/acme/proxy/Store# 0 com/acme/proxy/Store#put(). = -
 c com.acme.proxy.Store com/acme/proxy/Store# 0 com/acme/proxy/Store#all(). = -
@@ -147,4 +149,4 @@ c com.acme.proxy.Tariff com/acme/proxy/Tariff# 0 com/acme/proxy/Tariff#adjust().
 c com.acme.proxy.Tariff com/acme/proxy/Tariff# 0 com/acme/proxy/Tariff#changes(). = -
 c com.acme.proxy.Thermostat com/acme/proxy/Thermostat# 0 com/acme/proxy/Thermostat#describe(). = -
 c com.acme.proxy.Visit com/acme/proxy/Visit# 0 com/acme/proxy/Visit#visitor(). = -
-z 985111DF
+z 3AF949E0

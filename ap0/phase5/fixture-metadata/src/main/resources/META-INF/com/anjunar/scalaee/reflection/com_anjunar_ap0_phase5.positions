@@ -168,6 +168,9 @@ p com/acme/proxy/RemoteCatalog#describe(). 11 9 7
 p com/acme/proxy/RemoteCatalog#fetch(). 11 10 7
 p com/acme/proxy/RemoteCatalog#lookup(). 11 8 7
 p com/acme/proxy/RemoteCatalog#region(). 11 11 7
+p com/acme/proxy/Scale# 0 137 7
+p com/acme/proxy/Scale#`<init>`(). 0 137 12
+p com/acme/proxy/Scale#reading(). 0 138 7
 p com/acme/proxy/Store# 0 63 7
 p com/acme/proxy/Store#`<init>`(). 0 63 12
 p com/acme/proxy/Store#all(). 0 70 7
@@ -237,4 +240,4 @@ p com/acme/proxy/UserRepoImpl#version. 13 19 7
 p com/acme/proxy/Visit# 4 38 7
 p com/acme/proxy/Visit#`<init>`(). 4 38 12
 p com/acme/proxy/Visit#visitor(). 4 39 7
-z E813D02C
+z 0FBB0700

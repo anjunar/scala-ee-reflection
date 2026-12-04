@@ -12,4 +12,18 @@ d ext.Target
 d ext.TopLevel$package$
 d ext.Vault
 d ext.Vault$
-z 74B44538
+c ext.Accounts ext/Accounts# 0 ext/Accounts#describe(). = -
+c ext.Accounts ext/Accounts# 0 ext/Accounts#next(). = -
+c ext.Accounts ext/Accounts# 0 ext/Accounts#plain(). = -
+c ext.Box ext/Box# 1 ext/Box#value. = -
+c ext.Box ext/Box# 1 ext/Box#peek(). = -
+c ext.Box ext/Box# 0 ext/Box#swap(). = -
+c ext.Ranking ext/Ranking# 0 ext/Ranking#max(). = -
+c ext.Ranking ext/Ranking# 0 ext/Ranking#sizeOf(). = -
+c ext.Vault ext/Vault# 1 ext/Vault#secret. = -
+c ext.Vault ext/Vault# 1 ext/Vault#owner. = -
+c ext.Vault ext/Vault# 1 ext/Vault#created. = -
+c ext.Vault ext/Vault# 1 ext/Vault#hint(). = -
+c ext.Vault ext/Vault# 1 ext/Vault#summary(). = -
+c ext.Vault ext/Vault# 0 ext/Vault#reveal(). = -
+z BBB090C9
