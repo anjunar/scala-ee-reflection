@@ -1,0 +1,189 @@
+# Phase 6b, final ABAB series of 2026-12-04 (driver scripts/measure-abab.ps1, processor affinity 0xFFFF, see abab-series.txt).
+# A = snapshot of master df95dec, B = this branch at 6eb915b (6b with df95dec merged).
+# First use of a proxy shape (FirstCallMain of the size harness, 100 trait shapes; medians over shapes 2 to 100 per process), from size-and-first-use.txt of the steps 'S A', 'S B' and 'S B neverinline': five JVMs on the default JIT (Graal), on B also three on C2, the AOT cache of JDK 25 (one training run, three runs that read it), and the native image. The split of the first call (metadata class loaded, trait methods decoded, first call through the proxy) exists on B only.
+
+################ A
+First use of a shape (FirstCallMain over 100 shapes): five fresh JVMs (default JIT), then the native image
+  jvm 1: platform: JVM
+  jvm 1: registry, factory and descriptors: 115559.1 us
+  jvm 1: shape 1: first proxy 1810.0 us, first call 3745.2 us, second call 4.6 us, second proxy 241.7 us
+  jvm 1: shapes 2..100 (median): first proxy 100.5 us, first call 237.2 us, second call 2.3 us, second proxy 9.7 us
+  jvm 1: total for 100 shapes (proxy and first call): 42720.4 us
+  jvm 2: platform: JVM
+  jvm 2: registry, factory and descriptors: 117935.7 us
+  jvm 2: shape 1: first proxy 1891.2 us, first call 3783.1 us, second call 4.4 us, second proxy 245.3 us
+  jvm 2: shapes 2..100 (median): first proxy 102.8 us, first call 254.1 us, second call 2.3 us, second proxy 10.2 us
+  jvm 2: total for 100 shapes (proxy and first call): 44393.0 us
+  jvm 3: platform: JVM
+  jvm 3: registry, factory and descriptors: 117777.7 us
+  jvm 3: shape 1: first proxy 1785.9 us, first call 3835.2 us, second call 12.3 us, second proxy 237.7 us
+  jvm 3: shapes 2..100 (median): first proxy 99.9 us, first call 247.1 us, second call 2.3 us, second proxy 10.1 us
+  jvm 3: total for 100 shapes (proxy and first call): 43639.4 us
+  jvm 4: platform: JVM
+  jvm 4: registry, factory and descriptors: 115682.6 us
+  jvm 4: shape 1: first proxy 1952.7 us, first call 4325.6 us, second call 4.4 us, second proxy 259.3 us
+  jvm 4: shapes 2..100 (median): first proxy 99.8 us, first call 251.4 us, second call 2.3 us, second proxy 9.9 us
+  jvm 4: total for 100 shapes (proxy and first call): 44093.1 us
+  jvm 5: platform: JVM
+  jvm 5: registry, factory and descriptors: 120471.8 us
+  jvm 5: shape 1: first proxy 2001.1 us, first call 4299.2 us, second call 5.6 us, second proxy 257.1 us
+  jvm 5: shapes 2..100 (median): first proxy 99.9 us, first call 230.1 us, second call 2.3 us, second proxy 10.0 us
+  jvm 5: total for 100 shapes (proxy and first call): 42073.1 us
+  native: platform: native image
+  native: registry, factory and descriptors: 1573.4 us
+  native: shape 1: first proxy 6.0 us, first call 39.2 us, second call 0.1 us, second proxy 0.4 us
+  native: shapes 2..100 (median): first proxy 2.2 us, first call 9.5 us, second call 0.1 us, second proxy 0.1 us
+  native: total for 100 shapes (proxy and first call): 1196.4 us
+
+################ B
+First use of a shape (FirstCallMain over 100 shapes): five fresh JVMs (default JIT), then the native image
+  jvm 1: platform: JVM
+  jvm 1: registry, factory and descriptors: 117471.1 us
+  jvm 1: shape 1: first proxy 1874.7 us, first call 4406.9 us, second call 5.6 us, second proxy 250.1 us
+  jvm 1: shapes 2..100 (median): first proxy 99.6 us, first call 242.3 us, second call 2.3 us, second proxy 9.8 us
+  jvm 1: total for 100 shapes (proxy and first call): 43384.1 us
+  jvm 1: first call split, shapes 2..100 (median): trait's metadata class loaded 67.6 us (JVM only), trait methods decoded 148.9 us, first call through the proxy 24.4 us; shape 1: 502.1, 3014.6 and 890.2 us
+  jvm 2: platform: JVM
+  jvm 2: registry, factory and descriptors: 119427.3 us
+  jvm 2: shape 1: first proxy 2089.4 us, first call 4242.8 us, second call 4.9 us, second proxy 253.5 us
+  jvm 2: shapes 2..100 (median): first proxy 101.8 us, first call 246.6 us, second call 2.3 us, second proxy 10.2 us
+  jvm 2: total for 100 shapes (proxy and first call): 44338.2 us
+  jvm 2: first call split, shapes 2..100 (median): trait's metadata class loaded 68.0 us (JVM only), trait methods decoded 149.0 us, first call through the proxy 24.5 us; shape 1: 534.3, 2887.7 and 820.8 us
+  jvm 3: platform: JVM
+  jvm 3: registry, factory and descriptors: 122267.2 us
+  jvm 3: shape 1: first proxy 1944.7 us, first call 4244.9 us, second call 5.3 us, second proxy 252.5 us
+  jvm 3: shapes 2..100 (median): first proxy 100.1 us, first call 244.4 us, second call 2.3 us, second proxy 9.8 us
+  jvm 3: total for 100 shapes (proxy and first call): 43448.0 us
+  jvm 3: first call split, shapes 2..100 (median): trait's metadata class loaded 66.3 us (JVM only), trait methods decoded 147.6 us, first call through the proxy 24.6 us; shape 1: 540.6, 2855.1 and 849.2 us
+  jvm 4: platform: JVM
+  jvm 4: registry, factory and descriptors: 116761.4 us
+  jvm 4: shape 1: first proxy 1889.5 us, first call 4164.2 us, second call 5.2 us, second proxy 252.8 us
+  jvm 4: shapes 2..100 (median): first proxy 103.0 us, first call 244.7 us, second call 2.4 us, second proxy 10.2 us
+  jvm 4: total for 100 shapes (proxy and first call): 43752.9 us
+  jvm 4: first call split, shapes 2..100 (median): trait's metadata class loaded 69.3 us (JVM only), trait methods decoded 152.3 us, first call through the proxy 24.5 us; shape 1: 443.0, 2860.4 and 860.8 us
+  jvm 5: platform: JVM
+  jvm 5: registry, factory and descriptors: 123766.6 us
+  jvm 5: shape 1: first proxy 2035.9 us, first call 4773.3 us, second call 5.2 us, second proxy 334.6 us
+  jvm 5: shapes 2..100 (median): first proxy 104.9 us, first call 257.7 us, second call 2.3 us, second proxy 10.3 us
+  jvm 5: total for 100 shapes (proxy and first call): 47916.1 us
+  jvm 5: first call split, shapes 2..100 (median): trait's metadata class loaded 71.6 us (JVM only), trait methods decoded 157.5 us, first call through the proxy 25.7 us; shape 1: 596.3, 3238.8 and 938.2 us
+  jvm C2 1: platform: JVM
+  jvm C2 1: registry, factory and descriptors: 119473.7 us
+  jvm C2 1: shape 1: first proxy 1842.1 us, first call 4009.6 us, second call 4.6 us, second proxy 231.5 us
+  jvm C2 1: shapes 2..100 (median): first proxy 96.0 us, first call 236.3 us, second call 2.4 us, second proxy 9.8 us
+  jvm C2 1: total for 100 shapes (proxy and first call): 41283.2 us
+  jvm C2 1: first call split, shapes 2..100 (median): trait's metadata class loaded 64.4 us (JVM only), trait methods decoded 137.5 us, first call through the proxy 24.6 us; shape 1: 390.3, 2789.6 and 829.7 us
+  jvm C2 2: platform: JVM
+  jvm C2 2: registry, factory and descriptors: 119384.7 us
+  jvm C2 2: shape 1: first proxy 1888.0 us, first call 4069.9 us, second call 5.0 us, second proxy 288.8 us
+  jvm C2 2: shapes 2..100 (median): first proxy 97.7 us, first call 237.1 us, second call 2.4 us, second proxy 9.7 us
+  jvm C2 2: total for 100 shapes (proxy and first call): 42222.8 us
+  jvm C2 2: first call split, shapes 2..100 (median): trait's metadata class loaded 67.3 us (JVM only), trait methods decoded 142.3 us, first call through the proxy 24.4 us; shape 1: 382.3, 2753.9 and 933.7 us
+  jvm C2 3: platform: JVM
+  jvm C2 3: registry, factory and descriptors: 120829.0 us
+  jvm C2 3: shape 1: first proxy 1955.4 us, first call 4792.1 us, second call 5.0 us, second proxy 271.1 us
+  jvm C2 3: shapes 2..100 (median): first proxy 98.5 us, first call 250.1 us, second call 2.4 us, second proxy 9.9 us
+  jvm C2 3: total for 100 shapes (proxy and first call): 44214.7 us
+  jvm C2 3: first call split, shapes 2..100 (median): trait's metadata class loaded 66.0 us (JVM only), trait methods decoded 146.0 us, first call through the proxy 24.2 us; shape 1: 471.3, 3274.4 and 1046.4 us
+  AOT cache training run: exit code 0, cache 24313856 bytes
+  jvm C2 AOT cache 1: platform: JVM
+  jvm C2 AOT cache 1: registry, factory and descriptors: 31227.6 us
+  jvm C2 AOT cache 1: shape 1: first proxy 407.3 us, first call 1589.1 us, second call 3.7 us, second proxy 167.9 us
+  jvm C2 AOT cache 1: shapes 2..100 (median): first proxy 7.7 us, first call 90.3 us, second call 2.0 us, second proxy 3.7 us
+  jvm C2 AOT cache 1: total for 100 shapes (proxy and first call): 16340.6 us
+  jvm C2 AOT cache 1: first call split, shapes 2..100 (median): trait's metadata class loaded 3.8 us (JVM only), trait methods decoded 67.3 us, first call through the proxy 15.7 us; shape 1: 10.5, 1329.5 and 249.1 us
+  jvm C2 AOT cache 2: platform: JVM
+  jvm C2 AOT cache 2: registry, factory and descriptors: 37726.5 us
+  jvm C2 AOT cache 2: shape 1: first proxy 395.8 us, first call 1903.1 us, second call 3.5 us, second proxy 160.1 us
+  jvm C2 AOT cache 2: shapes 2..100 (median): first proxy 7.5 us, first call 86.1 us, second call 1.9 us, second proxy 3.7 us
+  jvm C2 AOT cache 2: total for 100 shapes (proxy and first call): 17616.9 us
+  jvm C2 AOT cache 2: first call split, shapes 2..100 (median): trait's metadata class loaded 3.6 us (JVM only), trait methods decoded 64.4 us, first call through the proxy 15.7 us; shape 1: 10.2, 1634.5 and 258.4 us
+  jvm C2 AOT cache 3: platform: JVM
+  jvm C2 AOT cache 3: registry, factory and descriptors: 37809.9 us
+  jvm C2 AOT cache 3: shape 1: first proxy 417.3 us, first call 1619.4 us, second call 3.6 us, second proxy 170.1 us
+  jvm C2 AOT cache 3: shapes 2..100 (median): first proxy 7.4 us, first call 85.7 us, second call 1.9 us, second proxy 3.7 us
+  jvm C2 AOT cache 3: total for 100 shapes (proxy and first call): 15812.2 us
+  jvm C2 AOT cache 3: first call split, shapes 2..100 (median): trait's metadata class loaded 3.5 us (JVM only), trait methods decoded 64.3 us, first call through the proxy 15.1 us; shape 1: 10.9, 1351.5 and 257.0 us
+  native: platform: native image
+  native: registry, factory and descriptors: 1563.2 us
+  native: shape 1: first proxy 4.5 us, first call 52.2 us, second call 0.1 us, second proxy 0.3 us
+  native: shapes 2..100 (median): first proxy 2.3 us, first call 8.4 us, second call 0.1 us, second proxy 0.1 us
+  native: total for 100 shapes (proxy and first call): 1195.1 us
+  native: first call split, shapes 2..100 (median): trait's metadata class loaded 0.0 us (JVM only), trait methods decoded 6.0 us, first call through the proxy 2.5 us; shape 1: 0.0, 42.2 and 10.0 us
+
+################ B-neverinline
+First use of a shape (FirstCallMain over 100 shapes): five fresh JVMs (default JIT), then the native image
+  jvm 1: platform: JVM
+  jvm 1: registry, factory and descriptors: 117765.1 us
+  jvm 1: shape 1: first proxy 1919.5 us, first call 4216.9 us, second call 5.7 us, second proxy 260.8 us
+  jvm 1: shapes 2..100 (median): first proxy 98.7 us, first call 253.8 us, second call 2.3 us, second proxy 10.3 us
+  jvm 1: total for 100 shapes (proxy and first call): 43256.4 us
+  jvm 1: first call split, shapes 2..100 (median): trait's metadata class loaded 67.7 us (JVM only), trait methods decoded 152.7 us, first call through the proxy 24.6 us; shape 1: 478.0, 2871.3 and 867.6 us
+  jvm 2: platform: JVM
+  jvm 2: registry, factory and descriptors: 119914.1 us
+  jvm 2: shape 1: first proxy 1922.0 us, first call 4275.2 us, second call 5.2 us, second proxy 250.3 us
+  jvm 2: shapes 2..100 (median): first proxy 97.6 us, first call 242.0 us, second call 2.3 us, second proxy 10.1 us
+  jvm 2: total for 100 shapes (proxy and first call): 43190.6 us
+  jvm 2: first call split, shapes 2..100 (median): trait's metadata class loaded 67.4 us (JVM only), trait methods decoded 141.4 us, first call through the proxy 24.5 us; shape 1: 583.9, 2858.1 and 833.2 us
+  jvm 3: platform: JVM
+  jvm 3: registry, factory and descriptors: 118786.5 us
+  jvm 3: shape 1: first proxy 1922.0 us, first call 4088.3 us, second call 4.9 us, second proxy 238.4 us
+  jvm 3: shapes 2..100 (median): first proxy 97.7 us, first call 249.5 us, second call 2.3 us, second proxy 9.9 us
+  jvm 3: total for 100 shapes (proxy and first call): 43700.4 us
+  jvm 3: first call split, shapes 2..100 (median): trait's metadata class loaded 67.8 us (JVM only), trait methods decoded 150.9 us, first call through the proxy 24.4 us; shape 1: 456.5, 2815.3 and 816.5 us
+  jvm 4: platform: JVM
+  jvm 4: registry, factory and descriptors: 115407.2 us
+  jvm 4: shape 1: first proxy 1945.8 us, first call 4040.8 us, second call 5.1 us, second proxy 244.6 us
+  jvm 4: shapes 2..100 (median): first proxy 99.5 us, first call 243.2 us, second call 2.3 us, second proxy 10.0 us
+  jvm 4: total for 100 shapes (proxy and first call): 43443.9 us
+  jvm 4: first call split, shapes 2..100 (median): trait's metadata class loaded 66.3 us (JVM only), trait methods decoded 153.0 us, first call through the proxy 24.7 us; shape 1: 451.3, 2735.0 and 854.5 us
+  jvm 5: platform: JVM
+  jvm 5: registry, factory and descriptors: 117281.0 us
+  jvm 5: shape 1: first proxy 1749.4 us, first call 4273.5 us, second call 5.2 us, second proxy 253.6 us
+  jvm 5: shapes 2..100 (median): first proxy 101.9 us, first call 242.6 us, second call 2.4 us, second proxy 10.1 us
+  jvm 5: total for 100 shapes (proxy and first call): 43109.1 us
+  jvm 5: first call split, shapes 2..100 (median): trait's metadata class loaded 68.7 us (JVM only), trait methods decoded 147.2 us, first call through the proxy 24.0 us; shape 1: 451.4, 2976.1 and 846.0 us
+  jvm C2 1: platform: JVM
+  jvm C2 1: registry, factory and descriptors: 118980.7 us
+  jvm C2 1: shape 1: first proxy 1875.2 us, first call 4202.9 us, second call 5.2 us, second proxy 235.7 us
+  jvm C2 1: shapes 2..100 (median): first proxy 96.9 us, first call 238.8 us, second call 2.4 us, second proxy 9.6 us
+  jvm C2 1: total for 100 shapes (proxy and first call): 42252.1 us
+  jvm C2 1: first call split, shapes 2..100 (median): trait's metadata class loaded 65.8 us (JVM only), trait methods decoded 142.4 us, first call through the proxy 24.1 us; shape 1: 384.7, 2874.7 and 943.5 us
+  jvm C2 2: platform: JVM
+  jvm C2 2: registry, factory and descriptors: 119706.8 us
+  jvm C2 2: shape 1: first proxy 1953.3 us, first call 3934.5 us, second call 4.3 us, second proxy 231.7 us
+  jvm C2 2: shapes 2..100 (median): first proxy 96.6 us, first call 243.6 us, second call 2.4 us, second proxy 9.7 us
+  jvm C2 2: total for 100 shapes (proxy and first call): 41933.7 us
+  jvm C2 2: first call split, shapes 2..100 (median): trait's metadata class loaded 65.2 us (JVM only), trait methods decoded 139.4 us, first call through the proxy 24.3 us; shape 1: 377.0, 2747.7 and 809.8 us
+  jvm C2 3: platform: JVM
+  jvm C2 3: registry, factory and descriptors: 119010.5 us
+  jvm C2 3: shape 1: first proxy 1781.6 us, first call 4062.9 us, second call 4.9 us, second proxy 234.6 us
+  jvm C2 3: shapes 2..100 (median): first proxy 96.0 us, first call 230.5 us, second call 2.4 us, second proxy 9.9 us
+  jvm C2 3: total for 100 shapes (proxy and first call): 41791.3 us
+  jvm C2 3: first call split, shapes 2..100 (median): trait's metadata class loaded 64.7 us (JVM only), trait methods decoded 137.5 us, first call through the proxy 24.1 us; shape 1: 377.7, 2716.9 and 968.3 us
+  AOT cache training run: exit code 0, cache 24313856 bytes
+  jvm C2 AOT cache 1: platform: JVM
+  jvm C2 AOT cache 1: registry, factory and descriptors: 39791.9 us
+  jvm C2 AOT cache 1: shape 1: first proxy 379.6 us, first call 1542.4 us, second call 3.4 us, second proxy 152.0 us
+  jvm C2 AOT cache 1: shapes 2..100 (median): first proxy 6.9 us, first call 80.0 us, second call 1.9 us, second proxy 3.4 us
+  jvm C2 AOT cache 1: total for 100 shapes (proxy and first call): 14371.1 us
+  jvm C2 AOT cache 1: first call split, shapes 2..100 (median): trait's metadata class loaded 3.1 us (JVM only), trait methods decoded 62.8 us, first call through the proxy 13.8 us; shape 1: 11.2, 1284.0 and 247.2 us
+  jvm C2 AOT cache 2: platform: JVM
+  jvm C2 AOT cache 2: registry, factory and descriptors: 33113.5 us
+  jvm C2 AOT cache 2: shape 1: first proxy 386.6 us, first call 1785.0 us, second call 3.3 us, second proxy 153.5 us
+  jvm C2 AOT cache 2: shapes 2..100 (median): first proxy 7.9 us, first call 101.7 us, second call 2.0 us, second proxy 3.7 us
+  jvm C2 AOT cache 2: total for 100 shapes (proxy and first call): 16054.9 us
+  jvm C2 AOT cache 2: first call split, shapes 2..100 (median): trait's metadata class loaded 4.1 us (JVM only), trait methods decoded 71.4 us, first call through the proxy 16.2 us; shape 1: 10.8, 1505.4 and 268.8 us
+  jvm C2 AOT cache 3: platform: JVM
+  jvm C2 AOT cache 3: registry, factory and descriptors: 34092.7 us
+  jvm C2 AOT cache 3: shape 1: first proxy 397.4 us, first call 1657.0 us, second call 3.4 us, second proxy 164.0 us
+  jvm C2 AOT cache 3: shapes 2..100 (median): first proxy 7.6 us, first call 88.0 us, second call 2.0 us, second proxy 3.5 us
+  jvm C2 AOT cache 3: total for 100 shapes (proxy and first call): 15478.7 us
+  jvm C2 AOT cache 3: first call split, shapes 2..100 (median): trait's metadata class loaded 3.7 us (JVM only), trait methods decoded 68.5 us, first call through the proxy 15.3 us; shape 1: 10.6, 1377.2 and 269.2 us
+  native: platform: native image
+  native: registry, factory and descriptors: 1429.0 us
+  native: shape 1: first proxy 3.1 us, first call 34.3 us, second call 0.1 us, second proxy 0.3 us
+  native: shapes 2..100 (median): first proxy 1.3 us, first call 8.2 us, second call 0.1 us, second proxy 0.1 us
+  native: total for 100 shapes (proxy and first call): 998.4 us
+  native: first call split, shapes 2..100 (median): trait's metadata class loaded 0.0 us (JVM only), trait methods decoded 6.4 us, first call through the proxy 0.8 us; shape 1: 0.0, 27.2 and 7.1 us
+

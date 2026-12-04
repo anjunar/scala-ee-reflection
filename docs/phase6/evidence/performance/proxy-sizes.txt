@@ -1,0 +1,476 @@
+# Phase 6b, final ABAB series of 2026-12-04 (driver scripts/measure-abab.ps1, processor affinity 0xFFFF, see abab-series.txt).
+# A = snapshot of master df95dec, B = this branch at 6eb915b (6b with df95dec merged).
+# Native size per proxy shape (ap0Phase5Size100/sizeMeasure, ap0Phase5SizeClasses100/sizeMeasureClasses, ap0Phase5SizeDelegating100 and ap0Phase5SizeIntercepted100/sizeMeasureForms). Steps 'S A', 'S B' and 'S B neverinline' (B built with SCALA_EE_NATIVE_PROBE_OPTIONS='-H:+UnlockExperimentalVMOptions -H:NeverInline=com.anjunar.scalaee.reflection.runtime.proxy.RuntimeHandle.invoke,com.anjunar.scalaee.reflection.runtime.proxy.InterceptedHandle.invoke -H:-UnlockExperimentalVMOptions'). The first-use part of size-and-first-use.txt is in first-use-split.txt. Build logs (code area, image heap) of the 100-shape images follow each set.
+
+################ A
+=== size-and-first-use.txt
+Native executable size per proxy shape (14.4, 11.8): per size, the proxy image (ProxyMain, generated proxy classes)
+and the descriptor-only image (MetadataMain, the same calls through descriptors), both --exact-reachability-metadata, no metadata on the class path.
+shapes   1: proxies   15.740.928 bytes, descriptors only   15.556.608 bytes, difference    184.320 bytes; shapes 1, checksum 6
+shapes  10: proxies   15.880.192 bytes, descriptors only   15.585.280 bytes, difference    294.912 bytes; shapes 10, checksum 150
+shapes 100: proxies   17.526.784 bytes, descriptors only   15.949.824 bytes, difference  1.576.960 bytes; shapes 100, checksum 10590
+marginal per shape between 1 and 100 shapes: proxies 18.039 bytes, descriptors only 3.972 bytes, attributable to the proxy 14.067 bytes
+fixed cost of the proxy runtime and the first shape (difference at 1 shape): 184.320 bytes
+
+=== size-classes.txt
+Native executable size per proxy shape (14.4, 11.8): per size, the proxy image (ProxyMain, generated proxy classes)
+and the descriptor-only image (MetadataMain, the same calls through descriptors), both --exact-reachability-metadata, no metadata on the class path.
+Open classes (generated proxies, milestone 6): per class its trait proxy, its delegating class proxy (S5) and its intercepted subclass (S4), each created and called; MetadataMain calls the target three times.
+shapes   1: proxies   15.761.408 bytes, descriptors only   15.560.704 bytes, difference    200.704 bytes; shapes 2, checksum 18
+shapes  10: proxies   15.876.096 bytes, descriptors only   15.593.472 bytes, difference    282.624 bytes; shapes 20, checksum 450
+shapes 100: proxies   17.846.272 bytes, descriptors only   15.958.016 bytes, difference  1.888.256 bytes; shapes 200, checksum 31770
+marginal per shape between 1 and 100 shapes: proxies 21.059 bytes, descriptors only 4.013 bytes, attributable to the proxy 17.046 bytes
+fixed cost of the proxy runtime and the first shape (difference at 1 shape): 200.704 bytes
+
+=== size-classes-delegating.txt
+Native executable size per proxy shape (14.4, 11.8): per size, the proxy image (ProxyMain, generated proxy classes)
+and the descriptor-only image (MetadataMain, the same calls through descriptors), both --exact-reachability-metadata, no metadata on the class path.
+Open classes requesting @proxied(intercepted = false) (phase 6a): per class its trait proxy and its delegating class proxy (S5), each created and called; MetadataMain calls the target twice.
+shapes   1: proxies   15.757.312 bytes, descriptors only   15.552.512 bytes, difference    204.800 bytes; shapes 2, checksum 12
+shapes 100: proxies   19.181.568 bytes, descriptors only   15.958.016 bytes, difference  3.223.552 bytes; shapes 200, checksum 21180
+marginal per shape between 1 and 100 shapes: proxies 34.588 bytes, descriptors only 4.096 bytes, attributable to the proxy 30.492 bytes
+fixed cost of the proxy runtime and the first shape (difference at 1 shape): 204.800 bytes
+
+=== size-classes-intercepted.txt
+Native executable size per proxy shape (14.4, 11.8): per size, the proxy image (ProxyMain, generated proxy classes)
+and the descriptor-only image (MetadataMain, the same calls through descriptors), both --exact-reachability-metadata, no metadata on the class path.
+Open classes requesting @proxied(delegating = false) (phase 6a): per class its intercepted subclass (S4), created and called; MetadataMain calls the target once.
+shapes   1: proxies   15.626.240 bytes, descriptors only   15.556.608 bytes, difference     69.632 bytes; shapes 0, checksum 6
+shapes 100: proxies   16.826.368 bytes, descriptors only   15.962.112 bytes, difference    864.256 bytes; shapes 0, checksum 10590
+marginal per shape between 1 and 100 shapes: proxies 12.123 bytes, descriptors only 4.096 bytes, attributable to the proxy 8.027 bytes
+fixed cost of the proxy runtime and the first shape (difference at 1 shape): 69.632 bytes
+
+=== phase5-size-classes-sizec100-descriptors.native-image-build.log: image summary
+4.679 types,   4.865 fields, and  23.324 methods found reachable
+7,35MiB (48,26%) for code area:    11.516 compilation units
+7,44MiB (48,87%) for image heap:  111.919 objects and 6 resources
+446,50KiB ( 2,87%) for other data
+Top 10 origins of code area:                                Top 10 object types in image heap:
+1,7s (8,0% of total time) in 555 GCs | Peak RSS: 2,02GiB | CPU load: 11,33
+Build artifacts:
+Finished generating 'sizec100-descriptors' in 20,9s.
+
+=== phase5-size-classes-sizec100-proxies.native-image-build.log: image summary
+5.084 types,   5.264 fields, and  26.675 methods found reachable
+8,33MiB (48,97%) for code area:    14.677 compilation units
+8,19MiB (48,11%) for image heap:  115.064 objects and 6 resources
+510,38KiB ( 2,93%) for other data
+Top 10 origins of code area:                                Top 10 object types in image heap:
+1,8s (7,9% of total time) in 576 GCs | Peak RSS: 2,14GiB | CPU load: 11,48
+Build artifacts:
+Finished generating 'sizec100-proxies' in 22,2s.
+
+=== phase5-size-delegating-sized100-descriptors.native-image-build.log: image summary
+4.679 types,   4.865 fields, and  23.324 methods found reachable
+7,35MiB (48,27%) for code area:    11.516 compilation units
+7,44MiB (48,87%) for image heap:  111.934 objects and 6 resources
+445,31KiB ( 2,86%) for other data
+Top 10 origins of code area:                                Top 10 object types in image heap:
+1,6s (7,8% of total time) in 499 GCs | Peak RSS: 2,05GiB | CPU load: 11,36
+Build artifacts:
+Finished generating 'sized100-descriptors' in 20,5s.
+
+=== phase5-size-delegating-sized100-proxies.native-image-build.log: image summary
+4.977 types,   5.158 fields, and  25.735 methods found reachable
+9,44MiB (51,60%) for code area:    13.850 compilation units
+8,38MiB (45,78%) for image heap:  114.386 objects and 6 resources
+490,78KiB ( 2,62%) for other data
+Top 10 origins of code area:                                Top 10 object types in image heap:
+1,8s (7,9% of total time) in 570 GCs | Peak RSS: 2,22GiB | CPU load: 11,29
+Build artifacts:
+Finished generating 'sized100-proxies' in 22,6s.
+
+=== phase5-size-intercepted-sizei100-descriptors.native-image-build.log: image summary
+4.679 types,   4.865 fields, and  23.324 methods found reachable
+7,35MiB (48,27%) for code area:    11.521 compilation units
+7,44MiB (48,86%) for image heap:  111.939 objects and 6 resources
+446,91KiB ( 2,87%) for other data
+Top 10 origins of code area:                                Top 10 object types in image heap:
+1,7s (7,9% of total time) in 541 GCs | Peak RSS: 2,07GiB | CPU load: 11,33
+Build artifacts:
+Finished generating 'sizei100-descriptors' in 21,0s.
+
+=== phase5-size-intercepted-sizei100-proxies.native-image-build.log: image summary
+4.827 types,   5.036 fields, and  24.419 methods found reachable
+7,96MiB (49,63%) for code area:    12.789 compilation units
+7,63MiB (47,52%) for image heap:  113.309 objects and 6 resources
+468,63KiB ( 2,85%) for other data
+Top 10 origins of code area:                                Top 10 object types in image heap:
+1,8s (8,1% of total time) in 592 GCs | Peak RSS: 2,10GiB | CPU load: 11,30
+Build artifacts:
+Finished generating 'sizei100-proxies' in 21,3s.
+
+=== phase5-size-size100-descriptors.native-image-build.log: image summary
+4.679 types,   4.865 fields, and  23.324 methods found reachable
+7,34MiB (48,25%) for code area:    11.515 compilation units
+7,44MiB (48,90%) for image heap:  111.933 objects and 6 resources
+444,34KiB ( 2,85%) for other data
+Top 10 origins of code area:                                Top 10 object types in image heap:
+1,7s (7,8% of total time) in 507 GCs | Peak RSS: 2,01GiB | CPU load: 11,35
+Build artifacts:
+Finished generating 'size100-descriptors' in 20,7s.
+
+=== phase5-size-size100-proxies.native-image-build.log: image summary
+4.870 types,   5.055 fields, and  24.703 methods found reachable
+8,56MiB (51,22%) for code area:    13.038 compilation units
+7,69MiB (45,99%) for image heap:  113.474 objects and 6 resources
+476,94KiB ( 2,79%) for other data
+Top 10 origins of code area:                                Top 10 object types in image heap:
+1,7s (7,9% of total time) in 502 GCs | Peak RSS: 2,08GiB | CPU load: 11,29
+Build artifacts:
+Finished generating 'size100-proxies' in 21,3s.
+
+################ B
+=== size-and-first-use.txt
+Native executable size per proxy shape (14.4, 11.8): per size, the proxy image (ProxyMain, generated proxy classes)
+and the descriptor-only image (MetadataMain, the same calls through descriptors), both --exact-reachability-metadata, no metadata on the class path.
+shapes   1: proxies   15.728.640 bytes, descriptors only   15.568.896 bytes, difference    159.744 bytes; shapes 1, checksum 6
+shapes  10: proxies   15.822.848 bytes, descriptors only   15.585.280 bytes, difference    237.568 bytes; shapes 10, checksum 150
+shapes 100: proxies   17.002.496 bytes, descriptors only   15.949.824 bytes, difference  1.052.672 bytes; shapes 100, checksum 10590
+marginal per shape between 1 and 100 shapes: proxies 12.867 bytes, descriptors only 3.848 bytes, attributable to the proxy 9.019 bytes
+fixed cost of the proxy runtime and the first shape (difference at 1 shape): 159.744 bytes
+
+=== size-classes.txt
+Native executable size per proxy shape (14.4, 11.8): per size, the proxy image (ProxyMain, generated proxy classes)
+and the descriptor-only image (MetadataMain, the same calls through descriptors), both --exact-reachability-metadata, no metadata on the class path.
+Open classes (generated proxies, milestone 6): per class its trait proxy, its delegating class proxy (S5) and its intercepted subclass (S4), each created and called; MetadataMain calls the target three times.
+shapes   1: proxies   15.785.984 bytes, descriptors only   15.560.704 bytes, difference    225.280 bytes; shapes 2, checksum 18
+shapes  10: proxies   16.244.736 bytes, descriptors only   15.589.376 bytes, difference    655.360 bytes; shapes 20, checksum 450
+shapes 100: proxies   20.082.688 bytes, descriptors only   15.958.016 bytes, difference  4.124.672 bytes; shapes 200, checksum 31770
+marginal per shape between 1 and 100 shapes: proxies 43.401 bytes, descriptors only 4.013 bytes, attributable to the proxy 39.388 bytes
+fixed cost of the proxy runtime and the first shape (difference at 1 shape): 225.280 bytes
+
+=== size-classes-delegating.txt
+Native executable size per proxy shape (14.4, 11.8): per size, the proxy image (ProxyMain, generated proxy classes)
+and the descriptor-only image (MetadataMain, the same calls through descriptors), both --exact-reachability-metadata, no metadata on the class path.
+Open classes requesting @proxied(intercepted = false) (phase 6a): per class its trait proxy and its delegating class proxy (S5), each created and called; MetadataMain calls the target twice.
+shapes   1: proxies   15.745.024 bytes, descriptors only   15.568.896 bytes, difference    176.128 bytes; shapes 2, checksum 12
+shapes 100: proxies   18.276.352 bytes, descriptors only   15.953.920 bytes, difference  2.322.432 bytes; shapes 200, checksum 21180
+marginal per shape between 1 and 100 shapes: proxies 25.569 bytes, descriptors only 3.889 bytes, attributable to the proxy 21.680 bytes
+fixed cost of the proxy runtime and the first shape (difference at 1 shape): 176.128 bytes
+
+=== size-classes-intercepted.txt
+Native executable size per proxy shape (14.4, 11.8): per size, the proxy image (ProxyMain, generated proxy classes)
+and the descriptor-only image (MetadataMain, the same calls through descriptors), both --exact-reachability-metadata, no metadata on the class path.
+Open classes requesting @proxied(delegating = false) (phase 6a): per class its intercepted subclass (S4), created and called; MetadataMain calls the target once.
+shapes   1: proxies   15.626.240 bytes, descriptors only   15.577.088 bytes, difference     49.152 bytes; shapes 0, checksum 6
+shapes 100: proxies   16.674.816 bytes, descriptors only   15.949.824 bytes, difference    724.992 bytes; shapes 0, checksum 10590
+marginal per shape between 1 and 100 shapes: proxies 10.592 bytes, descriptors only 3.765 bytes, attributable to the proxy 6.827 bytes
+fixed cost of the proxy runtime and the first shape (difference at 1 shape): 49.152 bytes
+
+=== phase5-size-classes-sizec100-descriptors.native-image-build.log: image summary
+4.679 types,   4.865 fields, and  23.326 methods found reachable
+7,35MiB (48,28%) for code area:    11.518 compilation units
+7,44MiB (48,87%) for image heap:  111.929 objects and 6 resources
+443,56KiB ( 2,85%) for other data
+Top 10 origins of code area:                                Top 10 object types in image heap:
+1,7s (8,0% of total time) in 509 GCs | Peak RSS: 1,98GiB | CPU load: 11,21
+Build artifacts:
+Finished generating 'sizec100-descriptors' in 20,3s.
+
+=== phase5-size-classes-sizec100-proxies.native-image-build.log: image summary
+5.086 types,   5.266 fields, and  26.685 methods found reachable
+10,09MiB (52,70%) for code area:    14.674 compilation units
+8,56MiB (44,71%) for image heap:  115.100 objects and 6 resources
+508,72KiB ( 2,59%) for other data
+Top 10 origins of code area:                                Top 10 object types in image heap:
+2,0s (8,4% of total time) in 599 GCs | Peak RSS: 2,30GiB | CPU load: 11,44
+Build artifacts:
+Finished generating 'sizec100-proxies' in 23,1s.
+
+=== phase5-size-delegating-sized100-descriptors.native-image-build.log: image summary
+4.679 types,   4.865 fields, and  23.326 methods found reachable
+7,34MiB (48,26%) for code area:    11.522 compilation units
+7,44MiB (48,88%) for image heap:  111.937 objects and 6 resources
+445,41KiB ( 2,86%) for other data
+Top 10 origins of code area:                                Top 10 object types in image heap:
+1,7s (8,1% of total time) in 495 GCs | Peak RSS: 1,93GiB | CPU load: 11,29
+Build artifacts:
+Finished generating 'sized100-descriptors' in 20,1s.
+
+=== phase5-size-delegating-sized100-proxies.native-image-build.log: image summary
+4.979 types,   5.160 fields, and  25.745 methods found reachable
+8,70MiB (49,93%) for code area:    13.856 compilation units
+8,25MiB (47,33%) for image heap:  114.411 objects and 6 resources
+488,03KiB ( 2,73%) for other data
+Top 10 origins of code area:                                Top 10 object types in image heap:
+1,8s (8,1% of total time) in 565 GCs | Peak RSS: 2,07GiB | CPU load: 11,37
+Build artifacts:
+Finished generating 'sized100-proxies' in 21,7s.
+
+=== phase5-size-intercepted-sizei100-descriptors.native-image-build.log: image summary
+4.679 types,   4.865 fields, and  23.326 methods found reachable
+7,34MiB (48,26%) for code area:    11.514 compilation units
+7,44MiB (48,90%) for image heap:  111.936 objects and 6 resources
+443,78KiB ( 2,85%) for other data
+Top 10 origins of code area:                                Top 10 object types in image heap:
+1,7s (8,0% of total time) in 516 GCs | Peak RSS: 1,99GiB | CPU load: 11,24
+Build artifacts:
+Finished generating 'sizei100-descriptors' in 20,2s.
+
+=== phase5-size-intercepted-sizei100-proxies.native-image-build.log: image summary
+4.829 types,   5.038 fields, and  24.428 methods found reachable
+7,88MiB (49,56%) for code area:    12.592 compilation units
+7,56MiB (47,56%) for image heap:  113.315 objects and 6 resources
+469,69KiB ( 2,88%) for other data
+Top 10 origins of code area:                                Top 10 object types in image heap:
+1,7s (8,0% of total time) in 587 GCs | Peak RSS: 2,07GiB | CPU load: 11,29
+Build artifacts:
+Finished generating 'sizei100-proxies' in 21,3s.
+
+=== phase5-size-size100-descriptors.native-image-build.log: image summary
+4.679 types,   4.865 fields, and  23.326 methods found reachable
+7,34MiB (48,25%) for code area:    11.513 compilation units
+7,44MiB (48,90%) for image heap:  111.937 objects and 6 resources
+443,94KiB ( 2,85%) for other data
+Top 10 origins of code area:                                Top 10 object types in image heap:
+1,7s (8,0% of total time) in 507 GCs | Peak RSS: 1,93GiB | CPU load: 11,30
+Build artifacts:
+Finished generating 'size100-descriptors' in 20,4s.
+
+=== phase5-size-size100-proxies.native-image-build.log: image summary
+4.872 types,   5.057 fields, and  24.713 methods found reachable
+8,13MiB (50,11%) for code area:    13.039 compilation units
+7,63MiB (47,02%) for image heap:  113.484 objects and 6 resources
+475,88KiB ( 2,87%) for other data
+Top 10 origins of code area:                                Top 10 object types in image heap:
+1,8s (8,3% of total time) in 572 GCs | Peak RSS: 2,10GiB | CPU load: 11,34
+Build artifacts:
+Finished generating 'size100-proxies' in 21,3s.
+
+################ B-neverinline
+=== size-and-first-use.txt
+Native executable size per proxy shape (14.4, 11.8): per size, the proxy image (ProxyMain, generated proxy classes)
+and the descriptor-only image (MetadataMain, the same calls through descriptors), both --exact-reachability-metadata, no metadata on the class path.
+shapes   1: proxies   15.732.736 bytes, descriptors only   15.560.704 bytes, difference    172.032 bytes; shapes 1, checksum 6
+shapes  10: proxies   15.785.984 bytes, descriptors only   15.593.472 bytes, difference    192.512 bytes; shapes 10, checksum 150
+shapes 100: proxies   16.551.936 bytes, descriptors only   15.970.304 bytes, difference    581.632 bytes; shapes 100, checksum 10590
+marginal per shape between 1 and 100 shapes: proxies 8.275 bytes, descriptors only 4.137 bytes, attributable to the proxy 4.137 bytes
+fixed cost of the proxy runtime and the first shape (difference at 1 shape): 172.032 bytes
+
+=== size-classes.txt
+Native executable size per proxy shape (14.4, 11.8): per size, the proxy image (ProxyMain, generated proxy classes)
+and the descriptor-only image (MetadataMain, the same calls through descriptors), both --exact-reachability-metadata, no metadata on the class path.
+Open classes (generated proxies, milestone 6): per class its trait proxy, its delegating class proxy (S5) and its intercepted subclass (S4), each created and called; MetadataMain calls the target three times.
+shapes   1: proxies   15.753.216 bytes, descriptors only   15.560.704 bytes, difference    192.512 bytes; shapes 2, checksum 18
+shapes  10: proxies   15.880.192 bytes, descriptors only   15.581.184 bytes, difference    299.008 bytes; shapes 20, checksum 450
+shapes 100: proxies   17.858.560 bytes, descriptors only   15.962.112 bytes, difference  1.896.448 bytes; shapes 200, checksum 31770
+marginal per shape between 1 and 100 shapes: proxies 21.266 bytes, descriptors only 4.055 bytes, attributable to the proxy 17.211 bytes
+fixed cost of the proxy runtime and the first shape (difference at 1 shape): 192.512 bytes
+
+=== size-classes-delegating.txt
+Native executable size per proxy shape (14.4, 11.8): per size, the proxy image (ProxyMain, generated proxy classes)
+and the descriptor-only image (MetadataMain, the same calls through descriptors), both --exact-reachability-metadata, no metadata on the class path.
+Open classes requesting @proxied(intercepted = false) (phase 6a): per class its trait proxy and its delegating class proxy (S5), each created and called; MetadataMain calls the target twice.
+shapes   1: proxies   15.740.928 bytes, descriptors only   15.564.800 bytes, difference    176.128 bytes; shapes 2, checksum 12
+shapes 100: proxies   17.481.728 bytes, descriptors only   15.962.112 bytes, difference  1.519.616 bytes; shapes 200, checksum 21180
+marginal per shape between 1 and 100 shapes: proxies 17.584 bytes, descriptors only 4.013 bytes, attributable to the proxy 13.571 bytes
+fixed cost of the proxy runtime and the first shape (difference at 1 shape): 176.128 bytes
+
+=== size-classes-intercepted.txt
+Native executable size per proxy shape (14.4, 11.8): per size, the proxy image (ProxyMain, generated proxy classes)
+and the descriptor-only image (MetadataMain, the same calls through descriptors), both --exact-reachability-metadata, no metadata on the class path.
+Open classes requesting @proxied(delegating = false) (phase 6a): per class its intercepted subclass (S4), created and called; MetadataMain calls the target once.
+shapes   1: proxies   15.618.048 bytes, descriptors only   15.568.896 bytes, difference     49.152 bytes; shapes 0, checksum 6
+shapes 100: proxies   16.412.672 bytes, descriptors only   15.953.920 bytes, difference    458.752 bytes; shapes 0, checksum 10590
+marginal per shape between 1 and 100 shapes: proxies 8.027 bytes, descriptors only 3.889 bytes, attributable to the proxy 4.137 bytes
+fixed cost of the proxy runtime and the first shape (difference at 1 shape): 49.152 bytes
+
+=== phase5-size-classes-sizec100-descriptors.native-image-build.log: image summary
+4.679 types,   4.865 fields, and  23.326 methods found reachable
+7,35MiB (48,29%) for code area:    11.515 compilation units
+7,44MiB (48,86%) for image heap:  111.934 objects and 6 resources
+444,59KiB ( 2,85%) for other data
+Top 10 origins of code area:                                Top 10 object types in image heap:
+1,7s (8,0% of total time) in 584 GCs | Peak RSS: 2,01GiB | CPU load: 11,09
+Build artifacts:
+Finished generating 'sizec100-descriptors' in 21,0s.
+
+=== phase5-size-classes-sizec100-proxies.native-image-build.log: image summary
+5.086 types,   5.266 fields, and  26.685 methods found reachable
+8,35MiB (49,02%) for code area:    14.674 compilation units
+8,19MiB (48,07%) for image heap:  115.082 objects and 6 resources
+507,63KiB ( 2,91%) for other data
+Top 10 origins of code area:                                Top 10 object types in image heap:
+1,8s (8,0% of total time) in 567 GCs | Peak RSS: 2,10GiB | CPU load: 11,37
+Build artifacts:
+Finished generating 'sizec100-proxies' in 21,6s.
+
+=== phase5-size-delegating-sized100-descriptors.native-image-build.log: image summary
+4.679 types,   4.865 fields, and  23.326 methods found reachable
+7,35MiB (48,29%) for code area:    11.512 compilation units
+7,44MiB (48,86%) for image heap:  111.942 objects and 6 resources
+444,41KiB ( 2,85%) for other data
+Top 10 origins of code area:                                Top 10 object types in image heap:
+1,8s (7,7% of total time) in 536 GCs | Peak RSS: 2,00GiB | CPU load: 11,15
+Build artifacts:
+Finished generating 'sized100-descriptors' in 22,3s.
+
+=== phase5-size-delegating-sized100-proxies.native-image-build.log: image summary
+4.979 types,   5.160 fields, and  25.745 methods found reachable
+8,07MiB (48,40%) for code area:    13.663 compilation units
+8,13MiB (48,73%) for image heap:  114.399 objects and 6 resources
+489,38KiB ( 2,87%) for other data
+Top 10 origins of code area:                                Top 10 object types in image heap:
+1,9s (8,4% of total time) in 572 GCs | Peak RSS: 2,11GiB | CPU load: 11,15
+Build artifacts:
+Finished generating 'sized100-proxies' in 22,4s.
+
+=== phase5-size-intercepted-sizei100-descriptors.native-image-build.log: image summary
+4.679 types,   4.865 fields, and  23.326 methods found reachable
+7,34MiB (48,26%) for code area:    11.517 compilation units
+7,44MiB (48,88%) for image heap:  111.947 objects and 6 resources
+445,31KiB ( 2,86%) for other data
+Top 10 origins of code area:                                Top 10 object types in image heap:
+1,8s (7,8% of total time) in 552 GCs | Peak RSS: 2,01GiB | CPU load: 11,11
+Build artifacts:
+Finished generating 'sizei100-descriptors' in 21,8s.
+
+=== phase5-size-intercepted-sizei100-proxies.native-image-build.log: image summary
+4.829 types,   5.038 fields, and  24.428 methods found reachable
+7,69MiB (49,14%) for code area:    12.591 compilation units
+7,50MiB (47,92%) for image heap:  113.309 objects and 6 resources
+471,28KiB ( 2,94%) for other data
+Top 10 origins of code area:                                Top 10 object types in image heap:
+1,8s (3,3% of total time) in 562 GCs | Peak RSS: 2,06GiB | CPU load: 4,63
+Build artifacts:
+Finished generating 'sizei100-proxies' in 53,3s.
+
+=== phase5-size-size100-descriptors.native-image-build.log: image summary
+4.679 types,   4.865 fields, and  23.326 methods found reachable
+7,36MiB (48,30%) for code area:    11.513 compilation units
+7,44MiB (48,83%) for image heap:  111.933 objects and 6 resources
+447,34KiB ( 2,87%) for other data
+Top 10 origins of code area:                                Top 10 object types in image heap:
+1,7s (7,9% of total time) in 580 GCs | Peak RSS: 2,01GiB | CPU load: 11,23
+Build artifacts:
+Finished generating 'size100-descriptors' in 21,3s.
+
+=== phase5-size-size100-proxies.native-image-build.log: image summary
+4.872 types,   5.057 fields, and  24.713 methods found reachable
+7,76MiB (49,19%) for code area:    12.847 compilation units
+7,56MiB (47,91%) for image heap:  113.488 objects and 6 resources
+469,53KiB ( 2,90%) for other data
+Top 10 origins of code area:                                Top 10 object types in image heap:
+1,7s (7,9% of total time) in 548 GCs | Peak RSS: 2,14GiB | CPU load: 11,21
+Build artifacts:
+Finished generating 'size100-proxies' in 21,5s.
+
+################ A-neverinline (second series, step 'S A neverinline', run by hand after the driver was stopped, sizes only: A built with B's project/Ap0.scala, which only adds
+# SCALA_EE_NATIVE_PROBE_OPTIONS, and the same NeverInline options as B-neverinline; runtime and generated code are A's)
+=== size-and-first-use.txt
+Native executable size per proxy shape (14.4, 11.8): per size, the proxy image (ProxyMain, generated proxy classes)
+and the descriptor-only image (MetadataMain, the same calls through descriptors), both --exact-reachability-metadata, no metadata on the class path.
+shapes   1: proxies   15.654.912 bytes, descriptors only   15.556.608 bytes, difference     98.304 bytes; shapes 1, checksum 6
+shapes  10: proxies   15.785.984 bytes, descriptors only   15.577.088 bytes, difference    208.896 bytes; shapes 10, checksum 150
+shapes 100: proxies   16.547.840 bytes, descriptors only   15.958.016 bytes, difference    589.824 bytes; shapes 100, checksum 10590
+marginal per shape between 1 and 100 shapes: proxies 9.019 bytes, descriptors only 4.055 bytes, attributable to the proxy 4.965 bytes
+fixed cost of the proxy runtime and the first shape (difference at 1 shape): 98.304 bytes
+
+=== size-classes.txt
+Native executable size per proxy shape (14.4, 11.8): per size, the proxy image (ProxyMain, generated proxy classes)
+and the descriptor-only image (MetadataMain, the same calls through descriptors), both --exact-reachability-metadata, no metadata on the class path.
+Open classes (generated proxies, milestone 6): per class its trait proxy, its delegating class proxy (S5) and its intercepted subclass (S4), each created and called; MetadataMain calls the target three times.
+shapes   1: proxies   15.749.120 bytes, descriptors only   15.572.992 bytes, difference    176.128 bytes; shapes 2, checksum 18
+shapes  10: proxies   15.876.096 bytes, descriptors only   15.585.280 bytes, difference    290.816 bytes; shapes 20, checksum 450
+shapes 100: proxies   17.866.752 bytes, descriptors only   15.953.920 bytes, difference  1.912.832 bytes; shapes 200, checksum 31770
+marginal per shape between 1 and 100 shapes: proxies 21.390 bytes, descriptors only 3.848 bytes, attributable to the proxy 17.542 bytes
+fixed cost of the proxy runtime and the first shape (difference at 1 shape): 176.128 bytes
+
+=== size-classes-delegating.txt
+Native executable size per proxy shape (14.4, 11.8): per size, the proxy image (ProxyMain, generated proxy classes)
+and the descriptor-only image (MetadataMain, the same calls through descriptors), both --exact-reachability-metadata, no metadata on the class path.
+Open classes requesting @proxied(intercepted = false) (phase 6a): per class its trait proxy and its delegating class proxy (S5), each created and called; MetadataMain calls the target twice.
+shapes   1: proxies   15.736.832 bytes, descriptors only   15.556.608 bytes, difference    180.224 bytes; shapes 2, checksum 12
+shapes 100: proxies   17.469.440 bytes, descriptors only   15.953.920 bytes, difference  1.515.520 bytes; shapes 200, checksum 21180
+marginal per shape between 1 and 100 shapes: proxies 17.501 bytes, descriptors only 4.013 bytes, attributable to the proxy 13.488 bytes
+fixed cost of the proxy runtime and the first shape (difference at 1 shape): 180.224 bytes
+
+=== size-classes-intercepted.txt
+Native executable size per proxy shape (14.4, 11.8): per size, the proxy image (ProxyMain, generated proxy classes)
+and the descriptor-only image (MetadataMain, the same calls through descriptors), both --exact-reachability-metadata, no metadata on the class path.
+Open classes requesting @proxied(delegating = false) (phase 6a): per class its intercepted subclass (S4), created and called; MetadataMain calls the target once.
+shapes   1: proxies   15.618.048 bytes, descriptors only   15.556.608 bytes, difference     61.440 bytes; shapes 0, checksum 6
+shapes 100: proxies   16.424.960 bytes, descriptors only   15.958.016 bytes, difference    466.944 bytes; shapes 0, checksum 10590
+marginal per shape between 1 and 100 shapes: proxies 8.151 bytes, descriptors only 4.055 bytes, attributable to the proxy 4.096 bytes
+fixed cost of the proxy runtime and the first shape (difference at 1 shape): 61.440 bytes
+
+=== phase5-size-classes-sizec100-descriptors.native-image-build.log: image summary
+    4.679 types,   4.865 fields, and  23.324 methods found reachable
+   7,34MiB (48,25%) for code area:    11.514 compilation units
+   7,44MiB (48,88%) for image heap:  111.938 objects and 6 resources
+ 447,41KiB ( 2,87%) for other data
+Top 10 origins of code area:                                Top 10 object types in image heap:
+                       1,8s (6,4% of total time) in 388 GCs | Peak RSS: 2,04GiB | CPU load: 10,59
+Build artifacts:
+Finished generating 'sizec100-descriptors' in 27,9s.
+
+=== phase5-size-classes-sizec100-proxies.native-image-build.log: image summary
+    5.084 types,   5.264 fields, and  26.675 methods found reachable
+   8,35MiB (49,02%) for code area:    14.679 compilation units
+   8,19MiB (48,05%) for image heap:  115.076 objects and 6 resources
+ 510,78KiB ( 2,93%) for other data
+Top 10 origins of code area:                                Top 10 object types in image heap:
+                       1,8s (8,0% of total time) in 424 GCs | Peak RSS: 2,28GiB | CPU load: 14,02
+Build artifacts:
+Finished generating 'sizec100-proxies' in 21,3s.
+
+=== phase5-size-delegating-sized100-descriptors.native-image-build.log: image summary
+    4.679 types,   4.865 fields, and  23.324 methods found reachable
+   7,34MiB (48,27%) for code area:    11.521 compilation units
+   7,44MiB (48,88%) for image heap:  111.940 objects and 6 resources
+ 444,22KiB ( 2,85%) for other data
+Top 10 origins of code area:                                Top 10 object types in image heap:
+                       1,5s (8,2% of total time) in 382 GCs | Peak RSS: 2,36GiB | CPU load: 15,86
+Build artifacts:
+Finished generating 'sized100-descriptors' in 17,6s.
+
+=== phase5-size-delegating-sized100-proxies.native-image-build.log: image summary
+    4.977 types,   5.158 fields, and  25.735 methods found reachable
+   8,06MiB (48,35%) for code area:    13.656 compilation units
+   8,13MiB (48,77%) for image heap:  114.385 objects and 6 resources
+ 491,47KiB ( 2,88%) for other data
+Top 10 origins of code area:                                Top 10 object types in image heap:
+                       1,5s (8,4% of total time) in 382 GCs | Peak RSS: 2,21GiB | CPU load: 16,09
+Build artifacts:
+Finished generating 'sized100-proxies' in 17,8s.
+
+=== phase5-size-intercepted-sizei100-descriptors.native-image-build.log: image summary
+    4.679 types,   4.865 fields, and  23.324 methods found reachable
+   7,35MiB (48,27%) for code area:    11.521 compilation units
+   7,44MiB (48,87%) for image heap:  111.948 objects and 6 resources
+ 445,03KiB ( 2,86%) for other data
+Top 10 origins of code area:                                Top 10 object types in image heap:
+                       1,4s (7,9% of total time) in 358 GCs | Peak RSS: 2,45GiB | CPU load: 15,66
+Build artifacts:
+Finished generating 'sizei100-descriptors' in 17,4s.
+
+=== phase5-size-intercepted-sizei100-proxies.native-image-build.log: image summary
+    4.827 types,   5.036 fields, and  24.419 methods found reachable
+   7,71MiB (49,20%) for code area:    12.587 compilation units
+   7,50MiB (47,88%) for image heap:  113.306 objects and 6 resources
+ 467,63KiB ( 2,92%) for other data
+Top 10 origins of code area:                                Top 10 object types in image heap:
+                       1,6s (8,1% of total time) in 445 GCs | Peak RSS: 2,22GiB | CPU load: 15,30
+Build artifacts:
+Finished generating 'sizei100-proxies' in 19,1s.
+
+=== phase5-size-size100-descriptors.native-image-build.log: image summary
+    4.679 types,   4.865 fields, and  23.324 methods found reachable
+   7,34MiB (48,26%) for code area:    11.517 compilation units
+   7,44MiB (48,87%) for image heap:  111.924 objects and 6 resources
+ 447,31KiB ( 2,87%) for other data
+Top 10 origins of code area:                                Top 10 object types in image heap:
+                       1,5s (8,3% of total time) in 395 GCs | Peak RSS: 2,12GiB | CPU load: 15,37
+Build artifacts:
+Finished generating 'size100-descriptors' in 17,8s.
+
+=== phase5-size-size100-proxies.native-image-build.log: image summary
+    4.870 types,   5.055 fields, and  24.703 methods found reachable
+   7,76MiB (49,17%) for code area:    12.841 compilation units
+   7,56MiB (47,92%) for image heap:  113.471 objects and 6 resources
+ 470,22KiB ( 2,91%) for other data
+Top 10 origins of code area:                                Top 10 object types in image heap:
+                       1,8s (8,1% of total time) in 420 GCs | Peak RSS: 2,12GiB | CPU load: 13,88
+Build artifacts:
+Finished generating 'size100-proxies' in 21,1s.

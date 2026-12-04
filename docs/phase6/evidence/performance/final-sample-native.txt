@@ -1,0 +1,88 @@
+## sample-native-summary.txt
+
+# verify-sample-native.ps1, 2026-12-04T17:00:29: samples/hello-native, copied to C:\Users\Patrick\AppData\Local\Temp\scala-ee-sample-native-aaa69358
+plugins.sbt: addSbtPlugin("com.anjunar" % "sbt-scala-ee-reflection" % sys.props.getOrElse("plugin.version", "0.1.0-SNAPSHOT")) addSbtPlugin("org.scala-native" % "sbt-scala-native" % "0.5.13")
+build.sbt:   .enablePlugins(ScalaNativePlugin, ScalaEeReflectionPlugin)
+framework artifacts on Compile / fullClasspath: scala-ee-reflection-api_native0.5_3.jar, scala-ee-reflection-runtime_native0.5_3.jar
+[info] reflectionGenerate[hello_hello]: classes=3 written=7 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=1265 generator-ms=1518 type-infos=10 type-bytes=1055 in 1666 ms (class loader, new, layout ${OUT}/native0.5/scala-3.9.0/hello/src_managed/reflect;${OUT}/native0.5/scala-3.9.0/hello/resource_managed/reflect;${OUT}/native0.5/scala-3.9.0/hello/reflect-diagnostics/reflect;${OUT}/native0.5/scala-3.9.0/hello/reflect-archive/hello_hello.zip)
+[info] reflectionGenerate[hello_hello]: first read of 7 written files (8564 bytes) in 16 ms
+[info] reflectionGenerate[hello_hello]: declared the output archive (4684 bytes) in 3 ms; body 1693 ms
+[info] reflectionModuleList[hello/compile]: modules=1 written=1 problems=0 ids=hello_hello
+[info] reflectionModuleList[hello/compile]: modules=1 written=0 problems=0 ids=hello_hello
+[info] Linking (multithreadingEnabled=detect) (1629 ms)
+[info] Linking (multithreadingEnabled=false) (774 ms)
+[info] Total (11195 ms)
+[info] reflectionModuleList[hello/compile]: modules=1 written=0 problems=0 ids=hello_hello
+[info] Linking (multithreadingEnabled=detect) (719 ms)
+[info] Linking (multithreadingEnabled=false) (662 ms)
+[info] Total (2952 ms)
+C:\Users\Patrick\AppData\Local\Temp\scala-ee-sample-native-aaa69358\target\out\native0.5\scala-3.9.0\hello\hello.exe (3875328 bytes): exit 0
+  modules: hello_hello (ABI 4)
+  classes: sample.Greeting, sample.Label, sample.Main
+  annotatedWith[Label]: sample.Greeting greeting
+  text = Hello
+  greet = Hi, world!
+PASS  framework on Compile / fullClasspath: api and runtime for Scala Native, nothing else
+PASS  the nativeLink executable prints the expected lines
+PASS  sbt run prints the expected lines
+
+## sample-native-sbt.txt
+
+[info] welcome to sbt 2.1.2 (Oracle Corporation Java 25.0.4.1)
+[info] loading project definition from C:\Users\Patrick\AppData\Local\Temp\scala-ee-sample-native-aaa69358\project
+[info] set current project to hello (in build file:/C:/Users/Patrick/AppData/Local/Temp/scala-ee-sample-native-aaa69358/)
+[info] [hello] compiling 2 Scala sources to C:\Users\Patrick\AppData\Local\Temp\scala-ee-sample-native-aaa69358\target\out\native0.5\scala-3.9.0\hello\classes ...
+[info] [hello] done compiling
+[info] reflectionGenerate[hello_hello]: classes=3 written=7 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=1265 generator-ms=1518 type-infos=10 type-bytes=1055 in 1666 ms (class loader, new, layout ${OUT}/native0.5/scala-3.9.0/hello/src_managed/reflect;${OUT}/native0.5/scala-3.9.0/hello/resource_managed/reflect;${OUT}/native0.5/scala-3.9.0/hello/reflect-diagnostics/reflect;${OUT}/native0.5/scala-3.9.0/hello/reflect-archive/hello_hello.zip)
+[info] reflectionGenerate[hello_hello]: first read of 7 written files (8564 bytes) in 16 ms
+[info] reflectionGenerate[hello_hello]: declared the output archive (4684 bytes) in 3 ms; body 1693 ms
+[info] [hello] compiling 4 Scala sources to C:\Users\Patrick\AppData\Local\Temp\scala-ee-sample-native-aaa69358\target\out\native0.5\scala-3.9.0\hello\reflect-classes ...
+[info] [hello] done compiling
+[info] reflectionModuleList[hello/compile]: modules=1 written=1 problems=0 ids=hello_hello
+[info] [hello] compiling 1 Scala source to C:\Users\Patrick\AppData\Local\Temp\scala-ee-sample-native-aaa69358\target\out\native0.5\scala-3.9.0\hello\reflect-link-classes ...
+[info] [hello] done compiling
+List(${OUT}/native0.5/scala-3.9.0/hello/hello_native0.5_3.jar, ${CSR_CACHE}/https/repo1.maven.org/maven2/org/scala-lang/scala3-library_3/3.9.0/scala3-library_3-3.9.0.jar, ${IVY_HOME}/local/com.anjunar/scala-ee-reflection-api_native0.5_3/0.1.0-SNAPSHOT/jars/scala-ee-reflection-api_native0.5_3.jar, ${IVY_HOME}/local/com.anjunar/scala-ee-reflection-runtime_native0.5_3/0.1.0-SNAPSHOT/jars/scala-ee-reflection-runtime_native0.5_3.jar, ${CSR_CACHE}/https/repo1.maven.org/maven2/org/scala-native/scala3lib_native0.5_3/3.9.0%2B0.5.13/scala3lib_native0.5_3-3.9.0%2B0.5.13.jar, ${CSR_CACHE}/https/repo1.maven.org/maven2/org/scala-native/nativelib_native0.5_3/0.5.13/nativelib_native0.5_3-0.5.13.jar, ${CSR_CACHE}/https/repo1.maven.org/maven2/org/scala-native/clib_native0.5_3/0.5.13/clib_native0.5_3-0.5.13.jar, ${CSR_CACHE}/https/repo1.maven.org/maven2/org/scala-native/posixlib_native0.5_3/0.5.13/posixlib_native0.5_3-0.5.13.jar, ${CSR_CACHE}/https/repo1.maven.org/maven2/org/scala-native/windowslib_native0.5_3/0.5.13/windowslib_native0.5_3-0.5.13.jar, ${CSR_CACHE}/https/repo1.maven.org/maven2/org/scala-native/javalib_native0.5_3/0.5.13/javalib_native0.5_3-0.5.13.jar, ${CSR_CACHE}/https/repo1.maven.org/maven2/org/scala-native/auxlib_native0.5_3/0.5.13/auxlib_native0.5_3-0.5.13.jar, ${SBT_BOOT}/scala-3.9.0/lib/scala-library.jar, ${CSR_CACHE}/https/repo1.maven.org/maven2/org/scala-native/scalalib_native0.5_3/3.9.0%2B0.5.13/scalalib_native0.5_3-3.9.0%2B0.5.13.jar)
+[info] reflectionModuleList[hello/compile]: modules=1 written=0 problems=0 ids=hello_hello
+[info] Linking (multithreadingEnabled=detect) (1629 ms)
+[info] Discovered 1420 classes and 9496 methods after classloading
+[info] Checking intermediate code (quick) (46 ms)
+[info] Multithreading was not explicitly enabled - initial class loading has not detected any usage of system threads. Multithreading support will be disabled to improve performance.
+[info] Linking (multithreadingEnabled=false) (774 ms)
+[info] Discovered 1484 classes and 10391 methods after classloading
+[info] Checking intermediate code (quick) (27 ms)
+[info] Discovered 1459 classes and 7845 methods after optimization
+[info] Optimizing (debug mode) (1290 ms)
+[info] Produced 64 LLVM IR files
+[info] Generating intermediate code (1526 ms)
+[info] Compiling to native code (5807 ms)
+[info] Linking with [dbghelp, kernel32, advapi32, userenv]
+[info] Linking native code (immix gc, none lto) (252 ms)
+[info] Postprocessing (0 ms)
+[info] Total (11195 ms)
+[success] elapsed time: 14 s, cache 54%, 6 disk cache hits, 5 onsite tasks, 1 error
+[info] reflectionModuleList[hello/compile]: modules=1 written=0 problems=0 ids=hello_hello
+[info] Linking (multithreadingEnabled=detect) (719 ms)
+[info] Discovered 1420 classes and 9496 methods after classloading
+[info] Checking intermediate code (quick) (15 ms)
+[info] Multithreading was not explicitly enabled - initial class loading has not detected any usage of system threads. Multithreading support will be disabled to improve performance.
+[info] Linking (multithreadingEnabled=false) (662 ms)
+[info] Discovered 1484 classes and 10391 methods after classloading
+[info] Checking intermediate code (quick) (9 ms)
+[info] Discovered 1459 classes and 7845 methods after optimization
+[info] Optimizing (debug mode) (596 ms)
+[info] Produced 64 LLVM IR files
+[info] Generating intermediate code (344 ms)
+[info] Compiling to native code (236 ms)
+[info] Linking with [dbghelp, kernel32, advapi32, userenv]
+[info] Linking native code (immix gc, none lto) (227 ms)
+[info] Postprocessing (0 ms)
+[info] Total (2952 ms)
+modules: hello_hello (ABI 4)
+classes: sample.Greeting, sample.Label, sample.Main
+annotatedWith[Label]: sample.Greeting greeting
+text = Hello
+greet = Hi, world!
+[success] elapsed time: 6 s, cache 72%, 8 disk cache hits, 3 onsite tasks, 1 error
+sbt --server -batch "-Dsbt.ivy.home=<scratch>/ivy-checks" exit code: 0
+wall time: 43.64 s
+
