@@ -25,10 +25,11 @@ document lists the changes by section.
   instruction of 2026-12-03; the review findings F1 to F11 of the section-A commit `f88b1ee` (a Fable review) were
   decided by the main session (below). Q-6, Q-36, Q-37, Q-41 and Q-42 are closed. Q-38 stays open for the owner's
   confirmation; the behaviour it asks about is built.
-* **Release.** Version 1.0 is prepared, not released: licence MIT (the owner, 2026-12-04, `master` `ac44447`, merged
-  into this revision); the release commit and the tag `v1.0.0` follow on `master` directly after this revision;
-  publishing to Maven Central is the owner's (`docs/guide/release.md`). A short addendum to this revision will record
-  the release commit and the tag.
+* **Release.** Version 1.0 is prepared, not released: licence MIT (the owner, 2026-12-04, `master` `ac44447`), and
+  publishing set up as in the owner's other `com.anjunar` repositories (`master` `a4eb2f5`:
+  `scripts/publish-central.ps1` through the Central Portal API), both merged into this revision; the release commit and
+  the tag `v1.0.0` follow on `master` directly after this revision; publishing to Maven Central is the owner's
+  (`docs/guide/release.md`). A short addendum to this revision will record the release commit and the tag.
 
 ## Revision 14: summary
 
@@ -1474,9 +1475,14 @@ one kind.
 commit, which sets `1.0.0` and is tagged `v1.0.0` by the main session (F10); the POM's description, home page, SCM and
 developer from the repository, no e-mail address; `sbt-pgp` and the Central Portal configured; no licence invented;
 nothing published (18, 19). *Reason:* publishing, the licence, the namespace and the credentials are the owner's; the
-repository has no licence and Maven Central requires one, so it is the owner's first release step
+repository had no licence and Maven Central requires one, so it was the owner's first release step
 (`docs/guide/release.md`). *Rejected:* a `0.x` release first; inventing a licence; `1.0.0` on the branch before the
-release commit (the draft).
+release commit (the draft). *After 6c, on `master`:* the owner chose the MIT licence (`ac44447`), and publishing was
+aligned with the owner's other `com.anjunar` repositories (`a4eb2f5`): `publishAllSigned` stages the signed bundle in
+`target/sona-staging`, and `scripts/publish-central.ps1` uploads it through the Central Portal API, from the clean tag
+only, with the credentials `SONATYPE_CENTRAL_USERNAME` and `SONATYPE_CENTRAL_PASSWORD` or
+`~/.sbt/sonatype_central_credentials`; the namespace `com.anjunar` is already verified, and the signing key is that of
+the other repositories (architecture 12.2).
 
 **F-17 — Where the guides live.** **Decided on 2026-12-04:** `docs/guide/` (user guide, framework authors,
 compatibility, API 1.0, release), README and CHANGELOG at the root (Appendix B). *Reason:* this revision's wording: the
