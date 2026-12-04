@@ -19,12 +19,23 @@ object Reflection:
 
   /** The descriptor of `value.getClass`; for a singleton case of an enum, which is an instance of a compiler-generated
     * subclass of the enum, the enum's (milestone 3d).
+    *
+    * A generated proxy (11.6; phase 6a) is an instance of a class the generator wrote, which no descriptor describes:
+    *  - an intercepted instance (S4, `ProxyFactory.newIntercepted`) and a delegating class proxy (S5, a shape of
+    *    `ProxyFactory.classShape`) give the descriptor of the class their generated class extends, the bean class:
+    *    the class they are an instance of, as `isInstance` says. Nothing is called on the proxy, so this also holds
+    *    while an intercepted instance's constructor runs, and for a target-less proxy;
+    *  - a trait proxy gives `None`: its class extends `Object` only. Its shape is `ProxyFactory.proxyShapeOf`.
     */
   def ofInstance(value: AnyRef): Option[ClassDescriptor[?]] =
     val cls = value.getClass
     registry.forClass(cls).orElse {
       val parent = cls.getSuperclass
-      if parent == null then None else registry.forClass(parent).filter(d => d.kind == ClassKind.Enum || d.kind == ClassKind.JavaEnum)
+      if parent == null then None
+      else
+        value match
+          case _: spi.GeneratedProxy => if parent eq classOf[Object] then None else registry.forClass(parent)
+          case _                     => registry.forClass(parent).filter(d => d.kind == ClassKind.Enum || d.kind == ClassKind.JavaEnum)
     }
 
   def typeOf[T](using token: TypeToken[T]): Type = token.tpe
@@ -102,6 +113,18 @@ trait ClassRegistry extends TypeLookup:
     */
   def metaAnnotatedWith[A](using TypeToken[A]): Seq[ClassDescriptor[?]]
 
+  /** Classes that have a constructor, property, method or parameter of one of them that carries `A` (phase 6a, CDI
+    * requirement RR-24): the members the class's descriptor lists, inherited ones included, in their effective annotations
+    * ([[AnnotatedElement.annotations]], 8.7). Computed from the module indexes (`x M` records); a class from a module
+    * generated before them has its specification decoded on the first call. In `SymbolId` order.
+    */
+  def memberAnnotatedWith[A](using TypeToken[A]): Seq[ClassDescriptor[?]]
+
+  /** [[memberAnnotatedWith]] for `A` and every annotation class annotated with `A`, transitively, as in
+    * [[metaAnnotatedWith]] (phase 6a, RR-24).
+    */
+  def memberMetaAnnotatedWith[A](using TypeToken[A]): Seq[ClassDescriptor[?]]
+
   /** Described classes that have the class of `T` among their base classes, excluding that class itself (9.4). If `T`
     * has type arguments, only the classes whose type conforms to `T` (6.8; phase 4): `subtypesOf[Repository[User]]`
     * gives `UserRepository extends Repository[User]`, and a class for which the algebra answers `Unknown` is left out;
@@ -139,9 +162,9 @@ trait ClassRegistry extends TypeLookup:
   /** The metadata modules the platform's discovery found (on the JVM through `ServiceLoader`), ordered by id. */
   def modules: Seq[ModuleInfo]
 
-  /** The proxy factory of 11.6 over the proxy shapes the modules registered (phase 5). Created on first use; on the
-    * JVM it then finds each module's proxy creation call sites. On Scala.js and Scala Native it lists and looks up
-    * shapes but creates no proxies (11.1, 13.7).
+  /** The proxy factory of 11.6 over the proxy shapes and intercepted classes the modules registered (phase 5; generated
+    * proxies). Created on first use. The proxies are classes the generator wrote, so it creates them on every platform:
+    * the JVM, a native image, Scala.js and Scala Native (generated proxies, milestone 5).
     */
   def proxies: com.anjunar.scalaee.reflection.intercept.ProxyFactory
 

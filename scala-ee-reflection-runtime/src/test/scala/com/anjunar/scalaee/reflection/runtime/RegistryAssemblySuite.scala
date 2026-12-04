@@ -214,3 +214,42 @@ class RegistryAssemblySuite extends munit.FunSuite:
     finally
       if before == null then System.clearProperty(RegistryAssembly.StrictProperty) else System.setProperty(RegistryAssembly.StrictProperty, before)
   }
+
+  // -----------------------------------------------------------------------------------------------------------------
+  // Phase 6a (CDI RR-24): the member-annotation index; a module generated before it.
+
+  test("memberAnnotatedWith: x M of an indexed module without decoding, the specification of a module without x w") {
+    val marked = "test/Marked#"
+    val meta   = "test/Stereo#"
+    val plain  = "test/Plain#"
+    val withMarked = pointSpec.copy(
+      properties = pointSpec.properties.map(_.copy(annotations = Seq(AnnotationSpec(plain, Nil, Nil, -1)))),
+      constructors = pointSpec.constructors.map(k => k.copy(clauses = k.clauses.map(c => c.copy(parameters = c.parameters.map(_.copy(annotations = Seq(AnnotationSpec(meta, Nil, Nil, -1))))))))
+    )
+    // A module of before: no x w, so its classes' specifications are decoded on the first query.
+    val old = new TestModule("m_old", Abi.Version, SpecCodec.encodeClass(withMarked))
+    // A module with the records: its class is never decoded (load fails).
+    val other = IndexEntry("test/Other#", "test.Other", "test.Other", ClassKind.Class, Nil, Seq("java/lang/Object#"), memberAnnotations = Seq(marked))
+    val annotation = IndexEntry(meta, "test.Stereo", "test.Stereo", ClassKind.Class, Seq(marked), Seq("java/lang/Object#"))
+    val indexed = new MetadataModule:
+      def id: String                     = "m_new"
+      def abiVersion: Int                = Abi.Version
+      def index: Array[String]           = Array[String](SpecCodec.encodeIndex(Vector(other, annotation), membersIndexed = true))
+      def load(slot: Int): ClassMetadata = fail("slot " + slot + " decoded")
+    val r = RegistryAssembly.assemble(Vector(indexed, old))
+    def ids(ds: Seq[ClassDescriptor[?]]) = ds.map(_.id.value)
+    def token(id: String) = new TypeToken[Any](Type.Class(SymbolId(id)))
+    assertEquals(ids(r.memberAnnotatedWith(using token(marked))), Seq("test/Other#"))
+    assertEquals(ids(r.memberAnnotatedWith(using token(plain))), Seq(pointId))
+    assertEquals(ids(r.memberAnnotatedWith(using token(meta))), Seq(pointId))
+    // test/Stereo# carries test/Marked#: a member annotated with it is a member stereotype of test/Marked#.
+    assertEquals(ids(r.memberMetaAnnotatedWith(using token(marked))), Seq("test/Other#", pointId))
+    assertEquals(ids(r.memberAnnotatedWith(using token("test/None#"))), Nil)
+    // An indexed module's class without member annotations is not decoded either.
+    val unmarked = new MetadataModule:
+      def id: String                     = "m_plain"
+      def abiVersion: Int                = Abi.Version
+      def index: Array[String]           = Array[String](SpecCodec.encodeIndex(Vector(pointEntry), membersIndexed = true))
+      def load(slot: Int): ClassMetadata = fail("slot " + slot + " decoded")
+    assertEquals(ids(RegistryAssembly.assemble(Vector(unmarked)).memberAnnotatedWith(using token(marked))), Nil)
+  }

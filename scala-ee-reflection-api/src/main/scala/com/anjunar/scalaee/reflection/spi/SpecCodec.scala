@@ -263,6 +263,15 @@ import com.anjunar.scalaee.reflection.*
   *                                                             class or trait whose specification lists the member,
   *                                                             kind 0 a method, 1 a property read, 2 a property write,
   *                                                             and the id of the method or property
+  * x w                                                         the entries record the annotation classes on their
+  *                                                             members with `x M` (phase 6a; before the first entry)
+  * x M nat*                                                   the annotation classes on the preceding entry's
+  *                                                             constructors, properties, methods and parameters, each
+  *                                                             once, sorted (phase 6a, CDI RR-24; after `x c`)
+  * x I str:constructor                                         the preceding intercepted subclass calls this
+  *                                                             constructor of its class, not the primary one (phase 6a,
+  *                                                             CDI RR-28; after its `x t`). A reader of before skips
+  *                                                             it and validates against the primary constructor
   * x p                                                         the preceding entry's trait or Java interface is
   *                                                             proxyable (extension of phase 5, after `x a`)
   * x q str:reason                                              the preceding entry's trait or Java interface is not
@@ -271,6 +280,11 @@ import com.anjunar.scalaee.reflection.*
   *                                                             delegating class proxy (S5), and why (milestone 3)
   * x v str:reason                                              the preceding entry's class requests a proxy but has no
   *                                                             intercepted subclass (S4), and why (milestone 3)
+  * x Q nat:reason, x U nat:reason, x V nat:reason              as `x q`, `x u`, `x v`, the reason a symbol of the
+  *                                                             table (phase 6a): each reason text is stored once, after
+  *                                                             every other symbol. The generator writes these since
+  *                                                             phase 6a; a reader accepts both forms. A reader of
+  *                                                             before skips them and finds no reason recorded
   * }}}
   *
   * =Chunks=
@@ -699,7 +713,8 @@ object SpecCodec:
       notInherited: Seq[String] = Nil,
       metaAnnotations: Seq[MetaAnnotationEntry] = Nil,
       proxyShapes: Seq[ProxyShapeSpec] = Nil,
-      intercepted: Seq[InterceptedSpec] = Nil
+      intercepted: Seq[InterceptedSpec] = Nil,
+      membersIndexed: Boolean = false
   ): String =
     val symbols = mutable.LinkedHashMap.empty[String, Int]
     def symbol(s: String): Unit = if !symbols.contains(s) then symbols(s) = symbols.size
@@ -710,6 +725,11 @@ object SpecCodec:
     metaAnnotations.foreach { m => symbol(m.annotationType); m.metaTypes.foreach(symbol) }
     proxyShapes.foreach { s => s.interfaces.foreach(symbol); s.members.foreach(m => symbol(m.owner)) }
     intercepted.foreach { s => symbol(s.cls); s.members.foreach(m => symbol(m.owner)) }
+    // Phase 6a (RR-24): the member annotation classes after the symbols of before, so that their numbers do not move.
+    entries.foreach(_.memberAnnotations.foreach(symbol))
+    // Phase 6a: each reason text once, as a symbol after every other one (existing numbers do not move), referenced by
+    // x Q, x U and x V: a module of final classes that request proxies repeats "it is final: ..." twice per class.
+    entries.foreach { e => e.notProxyable.foreach(symbol); e.notDelegable.foreach(symbol); e.notInterceptable.foreach(symbol) }
     if intercepted.map(_.cls).distinct.size != intercepted.size then throw new IllegalArgumentException("a class with two intercepted subclasses")
     def memberList(members: Seq[ProxyMemberSpec], w: Writer): Unit =
       if members.nonEmpty then
@@ -743,7 +763,17 @@ object SpecCodec:
     intercepted.foreach { s =>
       w.tag('x'); w.word("i"); w.nat(symbols(s.cls)); w.end()
       memberList(s.members, w)
+      // x I: the constructor the subclass calls, where it is not the primary one (phase 6a, RR-28).
+      s.constructor.foreach { k =>
+        if k.isEmpty then throw new IllegalArgumentException("an empty constructor id for the intercepted subclass of " + s.cls)
+        w.tag('x'); w.word("I"); w.str(k); w.end()
+      }
     }
+    // x w: the entries record the annotation classes on their members (phase 6a, RR-24).
+    if membersIndexed then
+      w.tag('x'); w.word("w"); w.end()
+    else if entries.exists(_.memberAnnotations.nonEmpty) then
+      throw new IllegalArgumentException("member annotation classes in an index that does not declare them recorded (x w)")
     entries.foreach { e =>
       w.tag('e'); w.word(e.kind.toString); w.nat(symbols(e.id)); w.str(e.fullName); w.str(e.binaryName); w.nat(e.annotations.size)
       e.annotations.foreach(a => w.nat(symbols(a)))
@@ -751,30 +781,90 @@ object SpecCodec:
       w.end()
       if e.copiedAnnotations.nonEmpty then
         w.tag('x'); w.word("c"); e.copiedAnnotations.foreach(a => w.nat(symbols(a))); w.end()
+      // x M: the annotation classes on the class's members and their parameters (phase 6a, RR-24).
+      if e.memberAnnotations.nonEmpty then
+        w.tag('x'); w.word("M"); e.memberAnnotations.foreach(a => w.nat(symbols(a))); w.end()
       // x a: an adopted class and its structural fingerprint (9.6; phase 3 follow-up).
       if e.adopted then
         if e.fingerprint.isEmpty then throw new IllegalArgumentException("adopted entry " + e.id + " without a fingerprint")
         w.tag('x'); w.word("a"); w.str(e.fingerprint); w.end()
       else if e.fingerprint.nonEmpty then throw new IllegalArgumentException("fingerprint of " + e.id + ", which is not adopted")
-      // x p, x q: a proxyable trait, or why a trait is not (phase 5).
+      // x p, x Q: a proxyable trait, or why a trait is not (phase 5; the reason a symbol since phase 6a).
       if e.proxyable then
         if e.notProxyable.isDefined then throw new IllegalArgumentException(e.id + " is proxyable and not proxyable")
         w.tag('x'); w.word("p"); w.end()
       e.notProxyable.foreach { reason =>
         if reason.isEmpty then throw new IllegalArgumentException(e.id + ": not proxyable without a reason")
-        w.tag('x'); w.word("q"); w.str(reason); w.end()
+        w.tag('x'); w.word("Q"); w.nat(symbols(reason)); w.end()
       }
-      // x u, x v: why a class that requests a proxy has no delegating class proxy, no intercepted subclass (milestone 3).
+      // x U, x V: why a class that requests a proxy has no delegating class proxy, no intercepted subclass (milestone 3; the
+      // reason a symbol since phase 6a).
       e.notDelegable.foreach { reason =>
         if reason.isEmpty then throw new IllegalArgumentException(e.id + ": not delegable without a reason")
-        w.tag('x'); w.word("u"); w.str(reason); w.end()
+        w.tag('x'); w.word("U"); w.nat(symbols(reason)); w.end()
       }
       e.notInterceptable.foreach { reason =>
         if reason.isEmpty then throw new IllegalArgumentException(e.id + ": not interceptable without a reason")
-        w.tag('x'); w.word("v"); w.str(reason); w.end()
+        w.tag('x'); w.word("V"); w.nat(symbols(reason)); w.end()
       }
     }
     w.result
+
+  // ===============================================================================================================
+  // Source positions (phase 6a, CDI requirement RR-12)
+
+  /** The source positions of a module (phase 6a, CDI requirement RR-12): a side file next to the build manifest for
+    * build-time tools, never read at run time.
+    */
+  final val PositionsHeader = "anjunar-positions 1"
+
+  /** Encodes the positions of a module's classes and members in `SymbolId` order:
+    *
+    * {{{
+    * anjunar-positions 1
+    * f ap0/x/src/main/scala/p/A.scala     a source file; numbered from 0 in order of first use
+    * p p/A# 0 3 1                         SymbolId, file number, line, column (both 0: the file only)
+    * z 1A2B3C4D                           end record, as in the index
+    * }}}
+    *
+    * A reader skips records with another tag.
+    */
+  def encodePositions(positions: Seq[PositionSpec]): String =
+    // Through `SeqOps.sortBy`, a call the api already pins (collectionUsageCheck), not `Seq.sortBy` or `Vector.sortBy`.
+    val sorted = (positions: scala.collection.SeqOps[PositionSpec, Seq, Seq[PositionSpec]]).sortBy(_.id)
+    if sorted.map(_.id).distinct.size != sorted.size then throw new IllegalArgumentException("a symbol with two positions")
+    val files = mutable.LinkedHashMap.empty[String, Int]
+    sorted.foreach(p => if !files.contains(p.file) then files(p.file) = files.size)
+    val w = new Writer("")
+    w.header(PositionsHeader)
+    files.keys.foreach { f => w.tag('f'); w.str(f); w.end() }
+    sorted.foreach { p =>
+      if p.id.isEmpty || p.file.isEmpty then throw new IllegalArgumentException("a position without symbol or file: " + p)
+      w.tag('p'); w.str(p.id); w.nat(files(p.file)); w.nat(p.line); w.nat(p.column); w.end()
+    }
+    w.result
+
+  /** Decodes [[encodePositions]]; `source` names the text in messages. */
+  def decodePositions(text: String, source: String): Vector[PositionSpec] =
+    val r     = new Reader(text, "source positions of " + source)
+    r.header(PositionsHeader)
+    val files = mutable.ArrayBuffer.empty[String]
+    val out   = Vector.newBuilder[PositionSpec]
+    while !r.atEnd do
+      r.peek match
+        case 'f' =>
+          r.record()
+          files += r.str()
+          r.end()
+        case 'p' =>
+          r.record()
+          val id = r.str()
+          val f  = r.nat()
+          if f >= files.size then r.fail("file " + f + " is not defined (" + files.size + " files)")
+          out += PositionSpec(id, files(f), r.nat(), r.nat())
+          r.end()
+        case _ => r.skip()
+    out.result()
 
   /** Splits encoded text after line ends into chunks of at most `limit` characters (at most [[MaxChunk]]). */
   def chunks(text: String, limit: Int = MaxChunk): Vector[String] =
@@ -1747,6 +1837,7 @@ object SpecCodec:
     var seenEntry    = false
     var copiesSet    = false
     var adoptedSet   = false
+    var membersIndexed = false
     while !r.atEnd do
       r.peek match
         case 's' =>
@@ -1792,6 +1883,18 @@ object SpecCodec:
               if copiesSet then r.fail("a second list of copied annotation classes for one entry")
               copiesSet = true
               entries(entries.length - 1) = entries.last.copy(copiedAnnotations = symbolList())
+              r.end()
+            case "w" => // phase 6a (RR-24): the entries record their member annotation classes
+              if seenEntry then r.fail("the member-annotation flag after the first entry")
+              membersIndexed = true
+              r.end()
+            case "M" => // phase 6a (RR-24): the annotation classes on the entry's members
+              if !seenEntry then r.fail("member annotation classes without a preceding entry")
+              if !membersIndexed then r.fail("member annotation classes in an index without the x w record")
+              if entries.last.memberAnnotations.nonEmpty then r.fail("a second list of member annotation classes for one entry")
+              val list = symbolList()
+              if list.isEmpty then r.fail("an empty list of member annotation classes")
+              entries(entries.length - 1) = entries.last.copy(memberAnnotations = list)
               r.end()
             case "a" =>
               if !seenEntry then r.fail("an adopted class without a preceding entry")
@@ -1845,34 +1948,42 @@ object SpecCodec:
               if owner == 's' then shapes(shapes.length - 1) = shapes.last.copy(members = list)
               else intercepted(intercepted.length - 1) = intercepted.last.copy(members = list)
               r.end()
+            case "I" => // phase 6a (RR-28): the constructor an intercepted subclass calls
+              if seenEntry then r.fail("an intercepted subclass's constructor after the first entry")
+              if intercepted.isEmpty then r.fail("a constructor without a preceding intercepted class")
+              if intercepted.last.constructor.isDefined then r.fail("a second constructor for one intercepted subclass")
+              val k = r.str()
+              if k.isEmpty then r.fail("an empty constructor id")
+              intercepted(intercepted.length - 1) = intercepted.last.copy(constructor = Some(k))
+              r.end()
             case "p" =>
               if !seenEntry then r.fail("a proxyable flag without a preceding entry")
               val e = entries.last
               if e.proxyable || e.notProxyable.isDefined then r.fail("a second proxyability record for one entry")
               entries(entries.length - 1) = e.copy(proxyable = true)
               r.end()
-            case "q" =>
+            case w @ ("q" | "Q") => // Q (phase 6a): the reason a symbol
               if !seenEntry then r.fail("a reason against proxying without a preceding entry")
               val e = entries.last
               if e.proxyable || e.notProxyable.isDefined then r.fail("a second proxyability record for one entry")
-              val reason = r.str()
+              val reason = if w == "q" then r.str() else symbol()
               if reason.isEmpty then r.fail("an empty reason against proxying")
               entries(entries.length - 1) = e.copy(notProxyable = Some(reason))
               r.end()
             // ---- Generated proxies, milestone 3 ----
-            case "u" =>
+            case w @ ("u" | "U") =>
               if !seenEntry then r.fail("a reason against a delegating class proxy without a preceding entry")
               val e = entries.last
               if e.notDelegable.isDefined then r.fail("a second reason against a delegating class proxy for one entry")
-              val reason = r.str()
+              val reason = if w == "u" then r.str() else symbol()
               if reason.isEmpty then r.fail("an empty reason against a delegating class proxy")
               entries(entries.length - 1) = e.copy(notDelegable = Some(reason))
               r.end()
-            case "v" =>
+            case w @ ("v" | "V") =>
               if !seenEntry then r.fail("a reason against an intercepted subclass without a preceding entry")
               val e = entries.last
               if e.notInterceptable.isDefined then r.fail("a second reason against an intercepted subclass for one entry")
-              val reason = r.str()
+              val reason = if w == "v" then r.str() else symbol()
               if reason.isEmpty then r.fail("an empty reason against an intercepted subclass")
               entries(entries.length - 1) = e.copy(notInterceptable = Some(reason))
               r.end()
@@ -1880,7 +1991,7 @@ object SpecCodec:
         case t   => r.fail("unexpected record '" + t + "' (expected a symbol 's' or an entry 'e')")
     val metaList = metas.result()
     metaList.foreach(m => if m.carrier >= entries.size then r.fail("meta-annotations of " + m.annotationType + " carried by slot " + m.carrier + " of " + entries.size))
-    ModuleIndex(entries.toVector, notInherited, metaList, shapes.toVector, intercepted.toVector)
+    ModuleIndex(entries.toVector, notInherited, metaList, shapes.toVector, intercepted.toVector, membersIndexed)
 
   private def join(chunks: Array[String]): String =
     if chunks == null then throw new MetadataAbiException("encoded text is missing (null)")

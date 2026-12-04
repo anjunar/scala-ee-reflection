@@ -334,6 +334,10 @@ final case class AnnotationSpec(
   *                    proxies, milestone 3), for the runtime's `classShape`. Encoded as an `x u` record after the entry.
   * @param notInterceptable why a class of the module that requests a proxy has no intercepted subclass (S4), for the
   *                    runtime's `interceptable`. Encoded as an `x v` record after the entry.
+  * @param memberAnnotations `SymbolId`s of the annotation classes of the effective annotations (8.7) of the class's
+  *                    described constructors, properties and methods and of their parameters, each once, sorted (phase
+  *                    6a, CDI requirement RR-24), so that `memberAnnotatedWith` needs no class specification. Encoded as
+  *                    an `x M` record after the entry; a reader of before skips it.
   */
 final case class IndexEntry(
     id: String,
@@ -348,7 +352,8 @@ final case class IndexEntry(
     proxyable: Boolean = false,
     notProxyable: Option[String] = None,
     notDelegable: Option[String] = None,
-    notInterceptable: Option[String] = None
+    notInterceptable: Option[String] = None,
+    memberAnnotations: Seq[String] = Nil
 )
 
 /** A decoded module index: the entries in slot order, and the annotation classes used in the module's specifications
@@ -363,13 +368,18 @@ final case class IndexEntry(
   *
   * `intercepted` are the module's classes with an intercepted subclass (S4): entry `n` is case `n` of the generated
   * `ProxyModule.newIntercepted`. Encoded as `x i` and `x t` records after the shapes, before the first entry.
+  *
+  * `membersIndexed`: the module records the annotation classes on its classes' members ([[IndexEntry.memberAnnotations]];
+  * phase 6a, CDI requirement RR-24), so that an entry without them has none. Encoded as an `x w` record before the first
+  * entry. A module generated before phase 6a has no such record: the registry reads its classes' specifications instead.
   */
 final case class ModuleIndex(
     entries: Vector[IndexEntry],
     notInherited: Seq[String],
     metaAnnotations: Seq[MetaAnnotationEntry] = Nil,
     proxyShapes: Seq[ProxyShapeSpec] = Nil,
-    intercepted: Seq[InterceptedSpec] = Nil
+    intercepted: Seq[InterceptedSpec] = Nil,
+    membersIndexed: Boolean = false
 )
 
 /** The meta-annotations of an annotation class that has no descriptor (8.5; phase 2), stored once per module that uses
@@ -397,9 +407,11 @@ final case class ProxyShapeSpec(interfaces: Seq[String], members: Seq[ProxyMembe
 /** A class of the module with a generated intercepted subclass (S4; generated proxies, milestone 3, decision D1): the
   * `SymbolId` of the class, and the members the subclass intercepts, in the order of the index each override passes to
   * [[ProxyHandle.invoke]] and the subclass's terminal switch ([[InterceptedProxy]]) takes. The subclass is constructed
-  * with the arguments of the class's primary constructor. Encoded as an `x i` record, then an `x t` record.
+  * with the arguments of the class's primary constructor, or since phase 6a (CDI requirement RR-28) of the constructor
+  * `constructor` names, the one a `@proxiedConstructor` annotation chose. Encoded as an `x i` record, then an `x t`
+  * record, then for a chosen constructor an `x I` record.
   */
-final case class InterceptedSpec(cls: String, members: Seq[ProxyMemberSpec] = Nil)
+final case class InterceptedSpec(cls: String, members: Seq[ProxyMemberSpec] = Nil, constructor: Option[String] = None)
 
 /** One member of a proxy shape: the described trait or Java interface whose specification lists it (`owner`, a
   * `SymbolId`; for a member of an ancestor without descriptor, the trait it is flattened into), what the override does
@@ -414,3 +426,14 @@ object ProxyMemberSpec:
   final val Invoke = 0
   final val Get    = 1
   final val Set    = 2
+
+/** Where a described class or member is declared (phase 6a, CDI requirement RR-12): one record of a module's source
+  * positions ([[SpecCodec.encodePositions]]), a side file for build-time tools that the runtime never reads.
+  *
+  * @param id     `SymbolId` of the class or member
+  * @param file   the source file as the compiler names it (relative to the build's source root where one is set, with
+  *               `/`); for a Java class the class file, relative to its class directory
+  * @param line   1-based line, `0` where only the file is known (Java classes)
+  * @param column 1-based column, `0` where only the file is known
+  */
+final case class PositionSpec(id: String, file: String, line: Int, column: Int)

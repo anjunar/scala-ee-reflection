@@ -17,4 +17,25 @@ d p2j.Square
 p p2j.Shape
 r p2j.Shape p2j/Shape# 0 p2j/Shape#area(). p2j/Shape#area().
 r p2j.Shape p2j/Shape# 0 p2j/Shape#describe(). p2j/Shape#describe().
-z 0BDE17BC
+c p2j.Bean p2j/Bean# 1 p2j/Bean#getName(). = -
+c p2j.Bean p2j/Bean# 2 p2j/Bean#getName(). p2j/Bean#setName(). -
+c p2j.Bean p2j/Bean# 1 p2j/Bean#isActive(). = -
+c p2j.Bean p2j/Bean# 2 p2j/Bean#isActive(). p2j/Bean#setActive(). -
+c p2j.Bean p2j/Bean# 1 p2j/Bean#getLength(). = -
+c p2j.Bean p2j/Bean# 1 p2j/Bean#getURL(). = -
+c p2j.Bean p2j/Bean# 1 p2j/Bean#label. = -
+c p2j.Bean p2j/Bean# 1 p2j/Bean#fixed. = -
+c p2j.Bean p2j/Bean# 0 p2j/Bean#greet(). = -
+c p2j.Bean p2j/Bean# 0 p2j/Bean#greet(+1). = -
+c p2j.Bean p2j/Bean# 0 p2j/Bean#join(). = -
+c p2j.Bean p2j/Bean# 0 p2j/Bean#max(). = -
+c p2j.Bean p2j/Bean# 0 p2j/Bean#twice(). = -
+c p2j.Bean p2j/Bean# 0 p2j/Bean#fail(). = -
+c p2j.Bean$Nested p2j/Bean.Nested# 1 p2j/Bean.Nested#getV(). = -
+c p2j.Box p2j/Box# 1 p2j/Box#getValue(). = -
+c p2j.Box p2j/Box# 2 p2j/Box#getValue(). p2j/Box#setValue(). -
+c p2j.Box p2j/Box# 0 p2j/Box#map(). = -
+c p2j.ScalaBean p2j/ScalaBean# 1 p2j/ScalaBean#shout(). = -
+c p2j.SpecialBean p2j/SpecialBean# 0 p2j/SpecialBean#greet(). = -
+c p2j.SpecialBean p2j/SpecialBean# 0 p2j/SpecialBean#extra(). = -
+z 227949C1

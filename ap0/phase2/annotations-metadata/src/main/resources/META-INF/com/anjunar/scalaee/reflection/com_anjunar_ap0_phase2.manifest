@@ -42,4 +42,57 @@ d p2.UsesLib
 d p2.Wide
 q p2.Mode it%20is%20a%20sealed%20trait:%20the%20generated%20proxy%20class,%20in%20another%20file,%20cannot%20extend%20it
 q p2.Shape its%20member%20p2.Shape.area%20is%20a%20val:%20a%20generated%20proxy%20cannot%20delegate%20a%20val%20per%20call;%20declare%20it%20as%20def%20(decision%20D3)
-z AA7FF332
+c p2.Args p2/Args# 1 p2/Args#a0(). = -
+c p2.Args p2/Args# 1 p2/Args#a1(). = -
+c p2.Args p2/Args# 1 p2/Args#a1b(). = -
+c p2.Args p2/Args# 1 p2/Args#a2(). = -
+c p2.Args p2/Args# 1 p2/Args#a2b(). = -
+c p2.Args p2/Args# 1 p2/Args#a3(). = -
+c p2.Args p2/Args# 1 p2/Args#a3b(). = -
+c p2.Args p2/Args# 1 p2/Args#a4(). = -
+c p2.Args p2/Args# 1 p2/Args#a4b(). = -
+c p2.Args p2/Args# 1 p2/Args#a5(). = -
+c p2.Args p2/Args# 1 p2/Args#a5b(). = -
+c p2.Args p2/Args# 1 p2/Args#a6(). = -
+c p2.Args p2/Args# 1 p2/Args#a6b(). = -
+c p2.Args p2/Args# 1 p2/Args#a7(). = -
+c p2.Args p2/Args# 1 p2/Args#a8(). = -
+c p2.Args p2/Args# 1 p2/Args#a8b(). = -
+c p2.Args p2/Args# 1 p2/Args#a9(). = -
+c p2.Args p2/Args# 1 p2/Args#a10(). = -
+c p2.Args p2/Args# 1 p2/Args#a11(). = -
+c p2.Args p2/Args# 1 p2/Args#a12(). = -
+c p2.Args p2/Args# 1 p2/Args#a13(). = -
+c p2.Args p2/Args# 1 p2/Args#repeated(). = -
+c p2.Args p2/Args# 1 p2/Args#a14(). = -
+c p2.Args p2/Args# 1 p2/Args#a15(). = -
+c p2.Args p2/Args# 0 p2/Args#a16(). = -
+c p2.Holder p2/Holder# 1 p2/Holder#a. = -
+c p2.Holder p2/Holder# 1 p2/Holder#b. = -
+c p2.Holder p2/Holder# 1 p2/Holder#c. = -
+c p2.Holder p2/Holder# 1 p2/Holder#d. = -
+c p2.Holder p2/Holder# 1 p2/Holder#e. = -
+c p2.Holder p2/Holder# 1 p2/Holder#f. = -
+c p2.Holder p2/Holder# 2 p2/Holder#f. p2/Holder#`f_=`(). -
+c p2.Holder p2/Holder# 1 p2/Holder#i. = -
+c p2.Holder p2/Holder# 1 p2/Holder#k. = -
+c p2.Holder p2/Holder# 1 p2/Holder#l. = -
+c p2.Holder p2/Holder# 2 p2/Holder#l. p2/Holder#`l_=`(). -
+c p2.Holder p2/Holder# 1 p2/Holder#m. = -
+c p2.Holder p2/Holder# 2 p2/Holder#m. p2/Holder#`m_=`(). -
+c p2.Holder p2/Holder# 1 p2/Holder#o. = -
+c p2.Holder p2/Holder# 1 p2/Holder#n(). = -
+c p2.Holder p2/Holder# 2 p2/Holder#n(). p2/Holder#`n_=`(). -
+c p2.Holder p2/Holder# 0 p2/Holder#method(). = -
+c p2.Overloads p2/Overloads# 1 p2/Overloads#o1(). = -
+c p2.Overloads p2/Overloads# 1 p2/Overloads#o2(). = -
+c p2.Overloads p2/Overloads# 1 p2/Overloads#o3(). = -
+c p2.Overloads p2/Overloads# 1 p2/Overloads#o4(). = -
+c p2.Overloads p2/Overloads# 1 p2/Overloads#o5(). = -
+c p2.Overloads p2/Overloads# 1 p2/Overloads#o6(). = -
+c p2.Overloads p2/Overloads# 1 p2/Overloads#o7(). = -
+c p2.Overloads p2/Overloads# 1 p2/Overloads#o8(). = -
+c p2.Overloads p2/Overloads# 1 p2/Overloads#o9(). = -
+c p2.Overloads p2/Overloads# 0 p2/Overloads#m(). = -
+c p2.Overloads p2/Overloads# 0 p2/Overloads#n(). = -
+z 99D95C90

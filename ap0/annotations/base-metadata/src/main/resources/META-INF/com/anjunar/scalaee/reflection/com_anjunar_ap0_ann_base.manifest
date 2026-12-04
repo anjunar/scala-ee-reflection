@@ -26,4 +26,7 @@ r ann.base.Right ann/base/Root# 0 ann/base/Root#over(+1). ann/base/Root#over(+1)
 r ann.base.Root ann/base/Root# 0 ann/base/Root#m(). ann/base/Root#m().
 r ann.base.Root ann/base/Root# 0 ann/base/Root#over(). ann/base/Root#over().
 r ann.base.Root ann/base/Root# 0 ann/base/Root#over(+1). ann/base/Root#over(+1).
-z 17D3A3D4
+c ann.base.Base ann/base/Base# 1 ann/base/Base#prop(). = -
+c ann.base.Base ann/base/Base# 0 ann/base/Base#local(). = -
+c ann.base.Base ann/base/Base# 0 ann/base/Base#curried(). = -
+z A78CA626

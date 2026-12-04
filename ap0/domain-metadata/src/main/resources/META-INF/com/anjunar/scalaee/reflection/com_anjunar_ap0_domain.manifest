@@ -6,4 +6,10 @@ d com.acme.domain.User
 d com.acme.domain.UserRepository
 p com.acme.domain.Repository
 r com.acme.domain.Repository com/acme/domain/Repository# 0 com/acme/domain/Repository#findById(). com/acme/domain/Repository#findById().
-z 20FFD86E
+c com.acme.domain.User com/acme/domain/User# 1 com/acme/domain/User#id. = -
+c com.acme.domain.User com/acme/domain/User# 1 com/acme/domain/User#name. = -
+c com.acme.domain.User com/acme/domain/User# 2 com/acme/domain/User#name. com/acme/domain/User#`name_=`(). -
+c com.acme.domain.User com/acme/domain/User# 1 com/acme/domain/User#tags. = -
+c com.acme.domain.User com/acme/domain/User# 0 com/acme/domain/User#greet(). = -
+c com.acme.domain.User com/acme/domain/User# 0 com/acme/domain/User#greet(+1). = -
+z 0CE458B6

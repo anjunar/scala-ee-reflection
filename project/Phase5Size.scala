@@ -20,15 +20,24 @@ object Phase5Size {
 
   @transient val sizeMeasure = taskKey[Unit]("Phase 5: native executable size per proxy shape (1, 10, 100 shapes) and first use of a shape")
   @transient val sizeMeasureClasses = taskKey[Unit]("Generated proxies, milestone 6: native executable size per open class with its trait shape, S4 and S5 (1, 10, 100 classes)")
+  @transient val sizeMeasureForms = taskKey[Unit]("Phase 6a: native executable size per open class that requests only the delegating or only the intercepted forms (1, 100 classes)")
 
-  def generate(n: Int, dir: File, classes: Boolean = false): Seq[File] = {
-    val pkg = if (classes) s"szc$n" else s"sz$n"
+  /** Phase 6a (docs/phase6/proxies-index.md): which forms the open classes request. `both` is milestone 6's `@proxied`;
+    * `delegating` requests `@proxied(intercepted = false)` (trait shape and S5, as CDI's normal scopes), `intercepted`
+    * `@proxied(delegating = false)` (S4 only, as an interceptor binding on a dependent bean).
+    */
+  def prefix(classes: Boolean, forms: String): String =
+    if (!classes) "sz" else forms match { case "both" => "szc"; case "delegating" => "szd"; case "intercepted" => "szi" }
+
+  def generate(n: Int, dir: File, classes: Boolean = false, forms: String = "both"): Seq[File] = {
+    val pkg = prefix(classes, forms) + n
     val sb  = new StringBuilder
     sb.append("// GENERATED for phase 5 (native size per proxy shape, first use of a shape). Do not edit.\n")
     sb.append(s"package $pkg\n\n")
     sb.append("import com.anjunar.scalaee.reflection.*\n")
     sb.append("import com.anjunar.scalaee.reflection.intercept.*\n\n")
-    sb.append("@com.anjunar.scalaee.reflection.annotation.proxied\nfinal class Req extends scala.annotation.StaticAnnotation\n")
+    val requestArguments = forms match { case "delegating" => "(intercepted = false)"; case "intercepted" => "(delegating = false)"; case _ => "" }
+    sb.append("@com.anjunar.scalaee.reflection.annotation.proxied" + requestArguments + "\nfinal class Req extends scala.annotation.StaticAnnotation\n")
     for (i <- 0 until n) {
       sb.append(s"\ntrait T$i:\n  def m0(a: Int): Int\n  def m1(s: String): String\n  def m2(a: Long, b: Boolean): Long\n  def m3(): String\n  def v: Int\n")
       sb.append(
@@ -38,15 +47,26 @@ object Phase5Size {
     }
     // Milestone 6, open classes: the class's delegating proxy (S5) over the same target and its intercepted subclass
     // (S4), each called like the trait proxy; the descriptor-only main calls the target as often.
-    val classProxies =
-      if (!classes) ""
+    val traitProxy =
+      if (forms == "intercepted") ""
+      else
+        "      val proxy  = factory.newProxy(factory.shapeOf(c).get, TargetSource.fixed(target.asInstanceOf[AnyRef]), (_: Member) => Nil)\n" +
+          "      sum += Common.exercise(proxy, t)\n"
+    val s5 =
+      if (!classes || forms == "intercepted") ""
       else
         "      val shape5 = factory.classShape(c).fold(r => throw new AssertionError(r), identity)\n" +
-          "      sum += Common.exercise(factory.newProxy(shape5, TargetSource.fixed(target.asInstanceOf[AnyRef]), (_: Member) => Nil), t)\n" +
-          "      sum += Common.exercise(factory.newIntercepted(c.asInstanceOf[ClassDescriptor[AnyRef]], Nil, (_: Member) => Nil), t)\n"
+          "      sum += Common.exercise(factory.newProxy(shape5, TargetSource.fixed(target.asInstanceOf[AnyRef]), (_: Member) => Nil), t)\n"
+    val s4 =
+      if (!classes || forms == "delegating") ""
+      else
+        "      sum += Common.exercise(factory.newIntercepted(c.asInstanceOf[ClassDescriptor[AnyRef]], Nil, (_: Member) => Nil), t)\n"
+    val classProxies = s5 + s4
+    // Calls per class through the proxies, matched by the descriptor-only main's calls of the target.
+    val calls = if (!classes) 1 else forms match { case "both" => 3; case "delegating" => 2; case _ => 1 }
     val metadataCalls =
       if (!classes) "sum += Common.exercise(c.primaryConstructor.get.newInstance().asInstanceOf[AnyRef], t)"
-      else "var k = 0; while k < 3 do { sum += Common.exercise(c.primaryConstructor.get.newInstance().asInstanceOf[AnyRef], t); k += 1 }"
+      else "var k = 0; while k < " + calls + " do { sum += Common.exercise(c.primaryConstructor.get.newInstance().asInstanceOf[AnyRef], t); k += 1 }"
     sb.append(
       s"""
          |object Common:
@@ -72,9 +92,7 @@ object Phase5Size {
          |    var sum = 0L
          |    Common.pairs().foreach { (c, t) =>
          |      val target = c.primaryConstructor.get.newInstance()
-         |      val proxy  = factory.newProxy(factory.shapeOf(c).get, TargetSource.fixed(target.asInstanceOf[AnyRef]), (_: Member) => Nil)
-         |      sum += Common.exercise(proxy, t)
-         |$classProxies    }
+         |$traitProxy$classProxies    }
          |    println("shapes " + factory.shapes.size + ", checksum " + sum)
          |
          |object MetadataMain:
@@ -131,15 +149,18 @@ object Phase5Size {
     * modules of open classes (milestone 6), written to `size-classes.txt`, without the first use, which is the trait
     * proxies' again.
     */
-  def measure(sizes: Seq[(Int, Seq[File])], out: File, log: Logger, classes: Boolean = false): Unit = {
+  def measure(sizes: Seq[(Int, Seq[File])], out: File, log: Logger, classes: Boolean = false, forms: String = "both"): Unit = {
     IO.createDirectory(out)
-    val pkg   = if (classes) "szc" else "sz"
-    val image = if (classes) "sizec" else "size"
+    val pkg   = prefix(classes, forms)
+    val image = "size" + pkg.drop(2)
     val lines = Seq.newBuilder[String]
     lines += "Native executable size per proxy shape (14.4, 11.8): per size, the proxy image (ProxyMain, generated proxy classes)"
     lines += "and the descriptor-only image (MetadataMain, the same calls through descriptors), both --exact-reachability-metadata, no metadata on the class path."
-    if (classes)
-      lines += "Open classes (generated proxies, milestone 6): per class its trait proxy, its delegating class proxy (S5) and its intercepted subclass (S4), each created and called; MetadataMain calls the target three times."
+    if (classes) forms match {
+      case "both"       => lines += "Open classes (generated proxies, milestone 6): per class its trait proxy, its delegating class proxy (S5) and its intercepted subclass (S4), each created and called; MetadataMain calls the target three times."
+      case "delegating" => lines += "Open classes requesting @proxied(intercepted = false) (phase 6a): per class its trait proxy and its delegating class proxy (S5), each created and called; MetadataMain calls the target twice."
+      case _            => lines += "Open classes requesting @proxied(delegating = false) (phase 6a): per class its intercepted subclass (S4), created and called; MetadataMain calls the target once."
+    }
     val rows = sizes.map { case (n, cp) =>
       val found         = Phase5.nativeImageMetadata(cp)
       if (found.nonEmpty) sys.error(s"size $n: reachability metadata on the class path: " + found.mkString(", "))
@@ -172,7 +193,7 @@ object Phase5Size {
       Ap0.runNative(firstNative, out, log, "first-call-native").stdout.foreach(l => lines += s"  native: $l")
     }
     val text = lines.result()
-    IO.write(out / (if (classes) "size-classes.txt" else "size-and-first-use.txt"), text.mkString("", "\n", "\n"))
+    IO.write(out / (if (!classes) "size-and-first-use.txt" else if (forms == "both") "size-classes.txt" else s"size-classes-$forms.txt"), text.mkString("", "\n", "\n"))
     text.foreach(l => log.info("[phase5-size] " + l))
   }
 }

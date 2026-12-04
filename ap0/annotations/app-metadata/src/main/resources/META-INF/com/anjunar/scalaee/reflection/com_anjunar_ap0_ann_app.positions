@@ -1,0 +1,26 @@
+anjunar-positions 1
+f ap0/annotations/app/src/main/scala/ann/app/Subjects.scala
+p ann/app/C# 0 10 7
+p ann/app/C#`<init>`(). 0 10 17
+p ann/app/C#audit(). 0 19 7
+p ann/app/C#curried(). 0 16 16
+p ann/app/C#id(). 0 18 16
+p ann/app/C#local(). 0 15 16
+p ann/app/C#m(). 0 11 31
+p ann/app/C#over(). 0 12 16
+p ann/app/C#over(+1). 0 13 16
+p ann/app/C#prop. 0 14 16
+p ann/app/C#repeated(). 0 20 60
+p ann/app/C#save(). 0 17 16
+p ann/app/D# 0 24 7
+p ann/app/D#`<init>`(). 0 24 17
+p ann/app/D#m(). 0 25 31
+p ann/app/Person# 0 31 12
+p ann/app/Person#`<init>`(). 0 31 18
+p ann/app/Person#name. 0 31 42
+p ann/app/Plain# 0 34 7
+p ann/app/Plain#`<init>`(). 0 34 21
+p ann/app/PlainAudited# 0 37 7
+p ann/app/PlainAudited#`<init>`(). 0 37 28
+p ann/app/PlainAudited#audit(). 0 38 7
+z 52269E00

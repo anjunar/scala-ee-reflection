@@ -1,0 +1,14 @@
+2026-12-04T04:49:44 # checks at cee831f (steps: vs390, vs3101, corpus, js, scripted, sample, samplejs)
+2026-12-04T05:07:07 STEP vs390        # done 2026-12-04T05:07:07; failed steps: phase5-static, scala-native
+2026-12-04T05:20:58 STEP vs3101       # done 2026-12-04T05:20:58; failed steps: phase5-static, scala-native
+2026-12-04T05:23:30 STEP corpus       ok in 152 s (exit 0): ap0Corpus/corpusRun
+2026-12-04T05:25:37 STEP js           FAILED in 126 s (exit 1): ap0JsCore/jsConformance
+2026-12-04T05:31:33 STEP scripted     ok in 356 s (exit 0): sbtScalaEeReflection/scripted
+2026-12-04T05:32:53 STEP sample       exit 0
+2026-12-04T05:33:23 STEP samplejs     exit 0
+2026-12-04T05:33:23 # done
+2026-12-04T05:34:09 # checks at 6624c38 (steps: vs390, vs3101, js)
+2026-12-04T05:47:54 STEP vs390        # done 2026-12-04T05:47:54; failed steps: none
+2026-12-04T05:59:11 STEP vs3101       # done 2026-12-04T05:59:11; failed steps: none
+2026-12-04T06:00:29 STEP js           ok in 77 s (exit 0): ap0JsCore/jsConformance
+2026-12-04T06:00:33 # done

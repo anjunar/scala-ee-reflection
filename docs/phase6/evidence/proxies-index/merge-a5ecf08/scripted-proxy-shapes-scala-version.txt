@@ -1,0 +1,14 @@
+# sbtScalaEeReflection/scripted reflection/proxy-shapes after its build.sbt reads scala.version (scratch Ivy home), once with SCALA_EE_SCALA_VERSION=3.10.1 and once without (3.9.0)
+
+## Scala 3.10.1: test outcome and the Scala output directories the log names
+      1 + reflection/proxy-shapes
+     19 scala-3.10.1
+      1 scala-3.9.0
+[info] [success] elapsed time: 3 s, cache 66%, 12 disk cache hits, 6 onsite tasks, 1 error
+[success] elapsed time: 40 s, cache 43%, 35 disk cache hits, 46 onsite tasks
+
+## Scala 3.9.0: test outcome and the Scala output directories the log names
+      1 + reflection/proxy-shapes
+     20 scala-3.9.0
+[info] [success] elapsed time: 3 s, cache 66%, 12 disk cache hits, 6 onsite tasks, 1 error
+[success] elapsed time: 46 s, cache 74%, 60 disk cache hits, 21 onsite tasks

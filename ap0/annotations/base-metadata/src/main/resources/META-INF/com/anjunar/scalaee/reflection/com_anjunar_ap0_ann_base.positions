@@ -1,0 +1,32 @@
+anjunar-positions 1
+f ap0/annotations/base/src/main/scala/ann/base/Ancestors.scala
+f ap0/annotations/base/src/main/scala/ann/base/Annotations.scala
+p ann/base/Base# 0 23 16
+p ann/base/Base#`<init>`(). 0 24 3
+p ann/base/Base#curried(). 0 26 31
+p ann/base/Base#local(). 0 25 50
+p ann/base/Base#prop(). 0 24 28
+p ann/base/HasName# 0 34 7
+p ann/base/HasName#name(). 0 35 31
+p ann/base/Left# 0 14 7
+p ann/base/Left#m(). 0 15 34
+p ann/base/Local# 1 14 13
+p ann/base/Local#`<init>`(). 1 14 18
+p ann/base/Local#value. 1 14 23
+p ann/base/Marker# 1 8 13
+p ann/base/Marker#`<init>`(). 1 8 19
+p ann/base/Marker#value. 1 8 24
+p ann/base/Named# 1 10 13
+p ann/base/Named#`<init>`(). 1 10 18
+p ann/base/Named#value. 1 10 23
+p ann/base/Repo# 0 29 7
+p ann/base/Repo#id(). 0 31 26
+p ann/base/Repo#save(). 0 30 28
+p ann/base/Right# 0 18 7
+p ann/base/Right#m(). 0 19 35
+p ann/base/Right#over(). 0 20 43
+p ann/base/Root# 0 8 7
+p ann/base/Root#m(). 0 9 25
+p ann/base/Root#over(). 0 10 33
+p ann/base/Root#over(+1). 0 11 36
+z 508F869B

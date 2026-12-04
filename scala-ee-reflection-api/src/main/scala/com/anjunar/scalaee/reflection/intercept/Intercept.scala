@@ -165,6 +165,13 @@ trait ProxyFactory:
     */
   def isProxy(value: Any): Boolean
 
+  /** The shape of a delegating proxy this framework created, a trait proxy or a delegating class proxy (S5), contextual
+    * or target-less (phase 6a). `None` for anything else: an intercepted instance ([[newIntercepted]]) has no shape, it
+    * is an instance of its class (`Reflection.ofInstance` gives the class's descriptor); a value that is no proxy; an
+    * intercepted instance while its constructor runs.
+    */
+  def proxyShapeOf(value: Any): Option[ProxyShape]
+
   // ---- Class proxies (generated proxies, milestone 3; decisions D1 and D2) ----------------------------------------
 
   /** The delegating proxy shape of a class (S5, decision D2): a registered shape whose single interface is the class
@@ -178,13 +185,15 @@ trait ProxyFactory:
 
   /** Whether instances of `cls` can be created by [[newIntercepted]] (S4, decision D1), or why not: a module registers
     * an intercepted subclass for a class of its own that requests a proxy, is neither `final`, `sealed` nor abstract,
-    * and has a public primary constructor that its descriptor lists.
+    * and has a public primary constructor that its descriptor lists, or since phase 6a (CDI requirement RR-28) a public
+    * constructor chosen by `@proxiedConstructor`.
     */
   def interceptable(cls: ClassDescriptor[?]): Either[String, Unit]
 
   /** A new instance of `cls` that is its own interception proxy (S4, decision D1): an instance of the class's generated
-    * subclass, constructed once with `arguments` for the primary constructor, in descriptor representation and
-    * validated like [[Constructor.newInstance]] (`ArgumentCountException`, `ArgumentTypeException`).
+    * subclass, constructed once with `arguments` for the primary constructor (since phase 6a, RR-28: for the constructor a
+    * `@proxiedConstructor` annotation chose, if one did), in descriptor representation and validated like
+    * [[Constructor.newInstance]] (`ArgumentCountException`, `ArgumentTypeException`).
     *
     * After the constructor has returned, every call of an intercepted member runs the interceptors `interceptors` gives
     * for it (evaluated once per member and instance), then the class's own implementation. Intercepted are the public

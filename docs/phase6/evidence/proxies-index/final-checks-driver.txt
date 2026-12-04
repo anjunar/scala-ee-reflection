@@ -1,0 +1,23 @@
+# The checks driver of 6a-P (scratchpad checks6p.ps1), every run in order (report section 9).
+# A run stopped by hand ends without '# done': stopped after a fix, its results stale.
+# 23:49:47 corpus: run with Scala 3.10.1 through SCALA_EE_SCALA_VERSION left by verify-static (9); repeated with 3.9.0 at 23:55:16.
+# 00:05:55 scripted: 11 passed, 0 failed; the driver matched the expected '[info] [error] (' lines of adopt and stale-tasty (pattern since fixed).
+2026-12-03T21:55:36 # checks at 67d3ab0
+2026-12-03T22:20:14 STEP vs390        # done 2026-12-03T22:20:14; failed steps: scan, phase5
+2026-12-03T22:27:58 # checks at d0d2ab1
+2026-12-03T22:33:09 # checks at c2c3102
+2026-12-03T22:47:41 STEP vs390        # done 2026-12-03T22:47:41; failed steps: phase5
+2026-12-03T22:56:57 # checks at e4afe5d
+2026-12-03T23:08:13 STEP vs390        # done 2026-12-03T23:08:13; failed steps: none
+2026-12-03T23:21:58 STEP vs3101       # done 2026-12-03T23:21:58; failed steps: golden
+2026-12-03T23:25:46 # checks at 4edd4b5
+2026-12-03T23:36:29 STEP vs390        # done 2026-12-03T23:36:29; failed steps: none
+2026-12-03T23:46:53 STEP vs3101       # done 2026-12-03T23:46:53; failed steps: none
+2026-12-03T23:49:47 STEP corpus       FAILED in 174 s (exit 1): ap0Corpus/corpusRun
+2026-12-03T23:50:52 # checks at 4edd4b5 (steps: corpus, js, scripted, sample, samplejs)
+2026-12-03T23:55:16 STEP corpus       ok in 263 s (exit 0): ap0Corpus/corpusRun
+2026-12-03T23:59:13 STEP js           ok in 237 s (exit 0): ap0JsCore/jsConformance
+2026-12-04T00:05:55 STEP scripted     FAILED in 395 s (exit 0): sbtScalaEeReflection/scripted
+2026-12-04T00:07:05 STEP sample       exit 0
+2026-12-04T00:07:34 STEP samplejs     exit 0
+2026-12-04T00:07:34 # done

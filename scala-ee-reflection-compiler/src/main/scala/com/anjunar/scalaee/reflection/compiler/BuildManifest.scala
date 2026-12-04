@@ -23,6 +23,11 @@ import scala.util.Using
   *                                          index order: the described trait whose specification lists it, the kind (0
   *                                          a method, 1 a property read, 2 a property write), the member's id there, and
   *                                          the SymbolId of the declaration its override overrides
+  * c com.acme.Base owner kind member symbol problem
+  *                                          one per member of a described class that a generated class of another
+  *                                          module can extend (phase 6a, CDI RR-29), in specification order: as `r`;
+  *                                          `=` for a symbol equal to the member id, `-` for no problem, else why
+  *                                          generated code cannot call it
   * z 1A2B3C4D                               CRC-32 of everything before this line
   * }}}
   *
@@ -30,6 +35,8 @@ import scala.util.Using
   * from traits of this module knows whether they are proxyable without reading their index; a reader of phase 3 skips
   * them. The `r` records came with generated proxies: a downstream generator writes the proxy class of a shape with
   * this module's traits and needs their members, which the specifications in this module's index hold.
+  * The `c` records came with phase 6a: a downstream module generates the class proxies of a subclass of this module's
+  * class and needs the class's members; a reader of before skips them.
   *
   * Lies at `META-INF/com/anjunar/scalaee/reflection/<module id>.manifest` among the module's resources (9.2). Fields are
   * separated by one space; a field escapes `%`, space and every character outside `!` to `~` as `%XX` or `%uXXXX`. A
@@ -46,7 +53,8 @@ final case class BuildManifest(
     annotationHashes: Vector[(String, String)],
     proxyable: Vector[String] = Vector.empty,
     notProxyable: Vector[(String, String)] = Vector.empty,
-    proxyMembers: Vector[(String, ProxyMemberRecord)] = Vector.empty
+    proxyMembers: Vector[(String, ProxyMemberRecord)] = Vector.empty,
+    classMembers: Vector[(String, ClassMemberRecord)] = Vector.empty
 ):
 
   def render: String =
@@ -61,6 +69,12 @@ final case class BuildManifest(
     proxyMembers.sortBy(_._1).foreach { (n, m) =>
       sb ++= "r " ++= BuildManifest.escape(n) ++= " " ++= BuildManifest.escape(m.owner) ++= " " ++= m.kind.toString ++= " " ++=
         BuildManifest.escape(m.member) ++= " " ++= BuildManifest.escape(m.symbol) ++= "\n"
+    }
+    // Phase 6a: sorted by class, each class's members in specification order (a stable sort).
+    classMembers.sortBy(_._1).foreach { (n, m) =>
+      sb ++= "c " ++= BuildManifest.escape(n) ++= " " ++= BuildManifest.escape(m.owner) ++= " " ++= m.kind.toString ++= " " ++=
+        BuildManifest.escape(m.member) ++= " " ++= (if m.symbol == m.member then "=" else BuildManifest.escape(m.symbol)) ++= " " ++=
+        m.problem.fold("-")(BuildManifest.escape) ++= "\n"
     }
     val checksum = BuildManifest.crc(sb.toString)
     sb ++= "z " ++= checksum ++= "\n"
@@ -131,6 +145,7 @@ object BuildManifest:
           val proxyable = Vector.newBuilder[String]
           val notProxy  = Vector.newBuilder[(String, String)]
           val members   = Vector.newBuilder[(String, ProxyMemberRecord)]
+          val classes   = Vector.newBuilder[(String, ClassMemberRecord)]
           val errors    = Vector.newBuilder[String]
           lines.slice(1, endAt).foreach { l =>
             val f = l.split(' ').toVector
@@ -142,13 +157,18 @@ object BuildManifest:
               case Some("q") if f.size == 3                               => notProxy += unescape(f(1)) -> unescape(f(2))
               case Some("r") if f.size == 6 && f(3).toIntOption.exists(k => k >= 0 && k <= 2) =>
                 members += unescape(f(1)) -> ProxyMemberRecord(unescape(f(2)), f(3).toInt, unescape(f(4)), unescape(f(5)))
-              case Some("m" | "d" | "h" | "p" | "q" | "r")                => errors += "bad record: " + l
+              case Some("c") if f.size == 7 && f(3).toIntOption.exists(k => k >= 0 && k <= 2) && f(6).nonEmpty =>
+                val cls = unescape(f(1))
+                val member = unescape(f(4))
+                classes += cls -> ClassMemberRecord(unescape(f(2)), f(3).toInt, member,
+                  if f(5) == "=" then member else unescape(f(5)), if f(6) == "-" then None else Some(unescape(f(6))))
+              case Some("m" | "d" | "h" | "p" | "q" | "r" | "c")          => errors += "bad record: " + l
               case _                                                      => () // a record of a later version
           }
           (moduleId, errors.result()) match
             case (_, e) if e.nonEmpty => Left(e.mkString("; "))
             case (None, _)            => Left("no module record")
-            case (Some((id, abi)), _) => Right(BuildManifest(id, abi, described.result(), hashes.result(), proxyable.result(), notProxy.result(), members.result()))
+            case (Some((id, abi)), _) => Right(BuildManifest(id, abi, described.result(), hashes.result(), proxyable.result(), notProxy.result(), members.result(), classes.result()))
 
   private[compiler] def crc(text: String): String =
     val c = new CRC32

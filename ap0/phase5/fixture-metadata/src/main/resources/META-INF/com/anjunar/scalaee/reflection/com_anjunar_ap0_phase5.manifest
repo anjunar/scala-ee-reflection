@@ -1,36 +1,55 @@
 scala-ee-reflection-manifest 1
 m com_anjunar_ap0_phase5 4
+d com.acme.proxy.Announcer
+d com.acme.proxy.Audit
 d com.acme.proxy.Auditable
 d com.acme.proxy.AuditedGreeter
 d com.acme.proxy.Base
 d com.acme.proxy.Billing
+d com.acme.proxy.Both
+d com.acme.proxy.Cart
 d com.acme.proxy.Channel
+d com.acme.proxy.Checkout
 d com.acme.proxy.Counter
 d com.acme.proxy.Exotic
 d com.acme.proxy.ExoticImpl
 d com.acme.proxy.Finder
+d com.acme.proxy.Formatter
+d com.acme.proxy.FormatterImpl
 d com.acme.proxy.FriendlyGreeter
 d com.acme.proxy.Greeter
+d com.acme.proxy.GreetingService
+d com.acme.proxy.Heater
+d com.acme.proxy.Labeler
 d com.acme.proxy.Meters
 d com.acme.proxy.NamedCounter
 d com.acme.proxy.Outer$
 d com.acme.proxy.Outer$Inner
 d com.acme.proxy.Rates
 d com.acme.proxy.RemoteCatalog
+d com.acme.proxy.Scale
 d com.acme.proxy.Store
 d com.acme.proxy.Tariff
+d com.acme.proxy.Thermostat
+d com.acme.proxy.Ticket
+d com.acme.proxy.TicketImpl
+d com.acme.proxy.Units$
+d com.acme.proxy.Units$Celsius$
 d com.acme.proxy.UserFinder
 d com.acme.proxy.UserFinderImpl
 d com.acme.proxy.UserId
 d com.acme.proxy.UserRepo
 d com.acme.proxy.UserRepoImpl
+d com.acme.proxy.Visit
 p com.acme.proxy.Auditable
 p com.acme.proxy.Base
 p com.acme.proxy.Counter
 p com.acme.proxy.Exotic
 p com.acme.proxy.Finder
+p com.acme.proxy.Formatter
 p com.acme.proxy.Greeter
 p com.acme.proxy.RemoteCatalog
+p com.acme.proxy.Ticket
 p com.acme.proxy.UserFinder
 p com.acme.proxy.UserRepo
 r com.acme.proxy.Auditable com/acme/proxy/Auditable# 0 com/acme/proxy/Auditable#find(). com/acme/proxy/Auditable#find().
@@ -64,6 +83,8 @@ r com.acme.proxy.Exotic com/acme/proxy/Exotic# 0 com/acme/proxy/Exotic#concrete(
 r com.acme.proxy.Exotic com/acme/proxy/Exotic# 0 com/acme/proxy/Exotic#lengths(). com/acme/proxy/Exotic#lengths().
 r com.acme.proxy.Finder com/acme/proxy/Finder# 0 com/acme/proxy/Finder#load(). com/acme/proxy/Finder#load().
 r com.acme.proxy.Finder com/acme/proxy/Finder# 0 com/acme/proxy/Finder#exists(). com/acme/proxy/Finder#exists().
+r com.acme.proxy.Formatter com/acme/proxy/Formatter# 1 com/acme/proxy/Formatter#ordering(). com/acme/proxy/Formatter#ordering().
+r com.acme.proxy.Formatter com/acme/proxy/Formatter# 0 com/acme/proxy/Formatter#formatted(). com/acme/proxy/Formatter#formatted().
 r com.acme.proxy.Greeter com/acme/proxy/Greeter# 1 com/acme/proxy/Greeter#greeting(). com/acme/proxy/Greeter#greeting().
 r com.acme.proxy.Greeter com/acme/proxy/Greeter# 0 com/acme/proxy/Greeter#greet(). com/acme/proxy/Greeter#greet().
 r com.acme.proxy.Greeter com/acme/proxy/Greeter# 0 com/acme/proxy/Greeter#greetLater(). com/acme/proxy/Greeter#greetLater().
@@ -72,6 +93,7 @@ r com.acme.proxy.RemoteCatalog com/acme/proxy/RemoteCatalog# 1 com/acme/proxy/Re
 r com.acme.proxy.RemoteCatalog com/acme/proxy/RemoteCatalog# 0 com/acme/proxy/RemoteCatalog#lookup(). com/acme/proxy/RemoteCatalog#lookup().
 r com.acme.proxy.RemoteCatalog com/acme/proxy/RemoteCatalog# 0 com/acme/proxy/RemoteCatalog#describe(). com/acme/proxy/RemoteCatalog#describe().
 r com.acme.proxy.RemoteCatalog com/acme/proxy/RemoteCatalog# 0 com/acme/proxy/RemoteCatalog#fetch(). com/acme/proxy/RemoteCatalog#fetch().
+r com.acme.proxy.Ticket com/acme/proxy/Ticket# 0 com/acme/proxy/Ticket#code(). com/acme/proxy/Ticket#code().
 r com.acme.proxy.UserFinder com/acme/proxy/UserFinder# 0 com/acme/proxy/UserFinder#load(). com/acme/proxy/UserFinder#load().
 r com.acme.proxy.UserFinder com/acme/proxy/UserFinder# 0 com/acme/proxy/UserFinder#first(). com/acme/proxy/UserFinder#first().
 r com.acme.proxy.UserFinder com/acme/proxy/Finder# 0 com/acme/proxy/Finder#exists(). com/acme/proxy/Finder#exists().
@@ -91,4 +113,40 @@ r com.acme.proxy.UserRepo com/acme/proxy/UserRepo# 0 com/acme/proxy/UserRepo#fai
 r com.acme.proxy.UserRepo com/acme/proxy/UserRepo# 0 com/acme/proxy/UserRepo#async(). com/acme/proxy/UserRepo#async().
 r com.acme.proxy.UserRepo com/acme/proxy/Base# 0 com/acme/proxy/Base#describe(). com/acme/proxy/Base#describe().
 r com.acme.proxy.UserRepo com/acme/proxy/Base# 0 com/acme/proxy/Base#kind(). com/acme/proxy/Base#kind().
-z CC7640C0
+c com.acme.proxy.Announcer com/acme/proxy/Announcer# 0 com/acme/proxy/Announcer#hello(). = -
+c com.acme.proxy.Audit com/acme/proxy/Audit# 0 com/acme/proxy/Audit#record(). = -
+c com.acme.proxy.Billing com/acme/proxy/Billing# 1 com/acme/proxy/Billing#opened. = -
+c com.acme.proxy.Billing com/acme/proxy/Billing# 1 com/acme/proxy/Billing#total(). = -
+c com.acme.proxy.Billing com/acme/proxy/Billing# 0 com/acme/proxy/Billing#charge(). = -
+c com.acme.proxy.Billing com/acme/proxy/Billing# 0 com/acme/proxy/Billing#describe(). = -
+c com.acme.proxy.Billing com/acme/proxy/Billing# 0 com/acme/proxy/Billing#audit(). = -
+c com.acme.proxy.Billing com/acme/proxy/Billing# 0 com/acme/proxy/Billing#lazily(). = -
+c com.acme.proxy.Billing com/acme/proxy/Billing# 0 com/acme/proxy/Billing#sum(). = -
+c com.acme.proxy.Billing com/acme/proxy/Billing# 0 com/acme/proxy/Billing#length(). = -
+c com.acme.proxy.Billing com/acme/proxy/Billing# 0 com/acme/proxy/Billing#first(). = -
+c com.acme.proxy.Billing com/acme/proxy/Billing# 0 com/acme/proxy/Billing#longest(). = -
+c com.acme.proxy.Billing com/acme/proxy/Billing# 0 com/acme/proxy/Billing#reveal(). = -
+c com.acme.proxy.Billing com/acme/proxy/Billing# 0 com/acme/proxy/Billing#logged(). = -
+c com.acme.proxy.Both com/acme/proxy/Both# 0 com/acme/proxy/Both#twice(). = -
+c com.acme.proxy.Cart com/acme/proxy/Cart# 0 com/acme/proxy/Cart#add(). = -
+c com.acme.proxy.Cart com/acme/proxy/Cart# 0 com/acme/proxy/Cart#owner(). = -
+c com.acme.proxy.Channel com/acme/proxy/Channel# 1 com/acme/proxy/Channel#name(). = -
+c com.acme.proxy.Channel com/acme/proxy/Channel# 0 com/acme/proxy/Channel#send(). = -
+c com.acme.proxy.Channel com/acme/proxy/Channel# 0 com/acme/proxy/Channel#broadcast(). = -
+c com.acme.proxy.Checkout com/acme/proxy/Checkout# 0 com/acme/proxy/Checkout#total(). = -
+c com.acme.proxy.Checkout com/acme/proxy/Checkout# 0 com/acme/proxy/Checkout#owner(). = -
+c com.acme.proxy.GreetingService com/acme/proxy/GreetingService# 0 com/acme/proxy/GreetingService#kind(). = -
+c com.acme.proxy.GreetingService com/acme/proxy/GreetingService# 0 com/acme/proxy/GreetingService#shout(). = -
+c com.acme.proxy.Heater com/acme/proxy/Heater# 0 com/acme/proxy/Heater#level(). = -
+c com.acme.proxy.Labeler com/acme/proxy/Labeler# 0 com/acme/proxy/Labeler#labelled(). = -
+c com.acme.proxy.Scale com/acme/proxy/Scale# 0 com/acme/proxy/Scale#reading(). = -
+c com.acme.proxy.Store com/acme/proxy/Store# 1 com/acme/proxy/Store#get(). = -
+c com.acme.proxy.Store com/acme/proxy/Store# 0 com/acme/proxy/Store#put(). = -
+c com.acme.proxy.Store com/acme/proxy/Store# 0 com/acme/proxy/Store#all(). = -
+c com.acme.proxy.Tariff com/acme/proxy/Tariff# 1 com/acme/proxy/Tariff#label(). = -
+c com.acme.proxy.Tariff com/acme/proxy/Tariff# 0 com/acme/proxy/Tariff#price(). = -
+c com.acme.proxy.Tariff com/acme/proxy/Tariff# 0 com/acme/proxy/Tariff#adjust(). = -
+c com.acme.proxy.Tariff com/acme/proxy/Tariff# 0 com/acme/proxy/Tariff#changes(). = -
+c com.acme.proxy.Thermostat com/acme/proxy/Thermostat# 0 com/acme/proxy/Thermostat#describe(). = -
+c com.acme.proxy.Visit com/acme/proxy/Visit# 0 com/acme/proxy/Visit#visitor(). = -
+z 3AF949E0

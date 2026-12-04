@@ -1,0 +1,11 @@
+anjunar-positions 1
+f ap0/app/src/main/scala/com/acme/app/AuditEntry.scala
+f ap0/app/src/main/scala/com/acme/app/Conformance.scala
+p com/acme/app/AuditEntry# 0 7 13
+p com/acme/app/AuditEntry#`<init>`(). 0 7 23
+p com/acme/app/AuditEntry#action. 0 7 44
+p com/acme/app/AuditEntry#describe(). 0 8 7
+p com/acme/app/AuditEntry#user. 0 7 28
+p com/acme/app/Conformance. 1 16 8
+p com/acme/app/Conformance.main(). 1 24 7
+z FF297AD0

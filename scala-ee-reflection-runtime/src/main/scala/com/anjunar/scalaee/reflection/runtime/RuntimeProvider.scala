@@ -93,10 +93,13 @@ private[runtime] object RegistryAssembly:
     val notInherited = scala.collection.mutable.HashSet.empty[String]
     val metaEntries  = ArrayBuffer.empty[(MetaAnnotationEntry, Slot)]
     val shapes       = ArrayBuffer.empty[(MetadataModule, Seq[ProxyShapeSpec], Seq[InterceptedSpec])]
+    // Phase 6a (RR-24): the modules generated before the member-annotation records, whose specifications memberAnnotatedWith reads.
+    val unindexed    = scala.collection.mutable.HashSet.empty[String]
     for m <- modules do
       val index   = SpecCodec.decodeModuleIndex(m.index, "module '" + m.id + "'")
       val entries = index.entries
       notInherited ++= index.notInherited
+      if !index.membersIndexed then unindexed += m.id
       val first   = slots.size
       var s       = 0
       while s < entries.length do
@@ -115,7 +118,7 @@ private[runtime] object RegistryAssembly:
       while end < sorted.size && sorted(end).entry.id == sorted(k).entry.id do end += 1
       kept += (if end == k + 1 then sorted(k) else resolve(sorted.slice(k, end), strict, warn))
       k = end
-    new Registry(modules, kept.result(), notInherited.toSet, metaEntries.toVector, shapes.toVector)
+    new Registry(modules, kept.result(), notInherited.toSet, metaEntries.toVector, shapes.toVector, unindexed.toSet)
 
   /** One class described by more than one module (9.6), its descriptors in module id order. The owning module's
     * descriptor wins over adopted ones; two owning modules are a conflict. Among adopted descriptors with the same
