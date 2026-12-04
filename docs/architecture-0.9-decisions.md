@@ -1,6 +1,28 @@
 # Architecture draft 0.9: decisions for the project owner
 
-Date 2026-12-04. Companion to `docs/ARCHITECTURE.md`, draft 0.9, revision 12.
+Date 2026-12-04. Companion to `docs/ARCHITECTURE.md`, draft 0.9, revision 13.
+
+## Revision 13: summary
+
+Revision 13 folds in the last of the three parallel parts of phase 6: 6a-P, proxies, the index and the CDI requirements
+before the freeze (`docs/phase6/proxies-index.md`, evidence in `docs/phase6/evidence/proxies-index/`, branch
+`claude/phase6a-proxies-468b73`, merged into `master` as `df95dec`; evidence E-55, with CI runs 47233390082, all eleven
+jobs of its base green, and, after its merge of `a5ecf08`, 47279222093, all sixteen jobs green). 6b is under way.
+Appendix C of the architecture document lists the changes by section.
+
+* **6a-P.** `Reflection.ofInstance` of class proxies and `ProxyFactory.proxyShapeOf`; class forms named per request
+  with `@proxied(optional, delegating, intercepted)`; proxy reasons stored once as index symbols; the CDI draft's RR-3,
+  RR-12, RR-15 with Q-43, RR-19, RR-21 with Q-45, RR-24, RR-28, RR-29 and RR-30 met, through S5 for producer result
+  types, a positions side file and `SourcePositions`, JDK interfaces adopted from class files, R150,
+  `memberAnnotatedWith` and `memberMetaAnnotatedWith`, `@proxiedConstructor` and the manifest's `c` records; the open
+  points of the generated proxies closed or decided; R150 to R153; checks 21 to 30. No ABI change; every budget of 14.4
+  met. Every row of its section 11.2 is applied (9.2, 10.9, 11.4, 11.5, 11.6, 11.9, 12.5, 16.1, 16.4, 18), its open
+  issues are in the architecture's 11.10 and 16.6.
+* **Decisions.** P-1 to P-21 and the three merge decisions of its section 13 (P-M1 to P-M3 here) were taken by the
+  session as its report recommended, under the owner's standing instruction of 2026-12-03 (below). None is left open
+  for the owner. Q-43 is closed, Q-44 and Q-45 are built. Left to a consumer's request: protected primary constructors,
+  positions of parameters, serializable proxies. The native size of class proxies, which moved by a factor of three
+  with identical generated code, goes to 6b.
 
 ## Revision 12: summary
 
@@ -985,3 +1007,182 @@ record. *Rejected:* building it now.
 (architecture 14.4). *Reason:* 14.4 asks to write such code with the types already listed before pinning a new method;
 the change is three lines in a decoder that runs once per described class. *Rejected:* `collectionUsageUpdate` with
 `ArrayBuffer.apply$mcII$sp`.
+
+## Decisions of phase 6a-P (revision 13)
+
+Taken by session 6a-P on 2026-12-03 under the owner's standing instruction of that day ("nimm bei jeder Entscheidung
+deine eigene Empfehlung und frag nicht nach"), each as its report recommends (`docs/phase6/proxies-index.md`, 11.1 and
+13; E-55), and adopted in revision 13 unchanged. The decision leads each paragraph, then the reason and the alternative
+not taken. P-M1 to P-M3 are the decisions of the report's section 13, the merge of `master` `a5ecf08`.
+
+**P-1 — `Reflection.ofInstance` of a generated proxy.** **Decided on 2026-12-03:** for an intercepted subclass (S4)
+and a delegating class proxy (S5) it is the descriptor of the bean class the generated class extends, read from
+`getSuperclass`, without a call on the proxy, so also during an S4 constructor and for a proxy without target; for a
+trait proxy it is `None` (architecture 7.1, 11.5). *Reason:* `ofInstance` names the class the value is an instance of,
+and `isInstance` agrees; resolving the target would call the `TargetSource`, a contextual lookup with side effects, and
+fails without target; a shape of several traits has no single descriptor. *Rejected:* the target's descriptor for a
+delegating proxy; the trait's descriptor for a single-trait shape.
+
+**P-2 — `ProxyFactory.proxyShapeOf`.** **Decided on 2026-12-03:** a new method gives the shape of a delegating proxy
+(trait or S5, contextual or without target), `None` for an S4 instance, also under construction, and for a plain value
+(11.6). *Reason:* CDI and tools must tell a client proxy from an intercepted instance and from a bean, and the handle
+knows its shape at no cost. *Rejected:* no new method, frameworks keeping the shape themselves.
+
+**P-3 — Proxy reasons as index symbols.** **Decided on 2026-12-03:** the reasons of `x q`, `x u` and `x v` become
+symbols of the index's symbol table, after every other symbol, referenced by the new sub-tags `x Q`, `x U`, `x V`; the
+reader accepts both forms (10.9). This builds decision (2) of 2026-12-03 and resolves Q-44. *Reason:* additive under
+ABI 4 without the bytes of the text form; a reader of before skips the new records and reports "no reason recorded",
+only a poorer message; the symbol table is the index's one string table. The realistic module's reasons fell from 5,175
+to 518 bytes. *Rejected:* writing `x q/u/v` beside the new records for readers of before; a separate reason table `x r`.
+
+**P-4 — The class forms on the request.** **Decided on 2026-12-03:** `@proxied(optional, delegating = true,
+intercepted = true)`; `delegating` covers the trait shape and, for a class, S5; `intercepted` covers S4. A class gets
+the union over its requests, a request through meta-annotations the union over its routes to `@proxied`; a trait
+request without the delegating form registers nothing (11.4). This builds decision (1b) and CDI's RR-30. *Reason:* a
+trait shape is a delegating proxy, so an interception-only request (CDI's `@InterceptorBinding`) would register a class
+it never uses; one annotation keeps the meta-annotation routes, `optional` and the forms together; the defaults are
+phase 5's behaviour; a build setting cannot tell two annotations of one class apart. *Rejected:* forms that govern S5
+and S4 only, the trait shape always registered; one annotation per form (`@proxiedDelegating`, `@proxiedIntercepted`);
+a build setting.
+
+**P-5 — Diagnostics for forms not requested.** **Decided on 2026-12-03:** R138 and R139 only for a form the requests
+need; a form not requested is not generated, and its index reason says so (11.4, 12.5). *Reason:* `classShape` and
+`interceptable` keep answering why, as for every other missing form. *Rejected:* no reason recorded for a form not
+requested.
+
+**P-6 — CDI's RR-3, class result types.** **Decided on 2026-12-03:** a class result type without proxyable trait gets
+its delegating class proxy (S5) only, not S4 (11.4, 11.9). *Reason:* a producer constructs its product itself, so
+`newIntercepted` never creates it; a producer's interception is a delegating proxy with a fixed target (CDI's ADR-C17).
+*Rejected:* both forms.
+
+**P-7 — Q-45 and class parameter types.** **Decided on 2026-12-03:** `optional` on `@proxiedResult` and
+`@proxiedParameter`, R136 and R137 infos when every route says so, as for `@proxied`; a parameter type that is a class
+gets no S5 (11.4, 11.5). *Reason:* one rule for every request; a decorator's delegate is typed by the decorated types,
+which its delegate proxy implements as traits (CDI 9.4). *Rejected:* S5 for class parameter types too.
+
+**P-8 — CDI's RR-19, self-invocation.** **Decided on 2026-12-03:** an info R150 per class whose requested
+interception no intercepted subclass serves and a delegating proxy does, naming each call through `this` (written,
+implicit or a self alias; not `super`, not constructors) in the class's own method bodies to a member the proxy
+delegates, with caller and line (11.5, 12.5). *Reason:* only the framework knows which members are bound, so the
+generator cannot call a self-call wrong; without requested interception a self-call loses nothing; inherited bodies are
+reported on their own class. *Rejected:* a warning; a report for every class with a delegating proxy; inherited bodies
+too.
+
+**P-9 — S5 and private state of another instance.** **Decided on 2026-12-03:** no S5 when the code of the class, of
+an ancestor class or of their companion objects reaches a member that is not public on an instance other than `this`;
+R138 names it and its line; S4 is unaffected (11.4). *Reason:* a call on the proxy would read placeholders silently;
+ancestors and companions reach the same private state; S4 runs on real state. *Rejected:* generating S5 and documenting
+the hazard; checking the class's own body only.
+
+**P-10 — The inertness rule.** **Decided on 2026-12-03:** the rule set stays closed as built (literals, constructor
+parameters, `None`, `Nil`, empty allowlisted collections by `empty`, an empty factory call or an allocation with
+literal arguments, atomics and locks, `uninitialized`; lazy vals, objects and definitions are not run), with one
+negative fixture per expression form that is not inert; `uninitialized` is recognised by owner, not by the package
+object's name (11.4, R26). *Reason:* a closed list is auditable; a lambda captures `this`, which on the proxy is
+placeholders; arithmetic on placeholders gains nothing. *Rejected:* admitting side-effect-free expressions (arithmetic,
+lambdas, conditionals).
+
+**P-11 — Placeholders of S5.** **Decided on 2026-12-03:** value classes (over `Long` and `Double`), repeated and
+`using` constructor parameters are passed as `null.asInstanceOf[T]`; a by-name parameter becomes a by-name parameter of
+the proxy class, forwarded to the superclass, and the creation fills it through the SPI's `ByNameCall` with an
+anonymous `Function0` whose value is `null.asInstanceOf[T]`; a by-name parameter whose type names a class type
+parameter is not proxyable; opaque types of this and, since the merge with 6a-T, of other modules render and work
+(10.1, 11.4; check 24). *Reason:* `null.asInstanceOf[V]` of a value class over a primitive is its zero, of a reference
+its null, and the target, not the proxy, holds the state; a placeholder passed by name compiles to a closure, which
+ADR-006 forbids in generated code; a `null` thunk throws where an inert initialiser evaluates the parameter.
+*Rejected:* a placeholder per kind (`0L`, a dummy value class); a `null` thunk.
+
+**P-12 — Extension methods.** **Decided on 2026-12-03:** overridden as extension methods (`extension (p0: T) override
+def m...`), since E164 forbids a plain override; one whose receiver is not the one parameter of its first clause (a
+leading `using` clause) is not proxyable, R131 or R138 (11.4). *Reason:* a trait or bean with an extension method is
+ordinary Scala; the receiver form covers it, and the leading-`using` form is rare. *Rejected:* not proxyable at all.
+
+**P-13 — Given members.** **Decided on 2026-12-03:** an abstract given is overridden like any `def`; a given alias is
+final, so a trait with one is not proxyable and a class with one has no S5 (its S4 leaves it alone), with "a given
+alias, which Scala makes final" in R131 or R138 (11.4, 16.6). *Reason:* Scala makes given aliases final; the diagnostic
+names the cause, and an abstract given in a trait is the remedy. *Rejected:* treating given aliases specially by
+overriding the alias's lazy val.
+
+**P-14 — `js.Any` types.** **Decided on 2026-12-03:** a type that extends `scala.scalajs.js.Any` is not proxyable and
+has no class proxies (R131, R130), recognised by name and tested on the JVM with a stand-in in the negative library
+(11.4, 16.6). *Reason:* a generated Scala class cannot extend a JavaScript trait, and the build should not fail in
+generated code. *Rejected:* generating and letting the Scala.js compiler fail.
+
+**P-15 — Serialisation.** **Decided on 2026-12-03:** generated proxies are not serializable; on the JVM
+`ObjectOutputStream` throws `NotSerializableException` naming the handle class, and a native image without
+serialisation registrations refuses the proxied class itself, with `MissingSerializationRegistrationError`; R151, an
+info, where a proxied type declares `java.io.Serializable` in its source, not for case classes, enums and objects
+(11.4, 16.6; check 26). *Reason:* a transient handle would deserialise a proxy that silently skips interception;
+serializable handles need serializable interceptors and target sources, which is CDI passivation work (its phase C4).
+*Rejected:* a transient handle; serializable handles.
+
+**P-16 — CDI's RR-28, the constructor of the class proxies.** **Decided on 2026-12-03:** a new build-time marker
+`@proxiedConstructor`, on a constructor or on an annotation class (CDI's `@Inject`), chooses the public constructor
+both class proxies call; the index records it as `x I` after the intercepted class's records when it is not the primary
+one, and `newIntercepted` validates against it; a chosen secondary constructor must be inert for S5; two chosen
+constructors give no class proxies; a protected primary constructor is not supported, and R130, R138 and R139 suggest
+`@proxiedConstructor` (10.9, 11.4, 16.6). This builds decision (1c). *Reason:* Reflection knows no CDI names (the
+marker pattern of `@proxied`); a subclass calls one superclass constructor, so one subclass per constructor multiplies
+classes; the descriptor lists public constructors only, and generated metadata cannot call a protected one. *Rejected:*
+recognising CDI's `@Inject` by name; one intercepted subclass per public constructor; describing protected constructors.
+
+**P-17 — CDI's RR-24, member annotations.** **Decided on 2026-12-03:** `ClassRegistry.memberAnnotatedWith[A]` and
+`memberMetaAnnotatedWith[A]` list the classes whose constructors, properties, methods or their parameters carry `A` in
+their effective annotations, stereotypes as in `metaAnnotatedWith`; the index records the annotation classes per entry
+as `x M` after `x c`, and the module flag `x w` before the first entry says that it does; a module without the flag has
+its classes' specifications decoded on the first query; which member carries the annotation is left to the descriptor
+(9.4, 10.9). *Reason:* a class list is what a CDI bean scan needs first, and it then reads the descriptor anyway;
+per-member records cost a string per member in every index; without the flag a reader could not tell "no member
+annotations" from "generated before 6a". *Rejected:* one `x M` per member with its id; a query that returns members; no
+module flag.
+
+**P-18 — CDI's RR-12, source positions.** **Decided on 2026-12-03:** a side file `<module id>.positions` beside the
+build manifest, format `anjunar-positions 1` (a file table `f`, one `p SymbolId file line column` per class,
+constructor, property and method in `SymbolId` order, the end record `z`), with `SourcePositions.resource(moduleId)`
+and `SourcePositions.parse` in the API; paths as the generator's diagnostics name them, never absolute; none for
+members flattened from ancestors outside the module; the runtime never reads it, and native images do not contain it
+(9.2). *Reason:* the index and the specifications are on the run-time path and in every native image (the budgets of
+14.4); the manifest is the generator's input on dependency class paths and would grow for every downstream generator
+run. *Rejected:* positions in the index or the class specifications; positions in the build manifest.
+
+**P-19 — CDI's RR-15 and Q-43, JDK interfaces.** **Decided on 2026-12-03:** yes, on request: a literal
+`reflectionAdopt` name that matches no TASTy file and has a class file in the JDK or on the class path is adopted from
+the class file as in 9.6, with the Java interfaces it extends that declare members and that no module describes (R152,
+an info); its metadata class lives in the module's generated package, because `java.*` and the packages of named JDK
+modules cannot hold classes of the class path; a name without class file is R153; a Java bean setter is matched by name
+and parameter type (9.6, 11.4; check 29). *Reason:* explicit over transparent, the build names what it describes, as
+for library classes; the JDK proxies were replaced by generated ones on 2026-12-03; CDI's standard producer pattern
+(`def connection: java.sql.Connection`) needs it. *Rejected:* adopting every JDK interface a shape request names,
+without a setting; JDK proxies for them; no JDK interfaces.
+
+**P-20 — CDI's RR-29, ancestors of another module.** **Decided on 2026-12-03:** the build manifest records, per
+described class that a generated class of another module can extend, its members as the class proxies need them (`c`
+records, in specification order, with why generated code cannot call a member); a class whose described base class is
+of another module gets both class proxies (9.2, 11.4; check 23). *Reason:* the manifest is already the generator's
+input on dependency class paths, with the trait records `p` and `q` for the same purpose; decoding generated classes at
+build time would tie the generator to the runtime's codec of that module's ABI; describing the ancestor again
+duplicates work and ignores the upstream module's own accessibility findings. *Rejected:* decoding the ancestor's
+specification from the dependency's module class; describing the ancestor again from its TASTy.
+
+**P-21 — Measuring the forms.** **Decided on 2026-12-03:** the size harness measures the forms by requests
+(`@proxied(intercepted = false)`, `@proxied(delegating = false)`) at 1 and 100 classes, against `master`'s `@proxied`
+at 1, 10 and 100 (11.8). *Reason:* the harness isolates proxies from metadata with its descriptor-only program, as
+phase 5 and milestone 6 of the generated proxies did; the realistic module has no proxy requests. *Rejected:*
+hand-written requests on the realistic module.
+
+**P-M1 — The letter of RR-28's index record.** **Decided on 2026-12-03:** at the merge with 6a-T the index record of
+the constructor an intercepted subclass calls moved from `x K` to `x I`; part T's class-specification record keeps `x
+K` (10.9). *Reason:* the two never meet in one decoder, but one letter with two meanings invites a wrong reader, and no
+reader of before knew either record, so renaming costs nothing before the freeze. *Rejected:* both as `x K`.
+
+**P-M2 — Three collection calls the merge's check found.** **Decided on 2026-12-03:** `Seq.sortBy` in the codec's
+positions encoder, `Vector.iterator` in `SourcePositions.parse` and `Iterable.foreach` in the registry's
+member-annotation index go through calls the list already pins; the list stays at 309 entries (14.4). *Reason:* 14.4
+asks for code with the types already listed first, and each change is one line, as T14 of 6a-T. *Rejected:*
+`collectionUsageUpdate` with three entries.
+
+**P-M3 — `verify-static.ps1` and its environment.** **Decided on 2026-12-03:** the script restores
+`SCALA_EE_SCALA_VERSION` and `SBT_OPTS` in the calling process when it ends, also on a terminating error (14.2).
+*Reason:* `-ScalaVersion 3.10.1` left the variable set, so a later build from the same process ran with 3.10.1, which
+invalidated one run of the checks driver. *Rejected:* clearing the variable in each caller, as the checks driver first did
+(named here; the report records the fix, not an alternative).
