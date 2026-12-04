@@ -1,0 +1,95 @@
+# Phase 6b, item 4: build-time initialisation (13.4, CDI RR-14). Branch at 99c500e plus the uncommitted 6b measuring
+# changes; Oracle GraalVM 25.3.4.1, every image with -J-Xmx8g --exact-reachability-metadata -H:+ReportExceptionStackTraces.
+# Sizes do not depend on load; times are from a shared machine (5 cold processes per configuration, medians).
+
+## 1. --initialize-at-build-time=com.anjunar.scalaee.reflection (framework and generated Module classes only), startup.Main, 100 classes
+# the image build fails:
+The build process encountered an unexpected error:
+
+com.oracle.graal.pointsto.util.ParallelExecutionException: An object of type 'scala.collection.immutable.Vector1' was found in the image heap. This type, however, is marked for initialization at image run time for the following reason: classes are initialized at run time by default.
+This is not allowed for correctness reasons: All objects that are stored in the image heap must be initialized at build time.
+
+You now have two options to resolve this:
+
+1) If it is intended that objects of type 'scala.collection.immutable.Vector1' are persisted in the image heap, add 
+
+    '--initialize-at-build-time=scala.collection.immutable.Vector1'
+
+to the native-image arguments. Note that initializing new types can store additional objects to the heap. It is advised to check the static fields of 'scala.collection.immutable.Vector1' to see if they are safe for build-time initialization,  and that they do not contain any sensitive data that should not become part of the image.
+
+2) If these objects should not be stored in the image heap, you can use 
+
+    '--trace-object-instantiation=scala.collection.immutable.Vector1'
+
+to find classes that instantiate these objects. Once you found such a class, you can mark it explicitly for run time initialization with 
+
+    '--initialize-at-run-time=<culprit>'
+
+to prevent the instantiation of the object.
+
+If you are seeing this message after upgrading to a new GraalVM release, this means that some objects ended up in the image heap without their type being marked with --initialize-at-build-time.
+To fix this, include '--initialize-at-build-time=scala.collection.immutable.Vector1' in your configuration. If the classes do not originate from your code, it is advised to update all library or framework dependencies to the latest version before addressing this error.
+
+The following detailed trace displays from which field in the code the object was reached.
+Object was reached by
+  scanning root constant scala.collection.immutable.Vector1@115df3cb: Vector(ModuleInfo(com_anjunar_ap0_startup100,4,Vector(big/p000/C00000#, big/p000... embedded in
+    <unknown>
+  at startup.Main$.main(String[]) [bci: -5]
+
+## 2. --initialize-at-build-time=com.anjunar.scalaee.reflection,scala, start-up harness (ap0Startup10000/startupMeasure), 100 classes
+# startup: 5 fresh processes per configuration; main class startup.Main; 2026-12-04T06:18:13.025926500
+native, empty program:              process wall median 22.0 ms (min 22, max 58; 58,23,22,22,22); registry bootstrap n/a; first descriptor n/a; first invocation n/a; exit codes 0
+native, without metadata:           process wall median 26.0 ms (min 26, max 33; 33,27,26,26,26); registry bootstrap median 795.0 us (min 792, max 861; 820,792,795,792,861); first descriptor n/a; first invocation n/a; exit codes 0
+native, with metadata:              process wall median 36.0 ms (min 27, max 56; 56,53,36,28,27); registry bootstrap median 971.0 us (min 952, max 1043; 1043,971,952,963,975); first descriptor median 1045.0 us (min 1025, max 1126; 1126,1045,1025,1037,1048); first invocation median 1050.0 us (min 1030, max 1133; 1133,1050,1030,1042,1053); exit codes 0
+native executables: with metadata 15745024 bytes (build 19.365 s), without 14295040 bytes (build 17.928 s)
+build-time initialisation options: --initialize-at-build-time=com.anjunar.scalaee.reflection,scala
+native, with metadata, registry initialised at build time: process wall median 28.0 ms (min 27, max 54; 54,27,27,28,29); registry bootstrap median 0.0 us (min 0, max 0; 0,0,0,0,0); first descriptor median 142.0 us (min 127, max 221; 221,130,150,127,142); first invocation median 154.0 us (min 135, max 231; 231,139,161,135,154); exit codes 0
+native executable, registry initialised at build time: 15286272 bytes (build 18.656 s)
+builder startup-100-with-metadata: 1,5s (8,3% of total time) in 413 GCs | Peak RSS: 2,29GiB | CPU load: 16,17
+builder startup-100-without-metadata: 1,4s (8,5% of total time) in 366 GCs | Peak RSS: 2,05GiB | CPU load: 15,89
+builder startup-100-build-time-init: 1,4s (8,3% of total time) in 372 GCs | Peak RSS: 2,12GiB | CPU load: 15,84
+
+## 3. The same options, 1,000 classes
+# startup: 5 fresh processes per configuration; main class startup.Main; 2026-12-04T06:21:04.362036500
+native, empty program:              process wall median 22.0 ms (min 22, max 46; 46,22,22,22,23); registry bootstrap n/a; first descriptor n/a; first invocation n/a; exit codes 0
+native, without metadata:           process wall median 29.0 ms (min 28, max 34; 34,29,28,29,28); registry bootstrap median 881.0 us (min 805, max 1023; 1023,881,924,834,805); first descriptor n/a; first invocation n/a; exit codes 0
+native, with metadata:              process wall median 29.0 ms (min 28, max 53; 53,30,29,28,28); registry bootstrap median 1492.0 us (min 1477, max 1657; 1657,1477,1549,1492,1478); first descriptor median 1562.0 us (min 1545, max 1766; 1766,1545,1617,1562,1551); first invocation median 1568.0 us (min 1552, max 1775; 1775,1552,1623,1568,1558); exit codes 0
+native executables: with metadata 18124800 bytes (build 21.831 s), without 14295040 bytes (build 18.883 s)
+build-time initialisation options: --initialize-at-build-time=com.anjunar.scalaee.reflection,scala
+native, with metadata, registry initialised at build time: process wall median 29.0 ms (min 26, max 55; 55,27,31,29,26); registry bootstrap median 1.0 us (min 1, max 1; 1,1,1,1,1); first descriptor median 143.0 us (min 131, max 230; 230,133,156,131,143); first invocation median 150.0 us (min 137, max 241; 241,140,166,137,150); exit codes 0
+native executable, registry initialised at build time: 18264064 bytes (build 20.724 s)
+builder startup-1000-with-metadata: 1,7s (8,3% of total time) in 419 GCs | Peak RSS: 2,44GiB | CPU load: 15,70
+builder startup-1000-without-metadata: 1,4s (8,5% of total time) in 358 GCs | Peak RSS: 2,05GiB | CPU load: 15,94
+builder startup-1000-build-time-init: 1,6s (8,2% of total time) in 371 GCs | Peak RSS: 2,27GiB | CPU load: 15,70
+
+## 4. The same options, realistic module (ap0Realistic/measureNative with SCALA_EE_MEASURE_BUILD_TIME_INIT)
+# realistic: measurements of 17.5 (main class real.Main, 5 cold processes per configuration)
+JVM, with metadata:        registry bootstrap median 114143 us (min 107917, max 116923; all 114692,116923,114143,107917,109476); first descriptor median 155301 us (min 148880, max 158477; all 158477,155301,157792,149702,148880); first invocation median 163825 us (min 157516, max 168055; all 168055,163825,166931,158834,157516); process wall median 262 ms (min 256, max 309; all 309,262,268,261,256); exit codes 0
+JVM, without metadata:     registry bootstrap median 92924 us (min 92241, max 103181; all 103181,92666,93105,92924,92241); first descriptor median 95341 us (min 94766, max 105674; all 105674,95174,95531,95341,94766); first invocation n/a; process wall median 186 ms (min 185, max 210; all 210,185,187,186,186); exit codes 0
+JVM stdout (with):         realistic module: 1088 described classes in modules com_anjunar_ap0_realistic | Customer: 38 members, 17 fields; rename -> Some(Bea); score() -> 0; updated name -> Eve; Address.newArray(2) -> 2; email is parameter Some(email#2); Event children Some(Created,Renamed); @Entity Some(Map(table -> Str(customer_44)))
+JVM stdout (without):      realistic module: 0 described classes in modules  | Customer: not described (no metadata on the classpath)
+native build, with metadata:    33.673 s, executable 44187648 bytes (42,14 MiB)
+native build, without metadata: 19.238 s, executable 15872000 bytes (15,14 MiB)
+native build, without metadata, application reachable: 41.169 s, executable 37089280 bytes (35,37 MiB)
+metadata adds: 28315648 bytes (27,00 MiB)
+of which application code made reachable: 21217280 bytes (20,23 MiB); metadata alone: 7098368 bytes (6,77 MiB)
+native, with metadata:     registry bootstrap median 1932 us (min 1901, max 11609; all 11609,1932,1998,1924,1901); first descriptor median 2166 us (min 2120, max 13818; all 13818,2166,2245,2154,2120); first invocation median 2351 us (min 2291, max 15107; all 15107,2334,2419,2351,2291); process wall median 32 ms (min 30, max 91; all 91,30,32,32,31); exit codes 0
+native, without metadata:  registry bootstrap median 932 us (min 897, max 989; all 970,897,989,932,932); first descriptor median 935 us (min 900, max 992; all 973,900,992,934,935); first invocation n/a; process wall median 28 ms (min 27, max 60; all 60,27,28,30,28); exit codes 0
+native, reachable:         registry bootstrap median 860 us (min 857, max 917; all 917,882,858,857,860); first descriptor median 865 us (min 862, max 925; all 925,887,864,862,865); first invocation n/a; process wall median 28 ms (min 27, max 70; all 70,28,28,27,27); exit codes 0
+native stdout (with):      realistic module: 1088 described classes in modules com_anjunar_ap0_realistic | Customer: 38 members, 17 fields; rename -> Some(Bea); score() -> 0; updated name -> Eve; Address.newArray(2) -> 2; email is parameter Some(email#2); Event children Some(Created,Renamed); @Entity Some(Map(table -> Str(customer_44)))
+build-time initialisation options: --initialize-at-build-time=com.anjunar.scalaee.reflection,scala
+native build, with metadata, registry initialised at build time: 33.263 s, executable 43106304 bytes (41,11 MiB)
+native, registry initialised at build time: registry bootstrap median 0 us (min 0, max 0; all 0,0,0,0,0); first descriptor median 322 us (min 313, max 487; all 487,322,339,313,317); first invocation median 572 us (min 553, max 787; all 787,572,591,553,563); process wall median 29 ms (min 28, max 49; all 49,28,29,30,28); exit codes 0
+native stdout (build-time init): realistic module: 1088 described classes in modules com_anjunar_ap0_realistic | Customer: 38 members, 17 fields; rename -> Some(Bea); score() -> 0; updated name -> Eve; Address.newArray(2) -> 2; email is parameter Some(email#2); Event children Some(Created,Renamed); @Entity Some(Map(table -> Str(customer_44)))
+builder realistic-with-metadata: 3,1s (9,6% of total time) in 820 GCs | Peak RSS: 3,35GiB | CPU load: 17,16
+builder realistic-without-metadata: 1,5s (8,4% of total time) in 369 GCs | Peak RSS: 2,19GiB | CPU load: 16,32
+builder realistic-reachable-without-metadata: 3,6s (9,2% of total time) in 617 GCs | Peak RSS: 7,90GiB | CPU load: 13,41
+builder realistic-build-time-init: 3,0s (9,4% of total time) in 788 GCs | Peak RSS: 3,28GiB | CPU load: 17,31
+
+## 5. Image composition, 100 classes (builder summary)
+with metadata:
+   7,15MiB (47,62%) for code area:    10.879 compilation units
+   7,44MiB (49,53%) for image heap:  109.924 objects and 6 resources
+registry initialised at build time:
+   6,85MiB (47,00%) for code area:    10.477 compilation units
+   7,31MiB (50,16%) for image heap:  110.075 objects and 5 resources

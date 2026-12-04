@@ -15,7 +15,8 @@ import com.acme.proxy.*
   * with its range. The loop's own cost is included in every row. Generated proxies, milestone 6: also the class proxies,
   * `Tariff.price(Int): Long` directly, through the intercepted subclass (S4) and through the delegating class proxy (S5),
   * with 0, 1 and 3 interceptors. In a native image the JDK proxy needs a registration, which the harness supplies
-  * (project/Phase5.scala); the suite's own image has none.
+  * (project/Phase5.scala); the suite's own image has none. Phase 6b: the three interceptors also as three different
+  * classes (`distinct`), as CDI's chains are; three of one class are `3 interceptors`.
   */
 object CallOverhead:
 
@@ -24,6 +25,12 @@ object CallOverhead:
   final val Warmup = 2
 
   private final class Pass extends Interceptor:
+    def aroundInvoke(c: InvocationContext): Any = c.proceed()
+  private final class PassA extends Interceptor:
+    def aroundInvoke(c: InvocationContext): Any = c.proceed()
+  private final class PassB extends Interceptor:
+    def aroundInvoke(c: InvocationContext): Any = c.proceed()
+  private final class PassC extends Interceptor:
     def aroundInvoke(c: InvocationContext): Any = c.proceed()
 
   private final class Contextual(initial: AnyRef) extends TargetSource[AnyRef]:
@@ -43,6 +50,8 @@ object CallOverhead:
   def loop5(x: Exotic): Long = { var s = 0L; var i = 0; while i < Calls do { s += x ++ i; i += 1 }; s }
   def loop6(x: Exotic): Long = { var s = 0L; var i = 0; while i < Calls do { s += x ++ i; i += 1 }; s }
   def loop7(x: Exotic): Long = { var s = 0L; var i = 0; while i < Calls do { s += x ++ i; i += 1 }; s }
+  def loop8(x: Exotic): Long = { var s = 0L; var i = 0; while i < Calls do { s += x ++ i; i += 1 }; s }
+  def loop9(x: Exotic): Long = { var s = 0L; var i = 0; while i < Calls do { s += x ++ i; i += 1 }; s }
 
   // Generated proxies, milestone 6: class proxies, method `Tariff.price(units: Int): Long`. One loop per variant.
   def classLoop0(x: Tariff): Long = { var s = 0L; var i = 0; while i < Calls do { s += x.price(i); i += 1 }; s }
@@ -52,6 +61,8 @@ object CallOverhead:
   def classLoop4(x: Tariff): Long = { var s = 0L; var i = 0; while i < Calls do { s += x.price(i); i += 1 }; s }
   def classLoop5(x: Tariff): Long = { var s = 0L; var i = 0; while i < Calls do { s += x.price(i); i += 1 }; s }
   def classLoop6(x: Tariff): Long = { var s = 0L; var i = 0; while i < Calls do { s += x.price(i); i += 1 }; s }
+  def classLoop7(x: Tariff): Long = { var s = 0L; var i = 0; while i < Calls do { s += x.price(i); i += 1 }; s }
+  def classLoop8(x: Tariff): Long = { var s = 0L; var i = 0; while i < Calls do { s += x.price(i); i += 1 }; s }
 
   /** Rounds of `loops` over `variants`: ns per call, per variant and round; every variant's checksum must agree. */
   private def measure[A](variants: Array[(String, A)], loop: (Int, A) => Long): Array[Array[Double]] =
@@ -86,6 +97,9 @@ object CallOverhead:
     def chain(n: Int): Member => Seq[Interceptor] =
       val interceptors = Seq.fill[Interceptor](n)(new Pass)
       (_: Member) => interceptors
+    val distinct: Member => Seq[Interceptor] =
+      val interceptors = Seq[Interceptor](new PassA, new PassB, new PassC)
+      (_: Member) => interceptors
     val variants: Array[(String, Exotic)] = Array(
       "direct"                          -> impl,
       "jdk proxy, direct handler"       -> Proxy.newProxyInstance(classOf[Exotic].getClassLoader, Array[Class[?]](classOf[Exotic]), new Trivial(impl)).asInstanceOf[Exotic],
@@ -94,7 +108,9 @@ object CallOverhead:
       "proxy, fixed, 3 interceptors"    -> factory.newProxy(shape, fixed, chain(3)).asInstanceOf[Exotic],
       "proxy, context, 0 interceptors"  -> factory.newProxy(shape, contextual, chain(0)).asInstanceOf[Exotic],
       "proxy, context, 1 interceptor"   -> factory.newProxy(shape, contextual, chain(1)).asInstanceOf[Exotic],
-      "proxy, context, 3 interceptors"  -> factory.newProxy(shape, contextual, chain(3)).asInstanceOf[Exotic]
+      "proxy, context, 3 interceptors"  -> factory.newProxy(shape, contextual, chain(3)).asInstanceOf[Exotic],
+      "proxy, fixed, 3 distinct"        -> factory.newProxy(shape, fixed, distinct).asInstanceOf[Exotic],
+      "proxy, context, 3 distinct"      -> factory.newProxy(shape, contextual, distinct).asInstanceOf[Exotic]
     )
     println("platform: " + (if System.getProperty("org.graalvm.nativeimage.imagecode") != null then "native image" else "JVM " + System.getProperty("java.vm.name") + " " + System.getProperty("java.vm.version")))
     val results = measure[Exotic](variants, (v, x) =>
@@ -106,7 +122,9 @@ object CallOverhead:
         case 4 => loop4(x)
         case 5 => loop5(x)
         case 6 => loop6(x)
-        case _ => loop7(x)
+        case 7 => loop7(x)
+        case 8 => loop8(x)
+        case _ => loop9(x)
     )
     println("method Exotic.++(Int): Int, " + Calls + " calls per round, " + Rounds + " rounds, first " + Warmup + " warm-up; ns per call: median [min, max] of the measured rounds, loop included")
     report(variants, results)
@@ -124,7 +142,9 @@ object CallOverhead:
       "S4 intercepted, 3 interceptors"  -> intercepted(3),
       "S5 delegating, 0 interceptors"   -> delegating(0),
       "S5 delegating, 1 interceptor"    -> delegating(1),
-      "S5 delegating, 3 interceptors"   -> delegating(3)
+      "S5 delegating, 3 interceptors"   -> delegating(3),
+      "S4 intercepted, 3 distinct"      -> factory.newIntercepted(tariff, Seq(3L, "t"), distinct),
+      "S5 delegating, 3 distinct"       -> factory.newProxy(tariffShape, TargetSource.fixed[AnyRef](new Tariff(3L, "t")), distinct).asInstanceOf[Tariff]
     )
     val classResults = measure[Tariff](classVariants, (v, x) =>
       v match
@@ -134,7 +154,9 @@ object CallOverhead:
         case 3 => classLoop3(x)
         case 4 => classLoop4(x)
         case 5 => classLoop5(x)
-        case _ => classLoop6(x)
+        case 6 => classLoop6(x)
+        case 7 => classLoop7(x)
+        case _ => classLoop8(x)
     )
     println("method Tariff.price(Int): Long, the same rounds")
     report(classVariants, classResults)

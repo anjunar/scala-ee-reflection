@@ -16,12 +16,20 @@ object Ap0 {
 
   val ConformanceMain = "com.acme.app.Conformance"
 
+  /** 13.4 (phase 6b, docs/phase6/performance.md section 5): the options under which the registry is assembled while the
+    * image is built and stored in the image heap. The registry is made of Scala collections, so the Scala library is
+    * initialised at build time with the framework's packages (the API, the runtime and the generated `Module` classes);
+    * the framework's packages alone are rejected by the image builder. An opt-in of the application, not a default.
+    */
+  val BuildTimeInit: Seq[String] = Seq("--initialize-at-build-time=com.anjunar.scalaee.reflection,scala")
+
   // All AP0 tasks have side effects (processes, files); they must never be served from sbt 2's task cache.
   @transient val conformanceClasspath = taskKey[Seq[File]]("Run-time classpath of the AP0 conformance main")
   @transient val jvmConformance       = taskKey[RunResult]("Runs the AP0 conformance main on the JVM (separate process)")
   @transient val nativeImage          = taskKey[NativeBuild]("Builds the AP0 conformance main as a native executable")
   @transient val nativeConformance    = taskKey[RunResult]("Runs the native AP0 conformance executable")
   @transient val nativeCompare        = taskKey[Unit]("Runs the conformance main on the JVM and natively and compares the result lines")
+  @transient val nativeCompareBuildTimeInit = taskKey[Unit]("13.4 (phase 6b): the conformance main in a native image whose registry is initialised at image build time, result lines compared with the JVM's")
   @transient val forbiddenApiCheck    = taskKey[Unit]("ADR-007: scans api, runtime and metadata class files for forbidden APIs")
   @transient val agentTrace           = taskKey[Unit]("13.5: runs the conformance main under native-image-agent, restricted to framework and application callers")
   @transient val measureNative        = taskKey[Unit]("17.5: native build time and size with and without metadata; time to first descriptor on JVM and native")
@@ -268,8 +276,19 @@ object Ap0 {
     report += s"native, without metadata:  ${series(runsWithout)}"
     runsReach.foreach(rs => report += s"native, reachable:         ${series(rs)}")
     report += s"native stdout (with):      ${runsWith.head.stdout.mkString(" | ")}"
+    // Phase 6b (13.4): with SCALA_EE_MEASURE_BUILD_TIME_INIT (native-image options separated by spaces), a fourth image
+    // of the program with metadata whose registry is initialised while the image is built.
+    val bti = sys.env.get("SCALA_EE_MEASURE_BUILD_TIME_INIT").map(_.trim).filter(_.nonEmpty).map(_.split(' ').toSeq)
+    bti.foreach { options =>
+      val b  = buildNative(withMetadata, out, log, mainClass, s"$label-build-time-init", options)
+      val rs = native(b, "build-time-init")
+      report += s"build-time initialisation options: ${options.mkString(" ")}"
+      report += s"native build, with metadata, registry initialised at build time: ${b.buildMillis / 1000.0} s, executable ${b.sizeBytes} bytes (${mib(b.sizeBytes)})"
+      report += s"native, registry initialised at build time: ${series(rs)}"
+      report += s"native stdout (build-time init): ${rs.head.stdout.mkString(" | ")}"
+    }
     // The image builder's own summary line (peak RSS, CPU load) of every build.
-    for (n <- Seq(s"$label-with-metadata", s"$label-without-metadata") ++ reachable.map(_ => s"$label-reachable-without-metadata")) {
+    for (n <- Seq(s"$label-with-metadata", s"$label-without-metadata") ++ reachable.map(_ => s"$label-reachable-without-metadata") ++ sys.env.get("SCALA_EE_MEASURE_BUILD_TIME_INIT").filter(_.trim.nonEmpty).map(_ => s"$label-build-time-init")) {
       val peak = lines(out / (n + ".native-image-build.log")).find(_.contains("Peak RSS")).map(_.trim).getOrElse("n/a")
       report += s"builder $n: $peak"
     }

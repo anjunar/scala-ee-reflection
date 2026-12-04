@@ -270,6 +270,13 @@ lazy val ap0Native = project
     Ap0.nativeImage := Ap0.buildNative(Ap0.conformanceClasspath.value, target.value / "ap0", streams.value.log),
     Ap0.nativeConformance := Ap0.runNative(Ap0.nativeImage.value, target.value / "ap0", streams.value.log),
     Ap0.nativeCompare := Ap0.compare(Ap0.jvmConformance.value, Ap0.nativeConformance.value, target.value / "ap0", streams.value.log),
+    // 13.4 (phase 6b): the same main with the registry initialised at image build time (Ap0.BuildTimeInit).
+    Ap0.nativeCompareBuildTimeInit := {
+      val out   = target.value / "ap0" / "build-time-init"
+      val log   = streams.value.log
+      val image = Ap0.buildNative(Ap0.conformanceClasspath.value, out, log, Ap0.ConformanceMain, "ap0-conformance-build-time-init", Ap0.BuildTimeInit)
+      Ap0.compare(Ap0.jvmConformance.value, Ap0.runNative(image, out, log), out, log)
+    },
     // Equivalence oracle: the full registry dump of the conformance main, on the JVM and in the native image.
     Ap0.registryDump := Ap0.dumpRegistry(
       Ap0.conformanceClasspath.value,
