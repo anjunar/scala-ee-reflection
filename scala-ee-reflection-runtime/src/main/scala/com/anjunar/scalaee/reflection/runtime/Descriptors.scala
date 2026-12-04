@@ -596,22 +596,31 @@ private[runtime] final class ArgumentChecks(parameters: Vector[ParameterImpl]):
   /** The position of the first argument that fails its check, `-1` if every argument passes. `args.length == count`.
     * Up to four arguments without a loop (phase 6b, docs/phase6/performance.md section 4): every index into `args` is
     * then a constant, and a JIT that inlines the call keeps the caller's fresh argument array out of the heap; escape
-    * analysis does not replace an array that is read at a variable index.
+    * analysis does not replace an array that is read at a variable index. One small method per count, so that each
+    * stays under C2's limit for inlining a hot method (`FreqInlineSize`, 325 bytes of bytecode): a single method with
+    * every case was 647 bytes, which C2 called out of line, so that the array escaped even with no argument.
     */
   def firstFailure(args: Array[Any]): Int =
     (count: @scala.annotation.switch) match
       case 0 => -1
-      case 1 => if fails(0, args(0)) then 0 else -1
-      case 2 => if fails(0, args(0)) then 0 else if fails(1, args(1)) then 1 else -1
-      case 3 => if fails(0, args(0)) then 0 else if fails(1, args(1)) then 1 else if fails(2, args(2)) then 2 else -1
-      case 4 =>
-        if fails(0, args(0)) then 0 else if fails(1, args(1)) then 1 else if fails(2, args(2)) then 2 else if fails(3, args(3)) then 3 else -1
-      case _ =>
-        var i = 0
-        while i < count do
-          if fails(i, args(i)) then return i
-          i += 1
-        -1
+      case 1 => first1(args)
+      case 2 => first2(args)
+      case 3 => first3(args)
+      case 4 => first4(args)
+      case _ => firstOfMany(args)
+
+  private def first1(args: Array[Any]): Int = if fails(0, args(0)) then 0 else -1
+  private def first2(args: Array[Any]): Int = if fails(0, args(0)) then 0 else if fails(1, args(1)) then 1 else -1
+  private def first3(args: Array[Any]): Int =
+    if fails(0, args(0)) then 0 else if fails(1, args(1)) then 1 else if fails(2, args(2)) then 2 else -1
+  private def first4(args: Array[Any]): Int =
+    if fails(0, args(0)) then 0 else if fails(1, args(1)) then 1 else if fails(2, args(2)) then 2 else if fails(3, args(3)) then 3 else -1
+  private def firstOfMany(args: Array[Any]): Int =
+    var i = 0
+    while i < count do
+      if fails(i, args(i)) then return i
+      i += 1
+    -1
 
   private inline def fails(i: Int, v: Any): Boolean =
     if v == null then primitive(i)
