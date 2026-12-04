@@ -7,8 +7,9 @@ Date 2026-12-04. Companion to `docs/ARCHITECTURE.md`, version 1.0, frozen (revis
 Revision 15 is the architecture of 1.0, frozen. It folds in 6c, the API and ABI freeze and 1.0
 (`docs/phase6/freeze.md`, evidence in `docs/phase6/evidence/freeze/`, branch `claude/nervous-brahmagupta-f48b91`,
 merged into `master` as `2254b13`; evidence E-57, with CI run 47399453393 on `dda5941`, 17 of 17 jobs green). It also
-cites the green `master` run 47381744167 on `8de344c`. With 6c phase 6 is done in content; the document's status is
-"1.0, frozen". Appendix C of the architecture document lists the changes by section.
+cites the green `master` runs 47381744167 on `8de344c` and 47385121362 on `0081626`, the second after a rerun for HTTP
+429. With 6c phase 6 is done in content; the document's status is "1.0, frozen". Appendix C of the architecture
+document lists the changes by section.
 
 * **6c.** The API inventory of 1.0 (`docs/guide/api-1.0.md`); ABI 4 for 1.x and semantic versioning after 1.0
   (`docs/guide/compatibility.md`); MiMa and TASTy-MiMa in CI against the baselines, catching a removal and an abstract
@@ -24,9 +25,10 @@ cites the green `master` run 47381744167 on `8de344c`. With 6c phase 6 is done i
   instruction of 2026-12-03; the review findings F1 to F11 of the section-A commit `f88b1ee` (a Fable review) were
   decided by the main session (below). Q-6, Q-36, Q-37, Q-41 and Q-42 are closed. Q-38 stays open for the owner's
   confirmation; the behaviour it asks about is built.
-* **Release.** Version 1.0 is prepared, not released: the release commit and the tag `v1.0.0` follow once the owner
-  has chosen the licence that Maven Central requires; publishing is the owner's (`docs/guide/release.md`). A short
-  addendum to this revision will record the release commit and the tag.
+* **Release.** Version 1.0 is prepared, not released: the owner chose the licence that Maven Central requires, MIT,
+  on 2026-12-04 (`master` `ac44447`, merged into this revision), and the release commit and the tag `v1.0.0` follow;
+  publishing is the owner's (`docs/guide/release.md`). A short addendum to this revision will record the release commit
+  and the tag.
 
 ## Revision 14: summary
 
