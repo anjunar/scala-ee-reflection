@@ -24,13 +24,14 @@ import com.anjunar.scalaee.reflection.sbt.internal.GeneratorRunner
 
 ThisBuild / organization := "com.anjunar"
 // 6c (docs/phase6/freeze.md, work item 8; docs/guide/release.md): the metadata of the published POMs, from what the
-// repository records: its address on GitHub (the git remote) and its author (git config user.name). No licence: the
-// repository has none yet, and Maven Central requires one, so the owner adds a LICENSE file and `licenses` before the
-// first upload (docs/guide/release.md). No e-mail address is published.
+// repository records: its address on GitHub (the git remote) and its author (git config user.name), and the licence of
+// the file LICENSE, MIT, chosen by the owner on 2026-12-04 (Maven Central requires one; docs/guide/release.md). No e-mail
+// address is published.
 ThisBuild / description   := "Scala EE Reflection: build-time reflection for Scala 3, with generated metadata and generated proxies."
 ThisBuild / homepage      := Some(uri("https://github.com/anjunar/scala-ee-reflection"))
 ThisBuild / scmInfo       := Some(ScmInfo(uri("https://github.com/anjunar/scala-ee-reflection"), "scm:git:https://github.com/anjunar/scala-ee-reflection.git"))
 ThisBuild / developers    := List(Developer("anjunar", "Patrick Bittner", "", uri("https://github.com/anjunar")))
+ThisBuild / licenses      := List(License.MIT)
 // The compatibility rule of docs/guide/compatibility.md: semantic versioning from 1.0.0 on.
 ThisBuild / versionScheme := Some("early-semver")
 // Maven Central through sbt's own Central Portal support: `publishSigned` stages into a local directory, `sonaUpload` or

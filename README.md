@@ -70,5 +70,4 @@ every check, on Linux and Windows.
 
 1.0.0 will be the first release: the API is frozen and follows semantic versioning from here
 ([compatibility.md](docs/guide/compatibility.md)). The build is `1.0.0-SNAPSHOT` until the release commit
-([release.md](docs/guide/release.md)). The repository has no licence file yet; one is added before the release commit
-and the first publication.
+([release.md](docs/guide/release.md)). Scala EE Reflection is licensed under the MIT licence ([LICENSE](LICENSE)).
