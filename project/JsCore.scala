@@ -62,7 +62,7 @@ object JsCore {
     Pinned("ext", Both, "[ran]     top-level definitions: ", Seq("answer = 42 (Integer)" -> "answer = 42 (Byte)"), BoxedClass),
     // Generated proxies, milestone 5 (docs/proxies/generated-proxies.md, 11.4).
     Pinned("phase5", Both, "[PASS] 03 ", Seq("proceed on another thread ran the method there (A-15)" -> "proceed on another thread not tried: no threads on Scala.js (A-15)"), NoThreads),
-    Pinned("phase5", Both, "[PASS] 09 ", Seq("27 registered shapes" -> "26 registered shapes", " [Counter, JNamed]" -> ""), JavaShape),
+    Pinned("phase5", Both, "[PASS] 09 ", Seq("28 registered shapes" -> "27 registered shapes", " [Counter, JNamed]" -> ""), JavaShape),
     Pinned("phase5", Both, "RESULT: ", Seq("RESULT: 30 passed, 0 failed" -> "RESULT: 28 passed, 0 failed, 2 skipped (12, 26)"), JavaShape + "; phase 6a: no Java serialisation on Scala.js (check 26 skipped)")
   )
 
