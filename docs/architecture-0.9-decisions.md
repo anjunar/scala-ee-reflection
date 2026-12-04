@@ -1,6 +1,31 @@
 # Architecture draft 0.9: decisions for the project owner
 
-Date 2026-12-03. Companion to `docs/ARCHITECTURE.md`, draft 0.9, revision 11.
+Date 2026-12-04. Companion to `docs/ARCHITECTURE.md`, draft 0.9, revision 12.
+
+## Revision 12: summary
+
+Revision 12 folds in two of the three parallel parts of phase 6: 6a-X, platforms, Scala Next and CI
+(`docs/phase6/platforms.md`, evidence in `docs/phase6/evidence/platforms/`, branch `claude/phase6a-platforms-cf9455`,
+merged into `master` as `fc08cd7`; evidence E-53, with CI runs 47166175753 and 47206171293, all sixteen jobs green),
+and 6a-T, the type system and the renderer before the freeze (`docs/phase6/types.md`, evidence in
+`docs/phase6/evidence/types/`, branch `claude/phase6a-types-2b42b0`, merged as `a5ecf08`; evidence E-54, with CI runs
+47170066229 and, after its merge of `fc08cd7`, 47224393534, all jobs green). 6a-P follows as a revision of its own;
+6b is under way. Appendix C of the architecture document lists the changes by section.
+
+* **6a-X.** Scala Native checked without a support promise: ten suites, a sample, a scripted test, a CI job. Scala
+  3.10.1 wherever it had not run: the scenarios, the ABI run, the scripted tests, the samples, the corpus run, the
+  Scala.js and Scala Native suites, in three CI jobs. The 16 class files explained and made identical, the Scala.js IR
+  included, and `determinism` strict. `collectionUsageCheck` pins the collection types and calls of api and runtime
+  (R7). Its proposed corrections 1 to 6 are applied (12.3, 13.7, 14.2, 14.4, 19); correction 7 concerns
+  `docs/proxies/generated-proxies.md` 11.4, a read-only report, and is applied in the architecture's 13.7 instead.
+* **6a-T.** Milestone 6 of phase 4: generic helpers for F-bounded, higher-kinded and interdependent bounds, parameters
+  of opaque types (CDI's RR-20), top-level wrappers, R113 lifted, `erased` definitions; signature skeletons on by
+  default; `null` rejected for value-class parameters; `@unreflected` on members; P8 of phase 2; RR-23 built, RR-13
+  not. No ABI change. Every row of its section 12 is applied (6.3, 6.5, 6.10, 7.4, 8.1, 9.1, 10.3, 10.5, 12.5, 16.6, 19),
+  and the two statements of the phase-4 report it found wrong are corrected in the architecture (6.5, 7.4).
+* **Decisions.** X1 to X11 and T1 to T14 were taken by the sessions as their reports recommended, under the owner's
+  standing instruction of 2026-12-03 (below). None is left open for the owner. The JVM bootstrap added by the index,
+  not determinable on the shared machine in 6a-T, becomes a criterion of 6b (19).
 
 ## Revision 11: summary
 
@@ -806,3 +831,157 @@ independent work; and freezing before measuring, which would freeze what 6b may 
 by construction, but that its listed forms are inert is reasoned, not proven; a wrong acceptance would run a side effect
 once more per delegating class proxy. Mitigation: the rule stays conservative, the allowlist widens only with a test
 per entry, and the trait route remains.
+
+## Decisions of phase 6a-X (revision 12)
+
+Taken by session 6a-X on 2026-12-03 under the owner's standing instruction of that day ("nimm bei jeder Entscheidung
+deine eigene Empfehlung und frag nicht nach"), each as its report recommends (`docs/phase6/platforms.md`, 10.1; E-53),
+and adopted in revision 12 unchanged. The decision leads each paragraph, then the reason and the alternative not taken.
+
+**X1 — The 16 class files that differ between Linux and Windows.** **Decided on 2026-12-03:** fixed, not excluded: Scala
+and Java sources are `text eol=lf` in every working tree (`.gitattributes`), and the job `determinism` fails on any
+difference of class or IR files (architecture 12.3, 14.2). *Reason:* the cause was found and reproduced: TASTy
+positions of the inlined `DefaultArguments.get` in a CRLF checkout of the api's sources; with LF sources the files are
+identical, so a strict comparison costs nothing and catches the next difference. *Rejected:* excluding the 16 files
+from the comparison, which would hide any future difference in them.
+
+**X2 — The check of collection types on the runtime path (R7).** **Decided on 2026-12-03:** `collectionUsageCheck` reads
+the class files of api and runtime, pins every `new`, call, module read and lambda among the collection classes, calls
+by method name, keeps the list exact in both directions, and enforces it with Scala 3.9.0, whose output is published
+(architecture 14.4, R7). *Reason:* both cases of phase 4 were calls (`indices`, `distinct`) whose instantiated classes
+live inside the library, so only a check by method catches them; a use that disappears must leave the list, or it
+grows stale. *Rejected:* checking classes only; an allowlist without the "no longer used" rule.
+
+**X3 — The link mode of the Scala Native suites.** **Decided on 2026-12-03:** debug mode, Scala Native's default
+(architecture 13.7). *Reason:* the checks check the generated code and the runtime, not the optimiser; `release-fast`
+takes several times the link time for ten executables. *Rejected:* `release-fast`.
+
+**X4 — Where the Scala Native suites run in CI.** **Decided on 2026-12-03:** on Linux only; the scripted test on Linux and
+Windows (architecture 13.7, 14.2). *Reason:* Windows is covered by the local runs of the report, the scripted test and
+the link check; a Windows row would add about 30 minutes of a second runner for a platform without a support promise.
+*Rejected:* a Windows row of `scala-native`.
+
+**X5 — `TrieMap` for the invocation attributes.** **Decided on 2026-12-03:** the runtime keeps its own map on every
+platform, although `TrieMap` links and works on Scala Native 0.5.13 (architecture 13.7). *Reason:* proxies are inside
+the Scala.js support promise, and Scala.js does not link `TrieMap`; one implementation for every platform is simpler
+than a platform seam. *Rejected:* `TrieMap` on the JVM and Scala Native only.
+
+**X6 — Phase-1 check 11 on Scala Native.** **Decided on 2026-12-03:** the check tests element classes only where the
+platform has them (`Platform.arrayComponentTypes`, false on Scala Native, where every reference array is an
+`ObjectArray`) and prints the class names, which are pinned (architecture 13.7). *Reason:* `newArray` creates arrays of
+the right length holding the elements on every platform; the element class is a platform property, not a defect.
+*Rejected:* a pinned failure.
+
+**X7 — The Scala version of scripted tests and samples.** **Decided on 2026-12-03:** their builds read the system property
+`scala.version`, which the plugin's build passes on from `SCALA_EE_SCALA_VERSION`, and the test scripts name output
+directories with globs (`scala-3*`) (architecture 14.2). *Reason:* one switch for every build and script; sbt 2's
+`exists`, `absent` and `delete` take globs. *Rejected:* one input task per test build.
+
+**X8 — Scala Next in CI.** **Decided on 2026-12-03:** three jobs, `scala-next`, `scala-next-platforms` and
+`scala-next-scenarios` (architecture 14.2). *Reason:* all of it in one job would exceed the time limit; the three run in
+parallel. *Rejected:* one job beyond its time limit.
+
+**X9 — The Scala Native step's memory.** **Decided on 2026-12-03:** at most two Scala Native links at a time
+(`Tags.limit(NativeTags.Link, 2)`), and `verify-static.ps1` gives sbt the CI jobs' heap (`-Xmx6g`) unless `SBT_OPTS` is
+set (architecture 14.2). *Reason:* with sbt's default heap the step ran out of memory twice on a shared machine; a
+bigger heap alone leaves ten parallel links unbounded, and the limit alone does not fit in 1 GB. *Rejected:* only one
+of the two; serial links, slower and not needed with the heap.
+
+**X10 — Scala 3.10's `@preview` definitions.** **Decided on 2026-12-03:** a definition annotated
+`@scala.annotation.internal.preview` is not described, like an `@experimental` one (R114) (architecture 12.5). *Reason:*
+the first corpus run with 3.10.1 failed on `scala.annotation.unroll`, which generated code can use only with
+`-preview`; with 3.9.0 nothing changes. *Rejected:* compiling generated code with `-preview`, which would make every
+user's build depend on preview features.
+
+**X11 — The Windows runners' LLVM.** **Decided on 2026-12-03:** the jobs that link Scala Native on Windows (`plugin`,
+`link-check`) upgrade LLVM from Chocolatey first (architecture 14.2). *Reason:* the image's Visual Studio C++ headers
+refuse its Clang ("expected Clang 22 or newer"); the step can go when the image ships a newer Clang. *Rejected:*
+leaving the Scala Native scripted test and link check out on Windows.
+
+## Decisions of phase 6a-T (revision 12)
+
+Taken by session 6a-T on 2026-12-03 under the same instruction, each as its report recommends
+(`docs/phase6/types.md`, sections 13 and 16; E-54), and adopted in revision 12 unchanged. None changes the ABI.
+
+**T1 — Dispatch of a member whose direct case does not type-check.** **Decided on 2026-12-03:** a private generic helper
+per member that declares the class's and the member's type parameters with their declared bounds, casts target and
+arguments to types written in terms of them and calls the member with them; the dispatch case calls the helper without
+type arguments (architecture 7.4, 10.5). *Reason:* an F-bound, a higher-kinded parameter, a lower and an upper bound or
+a bound naming another type parameter has no instantiation at the upper bound that type-checks; inside the helper the
+parameters are abstract, so every cast erases as the compiler's own call would, and no cast to `Nothing` is written.
+Only members that need it get a helper; every other member's code is unchanged. *Rejected:* a cast to a wildcard type
+(`Ordered[?]`), which does not satisfy an F-bound; leaving such members not invocable.
+
+**T2 — Names in helpers.** **Decided on 2026-12-03:** backticked `` `invoke$n` ``, type parameters `C0`, `M0` and
+lambda parameters `L0_0` without `$`, and type lambdas without variance annotations (architecture 10.5). *Reason:* Scala
+3.9 warns about a type parameter whose name holds a `$` even in backticks (E230), and allows variance only in a type
+definition. *Rejected:* `$` in type parameter names.
+
+**T3 — The run-time class of an opaque parameter.** **Decided on 2026-12-03:** the erasure of the opaque type's
+underlying type; the dispatch case casts to the opaque type (architecture 6.10, 10.5). *Reason:* validation then rejects
+`null` and a wrong class as for the underlying type, and outside the opaque type's scope the cast is a cast to its upper
+bound. *Rejected:* `Object` for every opaque parameter, which would let any value through validation to a
+`ClassCastException` in generated code.
+
+**T4 — Top-level definitions.** **Decided on 2026-12-03:** one descriptor per file, the wrapper object `p.<file>$package`,
+when it declares a public term; its members are invoked through the wrapper (architecture 7.4, 9.1). *Reason:* the
+wrapper's name is writable in source with Scala 3.9.0 and 3.10.1, and a class literal names it. *Rejected:* calls
+through the package path, which resolve overloads across all files of the package, so one file's descriptor could
+dispatch to another file's member; one descriptor per package, which no class literal names.
+
+**T5 — R113.** **Decided on 2026-12-03:** a lambda of the parameter's arity to `Nothing` in the class literal and in target
+types (`classOf[IterableFactoryDefaults[?, [L0_0] =>> Nothing]]`); R113 stays where that is not enough (architecture
+12.5). *Reason:* it meets every upper bound where `?` exceeds the compiler's recursion limit; all 14 R113 classes of
+scala-library are described and compile. *Rejected:* `Class.forName`, dynamic loading ruled out by ADR-026; leaving
+such classes undescribed.
+
+**T6 — `erased` definitions.** **Decided on 2026-12-03:** described, not invocable or readable, with the reason "erased
+definition or erased parameter", as inline methods are (architecture 7.4, 10.3). *Reason:* the corpus found
+`scala.compiletime.erasedValue` once wrappers were described; a dispatch case that calls it does not compile.
+*Rejected:* treating them as experimental (R114), which would hide the whole wrapper; leaving wrappers with erased
+members out.
+
+**T7 — Signature skeletons by default, as built.** **Decided on 2026-12-03:** `--signature-skeletons` defaults to `true`;
+`--signature-skeletons false` and the fixtures' `AP0_SIGNATURE_SKELETONS=false` switch them off; no plugin setting
+(architecture 6.5, 12.4). *Reason:* the owner's decision on P1 of phase 4; the generator option is reachable through
+`reflectionGeneratorOptions`, and every size budget holds with skeletons on. *Rejected:* a plugin setting, an API
+addition just before the freeze for what a generator option does.
+
+**T8 — The Q-7 check.** **Decided on 2026-12-03:** the check asks the compiler (`scala.compiletime.testing.typeChecks`)
+instead of a hard-coded answer (architecture 6.5). *Reason:* the phase-4 expectation that `ArrayBuffer[String]`
+conforms to `Seq[String]` was wrong, `Seq` being `immutable.Seq`; the compiler is the oracle. *Rejected:* keeping the
+phase-4 expectation.
+
+**T9 — `null` for a value-class parameter.** **Decided on 2026-12-03:** rejected with `ArgumentTypeException`, decided by
+the token as for primitives, for parameters, property values and type parameters bounded by a value class, in the
+shared runtime (architecture 10.3). *Reason:* Scala unboxes `null` silently to the zero value, so without the check a
+call succeeds with wrong data; the existing exception already names the case. *Rejected:* a new exception type, an API
+addition just before the freeze; keeping the zero value.
+
+**T10 — `@unreflected` on members.** **Decided on 2026-12-03:** the member is left out, a getter with its setter, one R122
+info each; on the primary constructor it is left out as a private one is (architecture 9.1, 12.5). *Reason:* the user
+asked for it explicitly; every dispatch case is independent, so no other member depends on the one left out.
+*Rejected:* a warning; ignoring it on the primary constructor; an error for a member other generated code uses.
+
+**T11 — P8 of phase 2, as built.** **Decided on 2026-12-03:** one `x K` record per class, after the last member, naming each
+occurrence by its position in the instance order and the `SymbolId` of the constructor it calls (architecture 8.1,
+10.9). *Reason:* one record for a rare case; a reader of format 2 without it merges the primary constructor's defaults,
+as before. *Rejected:* records at each annotation's place, six forms for one case; merging only when every explicit
+name is a primary parameter, wrong for overloads that share names.
+
+**T12 — CDI's RR-23.** **Decided on 2026-12-03:** nothing is copied from a Java-defined ancestor element (architecture
+8.7). *Reason:* the R102 came from the class-file reader's `@throws` on `AutoCloseable.close`, copied into every Scala
+`close()`; ADR-022 models no Java annotation, and the Scala annotations on Java elements are the reader's artefacts.
+*Rejected:* suppressing R102 for occurrences without a source position, which would keep a copied annotation nobody
+wrote.
+
+**T13 — CDI's RR-13.** **Decided on 2026-12-03:** not built; CDI keeps `@Typed(classOf[A], classOf[B])` with raw classes,
+which 8.6 carries as `ClassRef` (architecture 8.6, 11.9). *Reason:* CDI calls it not needed; `typeArguments` on
+`AnnotationData` before the freeze would widen the frozen API for no consumer, and could come later as an additive
+record. *Rejected:* building it now.
+
+**T14 — A collection use the merge with 6a-X found.** **Decided on 2026-12-03:** the called-constructor positions of
+`x K` are read as a `collection.Seq[Int]`, whose `apply` and `length` are pinned, instead of an `ArrayBuffer[Int]`
+(architecture 14.4). *Reason:* 14.4 asks to write such code with the types already listed before pinning a new method;
+the change is three lines in a decoder that runs once per described class. *Rejected:* `collectionUsageUpdate` with
+`ArrayBuffer.apply$mcII$sp`.
