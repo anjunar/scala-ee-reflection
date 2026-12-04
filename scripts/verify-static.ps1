@@ -47,6 +47,17 @@ $Root = (Resolve-Path $Root).Path
 Set-Location $Root
 New-Item -ItemType Directory -Force $Evidence | Out-Null
 $Evidence = (Resolve-Path $Evidence).Path
+# Phase 6a (docs/phase6/proxies-index.md, 11.3 issue 9): the variables this script sets for the sbt server it starts are
+# restored when it ends, also on a terminating error, so that a later build from the calling process does not run with
+# them (before, a corpus run after `-ScalaVersion 3.10.1` built with 3.10.1).
+$PreviousScalaVersion = $env:SCALA_EE_SCALA_VERSION
+$PreviousSbtOpts = $env:SBT_OPTS
+function Restore-CallerEnvironment {
+  foreach ($v in @(@('SCALA_EE_SCALA_VERSION', $PreviousScalaVersion), @('SBT_OPTS', $PreviousSbtOpts))) {
+    if ($null -eq $v[1]) { Remove-Item "Env:$($v[0])" -ErrorAction SilentlyContinue } else { Set-Item "Env:$($v[0])" $v[1] }
+  }
+}
+trap { Restore-CallerEnvironment; break }
 $env:SCALA_EE_SCALA_VERSION = $ScalaVersion
 # The heap of the CI jobs that run these steps (docs/phase6/platforms.md): with sbt's default heap the Scala Native
 # links of the step scala-native ran out of memory. Applies to an sbt server this script starts; SBT_OPTS wins if set.
@@ -264,4 +275,5 @@ if ($Compare) {
 }
 
 Add-Line "# done $(Get-Date -Format s); failed steps: $(if ($script:Failures.Count -eq 0) { 'none' } else { $script:Failures -join ', ' })"
+Restore-CallerEnvironment
 if ($script:Failures.Count -gt 0) { exit 1 }
