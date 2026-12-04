@@ -54,7 +54,7 @@ object TastyMima {
 
       // The analyser, with tasty-query replaced (sbt-tasty-mima's virtual combined module).
       val tool = {
-        val tastyMima  = ("ch.epfl.scala" % "tasty-mima_3" % TastyMimaVersion).exclude("ch.epfl.scala", "tasty-query_3")
+        val tastyMima  = ("ch.epfl.scala" % "tasty-mima_3" % TastyMimaVersion).excludeAll(ExclusionRule("ch.epfl.scala", "tasty-query_3"))
         val tastyQuery = "ch.epfl.scala" % "tasty-query_3" % TastyQueryVersion
         val combined   = "ch.epfl.scala" % "tasty-mima-and-tasty-query" % (TastyMimaVersion + "-" + TastyQueryVersion)
         val module     = lm.moduleDescriptor(combined, Vector(tastyMima, tastyQuery), None)

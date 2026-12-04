@@ -210,7 +210,7 @@ Configurations `Reflect`, `ReflectTest`, `ReflectTool`, `ReflectLink`, `ReflectL
 `ScalaEeReflectionPlugin.reflectionBaseCompile` and `ScalaEeReflectionPlugin.moduleIdOf(organization, name)`; the task
 order of [framework-authors.md, section 5](framework-authors.md#5-the-sbt-plugin-as-a-public-contract).
 Not public (review finding F11): the package `com.anjunar.scalaee.reflection.sbt.internal` (`GeneratorRunner`,
-`OutputArchive`, `ReflectionReport`, `PluginInfo`) and the measurement task `reflectionBench`, which is outside
+`OutputArchive`, `ReflectionReport`, `PluginInfo`, 6b's `FirstRead`) and the measurement task `reflectionBench`, which is outside
 `autoImport` since 1.0. The deprecated `ScalaEeReflectionPlugin.MainClass` was removed in 1.0. The plugin fails a build
 whose resolved `scala-ee-reflection-api` or `-runtime` is not of `reflectionVersion` (review finding F1).
 

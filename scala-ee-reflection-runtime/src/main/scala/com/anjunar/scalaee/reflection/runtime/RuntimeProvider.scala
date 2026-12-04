@@ -83,7 +83,21 @@ private[runtime] object RegistryAssembly:
     */
   final val StrictProperty = "com.anjunar.scalaee.reflection.strict"
 
-  private def strictMode: Boolean = "true".equalsIgnoreCase(System.getProperty(StrictProperty))
+  /** Strict mode as assembly applies it. In the native-image builder, where the registry is assembled when it is
+    * initialised at image build time (13.4), the property is the image build's, and a conflict is an error unless the
+    * build sets it to `false`: what the program would set when it runs cannot be known, and the image must not carry a
+    * conflict the run would have refused (review finding F9 of docs/phase6/freeze.md).
+    */
+  private def strictMode: Boolean =
+    val value = System.getProperty(StrictProperty)
+    if ImageBuild.inProgress then !"false".equalsIgnoreCase(value) else "true".equalsIgnoreCase(value)
+
+  /** How the error of strict mode names its cause: the property, or the image build that applies it (F9). */
+  private def strictCause: String =
+    if ImageBuild.inProgress then
+      s" The registry is assembled while the native image is built (--initialize-at-build-time, 13.4), where strict mode " +
+        s"applies unless the image build sets -D$StrictProperty=false; the property has no effect when the image runs."
+    else s" Strict mode ($StrictProperty=true) makes this an error."
 
   /** The kind of the warnings of 9.6, the prefix of their entries in [[ClassRegistry.warnings]]. */
   final val RegistryConflict = "RegistryConflict"
@@ -164,7 +178,7 @@ private[runtime] object RegistryAssembly:
       else
         val modules = group.map(s => "'" + s.module.id + "' (fingerprint " + s.entry.fingerprint + ")").mkString(", ")
         val message = s"$id is adopted by modules $modules: they adopted different versions of the class (9.6)."
-        if strict then throw new RegistryConflictException(message + s" Strict mode ($StrictProperty=true) makes this an error.")
+        if strict then throw new RegistryConflictException(message + strictCause)
         val full =
           message + s" The descriptor of module '${first.module.id}', the first in id order, is used; which of the generated " +
             s"classes of that name the class loader loads is not defined. Align the versions, or set -D$StrictProperty=true to fail."

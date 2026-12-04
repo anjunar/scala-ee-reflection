@@ -28,9 +28,9 @@ ThisBuild / organization := "com.anjunar"
 // repository has none yet, and Maven Central requires one, so the owner adds a LICENSE file and `licenses` before the
 // first upload (docs/guide/release.md). No e-mail address is published.
 ThisBuild / description   := "Scala EE Reflection: build-time reflection for Scala 3, with generated metadata and generated proxies."
-ThisBuild / homepage      := Some(url("https://github.com/anjunar/scala-ee-reflection"))
-ThisBuild / scmInfo       := Some(ScmInfo(url("https://github.com/anjunar/scala-ee-reflection"), "scm:git:https://github.com/anjunar/scala-ee-reflection.git"))
-ThisBuild / developers    := List(Developer("anjunar", "Patrick Bittner", "", url("https://github.com/anjunar")))
+ThisBuild / homepage      := Some(uri("https://github.com/anjunar/scala-ee-reflection"))
+ThisBuild / scmInfo       := Some(ScmInfo(uri("https://github.com/anjunar/scala-ee-reflection"), "scm:git:https://github.com/anjunar/scala-ee-reflection.git"))
+ThisBuild / developers    := List(Developer("anjunar", "Patrick Bittner", "", uri("https://github.com/anjunar")))
 // The compatibility rule of docs/guide/compatibility.md: semantic versioning from 1.0.0 on.
 ThisBuild / versionScheme := Some("early-semver")
 // Maven Central through sbt's own Central Portal support: `publishSigned` stages into a local directory, `sonaUpload` or
@@ -384,12 +384,20 @@ lazy val ap0Native = project
     Ap0.nativeImage := Ap0.buildNative(Ap0.conformanceClasspath.value, target.value / "ap0", streams.value.log),
     Ap0.nativeConformance := Ap0.runNative(Ap0.nativeImage.value, target.value / "ap0", streams.value.log),
     Ap0.nativeCompare := Ap0.compare(Ap0.jvmConformance.value, Ap0.nativeConformance.value, target.value / "ap0", streams.value.log),
-    // 13.4 (phase 6b): the same main with the registry initialised at image build time (Ap0.BuildTimeInit).
+    // 13.4 (phase 6b): the same main with the registry initialised at image build time (Ap0.BuildTimeInit). Review
+    // finding F9 (6c): also the proxy program of phase 5, its lines compared with the JVM's, and a registry conflict
+    // while the image is built (Ap0.buildTimeInitConflict).
     Ap0.nativeCompareBuildTimeInit := {
-      val out   = target.value / "ap0" / "build-time-init"
-      val log   = streams.value.log
+      val out       = target.value / "ap0" / "build-time-init"
+      val log       = streams.value.log
+      val converter = fileConverter.value
+      def classpath(entries: Seq[Attributed[xsbti.HashedVirtualFileRef]]) = entries.map(e => converter.toPath(e.data).toFile)
+      val proxyCp    = classpath((ap0Phase5Checks / Runtime / fullClasspath).value)
+      val conflictCp = classpath((ap0DupConflict / Runtime / fullClasspath).value)
       val image = Ap0.buildNative(Ap0.conformanceClasspath.value, out, log, Ap0.ConformanceMain, "ap0-conformance-build-time-init", Ap0.BuildTimeInit)
       Ap0.compare(Ap0.jvmConformance.value, Ap0.runNative(image, out, log), out, log)
+      Ap0.jvmAndNative(proxyCp, Phase5.Main, "phase5-build-time-init", out / "phase5", log, nativeOptions = Ap0.BuildTimeInit)
+      Ap0.buildTimeInitConflict(conflictCp, out / "conflict", log)
     },
     // Equivalence oracle: the full registry dump of the conformance main, on the JVM and in the native image.
     Ap0.registryDump := Ap0.dumpRegistry(

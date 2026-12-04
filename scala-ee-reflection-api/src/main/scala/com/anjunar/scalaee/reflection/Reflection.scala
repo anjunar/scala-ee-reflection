@@ -1,6 +1,6 @@
 package com.anjunar.scalaee.reflection
 
-import com.anjunar.scalaee.reflection.internal.Discovery
+import com.anjunar.scalaee.reflection.internal.{Discovery, ImageBuild}
 import com.anjunar.scalaee.reflection.spi.ReflectionProvider
 
 /** Entry point (architecture document 7.1). A thin facade over the [[ReflectionProvider]] that `scala-ee-reflection-runtime`
@@ -64,10 +64,15 @@ private[reflection] object ProviderHolder:
 
   // A registry error (no provider, a module of another ABI, a conflict of 9.6) is kept and thrown on every access as it
   // is, instead of failing this object's initialisation, which would wrap it in ExceptionInInitializerError and turn the
-  // next access into NoClassDefFoundError (phase 3 follow-up).
+  // next access into NoClassDefFoundError (phase 3 follow-up). In the native-image builder, where this object is
+  // initialised when the registry is initialised at image build time (13.4), the error fails the image build instead,
+  // which names it, rather than being stored in the image heap and thrown when the program runs (review finding F9).
   private val loaded: AnyRef =
     try load()
-    catch case e: ReflectionException => e
+    catch
+      case e: ReflectionException =>
+        if ImageBuild.inProgress then throw e
+        e
 
   def registry: ClassRegistry = loaded match
     case r: ClassRegistry       => r
@@ -154,7 +159,8 @@ trait ClassRegistry extends TypeLookup:
     * gives `UserRepository extends Repository[User]`, and a class for which the algebra answers `Unknown` is left out;
     * [[subtypeCandidates]] reports those with the reason. A generic class conforms with its type parameters as they
     * are (`GenericRepository[T]` does not conform to `Repository[User]`); [[unify]] finds the arguments under which
-    * it would.
+    * it would. With type arguments the answer is computed on every call, not cached: call it at bootstrap and keep the
+    * result (docs/guide/framework-authors.md, section 3).
     */
   def subtypesOf[T](using TypeToken[T]): Seq[ClassDescriptor[?]]
 

@@ -114,6 +114,11 @@ reflectionInclude := Seq("com.acme.domain.**")    // globs over full class names
 reflectionExclude := Seq("com.acme.domain.internal.**")
 ```
 
+`Annotated` is a size option: on the realistic module of 6b's measurements, with two root concepts marked, it took
+37 % off what the metadata adds to a native image (docs/phase6/performance.md, section 7.1). A class that no root
+reaches has no descriptor, and the program learns it only at run time (`UnknownTypeException`; R122 is a build info),
+so a library that works on any class of its users (properties, validation, serialisation) needs `All`, the default.
+
 | Directive | Effect |
 |---|---|
 | `@reflect` on an annotation class | the framework annotation: its uses get typed instances; classes carrying it are roots under `Annotated` |
@@ -161,7 +166,7 @@ intersections, singletons, opaque types, type members, type lambdas, by-name and
 `Conformance.Yes`, `No` or `Unknown(reason)`: never a guess (6.5). The type information of classes without a
 descriptor (ancestors, types the signatures use) is generated as skeletons and read on the first query that needs it.
 
-## 7. Native images
+## 7. Native images and JVM start-up
 
 A GraalVM native image needs no reflection configuration for the registry or for generated proxies: generated code
 calls constructors and members directly, and `ServiceLoader` registrations are found by the image builder. Build the
@@ -180,10 +185,46 @@ initialised at build time holds a `java.util.Random` (`scala.util.Random`), a th
 application object reached from them needs its own `--initialize-at-run-time`. Without `scala` in the option the
 builder rejects the image (the registry is made of Scala collections).
 
-Build-time initialisation is a verified configuration for the GraalVM, Scala and Scala.js versions of
+The registry is then assembled by the image build, and what assembly would fail with at start-up fails the build,
+naming the error (a missing runtime, a module of another ABI, a conflict of 9.6). The strict property
+`com.anjunar.scalaee.reflection.strict` is read by the build too, and has no effect when the image runs: a conflict of
+adopted duplicates fails the image build unless the build sets `-Dcom.anjunar.scalaee.reflection.strict=false`, in
+which case the warning is printed by the build and kept in `registry.warnings` of the image (review finding F9).
+
+Build-time initialisation is a verified configuration for the GraalVM and Scala versions of
 [compatibility.md](compatibility.md), not part of the 1.x compatibility promise (review finding F9 of
 docs/phase6/freeze.md): a later GraalVM or Scala release may need further `--initialize-at-run-time` options, and a
 release of Scala EE Reflection may change which classes the registry reaches.
+
+**Optional, experimental: a smaller image with many proxies.** The native image's compiler decides per program whether
+it inlines the proxy handle's `invoke` into every generated override; where it does, each proxy class is larger, and
+the size per class depends on the whole program. An application with many proxies that prefers size may add to its own
+image build
+
+```text
+-H:+UnlockExperimentalVMOptions
+-H:NeverInline=com.anjunar.scalaee.reflection.runtime.proxy.RuntimeHandle.invoke,com.anjunar.scalaee.reflection.runtime.proxy.InterceptedHandle.invoke
+```
+
+Measured with GraalVM 25.3 (docs/phase6/performance.md, section 3.5), in bytes of the image per shape or class:
+
+| Program | Without the option | With it |
+|---|---|---|
+| Trait shapes | 9,019 | 4,137 |
+| Trait proxy and delegating class proxy (S5) per class | 21,680 | 13,571 |
+| Intercepted subclass (S4) per class | 6,827 | 4,137 |
+| All three forms per class | 39,388 | 17,211 |
+
+A call through a trait proxy costs 0.2 to 0.6 ns more, through S4 1.0 to 1.8 ns more. The option is experimental in
+GraalVM and its effect depends on the GraalVM version; it names classes of the runtime, which are not public API
+([compatibility.md](compatibility.md)), so a release may rename them. It is the application's option, outside the 1.x
+compatibility promise: the runtime does not ship it, and a framework must not add it to its JAR.
+
+**On the JVM: JDK 25's AOT cache.** The registry needs nothing special for the JVM's ahead-of-time cache (JEP 483,
+514): one training run of the application with `-XX:AOTCacheOutput=app.aot`, then every run with
+`-XX:AOTCache=app.aot`. Measured in 6b (docs/phase6/performance.md, sections 2.1 and 3.3), it takes about half off a
+cold start with metadata (104 to 131 ms at 100 to 10,000 described classes) and 64 % off the first use of a proxy
+shape. The cache belongs to one class path and JDK build; rebuild it when either changes.
 
 ## 8. Scala.js and Scala Native
 

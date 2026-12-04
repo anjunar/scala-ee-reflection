@@ -47,6 +47,17 @@ meta-annotation) is a root that is described with what its signatures reach; and
 class annotated with a framework annotation (a stereotype) counts as that annotation transitively, and
 `registry.metaAnnotatedWith[A]` and `memberMetaAnnotatedWith[A]` find its users.
 
+**The scope as a size option.** `All` stays the default: every public class of a module is described, and a library
+that works on any class of its users needs nothing from them. A framework that knows its roots, as a CDI container
+does, can recommend `reflectionScope := Annotated` to its users' builds (CDI sets it in its own). The roots under
+`Annotated` follow a container's discovery (CDI RR-5): classes carrying `@reflect` or an annotation whose class
+reaches `@reflect` through a chain of meta-annotations (a stereotype), classes inheriting `@reflect` from a base class
+or trait of any module, annotation classes that carry a meta-annotation (qualifiers, interceptor bindings, scopes),
+and the classes and traits of the proxy shapes a selected class requests, each with what its signatures reach. On the
+realistic module of 6b's measurements, two root concepts took 37 % off what the metadata adds to a native image
+(docs/phase6/performance.md, sections 7.1 and 7.2); a class that no root reaches has no descriptor, which the program
+learns only at run time.
+
 | Directive on an annotation class | Effect |
 |---|---|
 | `@notInherited` | never inherited: only in `declaredAnnotations` of the element it is written on (8.7) |
@@ -76,7 +87,10 @@ path. The queries a container needs:
 
 Every query is answered from the index; a class's specification is decoded when its descriptor is first used. Results
 never depend on class-loading order. `Conformance.Unknown` and `TypeMatch.Undecided` carry a reason: report it, never
-treat it as yes.
+treat it as yes. `subtypesOf[T]` with type arguments (`subtypesOf[Repository[Order]]`) decides conformance for every
+candidate on every call and does not cache: 0.11 to 0.13 ms and about 400 KB per call in 6b's benchmark over a registry
+of 1,112 classes (docs/phase6/performance.md, section 2.2). Call it at bootstrap, once per injection point, and keep
+the result.
 
 `SourcePositions.resource(moduleId)` names the class-path resource in which the generator recorded the source
 positions of a module's classes and members, and `SourcePositions.parse` reads it, for build-time tools on the JVM that
@@ -236,7 +250,7 @@ InterceptorChain.run(save, Seq("order-1"), Seq(new AuditInterceptor(auditLog)))(
 
 A framework built on the API needs no reflection configuration in a native image, and must not add a
 `native-image.properties` to its JAR on the registry's behalf. A container that wants its bootstrap in the image heap
-builds on the registry initialised at build time ([user guide, section 7](user-guide.md#7-native-images)); that option
+builds on the registry initialised at build time ([user guide, section 7](user-guide.md#7-native-images-and-jvm-start-up)); that option
 is the application's decision, and a verified configuration for the versions of [compatibility.md](compatibility.md),
 not part of the 1.x compatibility promise (review finding F9 of docs/phase6/freeze.md).
 

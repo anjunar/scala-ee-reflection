@@ -94,7 +94,9 @@ jobs:
         run: sbt --server -batch ap0Native/nativeCompare
 
       # Phase 6b (docs/phase6/performance.md, section 5): the opt-in of 13.4, the registry initialised at image build time.
-      - name: Conformance in a native image whose registry is initialised at build time (13.4), result lines compared
+      # 6c (review finding F9 of docs/phase6/freeze.md): also the phase-5 proxy program, and a registry conflict during the
+      # image build (the build fails, or with the strict property false the image keeps the warning).
+      - name: Conformance and proxies in native images whose registry is initialised at build time (13.4), lines compared; a registry conflict at build time
         run: sbt --server -batch ap0Native/nativeCompareBuildTimeInit
 
       # Equivalence oracles (docs/phase1/abi2.md): full registry dumps through the public API, the JVM and the native

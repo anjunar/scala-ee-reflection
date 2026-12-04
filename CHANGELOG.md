@@ -29,7 +29,7 @@ The first release. Everything below is new; the notes for users of the unpublish
 - **Platforms** (Scala.js core, 6a-X): JVM, GraalVM native image without reflection configuration, Scala.js (in the
   support promise), Scala Native (published and linked, no support promise).
 - **Performance** (6b): every budget of 14.4 measured; the registry can be initialised at native-image build time as an
-  opt-in of the application ([user guide, section 7](docs/guide/user-guide.md#7-native-images)).
+  opt-in of the application ([user guide, section 7](docs/guide/user-guide.md#7-native-images-and-jvm-start-up)).
 - **The 1.0 freeze** (6c): `ClassRegistry.warnings` (Q-42); the test kit `scala-ee-reflection-testkit` with `Stubs`;
   the plugin's keys, task order, generator options and diagnostic codes are a public contract; Scaladoc on every public
   element; result types as final classes and overloads instead of default arguments, so that 1.x can grow without
@@ -75,7 +75,10 @@ Changes of the 1.0 freeze review (docs/phase6/freeze.md, review findings F1 to F
 - **One release for api and runtime**: the runtime fails at start-up with a `ReflectionException` naming both
   versions when `scala-ee-reflection-api` is of another release, and the plugin fails the build when the resolved api
   or runtime is not of `reflectionVersion`.
-- **The sbt plugin's internals** (`GeneratorRunner`, `OutputArchive`, `ReflectionReport`, `PluginInfo`) moved to
+- **A registry initialised at native-image build time** (review finding F9): a registry error fails the image build
+  instead of being thrown when the image runs, and the strict property is the build's: a conflict of adopted
+  duplicates fails the build unless it sets `-Dcom.anjunar.scalaee.reflection.strict=false`.
+- **The sbt plugin's internals** (`GeneratorRunner`, `OutputArchive`, `ReflectionReport`, `PluginInfo`, `FirstRead`) moved to
   `com.anjunar.scalaee.reflection.sbt.internal`, and `reflectionBench` left `autoImport`: neither is public.
 - **The test kit** has `Stubs`, hand-built annotations, methods, properties and parameters for tests; implement none of
   the API's traits in a test.

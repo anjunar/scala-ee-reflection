@@ -97,7 +97,7 @@ type for one kind; the string with a stable kind prefix leaves room for more kin
 
 | Feature | Decision | Tests and documentation |
 |---|---|---|
-| Registry initialisation at image build time | **Promoted** to a documented opt-in of the application: `--initialize-at-build-time=com.anjunar.scalaee.reflection,scala`, with its restriction (the Scala library is initialised at build time; a `scala.util.Random`, a thread or an open resource reachable from such an object makes GraalVM reject the image). A verified configuration for the versions of the compatibility matrix, not part of the 1.x compatibility promise (review finding F9) | 6b's `Ap0.BuildTimeInit` and `ap0Native/nativeCompareBuildTimeInit`, a CI step of `checks` **[D]** (docs/phase6/performance.md, section 5), extended in B to the proxy program (F9); [user guide, section 7](../guide/user-guide.md#7-native-images) |
+| Registry initialisation at image build time | **Promoted** to a documented opt-in of the application: `--initialize-at-build-time=com.anjunar.scalaee.reflection,scala`, with its restriction (the Scala library is initialised at build time; a `scala.util.Random`, a thread or an open resource reachable from such an object makes GraalVM reject the image). A verified configuration for the versions of the compatibility matrix, not part of the 1.x compatibility promise (review finding F9) | 6b's `Ap0.BuildTimeInit` and `ap0Native/nativeCompareBuildTimeInit`, a CI step of `checks` **[D]** (docs/phase6/performance.md, section 5), extended in B to the proxy program (F9); [user guide, section 7](../guide/user-guide.md#7-native-images-and-jvm-start-up) |
 | One registry per class loader on the JVM | **Removed** from 1.0 | never built; a container with several class loaders is outside the closed world (16.6, dynamic class loading) |
 | Call-site typed handles derived by macro | **Removed** from 1.0, a candidate after it | never built; 6b measured its bound and found it additive, no ABI change (performance.md 4.2, 4.3) **[D]** |
 | `invokeUnchecked` | **Removed** from 1.0, a candidate after it | as above **[D]** |
@@ -107,11 +107,24 @@ type for one kind; the string with a stable kind prefix leaves room for more kin
 promoted or removed; it is promoted because CI checks it on every push and its restriction can be stated exactly, and
 because CDI's build-time bootstrap (RR-14) builds on it. "Promoted" means supported as documented, not a default, and
 (F9) verified for the matrix versions rather than promised across 1.x: a later GraalVM or Scala may need more
-`--initialize-at-run-time` options. Two defects the review found are fixed in B: a registry error during the image
-build is stored in the image heap and thrown only when the program runs, where the build must fail on it instead
-(`ProviderHolder` in `Reflection.scala`); and the strict property is read when the registry is assembled, which in such
-an image is the image build, not the run (`RuntimeProvider.scala`), so the build must fail on a conflict the property
-would make an error, or say which value it applied.
+`--initialize-at-run-time` options. Two defects the review found are fixed in B **[V]** (11):
+
+- A registry error during the image build was stored in the image heap and thrown only when the program ran.
+  `ProviderHolder` (`Reflection.scala`) now rethrows it when it runs in the native-image builder (the system property
+  `org.graalvm.nativeimage.imagecode` is `buildtime`, read by the new internal `ImageBuild`), so the image build fails
+  and names the error; on the JVM and in an image initialised at run time nothing changed.
+- The strict property was read when the registry was assembled, which in such an image is the image build. Assembly
+  in the builder now applies strict mode unless the build sets `-Dcom.anjunar.scalaee.reflection.strict=false`: the
+  value the program would set when it runs cannot be known, and the image must not carry a conflict the run would have
+  refused. The error says that the registry is assembled while the image is built and how to accept the conflict; with
+  `false` the build prints the warning and the image keeps it in `registry.warnings`. Rejected: reading the property
+  as on the JVM (an image built without it would silently carry the conflict, whatever the run sets), and checking the
+  run's property against the build's at first access (a run-time cost and a second way to fail for one opt-in).
+
+`ap0Native/nativeCompareBuildTimeInit` (CI job `checks`, Linux and Windows) now builds three programs with the option
+line: the conformance main and the phase-5 proxy program, each compared line by line with the JVM, and the
+duplicate-conflict program of 9.6, whose image build must fail without the property and must build, start and keep the
+warning with it (`Ap0.buildTimeInitConflict`).
 
 ## 4. Work item 3: the ABI of 1.0 and the rule after it
 
@@ -258,9 +271,14 @@ for single-project builds.
 | 6a-P 11.3.7 | self-invocations in inherited bodies (P-8) | **Documented** as a limit (framework guide 4) |
 | 6a-T 14.1 | milestone 5 of phase 4 | after 1.0 (decision P7 of phase 4) **[D]** |
 | 6a-T 14.2 | refinements and related forms | stay unsupported (16.6) |
-| 6a-T 14.7 | JVM bootstrap on an idle machine | 6b's (pending until 6b's report is merged) |
+| 6a-T 14.7 | JVM bootstrap on an idle machine | measured by 6b (performance.md 2.1: the index adds 10 to 16 ms, budget 30 ms) **[D]** |
 | 6a-X 10.3 | `@static` field read on Scala Native; the Windows LLVM step; Scala.js IR of applications | **Kept open**, none blocks 1.0: Scala Native has no support promise; the LLVM step is CI maintenance; application IR is not the plugin's business |
-| 6b | to be read after the merge (B) | pending |
+| 6b 9, 16.5 | build-time initialisation; call-site handles; `invokeUnchecked` (performance.md 4.3) | as decided in 3 (F9): a documented opt-in, a verified configuration outside the 1.x promise, not "experimental"; the other two leave 16.5 as candidates after 1.0. The check `ap0Native/nativeCompareBuildTimeInit` is extended in B to the proxy program, and the two defects of F9 are fixed (11) |
+| 6b 9, native guide | the option line of build-time initialisation with its restriction; JDK 25's AOT cache; `-H:NeverInline` of the proxy handle with `-H:+UnlockExperimentalVMOptions` as an application's own size option | **Documented** in [user guide, section 7](../guide/user-guide.md#7-native-images-and-jvm-start-up), the size option marked experimental and GraalVM-version dependent, with the sizes of performance.md 3.5, and outside the 1.x promise (it names runtime classes) |
+| 6b 9, framework guide | scope `Annotated` with the roots of RR-5 as a size option, `All` the default; `subtypesOf` with type arguments computed on every call | **Documented** in [framework-authors.md, sections 2 and 3](../guide/framework-authors.md#2-annotations-a-framework-defines), in user guide 4, and in the Scaladoc of `subtypesOf` |
+| 6b 14, open points 1 and 4 | a cache for `subtypesOf` with type arguments; the 48 bytes of `invoke` with four arguments on C2 | **After 1.0** (main session), neither needs an API change; for 1.0 only the guide sentence on `subtypesOf` |
+| 6b 14, open points 2 and 3 | the generator's 0.2 s more on clean builds; the native inlining of the proxy handle depending on the whole program | no 1.0 action: the budget is met, and point 3 is what the guide's size option documents; a GraalVM way to mark a method not inlined would let the runtime do it after 1.0 |
+| 6b 9, 11.8 and 14.4 | the values of performance.md 2.6, 2.7 and section 11 replace 11.8's tables and form 14.4's 6b column | the architecture document's; listed in 15 for the main session |
 | Q-6 | generator extension point | **No extension point in 1.0 (F-13)**; the framework guide documents the pattern CDI built (a validation task after the pass, over `Runtime / fullClasspath`, in a forked JVM). Rejected: a generator plug-in SPI, which would freeze the generator's model as API. Additive later |
 | Q-36 | `ClassKind.JavaAnnotation` | removed (2.4) |
 | Q-37 | deprecation warnings in generated code | **`-Wconf:cat=deprecation:s` in the second pass only (F-14)**: the warnings are about the application's deprecated members, which its own compilation already reports; generated TASTy gains nothing. Rejected: `@nowarn` on every generated class (an annotation in every generated TASTy file, E-40's cost) and silencing the base configuration (which would hide the application's own warnings) |
@@ -355,7 +373,8 @@ Where the main session left a choice to this session, the row says so.
 | 7.6 | "Fully static handles through a call-site macro, for example `Reflection.property[User](_.name): Property[User, String]` with unboxed access, are planned for phase 6 **[E]**." | "Fully static handles through a call-site macro ... are not in 1.0; with `invokeUnchecked` they are additive candidates after it (6b, performance.md 4.3; 6c, F-7)." |
 | 5.5 | row "`ClassRegistry.load(classLoader)` — A registry per class loader on the JVM, for container-style isolation **[E]** — 6" | row removed, or its phase "not in 1.0 (6c, F-7)" |
 | 5.5 | "Deliberately not an extension point: the generator has no user-supplied plug-ins in 1.0. Downstream frameworks consume the registry at run time or run their own build step that reads the manifest **[Q-6]**." | "... run their own build step after the second pass (decision on Q-6, 6c; docs/guide/framework-authors.md, section 5)." |
-| 16.5 | "Registry initialisation at image build time; one registry per class loader on the JVM; call-site typed handles derived by macro; `invokeUnchecked`; opt-in accessors for qualified-private members." | "None in 1.0. Registry initialisation at image build time is a supported opt-in of the application (13.4); the other four were removed from 1.0 (6c, F-7)." |
+| 16.5 | "Registry initialisation at image build time; one registry per class loader on the JVM; call-site typed handles derived by macro; `invokeUnchecked`; opt-in accessors for qualified-private members." | "None in 1.0. Registry initialisation at image build time is a documented opt-in of the application (13.4), a verified configuration for the versions of the compatibility matrix, not part of the 1.x compatibility promise (6c, F-7, review finding F9); call-site typed handles and `invokeUnchecked` are candidates after 1.0 (6b, performance.md 4.3), the other two were removed from 1.0 (6c, F-7)." |
+| 13.4, 13.6 | build-time initialisation described as experimental; the AOT cache without a figure | "... a documented opt-in (`--initialize-at-build-time=com.anjunar.scalaee.reflection,scala`), checked in CI with the conformance and the proxy program (6b, 6c) ..."; 13.6: "about half off a cold JVM start with metadata, 64 % off the first use of a proxy shape (6b, performance.md 2.1, 3.3)" |
 | 7.3 | the listing of `TypeParameter` names a member `typeParameters` | the API has none: the parameters of a higher-kinded parameter are in its bounds as `Type.Lambda`; "`TypeParameter`: `name`, `index`, `variance`, `lowerBound`, `upperBound`, `ref`." (A member would be additive.) |
 | 7.2 | `ClassKind` lists `JavaAnnotation` | "`ClassKind`: `Class`, `Trait`, `Object`, `Enum`, `EnumCase`, `JavaClass`, `JavaInterface`, `JavaEnum`, `JavaRecord` (`JavaAnnotation` removed at the freeze, Q-36)." |
 | 12.2 | "Whether "one line of configuration" (19) asks for a second, automatically triggered plugin for single-project builds is open **[Q-41]**." | "The plugin is not triggered; one `addSbtPlugin` line and `enablePlugins` per project are the configuration (decision on Q-41, 6c)." |

@@ -23,6 +23,43 @@ object Ap0 {
     */
   val BuildTimeInit: Seq[String] = Seq("--initialize-at-build-time=com.anjunar.scalaee.reflection,scala")
 
+  /** Review finding F9 of docs/phase6/freeze.md: a registry that fails to assemble while the image is built (here a
+    * conflict of 9.6, `dup.conflict.Main` of ap0-dup-conflict) fails the image build, naming the error, unless the image
+    * build sets the strict property to `false`; then the image builds, starts, and its registry keeps the warning.
+    * Writes `build-time-init-conflict.txt` with one PASS or FAIL line per check, and fails on a FAIL.
+    */
+  def buildTimeInitConflict(cp: Seq[File], out: File, log: Logger): Unit = {
+    IO.delete(out)
+    IO.createDirectory(out)
+    val main     = "dup.conflict.Main"
+    val failing  = "conflict-strict"
+    val attempt  = scala.util.Try(buildNative(cp, out, log, main, failing, BuildTimeInit))
+    val failLog  = (lines(out / (failing + ".native-image-build.log")) ++ lines(out / (failing + ".native-image-build.err"))).mkString("\n")
+    val lenient  = "conflict-lenient"
+    val build    = buildNative(cp, out, log, main, lenient, BuildTimeInit :+ "-Dcom.anjunar.scalaee.reflection.strict=false")
+    val buildLog = (lines(out / (lenient + ".native-image-build.log")) ++ lines(out / (lenient + ".native-image-build.err"))).mkString("\n")
+    val native   = runNative(build, out, log, "conflict-lenient-native")
+    val jvm      = runJvm(cp, out, log, main, "conflict-jvm")
+    val warning  = "warning RegistryConflict: dup/lib/Common# is adopted by modules 'com_anjunar_ap0_dup_a' (fingerprint "
+    val checks = Seq(
+      "without the property the image build fails" -> attempt.isFailure,
+      "... naming the RegistryConflictException and the class" -> (failLog.contains("RegistryConflictException") && failLog.contains("dup/lib/Common# is adopted by modules")),
+      "... and that strict mode applies while the image is built" -> failLog.contains("assembled while the native image is built"),
+      "with -Dcom.anjunar.scalaee.reflection.strict=false the image builds, the warning in the build output" -> buildLog.contains(warning),
+      "the image starts with exit code 0" -> (native.exitCode == 0),
+      "its lines are the JVM's (registry started, a describes dup.lib.Common, one warning kept)" -> (native.stdout == jvm.stdout && jvm.stdout.contains("conflict warnings in the registry: 1")),
+      "no warning on standard error when the image runs (it was the build's)" -> !native.stderr.exists(_.contains("RegistryConflict"))
+    )
+    val report = Seq("Registry initialised at image build time with a registry conflict (13.4, 9.6; review finding F9)") ++
+      checks.map { case (what, ok) => (if (ok) "PASS  " else "FAIL  ") + what } ++
+      Seq("JVM:") ++ jvm.stdout.map("  " + _) ++ Seq("native (lenient build):") ++ native.stdout.map("  " + _) ++
+      Seq("failing build, lines naming the error:") ++ failLog.linesIterator.filter(l => l.contains("RegistryConflict") || l.contains("Error:")).take(12).map("  " + _).toSeq
+    IO.writeLines(out / "build-time-init-conflict.txt", report)
+    report.foreach(l => log.info(l))
+    if (checks.exists(!_._2)) sys.error(s"build-time initialisation with a registry conflict: a check failed; see ${out / "build-time-init-conflict.txt"}")
+    log.success("build-time initialisation with a registry conflict: all checks passed")
+  }
+
   // All AP0 tasks have side effects (processes, files); they must never be served from sbt 2's task cache.
   @transient val conformanceClasspath = taskKey[Seq[File]]("Run-time classpath of the AP0 conformance main")
   @transient val jvmConformance       = taskKey[RunResult]("Runs the AP0 conformance main on the JVM (separate process)")
@@ -58,9 +95,9 @@ object Ap0 {
     * `<out>/<label>-jvm.txt` and `<out>/<label>-native.txt`; fails if the result lines differ (diagnostics on standard
     * error are not compared) or a run fails.
     */
-  def jvmAndNative(cp: Seq[File], mainClass: String, label: String, out: File, log: Logger, programArgs: File => Seq[String] = _ => Nil): Seq[File] = {
+  def jvmAndNative(cp: Seq[File], mainClass: String, label: String, out: File, log: Logger, programArgs: File => Seq[String] = _ => Nil, nativeOptions: Seq[String] = Nil): Seq[File] = {
     val jvm    = runJvm(cp, out, log, mainClass, s"$label-jvm", programArgs(out / s"$label-jvm-output.txt"))
-    val build  = buildNative(cp, out, log, mainClass, label)
+    val build  = buildNative(cp, out, log, mainClass, label, nativeOptions)
     val native = runNative(build, out, log, s"$label-native", programArgs(out / s"$label-native-output.txt"))
     val files  = Seq(out / s"$label-jvm.txt", out / s"$label-native.txt")
     IO.write(files(0), (jvm.stdout ++ jvm.stderr.map("# " + _)).mkString("", "\n", "\n") + s"# exit code ${jvm.exitCode}\n")

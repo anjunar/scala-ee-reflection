@@ -36,8 +36,9 @@ class TestKitSuite extends munit.FunSuite:
     val replace: Interceptor = _.proceedWith(Seq("Bob"))
     assertEquals(InterceptorChain.run(greet, Seq("Ann"), Seq(replace, log))(args => args.head), "Bob")
     assertEquals(log.calls.map(_.parameters), Seq(Seq("Bob")))
-    val wrongType = intercept[ArgumentTypeException](InterceptorChain.run(greet, Seq("Ann"), Seq(ic(_.proceedWith(Seq(42)))))(_.head))
-    assert(wrongType.getMessage.contains("stub.Greeter.greet: parameter 'p0' expects java.lang.String, got java.lang.Integer"), wrongType.getMessage)
+    // A Boolean: its box has the same class on every platform (a small Int is a java.lang.Byte on Scala.js).
+    val wrongType = intercept[ArgumentTypeException](InterceptorChain.run(greet, Seq("Ann"), Seq(ic(_.proceedWith(Seq(true)))))(_.head))
+    assert(wrongType.getMessage.contains("stub.Greeter.greet: parameter 'p0' expects java.lang.String, got java.lang.Boolean"), wrongType.getMessage)
     intercept[ArgumentCountException](InterceptorChain.run(greet, Seq("Ann"), Seq(ic(_.proceedWith(Seq("a", "b")))))(_.head))
     // Primitives through their boxes; null only for reference types.
     assertEquals(InterceptorChain.run(count, Seq(1), Seq(ic(_.proceedWith(Seq(2)))))(_.head), 2)
