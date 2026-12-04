@@ -23,7 +23,8 @@
 #   D0 the ABI 3 runtime accepts its own synthetic module (control).
 #   D1 this runtime rejects the ABI 3 build's synthetic module, with its id and "this runtime supports ABI 4 to 4".
 #   D2 the ABI 3 runtime rejects this build's ext, phase-1 and domain modules ("this runtime supports ABI 3 to 3").
-#   E0 the runtime of -Abi4Commit accepts its own synthetic, ext, phase-1 and domain modules (control). Default: the
+#   E0 the runtime of -Abi4Commit accepts its own synthetic, ext, phase-1 and domain modules and the three modules of
+#      the phase-5 proxy fixture (library, fixture, assembling application: the modules with proxies) (control). Default: the
 #      tag v1.0.0 once the checkout has it (the first release; review finding F8 of docs/phase6/freeze.md), until then
 #      0d22ece (the merge of the generated proxies, the first ABI 4 build on master). The summary names which. A later
 #      release that wants to check against more than one archived build runs the script once per -Abi4Commit.
@@ -33,7 +34,10 @@
 #   E3 it runs their generated code (review finding F8): AbiExercise.java, compiled against this build's api, calls
 #      every invocable constructor, method and readable property of every archived class, and creates and calls
 #      target-less, delegating, class and intercepted proxies of every shape and class the modules register; no call
-#      may end in a LinkageError (generated code of the earlier build that no longer links against this runtime).
+#      may end in a LinkageError (generated code of the earlier build that no longer links against this runtime), and
+#      target-less, delegating, class and intercepted proxies must all have been created (the phase-5 modules register
+#      them; the other four register none). Its summary line is found by its prefix: the archived synthetic program's
+#      main method, which the exercise calls like any other method, prints first.
 #
 # AbiProbe.java assembles the registry on a given class path and prints whether it was accepted or rejected. For the old
 # runtime the script writes a copy of it with the old package names into the evidence directory (abi-probe-old/).
@@ -188,7 +192,7 @@ try {
   Invoke-Sbt $AbiOld 'abi3-build' 'ap0SyntheticDiff/memoryRun'
   Stop-Server $AbiOld 'abi3-shutdown'
   $env:SBT_LOCAL_CACHE = Join-Path ([IO.Path]::GetTempPath()) ('scala-ee-abi-4-cache-' + (Get-Date -Format 'yyyyMMddHHmmss'))
-  Invoke-Sbt $Abi4Old 'abi4-build' 'ap0SyntheticDiff/memoryRun; ap0Ext/package; ap0Phase1/package; ap0Domain/package'
+  Invoke-Sbt $Abi4Old 'abi4-build' 'ap0SyntheticDiff/memoryRun; ap0Ext/package; ap0Phase1/package; ap0Domain/package; ap0Phase5Lib/package; ap0Phase5/package; ap0Phase5App/package'
   Stop-Server $Abi4Old 'abi4-shutdown'
   $env:SBT_LOCAL_CACHE = Join-Path ([IO.Path]::GetTempPath()) ('scala-ee-abi-new-cache-' + (Get-Date -Format 'yyyyMMddHHmmss'))
   Invoke-Sbt $Root 'new-build' 'ap0SyntheticDiff/memoryRun; ap0Ext/package; ap0Phase1/package; ap0Domain/package'
@@ -249,7 +253,7 @@ try {
   $abi4Out  = Get-Out $Abi4Old
   $abi4Cp   = Get-Classpath (Join-Path $abi4Out 'ap0-synthetic-diff/ap0/memory/memory.args')
   $abi4Synthetic = @($abi4Cp | Where-Object { $_ -match 'ap0-synthetic_3-[^\\/]*\.jar$' })[0]
-  $abi4Jars = @($abi4Synthetic) + @('ext', 'phase1', 'domain' | ForEach-Object { Get-ModuleJar $abi4Out $_ })
+  $abi4Jars = @($abi4Synthetic) + @('ext', 'phase1', 'domain', 'phase5-lib', 'phase5', 'phase5-app' | ForEach-Object { Get-ModuleJar $abi4Out $_ })
   Add-Line "# archived ABI 4 modules: $(($abi4Jars | ForEach-Object { Split-Path -Leaf $_ }) -join ', ')"
   $abi4Base = @($abi4Cp | Where-Object { $_ -notmatch 'ap0-' })
   $newBase  = @($newCp | Where-Object { $_ -notmatch 'ap0-' })
@@ -269,11 +273,17 @@ try {
   Result ($diff.Count -eq 0) "E2 the member counts of every archived class are those of the runtime they were built with ($($diff.Count) differing lines, abi-e-diff.txt)"
   # E3 (review finding F8): the archived generated code runs on this runtime: constructors, methods, properties, proxies.
   $exercise = @(Invoke-Java 'e-exercise' (@($abi4Jars) + $newBase) @((Join-Path $Root 'scripts/AbiExercise.java')))
-  $exerciseFirst = if ($exercise.Count -gt 0) { [string]$exercise[0] } else { '<no output>' }
-  $exerciseOk = $exerciseFirst.StartsWith('exercised: ') -and $exerciseFirst.EndsWith('; linkage errors 0') -and
-    $exerciseFirst -notmatch 'classes 0;' -and $exerciseFirst -notmatch '; constructors 0 '
-  Result $exerciseOk "E3 the generated code of the archived modules of $Abi4Commit runs on this runtime: $exerciseFirst"
-  $exercise | Select-Object -Skip 1 | Select-Object -First 20 | ForEach-Object { Add-Line "    $_" }
+  # The summary line by its prefix (the archived synthetic main prints first); the linkage errors follow it.
+  $after = $false
+  $exerciseLine = '<no summary line>'
+  $exerciseRest = @(foreach ($l in $exercise) {
+    if ($after) { "$l" } elseif ("$l".StartsWith('exercised: ')) { $exerciseLine = "$l"; $after = $true }
+  })
+  $exerciseOk = $exerciseLine.EndsWith('; linkage errors 0') -and $exerciseLine -notmatch 'classes 0;' -and
+    $exerciseLine -notmatch '; constructors 0 ' -and $exerciseLine -match 'target-less [1-9]' -and
+    $exerciseLine -match 'delegating [1-9]' -and $exerciseLine -match 'class [1-9]' -and $exerciseLine -match 'intercepted [1-9]'
+  Result $exerciseOk "E3 the generated code of the archived modules of $Abi4Commit runs on this runtime: $exerciseLine"
+  $exerciseRest | Select-Object -First 20 | ForEach-Object { Add-Line "    $_" }
 }
 finally {
   Stop-Server $Root 'new-shutdown'
