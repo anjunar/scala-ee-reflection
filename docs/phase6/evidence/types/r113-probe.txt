@@ -1,0 +1,356 @@
+== scala-cli run R113.scala (Scala 3.9.0)
+//> using scala 3.9.0
+import scala.collection.*
+
+object R113:
+  def main(args: Array[String]): Unit =
+    val a = classOf[IterableFactoryDefaults[?, [x] =>> Nothing]]
+    val b = classOf[MapFactoryDefaults[?, ?, [x, y] =>> Nothing, [x] =>> Nothing]]
+    val c = classOf[SortedMapOps[?, ?, [x, y] =>> Nothing, ?]]
+    val d = classOf[immutable.MapOps[?, ?, [x, y] =>> Nothing, ?]]
+    val e = classOf[EvidenceIterableFactoryDefaults[?, [x] =>> Nothing, [x] =>> Any]]
+    println(Seq(a, b, c, d, e).map(_.getName).mkString(", "))
+-- output:
+scala.collection.IterableFactoryDefaults, scala.collection.MapFactoryDefaults, scala.collection.SortedMapOps, scala.collection.immutable.MapOps, scala.collection.EvidenceIterableFactoryDefaults
+
+== scala-cli run R113b.scala (Scala 3.9.0)
+//> using scala 3.9.0
+trait Ops[+A, +CC[_], +C]
+trait Defaults[+A, +CC[x] <: Ops[x, CC, CC[x]]] extends Ops[A, CC, CC[A @scala.annotation.unchecked.uncheckedVariance]]
+
+object R113b:
+  def main(args: Array[String]): Unit =
+    println(classOf[Defaults[?, ?]].getName)
+    println(classOf[scala.collection.IterableFactoryDefaults[?, ?]].getName)
+-- output:
+-- Error: C:\Users\Patrick\AppData\Local\Temp\claude\s\619051025887\scratchpad\r113\R113b.scala:7:36 
+7 |    println(classOf[Defaults[?, ?]].getName)
+  |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |Recursion limit exceeded.
+  |Maybe there is an illegal cyclic reference?
+  |If that's not the case, you could also try to increase the stacksize using the -Xss JVM option.
+  |For the unprocessed stack trace, compile with -Xno-enrich-error-messages.
+  |A recurring operation is (inner to outer):
+  |
+  |  subtype [x] =>>
+  |  Ops[x,
+  |    Defaults[?, ?[x] <: Ops[x, Defaults[?, ?]#CC, Defaults[?, ?]#CC[x]]]#CC, ...
+  |    ] <:< [x] =>> Ops[x, Defaults[?, ?]#CC, Defaults[?, ?]#CC[x]]
+  |  subtype [x] =>>
+  |  Ops[x,
+  |    Defaults[?, ?[x] <: Ops[x, Defaults[?, ?]#CC, Defaults[?, ?]#CC[x]]]#CC, ...
+  |    ] <:< [x] =>> Ops[x, Defaults[?, ?]#CC, Defaults[?, ?]#CC[x]]
+  |  subtype [x] =>>
+  |  Ops[x,
+  |    Defaults[?, ?[x] <: Ops[x, Defaults[?, ?]#CC, Defaults[?, ?]#CC[x]]]#CC, ...
+  |    ] <:< [x] =>> Ops[x, Defaults[?, ?]#CC, Defaults[?, ?]#CC[x]]
+  |  subtype [x] =>>
+  |  Ops[x,
+  |    Defaults[?, ?[x] <: Ops[x, Defaults[?, ?]#CC, Defaults[?, ?]#CC[x]]]#CC, ...
+  |    ] <:< [x] =>> Ops[x, Defaults[?, ?]#CC, Defaults[?, ?]#CC[x]]
+  |  subtype [x] =>>
+  |  Ops[x,
+  |    Defaults[?, ?[x] <: Ops[x, Defaults[?, ?]#CC, Defaults[?, ?]#CC[x]]]#CC, ...
+  |    ] <:< [x] =>> Ops[x, Defaults[?, ?]#CC, Defaults[?, ?]#CC[x]]
+  |  subtype [x] =>>
+  |  Ops[x,
+  |    Defaults[?, ?[x] <: Ops[x, Defaults[?, ?]#CC, Defaults[?, ?]#CC[x]]]#CC, ...
+  |    ] <:< [x] =>> Ops[x, Defaults[?, ?]#CC, Defaults[?, ?]#CC[x]]
+  |  subtype [x] =>>
+  |  Ops[x,
+  |    Defaults[?, ?[x] <: Ops[x, Defaults[?, ?]#CC, Defaults[?, ?]#CC[x]]]#CC, ...
+  |    ] <:< [x] =>> Ops[x, Defaults[?, ?]#CC, Defaults[?, ?]#CC[x]]
+  |  subtype [x] =>>
+  |  Ops[x,
+  |    Defaults[?, ?[x] <: Ops[x, Defaults[?, ?]#CC, Defaults[?, ?]#CC[x]]]#CC, ...
+  |    ] <:< [x] =>> Ops[x, Defaults[?, ?]#CC, Defaults[?, ?]#CC[x]]
+  |  subtype [x] =>>
+  |  Ops[x,
+  |    Defaults[?, ?[x] <: Ops[x, Defaults[?, ?]#CC, Defaults[?, ?]#CC[x]]]#CC, ...
+  |    ] <:< [x] =>> Ops[x, Defaults[?, ?]#CC, Defaults[?, ?]#CC[x]]
+  |  subtype [x] =>>
+  |  Ops[x,
+  |    Defaults[?, ?[x] <: Ops[x, Defaults[?, ?]#CC, Defaults[?, ?]#CC[x]]]#CC, ...
+  |    ] <:< [x] =>> Ops[x, Defaults[?, ?]#CC, Defaults[?, ?]#CC[x]]
+  |  ...
+  |
+  |  subtype [x] =>>
+  |  Ops[x,
+  |    Defaults[?, ?[x] <: Ops[x, Defaults[?, ?]#CC, Defaults[?, ?]#CC[x]]]#CC, ...
+  |    ] <:< [x] =>> Ops[x, Defaults[?, ?]#CC, Defaults[?, ?]#CC[x]]
+  |  subtype Defaults[?, ?[x] <: Ops[x, Defaults[?, ?]#CC, Defaults[?, ?]#CC[x]]]#CC <:< Defaults[?, ?]#CC
+  |  subtype Ops[x, Defaults[?, ?[x] <: Ops[x, Defaults[?, ?]#CC, Defaults[?, ?]#CC[x]]]#CC,
+  |  ...] <:< Ops[x, Defaults[?, ?]#CC, Defaults[?, ?]#CC[x]]
+  |  subtype [x] =>>
+  |  Ops[x,
+  |    Defaults[?, ?[x] <: Ops[x, Defaults[?, ?]#CC, Defaults[?, ?]#CC[x]]]#CC, ...
+  |    ] <:< [x] =>> Ops[x, Defaults[?, ?]#CC, Defaults[?, ?]#CC[x]]
+  |  subtype Defaults[?, ?[x] <: Ops[x, Defaults[?, ?]#CC, Defaults[?, ?]#CC[x]]]#CC <:< Defaults[?, ?]#CC
+  |  subtype Ops[x, Defaults[?, ?[x] <: Ops[x, Defaults[?, ?]#CC, Defaults[?, ?]#CC[x]]]#CC,
+  |  ...] <:< Ops[x, Defaults[?, ?]#CC, Defaults[?, ?]#CC[x]]
+  |  subtype [x] =>>
+  |  Ops[x,
+  |    Defaults[?, ?[x] <: Ops[x, Defaults[?, ?]#CC, Defaults[?, ?]#CC[x]]]#CC, ...
+  |    ] <:< [x] =>> Ops[x, Defaults[?, ?]#CC, Defaults[?, ?]#CC[x]]
+  |  subtype Defaults[?, ?[x] <: Ops[x, Defaults[?, ?]#CC, Defaults[?, ?]#CC[x]]]#CC <:< Defaults[?, ?]#CC
+  |  subtype Ops[x, Defaults[?, ?[x] <: Ops[x, Defaults[?, ?]#CC, Defaults[?, ?]#CC[x]]]#CC,
+  |  ...] <:< Ops[x, Defaults[?, ?]#CC, Defaults[?, ?]#CC[x]]
+  |  subtype [x] =>>
+  |  Ops[x,
+  |    Defaults[?, ?[x] <: Ops[x, Defaults[?, ?]#CC, Defaults[?, ?]#CC[x]]]#CC, ...
+  |    ] <:< [x] =>> Ops[x, Defaults[?, ?]#CC, Defaults[?, ?]#CC[x]]
+-- Error: C:\Users\Patrick\AppData\Local\Temp\claude\s\619051025887\scratchpad\r113\R113b.scala:8:68 
+8 |    println(classOf[scala.collection.IterableFactoryDefaults[?, ?]].getName)
+  |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |Recursion limit exceeded.
+  |Maybe there is an illegal cyclic reference?
+  |If that's not the case, you could also try to increase the stacksize using the -Xss JVM option.
+  |For the unprocessed stack trace, compile with -Xno-enrich-error-messages.
+  |A recurring operation is (inner to outer):
+  |
+  |  subtype [x] =>>
+  |  scala.collection.IterableOps[x,
+  |    scala.collection.IterableFactoryDefaults[?, ?
+  |      [x] <:
+  |        scala.collection.IterableOps[x,
+  |          scala.collection.IterableFactoryDefaults[?, ?]#CC,
+  |          scala.collection.IterableFactoryDefaults[?, ?]#CC[x]]
+  |    ]#CC,
+  |  ...] <:< [x] =>>
+  |  scala.collection.IterableOps[x,
+  |    scala.collection.IterableFactoryDefaults[?, ?]#CC,
+  |    scala.collection.IterableFactoryDefaults[?, ?]#CC[x]]
+  |  subtype [x] =>>
+  |  scala.collection.IterableOps[x,
+  |    scala.collection.IterableFactoryDefaults[?, ?
+  |      [x] <:
+  |        scala.collection.IterableOps[x,
+  |          scala.collection.IterableFactoryDefaults[?, ?]#CC,
+  |          scala.collection.IterableFactoryDefaults[?, ?]#CC[x]]
+  |    ]#CC,
+  |  ...] <:< [x] =>>
+  |  scala.collection.IterableOps[x,
+  |    scala.collection.IterableFactoryDefaults[?, ?]#CC,
+  |    scala.collection.IterableFactoryDefaults[?, ?]#CC[x]]
+  |  subtype [x] =>>
+  |  scala.collection.IterableOps[x,
+  |    scala.collection.IterableFactoryDefaults[?, ?
+  |      [x] <:
+  |        scala.collection.IterableOps[x,
+  |          scala.collection.IterableFactoryDefaults[?, ?]#CC,
+  |          scala.collection.IterableFactoryDefaults[?, ?]#CC[x]]
+  |    ]#CC,
+  |  ...] <:< [x] =>>
+  |  scala.collection.IterableOps[x,
+  |    scala.collection.IterableFactoryDefaults[?, ?]#CC,
+  |    scala.collection.IterableFactoryDefaults[?, ?]#CC[x]]
+  |  subtype [x] =>>
+  |  scala.collection.IterableOps[x,
+  |    scala.collection.IterableFactoryDefaults[?, ?
+  |      [x] <:
+  |        scala.collection.IterableOps[x,
+  |          scala.collection.IterableFactoryDefaults[?, ?]#CC,
+  |          scala.collection.IterableFactoryDefaults[?, ?]#CC[x]]
+  |    ]#CC,
+  |  ...] <:< [x] =>>
+  |  scala.collection.IterableOps[x,
+  |    scala.collection.IterableFactoryDefaults[?, ?]#CC,
+  |    scala.collection.IterableFactoryDefaults[?, ?]#CC[x]]
+  |  subtype [x] =>>
+  |  scala.collection.IterableOps[x,
+  |    scala.collection.IterableFactoryDefaults[?, ?
+  |      [x] <:
+  |        scala.collection.IterableOps[x,
+  |          scala.collection.IterableFactoryDefaults[?, ?]#CC,
+  |          scala.collection.IterableFactoryDefaults[?, ?]#CC[x]]
+  |    ]#CC,
+  |  ...] <:< [x] =>>
+  |  scala.collection.IterableOps[x,
+  |    scala.collection.IterableFactoryDefaults[?, ?]#CC,
+  |    scala.collection.IterableFactoryDefaults[?, ?]#CC[x]]
+  |  subtype [x] =>>
+  |  scala.collection.IterableOps[x,
+  |    scala.collection.IterableFactoryDefaults[?, ?
+  |      [x] <:
+  |        scala.collection.IterableOps[x,
+  |          scala.collection.IterableFactoryDefaults[?, ?]#CC,
+  |          scala.collection.IterableFactoryDefaults[?, ?]#CC[x]]
+  |    ]#CC,
+  |  ...] <:< [x] =>>
+  |  scala.collection.IterableOps[x,
+  |    scala.collection.IterableFactoryDefaults[?, ?]#CC,
+  |    scala.collection.IterableFactoryDefaults[?, ?]#CC[x]]
+  |  subtype [x] =>>
+  |  scala.collection.IterableOps[x,
+  |    scala.collection.IterableFactoryDefaults[?, ?
+  |      [x] <:
+  |        scala.collection.IterableOps[x,
+  |          scala.collection.IterableFactoryDefaults[?, ?]#CC,
+  |          scala.collection.IterableFactoryDefaults[?, ?]#CC[x]]
+  |    ]#CC,
+  |  ...] <:< [x] =>>
+  |  scala.collection.IterableOps[x,
+  |    scala.collection.IterableFactoryDefaults[?, ?]#CC,
+  |    scala.collection.IterableFactoryDefaults[?, ?]#CC[x]]
+  |  subtype [x] =>>
+  |  scala.collection.IterableOps[x,
+  |    scala.collection.IterableFactoryDefaults[?, ?
+  |      [x] <:
+  |        scala.collection.IterableOps[x,
+  |          scala.collection.IterableFactoryDefaults[?, ?]#CC,
+  |          scala.collection.IterableFactoryDefaults[?, ?]#CC[x]]
+  |    ]#CC,
+  |  ...] <:< [x] =>>
+  |  scala.collection.IterableOps[x,
+  |    scala.collection.IterableFactoryDefaults[?, ?]#CC,
+  |    scala.collection.IterableFactoryDefaults[?, ?]#CC[x]]
+  |  subtype [x] =>>
+  |  scala.collection.IterableOps[x,
+  |    scala.collection.IterableFactoryDefaults[?, ?
+  |      [x] <:
+  |        scala.collection.IterableOps[x,
+  |          scala.collection.IterableFactoryDefaults[?, ?]#CC,
+  |          scala.collection.IterableFactoryDefaults[?, ?]#CC[x]]
+  |    ]#CC,
+  |  ...] <:< [x] =>>
+  |  scala.collection.IterableOps[x,
+  |    scala.collection.IterableFactoryDefaults[?, ?]#CC,
+  |    scala.collection.IterableFactoryDefaults[?, ?]#CC[x]]
+  |  subtype [x] =>>
+  |  scala.collection.IterableOps[x,
+  |    scala.collection.IterableFactoryDefaults[?, ?
+  |      [x] <:
+  |        scala.collection.IterableOps[x,
+  |          scala.collection.IterableFactoryDefaults[?, ?]#CC,
+  |          scala.collection.IterableFactoryDefaults[?, ?]#CC[x]]
+  |    ]#CC,
+  |  ...] <:< [x] =>>
+  |  scala.collection.IterableOps[x,
+  |    scala.collection.IterableFactoryDefaults[?, ?]#CC,
+  |    scala.collection.IterableFactoryDefaults[?, ?]#CC[x]]
+  |  ...
+  |
+  |  subtype [x] =>>
+  |  scala.collection.IterableOps[x,
+  |    scala.collection.IterableFactoryDefaults[?, ?
+  |      [x] <:
+  |        scala.collection.IterableOps[x,
+  |          scala.collection.IterableFactoryDefaults[?, ?]#CC,
+  |          scala.collection.IterableFactoryDefaults[?, ?]#CC[x]]
+  |    ]#CC,
+  |  ...] <:< [x] =>>
+  |  scala.collection.IterableOps[x,
+  |    scala.collection.IterableFactoryDefaults[?, ?]#CC,
+  |    scala.collection.IterableFactoryDefaults[?, ?]#CC[x]]
+  |  subtype scala.collection.IterableFactoryDefaults[?, ?
+  |  [x] <:
+  |    scala.collection.IterableOps[x,
+  |      scala.collection.IterableFactoryDefaults[?, ?]#CC,
+  |      scala.collection.IterableFactoryDefaults[?, ?]#CC[x]]
+  |]#CC <:< scala.collection.IterableFactoryDefaults[?, ?]#CC
+  |  subtype scala.collection.IterableOps[x,
+  |  scala.collection.IterableFactoryDefaults[?, ?
+  |    [x] <:
+  |      scala.collection.IterableOps[x,
+  |        scala.collection.IterableFactoryDefaults[?, ?]#CC,
+  |        scala.collection.IterableFactoryDefaults[?, ?]#CC[x]]
+  |  ]#CC,
+  |...] <:< scala.collection.IterableOps[x,
+  |  scala.collection.IterableFactoryDefaults[?, ?]#CC,
+  |  scala.collection.IterableFactoryDefaults[?, ?]#CC[x]]
+  |  subtype [x] =>>
+  |  scala.collection.IterableOps[x,
+  |    scala.collection.IterableFactoryDefaults[?, ?
+  |      [x] <:
+  |        scala.collection.IterableOps[x,
+  |          scala.collection.IterableFactoryDefaults[?, ?]#CC,
+  |          scala.collection.IterableFactoryDefaults[?, ?]#CC[x]]
+  |    ]#CC,
+  |  ...] <:< [x] =>>
+  |  scala.collection.IterableOps[x,
+  |    scala.collection.IterableFactoryDefaults[?, ?]#CC,
+  |    scala.collection.IterableFactoryDefaults[?, ?]#CC[x]]
+  |  subtype scala.collection.IterableFactoryDefaults[?, ?
+  |  [x] <:
+  |    scala.collection.IterableOps[x,
+  |      scala.collection.IterableFactoryDefaults[?, ?]#CC,
+  |      scala.collection.IterableFactoryDefaults[?, ?]#CC[x]]
+  |]#CC <:< scala.collection.IterableFactoryDefaults[?, ?]#CC
+  |  subtype scala.collection.IterableOps[x,
+  |  scala.collection.IterableFactoryDefaults[?, ?
+  |    [x] <:
+  |      scala.collection.IterableOps[x,
+  |        scala.collection.IterableFactoryDefaults[?, ?]#CC,
+  |        scala.collection.IterableFactoryDefaults[?, ?]#CC[x]]
+  |  ]#CC,
+  |...] <:< scala.collection.IterableOps[x,
+  |  scala.collection.IterableFactoryDefaults[?, ?]#CC,
+  |  scala.collection.IterableFactoryDefaults[?, ?]#CC[x]]
+  |  subtype [x] =>>
+  |  scala.collection.IterableOps[x,
+  |    scala.collection.IterableFactoryDefaults[?, ?
+  |      [x] <:
+  |        scala.collection.IterableOps[x,
+  |          scala.collection.IterableFactoryDefaults[?, ?]#CC,
+  |          scala.collection.IterableFactoryDefaults[?, ?]#CC[x]]
+  |    ]#CC,
+  |  ...] <:< [x] =>>
+  |  scala.collection.IterableOps[x,
+  |    scala.collection.IterableFactoryDefaults[?, ?]#CC,
+  |    scala.collection.IterableFactoryDefaults[?, ?]#CC[x]]
+  |  subtype scala.collection.IterableFactoryDefaults[?, ?
+  |  [x] <:
+  |    scala.collection.IterableOps[x,
+  |      scala.collection.IterableFactoryDefaults[?, ?]#CC,
+  |      scala.collection.IterableFactoryDefaults[?, ?]#CC[x]]
+  |]#CC <:< scala.collection.IterableFactoryDefaults[?, ?]#CC
+  |  subtype scala.collection.IterableOps[x,
+  |  scala.collection.IterableFactoryDefaults[?, ?
+  |    [x] <:
+  |      scala.collection.IterableOps[x,
+  |        scala.collection.IterableFactoryDefaults[?, ?]#CC,
+  |        scala.collection.IterableFactoryDefaults[?, ?]#CC[x]]
+  |  ]#CC,
+  |...] <:< scala.collection.IterableOps[x,
+  |  scala.collection.IterableFactoryDefaults[?, ?]#CC,
+  |  scala.collection.IterableFactoryDefaults[?, ?]#CC[x]]
+  |  subtype [x] =>>
+  |  scala.collection.IterableOps[x,
+  |    scala.collection.IterableFactoryDefaults[?, ?
+  |      [x] <:
+  |        scala.collection.IterableOps[x,
+  |          scala.collection.IterableFactoryDefaults[?, ?]#CC,
+  |          scala.collection.IterableFactoryDefaults[?, ?]#CC[x]]
+  |    ]#CC,
+  |  ...] <:< [x] =>>
+  |  scala.collection.IterableOps[x,
+  |    scala.collection.IterableFactoryDefaults[?, ?]#CC,
+  |    scala.collection.IterableFactoryDefaults[?, ?]#CC[x]]
+2 errors found
+Compilation failed
+
+== scala-cli run R113c.scala (Scala 3.9.0)
+//> using scala 3.9.0
+trait Ops[+A, +CC[_], +C]:
+  def first: A
+  def size: Int
+
+trait Seqish[A, CC[x] <: Ops[x, CC, CC[x]]] extends Ops[A, CC, CC[A]]:
+  def again: CC[A]
+  def sameSize(other: CC[A]): Boolean = other.size == size
+
+final class Box1[A](val first: A) extends Seqish[A, Box1]:
+  def again: Box1[A] = Box1(first)
+  def size: Int = 1
+
+object R113c:
+  def main(args: Array[String]): Unit =
+    println(classOf[Seqish[?, [L0_0] =>> Nothing]].getName)
+    val t = (new Box1(3): Any).asInstanceOf[Seqish[?, [L0_0] =>> Nothing]]
+    println(t.size)
+    println(scala.compiletime.testing.typeChecks("classOf[Seqish[?, ?]]"))
+-- output:
+Seqish
+1
+false
+

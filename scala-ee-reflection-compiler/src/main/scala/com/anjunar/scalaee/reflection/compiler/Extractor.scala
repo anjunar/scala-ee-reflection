@@ -19,7 +19,8 @@ import com.anjunar.scalaee.reflection.internal.quoted.{PrivateLayout, TypeConver
   *
   * Discovery is tree traversal over the compilation units: package clauses are entered, class definitions are taken,
   * method and value bodies are never entered, so local and anonymous classes are never seen. Skipped: compiler
-  * synthesised companions (`Synthetic | Module`), top-level definition wrappers (`<file>$package`), non-public classes.
+  * synthesised companions (`Synthetic | Module`), non-public classes. The wrapper of a file's top-level definitions
+  * (`<file>$package`) is described as an object since phase 6, where it declares a public term.
   * Classes nested in objects are described (milestone 3c); inner classes of classes and traits are reported (R104).
   *
   * Annotations (8.7, ADR-025): the declared annotations of every element in source order (`Symbol.annotations` lists
@@ -38,7 +39,7 @@ final class Extractor(
     val adoptedRoot: Option[Path] = None,
     ownUnreadableIsError: Boolean = true,
     val requestedShapes: List[List[String]] = Nil,
-    val signatureSkeletons: Boolean = false
+    val signatureSkeletons: Boolean = true
 ) extends Inspector:
 
   val classes: ArrayBuffer[Described]       = ArrayBuffer.empty
@@ -201,7 +202,8 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
     *  - the opaque types the described classes and objects declare, and those their signatures use;
     *  - the public transparent aliases they declare;
     *  - the stable values (not objects) whose singleton types their signatures use;
-    *  - with `signatureSkeletons` (Q-7), also the skeleton of every class and object their signatures use.
+    *  - with `signatureSkeletons` (Q-7; the default since phase 6), also the skeleton of every class and object their
+    *    signatures use.
     *
     * What these entries' own types reference is added in turn. Where the compiler throws for a declaration, it gets no
     * entry ([[Extractor.typeInfoProblems]]) and the algebra answers `Unknown` for what needs it.
@@ -269,12 +271,13 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
     describedHere = found.iterator.map(f => id(f.cd.symbol)).toSet ++ java.flatMap(j => id(j.cls) :: (if javaStatics(j.cls).nonEmpty then List(id(j.cls.companionModule.moduleClass)) else Nil))
     found.foreach { f =>
       try
-        fBoundedHigherKinded(f.cd.symbol) match
+        noClassLiteral(f.cd.symbol) match
           case Some(tp) =>
             // Not even `classOf[C[?, ...]]` type-checks for such a class (the compiler's recursion limit; milestone 8,
-            // `scala.collection.IterableFactoryDefaults`): it cannot have a metadata class.
+            // `scala.collection.IterableFactoryDefaults`), and since phase 6 the lambda to `Nothing` is written where it
+            // is enough; where it is not, the class cannot have a metadata class.
             report(Diagnostic.NoClassLiteral, "warning", f.cd.symbol, f.tasty,
-              "class " + f.cd.symbol.fullName + " is not described: its higher-kinded type parameter " + tp + " has a bound that refers to the class's type parameters, so no class literal of it can be written")
+              "class " + f.cd.symbol.fullName + " is not described: its higher-kinded type parameter " + tp + " has a bound that refers to the class's type parameters and higher-kinded parameters or a lower bound of its own, so no class literal of it can be written")
           case None if isExperimental(f.cd.symbol) || f.cd.symbol.fullName == "scala.Unit$" =>
             // Experimental definitions can be referenced only from experimental code (milestone 8, scala.CanThrow).
             // scala.Unit: "the Unit companion object is not allowed in source" (Scala 3).
@@ -302,7 +305,30 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
         case e: Throwable =>
           out.diagnostics += Diagnostic(Diagnostic.Unreadable, "warning", j.classFile, "Java class " + j.cls.fullName + " is not described: the generator could not read it: " + describeError(e))
     }
+    // Phase 6 (CDI RR-20): the underlying types of the opaque types the described signatures use, for validation.
+    val opaques = opaqueUnderlyings()
+    if opaques.nonEmpty then out.classes.mapInPlace(_.copy(opaques = opaques))
     metaAnnotationClosure()
+
+  /** The underlying type of every opaque type the conversion has referenced so far, by `SymbolId`, as seen from the prefix
+    * of its reference (phase 6, milestone 6 of phase 4). The underlying type of one may reference another, which is then
+    * added in turn. Where the compiler throws for one, it has no entry, and a parameter of it stays not invocable.
+    */
+  private def opaqueUnderlyings(): Map[String, Type] =
+    val b = Map.newBuilder[String, Type]
+    var i = 0
+    while i < conversion.references.size do
+      val (s, ref) = conversion.references(i)
+      i += 1
+      if s.flags.is(Flags.Opaque) then
+        ref match
+          case tr: TypeRef =>
+            try b += id(s) -> conversion.opaqueInfo(s, tr.qualifier).underlying
+            catch
+              case e: VirtualMachineError => throw e
+              case _: Throwable           => ()
+          case _ => ()
+    b.result()
 
   // ---------------------------------------------------------------------------------------------------------------
   // Java classes as described types (7.4; phase 2 milestone 5)
@@ -698,6 +724,19 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
     isExperimental(d.symbol) || d.termParamss.flatMap(_.params).exists(p => mentionsExperimental(p.tpt.tpe)) ||
       (!d.symbol.isClassConstructor && mentionsExperimental(d.returnTpt.tpe))
 
+  /** Phase 6: an `erased` definition, or a method with an erased parameter, exists only at compile time; a dispatch call
+    * to it does not compile ("declared as `erased`, but is in fact used"), as `scala.compiletime.erasedValue` showed once
+    * top-level wrappers were described. Such a member is described with the reason ErasedReason. `erasedValue` itself
+    * carries no `Erased` flag (the compiler treats it as erased by name); a Scala 2 macro stub (`StringContext.s`,
+    * `= macro ???`) carries the flag but is callable, as before phase 6. */
+  private def isErased(s: Symbol): Boolean =
+    id(s) == ErasedValueId ||
+      (!s.flags.is(Flags.Macro) && (s.flags.is(Flags.Erased) || s.paramSymss.exists(_.exists(_.flags.is(Flags.Erased)))))
+
+  private val ErasedValueId = "scala/compiletime/package$package.erasedValue()."
+
+  private val ErasedReason = "erased definition or erased parameter"
+
   private def isLambda(t: TypeRepr): Boolean = t match
     case _: TypeLambda => true
     case _             => false
@@ -728,6 +767,24 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
                 case _ => false
             case _ => false) => tp.name
     }
+
+  /** R113 since phase 6: a higher-kinded type parameter whose bound refers to the class's type parameters
+    * ([[fBoundedHigherKinded]]) for which [[Renderer.literalArgument]] cannot write the lambda to `Nothing` either: its
+    * own parameters are higher-kinded, it has a lower bound, or its bounds are outside the model.
+    */
+  private def noClassLiteral(cls: Symbol): Option[String] =
+    fBoundedHigherKinded(cls).filter { name =>
+      val tps   = cls.declaredTypes.filter(_.isTypeParam)
+      val specs = tps.map { tp =>
+        val (lo, hi) = bounds(tp)
+        TypeParameterSpec(tp.name, Variance.Invariant, lo, hi)
+      }
+      specs.find(_.name == name).forall(tp => Renderer.literalArgument(id(cls), specs.size, tp).forall(_ == "?"))
+    }
+
+  /** The arguments of the described class's literal, one per type parameter ([[Renderer.literalArgument]]). */
+  private def literalArguments(classId: String, typeParameters: List[TypeParameterSpec]): List[String] =
+    typeParameters.map(tp => Renderer.literalArgument(classId, typeParameters.size, tp).getOrElse("?"))
 
   def describeError(e: Throwable): String =
     if System.getProperty("com.anjunar.scalaee.reflection.debug") != null then e.printStackTrace()
@@ -767,9 +824,14 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
     val f = s.flags
     val skip =
       f.is(Flags.Synthetic) || // includes synthesised companions (Synthetic | Module)
-        s.name.endsWith("$package$") || // wrapper of top-level definitions
         !isPublic(s)
-    if f.is(Flags.Synthetic) && isEnumCompanion(s) && isPublic(s) then
+    if isTopLevelWrapper(s) then
+      // Phase 6 (milestone 6 of phase 4, docs/phase6/types.md): the wrapper of a file's top-level definitions is
+      // described as an object of its own, `p.<file>$package`, where it declares a public term; it holds no classes.
+      if isPublic(s) && cd.body.exists(d => d.symbol.isTerm && !d.symbol.isClassConstructor && isPublic(d.symbol) && !d.symbol.flags.is(Flags.Synthetic)) then
+        List(Found(cd, tasty, stem))
+      else Nil
+    else if f.is(Flags.Synthetic) && isEnumCompanion(s) && isPublic(s) then
       // Milestone 3d: the compiler-generated companion of an enum is not described; its cases with parameters (case
       // classes flagged `Enum`) are, as classes nested in it.
       cd.body.collect { case c: ClassDef if isEnumCaseClass(c.symbol) && isPublic(c.symbol) => Found(c, tasty, stem) }
@@ -785,6 +847,10 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
         case _ => Nil
       }
       Found(cd, tasty, stem) :: inner
+
+  /** The module class of the wrapper the compiler writes around a file's top-level definitions, `<file>$package$`. */
+  private def isTopLevelWrapper(s: Symbol): Boolean =
+    s.flags.is(Flags.Module) && s.name.endsWith("$package$") && s.owner.isPackageDef
 
   /** The module class of an enum's companion (compiler-generated unless the author wrote one). */
   private def isEnumCompanion(s: Symbol): Boolean =
@@ -917,10 +983,27 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
       if isPublic(m) then Visibility.Public else if m.flags.is(Flags.Protected) then Visibility.Protected else Visibility.Private
     def privateReason(m: Symbol): Option[String] = if isPublic(m) then None else PrivateLayout.notInvocable(using q)(m)
 
+    // 9.1 (phase 6): a member that carries `@unreflected` is not described, nor is a constructor `val` or `var` whose
+    // parameter carries it (8.4), nor the setter of a left-out property; one R122 info per member.
+    val primaryParameterSymbols: Map[String, Symbol] =
+      if kind == ClassKind.Object || kind == ClassKind.Trait then Map.empty
+      else cd.constructor.termParamss.flatMap(_.params).map(p => p.name -> p.symbol).toMap
+    def unreflectedMember(m: Symbol): Boolean =
+      carries(m, UnreflectedClass) || (m.flags.is(Flags.ParamAccessor) && primaryParameterSymbols.get(m.name).exists(carries(_, UnreflectedClass)))
+    val leftOut = mutable.LinkedHashSet.empty[Symbol]
+    (cd.constructor :: cd.body).foreach {
+      case d: ValDef if unreflectedMember(d.symbol) && (describable(d.symbol) || reached(d.symbol)) && !d.symbol.flags.is(Flags.Module) => leftOut += d.symbol
+      case d: DefDef if unreflectedMember(d.symbol) && (describable(d.symbol) || reached(d.symbol))                                      => leftOut += d.symbol
+      case _                                                                                                                            => ()
+    }
+    leftOut.foreach(m => report(Diagnostic.OutOfScope, "info", m, tasty, "member " + id(m) + " of " + fullNameOf(s) + " is not described: @unreflected (9.1)"))
+    val leftOutNames = leftOut.iterator.filterNot(_.isClassConstructor).map(_.name).toSet
+    def kept(m: Symbol): Boolean = !leftOut(m) && !(m.name.endsWith("_=") && leftOutNames(m.name.stripSuffix("_=")))
+
     // Class tokens: position 0 is the described class itself; every other erased class gets the next position on
     // first use (10.3, 6.9). The environment replaces type parameters by their upper bounds (10.5).
     val tokens = new ClassTokens
-    tokens(Renderer.describedClass(classId, kind == ClassKind.Object, typeParameters.size))
+    tokens(Renderer.describedClass(classId, kind == ClassKind.Object, literalArguments(classId, typeParameters)))
     val classEnv = Renderer.Env.empty.withOwner(classId, typeParameters.map(_.upperBound))
 
     val positions = Map.newBuilder[String, String]
@@ -938,7 +1021,7 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
       if kind != ClassKind.Object && kind != ClassKind.Trait then
         val primary     = cd.constructor
         val secondaries = cd.body.collect { case d: DefDef if d.symbol.isClassConstructor && d.symbol != primary.symbol => d }
-        (primary :: secondaries).filter(d => isPublic(d.symbol) || reached(d.symbol)).zipWithIndex.map { (d, i) =>
+        (primary :: secondaries).filter(d => (isPublic(d.symbol) || reached(d.symbol)) && kept(d.symbol)).zipWithIndex.map { (d, i) =>
           positions += id(d.symbol) -> position(d.symbol, tasty)
           recordDefaults(d)
           // A self type that asks for more than the class (`class Namer { this: Typer => }`): only a subclass can be
@@ -954,8 +1037,10 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
             id = id(d.symbol),
             index = if reason.isDefined then -1 else i,
             primary = d.symbol == primary.symbol,
-            // Phase 2: the defaults of an annotation class's primary constructor as values (8.1, 8.3).
-            clauses = if d.symbol == primary.symbol && isAnnotationClass(s) then withDefaultValues(s, cs) else cs,
+            // Phase 2: the defaults of an annotation class's constructor as values (8.1, 8.3); since phase 6 of every
+            // constructor, for an occurrence that calls a secondary one (P8). Scala lets one alternative only define
+            // defaults, so the default getters `$lessinit$greater$default$n` belong to the one that has some.
+            clauses = if isAnnotationClass(s) then withDefaultValues(s, cs) else cs,
             annotations = annotationsOf(List(d.symbol), tasty, AnnotationSite.Constructor),
             notInvocable = reason,
             visibility = visibilityOf(d.symbol)
@@ -968,6 +1053,8 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
     val setters    = ArrayBuffer.empty[DefDef]
     val varSetters = mutable.HashMap.empty[String, Symbol]
     cd.body.foreach {
+      case d: ValDef if !kept(d.symbol) => ()
+      case d: DefDef if !kept(d.symbol) => ()
       // The value of a nested object is not a property: the object is a declaration of its own (`nested`, milestone 3c).
       case v: ValDef if (describable(v.symbol) || reached(v.symbol)) && !v.symbol.flags.is(Flags.Module) =>
         val vf = v.symbol.flags
@@ -975,7 +1062,7 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
           if vf.is(Flags.Mutable) then PropertyKind.Var
           else if vf.is(Flags.Lazy) then PropertyKind.LazyVal
           else PropertyKind.Val
-        properties += RawProperty(v.symbol, v.name, pkind, toType(v.tpt.tpe), vf.is(Flags.Mutable), tokenType(v.tpt.tpe), isExperimental(v.symbol) || mentionsExperimental(v.tpt.tpe))
+        properties += RawProperty(v.symbol, v.name, pkind, toType(v.tpt.tpe), vf.is(Flags.Mutable), tokenType(v.tpt.tpe), isExperimental(v.symbol) || mentionsExperimental(v.tpt.tpe), rejectsNull(v.tpt.tpe))
       case d: DefDef if d.symbol.flags.is(Flags.FieldAccessor) && d.name.endsWith("_=") && reached(d.symbol.owner.fieldMember(d.name.stripSuffix("_="))) =>
         // The setter of a private var the accessor reaches: folded into its property, like a public var's.
         varSetters(d.name.stripSuffix("_=")) = d.symbol
@@ -985,7 +1072,7 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
           if !d.symbol.flags.is(Flags.FieldAccessor) then setters += d
           else varSetters(d.name.stripSuffix("_=")) = d.symbol
         else if d.paramss.isEmpty then
-          properties += RawProperty(d.symbol, d.name, PropertyKind.Def, toType(d.returnTpt.tpe), false, tokenType(d.returnTpt.tpe), isExperimental(d.symbol) || mentionsExperimental(d.returnTpt.tpe))
+          properties += RawProperty(d.symbol, d.name, PropertyKind.Def, toType(d.returnTpt.tpe), false, tokenType(d.returnTpt.tpe), isExperimental(d.symbol) || mentionsExperimental(d.returnTpt.tpe), rejectsNull(d.returnTpt.tpe))
         else methods += d
       case _ => ()
     }
@@ -1037,6 +1124,7 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
         kind = p.kind,
         tpe = p.tpe,
         runtimeClass = tokens(if p.experimental then Renderer.ObjectClass else Renderer.erasure(p.token, classEnv).getOrElse(Renderer.ObjectClass)),
+        rejectsNull = p.rejectsNull,
         getter = i,
         // 7.4: an inline parameterless def is described, not readable (milestone 8: a deferred one cannot even be called).
         setter = if !p.symbol.flags.is(Flags.Inline) && !p.experimental && (p.writable || (isPublic(p.symbol) && writableDefs(p.name))) then i else -1,
@@ -1047,6 +1135,7 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
         updater = if !p.experimental && isPublic(p.symbol) && p.symbol.flags.is(Flags.ParamAccessor) && copyParameters(p.name) then i else -1,
         notReadable =
           if p.symbol.flags.is(Flags.Inline) then Some("inline method")
+          else if isErased(p.symbol) then Some(ErasedReason)
           else if p.experimental then Some("it is or uses an experimental, compile-time-only or inaccessible definition")
           else None,
         field = fieldOf(p.symbol, p.kind, propertyAnnotations),
@@ -1067,6 +1156,7 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
       val interleaved = firstTerm >= 0 && d.paramss.lastIndexWhere(isTypeClause) > firstTerm
       val reason =
         if d.symbol.flags.is(Flags.Inline) then Some("inline method")
+        else if isErased(d.symbol) then Some(ErasedReason)
         else if interleaved then Some("type parameters after a term parameter clause (extension or interleaved method)")
         else if usesExperimental(d) then Some("it is or uses an experimental, compile-time-only or inaccessible definition")
         // Compiler intrinsics that accept only arguments known at compile time (milestone 8): Arrays.newArray crashes the
@@ -1283,18 +1373,66 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
   private val Intrinsics = Set("scala.runtime.Arrays$.newArray", "scala.StringContext.f")
 
   /** A property as found in the class body, before setters are paired with parameterless defs. */
-  private final case class RawProperty(symbol: Symbol, name: String, kind: PropertyKind, tpe: Type, writable: Boolean, token: Type, experimental: Boolean)
+  private final case class RawProperty(symbol: Symbol, name: String, kind: PropertyKind, tpe: Type, writable: Boolean, token: Type, experimental: Boolean, rejectsNull: Boolean)
 
   /** The type whose erasure is the class token (6.9): the type itself, except the singleton type of a value that is no
     * object (`TimeUnit.DAYS.type`, an enum case), which erases to its widened type (milestone 8, found by the corpus run).
     * If the widened type names a class that generated code cannot access (`ClassTag.Boolean.type` widens to the
     * `private[reflect]` `ManifestFactory.BooleanManifest`; final corpus run), the token is `Object`.
     */
-  private def tokenType(t: TypeRepr): Type = t.dealias match
+  private def tokenType(t: TypeRepr, depth: Int = 0): Type = t.dealias match
     case tr: TermRef if !tr.termSymbol.flags.is(Flags.Module) =>
       val widened = tr.widen
       if mentionsExperimental(widened) then Type.Class(com.anjunar.scalaee.reflection.SymbolId("java/lang/Object#")) else toType(widened)
+    // Phase 6 (milestone 6 of phase 4; CDI RR-20): a value of an opaque type is a value of its underlying type, so the
+    // token is the erasure of that (6.9): `Celsius = Double` gives `double`, and the runtime rejects `null` and a `String`
+    // for it as it does for a `Double` parameter. The underlying type is read through the alias from outside its scope.
+    case d if depth < 8 && opaqueUnderlying(d).isDefined => tokenType(opaqueUnderlying(d).get, depth + 1)
     case _ => toType(t)
+
+  /** Whether a parameter or property of type `t` rejects `null` (10.3; phase 6): its token, the class it erases to seen
+    * through aliases, singleton types, opaque types and the upper bounds of type parameters, is a value class. A cast of
+    * `null` to a value class unboxes it silently to the zero of the underlying type (`Grams(0.0)`), also where a
+    * dispatch case instantiates a type parameter at such a bound, so the rule is the one for primitives: the token
+    * decides.
+    */
+  private def rejectsNull(t: TypeRepr, depth: Int = 0): Boolean =
+    depth < 8 && (t.dealias match
+      case tr: TermRef if !tr.termSymbol.flags.is(Flags.Module) => rejectsNull(tr.widen, depth + 1)
+      case d if opaqueUnderlying(d).isDefined                   => rejectsNull(opaqueUnderlying(d).get, depth + 1)
+      case d if upperBoundOf(d).isDefined                       => rejectsNull(upperBoundOf(d).get, depth + 1)
+      case d @ (_: TypeRef | _: AppliedType)                    => isValueClassSymbol(d.typeSymbol)
+      case _                                                    => false)
+
+  /** The declared upper bound of a reference to a type parameter: a method's (`ParamRef` of a `PolyType`) or one read
+    * from its definition's tree (a class's, or a method's in a `DefDef`); `None` for any other type.
+    */
+  private def upperBoundOf(t: TypeRepr): Option[TypeRepr] = t match
+    case p: ParamRef =>
+      p.binder match
+        case pt: PolyType => Some(pt.paramBounds(p.paramNum).hi)
+        case _            => None
+    case tr: TypeRef if tr.typeSymbol.isTypeParam =>
+      def hi(b: TypeRepr): Option[TypeRepr] = b match
+        case TypeBounds(_, h) => Some(h)
+        case _                => None
+      tr.typeSymbol.tree match
+        case td: TypeDef =>
+          td.rhs match
+            case b: TypeBoundsTree => hi(b.tpe)
+            case b: TypeTree       => hi(b.tpe)
+            case _                 => None
+        case _ => None
+    case _ => None
+
+  /** The underlying type of a reference to an opaque type, applied to its arguments; `None` for any other type. */
+  private def opaqueUnderlying(t: TypeRepr): Option[TypeRepr] = t match
+    case tr: TypeRef if tr.typeSymbol.flags.is(Flags.Opaque) => Some(tr.translucentSuperType)
+    case AppliedType(f: TypeRef, args) if f.typeSymbol.flags.is(Flags.Opaque) =>
+      f.translucentSuperType match
+        case lambda: TypeLambda => Some(lambda.appliedTo(args))
+        case _                  => None
+    case _ => None
 
   /** Positions of class literals, in order of first use. */
   private final class ClassTokens:
@@ -1340,7 +1478,7 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
       val meths = ArrayBuffer.empty[MethodSpec]
       val seen  = mutable.HashSet.empty[String]
       flatten.foreach { b =>
-        b.declarations.filter(m => m.isTerm && !m.isClassConstructor && !m.flags.is(Flags.Module) && describable(m) && !m.name.endsWith("_=")).foreach { m =>
+        b.declarations.filter(m => m.isTerm && !m.isClassConstructor && !m.flags.is(Flags.Module) && describable(m) && !m.name.endsWith("_=") && !carries(m, UnreflectedClass)).foreach { m =>
           // Scala's member lookup: `m` is the member of `cls` unless a class before `b` in the linearisation declares a
           // matching member (`overridingSymbol` looks at one class's declarations only, so every earlier class is asked;
           // final corpus run: `IterableOps#drop` hides `IterableOnceOps#drop`).
@@ -1371,6 +1509,7 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
                   field = fieldOf(m, pkind, own),
                   tpe = tpe,
                   runtimeClass = tokens(if restricted then Renderer.ObjectClass else Renderer.erasure(tokenType(memberType), env).getOrElse(Renderer.ObjectClass)),
+                  rejectsNull = rejectsNull(memberType),
                   getter = i,
                   setter = if mutable && !restricted then i else -1,
                   annotations = own,
@@ -1378,6 +1517,7 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
                   copiedAnnotations = copies,
                   notReadable =
                     if m.flags.is(Flags.Inline) then Some("inline method")
+                    else if isErased(m) then Some(ErasedReason)
                     else if restricted then Some("it is or uses an experimental, compile-time-only or inaccessible definition")
                     else None,
                   inheritedFrom = Some(id(b))
@@ -1415,7 +1555,8 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
                             tokens(if mentionsExperimental(pt0) then Renderer.ObjectClass else Renderer.erasure(tokenType(pt0), env).getOrElse(Renderer.ObjectClass)),
                             sym.fold(List.empty[AnnotationSpec])(s => annotationsOf(List(s), tasty, AnnotationSite.Parameter)),
                             Nil,
-                            hasDefault = sym.exists(_.flags.is(Flags.HasDefault))
+                            hasDefault = sym.exists(_.flags.is(Flags.HasDefault)),
+                            rejectsNull = rejectsNull(pt0)
                           )
                         }
                       )
@@ -1425,6 +1566,7 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
                 val i = firstMethod + meths.size
                 val reason =
                   if m.flags.is(Flags.Inline) then Some("inline method")
+                  else if isErased(m) then Some(ErasedReason)
                   else if restricted then Some("it is or uses an experimental, compile-time-only or inaccessible definition")
                   else if generic then Some("generic member of an ancestor without descriptor: described, not invoked in phase 1")
                   else None
@@ -1493,7 +1635,8 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
             tokens(if mentionsExperimental(p.tpt.tpe) then Renderer.ObjectClass else Renderer.erasure(tokenType(p.tpt.tpe), env).getOrElse(Renderer.ObjectClass)),
             annotationsOf(List(p.symbol), tasty, site),
             copies.flatMap(_.get((ci, pi))).getOrElse(Nil),
-            hasDefault = p.symbol.flags.is(Flags.HasDefault)
+            hasDefault = p.symbol.flags.is(Flags.HasDefault),
+            rejectsNull = rejectsNull(p.tpt.tpe)
           )
         }
       )
@@ -1537,6 +1680,10 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
     * `ancestor` itself, or `sourceOverride` (for a parameter, its method).
     */
   private def copiesOf(ancestor: Symbol, into: Symbol, tasty: String, site: AnnotationSite, sourceOverride: Option[String] = None): List[AnnotationSpec] =
+    // Phase 6 (CDI RR-23): nothing is copied from a Java-defined element. Its Java annotations are not modelled
+    // (ADR-022), and its Scala ones are the class-file reader's: the `@throws[Exception]` of `AutoCloseable.close`, which
+    // made every `close()` of a Scala class a warning (R102) though nobody wrote it.
+    if enclosingClass(ancestor).flags.is(Flags.JavaDefined) then return Nil
     val source = sourceOverride.getOrElse(id(ancestor))
     val copies = sourceOrdered(List(ancestor)).collect {
       // A copy has the site of the kind of element it is copied into and no targets (the format records targets of
@@ -1696,7 +1843,10 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
       out.diagnostics += Diagnostic(Diagnostic.AnnotationNotEvaluable, severity, where,
         "@" + cls.fullName + " on " + ownerName + ": no typed instance, " + why + (if severity == "error" then " (the annotation class is marked @reflect, 8.6)" else ""))
     // The instance index is provisional (0: an instance can be generated); validation numbers the instances (10.1).
-    AnnotationSpec(id(cls), named.map(_._1), values, if instantiable then 0 else -1)
+    // Phase 6 (P8 of phase 2): a call of a constructor other than the primary one names it, so that the runtime merges
+    // that constructor's defaults into `values`.
+    val called = ctor.filter(c => c != cls.primaryConstructor).fold("")(id)
+    AnnotationSpec(id(cls), named.map(_._1), values, if instantiable then 0 else -1, constructor = called)
 
   /** The arguments written at the use site, by parameter name in constructor order (8.1). The typer fills omitted
     * arguments with calls of the default getters (`Entity.$lessinit$greater$default$2`), also inside the block that
@@ -1939,7 +2089,7 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
 
   // ---- Defaults of annotation classes (8.1, 8.3; phase 2 milestone 2) ----
 
-  /** The primary constructor's clauses of annotation class `cls` with each default as a value, where the default getter's
+  /** A constructor's clauses of annotation class `cls` with each default as a value, where the default getter's
     * body is available (a class of this run) and in the supported subset (8.6).
     */
   private def withDefaultValues(cls: Symbol, clauses: List[ParameterClause]): List[ParameterClause] =

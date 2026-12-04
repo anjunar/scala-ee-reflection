@@ -12,6 +12,7 @@ d p1.Catalog$Holder
 d p1.Catalog$Limits$
 d p1.Catalog$Limits$Deep
 d p1.Catalog$Visitor
+d p1.Categories$package$
 d p1.Column
 d p1.Corners
 d p1.Counter
@@ -75,4 +76,4 @@ q p1.Shaped its%20member%20p1.Shaped.sides%20is%20a%20val:%20a%20generated%20pro
 r p1.Catalog$Visitor p1/Catalog.Visitor# 0 p1/Catalog.Visitor#visit(). p1/Catalog.Visitor#visit().
 r p1.Sink p1/Sink# 0 p1/Sink#put(). p1/Sink#put().
 r p1.Source p1/Source# 1 p1/Source#next(). p1/Source#next().
-z 6A054640
+z 3DF46F4A

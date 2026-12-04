@@ -227,24 +227,28 @@ private[runtime] final class Registry(
       val previous = metaCache.putIfAbsent(annotationType, found)
       if previous == null then found else previous
 
-  /** The defaults of annotation class `annotationType`'s primary constructor that the build could read (8.1, 8.3), by
-    * parameter name; empty for an annotation class without descriptor. Cached.
+  /** The defaults of a constructor of annotation class `annotationType` that the build could read (8.1, 8.3), by
+    * parameter name: of `constructor`, the `SymbolId` of the constructor an occurrence calls, or of the primary
+    * constructor if it is empty (P8 of phase 2, built in phase 6). Empty for an annotation class without descriptor and
+    * for a constructor it does not describe. Cached, by the annotation class for the primary constructor, else by the
+    * constructor.
     */
   private val defaultsCache = new java.util.concurrent.ConcurrentHashMap[String, Map[String, AnnotationValue]]()
 
-  def annotationDefaults(annotationType: String): Map[String, AnnotationValue] =
-    val cached = defaultsCache.get(annotationType)
+  def annotationDefaults(annotationType: String, constructor: String = ""): Map[String, AnnotationValue] =
+    val key    = if constructor.isEmpty then annotationType else constructor
+    val cached = defaultsCache.get(key)
     if cached ne null then cached
     else
       val found = bySymbolId.get(annotationType) match
         case Some(slot) =>
           var m = Map.empty[String, AnnotationValue]
-          descriptor(slot).state.spec.constructors.find(_.primary).foreach { k =>
+          descriptor(slot).state.spec.constructors.find(k => if constructor.isEmpty then k.primary else k.id == constructor).foreach { k =>
             k.clauses.foreach(_.parameters.foreach(p => p.defaultValue.foreach(v => m = m.updated(p.name, v))))
           }
           m
         case None => Map.empty[String, AnnotationValue]
-      val previous = defaultsCache.putIfAbsent(annotationType, found)
+      val previous = defaultsCache.putIfAbsent(key, found)
       if previous == null then found else previous
 
   def subtypesOf[T](using token: TypeToken[T]): Seq[ClassDescriptor[?]] =

@@ -1,0 +1,15 @@
+2026-12-03T22:39:13 # measure6t: before 5345ed4, after e1436c0
+2026-12-03T22:39:13 # process affinity: 0xFFFF
+2026-12-03T22:39:14 # machine load: 25 % CPU; java processes: 4
+2026-12-03T22:51:47 STEP synthetic-before returned in 753 s
+2026-12-03T23:03:50 STEP synthetic-after returned in 722 s
+2026-12-03T23:08:34 STEP realistic-before-1 ok in 285 s: ap0Realistic/measureNative
+2026-12-03T23:12:57 STEP realistic-after-1 ok in 262 s: ap0Realistic/measureNative
+2026-12-03T23:16:32 STEP realistic-before-2 ok in 215 s: ap0Realistic/measureNative
+2026-12-03T23:20:05 STEP realistic-after-2 ok in 212 s: ap0Realistic/measureNative
+2026-12-03T23:23:21 STEP realistic-before-3 ok in 196 s: ap0Realistic/measureNative
+2026-12-03T23:26:13 STEP realistic-after-3 ok in 171 s: ap0Realistic/measureNative
+2026-12-03T23:26:13 # done
+2026-12-03T23:29:25 STEP synthetic-before-n2 (native part) returned in 180 s
+2026-12-03T23:33:10 STEP synthetic-after-n2 (native part) returned in 225 s
+2026-12-03T23:33:10 # done native pair 2

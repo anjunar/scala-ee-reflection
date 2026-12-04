@@ -56,6 +56,10 @@ object JsCore {
     Pinned("ext", Both, "[ran]     generic class with the val form: ", Seq("-> 3 (Integer)" -> "-> 3 (Byte)"), BoxedClass),
     Pinned("ext", Both, "[ran]     (a) hydrate 1000 Order rows ", Seq("sum of amounts 249750.0" -> "sum of amounts 249750", "customer-0, 0.0, true" -> "customer-0, 0, true"), NumberText),
     Pinned("ext", Both, "[ran]     (b) hydrate 1000 OrderRecord rows ", Seq("customer-0, 0.0, true" -> "customer-0, 0, true"), NumberText),
+    // Phase 6 (docs/phase6/types.md, section 2): opaque parameters, generic helpers, top-level wrappers.
+    Pinned("ext", Both, "[refused] opaque type parameter rejects widening: ", Seq("got java.lang.Integer" -> "got java.lang.Byte"), BoxedClass),
+    Pinned("ext", Both, "[ran]     higher-kinded type parameter: ", Seq(": 3 (Integer)" -> ": 3 (Byte)"), BoxedClass),
+    Pinned("ext", Both, "[ran]     top-level definitions: ", Seq("answer = 42 (Integer)" -> "answer = 42 (Byte)"), BoxedClass),
     // Generated proxies, milestone 5 (docs/proxies/generated-proxies.md, 11.4).
     Pinned("phase5", Both, "[PASS] 03 ", Seq("proceed on another thread ran the method there (A-15)" -> "proceed on another thread not tried: no threads on Scala.js (A-15)"), NoThreads),
     Pinned("phase5", Both, "[PASS] 09 ", Seq("14 registered shapes" -> "13 registered shapes", " [Counter, JNamed]" -> ""), JavaShape),

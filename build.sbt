@@ -147,9 +147,9 @@ lazy val reflected = Seq(
       (scalaEeReflectionApi / Compile / packageBin).value
     )
   ),
-  // Phase 4 (Q-7, docs/phase4/report.md): AP0_SIGNATURE_SKELETONS=true makes every fixture record the skeletons of the
-  // classes its signatures use, to measure their cost; unset, the generator's default applies.
-  Reflect / reflectionGeneratorOptions ++= (if (sys.env.get("AP0_SIGNATURE_SKELETONS").contains("true")) Seq("--signature-skeletons", "true") else Nil),
+  // Q-7 (docs/phase4/report.md): the generator records the skeletons of the classes the signatures use by default since
+  // phase 6 (P1); AP0_SIGNATURE_SKELETONS=false switches them off in every fixture, to measure their cost.
+  Reflect / reflectionGeneratorOptions ++= (if (sys.env.get("AP0_SIGNATURE_SKELETONS").contains("false")) Seq("--signature-skeletons", "false") else Nil),
   publish / skip := true
 )
 
@@ -1546,8 +1546,6 @@ lazy val ap0Phase5Negative = project
         ("warning R131", "trait neg.Sealed of neg.SealedImpl is left out of its proxy shape: it is not proxyable: it is a sealed trait"),
         ("warning R131", "entry [neg.JSealed]: not registered: neg.JSealed is not proxyable: it is a Java sealed interface"),
         ("warning R135", "entry [neg.Missing]: neg.Missing is no class, trait or Java interface on the classpath"),
-        ("warning R131", "trait neg.Thermo of neg.ThermoImpl is left out of its proxy shape: it is not proxyable: its method temp is not invocable through generated code"),
-        ("warning R130", "neg.ThermoImpl carries @p5.lib.Scoped"),
         ("warning R136", "neg.NegProducers.plain carries @p5.lib.Produced, which requests the proxy shape of its result type"),
         ("warning R136", "neg.NegProducers.number carries @p5.lib.Produced"),
         ("warning R136", "neg.NegProducers.sealedOne carries @p5.lib.Produced"),
@@ -1594,10 +1592,11 @@ lazy val ap0Phase5Negative = project
       // The proxyable neg.Fine, neg.Svc and neg.WithInert (their classes warn only, or none), and the traits a generated
       // proxy class can implement where a JDK proxy could not: neg.IntBox and neg.NameBox (a primitive or value-class
       // result beside a generic one), neg.Io (an undeclared checked exception), neg.UsesCm (a value class without
-      // descriptor).
+      // descriptor). Phase 6 (CDI RR-20): neg.Thermo, whose method takes an opaque type, since the renderer erases opaque
+      // parameter types (docs/phase6/types.md); ap0Phase5NegativeGenerated compiles its proxy class.
       // Milestone 3: the delegating class proxy of neg.OpenAbstract among the shapes, and the intercepted subclasses of
       // the classes R138 names.
-      val registered  = Seq("neg.Fine", "neg.IntBox", "neg.Io", "neg.NameBox", "neg.OpenAbstract", "neg.Svc", "neg.UsesCm", "neg.WithInert")
+      val registered  = Seq("neg.Fine", "neg.IntBox", "neg.Io", "neg.NameBox", "neg.OpenAbstract", "neg.Svc", "neg.Thermo", "neg.UsesCm", "neg.WithInert")
       val subclassed  = Seq("neg.OpenFinalLogged", "neg.OpenFinalMember", "neg.OpenInit", "neg.OpenInline", "neg.OpenJavaSuper", "neg.OpenLazy",
         "neg.OpenPackagePrivate", "neg.OpenSuperArg", "neg.OpenVal", "neg.OpenVar")
       val proxyText   = if (proxies.exists) IO.read(proxies) else ""
