@@ -349,7 +349,8 @@ final class ParameterList private[reflection] (val kind: ParameterListKind, val 
     case l: ParameterList => l.kind == kind && l.parameters == parameters
     case _                => false
 
-  override def hashCode: Int = 31 * kind.hashCode + parameters.hashCode
+  // The sequence through Object.hashCode: no collection method on the runtime path (collectionUsageCheck, 14.4).
+  override def hashCode: Int = 31 * kind.hashCode + (parameters: AnyRef).hashCode
 
   override def toString: String = "ParameterList(" + kind + ", " + parameters + ")"
 

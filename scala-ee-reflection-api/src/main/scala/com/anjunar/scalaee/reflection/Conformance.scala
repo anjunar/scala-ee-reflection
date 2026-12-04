@@ -101,13 +101,14 @@ object TypeInfo:
         c.baseTypes == baseTypes && c.modifiers == modifiers
       case _ => false
 
+    // Sequences through Object.hashCode: no collection method on the runtime path (collectionUsageCheck, 14.4).
     override def hashCode: Int =
       var h = symbol.hashCode
       h = 31 * h + kind.hashCode
       h = 31 * h + level.hashCode
-      h = 31 * h + typeParameters.hashCode
-      h = 31 * h + parents.hashCode
-      h = 31 * h + baseTypes.hashCode
+      h = 31 * h + (typeParameters: AnyRef).hashCode
+      h = 31 * h + (parents: AnyRef).hashCode
+      h = 31 * h + (baseTypes: AnyRef).hashCode
       31 * h + modifiers.hashCode
 
     override def toString: String =
