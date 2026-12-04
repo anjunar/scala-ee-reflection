@@ -380,6 +380,9 @@ object ScalaEeReflectionPlugin extends AutoPlugin:
       val args = generatorArgs(c.toPath(classDir), deps.map(c.toPath(_)), srcOut.toPath, resOut.toPath, moduleId, Some(diagFile), options) ++
         Vector("--archive", archive.toString)
       val runCp      = (generator ++ tool).map(r => (c.toPath(r), r.contentHashStr))
+      // Phase 6b (Q-39): file times have at least 100 ns resolution on NTFS and 1 s on some file systems; a second of
+      // margin reads a few more files on those, never fewer.
+      val since      = java.nio.file.attribute.FileTime.fromMillis(System.currentTimeMillis() - 1000)
       val t0         = System.nanoTime()
       val (mode, out) = GeneratorRunner.run(runCp, args, fork)
       val ms         = (System.nanoTime() - t0) / 1000000
@@ -392,6 +395,9 @@ object ScalaEeReflectionPlugin extends AutoPlugin:
       lines.drop(1).foreach { d =>
         if d.startsWith("warning") then s.log.warn("[reflection] " + d) else s.log.info("[reflection] " + d)
       }
+      // Phase 6b (Q-39): the first read of the files just written, in parallel, before managedSources stamps them.
+      val warmed = FirstRead.warm(Seq(srcOut.toPath, resOut.toPath), since)
+      s.log.info(s"reflectionGenerate[$moduleId]: first read of ${warmed.files} written files (${warmed.bytes} bytes) in ${warmed.millis} ms")
       // Phase 3 (Q-22): the one declared output is the archive the generator wrote, a single file for sbt to store.
       // Declaring the three directories made sbt pack and hash every generated source synchronously: 9.7 s of a clean
       // build of the synthetic module on Windows (docs/phase1/abi2.md, 7.2). OutputArchive restores the directories from

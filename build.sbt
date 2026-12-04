@@ -673,6 +673,67 @@ lazy val ap0Jmh = project
     publish / skip := true
   )
 
+// Phase 6b (docs/phase6/performance.md): the benchmarks of 14.4 that phase 1 left open. `ap0Perf` is a fixture with the
+// plugin (perf.Counter with primitive properties, the trait perf.mega.Shape with 64 classes for megamorphic call sites);
+// `ap0PerfJmh` holds the JMH benchmarks: the JDK baselines (`BaselineBenchmark`), megamorphic call sites
+// (`MegamorphicBenchmark`) and the registry's lookups (`LookupBenchmark`, with the synthetic module on the class path).
+// `ap0PerfJmh/Jmh/run -prof gc`, C2 with `-jvmArgsAppend -XX:-UseJVMCICompiler`. Not aggregated by root.
+lazy val ap0Perf = project
+  .in(file("ap0/perf/fixture"))
+  .enablePlugins(ScalaEeReflectionPlugin)
+  .dependsOn(scalaEeReflectionApi)
+  .settings(
+    name := "ap0-perf",
+    reflected
+  )
+
+lazy val ap0PerfJmh = project
+  .in(file("ap0/perf/jmh"))
+  .enablePlugins(JmhPlugin)
+  .dependsOn(ap0Perf, ap0Ext, ap0Synthetic, scalaEeReflectionApi, scalaEeReflectionRuntime % "runtime->compile")
+  .settings(
+    name := "ap0-perf-jmh",
+    publish / skip := true
+  )
+
+// Phase 6b, 14.4 "Application start-up" and "Registry bootstrap": modules of 100, 1,000 and 10,000 classes written by
+// scripts/GenerateSynthetic.java --large-module (the classes of ap0LargeModule), each with the shared, undescribed main
+// ap0/startup/main (startup.Main). `ap0Startup10000/startupMeasure` measures all three (project/Startup.scala). Not
+// aggregated by root.
+def startupModule(n: Int): Project =
+  Project("ap0Startup" + n, file("ap0/startup/size" + n))
+    .enablePlugins(ScalaEeReflectionPlugin)
+    .dependsOn(scalaEeReflectionApi, scalaEeReflectionRuntime % "runtime->compile")
+    .settings(
+      name := "ap0-startup" + n,
+      reflected,
+      reflectionExclude := Seq("startup.**"),
+      Compile / unmanagedSourceDirectories += (ThisBuild / baseDirectory).value / "ap0" / "startup" / "main",
+      Compile / sourceGenerators += Def.task {
+        Ap0.scriptSources((ThisBuild / baseDirectory).value / "scripts" / "GenerateSynthetic.java", "--large-module", n, (Compile / sourceManaged).value / "big", streams.value.log)
+      }.taskValue
+    )
+
+lazy val ap0Startup100   = startupModule(100)
+lazy val ap0Startup1000  = startupModule(1000)
+lazy val ap0Startup10000 = startupModule(10000).settings(
+  Startup.startupMeasure := Def.uncached {
+    val c = fileConverter.value
+    def cp(entries: Seq[Attributed[xsbti.HashedVirtualFileRef]]) = entries.map(e => c.toPath(e.data).toFile)
+    def size(n: Int, entries: Seq[Attributed[xsbti.HashedVirtualFileRef]], classes: File) =
+      Startup.Size(n, cp(entries), Ap0.withoutMetadata(cp(entries), Seq(s"ap0-startup${n}_3" -> classes)))
+    Startup.measure(
+      Seq(
+        size(100, (ap0Startup100 / Runtime / fullClasspath).value, (ap0Startup100 / Compile / classDirectory).value),
+        size(1000, (ap0Startup1000 / Runtime / fullClasspath).value, (ap0Startup1000 / Compile / classDirectory).value),
+        size(10000, (Runtime / fullClasspath).value, (Compile / classDirectory).value)
+      ),
+      target.value / "ap0" / "startup",
+      streams.value.log
+    )
+  }
+)
+
 // Size limits of 10.7 (docs/phase1/abi2.md): a class with 1,000 members and a module with 10,000 classes. Their sources
 // are written at build time by scripts/GenerateSynthetic.java (not kept in git); `largeCheck` runs the main on the
 // JVM. Not aggregated by root.

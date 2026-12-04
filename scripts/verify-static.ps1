@@ -47,6 +47,13 @@ $Root = (Resolve-Path $Root).Path
 Set-Location $Root
 New-Item -ItemType Directory -Force $Evidence | Out-Null
 $Evidence = (Resolve-Path $Evidence).Path
+# A script runs in the caller's process: the variables set below for the sbt server would stay set there, and a later
+# build from the same shell would run with this run's Scala version or private cache (phase 6a, open issue 9). Their
+# previous values are restored at the end.
+$SavedEnv = @{}
+foreach ($name in 'SCALA_EE_SCALA_VERSION', 'SBT_OPTS', 'LLVM_BIN', 'SBT_LOCAL_CACHE') {
+  $SavedEnv[$name] = [Environment]::GetEnvironmentVariable($name)
+}
 $env:SCALA_EE_SCALA_VERSION = $ScalaVersion
 # The heap of the CI jobs that run these steps (docs/phase6/platforms.md): with sbt's default heap the Scala Native
 # links of the step scala-native ran out of memory. Applies to an sbt server this script starts; SBT_OPTS wins if set.
@@ -238,6 +245,7 @@ try {
 }
 finally {
   if (-not $KeepServer -and -not $Batch) { & sbt --client shutdown 2>&1 | Out-Null }
+  foreach ($name in $SavedEnv.Keys) { [Environment]::SetEnvironmentVariable($name, $SavedEnv[$name]) }
 }
 
 # ---- Result files ------------------------------------------------------------------------------------------------------

@@ -93,6 +93,8 @@ object Phase5Size {
          |    val first   = new Array[Long](pairs.size)
          |    val second  = new Array[Long](pairs.size)
          |    val again   = new Array[Long](pairs.size)
+         |    val decode  = new Array[Long](pairs.size)
+         |    val through = new Array[Long](pairs.size)
          |    var i = 0
          |    while i < pairs.size do
          |      val (c, t) = pairs(i)
@@ -102,8 +104,10 @@ object Phase5Size {
          |      val p = factory.newProxy(shape, TargetSource.fixed(target), (_: Member) => Nil)
          |      val b = System.nanoTime()
          |      val m0 = t.methods.find(_.name == "m0").get.asInstanceOf[Method[Any]]
+         |      val b2 = System.nanoTime()
          |      m0.invoke(p, 1)
          |      val d = System.nanoTime()
+         |      decode(i) = b2 - b; through(i) = d - b2
          |      m0.invoke(p, 2)
          |      val e = System.nanoTime()
          |      factory.newProxy(shape, TargetSource.fixed(target), (_: Member) => Nil)
@@ -117,6 +121,9 @@ object Phase5Size {
          |    println("shape 1: first proxy " + us(proxy(0)) + " us, first call " + us(first(0)) + " us, second call " + us(second(0)) + " us, second proxy " + us(again(0)) + " us")
          |    println("shapes 2.." + pairs.size + " (median): first proxy " + us(median(proxy)) + " us, first call " + us(median(first)) + " us, second call " + us(median(second)) + " us, second proxy " + us(median(again)) + " us")
          |    println("total for " + pairs.size + " shapes (proxy and first call): " + us(proxy.sum + first.sum) + " us")
+         |    // Phase 6b: the first call split into the trait descriptor's methods (the first access to its specification,
+         |    // which any first use of the descriptor pays) and the first call through the proxy.
+         |    println("first call split, shapes 2.." + pairs.size + " (median): trait methods decoded " + us(median(decode)) + " us, first call through the proxy " + us(median(through)) + " us; shape 1: " + us(decode(0)) + " us and " + us(through(0)) + " us")
          |""".stripMargin
     )
     val f = dir / pkg / "Shapes.scala"
