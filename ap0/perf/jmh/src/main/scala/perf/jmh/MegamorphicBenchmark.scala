@@ -19,6 +19,8 @@ import perf.mega.Shape
   *  - `classProperty`: the same for the property `side` (`get`);
   *  - `reflect`: `java.lang.reflect.Method.invoke` with each class's `Method`;
   *  - `methodHandle`: each class's `MethodHandle`, adapted to `(Shape, int)int`, through one `invokeExact` call site.
+  *  - `classUnchecked` (10.8 item 4): each class's dispatcher with the member's index and a fresh argument array, through
+  *    an [[UncheckedHandle]], as an unchecked entry point of `classDescriptor` would call it.
   *
   * The receiver index, the array loads and the loop's increment are in every variant. Run with `-prof gc`.
   */
@@ -39,6 +41,7 @@ class MegamorphicBenchmark:
   var classProperties: Array[Property[Any, Any]]   = null
   var jdkMethods: Array[java.lang.reflect.Method]  = null
   var handles: Array[MethodHandle]                 = null
+  var unchecked: Array[UncheckedHandle]            = null
   var scale: Int                                   = 3
   var boxedScale: AnyRef                           = null
   var next: Int                                    = 0
@@ -51,6 +54,7 @@ class MegamorphicBenchmark:
     classProperties = new Array[Property[Any, Any]](receivers)
     jdkMethods = new Array[java.lang.reflect.Method](receivers)
     handles = new Array[MethodHandle](receivers)
+    unchecked = new Array[UncheckedHandle](receivers)
     var i = 0
     while i < receivers do
       val name = f"perf.mega.S$i%02d"
@@ -60,6 +64,10 @@ class MegamorphicBenchmark:
       classProperties(i) = d.property("side").get.asInstanceOf[Property[Any, Any]]
       jdkMethods(i) = shapes(i).getClass.getMethod("area", classOf[Int])
       handles(i) = Handles.area(shapes(i).getClass)
+      unchecked(i) = new UncheckedHandle(
+        AlternativesBenchmark.field(classMethods(i), "metadata").asInstanceOf[com.anjunar.scalaee.reflection.spi.ClassMetadata],
+        AlternativesBenchmark.field(classMethods(i), "index").asInstanceOf[Int]
+      )
       i += 1
     traitMethod = registry.find("perf.mega.Shape").get.asInstanceOf[ClassDescriptor[Any]].methodsNamed("area").head
     boxedScale = Integer.valueOf(scale)
@@ -73,5 +81,6 @@ class MegamorphicBenchmark:
   @Benchmark def traitDescriptor(): Any   = { val i = turn(); traitMethod.invoke(shapes(i), boxedScale) }
   @Benchmark def classDescriptor(): Any   = { val i = turn(); classMethods(i).invoke(shapes(i), boxedScale) }
   @Benchmark def classProperty(): Any     = { val i = turn(); classProperties(i).get(shapes(i)) }
+  @Benchmark def classUnchecked(): Any    = { val i = turn(); unchecked(i).invoke(shapes(i), Array[Any](boxedScale)) }
   @Benchmark def reflect(): AnyRef        = { val i = turn(); jdkMethods(i).invoke(shapes(i), boxedScale) }
   @Benchmark def methodHandle(): Int      = { val i = turn(); Handles.invokeArea(handles(i), shapes(i), scale) }

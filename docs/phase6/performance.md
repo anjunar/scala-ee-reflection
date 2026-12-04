@@ -89,19 +89,78 @@ criterion accepts.
 
 ## 4. The alternatives of 10.8, and the experimental features of 16.5
 
-Each alternative was measured by what it would call, without building it (`perf.jmh.AlternativesBenchmark`): its gain
-over the descriptor is the most it can bring **[V]** (`jmh-alternatives-*.txt`).
+Each alternative was measured by what it would call, without building it (`perf.jmh.AlternativesBenchmark`, and
+`classUnchecked` in `perf.jmh.MegamorphicBenchmark`): its gain over the descriptor is the most it can bring **[V]**
+(`jmh-alternatives-*.txt`). An unchecked call is the generated dispatcher called with the member's index and a fresh
+argument array, once directly and once through a small handle object (`UncheckedHandle`), as an unchecked entry point
+of a descriptor would be compiled; the two agree within 0.1 ns. Figures are ns per call and bytes per call
+(`gc.alloc.rate.norm`), JMH on HotSpot with the Graal JIT and with C2.
 
-**1. Primitive-specialised entry points (`getInt`, `setLong`, …).** TBD
+### 4.1 What a descriptor call costs, and the change built
 
-**2. Call-site handles derived by macro (7.6).** TBD
+Two things separated `Method.invoke` from the bare dispatcher call: its checks (the target's class, the arity, each
+argument's class or null), and the argument array. The checks read the array in a loop at a variable index, and escape
+analysis replaces no array that is read at a variable index, so the caller's fresh array was allocated on every call
+even where the JIT inlined the descriptor; on C2, whose inlining stops at the descriptor's `invoke` ("already compiled
+into a big method", `-XX:+PrintInlining`), also the varargs `ArraySeq` around it. Raising C2's `InlineSmallCode` to
+20,000 removed the `ArraySeq` (48 → 32 bytes) but not the array **[V]**.
+
+**Built: `ArgumentChecks.firstFailure` checks up to four arguments without a loop** (`Descriptors.scala`), every index
+a constant, the loop kept for five and more. Same checks, same order, same results; `Constructor.newInstance` and
+`Method.invoke` share it. No API, SPI, ABI or generated-code change.
+
+| Trial, ns (bytes) per call | Graal JIT, before | Graal JIT, after | C2, before | C2, after | Unchecked, Graal; C2 |
+|---|---|---|---|---|---|
+| `invoke`, 1 argument | 2.66 (24) | 2.04 (0) | 4.17 (24) | 3.72 (24) | 0.74 (0); 2.10 (24) |
+| `invoke`, 4 arguments | 5.54 (32) | 4.43 (0) | 8.28 (48) | 5.78 (32) | 1.67 (0); 3.60 (32) |
+
+What remains between the descriptor and the unchecked call is the checks themselves, 1.3 to 2.8 ns.
+
+### 4.2 The four alternatives
+
+**1. Primitive-specialised entry points (`getInt`, `setLong`, …).** Not built. A `Long` outside the box cache read
+through `get` costs 1.12 ns and allocates nothing on both JITs, against 0.33 to 0.41 ns for the direct read: the JIT
+inlines `get` and the dispatcher and removes the box the caller unboxes (`getLongBoxed_descriptor`, 0 bytes). A
+primitive property costs what a reference property costs (`getInt_descriptor` 1.15 ns, `getRef_descriptor` 1.17 ns in
+`BaselineBenchmark`); the difference to the direct read is the descriptor's checks and the dispatcher's `tableswitch`,
+which a `getLong` would keep. A specialised entry point can remove only the box, and there is none to remove; it would
+cost a second dispatcher per kind in the class file of every class with primitive properties, against the class-file
+budget's margin of 102 bytes (14.4). Rejected: specialised entry points in the SPI and the generated code.
+
+**2. Call-site handles derived by macro (7.6).** Not built for 1.0. Their speed is bounded by the direct call and a
+constant `MethodHandle`, which are equal (`BaselineBenchmark`: `get` 0.40 against 1.03 to 1.17 ns through the
+descriptor, `invoke` with four arguments 0.37 to 0.39 against 4.4 to 5.8 ns). The gain is real for `invoke`, but a
+call-site handle needs the static type at the call site, where the caller can call the member itself; a framework that
+receives a handle from user code calls `get` or `invoke` on it and gains under 1 ns per `get`. What the macro would add
+is a typed, compile-time-checked reference to a member (`Reflection.property[User](_.name)`), an API question, not a
+performance one. It needs no ABI or SPI change (the macro returns the registry's descriptor and expands the direct
+access at the call site), so it can follow after 1.0 without breaking anything. Rejected: building it in 6b.
 
 **3. Function views (`property.getter: T => V`).** Not built. `property.get` eta-expands to a function of type
 `T => V` (`p.get`), and that of a typed view (`typed[W]`, 7.6) to `T => W`; a view allocated on demand is that function,
-and calling it costs what `get` costs (`getter_function` against `getRef_descriptor`, TBD). An API method would add a
-name for what the language already gives. Rejected: a `getter` member on `Property`.
+and calling it costs what `get` costs plus the function's own call (`getter_function` 1.29 to 1.42 ns against
+`getRef_descriptor` 1.03 to 1.17 ns). An API method would add a name for what the language already gives. Rejected: a
+`getter` member on `Property`.
 
-**4. `invokeUnchecked`.** TBD
+**4. `invokeUnchecked`.** Not built for 1.0. After 4.1 it would save 1.3 ns (Graal JIT) to 1.6 ns (C2) with one
+argument, 2.2 to 2.8 ns with four, 0.5 to 0.6 ns per `get`, and about 3 ns per call at a megamorphic call site (C2,
+1 to 64 receiver classes: `classDescriptor` 5.3 to 7.7 ns, `classUnchecked` 2.5 to 4.0 ns). The saving is the
+validation itself, and what it validates is what a caller that "validated once" cannot have validated: the target of
+each call. Without it a wrong target or argument is a `ClassCastException` from generated code on the JVM and in a
+native image, a missing primitive argument silently becomes 0 on every platform (`null.asInstanceOf[Int]`), and on
+Scala.js in `fullLinkJS` a wrong argument is not detected at all (13.7). The framework's own hot path already skips the
+descriptor: a proxy's terminal call goes straight to the dispatcher (`ProxyMember.call`). An unchecked entry point needs
+no ABI or SPI change (it calls the existing dispatcher), so it can be added after 1.0 if a measured caller needs it.
+Rejected: building it in 6b.
+
+### 4.3 Recommendation to 6c for 16.5
+
+| Experimental feature (16.5) | Recommendation |
+|---|---|
+| Registry initialisation at image build time | Keep it in 16.5 as an experimental opt-in: the options of `Ap0.BuildTimeInit`, verified in CI (section 5). It stays experimental because it initialises the Scala library at build time and depends on GraalVM's class-initialisation rules; the guides of 6c document the option line and its restriction (no `scala.util.Random`, thread or open resource reachable from an object initialised at build time) |
+| Call-site typed handles derived by macro | Not in 1.0; take it out of 16.5 and out of "planned for phase 6" in 7.6, and list it as a candidate after 1.0 (additive, no ABI change); measured bound in 4.2 |
+| `invokeUnchecked` | Not in 1.0; take it out of 16.5 and list it as a candidate after 1.0 (additive, no ABI change); measured gain in 4.2 |
+| One registry per class loader on the JVM; opt-in accessors for qualified-private members | No measurement of 6b concerns them; no recommendation |
 
 ## 7. Q-2, CDI RR-5 and Q-39
 
