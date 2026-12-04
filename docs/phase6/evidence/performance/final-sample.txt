@@ -1,0 +1,33 @@
+## sample-summary.txt
+
+# verify-sample.ps1, 2026-12-04T16:56:45: samples/hello, copied to C:\Users\Patrick\AppData\Local\Temp\scala-ee-sample-eddb519a
+plugins.sbt: addSbtPlugin("com.anjunar" % "sbt-scala-ee-reflection" % sys.props.getOrElse("plugin.version", "0.1.0-SNAPSHOT"))
+build.sbt:   lazy val hello = project.in(file(".")).enablePlugins(ScalaEeReflectionPlugin)
+[info] reflectionGenerate[hello_hello]: classes=2 written=6 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=787 generator-ms=1447 type-infos=8 type-bytes=860 in 1579 ms (class loader, new, layout ${OUT}/jvm/scala-3.9.0/hello/src_managed/reflect;${OUT}/jvm/scala-3.9.0/hello/resource_managed/reflect;${OUT}/jvm/scala-3.9.0/hello/reflect-diagnostics/reflect;${OUT}/jvm/scala-3.9.0/hello/reflect-archive/hello_hello.zip)
+[info] reflectionGenerate[hello_hello]: first read of 6 written files (6264 bytes) in 22 ms
+[info] reflectionGenerate[hello_hello]: declared the output archive (3773 bytes) in 9 ms; body 1618 ms
+text = Hello
+greet = Hi, world!
+PASS: every expected line printed
+
+## sample-run.txt
+
+[info] welcome to sbt 2.1.2 (Oracle Corporation Java 25.0.4.1)
+[info] loading project definition from C:\Users\Patrick\AppData\Local\Temp\scala-ee-sample-eddb519a\project
+[info] set current project to hello (in build file:/C:/Users/Patrick/AppData/Local/Temp/scala-ee-sample-eddb519a/)
+[info] [hello] compiling 2 Scala sources to C:\Users\Patrick\AppData\Local\Temp\scala-ee-sample-eddb519a\target\out\jvm\scala-3.9.0\hello\classes ...
+[info] [hello] done compiling
+[info] reflectionGenerate[hello_hello]: classes=2 written=6 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=787 generator-ms=1447 type-infos=8 type-bytes=860 in 1579 ms (class loader, new, layout ${OUT}/jvm/scala-3.9.0/hello/src_managed/reflect;${OUT}/jvm/scala-3.9.0/hello/resource_managed/reflect;${OUT}/jvm/scala-3.9.0/hello/reflect-diagnostics/reflect;${OUT}/jvm/scala-3.9.0/hello/reflect-archive/hello_hello.zip)
+[info] reflectionGenerate[hello_hello]: first read of 6 written files (6264 bytes) in 22 ms
+[info] reflectionGenerate[hello_hello]: declared the output archive (3773 bytes) in 9 ms; body 1618 ms
+[info] [hello] compiling 3 Scala sources to C:\Users\Patrick\AppData\Local\Temp\scala-ee-sample-eddb519a\target\out\jvm\scala-3.9.0\hello\reflect-classes ...
+[info] [hello] done compiling
+[info] running sample.Main 
+modules: hello_hello (ABI 4)
+classes: sample.Greeting, sample.Main
+text = Hello
+greet = Hi, world!
+[success] elapsed time: 7 s, cache 22%, 2 disk cache hits, 7 onsite tasks
+sbt --server -batch "-Dsbt.ivy.home=<scratch>/ivy-checks" exit code: 0
+wall time: 20.11 s
+

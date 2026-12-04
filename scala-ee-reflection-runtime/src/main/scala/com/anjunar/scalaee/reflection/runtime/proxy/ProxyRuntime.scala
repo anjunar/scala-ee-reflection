@@ -114,17 +114,21 @@ private[runtime] abstract class MemberTable(val label: String, metadataModule: M
   /** Member `index` of the list, resolved on its first call. */
   final def member(index: Int): ProxyMember =
     val existing = members.get(index)
-    if existing ne null then existing
-    else
-      if index < 0 || index >= specs.size then
-        throw new MetadataAbiException(label + " has no member " + index + " (" + specs.size + " members)")
-      val s = specs(index)
-      val owner = registry.bySymbol(SymbolId(s.owner)) match
-        case Some(d: ClassDescriptorImpl[?]) => d
-        case _ =>
-          throw new MetadataAbiException(label + ": member " + index + " belongs to " + SymbolId(s.owner).fullName + ", which no module describes")
-      val created = ProxyMember.of(index, s.kind, owner, s.member)
-      if members.compareAndSet(index, null, created) then created else members.get(index)
+    if existing ne null then existing else resolve(index)
+
+  /** The first call of member `index`, out of line: a native image inlines the handle's `invoke` into the generated
+    * overrides, and each of them should carry only the read above (phase 6b, docs/phase6/performance.md section 3.5).
+    */
+  private def resolve(index: Int): ProxyMember =
+    if index < 0 || index >= specs.size then
+      throw new MetadataAbiException(label + " has no member " + index + " (" + specs.size + " members)")
+    val s = specs(index)
+    val owner = registry.bySymbol(SymbolId(s.owner)) match
+      case Some(d: ClassDescriptorImpl[?]) => d
+      case _ =>
+        throw new MetadataAbiException(label + ": member " + index + " belongs to " + SymbolId(s.owner).fullName + ", which no module describes")
+    val created = ProxyMember.of(index, s.kind, owner, s.member)
+    if members.compareAndSet(index, null, created) then created else members.get(index)
 
 /** A registered shape at run time. */
 private[runtime] final class ShapeRuntime(val entry: ShapeEntry, registry: Registry)
@@ -169,9 +173,11 @@ private[proxy] final class ProxyMember(
     val where: String
 ):
   def checkTarget(target: AnyRef): Unit =
-    if (target == null) || !owner.isInstance(target) then
-      if target == null then throw new ArgumentTypeException(where + ": the target source returned null")
-      throw new ArgumentTypeException(where + ": the target source returned a " + target.getClass.getName + ", which is not a " + owner.fullName)
+    if (target == null) || !owner.isInstance(target) then wrongTarget(target)
+
+  private def wrongTarget(target: AnyRef): Nothing =
+    if target == null then throw new ArgumentTypeException(where + ": the target source returned null")
+    throw new ArgumentTypeException(where + ": the target source returned a " + target.getClass.getName + ", which is not a " + owner.fullName)
 
   /** Calls the application member through the generated dispatcher. */
   def call(target: AnyRef, args: Array[Any]): Any = (kind: @switch) match
@@ -229,31 +235,36 @@ private[runtime] abstract class FrameworkHandle(memberCount: Int, interceptorsOf
 
   protected final def chainOf(pm: ProxyMember): Array[Interceptor] =
     val existing = chains.get(pm.slot)
-    if existing ne null then existing
-    else
-      this.synchronized {
-        val again = chains.get(pm.slot)
-        if again ne null then again
-        else
-          val seq   = if interceptorsOf == null then Nil else interceptorsOf(pm.member)
-          val chain = new Array[Interceptor](if seq == null then 0 else seq.size)
-          var i     = 0
-          if seq != null then
-            val it = seq.iterator
-            while it.hasNext do
-              val next = it.next()
-              if next == null then throw new IllegalArgumentException("interceptor " + i + " for " + pm.where + " is null")
-              chain(i) = next
-              i += 1
-          chains.set(pm.slot, chain)
-          chain
-      }
+    if existing ne null then existing else evaluate(pm)
+
+  /** The member's chain on its first call, out of line (see [[MemberTable.member]]). */
+  private def evaluate(pm: ProxyMember): Array[Interceptor] =
+    this.synchronized {
+      val again = chains.get(pm.slot)
+      if again ne null then again
+      else
+        val seq   = if interceptorsOf == null then Nil else interceptorsOf(pm.member)
+        val chain = new Array[Interceptor](if seq == null then 0 else seq.size)
+        var i     = 0
+        if seq != null then
+          val it = seq.iterator
+          while it.hasNext do
+            val next = it.next()
+            if next == null then throw new IllegalArgumentException("interceptor " + i + " for " + pm.where + " is null")
+            chain(i) = next
+            i += 1
+        chains.set(pm.slot, chain)
+        chain
+    }
 
   /** The member's interceptors around `terminal`, on `target`. */
   protected final def run(pm: ProxyMember, target: AnyRef, args: Array[Any]): Any =
     val chain = chainOf(pm)
-    if chain.length == 0 then terminal(pm, target, args)
-    else chain(0).aroundInvoke(new Invocation(pm, target, args, chain, 0, null, this))
+    if chain.length == 0 then terminal(pm, target, args) else around(pm, target, chain, args)
+
+  /** A call with interceptors, out of line (see [[MemberTable.member]]). */
+  private def around(pm: ProxyMember, target: AnyRef, chain: Array[Interceptor], args: Array[Any]): Any =
+    chain(0).aroundInvoke(new Invocation0(new InvocationState(pm, target, chain, this), args))
 
 /** The domain-neutral handler of 11.2 behind every delegating proxy of this runtime. Per call: the member of the shape
   * (resolved once), the target resolved once, the interceptor chain, the generated dispatcher. Exactly one of `source`
@@ -269,11 +280,15 @@ private[runtime] final class RuntimeHandle(
 
   def invoke(proxy: AnyRef, member: Int, args: Array[Any]): Any =
     val pm = shape.member(member)
-    if targetless ne null then targetless.invoke(proxy, pm.member, ProxyArguments.seq(args))
+    if targetless ne null then withoutTarget(proxy, pm, args)
     else
       val target = source.target()
       pm.checkTarget(target)
       run(pm, target, args)
+
+  /** A target-less proxy's call, out of line (see [[MemberTable.member]]). */
+  private def withoutTarget(proxy: AnyRef, pm: ProxyMember, args: Array[Any]): Any =
+    targetless.invoke(proxy, pm.member, ProxyArguments.seq(args))
 
   def terminal(pm: ProxyMember, target: AnyRef, args: Array[Any]): Any = pm.call(target, args)
 
@@ -311,49 +326,95 @@ private[runtime] final class InterceptedHandle(val intercepted: InterceptedRunti
   def proxyHashCode(proxy: AnyRef): Int               = System.identityHashCode(proxy)
   def proxyToString(proxy: AnyRef): String            = intercepted.entry.label + "@" + Integer.toHexString(System.identityHashCode(proxy))
 
-/** An [[InvocationContext]]: an immutable value. `proceed` creates the context of the next interceptor; nothing is bound
-  * to a thread, so `proceed` works from any thread, any number of times (A-15). The attributes are created on first use
-  * and shared by every context of the invocation (held by the first).
+/** What the contexts of one invocation share: the member, the target, the chain, the handle, and the attributes, created
+  * on first use (phase 6b: one object per call instead of the invocation's state repeated in every context, so that the
+  * contexts are small and none refers to another; decision 8(b) of phase 5).
   */
-private[proxy] final class Invocation(
-    pm: ProxyMember,
-    val target: AnyRef,
-    args: Array[Any],
-    chain: Array[Interceptor],
-    position: Int,
-    first: Invocation,
-    handle: FrameworkHandle
-) extends InvocationContext:
+private[proxy] final class InvocationState(val pm: ProxyMember, val target: AnyRef, val chain: Array[Interceptor], val handle: FrameworkHandle):
 
-  @volatile private var attrs: Attributes = null
+  // `uninitialized`: no store in the constructor, so that a state C2 does not scalar-replace costs no volatile write.
+  @volatile private var attrs: Attributes = scala.compiletime.uninitialized
 
-  def member: Member = pm.member
+  def attributes: Attributes =
+    val m = attrs
+    if m ne null then m
+    else
+      this.synchronized {
+        if attrs eq null then attrs = new Attributes
+        attrs
+      }
 
-  def parameters: Seq[Any] = ProxyArguments.seq(args)
+/** An [[InvocationContext]]: an immutable value, the invocation's shared state and the arguments at one position of the
+  * chain. `proceed` creates the context of the next interceptor; nothing is bound to a thread, so `proceed` works from
+  * any thread, any number of times (A-15). The attributes are those of the state, shared by every context of the
+  * invocation.
+  *
+  * Positions 0, 1 and 2 have classes of their own whose `proceed` calls the next interceptor itself (phase 6b, decision
+  * 8(b) of phase 5): C2 inlines a call chain at most 15 calls deep and a method at most twice into itself, and a context
+  * handed to a call it does not inline escapes. With one generic context every interceptor added three levels
+  * (`aroundInvoke`, `proceed`, a shared `next`) and `proceed` recurred, so a chain of three was never inlined whole;
+  * with these classes an interceptor adds two levels and no method of the runtime occurs twice. From position 3 on,
+  * [[InvocationN]].
+  */
+private[proxy] sealed abstract class Invocation(state: InvocationState, args: Array[Any]) extends InvocationContext:
+
+  final def target: AnyRef = state.target
+
+  final def member: Member = state.pm.member
+
+  final def parameters: Seq[Any] = ProxyArguments.seq(args)
+
+  final def proceedToTarget(): Any = state.handle.terminal(state.pm, state.target, args)
+
+  final def attributes: scala.collection.concurrent.Map[String, Any] = state.attributes
+
+  override def toString: String = "InvocationContext(" + state.pm.where + ")"
+
+private[proxy] final class Invocation0(state: InvocationState, args: Array[Any]) extends Invocation(state, args):
+
+  def proceed(): Any =
+    val chain = state.chain
+    if chain.length > 1 then chain(1).aroundInvoke(new Invocation1(state, args)) else state.handle.terminal(state.pm, state.target, args)
+
+  def proceedWith(parameters: Seq[Any]): Any =
+    val a     = state.pm.validate(parameters)
+    val chain = state.chain
+    if chain.length > 1 then chain(1).aroundInvoke(new Invocation1(state, a)) else state.handle.terminal(state.pm, state.target, a)
+
+private[proxy] final class Invocation1(state: InvocationState, args: Array[Any]) extends Invocation(state, args):
+
+  def proceed(): Any =
+    val chain = state.chain
+    if chain.length > 2 then chain(2).aroundInvoke(new Invocation2(state, args)) else state.handle.terminal(state.pm, state.target, args)
+
+  def proceedWith(parameters: Seq[Any]): Any =
+    val a     = state.pm.validate(parameters)
+    val chain = state.chain
+    if chain.length > 2 then chain(2).aroundInvoke(new Invocation2(state, a)) else state.handle.terminal(state.pm, state.target, a)
+
+private[proxy] final class Invocation2(state: InvocationState, args: Array[Any]) extends Invocation(state, args):
+
+  def proceed(): Any =
+    val chain = state.chain
+    if chain.length > 3 then chain(3).aroundInvoke(new InvocationN(state, 3, args)) else state.handle.terminal(state.pm, state.target, args)
+
+  def proceedWith(parameters: Seq[Any]): Any =
+    val a     = state.pm.validate(parameters)
+    val chain = state.chain
+    if chain.length > 3 then chain(3).aroundInvoke(new InvocationN(state, 3, a)) else state.handle.terminal(state.pm, state.target, a)
+
+/** The context at position 3 and later. */
+private[proxy] final class InvocationN(state: InvocationState, position: Int, args: Array[Any]) extends Invocation(state, args):
 
   def proceed(): Any = next(args)
 
-  def proceedWith(parameters: Seq[Any]): Any = next(pm.validate(parameters))
-
-  def proceedToTarget(): Any = handle.terminal(pm, target, args)
+  def proceedWith(parameters: Seq[Any]): Any = next(state.pm.validate(parameters))
 
   private def next(arguments: Array[Any]): Any =
-    val n = position + 1
-    if n < chain.length then chain(n).aroundInvoke(new Invocation(pm, target, arguments, chain, n, if first eq null then this else first, handle))
-    else handle.terminal(pm, target, arguments)
-
-  def attributes: scala.collection.concurrent.Map[String, Any] =
-    if first ne null then first.attributes
-    else
-      val m = attrs
-      if m ne null then m
-      else
-        this.synchronized {
-          if attrs eq null then attrs = new Attributes
-          attrs
-        }
-
-  override def toString: String = "InvocationContext(" + pm.where + ")"
+    val n     = position + 1
+    val chain = state.chain
+    if n < chain.length then chain(n).aroundInvoke(new InvocationN(state, n, arguments))
+    else state.handle.terminal(state.pm, state.target, arguments)
 
 private[proxy] object ProxyArguments:
   private val Empty: Seq[Any] = Vector.empty

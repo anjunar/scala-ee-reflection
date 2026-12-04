@@ -103,6 +103,7 @@ object Phase5Size {
          |
          |object FirstCallMain:
          |  def main(args: Array[String]): Unit =
+         |    val native  = System.getProperty("org.graalvm.nativeimage.imagecode") != null
          |    val t0      = System.nanoTime()
          |    val factory = Reflection.registry.proxies
          |    val pairs   = Common.pairs()
@@ -111,6 +112,9 @@ object Phase5Size {
          |    val first   = new Array[Long](pairs.size)
          |    val second  = new Array[Long](pairs.size)
          |    val again   = new Array[Long](pairs.size)
+         |    val load    = new Array[Long](pairs.size)
+         |    val decode  = new Array[Long](pairs.size)
+         |    val through = new Array[Long](pairs.size)
          |    var i = 0
          |    while i < pairs.size do
          |      val (c, t) = pairs(i)
@@ -119,9 +123,15 @@ object Phase5Size {
          |      val a = System.nanoTime()
          |      val p = factory.newProxy(shape, TargetSource.fixed(target), (_: Member) => Nil)
          |      val b = System.nanoTime()
+         |      // Phase 6b: on the JVM the trait's metadata class is loaded by name first, so that its loading is timed apart
+         |      // from the decoding of its specification (a native image has every class in it, and no registration for this).
+         |      if !native then Class.forName(t.fullName + "$$$$Reflection")
+         |      val b1 = System.nanoTime()
          |      val m0 = t.methods.find(_.name == "m0").get.asInstanceOf[Method[Any]]
+         |      val b2 = System.nanoTime()
          |      m0.invoke(p, 1)
          |      val d = System.nanoTime()
+         |      load(i) = b1 - b; decode(i) = b2 - b1; through(i) = d - b2
          |      m0.invoke(p, 2)
          |      val e = System.nanoTime()
          |      factory.newProxy(shape, TargetSource.fixed(target), (_: Member) => Nil)
@@ -130,11 +140,15 @@ object Phase5Size {
          |      i += 1
          |    def median(xs: Array[Long]): Long = if xs.length <= 1 then xs.headOption.getOrElse(0L) else xs.drop(1).sorted.apply((xs.length - 1) / 2)
          |    def us(n: Long): String = String.format(java.util.Locale.ROOT, "%.1f", java.lang.Double.valueOf(n / 1000.0))
-         |    println("platform: " + (if System.getProperty("org.graalvm.nativeimage.imagecode") != null then "native image" else "JVM"))
+         |    println("platform: " + (if native then "native image" else "JVM"))
          |    println("registry, factory and descriptors: " + us(t1 - t0) + " us")
          |    println("shape 1: first proxy " + us(proxy(0)) + " us, first call " + us(first(0)) + " us, second call " + us(second(0)) + " us, second proxy " + us(again(0)) + " us")
          |    println("shapes 2.." + pairs.size + " (median): first proxy " + us(median(proxy)) + " us, first call " + us(median(first)) + " us, second call " + us(median(second)) + " us, second proxy " + us(median(again)) + " us")
          |    println("total for " + pairs.size + " shapes (proxy and first call): " + us(proxy.sum + first.sum) + " us")
+         |    // Phase 6b: the first call split into the loading of the trait's metadata class, the trait descriptor's methods
+         |    // (the first access to its specification, which any first use of the descriptor pays) and the first call through
+         |    // the proxy.
+         |    println("first call split, shapes 2.." + pairs.size + " (median): trait's metadata class loaded " + us(median(load)) + " us (JVM only), trait methods decoded " + us(median(decode)) + " us, first call through the proxy " + us(median(through)) + " us; shape 1: " + us(load(0)) + ", " + us(decode(0)) + " and " + us(through(0)) + " us")
          |""".stripMargin
     )
     val f = dir / pkg / "Shapes.scala"
@@ -188,6 +202,20 @@ object Phase5Size {
       (1 to 5).foreach { k =>
         val r = Ap0.runJvm(cpMax, out, log, s"sz$nMax.FirstCallMain", s"first-call-jvm-$k")
         r.stdout.foreach(l => lines += s"  jvm $k: $l")
+      }
+      // Phase 6b (13.6): the same with JDK 25's AOT cache (JEP 483, 514, 515), on C2 (JVMCI off, as in
+      // project/Startup.scala): three cold runs, a training run that writes the cache, three runs that read it.
+      val c2  = Seq("-XX:-EnableJVMCI")
+      val aot = out / s"first-call-$nMax.aot"
+      IO.delete(aot)
+      (1 to 3).foreach { k =>
+        Ap0.runJvm(cpMax, out, log, s"sz$nMax.FirstCallMain", s"first-call-c2-$k", jvmOptions = c2).stdout.foreach(l => lines += s"  jvm C2 $k: $l")
+      }
+      val train = Ap0.runJvm(cpMax, out, log, s"sz$nMax.FirstCallMain", "first-call-aot-train", jvmOptions = c2 :+ ("-XX:AOTCacheOutput=" + aot.getAbsolutePath))
+      lines += s"  AOT cache training run: exit code ${train.exitCode}, cache ${aot.length()} bytes"
+      if (aot.isFile) (1 to 3).foreach { k =>
+        Ap0.runJvm(cpMax, out, log, s"sz$nMax.FirstCallMain", s"first-call-aot-$k", jvmOptions = c2 :+ ("-XX:AOTCache=" + aot.getAbsolutePath))
+          .stdout.foreach(l => lines += s"  jvm C2 AOT cache $k: $l")
       }
       val firstNative = Ap0.buildNative(cpMax, out, log, s"sz$nMax.FirstCallMain", s"first-call-$nMax")
       Ap0.runNative(firstNative, out, log, "first-call-native").stdout.foreach(l => lines += s"  native: $l")

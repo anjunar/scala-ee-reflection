@@ -28,6 +28,8 @@ class ClassProxyCallBenchmark:
   var delegating0: Tariff  = null
   var delegating1: Tariff  = null
   var delegating3: Tariff  = null
+  var intercepted3d: Tariff = null
+  var delegating3d: Tariff  = null
   var argument: Int        = 0
 
   @Setup
@@ -46,6 +48,10 @@ class ClassProxyCallBenchmark:
     delegating0 = delegating(0)
     delegating1 = delegating(1)
     delegating3 = delegating(3)
+    // Phase 6b: three interceptors of three classes (ProxyCallBenchmark).
+    val distinct: Member => Seq[Interceptor] = { val i = Seq[Interceptor](new PassA, new PassB, new PassC); (_: Member) => i }
+    intercepted3d = factory.newIntercepted(tariff, Seq(3L, "t"), distinct)
+    delegating3d = factory.newProxy(shape, TargetSource.fixed[AnyRef](new Tariff(3L, "t")), distinct).asInstanceOf[Tariff]
 
   @Benchmark def class_direct_call(): Long             = { argument += 1; direct.price(argument) }
   @Benchmark def s4_intercepted_0_interceptors(): Long = { argument += 1; intercepted0.price(argument) }
@@ -54,3 +60,5 @@ class ClassProxyCallBenchmark:
   @Benchmark def s5_delegating_0_interceptors(): Long  = { argument += 1; delegating0.price(argument) }
   @Benchmark def s5_delegating_1_interceptor(): Long   = { argument += 1; delegating1.price(argument) }
   @Benchmark def s5_delegating_3_interceptors(): Long  = { argument += 1; delegating3.price(argument) }
+  @Benchmark def s4_intercepted_3_distinct_interceptors(): Long = { argument += 1; intercepted3d.price(argument) }
+  @Benchmark def s5_delegating_3_distinct_interceptors(): Long  = { argument += 1; delegating3d.price(argument) }

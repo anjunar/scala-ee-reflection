@@ -1,0 +1,55 @@
+# Phase 6b, second ABAB series of 2026-12-04 (driver scripts/measure-abab.ps1, processor affinity 0xFFFF, see abab-series.txt).
+# A = snapshot of master df95dec, B' = this branch at d79ff2a (6b with df95dec merged and the firstFailure split, 4.1).
+# measure-phase1.ps1 -Parts jmhjson (the phase-1 JMH benchmark only); B', run 3 of this series.
+
+# measure-phase1.ps1 -Tag B3, root C:\Users\Patrick\AppData\Local\Temp\claude\s\299597189390\scratchpad\snap-6b, 2026-12-04T13:49:09, 16 logical CPUs, 5 runs per number
+# git: d79ff2a Phase 6b: ArgumentChecks.firstFailure split into one method per argument count
+sbt server restarted; private action cache C:\Users\Patrick\AppData\Local\Temp\scala-ee-measure-B3-20261204134909; SBT_OPTS -Dsbt.task.timings=true -Dsbt.task.timings.threshold=50
+machine load (start): CPU 1 %, 17 JVM/tool processes (see load-start.txt)
+warm-up build: client wall 38351 ms (not counted)
+machine load (before-jmh-graal): CPU 4 %, 18 JVM/tool processes (see load-before-jmh-graal.txt)
+JMH graal construct_descriptor   median     2,71 ns/op (range 2,70 to 2,72, 5 iterations); 24,0 B/op
+JMH graal construct_direct       median     2,03 ns/op (range 2,01 to 2,08, 5 iterations); 24,0 B/op
+JMH graal construct_spi          median     2,23 ns/op (range 2,20 to 2,26, 5 iterations); 24,0 B/op
+JMH graal get_descriptor         median     1,02 ns/op (range 1,02 to 1,04, 5 iterations); 0,0 B/op
+JMH graal get_direct             median     0,31 ns/op (range 0,31 to 0,33, 5 iterations); 0,0 B/op
+JMH graal get_spi                median     0,58 ns/op (range 0,58 to 0,59, 5 iterations); 0,0 B/op
+JMH graal hydrate_descriptor     median     4,69 ns/op (range 4,68 to 4,75, 5 iterations); 40,0 B/op
+JMH graal hydrate_direct         median     3,37 ns/op (range 3,35 to 3,43, 5 iterations); 40,0 B/op
+JMH graal hydrate_spi            median     3,52 ns/op (range 3,50 to 3,54, 5 iterations); 40,0 B/op
+JMH graal invoke0_descriptor     median     1,11 ns/op (range 1,10 to 1,11, 5 iterations); 0,0 B/op
+JMH graal invoke0_direct         median     0,31 ns/op (range 0,31 to 0,32, 5 iterations); 0,0 B/op
+JMH graal invoke0_spi            median     0,56 ns/op (range 0,55 to 0,56, 5 iterations); 0,0 B/op
+JMH graal invoke1_descriptor     median     2,09 ns/op (range 2,08 to 2,09, 5 iterations); 0,0 B/op
+JMH graal invoke1_direct         median     0,37 ns/op (range 0,37 to 0,37, 5 iterations); 0,0 B/op
+JMH graal invoke1_spi            median     0,96 ns/op (range 0,96 to 0,97, 5 iterations); 0,0 B/op
+JMH graal invoke4_descriptor     median     4,55 ns/op (range 4,49 to 4,59, 5 iterations); 0,0 B/op
+JMH graal invoke4_direct         median     0,37 ns/op (range 0,37 to 0,37, 5 iterations); 0,0 B/op
+JMH graal invoke4_spi            median     1,87 ns/op (range 1,86 to 1,87, 5 iterations); 0,0 B/op
+JMH graal set_descriptor         median     1,88 ns/op (range 1,87 to 1,89, 5 iterations); 0,0 B/op
+JMH graal set_direct             median     0,89 ns/op (range 0,88 to 0,90, 5 iterations); 0,0 B/op
+JMH graal set_spi                median     1,03 ns/op (range 1,02 to 1,03, 5 iterations); 0,0 B/op
+machine load (before-jmh-c2): CPU 11 %, 18 JVM/tool processes (see load-before-jmh-c2.txt)
+JMH c2 construct_descriptor   median     3,13 ns/op (range 3,11 to 3,16, 5 iterations); 24,0 B/op
+JMH c2 construct_direct       median     2,13 ns/op (range 2,13 to 2,15, 5 iterations); 24,0 B/op
+JMH c2 construct_spi          median     2,38 ns/op (range 2,37 to 2,39, 5 iterations); 24,0 B/op
+JMH c2 get_descriptor         median     1,17 ns/op (range 1,16 to 1,18, 5 iterations); 0,0 B/op
+JMH c2 get_direct             median     0,31 ns/op (range 0,31 to 0,31, 5 iterations); 0,0 B/op
+JMH c2 get_spi                median     0,56 ns/op (range 0,56 to 0,57, 5 iterations); 0,0 B/op
+JMH c2 hydrate_descriptor     median     5,10 ns/op (range 5,09 to 5,12, 5 iterations); 40,0 B/op
+JMH c2 hydrate_direct         median     3,64 ns/op (range 3,63 to 3,67, 5 iterations); 40,0 B/op
+JMH c2 hydrate_spi            median     3,68 ns/op (range 3,67 to 3,72, 5 iterations); 40,0 B/op
+JMH c2 invoke0_descriptor     median     1,58 ns/op (range 1,57 to 1,63, 5 iterations); 0,0 B/op
+JMH c2 invoke0_direct         median     0,33 ns/op (range 0,33 to 0,33, 5 iterations); 0,0 B/op
+JMH c2 invoke0_spi            median     0,99 ns/op (range 0,99 to 1,00, 5 iterations); 0,0 B/op
+JMH c2 invoke1_descriptor     median     2,72 ns/op (range 2,70 to 2,74, 5 iterations); 0,0 B/op
+JMH c2 invoke1_direct         median     0,38 ns/op (range 0,37 to 0,38, 5 iterations); 0,0 B/op
+JMH c2 invoke1_spi            median     1,28 ns/op (range 1,28 to 1,30, 5 iterations); 0,0 B/op
+JMH c2 invoke4_descriptor     median     6,93 ns/op (range 6,90 to 6,97, 5 iterations); 48,0 B/op
+JMH c2 invoke4_direct         median     0,38 ns/op (range 0,38 to 0,39, 5 iterations); 0,0 B/op
+JMH c2 invoke4_spi            median     2,32 ns/op (range 2,31 to 2,32, 5 iterations); 0,0 B/op
+JMH c2 set_descriptor         median     1,71 ns/op (range 1,70 to 1,71, 5 iterations); 0,0 B/op
+JMH c2 set_direct             median     0,83 ns/op (range 0,83 to 0,84, 5 iterations); 0,0 B/op
+JMH c2 set_spi                median     1,02 ns/op (range 1,01 to 1,02, 5 iterations); 0,0 B/op
+machine load (end): CPU 1 %, 18 JVM/tool processes (see load-end.txt)
+# done 2026-12-04T13:57:35

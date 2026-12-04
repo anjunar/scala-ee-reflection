@@ -1,0 +1,217 @@
+# Phase 6b, section 3.4: the generated dispatcher of com.acme.proxy.Exotic (20 members), javap -p -c of
+# target/out/jvm/scala-3.9.0/ap0-phase5/reflect-classes/com/acme/proxy/Exotic$$Reflection.class (Scala 3.9.0, branch head).
+# The last instruction of invoke(int, Object, Object[]) is at offset 456: 457 bytes of bytecode; C2's FreqInlineSize is 325.
+
+  public java.lang.Object invoke(int, java.lang.Object, java.lang.Object[]);
+    Code:
+         0: aload_2
+         1: checkcast     #32                 // class com/acme/proxy/Exotic
+         4: astore        4
+         6: iload_1
+         7: istore        5
+         9: iload         5
+        11: tableswitch   { // 0 to 19
+                       0: 104
+                       1: 144
+                       2: 163
+                       3: 180
+                       4: 191
+                       5: 205
+                       6: 219
+                       7: 236
+                       8: 253
+                       9: 270
+                      10: 285
+                      11: 303
+                      12: 320
+                      13: 337
+                      14: 369
+                      15: 386
+                      16: 394
+                      17: 414
+                      18: 425
+                      19: 433
+                 default: 450
+            }
+       104: new           #34                 // class com/acme/proxy/Meters
+       107: dup
+       108: aload         4
+       110: aload_3
+       111: iconst_0
+       112: aaload
+       113: astore        6
+       115: aload         6
+       117: ifnonnull     127
+       120: aconst_null
+       121: invokestatic  #98                 // Method scala/runtime/BoxesRunTime.unboxToDouble:(Ljava/lang/Object;)D
+       124: goto          135
+       127: aload         6
+       129: checkcast     #34                 // class com/acme/proxy/Meters
+       132: invokevirtual #101                // Method com/acme/proxy/Meters.value:()D
+       135: invokeinterface #105,  3          // InterfaceMethod com/acme/proxy/Exotic.length:(D)D
+       140: invokespecial #83                 // Method com/acme/proxy/Meters."<init>":(D)V
+       143: areturn
+       144: new           #7                  // class com/acme/proxy/Exotic$$Reflection$$anon$1
+       147: dup
+       148: aload         4
+       150: invokespecial #108                // Method com/acme/proxy/Exotic$$Reflection$$anon$1."<init>":(Lcom/acme/proxy/Exotic;)V
+       153: aload_3
+       154: iconst_0
+       155: aaload
+       156: checkcast     #36                 // class scala/Function0
+       159: invokevirtual #114                // Method com/anjunar/scalaee/reflection/spi/ByNameCall.apply:(Lscala/Function0;)Ljava/lang/Object;
+       162: areturn
+       163: aload         4
+       165: aload_3
+       166: iconst_0
+       167: aaload
+       168: checkcast     #38                 // class scala/collection/immutable/Seq
+       171: invokeinterface #118,  2          // InterfaceMethod com/acme/proxy/Exotic.sum:(Lscala/collection/immutable/Seq;)I
+       176: invokestatic  #122                // Method scala/runtime/BoxesRunTime.boxToInteger:(I)Ljava/lang/Integer;
+       179: areturn
+       180: aload         4
+       182: aload_3
+       183: iconst_0
+       184: aaload
+       185: invokeinterface #126,  2          // InterfaceMethod com/acme/proxy/Exotic.either:(Ljava/lang/Object;)Ljava/lang/String;
+       190: areturn
+       191: aload         4
+       193: aload_3
+       194: iconst_0
+       195: aaload
+       196: checkcast     #46                 // class java/lang/CharSequence
+       199: invokeinterface #130,  2          // InterfaceMethod com/acme/proxy/Exotic.text:(Ljava/lang/CharSequence;)Ljava/lang/String;
+       204: areturn
+       205: aload         4
+       207: aload_3
+       208: iconst_0
+       209: aaload
+       210: checkcast     #132                // class com/acme/proxy/Auditable
+       213: invokeinterface #136,  2          // InterfaceMethod com/acme/proxy/Exotic.both:(Lcom/acme/proxy/Auditable;)Ljava/lang/String;
+       218: areturn
+       219: aload         4
+       221: aload_3
+       222: iconst_0
+       223: aaload
+       224: checkcast     #42                 // class "[I"
+       227: invokeinterface #140,  2          // InterfaceMethod com/acme/proxy/Exotic.ints:([I)I
+       232: invokestatic  #122                // Method scala/runtime/BoxesRunTime.boxToInteger:(I)Ljava/lang/Integer;
+       235: areturn
+       236: aload         4
+       238: aload_3
+       239: iconst_0
+       240: aaload
+       241: checkcast     #26                 // class "[Ljava/lang/String;"
+       244: invokeinterface #144,  2          // InterfaceMethod com/acme/proxy/Exotic.strings:([Ljava/lang/String;)I
+       249: invokestatic  #122                // Method scala/runtime/BoxesRunTime.boxToInteger:(I)Ljava/lang/Integer;
+       252: areturn
+       253: aload         4
+       255: aload_3
+       256: iconst_0
+       257: aaload
+       258: checkcast     #44                 // class "[[J"
+       261: invokeinterface #148,  2          // InterfaceMethod com/acme/proxy/Exotic.matrix:([[J)I
+       266: invokestatic  #122                // Method scala/runtime/BoxesRunTime.boxToInteger:(I)Ljava/lang/Integer;
+       269: areturn
+       270: aload         4
+       272: aload_0
+       273: aload_3
+       274: iconst_0
+       275: aaload
+       276: invokespecial #152                // Method genericArray:(Ljava/lang/Object;)Ljava/lang/Object;
+       279: invokeinterface #155,  2          // InterfaceMethod com/acme/proxy/Exotic.first:(Ljava/lang/Object;)Ljava/lang/Object;
+       284: areturn
+       285: aload         4
+       287: aload_0
+       288: aload_3
+       289: iconst_0
+       290: aaload
+       291: invokespecial #152                // Method genericArray:(Ljava/lang/Object;)Ljava/lang/Object;
+       294: checkcast     #157                // class "[Ljava/lang/Object;"
+       297: invokeinterface #161,  2          // InterfaceMethod com/acme/proxy/Exotic.firstRef:([Ljava/lang/Object;)Ljava/lang/Object;
+       302: areturn
+       303: aload         4
+       305: aload_3
+       306: iconst_0
+       307: aaload
+       308: checkcast     #9                  // class com/acme/proxy/Outer$Inner
+       311: invokeinterface #165,  2          // InterfaceMethod com/acme/proxy/Exotic.nested:(Lcom/acme/proxy/Outer$Inner;)I
+       316: invokestatic  #122                // Method scala/runtime/BoxesRunTime.boxToInteger:(I)Ljava/lang/Integer;
+       319: areturn
+       320: aload         4
+       322: aload_3
+       323: iconst_0
+       324: aaload
+       325: checkcast     #46                 // class java/lang/CharSequence
+       328: invokeinterface #169,  2          // InterfaceMethod com/acme/proxy/Exotic.bounded:(Ljava/lang/CharSequence;)I
+       333: invokestatic  #122                // Method scala/runtime/BoxesRunTime.boxToInteger:(I)Ljava/lang/Integer;
+       336: areturn
+       337: aload         4
+       339: aload_3
+       340: iconst_0
+       341: aaload
+       342: invokestatic  #173                // Method scala/runtime/BoxesRunTime.unboxToChar:(Ljava/lang/Object;)C
+       345: aload_3
+       346: iconst_1
+       347: aaload
+       348: invokestatic  #177                // Method scala/runtime/BoxesRunTime.unboxToByte:(Ljava/lang/Object;)B
+       351: aload_3
+       352: iconst_2
+       353: aaload
+       354: invokestatic  #181                // Method scala/runtime/BoxesRunTime.unboxToShort:(Ljava/lang/Object;)S
+       357: aload_3
+       358: iconst_3
+       359: aaload
+       360: invokestatic  #185                // Method scala/runtime/BoxesRunTime.unboxToFloat:(Ljava/lang/Object;)F
+       363: invokeinterface #189,  5          // InterfaceMethod com/acme/proxy/Exotic.prims:(CBSF)Ljava/lang/String;
+       368: areturn
+       369: aload         4
+       371: aload_3
+       372: iconst_0
+       373: aaload
+       374: invokestatic  #193                // Method scala/runtime/BoxesRunTime.unboxToInt:(Ljava/lang/Object;)I
+       377: invokeinterface #197,  2          // InterfaceMethod com/acme/proxy/Exotic.$plus$plus:(I)I
+       382: invokestatic  #122                // Method scala/runtime/BoxesRunTime.boxToInteger:(I)Ljava/lang/Integer;
+       385: areturn
+       386: aload         4
+       388: invokeinterface #201,  1          // InterfaceMethod com/acme/proxy/Exotic.odd$u0020name:()Ljava/lang/String;
+       393: areturn
+       394: aload         4
+       396: aload_3
+       397: iconst_0
+       398: aaload
+       399: invokestatic  #193                // Method scala/runtime/BoxesRunTime.unboxToInt:(Ljava/lang/Object;)I
+       402: aload_3
+       403: iconst_1
+       404: aaload
+       405: checkcast     #22                 // class java/lang/String
+       408: invokeinterface #205,  3          // InterfaceMethod com/acme/proxy/Exotic.curried:(ILjava/lang/String;)Ljava/lang/String;
+       413: areturn
+       414: aload         4
+       416: invokeinterface #208,  1          // InterfaceMethod com/acme/proxy/Exotic.nothing:()V
+       421: getstatic     #214                // Field scala/runtime/BoxedUnit.UNIT:Lscala/runtime/BoxedUnit;
+       424: areturn
+       425: aload         4
+       427: invokeinterface #217,  1          // InterfaceMethod com/acme/proxy/Exotic.concrete:()Ljava/lang/String;
+       432: areturn
+       433: aload         4
+       435: aload_3
+       436: iconst_0
+       437: aaload
+       438: checkcast     #66                 // class "[Lcom/acme/proxy/Meters;"
+       441: invokeinterface #221,  2          // InterfaceMethod com/acme/proxy/Exotic.lengths:([Lcom/acme/proxy/Meters;)D
+       446: invokestatic  #225                // Method scala/runtime/BoxesRunTime.boxToDouble:(D)Ljava/lang/Double;
+       449: areturn
+       450: aload_0
+       451: iload_1
+       452: invokevirtual #80                 // Method noSuchMember:(I)Lscala/runtime/Nothing$;
+       455: athrow
+       456: athrow
+
+
+# C2 flags of this JVM:
+     intx FreqInlineSize                           = 325                                 {C2 pd product} {default}
+     intx InlineSmallCode                          = 2500                                {C2 pd product} {default}
+     intx MaxInlineLevel                           = 15                                     {C2 product} {default}
+     intx MaxInlineSize                            = 35                                     {C2 product} {default}
+     intx MaxRecursiveInlineLevel                  = 1                                      {C2 product} {default}

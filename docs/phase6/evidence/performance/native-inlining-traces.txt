@@ -1,0 +1,216 @@
+Phase 6b, the native three-interceptor path (report section 3.2): inlining decisions of the native image builder,
+GraalVM 25.3.4.1, -H:+TraceInlining with --parallelism=1 (one compiler thread, so that each method's tree is in one
+piece), the program p5.checks.CallOverhead of master a5ecf08 (one interceptor class, Pass) on two runtimes:
+master a5ecf08 (one context class, Invocation) and this branch (form D: Invocation0..2, InvocationN, InvocationState).
+Lines of the SubstrateVM core, Graal and the JDK's invoke and atomic internals are left out. Reading: '<PEGraphDecoder> :
+yes' and 'PriorityInliningPhase ... yes' mean inlined; 'no' a call that stays.
+
+================ master a5ecf08: Invocation.next (positions 1 and 2 in one compiled method)
+compilation of com.anjunar.scalaee.reflection.runtime.proxy.Invocation.next(Object[]): 
+  at com.anjunar.scalaee.reflection.runtime.proxy.Invocation.next(ProxyRuntime.scala:328) [bci: 31]: 
+     ├──<GraphBuilderPhase> com.anjunar.scalaee.reflection.runtime.proxy.Invocation.target(): no, bytecode parser did not replace invoke
+     └──<PEGraphDecoder> : yes, inlined during decoding
+  at com.anjunar.scalaee.reflection.runtime.proxy.Invocation.next(ProxyRuntime.scala:328) [bci: 59]: <GraphBuilderPhase> com.anjunar.scalaee.reflection.runtime.proxy.Invocation.<init>(ProxyMember, Object, Object[], Interceptor[], int, Invocation, FrameworkHandle): no, bytecode parser did not replace invoke
+  at com.anjunar.scalaee.reflection.runtime.proxy.Invocation.next(ProxyRuntime.scala:328) [bci: 62]: 
+     ├──<GraphBuilderPhase> com.anjunar.scalaee.reflection.intercept.Interceptor.aroundInvoke(InvocationContext): no, bytecode parser did not replace invoke
+     └──<PEGraphDecoder> : yes, inlined during decoding
+    at p5.checks.CallOverhead$Pass.aroundInvoke(CallOverhead.scala:27) [bci: 1]: 
+       ├──<GraphBuilderPhase> com.anjunar.scalaee.reflection.intercept.InvocationContext.proceed(): no, bytecode parser did not replace invoke
+       └──<PEGraphDecoder> : yes, inlined during decoding
+      at com.anjunar.scalaee.reflection.runtime.proxy.Invocation.proceed(ProxyRuntime.scala:320) [bci: 5]: 
+         ├──<GraphBuilderPhase> com.anjunar.scalaee.reflection.runtime.proxy.Invocation.next(Object[]): no, bytecode parser did not replace invoke
+         └──<PriorityInliningPhase> com.anjunar.scalaee.reflection.runtime.proxy.Invocation.next(Object[]): yes, worth inlining according to the cost-benefit analysis.
+        at com.anjunar.scalaee.reflection.runtime.proxy.Invocation.next(ProxyRuntime.scala:328) [bci: 31]: 
+           ├──<GraphBuilderPhase> com.anjunar.scalaee.reflection.runtime.proxy.Invocation.target(): no, bytecode parser did not replace invoke
+           └──<PEGraphDecoder> : yes, inlined during decoding
+        at com.anjunar.scalaee.reflection.runtime.proxy.Invocation.next(ProxyRuntime.scala:328) [bci: 59]: <GraphBuilderPhase> com.anjunar.scalaee.reflection.runtime.proxy.Invocation.<init>(ProxyMember, Object, Object[], Interceptor[], int, Invocation, FrameworkHandle): no, bytecode parser did not replace invoke
+        at com.anjunar.scalaee.reflection.runtime.proxy.Invocation.next(ProxyRuntime.scala:328) [bci: 62]: 
+           ├──<GraphBuilderPhase> com.anjunar.scalaee.reflection.intercept.Interceptor.aroundInvoke(InvocationContext): no, bytecode parser did not replace invoke
+           └──<PEGraphDecoder> : yes, inlined during decoding
+          at p5.checks.CallOverhead$Pass.aroundInvoke(CallOverhead.scala:27) [bci: 1]: 
+             ├──<GraphBuilderPhase> com.anjunar.scalaee.reflection.intercept.InvocationContext.proceed(): no, bytecode parser did not replace invoke
+             └──<PEGraphDecoder> : yes, inlined during decoding
+            at com.anjunar.scalaee.reflection.runtime.proxy.Invocation.proceed(ProxyRuntime.scala:320) [bci: 5]: 
+               ├──<GraphBuilderPhase> com.anjunar.scalaee.reflection.runtime.proxy.Invocation.next(Object[]): no, bytecode parser did not replace invoke
+               └──<PriorityInliningPhase> com.anjunar.scalaee.reflection.runtime.proxy.Invocation.next(Object[]): no, budget was too small to inline this callsite.
+        at com.anjunar.scalaee.reflection.runtime.proxy.Invocation.next(ProxyRuntime.scala:329) [bci: 77]: 
+           ├──<GraphBuilderPhase> com.anjunar.scalaee.reflection.runtime.proxy.Invocation.target(): no, bytecode parser did not replace invoke
+           └──<PEGraphDecoder> : yes, inlined during decoding
+        at com.anjunar.scalaee.reflection.runtime.proxy.Invocation.next(ProxyRuntime.scala:329) [bci: 81]: 
+           ├──<GraphBuilderPhase> com.anjunar.scalaee.reflection.runtime.proxy.FrameworkHandle.terminal(ProxyMember, Object, Object[]): no, bytecode parser did not replace invoke
+           └──<PriorityInliningPhase> com.anjunar.scalaee.reflection.runtime.proxy.FrameworkHandle.terminal(ProxyMember, Object, Object[]): no, the reason for not inlining is unspecified.
+  at com.anjunar.scalaee.reflection.runtime.proxy.Invocation.next(ProxyRuntime.scala:329) [bci: 77]: 
+     ├──<GraphBuilderPhase> com.anjunar.scalaee.reflection.runtime.proxy.Invocation.target(): no, bytecode parser did not replace invoke
+     └──<PEGraphDecoder> : yes, inlined during decoding
+  at com.anjunar.scalaee.reflection.runtime.proxy.Invocation.next(ProxyRuntime.scala:329) [bci: 81]: 
+     ├──<GraphBuilderPhase> com.anjunar.scalaee.reflection.runtime.proxy.FrameworkHandle.terminal(ProxyMember, Object, Object[]): no, bytecode parser did not replace invoke
+     └──<PriorityInliningPhase> com.anjunar.scalaee.reflection.runtime.proxy.FrameworkHandle.terminal(ProxyMember, Object, Object[]): no, the reason for not inlining is unspecified.
+  at com.anjunar.scalaee.reflection.runtime.proxy.Invocation.next(ProxyRuntime.scala:329) [bci: 81]: 
+     ├──<GraphBuilderPhase> com.anjunar.scalaee.reflection.runtime.proxy.FrameworkHandle.terminal(ProxyMember, Object, Object[]): no, bytecode parser did not replace invoke
+     └──<PriorityInliningPhase> com.anjunar.scalaee.reflection.runtime.proxy.RuntimeHandle.terminal(ProxyMember, Object, Object[]): yes, worth inlining according to the cost-benefit analysis.
+    at com.anjunar.scalaee.reflection.runtime.proxy.RuntimeHandle.terminal(ProxyRuntime.scala:264) [bci: 3]: 
+       ├──<GraphBuilderPhase> com.anjunar.scalaee.reflection.runtime.proxy.ProxyMember.call(Object, Object[]): no, bytecode parser did not replace invoke
+       └──<PriorityInliningPhase> com.anjunar.scalaee.reflection.runtime.proxy.ProxyMember.call(Object, Object[]): no, budget was too small to inline this callsite.
+
+
+================ master a5ecf08: FrameworkHandle.run (position 0)
+compilation of com.anjunar.scalaee.reflection.runtime.proxy.FrameworkHandle.run(ProxyMember, Object, Object[]): 
+  at com.anjunar.scalaee.reflection.runtime.proxy.FrameworkHandle.run(ProxyRuntime.scala:240) [bci: 2]: 
+     ├──<GraphBuilderPhase> com.anjunar.scalaee.reflection.runtime.proxy.FrameworkHandle.chainOf(ProxyMember): no, bytecode parser did not replace invoke
+     └──<PriorityInliningPhase> com.anjunar.scalaee.reflection.runtime.proxy.FrameworkHandle.chainOf(ProxyMember): no, the reason for not inlining is unspecified.
+  at com.anjunar.scalaee.reflection.runtime.proxy.FrameworkHandle.run(ProxyRuntime.scala:241) [bci: 18]: 
+     ├──<GraphBuilderPhase> com.anjunar.scalaee.reflection.runtime.proxy.FrameworkHandle.terminal(ProxyMember, Object, Object[]): no, bytecode parser did not replace invoke
+     └──<PriorityInliningPhase> com.anjunar.scalaee.reflection.runtime.proxy.FrameworkHandle.terminal(ProxyMember, Object, Object[]): no, the reason for not inlining is unspecified.
+  at com.anjunar.scalaee.reflection.runtime.proxy.FrameworkHandle.run(ProxyRuntime.scala:242) [bci: 38]: <GraphBuilderPhase> com.anjunar.scalaee.reflection.runtime.proxy.Invocation.<init>(ProxyMember, Object, Object[], Interceptor[], int, Invocation, FrameworkHandle): no, bytecode parser did not replace invoke
+  at com.anjunar.scalaee.reflection.runtime.proxy.FrameworkHandle.run(ProxyRuntime.scala:242) [bci: 41]: 
+     ├──<GraphBuilderPhase> com.anjunar.scalaee.reflection.intercept.Interceptor.aroundInvoke(InvocationContext): no, bytecode parser did not replace invoke
+     └──<PEGraphDecoder> : yes, inlined during decoding
+    at p5.checks.CallOverhead$Pass.aroundInvoke(CallOverhead.scala:27) [bci: 1]: 
+       ├──<GraphBuilderPhase> com.anjunar.scalaee.reflection.intercept.InvocationContext.proceed(): no, bytecode parser did not replace invoke
+       └──<PEGraphDecoder> : yes, inlined during decoding
+      at com.anjunar.scalaee.reflection.runtime.proxy.Invocation.proceed(ProxyRuntime.scala:320) [bci: 5]: 
+         ├──<GraphBuilderPhase> com.anjunar.scalaee.reflection.runtime.proxy.Invocation.next(Object[]): no, bytecode parser did not replace invoke
+         └──<PriorityInliningPhase> com.anjunar.scalaee.reflection.runtime.proxy.Invocation.next(Object[]): no, the reason for not inlining is unspecified.
+
+
+================ form D: FrameworkHandle.run (position 0)
+compilation of com.anjunar.scalaee.reflection.runtime.proxy.FrameworkHandle.run(ProxyMember, Object, Object[]): 
+  at com.anjunar.scalaee.reflection.runtime.proxy.FrameworkHandle.run(ProxyRuntime.scala:240) [bci: 2]: 
+     ├──<GraphBuilderPhase> com.anjunar.scalaee.reflection.runtime.proxy.FrameworkHandle.chainOf(ProxyMember): no, bytecode parser did not replace invoke
+     └──<PriorityInliningPhase> com.anjunar.scalaee.reflection.runtime.proxy.FrameworkHandle.chainOf(ProxyMember): no, the reason for not inlining is unspecified.
+  at com.anjunar.scalaee.reflection.runtime.proxy.FrameworkHandle.run(ProxyRuntime.scala:241) [bci: 18]: 
+     ├──<GraphBuilderPhase> com.anjunar.scalaee.reflection.runtime.proxy.FrameworkHandle.terminal(ProxyMember, Object, Object[]): no, bytecode parser did not replace invoke
+     └──<PriorityInliningPhase> com.anjunar.scalaee.reflection.runtime.proxy.FrameworkHandle.terminal(ProxyMember, Object, Object[]): no, the reason for not inlining is unspecified.
+  at com.anjunar.scalaee.reflection.runtime.proxy.FrameworkHandle.run(ProxyRuntime.scala:242) [bci: 39]: 
+     ├──<GraphBuilderPhase> com.anjunar.scalaee.reflection.runtime.proxy.InvocationState.<init>(ProxyMember, Object, Interceptor[], FrameworkHandle): no, bytecode parser did not replace invoke
+  at com.anjunar.scalaee.reflection.runtime.proxy.FrameworkHandle.run(ProxyRuntime.scala:242) [bci: 43]: <GraphBuilderPhase> com.anjunar.scalaee.reflection.runtime.proxy.Invocation0.<init>(InvocationState, Object[]): no, bytecode parser did not replace invoke
+  at com.anjunar.scalaee.reflection.runtime.proxy.FrameworkHandle.run(ProxyRuntime.scala:242) [bci: 46]: 
+     ├──<GraphBuilderPhase> com.anjunar.scalaee.reflection.intercept.Interceptor.aroundInvoke(InvocationContext): no, bytecode parser did not replace invoke
+     └──<PEGraphDecoder> : yes, inlined during decoding
+    at p5.checks.CallOverhead$Pass.aroundInvoke(CallOverhead.scala:27) [bci: 1]: 
+       ├──<GraphBuilderPhase> com.anjunar.scalaee.reflection.intercept.InvocationContext.proceed(): no, bytecode parser did not replace invoke
+       └──<PriorityInliningPhase> com.anjunar.scalaee.reflection.runtime.proxy.Invocation0.proceed(): no, the reason for not inlining is unspecified.
+        at com.anjunar.scalaee.reflection.runtime.proxy.Invocation0.<init>(ProxyRuntime.scala:344) [bci: 13]: 
+           ├──<GraphBuilderPhase> com.anjunar.scalaee.reflection.runtime.proxy.Invocation.<init>(InvocationState, Object[]): no, bytecode parser did not replace invoke
+           └──<PEGraphDecoder> : yes, inlined during decoding
+
+
+================ form D: Invocation0.proceed
+compilation of com.anjunar.scalaee.reflection.runtime.proxy.Invocation0.proceed(): 
+  at com.anjunar.scalaee.reflection.runtime.proxy.Invocation0.proceed(ProxyRuntime.scala:347) [bci: 4]: 
+     ├──<GraphBuilderPhase> com.anjunar.scalaee.reflection.runtime.proxy.InvocationState.chain(): no, bytecode parser did not replace invoke
+     └──<PEGraphDecoder> : yes, inlined during decoding
+  at com.anjunar.scalaee.reflection.runtime.proxy.Invocation0.proceed(ProxyRuntime.scala:348) [bci: 29]: <GraphBuilderPhase> com.anjunar.scalaee.reflection.runtime.proxy.Invocation1.<init>(InvocationState, Object[]): no, bytecode parser did not replace invoke
+  at com.anjunar.scalaee.reflection.runtime.proxy.Invocation0.proceed(ProxyRuntime.scala:348) [bci: 32]: 
+     ├──<GraphBuilderPhase> com.anjunar.scalaee.reflection.intercept.Interceptor.aroundInvoke(InvocationContext): no, bytecode parser did not replace invoke
+     └──<PEGraphDecoder> : yes, inlined during decoding
+    at p5.checks.CallOverhead$Pass.aroundInvoke(CallOverhead.scala:27) [bci: 1]: 
+       ├──<GraphBuilderPhase> com.anjunar.scalaee.reflection.intercept.InvocationContext.proceed(): no, bytecode parser did not replace invoke
+       └──<PriorityInliningPhase> com.anjunar.scalaee.reflection.runtime.proxy.Invocation1.proceed(): no, the reason for not inlining is unspecified.
+  at com.anjunar.scalaee.reflection.runtime.proxy.Invocation0.proceed(ProxyRuntime.scala:348) [bci: 42]: 
+     ├──<GraphBuilderPhase> com.anjunar.scalaee.reflection.runtime.proxy.InvocationState.handle(): no, bytecode parser did not replace invoke
+     └──<PEGraphDecoder> : yes, inlined during decoding
+  at com.anjunar.scalaee.reflection.runtime.proxy.Invocation0.proceed(ProxyRuntime.scala:348) [bci: 49]: 
+     ├──<GraphBuilderPhase> com.anjunar.scalaee.reflection.runtime.proxy.InvocationState.pm(): no, bytecode parser did not replace invoke
+     └──<PEGraphDecoder> : yes, inlined during decoding
+  at com.anjunar.scalaee.reflection.runtime.proxy.Invocation0.proceed(ProxyRuntime.scala:348) [bci: 56]: 
+     ├──<GraphBuilderPhase> com.anjunar.scalaee.reflection.runtime.proxy.InvocationState.target(): no, bytecode parser did not replace invoke
+     └──<PEGraphDecoder> : yes, inlined during decoding
+  at com.anjunar.scalaee.reflection.runtime.proxy.Invocation0.proceed(ProxyRuntime.scala:348) [bci: 63]: <GraphBuilderPhase> com.anjunar.scalaee.reflection.runtime.proxy.FrameworkHandle.terminal(ProxyMember, Object, Object[]): no, bytecode parser did not replace invoke
+  at com.anjunar.scalaee.reflection.runtime.proxy.Invocation0.proceed(ProxyRuntime.scala:348) [bci: 63]: 
+     ├──<GraphBuilderPhase> com.anjunar.scalaee.reflection.runtime.proxy.FrameworkHandle.terminal(ProxyMember, Object, Object[]): no, bytecode parser did not replace invoke
+     └──<PriorityInliningPhase> com.anjunar.scalaee.reflection.runtime.proxy.InterceptedHandle.terminal(ProxyMember, Object, Object[]): yes, worth inlining according to the cost-benefit analysis.
+    at com.anjunar.scalaee.reflection.runtime.proxy.InterceptedHandle.terminal(ProxyRuntime.scala:294) [bci: 5]: 
+       ├──<GraphBuilderPhase> com.anjunar.scalaee.reflection.runtime.proxy.ProxyMember.slot(): no, bytecode parser did not replace invoke
+       └──<PEGraphDecoder> : yes, inlined during decoding
+    at com.anjunar.scalaee.reflection.runtime.proxy.InterceptedHandle.terminal(ProxyRuntime.scala:294) [bci: 9]: 
+       ├──<GraphBuilderPhase> com.anjunar.scalaee.reflection.spi.InterceptedProxy.$reflectionSuper(int, Object[]): no, bytecode parser did not replace invoke
+       └──<PriorityInliningPhase> com.anjunar.scalaee.reflection.spi.InterceptedProxy.$reflectionSuper(int, Object[]): no, the reason for not inlining is unspecified.
+  at com.anjunar.scalaee.reflection.runtime.proxy.Invocation0.proceed(ProxyRuntime.scala:348) [bci: 63]: 
+     ├──<GraphBuilderPhase> com.anjunar.scalaee.reflection.runtime.proxy.FrameworkHandle.terminal(ProxyMember, Object, Object[]): no, bytecode parser did not replace invoke
+     └──<PriorityInliningPhase> com.anjunar.scalaee.reflection.runtime.proxy.RuntimeHandle.terminal(ProxyMember, Object, Object[]): yes, worth inlining according to the cost-benefit analysis.
+    at com.anjunar.scalaee.reflection.runtime.proxy.RuntimeHandle.terminal(ProxyRuntime.scala:264) [bci: 3]: 
+       ├──<GraphBuilderPhase> com.anjunar.scalaee.reflection.runtime.proxy.ProxyMember.call(Object, Object[]): no, bytecode parser did not replace invoke
+       └──<PriorityInliningPhase> com.anjunar.scalaee.reflection.runtime.proxy.ProxyMember.call(Object, Object[]): no, the reason for not inlining is unspecified.
+
+
+================ form D: Invocation1.proceed
+compilation of com.anjunar.scalaee.reflection.runtime.proxy.Invocation1.proceed(): 
+  at com.anjunar.scalaee.reflection.runtime.proxy.Invocation1.proceed(ProxyRuntime.scala:358) [bci: 4]: 
+     ├──<GraphBuilderPhase> com.anjunar.scalaee.reflection.runtime.proxy.InvocationState.chain(): no, bytecode parser did not replace invoke
+     └──<PEGraphDecoder> : yes, inlined during decoding
+  at com.anjunar.scalaee.reflection.runtime.proxy.Invocation1.proceed(ProxyRuntime.scala:359) [bci: 29]: <GraphBuilderPhase> com.anjunar.scalaee.reflection.runtime.proxy.Invocation2.<init>(InvocationState, Object[]): no, bytecode parser did not replace invoke
+  at com.anjunar.scalaee.reflection.runtime.proxy.Invocation1.proceed(ProxyRuntime.scala:359) [bci: 32]: 
+     ├──<GraphBuilderPhase> com.anjunar.scalaee.reflection.intercept.Interceptor.aroundInvoke(InvocationContext): no, bytecode parser did not replace invoke
+     └──<PEGraphDecoder> : yes, inlined during decoding
+    at p5.checks.CallOverhead$Pass.aroundInvoke(CallOverhead.scala:27) [bci: 1]: 
+       ├──<GraphBuilderPhase> com.anjunar.scalaee.reflection.intercept.InvocationContext.proceed(): no, bytecode parser did not replace invoke
+       └──<PriorityInliningPhase> com.anjunar.scalaee.reflection.runtime.proxy.Invocation2.proceed(): no, the reason for not inlining is unspecified.
+  at com.anjunar.scalaee.reflection.runtime.proxy.Invocation1.proceed(ProxyRuntime.scala:359) [bci: 42]: 
+     ├──<GraphBuilderPhase> com.anjunar.scalaee.reflection.runtime.proxy.InvocationState.handle(): no, bytecode parser did not replace invoke
+     └──<PEGraphDecoder> : yes, inlined during decoding
+  at com.anjunar.scalaee.reflection.runtime.proxy.Invocation1.proceed(ProxyRuntime.scala:359) [bci: 49]: 
+     ├──<GraphBuilderPhase> com.anjunar.scalaee.reflection.runtime.proxy.InvocationState.pm(): no, bytecode parser did not replace invoke
+     └──<PEGraphDecoder> : yes, inlined during decoding
+  at com.anjunar.scalaee.reflection.runtime.proxy.Invocation1.proceed(ProxyRuntime.scala:359) [bci: 56]: 
+     ├──<GraphBuilderPhase> com.anjunar.scalaee.reflection.runtime.proxy.InvocationState.target(): no, bytecode parser did not replace invoke
+     └──<PEGraphDecoder> : yes, inlined during decoding
+  at com.anjunar.scalaee.reflection.runtime.proxy.Invocation1.proceed(ProxyRuntime.scala:359) [bci: 63]: <GraphBuilderPhase> com.anjunar.scalaee.reflection.runtime.proxy.FrameworkHandle.terminal(ProxyMember, Object, Object[]): no, bytecode parser did not replace invoke
+  at com.anjunar.scalaee.reflection.runtime.proxy.Invocation1.proceed(ProxyRuntime.scala:359) [bci: 63]: 
+     ├──<GraphBuilderPhase> com.anjunar.scalaee.reflection.runtime.proxy.FrameworkHandle.terminal(ProxyMember, Object, Object[]): no, bytecode parser did not replace invoke
+     └──<PriorityInliningPhase> com.anjunar.scalaee.reflection.runtime.proxy.InterceptedHandle.terminal(ProxyMember, Object, Object[]): yes, worth inlining according to the cost-benefit analysis.
+    at com.anjunar.scalaee.reflection.runtime.proxy.InterceptedHandle.terminal(ProxyRuntime.scala:294) [bci: 5]: 
+       ├──<GraphBuilderPhase> com.anjunar.scalaee.reflection.runtime.proxy.ProxyMember.slot(): no, bytecode parser did not replace invoke
+       └──<PEGraphDecoder> : yes, inlined during decoding
+    at com.anjunar.scalaee.reflection.runtime.proxy.InterceptedHandle.terminal(ProxyRuntime.scala:294) [bci: 9]: 
+       ├──<GraphBuilderPhase> com.anjunar.scalaee.reflection.spi.InterceptedProxy.$reflectionSuper(int, Object[]): no, bytecode parser did not replace invoke
+       └──<PriorityInliningPhase> com.anjunar.scalaee.reflection.spi.InterceptedProxy.$reflectionSuper(int, Object[]): no, the reason for not inlining is unspecified.
+  at com.anjunar.scalaee.reflection.runtime.proxy.Invocation1.proceed(ProxyRuntime.scala:359) [bci: 63]: 
+     ├──<GraphBuilderPhase> com.anjunar.scalaee.reflection.runtime.proxy.FrameworkHandle.terminal(ProxyMember, Object, Object[]): no, bytecode parser did not replace invoke
+     └──<PriorityInliningPhase> com.anjunar.scalaee.reflection.runtime.proxy.RuntimeHandle.terminal(ProxyMember, Object, Object[]): yes, worth inlining according to the cost-benefit analysis.
+    at com.anjunar.scalaee.reflection.runtime.proxy.RuntimeHandle.terminal(ProxyRuntime.scala:264) [bci: 3]: 
+       ├──<GraphBuilderPhase> com.anjunar.scalaee.reflection.runtime.proxy.ProxyMember.call(Object, Object[]): no, bytecode parser did not replace invoke
+       └──<PriorityInliningPhase> com.anjunar.scalaee.reflection.runtime.proxy.ProxyMember.call(Object, Object[]): no, the reason for not inlining is unspecified.
+
+
+================ form D: Invocation2.proceed
+compilation of com.anjunar.scalaee.reflection.runtime.proxy.Invocation2.proceed(): 
+  at com.anjunar.scalaee.reflection.runtime.proxy.Invocation2.proceed(ProxyRuntime.scala:369) [bci: 4]: 
+     ├──<GraphBuilderPhase> com.anjunar.scalaee.reflection.runtime.proxy.InvocationState.chain(): no, bytecode parser did not replace invoke
+     └──<PEGraphDecoder> : yes, inlined during decoding
+  at com.anjunar.scalaee.reflection.runtime.proxy.Invocation2.proceed(ProxyRuntime.scala:370) [bci: 30]: <GraphBuilderPhase> com.anjunar.scalaee.reflection.runtime.proxy.InvocationN.<init>(InvocationState, int, Object[]): no, bytecode parser did not replace invoke
+  at com.anjunar.scalaee.reflection.runtime.proxy.Invocation2.proceed(ProxyRuntime.scala:370) [bci: 33]: 
+     ├──<GraphBuilderPhase> com.anjunar.scalaee.reflection.intercept.Interceptor.aroundInvoke(InvocationContext): no, bytecode parser did not replace invoke
+     └──<PEGraphDecoder> : yes, inlined during decoding
+    at p5.checks.CallOverhead$Pass.aroundInvoke(CallOverhead.scala:27) [bci: 1]: 
+       ├──<GraphBuilderPhase> com.anjunar.scalaee.reflection.intercept.InvocationContext.proceed(): no, bytecode parser did not replace invoke
+       └──<PEGraphDecoder> : yes, inlined during decoding
+      at com.anjunar.scalaee.reflection.runtime.proxy.InvocationN.proceed(ProxyRuntime.scala:380) [bci: 5]: 
+         ├──<GraphBuilderPhase> com.anjunar.scalaee.reflection.runtime.proxy.InvocationN.next(Object[]): no, bytecode parser did not replace invoke
+         └──<PriorityInliningPhase> com.anjunar.scalaee.reflection.runtime.proxy.InvocationN.next(Object[]): no, the reason for not inlining is unspecified.
+  at com.anjunar.scalaee.reflection.runtime.proxy.Invocation2.proceed(ProxyRuntime.scala:370) [bci: 43]: 
+     ├──<GraphBuilderPhase> com.anjunar.scalaee.reflection.runtime.proxy.InvocationState.handle(): no, bytecode parser did not replace invoke
+     └──<PEGraphDecoder> : yes, inlined during decoding
+  at com.anjunar.scalaee.reflection.runtime.proxy.Invocation2.proceed(ProxyRuntime.scala:370) [bci: 50]: 
+     ├──<GraphBuilderPhase> com.anjunar.scalaee.reflection.runtime.proxy.InvocationState.pm(): no, bytecode parser did not replace invoke
+     └──<PEGraphDecoder> : yes, inlined during decoding
+  at com.anjunar.scalaee.reflection.runtime.proxy.Invocation2.proceed(ProxyRuntime.scala:370) [bci: 57]: 
+     ├──<GraphBuilderPhase> com.anjunar.scalaee.reflection.runtime.proxy.InvocationState.target(): no, bytecode parser did not replace invoke
+     └──<PEGraphDecoder> : yes, inlined during decoding
+  at com.anjunar.scalaee.reflection.runtime.proxy.Invocation2.proceed(ProxyRuntime.scala:370) [bci: 64]: <GraphBuilderPhase> com.anjunar.scalaee.reflection.runtime.proxy.FrameworkHandle.terminal(ProxyMember, Object, Object[]): no, bytecode parser did not replace invoke
+  at com.anjunar.scalaee.reflection.runtime.proxy.Invocation2.proceed(ProxyRuntime.scala:370) [bci: 64]: 
+     ├──<GraphBuilderPhase> com.anjunar.scalaee.reflection.runtime.proxy.FrameworkHandle.terminal(ProxyMember, Object, Object[]): no, bytecode parser did not replace invoke
+     └──<PriorityInliningPhase> com.anjunar.scalaee.reflection.runtime.proxy.InterceptedHandle.terminal(ProxyMember, Object, Object[]): yes, worth inlining according to the cost-benefit analysis.
+    at com.anjunar.scalaee.reflection.runtime.proxy.InterceptedHandle.terminal(ProxyRuntime.scala:294) [bci: 5]: 
+       ├──<GraphBuilderPhase> com.anjunar.scalaee.reflection.runtime.proxy.ProxyMember.slot(): no, bytecode parser did not replace invoke
+       └──<PEGraphDecoder> : yes, inlined during decoding
+    at com.anjunar.scalaee.reflection.runtime.proxy.InterceptedHandle.terminal(ProxyRuntime.scala:294) [bci: 9]: 
+       ├──<GraphBuilderPhase> com.anjunar.scalaee.reflection.spi.InterceptedProxy.$reflectionSuper(int, Object[]): no, bytecode parser did not replace invoke
+       └──<PriorityInliningPhase> com.anjunar.scalaee.reflection.spi.InterceptedProxy.$reflectionSuper(int, Object[]): no, the reason for not inlining is unspecified.
+  at com.anjunar.scalaee.reflection.runtime.proxy.Invocation2.proceed(ProxyRuntime.scala:370) [bci: 64]: 
+     ├──<GraphBuilderPhase> com.anjunar.scalaee.reflection.runtime.proxy.FrameworkHandle.terminal(ProxyMember, Object, Object[]): no, bytecode parser did not replace invoke
+     └──<PriorityInliningPhase> com.anjunar.scalaee.reflection.runtime.proxy.RuntimeHandle.terminal(ProxyMember, Object, Object[]): yes, worth inlining according to the cost-benefit analysis.
+    at com.anjunar.scalaee.reflection.runtime.proxy.RuntimeHandle.terminal(ProxyRuntime.scala:264) [bci: 3]: 
+       ├──<GraphBuilderPhase> com.anjunar.scalaee.reflection.runtime.proxy.ProxyMember.call(Object, Object[]): no, bytecode parser did not replace invoke
+       └──<PriorityInliningPhase> com.anjunar.scalaee.reflection.runtime.proxy.ProxyMember.call(Object, Object[]): no, the reason for not inlining is unspecified.
+

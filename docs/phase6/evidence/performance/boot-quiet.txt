@@ -1,0 +1,111 @@
+# Phase 6b, second series of 2026-12-04, after the driver (see abab-series.txt): A = snapshot of master df95dec, B' = this branch at d79ff2a.
+# The JVM registry bootstrap added by the index on a quiet machine (14.4, open point 7 of 6a-T), report 2.1. Two runs of
+# the scratch script quiet6b.ps1 (source below): the machine's busy time over 15 s, then node boot-abab.js (source below)
+# with the processor affinity 0xFFFF inherited by node and every java it starts, then the busy time again. The argument
+# files are those measureNative left in each snapshot (<label>-jvm-with-1.args, -without-1.args: the java command line
+# of its cold runs), run with GraalVM 25.3.4.1's java; registry bootstrap and first descriptor are the program's own
+# stderr lines (us), process wall is measured by the script (ms). No build of any session ran during either run.
+
+################ run 1
+# boot-abab: 21 rounds, 8 configurations, 2026-12-04T15:13:38.784Z
+A-synthetic-with       registry bootstrap median 109806 us (min 102829, max 134347; all 109214,110528,110080,107562,106216,112720,107807,134347,111435,112282,119593,105656,102829,115259,104909,103166,106181,106743,109806,112460,113958); first descriptor median 149100 us (min 140835, max 176667; all 147715,149635,149984,145206,144704,154413,147740,176667,150420,152512,163089,146205,141416,155436,147871,140835,144162,149100,147762,152202,151523); process wall median 237 ms (min 227, max 268; all 257,236,240,232,231,243,236,268,237,242,256,234,229,243,237,227,232,237,233,237,238)
+A-synthetic-without    registry bootstrap median 96633 us (min 93119, max 101281; all 95211,95912,93119,99161,95747,97648,97208,96534,96644,94935,96954,96633,99216,96647,94785,97201,101281,95392,101069,93646,93445); first descriptor median 98678 us (min 95150, max 103343; all 97229,97945,95150,101957,97782,99876,99479,98678,98876,97297,98939,98642,101209,98707,96814,99375,103343,97397,103164,95767,95489); process wall median 178 ms (min 172, max 195; all 195,178,172,181,175,178,180,178,178,175,179,178,181,176,174,179,182,173,182,172,173)
+B-synthetic-with       registry bootstrap median 107006 us (min 103657, max 113916; all 107006,103657,104463,109392,109668,107192,105730,103953,104160,108854,105705,104317,105705,108329,107157,110501,106804,107133,107259,113916,105490); first descriptor median 146588 us (min 141077, max 153203; all 146588,141746,143507,147167,151362,149268,144623,142567,142089,148132,146690,141077,143576,147730,145673,151135,146400,147300,147490,153203,143601); process wall median 233 ms (min 226, max 265; all 265,227,229,233,239,236,233,228,229,239,235,226,229,237,235,241,232,233,235,241,229)
+B-synthetic-without    registry bootstrap median 96593 us (min 93383, max 101239; all 97357,95776,100473,97174,98893,101239,99723,95002,94572,98827,96593,100803,96356,96625,94869,97788,95669,94410,95647,93383,95116); first descriptor median 98732 us (min 95492, max 103517; all 99903,97745,103517,99179,101078,103354,101894,97234,96496,101089,98732,102888,98299,99178,97361,100502,97647,96721,97579,95492,97104); process wall median 177 ms (min 174, max 210; all 189,177,185,177,210,182,180,175,174,181,177,183,176,177,179,179,176,174,176,174,174)
+A-realistic-with       registry bootstrap median 108050 us (min 104698, max 117201; all 108050,110155,108210,104698,107471,109203,114443,107057,110202,116508,105833,117201,116096,107442,106907,105362,105068,109225,111013,106637,106774); first descriptor median 147338 us (min 143659, max 162426; all 147401,150966,146329,145217,147496,147413,154859,147336,150624,158009,144302,158327,162426,146554,145919,144954,143659,147338,151653,146566,145607); process wall median 241 ms (min 235, max 255; all 254,244,244,238,240,241,251,240,244,251,237,255,255,238,237,239,235,244,249,238,238)
+A-realistic-without    registry bootstrap median 96685 us (min 93887, max 107667; all 100345,99261,97175,95227,97370,96172,96685,95176,97609,95173,107667,95543,97105,96024,98553,95233,95913,95202,99018,98742,93887); first descriptor median 99066 us (min 96195, max 110137; all 102977,101514,99601,97879,100072,98492,99066,98337,99873,97691,110137,97925,99560,98600,100879,97569,98196,97711,101879,101727,96195); process wall median 178 ms (min 173, max 219; all 202,182,178,178,180,176,178,180,178,177,219,178,181,176,179,176,177,175,182,207,173)
+B-realistic-with       registry bootstrap median 108376 us (min 104739, max 118235; all 105125,107035,104813,104739,109294,118235,110309,109801,109790,116278,111149,109081,107492,108376,105719,109069,106700,107151,109416,108287,107623); first descriptor median 147473 us (min 142692, max 161435; all 145351,145954,144728,144710,149291,161435,149725,148664,148427,158637,150250,152480,147473,147132,142692,147624,147318,145361,147944,146164,146850); process wall median 240 ms (min 233, max 259; all 252,240,237,237,242,259,242,240,240,253,247,249,239,238,233,241,244,236,247,237,238)
+B-realistic-without    registry bootstrap median 96051 us (min 93746, max 99673; all 95048,96341,98631,97345,99673,93746,94501,97118,95503,94248,95798,94306,94470,96051,98677,96805,98374,97846,96347,95276,94337); first descriptor median 98770 us (min 96009, max 101960; all 97414,98770,101008,99997,101960,96009,96961,99447,97837,96521,98786,96585,96833,98703,101318,99269,100689,100226,98834,97564,96736); process wall median 178 ms (min 174, max 189; all 189,178,181,179,179,174,175,176,177,175,179,174,176,179,179,178,178,179,178,178,174)
+A-synthetic            JVM bootstrap added: 13.2 ms (difference of the medians); paired per round median 14.0 ms (min 3.6, max 37.8)
+B-synthetic            JVM bootstrap added: 10.4 ms (difference of the medians); paired per round median 10.0 ms (min 3.5, max 20.5)
+A-realistic            JVM bootstrap added: 11.4 ms (difference of the medians); paired per round median 11.4 ms (min -1.8, max 21.7)
+B-realistic            JVM bootstrap added: 12.3 ms (difference of the medians); paired per round median 12.7 ms (min 6.2, max 24.5)
+# machine load (all logical CPUs, busy time): 1,67 cores over 15 s before, 3,73 cores on average during the 35 s of the runs (the runs' own JVMs included), 3,98 cores over 15 s after; affinity 0xFFFF
+
+################ run 2
+# boot-abab: 21 rounds, 8 configurations, 2026-12-04T15:15:30.149Z
+A-synthetic-with       registry bootstrap median 109462 us (min 103227, max 156407; all 106841,108033,107361,103227,104722,103376,106156,109462,106489,116568,123229,123872,130058,130484,151301,130807,156407,111212,114306,106395,103952); first descriptor median 147849 us (min 140495, max 208491; all 145769,147235,147849,140721,142154,140495,142783,147006,144225,160085,168140,167904,176192,178444,205737,178014,208491,151261,161592,144436,142516); process wall median 239 ms (min 227, max 316; all 240,235,233,229,229,227,229,233,229,254,261,265,274,277,311,276,316,239,250,232,227)
+A-synthetic-without    registry bootstrap median 98649 us (min 94949, max 117936; all 100720,98132,95991,94949,104625,96569,95000,97715,98208,102477,108619,107762,114828,117936,104328,107507,98939,98649,98436,95713,95524); first descriptor median 100638 us (min 97045, max 120367; all 102845,100249,97951,97194,106665,98539,97045,99811,100274,104663,111184,110678,117375,120367,106396,110040,100989,100638,100597,97793,97738); process wall median 183 ms (min 174, max 207; all 185,178,176,177,186,175,174,180,179,189,195,199,206,207,187,194,183,184,181,176,177)
+B-synthetic-with       registry bootstrap median 107922 us (min 102062, max 160431; all 103668,107228,107617,108181,103662,102062,105016,102909,112113,160431,150988,147741,157286,122686,119743,121419,115236,107922,104877,104254,103416); first descriptor median 148186 us (min 140357, max 211944; all 141907,148684,147491,148186,141358,140357,142745,142224,150108,211944,202524,192601,210895,167843,165432,166929,155462,145969,142121,141772,141788); process wall median 236 ms (min 226, max 328; all 229,234,236,239,228,227,228,230,236,328,311,304,314,268,266,268,246,232,229,226,228)
+B-synthetic-without    registry bootstrap median 97624 us (min 94862, max 118089; all 95839,97469,96112,97663,94862,95916,97783,99456,96638,111179,104283,116135,101845,105598,118089,103696,97624,96124,97530,97517,95238); first descriptor median 100153 us (min 96980, max 120898; all 98230,100611,98126,100153,96980,97891,99763,101552,98615,114017,106615,118503,103970,108178,120898,106722,100195,98450,99553,99486,97310); process wall median 180 ms (min 174, max 210; all 178,184,177,179,174,176,180,180,176,203,192,210,186,193,204,194,181,177,179,179,177)
+A-realistic-with       registry bootstrap median 113462 us (min 105313, max 144727; all 109551,108417,115717,107933,116625,105313,107879,109963,106647,123332,125634,126852,129436,144727,121599,144504,114408,110164,108538,113462,106371); first descriptor median 154903 us (min 144148, max 197040; all 147904,147921,156548,147496,160747,144485,147316,149163,144148,165149,170344,170516,178896,197040,170399,186101,154903,149638,147228,155549,145316); process wall median 248 ms (min 235, max 317; all 242,240,253,243,253,236,238,242,235,268,279,275,279,317,269,296,246,242,248,248,237)
+A-realistic-without    registry bootstrap median 97353 us (min 94042, max 130175; all 97353,96996,96590,98079,94042,95101,94997,96597,95055,109258,111399,115475,101326,115167,130175,116236,104590,99747,94320,94725,94394); first descriptor median 99744 us (min 96644, max 133857; all 99744,99289,98961,100716,96644,97711,97635,99021,97623,112307,114005,118188,104238,118395,133857,119579,107195,102084,96820,97385,97345); process wall median 179 ms (min 175, max 227; all 207,178,178,178,175,176,175,176,175,199,196,208,190,204,227,209,190,184,179,178,176)
+B-realistic-with       registry bootstrap median 112258 us (min 105805, max 134716; all 109865,111118,108577,112258,117409,115250,109554,107889,114508,131642,126636,124101,113498,134716,123612,120736,107841,108406,105805,110964,106796); first descriptor median 152912 us (min 145363, max 183281; all 148987,152912,149710,152037,160574,158428,148951,146401,154376,177506,175686,171269,153617,183281,165818,164020,146375,146863,145363,149949,147484); process wall median 248 ms (min 236, max 290; all 244,248,242,244,256,254,240,241,250,284,280,272,250,290,273,265,240,242,236,243,241)
+B-realistic-without    registry bootstrap median 97882 us (min 95049, max 127372; all 95049,99908,97992,96500,101846,97164,95153,97738,96081,117074,127372,104346,112281,101914,110582,105616,96698,96488,95135,97882,97626); first descriptor median 100374 us (min 97316, max 131594; all 97316,102192,100374,98770,104295,99712,97599,100383,98678,120476,131594,107046,114922,104637,113741,108294,99004,99248,97786,100128,100337); process wall median 180 ms (min 174, max 233; all 177,182,180,177,195,179,174,206,177,210,233,209,198,194,201,193,180,176,177,180,179)
+A-synthetic            JVM bootstrap added: 10.8 ms (difference of the medians); paired per round median 11.7 ms (min 0.1, max 57.5)
+B-synthetic            JVM bootstrap added: 10.3 ms (difference of the medians); paired per round median 10.5 ms (min 1.7, max 55.4)
+A-realistic            JVM bootstrap added: 16.1 ms (difference of the medians); paired per round median 12.9 ms (min -8.6, max 29.6)
+B-realistic            JVM bootstrap added: 14.4 ms (difference of the medians); paired per round median 13.1 ms (min -0.7, max 32.8)
+# machine load (all logical CPUs, busy time): 2,44 cores over 15 s before, 5,10 cores on average during the 37 s of the runs (the runs' own JVMs included), 1,77 cores over 15 s after; affinity 0xFFFF
+
+# boot-abab.js:
+#   // Phase 6b: the JVM bootstrap added by the index, in fresh JVMs, the configurations interleaved so that a change of
+#   // load hits all of them alike. Runs the argument files measureNative left (java @<label>-jvm-with-1.args and
+#   // -without-1.args) of both snapshots; each round runs every configuration once, in forward order in even rounds and
+#   // in reverse order in odd ones.
+#   // Usage: node boot-abab.js <rounds> <name>=<args file> ...
+#   const { spawnSync } = require("child_process");
+#   const path = require("path");
+#   const JAVA = "D:/Development/graalvm-25.3.4.1+1.1/bin/java.exe";
+#   const rounds = +process.argv[2];
+#   const configs = process.argv.slice(3).map(a => { const i = a.indexOf("="); return { name: a.slice(0, i), args: a.slice(i + 1), boot: [], first: [], wall: [] }; });
+#   const num = (re, s) => { const m = s.match(re); return m ? +m[1] : NaN; };
+#   console.log(`# boot-abab: ${rounds} rounds, ${configs.length} configurations, ${new Date().toISOString()}`);
+#   for (let r = 0; r < rounds; r++) {
+#     const order = r % 2 === 0 ? configs : [...configs].reverse();
+#     for (const c of order) {
+#       const t0 = process.hrtime.bigint();
+#       const p = spawnSync(JAVA, ["@" + c.args], { cwd: path.dirname(c.args), encoding: "utf8" });
+#       const wall = Number(process.hrtime.bigint() - t0) / 1e6;
+#       if (p.status !== 0) { console.log(`${c.name} round ${r}: exit ${p.status}\n${p.stderr}`); process.exit(1); }
+#       c.boot.push(num(/# registry bootstrap: (\d+) us/, p.stderr));
+#       c.first.push(num(/# time to first descriptor[^:]*: (\d+) us/, p.stderr));
+#       c.wall.push(Math.round(wall));
+#     }
+#   }
+#   const med = xs => { const s = xs.filter(x => !isNaN(x)).sort((a, b) => a - b); return s.length ? (s.length % 2 ? s[(s.length - 1) / 2] : (s[s.length / 2 - 1] + s[s.length / 2]) / 2) : NaN; };
+#   const fmt = (xs, unit) => isNaN(med(xs)) ? "n/a" : `median ${med(xs)} ${unit} (min ${Math.min(...xs)}, max ${Math.max(...xs)}; all ${xs.join(",")})`;
+#   for (const c of configs) console.log(`${c.name.padEnd(22)} registry bootstrap ${fmt(c.boot, "us")}; first descriptor ${fmt(c.first, "us")}; process wall ${fmt(c.wall, "ms")}`);
+#   // The added bootstrap per pair "<x>-with" / "<x>-without": difference of the medians, and the median of the
+#   // differences within a round (both runs of a round are next to each other or one configuration apart).
+#   for (const w of configs.filter(c => c.name.endsWith("-with"))) {
+#     const wo = configs.find(c => c.name === w.name + "out");
+#     if (!wo) continue;
+#     const paired = w.boot.map((b, i) => b - wo.boot[i]);
+#     console.log(`${w.name.slice(0, -5).padEnd(22)} JVM bootstrap added: ${((med(w.boot) - med(wo.boot)) / 1000).toFixed(1)} ms (difference of the medians); paired per round median ${(med(paired) / 1000).toFixed(1)} ms (min ${(Math.min(...paired) / 1000).toFixed(1)}, max ${(Math.max(...paired) / 1000).toFixed(1)})`);
+#   }
+#   
+# quiet6b.ps1:
+#   # The quiet-window measurements of 6b: the machine's load first, then, with the processor affinity 0xFFFF (inherited by
+#   # node and every java it starts), the interleaved JVM bootstrap runs and the type-document probe.
+#   # Usage: powershell.exe -NoProfile -File quiet6b.ps1 -Out <dir> [-Rounds 21]
+#   param([Parameter(Mandatory)][string]$Out, [int]$Rounds = 21)
+#   $ErrorActionPreference = 'Stop'
+#   Add-Type -TypeDefinition @'
+#   using System; using System.Runtime.InteropServices;
+#   public static class QuietBusy { [DllImport("kernel32.dll")] static extern bool GetSystemTimes(out long i, out long k, out long u);
+#     public static double Busy() { long i, k, u; GetSystemTimes(out i, out k, out u); return (k + u - i) / 1e7; } }
+#   '@
+#   function Get-Load { $b0 = [QuietBusy]::Busy(); Start-Sleep -Seconds 15; ([QuietBusy]::Busy() - $b0) / 15 }
+#   [Diagnostics.Process]::GetCurrentProcess().ProcessorAffinity = [IntPtr]0xFFFF
+#   $S = 'C:/Users/Patrick/AppData/Local/Temp/claude/s/299597189390/scratchpad'
+#   $A = "$S/snap-df95dec/target/out/jvm/scala-3.9.0"
+#   $B = "$S/snap-6b/target/out/jvm/scala-3.9.0"
+#   New-Item -ItemType Directory -Force $Out | Out-Null
+#   $before = Get-Load
+#   $t0 = Get-Date
+#   $cpu0 = [QuietBusy]::Busy()
+#   & node "$S/boot-abab.js" $Rounds `
+#     "A-synthetic-with=$A/ap0-synthetic/ap0/measure/synthetic-jvm-with-1.args" "A-synthetic-without=$A/ap0-synthetic/ap0/measure/synthetic-jvm-without-1.args" `
+#     "B-synthetic-with=$B/ap0-synthetic/ap0/measure/synthetic-jvm-with-1.args" "B-synthetic-without=$B/ap0-synthetic/ap0/measure/synthetic-jvm-without-1.args" `
+#     "A-realistic-with=$A/ap0-realistic/ap0/measure/realistic-jvm-with-1.args" "A-realistic-without=$A/ap0-realistic/ap0/measure/realistic-jvm-without-1.args" `
+#     "B-realistic-with=$B/ap0-realistic/ap0/measure/realistic-jvm-with-1.args" "B-realistic-without=$B/ap0-realistic/ap0/measure/realistic-jvm-without-1.args" > "$Out/boot-quiet.txt"
+#   $wall = ((Get-Date) - $t0).TotalSeconds
+#   $busy = ([QuietBusy]::Busy() - $cpu0) / $wall
+#   $after = Get-Load
+#   Add-Content "$Out/boot-quiet.txt" ("# machine load (all logical CPUs, busy time): {0:N2} cores over 15 s before, {1:N2} cores on average during the {2:N0} s of the runs (the runs' own JVMs included), {3:N2} cores over 15 s after; affinity 0xFFFF" -f $before, $busy, $wall, $after)
+#   $before2 = Get-Load
+#   & node "$S/typedoc-runs.js" 5 "B-synthetic=$B/ap0-synthetic/ap0/measure/synthetic-jvm-with-1.args" "B-realistic=$B/ap0-realistic/ap0/measure/realistic-jvm-with-1.args" > "$Out/typedoc.txt"
+#   Add-Content "$Out/typedoc.txt" ("# machine load before: {0:N2} cores over 15 s; affinity 0xFFFF" -f $before2)
+#   "done: load before {0:N2}, during {1:N2}, after {2:N2}" -f $before, $busy, $after
+#   

@@ -1,13 +1,20 @@
-# The roots, what their signatures reach, an enum's case with parameters; not Unrelated, Hidden or Main.
-> app/runMain app.Main app.Address,app.Customer,app.Invoice,app.Mode,app.Mode.Slow,app.Order,app.OrderLine,app.Persistent,app.Settings
-> expectReport ## Described classes (9)
+# The roots, what their signatures reach, an enum's case with parameters; not Unrelated, Hidden or Main. CDI RR-5: a
+# chain of meta-annotations (Stereotype, Boundary, CheckoutService), @reflect inherited (AuditExtension), an annotation
+# class with a meta-annotation (Premium), the traits of requested proxy shapes and what they reach (PaymentApi, Refund,
+# Connection); not Plain, Old, PremiumPayment or Looped.
+> app/runMain app.Main app.Address,app.AuditExtension,app.Boundary,app.CheckoutService,app.Connection,app.Customer,app.Invoice,app.Mode,app.Mode.Slow,app.Order,app.OrderLine,app.PaymentApi,app.PaymentService,app.Persistent,app.PooledConnection,app.Premium,app.Receipt,app.Refund,app.Resources,app.Settings,app.Stereotype
+> expectReport ## Described classes (21)
 > expectReport outside the selection and not described
 > expectReport app.Hidden
+> expectReport app.PremiumPayment
+> expectReport app.Looped
+> expectProxyShape app/Connection#
+> expectProxyShape app/PaymentApi#
 > expectReport ## Metadata size
 
 # reflectionExclude removes Order and OrderLine by name, also where Customer's signature reaches them.
 > set app / reflectionExclude := Seq("app.Order*")
-> app/runMain app.Main app.Address,app.Customer,app.Invoice,app.Mode,app.Mode.Slow,app.Persistent,app.Settings
+> app/runMain app.Main app.Address,app.AuditExtension,app.Boundary,app.CheckoutService,app.Connection,app.Customer,app.Invoice,app.Mode,app.Mode.Slow,app.PaymentApi,app.PaymentService,app.Persistent,app.PooledConnection,app.Premium,app.Receipt,app.Refund,app.Resources,app.Settings,app.Stereotype
 
 # reflectionInclude with the scope All: only the classes of the globs.
 > set app / reflectionExclude := Nil

@@ -1,0 +1,89 @@
+# Phase 6b, second ABAB series of 2026-12-04 (driver scripts/measure-abab.ps1, processor affinity 0xFFFF, see abab-series.txt).
+# A = snapshot of master df95dec, B' = this branch at d79ff2a (6b with df95dec merged and the firstFailure split, 4.1).
+# ap0PerfJmh (perf.jmh: Baseline, Alternatives, Megamorphic, ErrorPath) on B', C2 (-XX:-UseJVMCICompiler), -f 1 -wi 4 -i 5 -w 1s -r 1s -prof gc. score ns/op, error, B/op, per-iteration values. LookupBenchmark is unchanged by the split and is in jmh-perf-c2.txt.
+
+AlternativesBenchmark.getLongBoxed_descriptor                      1.133     ±0.020 ns/op       0.0 B/op  forks: 1.14 1.13 1.14 1.13 1.13
+AlternativesBenchmark.getLongBoxed_direct                          0.334     ±0.005 ns/op       0.0 B/op  forks: 0.33 0.33 0.33 0.33 0.33
+AlternativesBenchmark.getLongBoxed_unchecked                       0.492     ±0.011 ns/op       0.0 B/op  forks: 0.49 0.49 0.49 0.50 0.49
+AlternativesBenchmark.getRef_descriptor                            1.171     ±0.015 ns/op       0.0 B/op  forks: 1.18 1.17 1.17 1.17 1.17
+AlternativesBenchmark.getRef_unchecked                             0.506     ±0.017 ns/op       0.0 B/op  forks: 0.51 0.50 0.50 0.51 0.51
+AlternativesBenchmark.getRef_uncheckedHandle                       0.567     ±0.018 ns/op       0.0 B/op  forks: 0.57 0.56 0.56 0.57 0.57
+AlternativesBenchmark.getter_function                              1.425     ±0.015 ns/op       0.0 B/op  forks: 1.43 1.43 1.42 1.42 1.42
+AlternativesBenchmark.invoke1_descriptor                           2.317     ±0.030 ns/op       0.0 B/op  forks: 2.32 2.31 2.32 2.31 2.33
+AlternativesBenchmark.invoke1_unchecked                            2.113     ±0.040 ns/op      24.0 B/op  forks: 2.10 2.10 2.12 2.12 2.12
+AlternativesBenchmark.invoke1_uncheckedHandle                      2.091     ±0.028 ns/op      24.0 B/op  forks: 2.09 2.09 2.10 2.09 2.08
+AlternativesBenchmark.invoke4_descriptor                           6.923     ±0.049 ns/op      48.0 B/op  forks: 6.93 6.93 6.90 6.93 6.92
+AlternativesBenchmark.invoke4_unchecked                            3.476     ±0.030 ns/op      32.0 B/op  forks: 3.47 3.47 3.48 3.48 3.48
+AlternativesBenchmark.invoke4_uncheckedHandle                      3.584     ±0.057 ns/op      32.0 B/op  forks: 3.57 3.60 3.57 3.60 3.58
+BaselineBenchmark.construct_descriptor                             3.045     ±0.038 ns/op      24.0 B/op  forks: 3.04 3.03 3.05 3.05 3.06
+BaselineBenchmark.construct_direct                                 2.164     ±0.080 ns/op      24.0 B/op  forks: 2.16 2.17 2.20 2.15 2.15
+BaselineBenchmark.construct_methodHandle                           2.159     ±0.053 ns/op      24.0 B/op  forks: 2.17 2.18 2.15 2.15 2.15
+BaselineBenchmark.construct_reflect                                2.344     ±0.020 ns/op      24.0 B/op  forks: 2.35 2.35 2.34 2.35 2.34
+BaselineBenchmark.getInt_descriptor                                1.300     ±0.010 ns/op       0.0 B/op  forks: 1.30 1.30 1.30 1.30 1.30
+BaselineBenchmark.getInt_direct                                    0.324     ±0.018 ns/op       0.0 B/op  forks: 0.33 0.32 0.32 0.33 0.32
+BaselineBenchmark.getInt_reflect                                   0.835     ±0.012 ns/op       0.0 B/op  forks: 0.83 0.83 0.84 0.83 0.83
+BaselineBenchmark.getInt_varHandle                                 0.315     ±0.011 ns/op       0.0 B/op  forks: 0.31 0.31 0.31 0.32 0.32
+BaselineBenchmark.getLongBoxed_descriptor                          1.123     ±0.052 ns/op       0.0 B/op  forks: 1.13 1.11 1.11 1.14 1.13
+BaselineBenchmark.getLongBoxed_direct                              0.333     ±0.002 ns/op       0.0 B/op  forks: 0.33 0.33 0.33 0.33 0.33
+BaselineBenchmark.getLong_descriptor                               1.249     ±0.025 ns/op       0.0 B/op  forks: 1.24 1.25 1.24 1.25 1.26
+BaselineBenchmark.getLong_direct                                   0.311     ±0.009 ns/op       0.0 B/op  forks: 0.31 0.32 0.31 0.31 0.31
+BaselineBenchmark.getLong_varHandle                                0.313     ±0.007 ns/op       0.0 B/op  forks: 0.31 0.31 0.31 0.31 0.32
+BaselineBenchmark.getRef_descriptor                                1.174     ±0.031 ns/op       0.0 B/op  forks: 1.19 1.17 1.17 1.17 1.17
+BaselineBenchmark.getRef_direct                                    0.311     ±0.007 ns/op       0.0 B/op  forks: 0.31 0.31 0.31 0.31 0.31
+BaselineBenchmark.getRef_reflect                                   0.650     ±0.009 ns/op       0.0 B/op  forks: 0.65 0.65 0.65 0.65 0.65
+BaselineBenchmark.getRef_varHandle                                 0.319     ±0.020 ns/op       0.0 B/op  forks: 0.32 0.32 0.33 0.32 0.32
+BaselineBenchmark.invoke0_descriptor                               1.607     ±0.024 ns/op       0.0 B/op  forks: 1.60 1.60 1.61 1.60 1.62
+BaselineBenchmark.invoke0_direct                                   0.315     ±0.014 ns/op       0.0 B/op  forks: 0.31 0.31 0.31 0.32 0.31
+BaselineBenchmark.invoke0_methodHandle                             0.314     ±0.012 ns/op       0.0 B/op  forks: 0.32 0.31 0.32 0.31 0.31
+BaselineBenchmark.invoke0_reflect                                  0.993     ±0.024 ns/op       0.0 B/op  forks: 1.00 0.99 0.99 1.00 0.99
+BaselineBenchmark.invoke1_descriptor                               2.315     ±0.086 ns/op       0.0 B/op  forks: 2.31 2.28 2.32 2.34 2.32
+BaselineBenchmark.invoke1_direct                                   0.376     ±0.006 ns/op       0.0 B/op  forks: 0.38 0.37 0.38 0.38 0.38
+BaselineBenchmark.invoke1_methodHandle                             0.377     ±0.008 ns/op       0.0 B/op  forks: 0.38 0.37 0.38 0.38 0.38
+BaselineBenchmark.invoke1_reflect                                  1.201     ±0.070 ns/op       0.0 B/op  forks: 1.22 1.22 1.19 1.18 1.20
+BaselineBenchmark.invoke4_descriptor                               6.944     ±0.130 ns/op      48.0 B/op  forks: 6.95 6.94 6.92 6.91 7.00
+BaselineBenchmark.invoke4_direct                                   0.383     ±0.004 ns/op       0.0 B/op  forks: 0.39 0.38 0.38 0.38 0.38
+BaselineBenchmark.invoke4_methodHandle                             0.387     ±0.034 ns/op       0.0 B/op  forks: 0.38 0.38 0.38 0.40 0.38
+BaselineBenchmark.invoke4_reflect                                  1.907     ±0.036 ns/op       0.0 B/op  forks: 1.91 1.90 1.91 1.89 1.91
+BaselineBenchmark.setInt_descriptor                                1.875     ±0.020 ns/op       0.0 B/op  forks: 1.88 1.88 1.87 1.87 1.88
+BaselineBenchmark.setInt_direct                                    0.313     ±0.022 ns/op       0.0 B/op  forks: 0.31 0.31 0.32 0.31 0.31
+BaselineBenchmark.setInt_reflect                                   1.013     ±0.016 ns/op       0.0 B/op  forks: 1.01 1.02 1.01 1.01 1.01
+BaselineBenchmark.setInt_varHandle                                 0.309     ±0.006 ns/op       0.0 B/op  forks: 0.31 0.31 0.31 0.31 0.31
+BaselineBenchmark.setRef_descriptor                                1.715     ±0.042 ns/op       0.0 B/op  forks: 1.73 1.72 1.71 1.70 1.71
+BaselineBenchmark.setRef_direct                                    0.818     ±0.016 ns/op       0.0 B/op  forks: 0.82 0.82 0.81 0.82 0.82
+BaselineBenchmark.setRef_reflect                                   1.818     ±0.019 ns/op       0.0 B/op  forks: 1.82 1.82 1.82 1.83 1.81
+BaselineBenchmark.setRef_varHandle                                 0.821     ±0.017 ns/op       0.0 B/op  forks: 0.82 0.82 0.82 0.83 0.82
+ErrorPathBenchmark.nullPrimitive_descriptor                      743.829    ±24.191 ns/op    1112.0 B/op  forks: 738.26 742.33 744.19 740.04 754.32
+ErrorPathBenchmark.wrongArgument_descriptor                      706.292    ±12.154 ns/op    1112.0 B/op  forks: 710.32 702.81 708.53 706.05 703.75
+ErrorPathBenchmark.wrongArgument_reflect                       15212.096   ±401.331 ns/op    2752.1 B/op  forks: 15216.30 15185.86 15183.09 15095.14 15380.10
+ErrorPathBenchmark.wrongArity_descriptor                         680.508    ±14.292 ns/op    1056.0 B/op  forks: 681.08 677.27 686.66 679.24 678.30
+ErrorPathBenchmark.wrongArity_reflect                            499.068    ±13.679 ns/op     808.0 B/op  forks: 494.68 501.23 503.87 497.52 498.03
+ErrorPathBenchmark.wrongTarget_descriptor                        684.883    ±13.618 ns/op    1080.0 B/op  forks: 684.61 682.73 690.08 680.81 686.20
+ErrorPathBenchmark.wrongTarget_reflect                           623.137    ±20.594 ns/op    1008.0 B/op  forks: 617.68 623.68 630.35 625.83 618.14
+MegamorphicBenchmark.classDescriptor           receivers=1         3.456     ±0.033 ns/op       0.0 B/op  forks: 3.44 3.46 3.46 3.46 3.46
+MegamorphicBenchmark.classDescriptor           receivers=2         3.151     ±0.055 ns/op       0.0 B/op  forks: 3.15 3.14 3.14 3.17 3.16
+MegamorphicBenchmark.classDescriptor           receivers=8         4.408     ±0.120 ns/op      24.0 B/op  forks: 4.45 4.42 4.42 4.38 4.38
+MegamorphicBenchmark.classDescriptor           receivers=64        6.569     ±0.244 ns/op      32.0 B/op  forks: 6.49 6.64 6.59 6.61 6.51
+MegamorphicBenchmark.classProperty             receivers=1         2.257     ±0.120 ns/op       0.0 B/op  forks: 2.24 2.23 2.26 2.31 2.24
+MegamorphicBenchmark.classProperty             receivers=2         2.012     ±0.012 ns/op       0.0 B/op  forks: 2.01 2.01 2.02 2.01 2.01
+MegamorphicBenchmark.classProperty             receivers=8         2.881     ±0.038 ns/op       0.0 B/op  forks: 2.86 2.88 2.89 2.89 2.89
+MegamorphicBenchmark.classProperty             receivers=64        4.751     ±0.223 ns/op       0.0 B/op  forks: 4.70 4.83 4.69 4.77 4.77
+MegamorphicBenchmark.classUnchecked            receivers=1         2.469     ±0.043 ns/op      24.0 B/op  forks: 2.47 2.47 2.48 2.47 2.45
+MegamorphicBenchmark.classUnchecked            receivers=2         2.813     ±0.049 ns/op      24.0 B/op  forks: 2.83 2.82 2.81 2.81 2.80
+MegamorphicBenchmark.classUnchecked            receivers=8         3.260     ±0.102 ns/op      24.0 B/op  forks: 3.25 3.30 3.24 3.27 3.24
+MegamorphicBenchmark.classUnchecked            receivers=64        3.986     ±0.138 ns/op      32.0 B/op  forks: 4.04 3.99 3.99 3.95 3.96
+MegamorphicBenchmark.direct                    receivers=1         0.688     ±0.020 ns/op       0.0 B/op  forks: 0.69 0.69 0.69 0.68 0.68
+MegamorphicBenchmark.direct                    receivers=2         0.720     ±0.011 ns/op       0.0 B/op  forks: 0.72 0.72 0.72 0.72 0.72
+MegamorphicBenchmark.direct                    receivers=8         1.903     ±0.028 ns/op       0.0 B/op  forks: 1.92 1.90 1.90 1.90 1.90
+MegamorphicBenchmark.direct                    receivers=64        2.395     ±0.050 ns/op       0.0 B/op  forks: 2.41 2.41 2.38 2.39 2.39
+MegamorphicBenchmark.methodHandle              receivers=1         2.643     ±0.035 ns/op       0.0 B/op  forks: 2.66 2.63 2.64 2.64 2.65
+MegamorphicBenchmark.methodHandle              receivers=2         2.764     ±0.061 ns/op       0.0 B/op  forks: 2.76 2.74 2.77 2.78 2.78
+MegamorphicBenchmark.methodHandle              receivers=8         2.584     ±0.066 ns/op       0.0 B/op  forks: 2.59 2.60 2.58 2.56 2.59
+MegamorphicBenchmark.methodHandle              receivers=64        4.394     ±1.108 ns/op       0.0 B/op  forks: 4.19 4.56 4.75 4.44 4.03
+MegamorphicBenchmark.reflect                   receivers=1         5.385     ±0.055 ns/op       0.0 B/op  forks: 5.38 5.40 5.40 5.37 5.37
+MegamorphicBenchmark.reflect                   receivers=2         5.354     ±0.109 ns/op       0.0 B/op  forks: 5.37 5.32 5.33 5.36 5.39
+MegamorphicBenchmark.reflect                   receivers=8         5.400     ±0.180 ns/op       0.0 B/op  forks: 5.36 5.36 5.38 5.45 5.45
+MegamorphicBenchmark.reflect                   receivers=64        8.300     ±0.774 ns/op       8.0 B/op  forks: 7.96 8.35 8.34 8.33 8.51
+MegamorphicBenchmark.traitDescriptor           receivers=1         3.388     ±0.042 ns/op       0.0 B/op  forks: 3.41 3.38 3.39 3.38 3.38
+MegamorphicBenchmark.traitDescriptor           receivers=2         3.377     ±0.117 ns/op       0.0 B/op  forks: 3.41 3.39 3.39 3.33 3.37
+MegamorphicBenchmark.traitDescriptor           receivers=8         5.106     ±0.028 ns/op       0.0 B/op  forks: 5.12 5.10 5.10 5.10 5.11
+MegamorphicBenchmark.traitDescriptor           receivers=64        5.759     ±0.126 ns/op       8.0 B/op  forks: 5.78 5.77 5.77 5.76 5.70

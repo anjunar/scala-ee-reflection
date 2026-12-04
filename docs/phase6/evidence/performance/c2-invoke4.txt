@@ -1,0 +1,50 @@
+# Phase 6b, report 4.1: why invoke with four arguments allocates 48 bytes on C2 after the split (d79ff2a).
+# Run on the snapshot of d79ff2a (B'), sbt --server -batch, two JMH runs: BaselineBenchmark invoke1/invoke4 on C2 with
+# -XX:InlineSmallCode=20000 (-prof gc), and invoke4 on C2 with -XX:+UnlockDiagnosticVMOptions -XX:+PrintInlining.
+# Defaults for comparison (jmh-perf-final-c2.txt): invoke1_descriptor 2.32 ns, 0 B; invoke4_descriptor 6.94 ns, 48 B.
+
+## Run 1, -XX:-UseJVMCICompiler -XX:InlineSmallCode=20000
+Benchmark                                                Mode  Cnt   Score    Error   Units
+BaselineBenchmark.invoke1_descriptor                     avgt    3   2,500 ±  0,449   ns/op
+BaselineBenchmark.invoke1_descriptor:gc.alloc.rate       avgt    3   0,007 ±  0,001  MB/sec
+BaselineBenchmark.invoke1_descriptor:gc.alloc.rate.norm  avgt    3  ≈ 10⁻⁵             B/op
+BaselineBenchmark.invoke1_descriptor:gc.count            avgt    3     ≈ 0           counts
+BaselineBenchmark.invoke4_descriptor                     avgt    3   5,716 ±  4,188   ns/op
+BaselineBenchmark.invoke4_descriptor:gc.alloc.rate       avgt    3   0,007 ±  0,001  MB/sec
+BaselineBenchmark.invoke4_descriptor:gc.alloc.rate.norm  avgt    3  ≈ 10⁻⁴             B/op
+BaselineBenchmark.invoke4_descriptor:gc.count            avgt    3     ≈ 0           counts
+Benchmark                             Mode  Cnt  Score   Error  Units
+BaselineBenchmark.invoke4_descriptor  avgt       7,290          ns/op
+
+## Run 2, -XX:+PrintInlining: the lines of the descriptor call path (out of 7235 lines; interleaved output of
+## concurrent compiler threads is garbled in places, as printed)
+ 6801:  (5 bytes) scala.collection.immutable.ArraySeq$::   inlineunsafeWrapArray
+ 6808:                    @ 43        scala.runtime.ScalaRunTime$::      genericWrapArray   (14 bytes)        inline
+ 6809: @ 48   com.anjunar.scalaee.reflection.runtime.ArgumentChecks::firstFailure (72 bytes)           failed to inline: callee is too large
+ 6811:                                           @ 10   scala.collection.immutable.ArraySeq$::unsafeWrapArray      (241 bytes)   failed to inline: callee is too large
+ 6820:                               @ 62   com.anjunar.scalaee.reflection.runtime.ArgumentChecks::first4 (204 bytes)   failed to inline: callee is too large
+ 6909:                               @ 62   com.anjunar.scalaee.reflection.runtime.ArgumentChecks::first4 (204 bytes)   inline (hot)
+ 6943:                               @ 17   perf.jmh.BaselineBenchmark::invoke4_descriptor (52 bytes)   force inline by CompileCommand
+ 6950:                                 @ 43   scala.runtime.ScalaRunTime$::genericWrapArray (14 bytes)   inline
+ 6951:                                   @ 10   scala.collection.immutable.ArraySeq$::unsafeWrapArray (241 bytes)   failed to inline: callee is too large
+ 6952:                                 @ 46   com.anjunar.scalaee.reflection.runtime.MethodImpl::invoke (75 bytes)   failed to inline: callee is too large
+ 6957:                               @ 17   perf.jmh.BaselineBenchmark::invoke4_descriptor (52 bytes)   force inline by CompileCommand
+ 6970:                               @ 43   scala.runtime.ScalaRunTime$::genericWrapArray         (14 bytes)        inline (hot)
+ 6971:                                   @ 43        scala.runtime.ScalaRunTime$::    genericWrapArray   (14 bytes)@ 10     inline scala.collection.immutable.ArraySeq$::
+ 6972: unsafeWrapArray (241 bytes)   inline (hot)
+ 6974:                                                    @ 10     scala.collection.immutable.ArraySeq$::  unsafeWrapArray   (241 bytes)@ 6     failed to inline: callee is too large scala.collection.immutable.ArraySeq::
+ 7013:    callee changed to  com.anjunar.scalaee.reflection.runtime.MethodImpl::invoke (75 bytes)                 \-> TypeProfile (14628/14628 counts) = ext/Target$$Reflection
+ 7023:    inline (hot)           callee changed to  perf.jmh.BaselineBenchmark::invoke4_descriptor (52 bytes)         \-> TypeProfile (5191/5191 counts) = com/anjunar/scalaee/reflection/runtime/MethodImpl
+ 7049:                                 @ 71   ext.Target$$Reflection::invoke (104 bytes)   inline (hot)   callee changed to  com.anjunar.scalaee.reflection.runtime.MethodImpl::invoke (75 bytes)    \-> TypeProfile (11359/11359 counts) = ext/Target$$Reflection
+ 7065:                               @ 17   perf.jmh.BaselineBenchmark::invoke4_descriptor (52 bytes)   force inline by CompileCommand
+ 7072:                                 @ 43   scala.runtime.ScalaRunTime$::genericWrapArray (14 bytes)   inline (hot)
+ 7073:                                   @ 10   scala.collection.immutable.ArraySeq$::unsafeWrapArray (241 bytes)   inline (hot)
+ 7098:                                 @ 46   com.anjunar.scalaee.reflection.runtime.MethodImpl::invoke (75 bytes)   failed to inline: already compiled into a big method   callee changed to  perf.jmh.BaselineBenchmark::invoke4_descriptor (52 bytes)    \-> TypeProfile (106106/106106 counts) = com/anjunar/scalaee/reflection/runtime/MethodImpl
+ 7119:                               @ 17   perf.jmh.BaselineBenchmark::invoke4_descriptor (52 bytes)   force inline by CompileCommand
+ 7126:                                 @ 43   scala.runtime.ScalaRunTime$::genericWrapArray (14 bytes)   inline (hot)
+ 7127:                                   @ 10   scala.collection.immutable.ArraySeq$::unsafeWrapArray (241 bytes)   inline (hot)
+ 7152:                                 @ 46   com.anjunar.scalaee.reflection.runtime.MethodImpl::invoke (75 bytes)   failed to inline: already compiled into a big method   callee changed to  perf.jmh.BaselineBenchmark::invoke4_descriptor (52 bytes)    \-> TypeProfile (247309/247309 counts) = com/anjunar/scalaee/reflection/runtime/MethodImpl
+ 7165:                               @ 17   perf.jmh.BaselineBenchmark::invoke4_descriptor (52 bytes)   force inline by CompileCommand   force inline by CompileCommand
+ 7172:                                 @ 43   scala.runtime.ScalaRunTime$::genericWrapArray (14 bytes)   inline (hot)   inline (hot)
+ 7173:                                   @ 10   scala.collection.immutable.ArraySeq$::unsafeWrapArray (241 bytes)   inline (hot)   inline (hot)
+ 7198:                                 @ 46   com.anjunar.scalaee.reflection.runtime.MethodImpl::invoke (75 bytes)   failed to inline: already compiled into a big method   callee changed to  perf.jmh.BaselineBenchmark::invoke4_descriptor (52 bytes)    \-> TypeProfile (361784/361784 counts) = com/anjunar/scalaee/reflection/runtime/MethodImpl   failed to inline: already compiled into a big method   callee changed to  perf.jmh.BaselineBenchmark::invoke4_descriptor (52 bytes)    \-> TypeProfile (361784/361784 counts) = com/anjunar/scalaee/reflection/runtime/MethodImpl

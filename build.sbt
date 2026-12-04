@@ -270,6 +270,13 @@ lazy val ap0Native = project
     Ap0.nativeImage := Ap0.buildNative(Ap0.conformanceClasspath.value, target.value / "ap0", streams.value.log),
     Ap0.nativeConformance := Ap0.runNative(Ap0.nativeImage.value, target.value / "ap0", streams.value.log),
     Ap0.nativeCompare := Ap0.compare(Ap0.jvmConformance.value, Ap0.nativeConformance.value, target.value / "ap0", streams.value.log),
+    // 13.4 (phase 6b): the same main with the registry initialised at image build time (Ap0.BuildTimeInit).
+    Ap0.nativeCompareBuildTimeInit := {
+      val out   = target.value / "ap0" / "build-time-init"
+      val log   = streams.value.log
+      val image = Ap0.buildNative(Ap0.conformanceClasspath.value, out, log, Ap0.ConformanceMain, "ap0-conformance-build-time-init", Ap0.BuildTimeInit)
+      Ap0.compare(Ap0.jvmConformance.value, Ap0.runNative(image, out, log), out, log)
+    },
     // Equivalence oracle: the full registry dump of the conformance main, on the JVM and in the native image.
     Ap0.registryDump := Ap0.dumpRegistry(
       Ap0.conformanceClasspath.value,
@@ -446,6 +453,38 @@ lazy val ap0RealisticReach = project
       Ap0.scriptSources((ThisBuild / baseDirectory).value / "scripts" / "GenerateRealistic.java", "--reach", realisticPackages, (Compile / sourceManaged).value / "reach", streams.value.log)
     }.taskValue,
     Compile / mainClass := Some("real.reach.Main")
+  )
+
+// Phase 6b, Q-2 (14.4 "Native executable size, scope All versus Annotated"): the realistic module with the scope
+// Annotated, `Entity` and `Repository` marked @reflect (scripts/GenerateRealistic.java --annotated), the same main.
+// `measureNative` measures it as ap0Realistic is measured, without the third executable: the growth with metadata
+// against ap0Realistic's growth. Not aggregated by root.
+lazy val ap0RealisticAnnotated = project
+  .in(file("ap0/realistic-annotated"))
+  .enablePlugins(ScalaEeReflectionPlugin)
+  .dependsOn(scalaEeReflectionApi, scalaEeReflectionRuntime % "runtime->compile", ap0RegistryDump)
+  .settings(
+    name := "ap0-realistic-annotated",
+    reflected,
+    reflectionScope := ReflectionScope.Annotated,
+    Compile / unmanagedSourceDirectories += (ThisBuild / baseDirectory).value / "ap0" / "realistic" / "src" / "main" / "scala",
+    Compile / sourceGenerators += Def.task {
+      Ap0.scriptSources((ThisBuild / baseDirectory).value / "scripts" / "GenerateRealistic.java", "--module", realisticPackages, (Compile / sourceManaged).value / "real", streams.value.log, Seq("--annotated"))
+    }.taskValue,
+    Compile / mainClass := Some("real.Main"),
+    run / fork := true,
+    Ap0.measureNative := {
+      val converter = fileConverter.value
+      val cp        = (Runtime / fullClasspath).value.map(entry => converter.toPath(entry.data).toFile)
+      Ap0.measure(
+        "realistic-annotated",
+        cp,
+        Ap0.withoutMetadata(cp, Seq("ap0-realistic-annotated_3" -> (Compile / classDirectory).value)),
+        "real.Main",
+        target.value / "ap0" / "measure",
+        streams.value.log
+      )
+    }
   )
 
 // Calls over every member of the synthetic module and the memory of its registry (first written for the AP0-R prototype):
@@ -672,6 +711,67 @@ lazy val ap0Jmh = project
     name := "ap0-jmh",
     publish / skip := true
   )
+
+// Phase 6b (docs/phase6/performance.md): the benchmarks of 14.4 that phase 1 left open. `ap0Perf` is a fixture with the
+// plugin (perf.Counter with primitive properties, the trait perf.mega.Shape with 64 classes for megamorphic call sites);
+// `ap0PerfJmh` holds the JMH benchmarks: the JDK baselines (`BaselineBenchmark`), megamorphic call sites
+// (`MegamorphicBenchmark`) and the registry's lookups (`LookupBenchmark`, with the synthetic module on the class path).
+// `ap0PerfJmh/Jmh/run -prof gc`, C2 with `-jvmArgsAppend -XX:-UseJVMCICompiler`. Not aggregated by root.
+lazy val ap0Perf = project
+  .in(file("ap0/perf/fixture"))
+  .enablePlugins(ScalaEeReflectionPlugin)
+  .dependsOn(scalaEeReflectionApi)
+  .settings(
+    name := "ap0-perf",
+    reflected
+  )
+
+lazy val ap0PerfJmh = project
+  .in(file("ap0/perf/jmh"))
+  .enablePlugins(JmhPlugin)
+  .dependsOn(ap0Perf, ap0Ext, ap0Synthetic, scalaEeReflectionApi, scalaEeReflectionRuntime % "runtime->compile")
+  .settings(
+    name := "ap0-perf-jmh",
+    publish / skip := true
+  )
+
+// Phase 6b, 14.4 "Application start-up" and "Registry bootstrap": modules of 100, 1,000 and 10,000 classes written by
+// scripts/GenerateSynthetic.java --large-module (the classes of ap0LargeModule), each with the shared, undescribed main
+// ap0/startup/main (startup.Main). `ap0Startup10000/startupMeasure` measures all three (project/Startup.scala). Not
+// aggregated by root.
+def startupModule(n: Int): Project =
+  Project("ap0Startup" + n, file("ap0/startup/size" + n))
+    .enablePlugins(ScalaEeReflectionPlugin)
+    .dependsOn(scalaEeReflectionApi, scalaEeReflectionRuntime % "runtime->compile")
+    .settings(
+      name := "ap0-startup" + n,
+      reflected,
+      reflectionExclude := Seq("startup.**"),
+      Compile / unmanagedSourceDirectories += (ThisBuild / baseDirectory).value / "ap0" / "startup" / "main",
+      Compile / sourceGenerators += Def.task {
+        Ap0.scriptSources((ThisBuild / baseDirectory).value / "scripts" / "GenerateSynthetic.java", "--large-module", n, (Compile / sourceManaged).value / "big", streams.value.log)
+      }.taskValue
+    )
+
+lazy val ap0Startup100   = startupModule(100)
+lazy val ap0Startup1000  = startupModule(1000)
+lazy val ap0Startup10000 = startupModule(10000).settings(
+  Startup.startupMeasure := Def.uncached {
+    val c = fileConverter.value
+    def cp(entries: Seq[Attributed[xsbti.HashedVirtualFileRef]]) = entries.map(e => c.toPath(e.data).toFile)
+    def size(n: Int, entries: Seq[Attributed[xsbti.HashedVirtualFileRef]], classes: File) =
+      Startup.Size(n, cp(entries), Ap0.withoutMetadata(cp(entries), Seq(s"ap0-startup${n}_3" -> classes)))
+    Startup.measure(
+      Seq(
+        size(100, (ap0Startup100 / Runtime / fullClasspath).value, (ap0Startup100 / Compile / classDirectory).value),
+        size(1000, (ap0Startup1000 / Runtime / fullClasspath).value, (ap0Startup1000 / Compile / classDirectory).value),
+        size(10000, (Runtime / fullClasspath).value, (Compile / classDirectory).value)
+      ),
+      target.value / "ap0" / "startup",
+      streams.value.log
+    )
+  }
+)
 
 // Size limits of 10.7 (docs/phase1/abi2.md): a class with 1,000 members and a module with 10,000 classes. Their sources
 // are written at build time by scripts/GenerateSynthetic.java (not kept in git); `largeCheck` runs the main on the

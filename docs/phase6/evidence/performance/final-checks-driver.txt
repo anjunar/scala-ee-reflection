@@ -1,0 +1,14 @@
+2026-12-04T16:18:22 # checks at f7e80ad (Merge master 0edbb13 (architecture revision 13) into 6b); steps: vs390 vs3101 corpus js scripted sample samplejs samplenative
+2026-12-04T16:30:25 STEP vs390        exit 0 in 723 s: pwsh -NoProfile -File scripts/verify-static.ps1 -Evidence <scratch>\checks\vs390 -FreshCache
+2026-12-04T16:44:11 STEP vs3101       exit 0 in 826 s: pwsh -NoProfile -File scripts/verify-static.ps1 -Evidence <scratch>\checks\vs3101 -FreshCache -ScalaVersion 3.10.1
+2026-12-04T16:46:27 STEP corpus       exit 0 in 136 s: sbt --server -batch ap0Corpus/corpusRun
+2026-12-04T16:49:04 STEP js           exit 0 in 157 s: sbt --server -batch ap0JsCore/jsConformance
+2026-12-04T16:55:22 STEP scripted     exit 1 in 378 s: sbt --server -batch sbtScalaEeReflection/scripted
+2026-12-04T16:56:46 STEP sample       exit 0 in 84 s: pwsh -NoProfile -File scripts/verify-sample.ps1 -Evidence <scratch>\checks\sample -IvyHome <scratch>\ivy-checks
+2026-12-04T16:58:33 STEP samplejs     exit 0 in 107 s: pwsh -NoProfile -File scripts/verify-sample-js.ps1 -Evidence <scratch>\checks\samplejs -IvyHome <scratch>\ivy-checks
+2026-12-04T17:00:32 STEP samplenative exit 0 in 119 s: pwsh -NoProfile -File scripts/verify-sample-native.ps1 -Evidence <scratch>\checks\samplenative -IvyHome <scratch>\ivy-checks
+2026-12-04T17:00:32 # done
+2026-12-04T17:00:39 # rerun of scripted with LLVM_BIN=C:/Program Files/LLVM/bin (the first run's shell had no LLVM_BIN: reflection/scalanative failed with "'clang' not found in PATH or via 'LLVM_BIN'"; its log kept as scripted-1-no-llvm.log)
+2026-12-04T17:00:39 # checks at f7e80ad (Merge master 0edbb13 (architecture revision 13) into 6b); steps: scripted
+2026-12-04T17:08:40 STEP scripted     exit 0 in 481 s: sbt --server -batch sbtScalaEeReflection/scripted
+2026-12-04T17:08:40 # done

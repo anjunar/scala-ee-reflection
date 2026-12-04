@@ -1,0 +1,52 @@
+# Phase 6b, item 5: the native-image notes of 13.2
+# Oracle GraalVM 25.3.4.1+1.1 (native-image 25.0.4.1 2026-08-18, build 25.0.4.1+1-LTS-jvmci-25.3-b22), Windows 11,
+# cl.exe 19.44.35229; 2026-12-04. No framework code, no Scala code in the first six builds.
+
+## Programs
+Hello.java:       public class Hello { public static void main(String[] a) { System.out.println("hello " + a.length); } }
+HelloScala.scala: object HelloScala: def main(args) = { Vector(1,2,3).map(_ + args.length); Option(args).map(_.length) ... }
+                  (scala-cli package --library, Scala 3.9.0, plus scala-library-3.9.0.jar)
+
+## One build per option set of Ap0.buildNative (-J-Xmx8g always), output redirected to files
+== all        (--exact-reachability-metadata -H:+ReportExceptionStackTraces):
+   - Binary includes Java deserialization. The build process encountered 2 warnings. | 5,93MiB
+== no-report  (--exact-reachability-metadata):
+   - Binary includes Java deserialization. The build process encountered 2 warnings. | 5,93MiB
+== no-exact   (-H:+ReportExceptionStackTraces):
+   - Binary includes Java deserialization. The build process encountered 2 warnings. | 5,99MiB
+== none       (no option):
+   - Binary includes Java deserialization. The build process encountered 2 warnings. | 5,98MiB
+== verbose    (--verbose):
+   - Binary includes Java deserialization. The build process encountered 2 warnings. | 5,99MiB
+== scala-all  (Scala hello world, --exact-reachability-metadata -H:+ReportExceptionStackTraces):
+   - Binary includes Java deserialization. The build process encountered 2 warnings. | 7,69MiB
+No output file of these builds (standard output, standard error) has a line with "Warning" in it.
+
+## Interactive console (Terminal panel, PowerShell 7, no redirection), Hello, no option
+The console shows the banner directly after the command, then the eight stages, the security report
+("Binary includes Java deserialization."), and at the end "The build process encountered 2 warnings." No warning text
+anywhere in the console output.
+
+## Where the 2 comes from
+Builder (lib/svm/builder/svm.jar, com.oracle.svm.hosted.ProgressReporter.printWarningsCount):
+  count = com.oracle.svm.shared.util.LogUtils.getWarningsCount()   (warnings of the builder itself, each printed)
+        + SubstrateOptions.DriverWarningsCount                      (passed in by the driver)
+LogUtils.warning(String) prints "Warning: <message>" to System.out and then increments the counter.
+
+Driver (lib/svm/bin/native-image.exe), --dry-run --verbose, last builder argument:
+  Hello, no option:                                          -H:DriverWarningsCount=2   no "Warning" line
+  Hello, -J-Xmx8g --exact-reachability-metadata
+         -H:+ReportExceptionStackTraces:                     -H:DriverWarningsCount=2   no "Warning" line
+  Hello, no option, NATIVE_IMAGE_DEPRECATED_BUILDER_SANITATION=true (a real driver warning):
+    line 5:  Warning: The NATIVE_IMAGE_DEPRECATED_BUILDER_SANITATION environment variable is deprecated and might be
+             removed in a future release. Please refer to the GraalVM release notes.
+    last:    -H:DriverWarningsCount=2   (unchanged)
+
+## Reading
+- "Binary includes Java deserialization": the security report says this for a Java hello world without any option;
+  the JDK's own reachable code makes it, not the framework and not the Scala library. Nothing to change in the
+  framework; 13.2 can name it as a property of every image on this GraalVM.
+- "2 warnings": the driver hands the builder a fixed DriverWarningsCount of 2 for every build, with any input and any
+  option; a warning the driver really prints does not change it. No warning text exists to show: the two are not
+  warnings of the build, they are a constant of this driver (GraalVM 25.3.4.1, Windows). Nothing to change in the
+  framework.

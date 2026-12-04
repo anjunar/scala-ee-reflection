@@ -1,0 +1,67 @@
+## sample-js-summary.txt
+
+# verify-sample-js.ps1, 2026-12-04T16:58:33: samples/hello-js, copied to C:\Users\Patrick\AppData\Local\Temp\scala-ee-sample-js-67a759e8
+plugins.sbt: addSbtPlugin("com.anjunar" % "sbt-scala-ee-reflection" % sys.props.getOrElse("plugin.version", "0.1.0-SNAPSHOT")) addSbtPlugin("org.scala-js" % "sbt-scalajs" % "1.23.0")
+build.sbt:   .enablePlugins(ScalaJSPlugin, ScalaEeReflectionPlugin)
+framework artifacts on Compile / fullClasspath: scala-ee-reflection-api_sjs1_3.jar, scala-ee-reflection-runtime_sjs1_3.jar
+[info] reflectionGenerate[hello_hello]: classes=3 written=7 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=1265 generator-ms=1472 type-infos=10 type-bytes=1055 in 1603 ms (class loader, new, layout ${OUT}/sjs1/scala-3.9.0/hello/src_managed/reflect;${OUT}/sjs1/scala-3.9.0/hello/resource_managed/reflect;${OUT}/sjs1/scala-3.9.0/hello/reflect-diagnostics/reflect;${OUT}/sjs1/scala-3.9.0/hello/reflect-archive/hello_hello.zip)
+[info] reflectionGenerate[hello_hello]: first read of 7 written files (8564 bytes) in 19 ms
+[info] reflectionGenerate[hello_hello]: declared the output archive (4684 bytes) in 9 ms; body 1643 ms
+[info] reflectionModuleList[hello/compile]: modules=1 written=1 problems=0 ids=hello_hello
+[info] reflectionModuleList[hello/compile]: modules=1 written=0 problems=0 ids=hello_hello
+[info] Fast optimizing C:\Users\Patrick\AppData\Local\Temp\scala-ee-sample-js-67a759e8\target\out\sjs1\scala-3.9.0\hello\hello-fastopt
+[info] reflectionModuleList[hello/compile]: modules=1 written=0 problems=0 ids=hello_hello
+[info] Full optimizing C:\Users\Patrick\AppData\Local\Temp\scala-ee-sample-js-67a759e8\target\out\sjs1\scala-3.9.0\hello\hello-opt
+[info] reflectionModuleList[hello/compile]: modules=1 written=0 problems=0 ids=hello_hello
+[info] Fast optimizing C:\Users\Patrick\AppData\Local\Temp\scala-ee-sample-js-67a759e8\target\out\sjs1\scala-3.9.0\hello\hello-fastopt
+node C:\Users\Patrick\AppData\Local\Temp\scala-ee-sample-js-67a759e8\target\out\sjs1\scala-3.9.0\hello\hello-fastopt\main.js (2236639 bytes): exit 0
+  modules: hello_hello (ABI 4)
+  classes: sample.Greeting, sample.Label, sample.Main
+  annotatedWith[Label]: sample.Greeting greeting
+  text = Hello
+  greet = Hi, world!
+node C:\Users\Patrick\AppData\Local\Temp\scala-ee-sample-js-67a759e8\target\out\sjs1\scala-3.9.0\hello\hello-opt\main.js (1216827 bytes): exit 0
+  modules: hello_hello (ABI 4)
+  classes: sample.Greeting, sample.Label, sample.Main
+  annotatedWith[Label]: sample.Greeting greeting
+  text = Hello
+  greet = Hi, world!
+PASS  framework on Compile / fullClasspath: api and runtime for Scala.js, nothing else
+PASS  fastLinkJS output on Node.js prints the expected lines
+PASS  fullLinkJS output on Node.js prints the expected lines
+PASS  sbt run (Node.js) prints the expected lines
+
+## sample-js-sbt.txt
+
+[info] welcome to sbt 2.1.2 (Oracle Corporation Java 25.0.4.1)
+[info] loading project definition from C:\Users\Patrick\AppData\Local\Temp\scala-ee-sample-js-67a759e8\project
+[info] set current project to hello (in build file:/C:/Users/Patrick/AppData/Local/Temp/scala-ee-sample-js-67a759e8/)
+[info] [hello] compiling 2 Scala sources to C:\Users\Patrick\AppData\Local\Temp\scala-ee-sample-js-67a759e8\target\out\sjs1\scala-3.9.0\hello\classes ...
+[info] [hello] done compiling
+[info] reflectionGenerate[hello_hello]: classes=3 written=7 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=1265 generator-ms=1472 type-infos=10 type-bytes=1055 in 1603 ms (class loader, new, layout ${OUT}/sjs1/scala-3.9.0/hello/src_managed/reflect;${OUT}/sjs1/scala-3.9.0/hello/resource_managed/reflect;${OUT}/sjs1/scala-3.9.0/hello/reflect-diagnostics/reflect;${OUT}/sjs1/scala-3.9.0/hello/reflect-archive/hello_hello.zip)
+[info] reflectionGenerate[hello_hello]: first read of 7 written files (8564 bytes) in 19 ms
+[info] reflectionGenerate[hello_hello]: declared the output archive (4684 bytes) in 9 ms; body 1643 ms
+[info] [hello] compiling 4 Scala sources to C:\Users\Patrick\AppData\Local\Temp\scala-ee-sample-js-67a759e8\target\out\sjs1\scala-3.9.0\hello\reflect-classes ...
+[info] [hello] done compiling
+[info] reflectionModuleList[hello/compile]: modules=1 written=1 problems=0 ids=hello_hello
+[info] [hello] compiling 1 Scala source to C:\Users\Patrick\AppData\Local\Temp\scala-ee-sample-js-67a759e8\target\out\sjs1\scala-3.9.0\hello\reflect-link-classes ...
+[info] [hello] done compiling
+List(${OUT}/sjs1/scala-3.9.0/hello/hello_sjs1_3.jar, ${IVY_HOME}/local/com.anjunar/scala-ee-reflection-api_sjs1_3/0.1.0-SNAPSHOT/jars/scala-ee-reflection-api_sjs1_3.jar, ${IVY_HOME}/local/com.anjunar/scala-ee-reflection-runtime_sjs1_3/0.1.0-SNAPSHOT/jars/scala-ee-reflection-runtime_sjs1_3.jar, ${CSR_CACHE}/https/repo1.maven.org/maven2/org/scala-lang/scala3-library_sjs1_3/3.9.0/scala3-library_sjs1_3-3.9.0.jar, ${CSR_CACHE}/https/repo1.maven.org/maven2/org/scala-js/scalajs-library_2.13/1.23.0/scalajs-library_2.13-1.23.0.jar, ${CSR_CACHE}/https/repo1.maven.org/maven2/org/scala-js/scalajs-scalalib_2.13/3.9.0/scalajs-scalalib_2.13-3.9.0.jar, ${SBT_BOOT}/scala-3.9.0/lib/scala-library.jar, ${CSR_CACHE}/https/repo1.maven.org/maven2/org/scala-js/scalajs-javalib/1.23.0/scalajs-javalib-1.23.0.jar, ${CSR_CACHE}/https/repo1.maven.org/maven2/org/scala-lang/scala3-library_3/3.9.0/scala3-library_3-3.9.0.jar)
+[info] reflectionModuleList[hello/compile]: modules=1 written=0 problems=0 ids=hello_hello
+[info] Fast optimizing C:\Users\Patrick\AppData\Local\Temp\scala-ee-sample-js-67a759e8\target\out\sjs1\scala-3.9.0\hello\hello-fastopt
+[success] elapsed time: 5 s, cache 77%, 7 disk cache hits, 1 onsite task, 1 error
+[info] reflectionModuleList[hello/compile]: modules=1 written=0 problems=0 ids=hello_hello
+[info] Full optimizing C:\Users\Patrick\AppData\Local\Temp\scala-ee-sample-js-67a759e8\target\out\sjs1\scala-3.9.0\hello\hello-opt
+[success] elapsed time: 4 s, cache 77%, 7 disk cache hits, 1 onsite task, 1 error
+[info] reflectionModuleList[hello/compile]: modules=1 written=0 problems=0 ids=hello_hello
+[info] Fast optimizing C:\Users\Patrick\AppData\Local\Temp\scala-ee-sample-js-67a759e8\target\out\sjs1\scala-3.9.0\hello\hello-fastopt
+[info] Running sample.Main.
+modules: hello_hello (ABI 4)
+classes: sample.Greeting, sample.Label, sample.Main
+annotatedWith[Label]: sample.Greeting greeting
+text = Hello
+greet = Hi, world!
+[success] elapsed time: 3 s, cache 77%, 7 disk cache hits, 1 onsite task, 1 error
+sbt --server -batch "-Dsbt.ivy.home=<scratch>/ivy-checks" exit code: 0
+wall time: 34.34 s
+

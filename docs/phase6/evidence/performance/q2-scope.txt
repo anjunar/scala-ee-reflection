@@ -1,0 +1,46 @@
+# Phase 6b, Q-2: the realistic module (scripts/GenerateRealistic.java, 90 packages, 1,088 classes) under reflectionScope All
+# (ap0Realistic/measureNative) and under Annotated with @reflect on real.base.Entity and real.base.Repository
+# (ap0RealisticAnnotated/measureNative, GenerateRealistic --annotated; the same real.Main). Branch at 99c500e plus the
+# uncommitted 6b measuring changes; 2026-12-04. Sizes do not depend on load; times are from a shared machine.
+
+## All
+# realistic: measurements of 17.5 (main class real.Main, 5 cold processes per configuration)
+JVM, with metadata:        registry bootstrap median 126233 us (min 121447, max 180749; all 125332,166950,180749,121447,126233); first descriptor median 203863 us (min 166307, max 230479; all 203863,230479,224993,166307,170860); first invocation median 216668 us (min 175766, max 240913; all 216668,240913,233918,175766,182036); process wall median 375 ms (min 280, max 383; all 383,382,375,280,307); exit codes 0
+JVM, without metadata:     registry bootstrap median 133203 us (min 109508, max 164020; all 110879,109508,164020,133203,163592); first descriptor median 136436 us (min 112442, max 169692; all 113420,112442,169692,136436,166373); first invocation n/a; process wall median 277 ms (min 207, max 301; all 260,207,277,279,301); exit codes 0
+JVM stdout (with):         realistic module: 1088 described classes in modules com_anjunar_ap0_realistic | Customer: 38 members, 17 fields; rename -> Some(Bea); score() -> 0; updated name -> Eve; Address.newArray(2) -> 2; email is parameter Some(email#2); Event children Some(Created,Renamed); @Entity Some(Map(table -> Str(customer_44)))
+JVM stdout (without):      realistic module: 0 described classes in modules  | Customer: not described (no metadata on the classpath)
+native build, with metadata:    33.949 s, executable 44204032 bytes (42,16 MiB)
+native build, without metadata: 19.34 s, executable 15872000 bytes (15,14 MiB)
+native build, without metadata, application reachable: 41.944 s, executable 37158912 bytes (35,44 MiB)
+metadata adds: 28332032 bytes (27,02 MiB)
+of which application code made reachable: 21286912 bytes (20,30 MiB); metadata alone: 7045120 bytes (6,72 MiB)
+native, with metadata:     registry bootstrap median 1913 us (min 1866, max 13943; all 13943,1970,1913,1866,1877); first descriptor median 2132 us (min 2086, max 17478; all 17478,2195,2132,2086,2096); first invocation median 2321 us (min 2267, max 18758; all 18758,2377,2321,2267,2284); process wall median 32 ms (min 29, max 93; all 93,32,32,30,29); exit codes 0
+native, without metadata:  registry bootstrap median 930 us (min 883, max 9687; all 9687,1228,930,895,883); first descriptor median 933 us (min 885, max 9791; all 9791,1231,933,898,885); first invocation n/a; process wall median 30 ms (min 29, max 73; all 73,31,30,29,29); exit codes 0
+native, reachable:         registry bootstrap median 893 us (min 861, max 1038; all 1038,929,861,893,875); first descriptor median 898 us (min 867, max 1046; all 1046,934,867,898,879); first invocation n/a; process wall median 29 ms (min 28, max 52; all 52,28,31,29,28); exit codes 0
+native stdout (with):      realistic module: 1088 described classes in modules com_anjunar_ap0_realistic | Customer: 38 members, 17 fields; rename -> Some(Bea); score() -> 0; updated name -> Eve; Address.newArray(2) -> 2; email is parameter Some(email#2); Event children Some(Created,Renamed); @Entity Some(Map(table -> Str(customer_44)))
+builder realistic-with-metadata: 2,8s (8,5% of total time) in 745 GCs | Peak RSS: 3,44GiB | CPU load: 17,00
+builder realistic-without-metadata: 1,5s (8,5% of total time) in 377 GCs | Peak RSS: 2,28GiB | CPU load: 16,07
+builder realistic-reachable-without-metadata: 3,8s (9,6% of total time) in 647 GCs | Peak RSS: 7,56GiB | CPU load: 13,43
+
+## Annotated
+# realistic-annotated: measurements of 17.5 (main class real.Main, 5 cold processes per configuration)
+JVM, with metadata:        registry bootstrap median 105277 us (min 100851, max 111514; all 109274,101604,111514,100851,105277); first descriptor median 141876 us (min 137424, max 149555; all 148700,140651,149555,137424,141876); first invocation median 150045 us (min 145999, max 158423; all 157382,149517,158423,145999,150045); process wall median 248 ms (min 244, max 282; all 282,248,257,244,246); exit codes 0
+JVM, without metadata:     registry bootstrap median 95572 us (min 92441, max 97812; all 95673,92907,92441,95572,97812); first descriptor median 98031 us (min 95071, max 100267; all 98216,95486,95071,98031,100267); first invocation n/a; process wall median 190 ms (min 187, max 197; all 197,188,187,190,195); exit codes 0
+JVM stdout (with):         realistic module: 542 described classes in modules com_anjunar_ap0_realistic_annotated | Customer: 38 members, 17 fields; rename -> Some(Bea); score() -> 0; updated name -> Eve; Address.newArray(2) -> 2; email is parameter Some(email#2); Event children None; @Entity Some(Map(table -> Str(customer_44)))
+JVM stdout (without):      realistic module: 0 described classes in modules  | Customer: not described (no metadata on the classpath)
+native build, with metadata:    28.843 s, executable 33820672 bytes (32,25 MiB)
+native build, without metadata: 19.379 s, executable 15867904 bytes (15,13 MiB)
+metadata adds: 17952768 bytes (17,12 MiB)
+native, with metadata:     registry bootstrap median 1455 us (min 1406, max 1600; all 1600,1406,1455,1409,1482); first descriptor median 1663 us (min 1621, max 1899; all 1899,1621,1658,1663,1700); first invocation median 1843 us (min 1818, max 2115; all 2115,1818,1839,1843,1930); process wall median 30 ms (min 29, max 70; all 70,30,30,30,29); exit codes 0
+native, without metadata:  registry bootstrap median 923 us (min 893, max 1566; all 1566,893,934,916,923); first descriptor median 926 us (min 896, max 1575; all 1575,896,937,919,926); first invocation n/a; process wall median 30 ms (min 30, max 61; all 61,34,30,30,30); exit codes 0
+native stdout (with):      realistic module: 542 described classes in modules com_anjunar_ap0_realistic_annotated | Customer: 38 members, 17 fields; rename -> Some(Bea); score() -> 0; updated name -> Eve; Address.newArray(2) -> 2; email is parameter Some(email#2); Event children None; @Entity Some(Map(table -> Str(customer_44)))
+builder realistic-annotated-with-metadata: 2,3s (8,5% of total time) in 656 GCs | Peak RSS: 3,30GiB | CPU load: 16,87
+builder realistic-annotated-without-metadata: 1,5s (8,5% of total time) in 359 GCs | Peak RSS: 2,26GiB | CPU load: 15,99
+
+## The generator under Annotated (sbt log)
+[info] reflectionGenerate[com_anjunar_ap0_realistic_annotated]: classes=542 written=455 unchanged=0 deleted=0 warnings=1 infos=1 encoded-bytes=941911 generator-ms=3520 type-infos=140 type-bytes=18702 in 3522 ms (class loader, cached, layout ${OUT}/jvm/scala-3.9.0/ap0-realistic-annotated/src_managed/reflect;${OUT}/jvm/scala-3.9.0/ap0-realistic-annotated/resource_managed/reflect;${OUT}/jvm/scala-3.9.0/ap0-realistic-annotated/reflect-diagnostics/reflect;${OUT}/jvm/scala-3.9.0/ap0-realistic-annotated/reflect-archive/com_anjunar_ap0_realistic_annotated.zip)
+[info] [reflection] info R122 real/Main.tasty: 546 classes are outside the selection and not described (reflectionScope Annotated, reflectionInclude, reflectionExclude, @unreflected): real.Main, real.base.Audited, real.base.Column, real.base.Id, real.base.Indexed, real.base.NotNull, real.p00.CustomerService, real.p00.Events, real.p00.Events.Event, real.p00.Events.Created, real.p00.Events.Renamed, real.p00.Ledger, real.p00.Ledger, real.p00.Order, real.p01.CustomerService, real.p01.Ledger, real.p01.Ledger, real.p01.Order, real.p02.CustomerService, real.p02.Events, ...
+[warn] [reflection] warning R109 target/out/jvm/scala-3.9.0/ap0-realistic-annotated/src_managed/main/real/real/base/Base.scala:15:7: method real/base/Audited#describe().: omitted arguments cannot take their defaults: member of an ancestor without descriptor (its default getters are not called)
+
+## The generator under All (sbt log)
+[info] reflectionGenerate[com_anjunar_ap0_realistic]: classes=1088 written=686 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=1508475 generator-ms=5091 type-infos=236 type-bytes=26345 in 5176 ms (class loader, new, layout ${OUT}/jvm/scala-3.9.0/ap0-realistic/src_managed/reflect;${OUT}/jvm/scala-3.9.0/ap0-realistic/resource_managed/reflect;${OUT}/jvm/scala-3.9.0/ap0-realistic/reflect-diagno
