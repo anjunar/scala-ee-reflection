@@ -2,7 +2,9 @@
 
 For the owner: the steps that publish a release to Maven Central. The build is prepared (1.0 freeze,
 [docs/phase6/freeze.md](../phase6/freeze.md), work item 8); nothing in it publishes by itself, and nothing here runs
-without the owner's credentials. No session of the project has published, uploaded or tagged anything.
+without the owner's credentials. Publishing to Maven Central works as in the owner's other repositories under
+`com.anjunar` (json-mapper, scalajs-ui): `publishSigned` stages a signed bundle, `scripts/publish-central.ps1` uploads
+it through the Central Portal API. No session of the project has published or uploaded anything.
 
 ## 1. What the build already has
 
@@ -10,8 +12,9 @@ without the owner's credentials. No session of the project has published, upload
 |---|---|
 | Version `1.0.0-SNAPSHOT`, one version for every artifact, until the release commit sets `1.0.0` (section 3; review finding F10 of docs/phase6/freeze.md) | `version.sbt` |
 | POM metadata: description, home page, SCM (`https://github.com/anjunar/scala-ee-reflection`), developer (`anjunar`, the repository's `git config user.name`, no e-mail address), `versionScheme := "early-semver"` | `build.sbt`, `ThisBuild / ...` |
-| Signing: `sbt-pgp` 2.4.0 (`publishSigned`) | `project/plugins.sbt` |
-| Central Portal: `publishTo` is sbt's `localStaging` for releases and Central's snapshot repository for snapshots; sbt 2's `sonaUpload` and `sonaRelease` upload the staged bundle | `build.sbt` |
+| Signing: `sbt-pgp` 2.4.0 (`publishSigned`) with the GnuPG of `GPG_COMMAND`, else `C:/Program Files/GnuPG/bin/gpg.exe`, else `gpg` on the path (`Global / gpgCommand`, as in json-mapper) | `project/plugins.sbt`, `build.sbt` |
+| Central Portal: `publishTo` is sbt's `localStaging` (`target/sona-staging`) for releases and Central's snapshot repository for snapshots; POMs without repositories (`pomIncludeRepository`) | `build.sbt` |
+| The upload: zips `target/sona-staging`, uploads it to the Central Portal API and waits until the deployment is published (or validated); refuses snapshots, and a checkout other than the clean tag `v<version>` | `scripts/publish-central.ps1`, ported from scalajs-ui |
 | The published artifacts | `publishedProjects` in `build.sbt`: api, runtime and testkit for the JVM, Scala.js and Scala Native; the generator; the sbt plugin |
 | One command for all of them | `publishAllLocal` (into the local Ivy repository) and `publishAllSigned` (signed, into the staging directory) |
 | The compatibility baselines (1.0.0) | `project/compatibility-baselines.txt`, read by `build.sbt` and `scripts/verify-compatibility.ps1` |
@@ -22,15 +25,14 @@ without the owner's credentials. No session of the project has published, upload
    so that the tagged commit carries it. It is the file `LICENSE`, the setting `ThisBuild / licenses := List(License.MIT)`
    in `build.sbt`, which puts it into every POM (Maven Central rejects a POM without one), and the README's licence
    line.
-2. **The namespace.** Register and verify the namespace `com.anjunar` in the Central Portal
-   (<https://central.sonatype.com>). If it cannot be verified for this account, the organisation has to change (for
-   example to an `io.github.` namespace verified through GitHub): that changes every artifact's coordinates, the
-   plugin's `PluginInfo.organization` and the samples, and must happen before 1.0.0 is published.
-3. **Credentials.** Generate a user token in the Central Portal and provide it as the environment variables
-   `SONATYPE_USERNAME` and `SONATYPE_PASSWORD` (or in `~/.sbt/sonatype_central_credentials`). Never commit them: the
-   repository is public.
-4. **A signing key.** A GPG key whose public part is on a key server (`gpg --keyserver keyserver.ubuntu.com --send-keys
-   <id>`); `publishSigned` uses the local `gpg` and its agent, or `PGP_PASSPHRASE`.
+2. **The namespace.** Already there: `com.anjunar` is verified in the Central Portal (<https://central.sonatype.com>)
+   for the owner's account, which publishes json-mapper and scalajs-ui under it.
+3. **Credentials.** The same Central Portal user token as for those repositories: the environment variables
+   `SONATYPE_CENTRAL_USERNAME` and `SONATYPE_CENTRAL_PASSWORD`, or the lines `user=...` and `password=...` of
+   `~/.sbt/sonatype_central_credentials`, which `scripts/publish-central.ps1` reads. Never commit them: the repository
+   is public.
+4. **A signing key.** The same GPG key as for those repositories (its public part on a key server); `publishSigned`
+   uses the local GnuPG and its agent, which asks for the passphrase.
 
 ## 3. Releasing 1.0.0
 
@@ -45,21 +47,23 @@ without the owner's credentials. No session of the project has published, upload
 3. The next commit sets `version.sbt` to the next snapshot, `1.0.1-SNAPSHOT` (or `1.1.0-SNAPSHOT` for a minor line).
    From then on a missing tag `v1.0.0` fails the compatibility check instead of comparing with the checkout itself.
 
-**Publishing** (the owner): check out the tag `v1.0.0`, then
+**Publishing** (the owner): from a clean checkout of the tag,
 
 ```powershell
-sbt --server -batch clean publishAllSigned
+git checkout v1.0.0
 ```
-
-The bundle is now in sbt's local staging directory (`localStaging`, under `target/sona-staging`). Inspect it: every
-artifact with `.jar`,
-`-sources.jar`, `-javadoc.jar`, `.pom` and an `.asc` per file; the POM with licence, SCM and developer.
 
 ```powershell
-sbt --server -batch sonaUpload
+pwsh -File scripts/publish-central.ps1 -PublishingType USER_MANAGED
 ```
 
-uploads it for a manual release in the Portal's web interface (or `sonaRelease` to release it at once). Then:
+The script runs `sbt --server -batch clean publishAllSigned`, which signs every artifact and stages it in
+`target/sona-staging`, zips that directory to `target/central-bundle-1.0.0.zip`, uploads it as the deployment
+`com.anjunar:scala-ee-reflection:1.0.0` and waits until the Portal has validated it. Inspect the deployment in the
+Portal's web interface (every artifact with `.jar`, `-sources.jar`, `-javadoc.jar`, `.pom` and an `.asc` per file;
+the POM with licence, SCM and developer) and publish it there. Without `-PublishingType USER_MANAGED` the script
+publishes at once (`AUTOMATIC`) and waits for `PUBLISHED`. To look at the bundle before it is uploaded, run
+`sbt --server -batch clean publishAllSigned` first and the script with `-SkipPublishSigned` afterwards. Then:
 
 1. Wait until the artifacts are on Maven Central (up to an hour), then check them as a user would: copy
    `samples/hello` to an empty directory and run `sbt -Dplugin.version=1.0.0 run` there with an empty Coursier
@@ -77,5 +81,7 @@ uploads it for a manual release in the Portal's web interface (or `sonaRelease` 
 
 ## 5. What the sessions did not do
 
-No upload, no `publishSigned` with a real key, no tag, no change to the Central namespace or to other repositories.
+No upload, no `publishSigned` with a real key, no change to the Central namespace or to other repositories (json-mapper
+and scalajs-ui were only read, as the model for the upload). The one tag a session sets is the release tag of
+section 3.
 `publishLocal` ran only into scratch Ivy homes (scripts take `-IvyHome`), never into `~/.ivy2/local`.

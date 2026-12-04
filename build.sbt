@@ -21,8 +21,11 @@
 // The plugin's generator runner, which the golden and negative checks call directly (internal to plugin and build:
 // review finding F11 of docs/phase6/freeze.md).
 import com.anjunar.scalaee.reflection.sbt.internal.GeneratorRunner
+import com.jsuereth.sbtpgp.PgpKeys.gpgCommand
 
-ThisBuild / organization := "com.anjunar"
+ThisBuild / organization         := "com.anjunar"
+ThisBuild / organizationName     := "Anjunar"
+ThisBuild / organizationHomepage := Some(uri("https://github.com/anjunar"))
 // 6c (docs/phase6/freeze.md, work item 8; docs/guide/release.md): the metadata of the published POMs, from what the
 // repository records: its address on GitHub (the git remote) and its author (git config user.name), and the licence of
 // the file LICENSE, MIT, chosen by the owner on 2026-12-04 (Maven Central requires one; docs/guide/release.md). No e-mail
@@ -34,12 +37,24 @@ ThisBuild / developers    := List(Developer("anjunar", "Patrick Bittner", "", ur
 ThisBuild / licenses      := List(License.MIT)
 // The compatibility rule of docs/guide/compatibility.md: semantic versioning from 1.0.0 on.
 ThisBuild / versionScheme := Some("early-semver")
-// Maven Central through sbt's own Central Portal support: `publishSigned` stages into a local directory, `sonaUpload` or
-// `sonaRelease` uploads the bundle with the owner's credentials (SONATYPE_USERNAME, SONATYPE_PASSWORD). Snapshots go to
-// Central's snapshot repository. Nothing here runs without the owner.
+// Maven Central, set up as in the owner's other repositories under com.anjunar (json-mapper, scalajs-ui): a release's
+// `publishSigned` (`publishAllSigned` below) stages into target/sona-staging, and scripts/publish-central.ps1 zips that
+// bundle and uploads it through the Central Portal API with the owner's credentials (SONATYPE_CENTRAL_USERNAME and
+// SONATYPE_CENTRAL_PASSWORD, or ~/.sbt/sonatype_central_credentials). Snapshots would go to Central's snapshot
+// repository. Nothing here runs without the owner (docs/guide/release.md).
+ThisBuild / pomIncludeRepository := { _ => false }
+ThisBuild / publishMavenStyle    := true
 ThisBuild / publishTo := {
   if (isSnapshot.value) Some("central-snapshots" at "https://central.sonatype.com/repository/maven-snapshots/")
   else localStaging.value
+}
+// Signing with the owner's GnuPG: GPG_COMMAND, else the Windows default installation, else gpg on the PATH (as in
+// json-mapper).
+Global / gpgCommand := {
+  val windowsDefault = file("C:/Program Files/GnuPG/bin/gpg.exe")
+  sys.env.get("GPG_COMMAND")
+    .orElse(if (windowsDefault.exists()) Some(windowsDefault.getAbsolutePath) else None)
+    .getOrElse("gpg")
 }
 // The Scala Next axis of 14.2 (docs/phase1/phase1b.md, milestone 4): SCALA_EE_SCALA_VERSION, read when the build is
 // loaded, sets the Scala version of the whole build, framework, generator and fixtures; the generator then runs on the
@@ -957,7 +972,8 @@ lazy val root = project
     name := "scala-ee-reflection",
     publish / skip := true,
     // 6c (docs/guide/release.md): every published artifact in one command, local or signed. The signed one stages into
-    // the local directory of `localStaging`; `sonaUpload` or `sonaRelease` uploads, with the owner's credentials only.
+    // the local directory of `localStaging` (target/sona-staging); scripts/publish-central.ps1 uploads it, with the
+    // owner's credentials only.
     addCommandAlias("publishAllLocal", publishedProjects.map(_ + "/publishLocal").mkString(";", ";", "")),
     addCommandAlias("publishAllSigned", publishedProjects.map(_ + "/publishSigned").mkString(";", ";", "")),
     // Phase 3, milestone 8 (Q-13): the generator over the synthetic module and over 1, 10 and 100 of its TASTy files.
