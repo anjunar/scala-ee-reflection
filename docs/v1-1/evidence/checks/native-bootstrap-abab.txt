@@ -1,0 +1,101 @@
+# native registry bootstrap, synthetic module (1,112 classes), interleaved ABBA, 31 rounds, affinity 0xFFFF; base C:\Users\Patrick\AppData\Local\Temp\claude\s\368695823774\scratchpad\native\base\synthetic-with-metadata.exe; head C:\Users\Patrick\AppData\Local\Temp\claude\s\368695823774\scratchpad\native\head\synthetic-with-metadata.exe; 2026-12-05T08:15:59
+base: registry bootstrap median 1769 us (IQR 1744 to 1825, min 1698, max 2069); first descriptor median 1972 us (IQR 1946 to 2044); n 31
+head: registry bootstrap median 1738 us (IQR 1692 to 1757, min 1654, max 18087); first descriptor median 1919 us (IQR 1882 to 1958); n 31
+
+base round 1 exit 0 bootstrap 2042 us first descriptor 2351 us
+head round 1 exit 0 bootstrap 18087 us first descriptor 21747 us
+head round 2 exit 0 bootstrap 1764 us first descriptor 1950 us
+base round 2 exit 0 bootstrap 1818 us first descriptor 2024 us
+base round 3 exit 0 bootstrap 1952 us first descriptor 2157 us
+head round 3 exit 0 bootstrap 1728 us first descriptor 1911 us
+head round 4 exit 0 bootstrap 1749 us first descriptor 1965 us
+base round 4 exit 0 bootstrap 1787 us first descriptor 1989 us
+base round 5 exit 0 bootstrap 1766 us first descriptor 1967 us
+head round 5 exit 0 bootstrap 1738 us first descriptor 1920 us
+head round 6 exit 0 bootstrap 1685 us first descriptor 1878 us
+base round 6 exit 0 bootstrap 1805 us first descriptor 2013 us
+base round 7 exit 0 bootstrap 1767 us first descriptor 1964 us
+head round 7 exit 0 bootstrap 1849 us first descriptor 2051 us
+head round 8 exit 0 bootstrap 1757 us first descriptor 1940 us
+base round 8 exit 0 bootstrap 1759 us first descriptor 1958 us
+base round 9 exit 0 bootstrap 1858 us first descriptor 2073 us
+head round 9 exit 0 bootstrap 1682 us first descriptor 1869 us
+head round 10 exit 0 bootstrap 1696 us first descriptor 1885 us
+base round 10 exit 0 bootstrap 1798 us first descriptor 2002 us
+base round 11 exit 0 bootstrap 1744 us first descriptor 1946 us
+head round 11 exit 0 bootstrap 1686 us first descriptor 1868 us
+head round 12 exit 0 bootstrap 1654 us first descriptor 1835 us
+base round 12 exit 0 bootstrap 1698 us first descriptor 1896 us
+base round 13 exit 0 bootstrap 1908 us first descriptor 2099 us
+head round 13 exit 0 bootstrap 2260 us first descriptor 2501 us
+head round 14 exit 0 bootstrap 1738 us first descriptor 1919 us
+base round 14 exit 0 bootstrap 1722 us first descriptor 1924 us
+base round 15 exit 0 bootstrap 1704 us first descriptor 1903 us
+head round 15 exit 0 bootstrap 1797 us first descriptor 1990 us
+head round 16 exit 0 bootstrap 1750 us first descriptor 1936 us
+base round 16 exit 0 bootstrap 1717 us first descriptor 1935 us
+base round 17 exit 0 bootstrap 1867 us first descriptor 2064 us
+head round 17 exit 0 bootstrap 1692 us first descriptor 1885 us
+head round 18 exit 0 bootstrap 1671 us first descriptor 1865 us
+base round 18 exit 0 bootstrap 1747 us first descriptor 1949 us
+base round 19 exit 0 bootstrap 1747 us first descriptor 1940 us
+head round 19 exit 0 bootstrap 1741 us first descriptor 1918 us
+head round 20 exit 0 bootstrap 1726 us first descriptor 1966 us
+base round 20 exit 0 bootstrap 1769 us first descriptor 1972 us
+base round 21 exit 0 bootstrap 1758 us first descriptor 1948 us
+head round 21 exit 0 bootstrap 1749 us first descriptor 1925 us
+head round 22 exit 0 bootstrap 1745 us first descriptor 1929 us
+base round 22 exit 0 bootstrap 1811 us first descriptor 2014 us
+base round 23 exit 0 bootstrap 1744 us first descriptor 1933 us
+head round 23 exit 0 bootstrap 1705 us first descriptor 1894 us
+head round 24 exit 0 bootstrap 1697 us first descriptor 1882 us
+base round 24 exit 0 bootstrap 1785 us first descriptor 1983 us
+base round 25 exit 0 bootstrap 1729 us first descriptor 1967 us
+head round 25 exit 0 bootstrap 1776 us first descriptor 1958 us
+head round 26 exit 0 bootstrap 1684 us first descriptor 1868 us
+base round 26 exit 0 bootstrap 1825 us first descriptor 2044 us
+base round 27 exit 0 bootstrap 1734 us first descriptor 1934 us
+head round 27 exit 0 bootstrap 1700 us first descriptor 1883 us
+head round 28 exit 0 bootstrap 2059 us first descriptor 2263 us
+base round 28 exit 0 bootstrap 1779 us first descriptor 1986 us
+base round 29 exit 0 bootstrap 1856 us first descriptor 2070 us
+head round 29 exit 0 bootstrap 1710 us first descriptor 1898 us
+head round 30 exit 0 bootstrap 1744 us first descriptor 1929 us
+base round 30 exit 0 bootstrap 1752 us first descriptor 1946 us
+base round 31 exit 0 bootstrap 2069 us first descriptor 2274 us
+head round 31 exit 0 bootstrap 1675 us first descriptor 1862 us
+
+# native registry bootstrap, synthetic module (1,112 classes), interleaved ABBA, 15 rounds, affinity 0xFFFF; base C:\Users\Patrick\AppData\Local\Temp\claude\s\368695823774\scratchpad\native\base\synthetic-without-metadata.exe; head C:\Users\Patrick\AppData\Local\Temp\claude\s\368695823774\scratchpad\native\head\synthetic-without-metadata.exe; 2026-12-05T08:16:00
+base: registry bootstrap median 930 us (IQR 913 to 961, min 869, max 1094); first descriptor median 934 us (IQR 916 to 965); n 15
+head: registry bootstrap median 933 us (IQR 908 to 975, min 851, max 10552); first descriptor median 937 us (IQR 912 to 978); n 15
+
+base round 1 exit 0 bootstrap 1094 us first descriptor 1101 us
+head round 1 exit 0 bootstrap 10552 us first descriptor 10829 us
+head round 2 exit 0 bootstrap 933 us first descriptor 937 us
+base round 2 exit 0 bootstrap 869 us first descriptor 873 us
+base round 3 exit 0 bootstrap 910 us first descriptor 914 us
+head round 3 exit 0 bootstrap 884 us first descriptor 888 us
+head round 4 exit 0 bootstrap 908 us first descriptor 912 us
+base round 4 exit 0 bootstrap 915 us first descriptor 918 us
+base round 5 exit 0 bootstrap 987 us first descriptor 992 us
+head round 5 exit 0 bootstrap 982 us first descriptor 985 us
+head round 6 exit 0 bootstrap 910 us first descriptor 914 us
+base round 6 exit 0 bootstrap 917 us first descriptor 921 us
+base round 7 exit 0 bootstrap 928 us first descriptor 932 us
+head round 7 exit 0 bootstrap 915 us first descriptor 918 us
+head round 8 exit 0 bootstrap 947 us first descriptor 951 us
+base round 8 exit 0 bootstrap 930 us first descriptor 934 us
+base round 9 exit 0 bootstrap 951 us first descriptor 955 us
+head round 9 exit 0 bootstrap 912 us first descriptor 916 us
+head round 10 exit 0 bootstrap 933 us first descriptor 937 us
+base round 10 exit 0 bootstrap 961 us first descriptor 965 us
+base round 11 exit 0 bootstrap 937 us first descriptor 940 us
+head round 11 exit 0 bootstrap 975 us first descriptor 978 us
+head round 12 exit 0 bootstrap 968 us first descriptor 972 us
+base round 12 exit 0 bootstrap 1032 us first descriptor 1036 us
+base round 13 exit 0 bootstrap 957 us first descriptor 961 us
+head round 13 exit 0 bootstrap 851 us first descriptor 854 us
+head round 14 exit 0 bootstrap 867 us first descriptor 871 us
+base round 14 exit 0 bootstrap 905 us first descriptor 909 us
+base round 15 exit 0 bootstrap 913 us first descriptor 916 us
+head round 15 exit 0 bootstrap 1008 us first descriptor 1012 us

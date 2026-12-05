@@ -1,0 +1,97 @@
+# sbt --server -batch ap0JsCore/jsConformance ap0Phase4Checks/phase4Native, 2026-12-05, worktree at 49e949f (code identical to d4b4402 but the sample scripts), Scala 3.9.0
+[info] [conformance-jvm] [PASS] 09 identical behaviour on JVM and native image: registry digest 30e65e80 over 6 classes; the JVM and native result lines are compared by ap0Native/nativeCompare
+[info] [js-core] conformance-fast: exit 0, 12 lines, 121 ms
+[info] [js-core] conformance-fast-dump: exit 0, 1 lines, 116 ms
+[info] [js-core] conformance-full: exit 0, 12 lines, 101 ms
+[info] [js-core] conformance-full-dump: exit 0, 1 lines, 102 ms
+[info] [js-core] annotations-fast: exit 0, 14 lines, 111 ms
+[info] [js-core] annotations-fast-dump: exit 0, 1 lines, 128 ms
+[info] [js-core] annotations-full: exit 0, 14 lines, 100 ms
+[info] [js-core] annotations-full-dump: exit 0, 1 lines, 104 ms
+[info] [js-core] phase1-fast: exit 0, 53 lines, 145 ms
+[info] [js-core] phase1-fast-dump: exit 0, 1 lines, 144 ms
+[info] [js-core] phase1-full: exit 0, 53 lines, 117 ms
+[info] [js-core] phase1-full-dump: exit 0, 1 lines, 124 ms
+[info] [js-core] phase2-fast: exit 0, 27 lines, 118 ms
+[info] [js-core] phase2-fast-dump: exit 0, 1 lines, 130 ms
+[info] [js-core] phase2-full: exit 0, 27 lines, 105 ms
+[info] [js-core] phase2-full-dump: exit 0, 1 lines, 113 ms
+[info] [js-core] ext-fast: exit 0, 16 lines, 115 ms
+[info] [js-core] ext-fast-dump: exit 0, 1 lines, 114 ms
+[info] [js-core] ext-full: exit 0, 16 lines, 104 ms
+[info] [js-core] ext-full-dump: exit 0, 1 lines, 102 ms
+[info] [js-core] synthetic-fast: exit 0, 2 lines, 256 ms
+[info] [js-core] synthetic-fast-dump: exit 0, 1 lines, 2156 ms
+[info] [js-core] synthetic-full: exit 0, 2 lines, 205 ms
+[info] [js-core] synthetic-full-dump: exit 0, 1 lines, 1742 ms
+[info] [js-core] property-shape-fast: exit 0, 11 lines, 109 ms
+[info] [js-core] property-shape-fast-dump: exit 0, 1 lines, 117 ms
+[info] [js-core] property-shape-full: exit 0, 11 lines, 106 ms
+[info] [js-core] property-shape-full-dump: exit 0, 1 lines, 102 ms
+[info] [js-core] phase5-fast: exit 0, 32 lines, 135 ms
+[info] [js-core] phase5-fast-dump: exit 0, 1 lines, 157 ms
+[info] [js-core] phase5-full: exit 0, 32 lines, 131 ms
+[info] [js-core] phase5-full-dump: exit 0, 1 lines, 134 ms
+[info] [js-core] phase4-fast: exit 0, 150 lines, 137 ms
+[info] [js-core] phase4-fast-dump: exit 0, 1 lines, 141 ms
+[info] [js-core] phase4-full: exit 0, 150 lines, 124 ms
+[info] [js-core] phase4-full-dump: exit 0, 1 lines, 123 ms
+[info] [js-core] Scala.js core conformance (docs/platforms/scalajs-core.md, milestone 3): JVM against Node.js, fastLinkJS and fullLinkJS
+[info] [js-core] conformance            fast lines     12  identical     12  skipped  0  pinned   0  unpinned   0
+[info] [js-core] conformance-dump       fast lines    192  identical    192  skipped  0  pinned   0  unpinned   0
+[info] [js-core] conformance            full lines     12  identical     12  skipped  0  pinned   0  unpinned   0
+[info] [js-core] conformance-dump       full lines    192  identical    192  skipped  0  pinned   0  unpinned   0
+[info] [js-core] annotations            fast lines     14  identical     14  skipped  0  pinned   0  unpinned   0
+[info] [js-core] annotations-dump       fast lines    631  identical    631  skipped  0  pinned   0  unpinned   0
+[info] [js-core] annotations            full lines     14  identical     14  skipped  0  pinned   0  unpinned   0
+[info] [js-core] annotations-dump       full lines    631  identical    631  skipped  0  pinned   0  unpinned   0
+[info] [js-core] phase1                 fast lines     53  identical     49  skipped  0  pinned   4  unpinned   0
+[info] [js-core] phase1-dump            fast lines   2080  identical   2080  skipped  0  pinned   0  unpinned   0
+[info] [js-core] phase1                 full lines     53  identical     49  skipped  0  pinned   4  unpinned   0
+[info] [js-core] phase1-dump            full lines   2080  identical   2080  skipped  0  pinned   0  unpinned   0
+[info] [js-core] phase2                 fast lines     18  identical     18  skipped  9  pinned   0  unpinned   0
+[info] [js-core] phase2-dump            fast lines   1442  identical   1442  skipped  0  pinned   0  unpinned   0
+[info] [js-core] phase2                 full lines     18  identical     18  skipped  9  pinned   0  unpinned   0
+[info] [js-core] phase2-dump            full lines   1442  identical   1442  skipped  0  pinned   0  unpinned   0
+[info] [js-core] ext                    fast lines     16  identical     10  skipped  0  pinned   6  unpinned   0
+[info] [js-core] ext-dump               fast lines    389  identical    389  skipped  0  pinned   0  unpinned   0
+[info] [js-core] ext                    full lines     16  identical     10  skipped  0  pinned   6  unpinned   0
+[info] [js-core] ext-dump               full lines    389  identical    389  skipped  0  pinned   0  unpinned   0
+[info] [js-core] synthetic              fast lines      2  identical      2  skipped  0  pinned   0  unpinned   0
+[info] [js-core] synthetic-dump         fast lines  87622  identical  87622  skipped  0  pinned   0  unpinned   0
+[info] [js-core] synthetic              full lines      2  identical      2  skipped  0  pinned   0  unpinned   0
+[info] [js-core] synthetic-dump         full lines  87622  identical  87622  skipped  0  pinned   0  unpinned   0
+[info] [js-core] property-shape         fast lines     11  identical     11  skipped  0  pinned   0  unpinned   0
+[info] [js-core] property-shape-dump    fast lines    281  identical    281  skipped  0  pinned   0  unpinned   0
+[info] [js-core] property-shape         full lines     11  identical     11  skipped  0  pinned   0  unpinned   0
+[info] [js-core] property-shape-dump    full lines    281  identical    281  skipped  0  pinned   0  unpinned   0
+[info] [js-core] phase5                 fast lines     30  identical     27  skipped  2  pinned   3  unpinned   0
+[info] [js-core] phase5-dump            fast lines   2363  identical   2363  skipped  0  pinned   0  unpinned   0
+[info] [js-core] phase5                 full lines     30  identical     27  skipped  2  pinned   3  unpinned   0
+[info] [js-core] phase5-dump            full lines   2363  identical   2363  skipped  0  pinned   0  unpinned   0
+[info] [js-core] phase4                 fast lines    150  identical    150  skipped  0  pinned   0  unpinned   0
+[info] [js-core] phase4-dump            fast lines   1706  identical   1706  skipped  0  pinned   0  unpinned   0
+[info] [js-core] phase4                 full lines    150  identical    150  skipped  0  pinned   0  unpinned   0
+[info] [js-core] phase4-dump            full lines   1706  identical   1706  skipped  0  pinned   0  unpinned   0
+[info] [js-core] pinned differences (13.7): 13 listed, 13 occurred
+[info] [js-core]   phase1 [fast,full] [PASS] 16: 13.7, class names in messages: on Scala.js the class of a number is the smallest box that holds it (3 and 2.0 are java.lang.Byte)
+[info] [js-core]   phase1 [fast,full] [PASS] 20: 13.7, class names in messages: on Scala.js the class of a number is the smallest box that holds it (3 and 2.0 are java.lang.Byte)
+[info] [js-core]   phase1 [fast,full] [PASS] 44: 13.7, number formatting: on Scala.js a Double with an integral value prints without a fraction (1.0 is 1); 13.7, class names in messages: on Scala.js the class of a number is the smallest box that holds it (3 and 2.0 are java.lang.Byte)
+[info] [js-core]   phase1 [fast,full] [PASS] 47: p1.Counters is not in the Scala.js build of the phase-1 fixture (Statics.scala; its @static field fails fullLinkJS)
+[info] [js-core]   ext [fast,full] [ran]     generic class with the val form:: 13.7, class names in messages: on Scala.js the class of a number is the smallest box that holds it (3 and 2.0 are java.lang.Byte)
+[info] [js-core]   ext [fast,full] [ran]     (a) hydrate 1000 Order rows: 13.7, number formatting: on Scala.js a Double with an integral value prints without a fraction (1.0 is 1)
+[info] [js-core]   ext [fast,full] [ran]     (b) hydrate 1000 OrderRecord rows: 13.7, number formatting: on Scala.js a Double with an integral value prints without a fraction (1.0 is 1)
+[info] [js-core]   ext [fast,full] [refused] opaque type parameter rejects widening:: 13.7, class names in messages: on Scala.js the class of a number is the smallest box that holds it (3 and 2.0 are java.lang.Byte)
+[info] [js-core]   ext [fast,full] [ran]     higher-kinded type parameter:: 13.7, class names in messages: on Scala.js the class of a number is the smallest box that holds it (3 and 2.0 are java.lang.Byte)
+[info] [js-core]   ext [fast,full] [ran]     top-level definitions:: 13.7, class names in messages: on Scala.js the class of a number is the smallest box that holds it (3 and 2.0 are java.lang.Byte)
+[info] [js-core]   phase5 [fast,full] [PASS] 03: 13.7, A-15: Scala.js has no threads, so proceed on another thread is not tried
+[info] [js-core]   phase5 [fast,full] [PASS] 09: 7.4: Scala.js compiles no Java sources, so the Java interface p5.lib.JNamed and Counter, which implements it, and with them the shape [Counter, JNamed] exist on the JVM only (check 12 skipped)
+[info] [js-core]   phase5 [fast,full] RESULT:: 7.4: Scala.js compiles no Java sources, so the Java interface p5.lib.JNamed and Counter, which implements it, and with them the shape [Counter, JNamed] exist on the JVM only (check 12 skipped); phase 6a: no Java serialisation on Scala.js (check 26 skipped)
+[info] [js-core] classes absent on Scala.js: 2 entries
+[info] [js-core]   phase1-dump p1/Counters#, p1/Counters.: p1/Statics.scala is not in the Scala.js build of the phase-1 fixture: Scala 3's Scala.js back end emits a class initializer for its @static field, which fullLinkJS refuses
+[info] [js-core]   phase5-dump p5/lib/JNamed#, com/acme/proxy/Counter#, com/acme/proxy/NamedCounter#: 7.4: Scala.js compiles no Java sources, so the Java interface p5.lib.JNamed and Counter, which implements it, and with them the shape [Counter, JNamed] exist on the JVM only (check 12 skipped)
+[info] [js-core] @static on Scala.js: R112 info for p1/Counters.instances (present), generated getter absent; JVM: R112 absent, generated getter present
+[info] [js-core] result: PASS
+[success] elapsed time: 95 s (0:01:35.0), cache 58%, 231 disk cache hits, 167 onsite tasks, 1 error
+[success] p4.checks.Phase4Checks: JVM and native result lines identical (150 lines)
+[success] elapsed time: 24 s, cache 93%, 30 disk cache hits, 1 onsite task, 1 error
