@@ -629,12 +629,23 @@ jobs:
         shell: pwsh
         run: scripts/verify-sample.ps1 -Evidence target/evidence/sample
 
+      # 1.0.1 (Scala EE Validation's RR-V6; docs/guide/release.md, section 1): every published JAR (main, sources,
+      # Scaladoc) carries the checkout's commit as the manifest attribute Git-Revision, and the fallback without a
+      # repository or without git is "unknown".
+      - name: Git-Revision in the manifest of every published JAR
+        if: ${{ !cancelled() }}
+        timeout-minutes: 20
+        shell: bash
+        run: sbt --server -batch gitRevisionCheck
+
       - name: Upload the reports
         if: always()
         uses: actions/upload-artifact@v7
         with:
           name: plugin-reports-${{ matrix.os }}
-          path: target/evidence/
+          path: |
+            target/evidence/
+            target/git-revision/
           if-no-files-found: warn
           retention-days: 14
 
