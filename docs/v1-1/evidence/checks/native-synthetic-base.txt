@@ -1,0 +1,78 @@
+# ap0Synthetic/measureNative on a git-archive snapshot of master 5d983a9 (runtime identical to v1.0.0), Scala 3.9.0, GraalVM 25.3, one build; verify-compatibility.ps1 ran during part of it
+[synthetic-jvm-with-1 stderr] # first invocation (construct C0500, call greet(String, Int)): 206735 us
+[synthetic-jvm-with-1 stderr] # registry bootstrap: 149556 us
+[synthetic-jvm-with-1 stderr] # time to first descriptor with members (16 members of C0500): 200416 us
+[synthetic-jvm-with-2 stderr] # first invocation (construct C0500, call greet(String, Int)): 169588 us
+[synthetic-jvm-with-2 stderr] # registry bootstrap: 120127 us
+[synthetic-jvm-with-2 stderr] # time to first descriptor with members (16 members of C0500): 163545 us
+[synthetic-jvm-with-3 stderr] # first invocation (construct C0500, call greet(String, Int)): 229773 us
+[synthetic-jvm-with-3 stderr] # registry bootstrap: 175189 us
+[synthetic-jvm-with-3 stderr] # time to first descriptor with members (16 members of C0500): 223562 us
+[synthetic-jvm-with-4 stderr] # first invocation (construct C0500, call greet(String, Int)): 193048 us
+[synthetic-jvm-with-4 stderr] # registry bootstrap: 138231 us
+[synthetic-jvm-with-4 stderr] # time to first descriptor with members (16 members of C0500): 186617 us
+[synthetic-jvm-with-5 stderr] # first invocation (construct C0500, call greet(String, Int)): 183930 us
+[synthetic-jvm-with-5 stderr] # registry bootstrap: 129719 us
+[synthetic-jvm-with-5 stderr] # time to first descriptor with members (16 members of C0500): 178006 us
+[synthetic-jvm-without-1 stderr] # registry bootstrap: 119800 us
+[synthetic-jvm-without-1 stderr] # time to first descriptor with members (0 members of C0500): 122122 us
+[synthetic-jvm-without-2 stderr] # registry bootstrap: 109565 us
+[synthetic-jvm-without-2 stderr] # time to first descriptor with members (0 members of C0500): 111704 us
+[synthetic-jvm-without-3 stderr] # registry bootstrap: 105137 us
+[synthetic-jvm-without-3 stderr] # time to first descriptor with members (0 members of C0500): 107281 us
+[synthetic-jvm-without-4 stderr] # registry bootstrap: 99834 us
+[synthetic-jvm-without-4 stderr] # time to first descriptor with members (0 members of C0500): 102055 us
+[synthetic-jvm-without-5 stderr] # registry bootstrap: 102662 us
+[synthetic-jvm-without-5 stderr] # time to first descriptor with members (0 members of C0500): 105016 us
+[synthetic-native-with-1 stderr] # first invocation (construct C0500, call greet(String, Int)): 2929 us
+[synthetic-native-with-1 stderr] # registry bootstrap: 2300 us
+[synthetic-native-with-1 stderr] # time to first descriptor with members (16 members of C0500): 2674 us
+[synthetic-native-with-2 stderr] # first invocation (construct C0500, call greet(String, Int)): 3564 us
+[synthetic-native-with-2 stderr] # registry bootstrap: 2942 us
+[synthetic-native-with-2 stderr] # time to first descriptor with members (16 members of C0500): 3285 us
+[synthetic-native-with-3 stderr] # first invocation (construct C0500, call greet(String, Int)): 2329 us
+[synthetic-native-with-3 stderr] # registry bootstrap: 1904 us
+[synthetic-native-with-3 stderr] # time to first descriptor with members (16 members of C0500): 2128 us
+[synthetic-native-with-4 stderr] # first invocation (construct C0500, call greet(String, Int)): 2328 us
+[synthetic-native-with-4 stderr] # registry bootstrap: 1919 us
+[synthetic-native-with-4 stderr] # time to first descriptor with members (16 members of C0500): 2139 us
+[synthetic-native-with-5 stderr] # first invocation (construct C0500, call greet(String, Int)): 2267 us
+[synthetic-native-with-5 stderr] # registry bootstrap: 1868 us
+[synthetic-native-with-5 stderr] # time to first descriptor with members (16 members of C0500): 2083 us
+[synthetic-native-without-1 stderr] # registry bootstrap: 1170 us
+[synthetic-native-without-1 stderr] # time to first descriptor with members (0 members of C0500): 1178 us
+[synthetic-native-without-2 stderr] # registry bootstrap: 1188 us
+[synthetic-native-without-2 stderr] # time to first descriptor with members (0 members of C0500): 1194 us
+[synthetic-native-without-3 stderr] # registry bootstrap: 1485 us
+[synthetic-native-without-3 stderr] # time to first descriptor with members (0 members of C0500): 1491 us
+[synthetic-native-without-4 stderr] # registry bootstrap: 1064 us
+[synthetic-native-without-4 stderr] # time to first descriptor with members (0 members of C0500): 1068 us
+[synthetic-native-without-5 stderr] # registry bootstrap: 931 us
+[synthetic-native-without-5 stderr] # time to first descriptor with members (0 members of C0500): 935 us
+[synthetic-native-reachable-1 stderr] # registry bootstrap: 1653 us
+[synthetic-native-reachable-1 stderr] # time to first descriptor with members (0 members of C0500): 1661 us
+[synthetic-native-reachable-2 stderr] # registry bootstrap: 1040 us
+[synthetic-native-reachable-2 stderr] # time to first descriptor with members (0 members of C0500): 1046 us
+[synthetic-native-reachable-3 stderr] # registry bootstrap: 949 us
+[synthetic-native-reachable-3 stderr] # time to first descriptor with members (0 members of C0500): 954 us
+[synthetic-native-reachable-4 stderr] # registry bootstrap: 1343 us
+[synthetic-native-reachable-4 stderr] # time to first descriptor with members (0 members of C0500): 1351 us
+[synthetic-native-reachable-5 stderr] # registry bootstrap: 1560 us
+[synthetic-native-reachable-5 stderr] # time to first descriptor with members (0 members of C0500): 1569 us
+[measure] # synthetic: measurements of 17.5 (main class synth.Main, 5 cold processes per configuration)
+[measure] JVM, with metadata:        registry bootstrap median 138231 us (min 120127, max 175189; all 149556,120127,175189,138231,129719); first descriptor median 186617 us (min 163545, max 223562; all 200416,163545,223562,186617,178006); first invocation median 193048 us (min 169588, max 229773; all 206735,169588,229773,193048,183930); process wall median 323 ms (min 306, max 394; all 369,306,394,323,307); exit codes 0
+[measure] JVM, without metadata:     registry bootstrap median 105137 us (min 99834, max 119800; all 119800,109565,105137,99834,102662); first descriptor median 107281 us (min 102055, max 122122; all 122122,111704,107281,102055,105016); first invocation n/a; process wall median 210 ms (min 202, max 248; all 248,226,208,202,210); exit codes 0
+[measure] JVM stdout (with):         synthetic module: 1112 described classes in modules com_anjunar_ap0_synthetic | C0500: 16 members; greet(String, Int) -> xfive hundredfive hundred; score -> 1.5; @Tag Map(name -> Str(c0500), weight -> Integral(500,Int))
+[measure] JVM stdout (without):      synthetic module: 0 described classes in modules  | C0500: not described (no metadata on the classpath)
+[measure] native build, with metadata:    49.899 s, executable 28332032 bytes (27,02 MiB)
+[measure] native build, without metadata: 36.105 s, executable 14757888 bytes (14,07 MiB)
+[measure] native build, without metadata, application reachable: 35.185 s, executable 23457792 bytes (22,37 MiB)
+[measure] metadata adds: 13574144 bytes (12,95 MiB)
+[measure] of which application code made reachable: 8699904 bytes (8,30 MiB); metadata alone: 4874240 bytes (4,65 MiB)
+[measure] native, with metadata:     registry bootstrap median 1919 us (min 1868, max 2942; all 2300,2942,1904,1919,1868); first descriptor median 2139 us (min 2083, max 3285; all 2674,3285,2128,2139,2083); first invocation median 2329 us (min 2267, max 3564; all 2929,3564,2329,2328,2267); process wall median 40 ms (min 34, max 76; all 76,46,38,40,34); exit codes 0
+[measure] native, without metadata:  registry bootstrap median 1170 us (min 931, max 1485; all 1170,1188,1485,1064,931); first descriptor median 1178 us (min 935, max 1491; all 1178,1194,1491,1068,935); first invocation n/a; process wall median 39 ms (min 32, max 63; all 63,35,39,40,32); exit codes 0
+[measure] native, reachable:         registry bootstrap median 1343 us (min 949, max 1653; all 1653,1040,949,1343,1560); first descriptor median 1351 us (min 954, max 1661; all 1661,1046,954,1351,1569); first invocation n/a; process wall median 34 ms (min 31, max 63; all 63,31,34,33,36); exit codes 0
+[measure] native stdout (with):      synthetic module: 1112 described classes in modules com_anjunar_ap0_synthetic | C0500: 16 members; greet(String, Int) -> xfive hundredfive hundred; score -> 1.5; @Tag Map(name -> Str(c0500), weight -> Integral(500,Int))
+[measure] builder synthetic-with-metadata: 3,6s (7,5% of total time) in 660 GCs | Peak RSS: 2,60GiB | CPU load: 9,33
+[measure] builder synthetic-without-metadata: 1,7s (5,0% of total time) in 447 GCs | Peak RSS: 2,13GiB | CPU load: 8,28
+[measure] builder synthetic-reachable-without-metadata: 2,5s (7,5% of total time) in 393 GCs | Peak RSS: 3,20GiB | CPU load: 11,57

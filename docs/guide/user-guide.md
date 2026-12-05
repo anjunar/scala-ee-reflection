@@ -121,7 +121,7 @@ so a library that works on any class of its users (properties, validation, seria
 
 | Directive | Effect |
 |---|---|
-| `@reflect` on an annotation class | the framework annotation: its uses get typed instances; classes carrying it are roots under `Annotated` |
+| `@reflect` on an annotation class | the framework annotation: its uses get typed instances; classes carrying it are roots under `Annotated`, and since 1.1.0 also classes with a member that carries it: a constructor parameter, a `val`, `var` or `def`, a method parameter, or a type inside their types (`case class Person(@NotBlank name: String)`, `List[String @NotBlank]`) |
 | `@reflect` on a class | the class is a root under `Annotated` |
 | `@unreflected` on a class or member | left out whatever the scope (R122, info) |
 | `@arrays` on a class | `newArray` is generated for it even where no array of it occurs in a signature |
