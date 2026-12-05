@@ -50,6 +50,10 @@ ThisBuild / developers    := List(Developer("anjunar", "Patrick Bittner", "", ur
 ThisBuild / licenses      := List(License.MIT)
 // The compatibility rule of docs/guide/compatibility.md: semantic versioning from 1.0.0 on.
 ThisBuild / versionScheme := Some("early-semver")
+// 1.0.1, RR-V6 of Scala EE Validation (docs/guide/release.md, section 1): the commit of the build, recorded as
+// Git-Revision in the manifest of every published JAR (GitRevision.manifestSettings on each published project below);
+// "unknown" without git.
+GitRevision.buildSetting
 // Maven Central, set up as in the owner's other repositories under com.anjunar (json-mapper, scalajs-ui): a release's
 // `publishSigned` (`publishAllSigned` below) stages into target/sona-staging, and scripts/publish-central.ps1 zips that
 // bundle and uploads it through the Central Portal API with the owner's credentials (SONATYPE_CENTRAL_USERNAME and
@@ -83,7 +87,8 @@ lazy val scalaEeReflectionApiMatrix = projectMatrix
   .withId("scalaEeReflectionApi")
   .settings(
     name := "scala-ee-reflection-api",
-    Compile / sourceGenerators += releaseConstant("com.anjunar.scalaee.reflection.internal", "ReleaseInfo").taskValue
+    Compile / sourceGenerators += releaseConstant("com.anjunar.scalaee.reflection.internal", "ReleaseInfo").taskValue,
+    GitRevision.manifestSettings
   )
   .jvmPlatform(scalaVersions = Seq(scalaV), settings = jvmFrameworkSettings ++ Compatibility.settings(Seq("com.anjunar.scalaee.reflection.internal")))
   .jsPlatform(scalaVersions = Seq(scalaV), settings = otherPlatformSettings ++ Compatibility.jsSettings(Seq("com.anjunar.scalaee.reflection.internal")))
@@ -96,7 +101,8 @@ lazy val scalaEeReflectionRuntimeMatrix = projectMatrix
   .dependsOn(scalaEeReflectionApiMatrix, scalaEeReflectionTestkitMatrix % "test->compile")
   .settings(
     name := "scala-ee-reflection-runtime",
-    Compile / sourceGenerators += releaseConstant("com.anjunar.scalaee.reflection.runtime", "RuntimeRelease").taskValue
+    Compile / sourceGenerators += releaseConstant("com.anjunar.scalaee.reflection.runtime", "RuntimeRelease").taskValue,
+    GitRevision.manifestSettings
   )
   .jvmPlatform(scalaVersions = Seq(scalaV), settings = jvmFrameworkSettings)
   .jsPlatform(scalaVersions = Seq(scalaV), settings = otherPlatformSettings)
@@ -111,7 +117,7 @@ lazy val scalaEeReflectionTestkitMatrix = projectMatrix
   .in(file("scala-ee-reflection-testkit"))
   .withId("scalaEeReflectionTestkit")
   .dependsOn(scalaEeReflectionApiMatrix)
-  .settings(name := "scala-ee-reflection-testkit")
+  .settings(name := "scala-ee-reflection-testkit", GitRevision.manifestSettings)
   .jvmPlatform(scalaVersions = Seq(scalaV), settings = jvmFrameworkSettings ++ Compatibility.settings(Nil))
   .jsPlatform(scalaVersions = Seq(scalaV), settings = Seq(libraryDependencies += Dependencies.munit % Test) ++ Compatibility.jsSettings(Nil))
   .nativePlatform(scalaVersions = Seq(scalaV), settings = otherPlatformSettings)
@@ -130,7 +136,8 @@ lazy val scalaEeReflectionCompiler = project
     // build integration (ReflectTool configuration), never bundled with the generator (12.1, A-6).
     libraryDependencies += Dependencies.tastyInspector(scalaVersion.value) % Provided,
     // Phase 3: unit tests of the build-integration pieces (manifest, globs, archive, module list).
-    libraryDependencies += Dependencies.munit % Test
+    libraryDependencies += Dependencies.munit % Test,
+    GitRevision.manifestSettings
   )
 
 // Phase 3 (docs/phase3/report.md, milestone 1): the sbt plugin as its own module, published as
@@ -148,7 +155,8 @@ lazy val sbtScalaEeReflection = project
     // The generated PluginInfo and the scripted tests (ReflectionBuild.sbtPluginSettings); 6c: binary and TASTy
     // compatibility with the published releases (Compatibility.pluginSettings).
     sbtPluginSettings,
-    Compatibility.pluginSettings
+    Compatibility.pluginSettings,
+    GitRevision.manifestSettings
   )
 
 // Equivalence oracle (docs/phase1/abi2.md): a full dump of the registry through the public API, used by the
@@ -540,6 +548,8 @@ lazy val root = project
     // owner's credentials only.
     addCommandAlias("publishAllLocal", publishedProjects.map(_ + "/publishLocal").mkString(";", ";", "")),
     addCommandAlias("publishAllSigned", publishedProjects.map(_ + "/publishSigned").mkString(";", ";", "")),
+    // 1.0.1, RR-V6: the Git-Revision attribute of every published JAR (gitRevisionCheck, in CI's plugin job).
+    GitRevision.checkSettings(publishedProjects),
     // The root's checks, each in the object of its concern: the generator over parts of a module (Q-13), the link check
     // (13.7, Q-29), the conformance oracle (phase 4), the phase-5 suite on Scala.js and Scala Native, runtime and api
     // without any metadata module (19, R12), the forbidden-API scan (ADR-007, 13.5), the collection-usage scan (R7,

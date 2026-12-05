@@ -17,7 +17,26 @@ it through the Central Portal API. No session of the project has published or up
 | The upload: zips `target/sona-staging`, uploads it to the Central Portal API and waits until the deployment is published (or validated); refuses snapshots, and a checkout other than the clean tag `v<version>` | `scripts/publish-central.ps1`, ported from scalajs-ui |
 | The published artifacts | `publishedProjects` in `project/ReflectionBuild.scala`: api, runtime and testkit for the JVM, Scala.js and Scala Native; the generator; the sbt plugin |
 | One command for all of them | `publishAllLocal` (into the local Ivy repository) and `publishAllSigned` (signed, into the staging directory): aliases of the root project in `build.sbt` |
+| The commit in every JAR (since 1.0.1, Scala EE Validation's RR-V6): the manifest attribute `Git-Revision` in the main, sources and Scaladoc JAR of every published project, so that a JAR on Maven Central names the commit it was built from (below the table) | `project/GitRevision.scala`, `GitRevision.manifestSettings` of each published project in `build.sbt` |
 | The compatibility baselines (1.0.0) | `project/compatibility-baselines.txt`, read by the build (`project/Compatibility.scala`, the MiMa and TASTy-MiMa settings) and `scripts/verify-compatibility.ps1` |
+
+**`Git-Revision`.** The value is the full commit id of `HEAD` in the checkout the build runs in
+(`git rev-parse --verify HEAD^{commit}`, 40 hexadecimal digits, or 64 in a SHA-256 repository), read once per build
+when a JAR is packaged. Without `git` on the path, outside a Git checkout (a source archive, for example) or when the
+command fails, it is the fixed word `unknown`, and the build goes on. Changes that are not committed are not recorded:
+a release is built from the clean tag (`scripts/publish-central.ps1` refuses anything else), so its JARs name the
+tagged commit. 1.0.0's JARs have no such attribute. The attribute is only in `META-INF/MANIFEST.MF`: class files,
+TASTy, generated sources and resources and the metadata of every module are the same as before, so the comparison of
+generated files between Linux and Windows (CI job `determinism`, `scripts/generated-digest.ps1`) is not affected; two
+builds of one commit write the same attribute. A JAR packaged before a commit is packaged again after it, since the
+attribute is part of what sbt caches the package by. `sbt --server -batch gitRevisionCheck` packages every published
+JAR, checks that each carries the commit of the checkout and that the fallback gives `unknown` outside a repository
+and without `git`, and writes `target/git-revision/git-revision-check.txt`; CI runs it in the job `plugin`. To read
+the attribute of a JAR (in an empty directory: `jar xf` extracts into the current one):
+
+```powershell
+jar xf scala-ee-reflection-api_3-1.0.1.jar META-INF/MANIFEST.MF; Select-String Git-Revision META-INF/MANIFEST.MF
+```
 
 ## 2. What only the owner can do, once
 
