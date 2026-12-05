@@ -2263,6 +2263,11 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
     *     annotation that is not the compiler's own ([[Selection.ignoredMetaAnnotation]]), such as a framework's
     *     `@Qualifier` or `@Stereotype` that carries no `@reflect`.
     *
+    * Since 1.1.0 (rule 5, [[memberRoot]]; rule 4 is the shapes below) the roots also include the admitted classes that
+    * have a member (a constructor parameter, a `val`, `var` or `def`, a method parameter, or a type within their
+    * declared types) carrying an annotation whose class reaches `@reflect`, as Bean Validation's property constraints
+    * do.
+    *
     * To them come, transitively, the admitted classes of the module that the public members' signatures of a selected
     * class name ([[signatureClasses]]), and the admitted classes and traits that make up the proxy shapes a selected
     * class requests ([[shapeClasses]]), so that the shape logic of [[proxies]], which runs after the selection, finds
@@ -2308,7 +2313,7 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
         )
       (chosen, chosenJava)
 
-  /** Whether class `s` is a root of the `Annotated` scope (rules 1 to 3 of [[select]]). */
+  /** Whether class `s` is a root of the `Annotated` scope (rules 1 to 3 and 5 of [[select]]). */
   private def isRoot(s: Symbol): Boolean =
     carries(s, ReflectClass) ||
       This(s).tpe.baseClasses.exists { b =>
@@ -2320,7 +2325,91 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
       (isAnnotationClass(s) && s.annotations.exists { a =>
         val ac = a.tpe.typeSymbol
         !ac.flags.is(Flags.JavaDefined) && !Selection.ignoredMetaAnnotation(ac.fullName)
-      })
+      }) ||
+      memberRoot(s)
+
+  /** Rule 5 of [[select]] (1.1.0, Scala EE Validation's RR-V1; docs/v1-1/report.md): whether a member of class `s`
+    * carries an annotation whose class reaches `@reflect` ([[reachesReflect]]), as Bean Validation's property constraints
+    * do (`case class Person(@NotBlank name: String)`). Counted are
+    *
+    *  - the parameters of the class's constructors;
+    *  - its `val`, `var` and `def` members, of any visibility, and the parameters of its methods;
+    *  - annotations on a type within the declared type of either, at any depth: a parameter or result type, a type
+    *    argument (`List[String @NotBlank]`, Jakarta's container element constraints);
+    *
+    * and, as for the annotations of the class (rule 1, 8.7), the non-private members of its base classes and traits and
+    * the `val` and `var` parameters of their primary constructors, where an annotation class that carries `@notInherited`
+    * counts only on the class's own members. A member that carries `@unreflected` does not count, nor do synthetic
+    * members (`copy`, `apply`), Java-defined classes (their Scala annotations are the class-file reader's, ADR-022) and
+    * the base classes of the standard library, whose annotation classes cannot reach `@reflect`. A member whose
+    * annotations or type cannot be read is skipped.
+    */
+  private def memberRoot(s: Symbol): Boolean =
+    val self = This(s).tpe
+    !s.flags.is(Flags.JavaDefined) &&
+      self.baseClasses.exists { b =>
+        val own = b == s
+        def counts(ac: Symbol): Boolean =
+          (own || !isNotInherited(ac)) && (ac.fullName == ReflectClass || reachesReflect(ac))
+        def annotated(m: Symbol): Boolean = m.annotations.exists(a => counts(a.tpe.typeSymbol))
+        // `typed`: the member whose type, as seen from `s`, is read (a base class's `val` parameter is read through its field).
+        def member(m: Symbol, parameters: List[Symbol], typed: Symbol): Boolean =
+          try
+            !carries(m, UnreflectedClass) &&
+              (annotated(m) || parameters.exists(annotated) || typeCarries(self.memberType(typed), counts, 0))
+          catch
+            case e: VirtualMachineError => throw e
+            case _: Throwable           => false
+        val name = b.fullName
+        if b.flags.is(Flags.JavaDefined) || name == "scala.Any" || name == "scala.AnyRef" || name == "scala.Matchable" ||
+          name.startsWith("scala.") && !own
+        then false
+        else
+          val declarations =
+            try b.declarations
+            catch
+              case e: VirtualMachineError => throw e
+              case _: Throwable           => Nil
+          declarations.exists { m =>
+            if !m.isTerm || m.flags.is(Flags.Module) || m.flags.is(Flags.Synthetic) || m.flags.is(Flags.Artifact) then false
+            else if m.isClassConstructor then
+              // Constructors are not inherited; a base class's `val` and `var` parameters are, as its properties.
+              val params = m.paramSymss.flatten.filter(_.isTerm)
+              if own then member(m, params, m)
+              else if m != b.primaryConstructor then false
+              else
+                params.exists { p =>
+                  val field = b.fieldMember(p.name)
+                  !field.isNoSymbol && field.flags.is(Flags.ParamAccessor) && !field.flags.is(Flags.Private) &&
+                    member(p, Nil, field)
+                }
+            else if !own && m.flags.is(Flags.Private) then false
+            else if m.flags.is(Flags.ParamAccessor) then member(m, Nil, m)
+            else member(m, if m.isDefDef then m.paramSymss.flatten.filter(_.isTerm) else Nil, m)
+          }
+      }
+
+  /** Whether an annotation on a type within `t` ([[memberRoot]]) counts: method and poly types (parameters and result),
+    * by-name types, type arguments, unions, intersections, wildcard bounds; at most 40 levels deep. Compiler-internal and
+    * capture-checking annotations (whose `annotation` accessor fails) are looked through.
+    */
+  private def typeCarries(t: TypeRepr, counts: Symbol => Boolean, depth: Int): Boolean =
+    depth < 40 && (t match
+      case at: AnnotatedType =>
+        val viaAnnotation =
+          try counts(at.annotation.tpe.typeSymbol)
+          catch
+            case e: VirtualMachineError => throw e
+            case _: Throwable           => false
+        viaAnnotation || typeCarries(at.underlying, counts, depth + 1)
+      case MethodType(_, params, res) => params.exists(typeCarries(_, counts, depth + 1)) || typeCarries(res, counts, depth + 1)
+      case PolyType(_, _, res)        => typeCarries(res, counts, depth + 1)
+      case ByNameType(u)              => typeCarries(u, counts, depth + 1)
+      case AppliedType(_, args)       => args.exists(typeCarries(_, counts, depth + 1))
+      case AndType(a, b)              => typeCarries(a, counts, depth + 1) || typeCarries(b, counts, depth + 1)
+      case OrType(a, b)               => typeCarries(a, counts, depth + 1) || typeCarries(b, counts, depth + 1)
+      case TypeBounds(lo, hi)         => typeCarries(lo, counts, depth + 1) || typeCarries(hi, counts, depth + 1)
+      case _                          => false)
 
   /** The longest chain of meta-annotations [[reachesReflect]] follows: `@reflect` on the annotation class itself is a
     * chain of one.
