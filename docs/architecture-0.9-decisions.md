@@ -1,6 +1,14 @@
 # Architecture draft 0.9: decisions for the project owner
 
-Date 2026-12-04. Companion to `docs/ARCHITECTURE.md`, version 1.0, frozen (revision 15); revisions 1 to 14 were draft 0.9.
+Date 2026-12-05. Companion to `docs/ARCHITECTURE.md`, version 1.0, frozen (revision 15); revisions 1 to 14 were draft 0.9.
+
+## Revision 15, addendum: summary
+
+The addendum records the release of 1.0.0 (architecture E-58): the release commit `12364f9` of 2026-12-05 with the
+annotated tag `v1.0.0`, whose CI run 47471306916 is green in all 17 jobs, and the next snapshot `1.0.1-SNAPSHOT` on
+`82e99fb`; before it, build-slim (`67db965`) moved the shared settings, project factories and check-task bodies from
+`build.sbt` into `project/`. 1.0.0 is not yet on Maven Central; publishing from the tag is the owner's
+(`docs/guide/release.md`). F-16 and F10 are fulfilled (below). No decision is added.
 
 ## Revision 15: summary
 
@@ -1482,7 +1490,9 @@ aligned with the owner's other `com.anjunar` repositories (`a4eb2f5`): `publishA
 `target/sona-staging`, and `scripts/publish-central.ps1` uploads it through the Central Portal API, from the clean tag
 only, with the credentials `SONATYPE_CENTRAL_USERNAME` and `SONATYPE_CENTRAL_PASSWORD` or
 `~/.sbt/sonatype_central_credentials`; the namespace `com.anjunar` is already verified, and the signing key is that of
-the other repositories (architecture 12.2).
+the other repositories (architecture 12.2). *Fulfilled on 2026-12-05:* the release commit `12364f9` set `1.0.0` and
+carries the annotated tag `v1.0.0`, and `82e99fb` set `1.0.1-SNAPSHOT` (architecture E-58); nothing is on Maven Central
+yet.
 
 **F-17 — Where the guides live.** **Decided on 2026-12-04:** `docs/guide/` (user guide, framework authors,
 compatibility, API 1.0, release), README and CHANGELOG at the root (Appendix B). *Reason:* this revision's wording: the
@@ -1570,7 +1580,9 @@ it from 1.0, on which CDI's build-time bootstrap (RR-14) builds.
 **F10 — The version before the release.** **Decided on 2026-12-04 by the main session:** `1.0.0-SNAPSHOT` until the
 release commit; the main session sets `1.0.0` and the tag `v1.0.0`; the owner then publishes from the tag (18, 19).
 *Reason:* a branch that says `1.0.0` before the release would publish snapshots as the release and make the
-compatibility check compare 1.0.0 with itself. *Rejected:* `1.0.0` on the branch (the draft).
+compatibility check compare 1.0.0 with itself. *Rejected:* `1.0.0` on the branch (the draft). *Fulfilled on
+2026-12-05:* the release commit `12364f9` with the annotated tag `v1.0.0`, then `1.0.1-SNAPSHOT` on `82e99fb`
+(architecture E-58).
 
 **F11 — Plugin internals.** **Decided on 2026-12-04 by the main session:** `reflectionBench` out of `autoImport`, a
 `private[sbt]` key; `GeneratorRunner`, `OutputArchive`, `ReflectionReport` and the generated `PluginInfo` moved to
