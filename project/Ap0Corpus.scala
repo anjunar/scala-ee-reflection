@@ -4,7 +4,10 @@ import java.nio.file.{Files, Path}
 import scala.jdk.CollectionConverters.*
 
 import sbt.*
+import sbt.Keys.*
 import sbt.util.Logger
+
+import com.anjunar.scalaee.reflection.sbt.ScalaEeReflectionPlugin.autoImport.*
 
 /** Corpus run (architecture document 19, phase 1; R2, R13; docs/phase1/completion.md, milestone 8).
   *
@@ -157,4 +160,23 @@ object Ap0Corpus {
     text.foreach(l => log.info("[corpus] " + l))
     if (failed) sys.error("corpus run failed; see " + (out / "corpus.txt"))
   }
+
+  /** ap0Corpus's `corpusRun`: the libraries from its dependency classpath, the api JAR, the generator of the golden test
+    * and the tool classpath (the compiler) of ap0Domain.
+    */
+  lazy val settings: Seq[Setting[?]] = Seq(
+    corpusRun := {
+      val c  = fileConverter.value
+      val cp = (Compile / dependencyClasspath).value.map(e => c.toPath(e.data).toFile)
+      def jar(prefix: String): File = cp.find(_.getName.startsWith(prefix)).getOrElse(sys.error("no " + prefix + " on the corpus class path"))
+      val libraries = Seq(
+        Ap0Corpus.Library("scala-library", jar("scala-library")),
+        Ap0Corpus.Library("scala3-compiler", jar("scala3-compiler_3")),
+        Ap0Corpus.Library("scalatest-core", jar("scalatest-core_3"))
+      )
+      val api      = c.toPath((LocalProject("scalaEeReflectionApi") / Compile / packageBin).value).toFile
+      val compiler = (LocalProject("ap0Domain") / reflectionToolClasspath).value.map(r => c.toPath(r).toFile)
+      Ap0Corpus.run(libraries, cp, api, Ap0Golden.goldenGenerator.value.map(_.toFile), compiler, target.value / "ap0" / "corpus", streams.value.log)
+    }
+  )
 }

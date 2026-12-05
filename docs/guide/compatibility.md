@@ -97,9 +97,9 @@ What counts as public: everything in [api-1.0.md](api-1.0.md). In particular:
 | Collections on the runtime path, sizes | no new Scala collection type on the runtime path; native metadata ≤ 450 bytes per member, ≤ 4.5 KB class file per generated class | `collectionUsageCheck`, `size-and-corpus` |
 
 The baselines are a set of published versions, one per line in `project/compatibility-baselines.txt` (1.0.0 today);
-`build.sbt` and `scripts/verify-compatibility.ps1` both read it, and every published 1.x release adds its version
-(review finding F7). Until a baseline is on Maven Central, the script publishes it locally into a scratch Ivy home from
-its tag `v<version>`, and always prints the commit it built. Without the tag it compares with the last commit of the
+the build (`project/Compatibility.scala`) and `scripts/verify-compatibility.ps1` both read it, and every published
+1.x release adds its version (review finding F7). Until a baseline is on Maven Central, the script publishes it locally
+into a scratch Ivy home from its tag `v<version>`, and always prints the commit it built. Without the tag it compares with the last commit of the
 checkout only while `version.sbt` is not above the baseline (`1.0.0-SNAPSHOT`), and says "no released baseline yet":
 that proves the wiring, not the freeze. Once the version is above the baseline, a missing tag fails the check; it never
 compares a release line with itself. `-UsePublished` resolves the baselines from Maven Central instead.

@@ -4,7 +4,11 @@ import scala.jdk.CollectionConverters.*
 import scala.sys.process.*
 
 import sbt.*
+import sbt.Keys.*
 import sbt.util.Logger
+
+import org.scalajs.sbtplugin.ScalaJSPlugin.autoImport.{fastLinkJS, scalaJSLinkerOutputDirectory}
+import scala.scalanative.sbtplugin.ScalaNativePlugin.autoImport.nativeLink
 
 /** Phase 3, milestone 7 (architecture document 13.7, decision on Q-29): the link check. The program ap0LinkCheck is
   * linked with fastLinkJS and nativeLink (the build fails if anything it reaches is missing on a platform) and run on the
@@ -92,4 +96,24 @@ object LinkCheck {
     if (differences.nonEmpty) sys.error("link check: the platforms print different lines; see " + (out / "summary.txt"))
     if (!proxyFree) sys.error("link check: the JDK's proxy API or native-image metadata reached a Scala.js or Scala Native program; see " + (out / "summary.txt"))
   }
+
+  /** The root's `linkCheck` (phase 3, milestone 7; 13.7, Q-29): link and run the link-check program on Scala.js and
+    * Scala Native, and on the JVM for the expected lines.
+    */
+  lazy val settings: Seq[Setting[?]] = Seq(
+    linkCheck := {
+      val conv   = fileConverter.value
+      val jvmCp  = (LocalProject("ap0LinkCheck") / Runtime / fullClasspath).value.map(e => conv.toPath(e.data).toFile)
+      val _      = (LocalProject("ap0LinkCheckJS") / Compile / fastLinkJS).value
+      val jsDir  = (LocalProject("ap0LinkCheckJS") / Compile / fastLinkJS / scalaJSLinkerOutputDirectory).value
+      val native = (LocalProject("ap0LinkCheckNative") / Compile / nativeLink).value
+      val jars = Seq(
+        (LocalProject("ap0LinkCheckJS") / Compile / packageBin).value,
+        (LocalProject("ap0LinkCheckDomainJS") / Compile / packageBin).value,
+        (LocalProject("ap0LinkCheckNative") / Compile / packageBin).value,
+        (LocalProject("ap0LinkCheckDomainNative") / Compile / packageBin).value
+      ).map(j => conv.toPath(j).toFile)
+      LinkCheck.run(jvmCp, "link.Main", jsDir / "main.js", conv.toPath(native).toFile, jars, target.value / "ap0" / "link-check", streams.value.log)
+    }
+  )
 }

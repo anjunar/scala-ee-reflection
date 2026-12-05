@@ -1,7 +1,10 @@
 import java.io.File
 
 import sbt.*
+import sbt.Keys.*
 import sbt.util.Logger
+
+import com.anjunar.scalaee.reflection.sbt.ScalaEeReflectionPlugin
 
 /** Phase 5 (14.4 "Proxy shapes", 11.8): synthetic modules with `n` proxy shapes, as AP0-P's check 11, now with the
   * real generator. Per shape `i` a trait `sz<n>.T<i>` with four methods and a parameterless `def`, and its
@@ -224,4 +227,71 @@ object Phase5Size {
     IO.write(out / (if (!classes) "size-and-first-use.txt" else if (forms == "both") "size-classes.txt" else s"size-classes-$forms.txt"), text.mkString("", "\n", "\n"))
     text.foreach(l => log.info("[phase5-size] " + l))
   }
+
+  /** A synthetic module of build.sbt with `n` shapes (`classes`: open classes, each with its trait shape, S4 and S5;
+    * `forms`: only the delegating or only the intercepted forms), its sources written by `generate`.
+    */
+  def module(n: Int, classes: Boolean = false, forms: String = "both"): Project = {
+    val kind = if (!classes) "" else if (forms == "both") "classes" else forms
+    Project("ap0Phase5Size" + kind.capitalize + n, file("ap0/phase5/size" + (if (kind.isEmpty) "" else "-" + kind) + n))
+      .enablePlugins(ScalaEeReflectionPlugin)
+      .dependsOn(LocalProject("scalaEeReflectionApi"), LocalProject("scalaEeReflectionRuntime") % "runtime->compile")
+      .settings(
+        name := "ap0-phase5-size" + (if (kind.isEmpty) "" else "-" + kind) + n,
+        ReflectionBuild.reflected,
+        Compile / sourceGenerators += Def.task(Phase5Size.generate(n, (Compile / sourceManaged).value / "phase5size", classes, forms)).taskValue
+      )
+  }
+
+  /** ap0Phase5Size100's `sizeMeasure`: native size per shape (1, 10, 100) and first use of a shape. */
+  lazy val measureSettings: Seq[Setting[?]] = Seq(
+    sizeMeasure := {
+      val c = fileConverter.value
+      def cp(entries: Seq[Attributed[xsbti.HashedVirtualFileRef]]) = entries.map(e => c.toPath(e.data).toFile)
+      Phase5Size.measure(
+        Seq(
+          1   -> cp((LocalProject("ap0Phase5Size1") / Runtime / fullClasspath).value),
+          10  -> cp((LocalProject("ap0Phase5Size10") / Runtime / fullClasspath).value),
+          100 -> cp((Runtime / fullClasspath).value)
+        ),
+        target.value / "ap0" / "phase5-size",
+        streams.value.log
+      )
+    }
+  )
+
+  /** ap0Phase5SizeClasses100's `sizeMeasureClasses`: the same with open classes (generated proxies, milestone 6). */
+  lazy val measureClassesSettings: Seq[Setting[?]] = Seq(
+    sizeMeasureClasses := {
+      val c = fileConverter.value
+      def cp(entries: Seq[Attributed[xsbti.HashedVirtualFileRef]]) = entries.map(e => c.toPath(e.data).toFile)
+      Phase5Size.measure(
+        Seq(
+          1   -> cp((LocalProject("ap0Phase5SizeClasses1") / Runtime / fullClasspath).value),
+          10  -> cp((LocalProject("ap0Phase5SizeClasses10") / Runtime / fullClasspath).value),
+          100 -> cp((Runtime / fullClasspath).value)
+        ),
+        target.value / "ap0" / "phase5-size-classes",
+        streams.value.log,
+        classes = true
+      )
+    }
+  )
+
+  /** ap0Phase5SizeDelegating100's and ap0Phase5SizeIntercepted100's `sizeMeasureForms` (phase 6a): open classes that
+    * request only the delegating (`forms` "delegating") or only the intercepted forms ("intercepted"), 1 and 100.
+    */
+  def measureFormsSettings(forms: String): Seq[Setting[?]] = Seq(
+    sizeMeasureForms := {
+      val c = fileConverter.value
+      def cp(entries: Seq[Attributed[xsbti.HashedVirtualFileRef]]) = entries.map(e => c.toPath(e.data).toFile)
+      Phase5Size.measure(
+        Seq(1 -> cp((LocalProject("ap0Phase5Size" + forms.capitalize + "1") / Runtime / fullClasspath).value), 100 -> cp((Runtime / fullClasspath).value)),
+        target.value / "ap0" / ("phase5-size-" + forms),
+        streams.value.log,
+        classes = true,
+        forms = forms
+      )
+    }
+  )
 }

@@ -3,7 +3,10 @@ import java.nio.charset.StandardCharsets.UTF_8
 import scala.sys.process.*
 
 import sbt.*
+import sbt.Keys.*
 import sbt.util.Logger
+
+import org.scalajs.sbtplugin.ScalaJSPlugin.autoImport.{fastLinkJS, scalaJSLinkerOutputDirectory}
 
 /** Phase 4, milestones 1 and 2 (architecture document 6.8, ADR-009): the conformance oracle. The program ap0Oracle
   * compares the conformance algebra with the compiler's subtype check over a corpus the oracle macro computed at compile
@@ -50,4 +53,17 @@ object Oracle {
     if (differences.nonEmpty) sys.error("oracle: the JVM and Node.js print different lines; see " + (out / "summary.txt"))
     if (!passed) sys.error("oracle: the algebra disagrees with the compiler; see " + (out / "jvm.txt"))
   }
+
+  /** The root's `oracleCheck` (phase 4, milestones 1 and 2): the conformance oracle on the JVM and on Node.js, lines
+    * compared.
+    */
+  lazy val settings: Seq[Setting[?]] = Seq(
+    oracleCheck := {
+      val conv  = fileConverter.value
+      val jvmCp = (LocalProject("ap0Oracle") / Runtime / fullClasspath).value.map(e => conv.toPath(e.data).toFile)
+      val _     = (LocalProject("ap0OracleJS") / Compile / fastLinkJS).value
+      val jsDir = (LocalProject("ap0OracleJS") / Compile / fastLinkJS / scalaJSLinkerOutputDirectory).value
+      Oracle.run(jvmCp, "oracle.Main", jsDir / "main.js", target.value / "ap0" / "oracle", streams.value.log)
+    }
+  )
 }

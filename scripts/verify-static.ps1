@@ -36,8 +36,8 @@ param(
   [switch]$KeepServer,
   [switch]$Batch,
   # The Scala version of the build (phase 1b, milestone 4): passed to the sbt server it starts as SCALA_EE_SCALA_VERSION,
-  # which build.sbt reads; it names the output directory. A server that is already running keeps its version: use
-  # -FreshCache, or a checkout of its own, to change it.
+  # which the build reads (project/ReflectionBuild.scala); it names the output directory. A server that is already
+  # running keeps its version: use -FreshCache, or a checkout of its own, to change it.
   [string]$ScalaVersion = $(if ($env:SCALA_EE_SCALA_VERSION) { $env:SCALA_EE_SCALA_VERSION } else { '3.9.0' })
 )
 

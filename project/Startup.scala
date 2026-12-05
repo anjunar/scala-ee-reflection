@@ -1,7 +1,11 @@
 import java.io.File
 
 import sbt.*
+import sbt.Keys.*
 import sbt.util.Logger
+
+import com.anjunar.scalaee.reflection.sbt.ScalaEeReflectionPlugin
+import com.anjunar.scalaee.reflection.sbt.ScalaEeReflectionPlugin.autoImport.*
 
 /** Phase 6b (docs/phase6/performance.md), 14.4 rows "Application start-up" and "Registry bootstrap": time to first
   * descriptor with 100, 1,000 and 10,000 classes, on a cold JVM, a JVM with an AOT cache and in a native image, against
@@ -103,4 +107,38 @@ object Startup {
     }
     IO.write(out / "startup-measurements.txt", report.result().mkString("", "\n", "\n"))
   }
+
+  /** A module of build.sbt with `n` classes, written by scripts/GenerateSynthetic.java --large-module (the classes of
+    * ap0LargeModule), with the shared, undescribed main ap0/startup/main (startup.Main).
+    */
+  def module(n: Int): Project =
+    Project("ap0Startup" + n, file("ap0/startup/size" + n))
+      .enablePlugins(ScalaEeReflectionPlugin)
+      .dependsOn(LocalProject("scalaEeReflectionApi"), LocalProject("scalaEeReflectionRuntime") % "runtime->compile")
+      .settings(
+        name := "ap0-startup" + n,
+        ReflectionBuild.reflected,
+        reflectionExclude := Seq("startup.**"),
+        Compile / unmanagedSourceDirectories += (ThisBuild / baseDirectory).value / "ap0" / "startup" / "main",
+        ReflectionBuild.scriptSources("GenerateSynthetic.java", "--large-module", n, "big")
+      )
+
+  /** ap0Startup10000's `startupMeasure`: all three modules (100, 1,000 and 10,000 classes). */
+  lazy val measureSettings: Seq[Setting[?]] = Seq(
+    startupMeasure := Def.uncached {
+      val c = fileConverter.value
+      def cp(entries: Seq[Attributed[xsbti.HashedVirtualFileRef]]) = entries.map(e => c.toPath(e.data).toFile)
+      def size(n: Int, entries: Seq[Attributed[xsbti.HashedVirtualFileRef]], classes: File) =
+        Startup.Size(n, cp(entries), Ap0.withoutMetadata(cp(entries), Seq(s"ap0-startup${n}_3" -> classes)))
+      Startup.measure(
+        Seq(
+          size(100, (LocalProject("ap0Startup100") / Runtime / fullClasspath).value, (LocalProject("ap0Startup100") / Compile / classDirectory).value),
+          size(1000, (LocalProject("ap0Startup1000") / Runtime / fullClasspath).value, (LocalProject("ap0Startup1000") / Compile / classDirectory).value),
+          size(10000, (Runtime / fullClasspath).value, (Compile / classDirectory).value)
+        ),
+        target.value / "ap0" / "startup",
+        streams.value.log
+      )
+    }
+  )
 }
