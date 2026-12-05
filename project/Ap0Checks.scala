@@ -166,14 +166,19 @@ object Ap0Checks {
   )
 
   /** ap0RealisticAnnotated: measured as ap0Realistic is measured, without the third executable. */
-  lazy val realisticAnnotated: Seq[Setting[?]] = Seq(
+  lazy val realisticAnnotated: Seq[Setting[?]] = realisticScoped("realistic-annotated")
+
+  /** ap0RealisticMembers (1.1.0, RR-V1): measured as ap0RealisticAnnotated is measured. */
+  lazy val realisticMembers: Seq[Setting[?]] = realisticScoped("realistic-members")
+
+  private def realisticScoped(label: String): Seq[Setting[?]] = Seq(
     Ap0.measureNative := {
       val converter = fileConverter.value
       val cp        = (Runtime / fullClasspath).value.map(entry => converter.toPath(entry.data).toFile)
       Ap0.measure(
-        "realistic-annotated",
+        label,
         cp,
-        Ap0.withoutMetadata(cp, Seq("ap0-realistic-annotated_3" -> (Compile / classDirectory).value)),
+        Ap0.withoutMetadata(cp, Seq(("ap0-" + label + "_3") -> (Compile / classDirectory).value)),
         "real.Main",
         target.value / "ap0" / "measure",
         streams.value.log

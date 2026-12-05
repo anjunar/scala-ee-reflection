@@ -343,6 +343,25 @@ lazy val ap0RealisticAnnotated = project
     Ap0Checks.realisticAnnotated
   )
 
+// 1.1.0, RR-V1 (docs/v1-1/report.md): the realistic module with the scope Annotated, the member annotation classes
+// `Column`, `NotNull`, `Id` and `Indexed` marked @reflect (scripts/GenerateRealistic.java --members) and `Entity` and
+// `Repository` not, the same main: the roots are the classes whose members carry them (rule 5). `measureNative`
+// measures it as ap0RealisticAnnotated is measured. Not aggregated by root.
+lazy val ap0RealisticMembers = project
+  .in(file("ap0/realistic-members"))
+  .enablePlugins(ScalaEeReflectionPlugin)
+  .dependsOn(scalaEeReflectionApi, scalaEeReflectionRuntime % "runtime->compile", ap0RegistryDump)
+  .settings(
+    name := "ap0-realistic-members",
+    reflected,
+    reflectionScope := ReflectionScope.Annotated,
+    Compile / unmanagedSourceDirectories += (ThisBuild / baseDirectory).value / "ap0" / "realistic" / "src" / "main" / "scala",
+    scriptSources("GenerateRealistic.java", "--module", realisticPackages, "real", Seq("--members")),
+    Compile / mainClass := Some("real.Main"),
+    run / fork := true,
+    Ap0Checks.realisticMembers
+  )
+
 // Calls over every member of the synthetic module and the memory of its registry (first written for the AP0-R prototype):
 // programs outside the module, so that they are not described themselves. No plugin.
 lazy val ap0SyntheticDiff = project

@@ -12,7 +12,9 @@ import java.nio.file.Path;
  *   <li>{@code java scripts/GenerateRealistic.java --module <dir> <packages>}: the shared package {@code real.base} and
  *       {@code packages} domain packages {@code real.p00}, {@code real.p01}, ...; with a fourth argument
  *       {@code --annotated} the annotation class {@code Entity} and the trait {@code Repository} carry {@code @reflect}
- *       (phase 6b, Q-2: the module under the scope {@code Annotated}), otherwise the same sources;</li>
+ *       (phase 6b, Q-2: the module under the scope {@code Annotated}); with {@code --members} instead the member
+ *       annotation classes {@code Column}, {@code NotNull}, {@code Id} and {@code Indexed} carry it (1.1.0, RR-V1:
+ *       the roots are the classes whose members carry them); otherwise the same sources;</li>
  *   <li>{@code java scripts/GenerateRealistic.java --reach <dir> <packages>}: {@code real/reach/Main.scala}, the main of
  *       the third native executable (docs/phase1/abi2.md 6): no metadata, but every member the generated dispatchers
  *       call reachable, behind a guard that is false at run time.</li>
@@ -46,8 +48,12 @@ public final class GenerateRealistic {
     if (mode.equals("--module")) {
       // Phase 6b (Q-2): with --annotated, `Entity` and `Repository` carry @reflect, so that the scope Annotated describes
       // the entities, the repositories and what their signatures and proxy shapes reach.
+      // 1.1.0 (RR-V1): with --members, the member annotation classes carry @reflect instead, so that the classes whose
+      // members carry them are the roots.
       boolean annotated = args.length > 3 && args[3].equals("--annotated");
-      write(root.resolve("real/base/Base.scala"), BASE.replace("@R@", annotated ? "@com.anjunar.scalaee.reflection.annotation.reflect " : ""));
+      boolean members = args.length > 3 && args[3].equals("--members");
+      String reflect = "@com.anjunar.scalaee.reflection.annotation.reflect ";
+      write(root.resolve("real/base/Base.scala"), BASE.replace("@R@", annotated ? reflect : "").replace("@M@", members ? reflect : ""));
       for (int p = 0; p < packages; p++) {
         String text = PACKAGE.replace("@P@", name(p)).replace("@EVENTS@", p % 2 == 0 ? EVENTS : "");
         write(root.resolve("real/p" + name(p) + "/Domain.scala"), text);
@@ -74,10 +80,10 @@ public final class GenerateRealistic {
       package real.base
 
       @R@final class Entity(val table: String = "") extends scala.annotation.StaticAnnotation
-      final class Column(val name: String = "", val nullable: Boolean = true) extends scala.annotation.StaticAnnotation
-      final class Id extends scala.annotation.StaticAnnotation
-      final class NotNull extends scala.annotation.StaticAnnotation
-      final class Indexed(val unique: Boolean = false) extends scala.annotation.StaticAnnotation
+      @M@final class Column(val name: String = "", val nullable: Boolean = true) extends scala.annotation.StaticAnnotation
+      @M@final class Id extends scala.annotation.StaticAnnotation
+      @M@final class NotNull extends scala.annotation.StaticAnnotation
+      @M@final class Indexed(val unique: Boolean = false) extends scala.annotation.StaticAnnotation
 
       /** A described trait whose annotated members the entities implement and override (8.7). */
       trait Audited:
