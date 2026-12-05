@@ -83,12 +83,22 @@ private[runtime] final class Registry(
   def classes: Seq[ClassDescriptor[?]] = Vector.tabulate(slots.size)(descriptor)
 
   def find(name: String): Option[ClassDescriptor[?]] =
-    byName.get(name).orElse(byObjectName.get(name)).map(descriptor)
+    // Matches rather than `map` and `orElse`, here and in the lookups below: lookups are on the first-read path, where a
+    // closure costs a linked call site in a cold JVM (1.1.0, RR-V8).
+    byName.get(name) match
+      case Some(slot) => Some(descriptor(slot))
+      case None =>
+        byObjectName.get(name) match
+          case Some(slot) => Some(descriptor(slot))
+          case None       => None
 
   def findObject(name: String): Option[ObjectDescriptor[?]] =
     byObjectName.get(name).map(slot => descriptor(slot).asInstanceOf[ObjectDescriptor[?]])
 
-  def bySymbol(id: SymbolId): Option[ClassDescriptor[?]] = bySymbolId.get(id.value).map(descriptor)
+  def bySymbol(id: SymbolId): Option[ClassDescriptor[?]] =
+    bySymbolId.get(id.value) match
+      case Some(slot) => Some(descriptor(slot))
+      case None       => None
 
   def resolve[T](using token: TypeToken[T]): ClassDescriptor[T] =
     val symbol = symbolOf(token)
@@ -112,7 +122,9 @@ private[runtime] final class Registry(
         )
 
   def forClass[T](cls: Class[T]): Option[ClassDescriptor[T]] =
-    byBinaryName.get(cls.getName).map(slot => descriptor(slot).asInstanceOf[ClassDescriptor[T]])
+    byBinaryName.get(cls.getName) match
+      case Some(slot) => Some(descriptor(slot).asInstanceOf[ClassDescriptor[T]])
+      case None       => None
 
   /** Whether an occurrence of `a`'s class is passed on to subclasses and overriding members (8.7): not if its class
     * carries `@notInherited` according to the index of any module.
@@ -269,17 +281,22 @@ private[runtime] final class Registry(
       val found: Vector[Annotation] = bySymbolId.get(annotationType) match
         case Some(slot) => descriptor(slot).state.annotations
         case None =>
-          metaEntries.find(_._1.annotationType == annotationType) match
-            case Some((_, carrierSlot)) =>
-              bySymbolId.get(carrierSlot.entry.id) match
-                case Some(slot) =>
-                  val carrier = descriptor(slot).state
-                  carrier.spec.carriedMetaAnnotations.iterator
-                    .filter(_.source == annotationType)
-                    .map(a => new AnnotationImpl(a, carrier.metadata, SymbolId(annotationType), false, this): Annotation)
-                    .toVector
-                case None => Vector.empty
-            case None => Vector.empty
+          var e = 0
+          while e < metaEntries.length && metaEntries(e)._1.annotationType != annotationType do e += 1
+          if e == metaEntries.length then Vector.empty
+          else
+            bySymbolId.get(metaEntries(e)._2.entry.id) match
+              case Some(slot) =>
+                val carrier = descriptor(slot).state
+                val carried = carrier.spec.carriedMetaAnnotations
+                val b       = Vector.newBuilder[Annotation]
+                var i       = 0
+                while i < carried.length do
+                  val a = carried(i)
+                  if a.source == annotationType then b += new AnnotationImpl(a, carrier.metadata, SymbolId(annotationType), false, this)
+                  i += 1
+                b.result()
+              case None => Vector.empty
       val previous = metaCache.putIfAbsent(annotationType, found)
       if previous == null then found else previous
 
@@ -289,21 +306,36 @@ private[runtime] final class Registry(
     * for a constructor it does not describe. Cached, by the annotation class for the primary constructor, else by the
     * constructor.
     */
-  private val defaultsCache = new java.util.concurrent.ConcurrentHashMap[String, Map[String, AnnotationValue]]()
+  private val defaultsCache = new java.util.concurrent.ConcurrentHashMap[String, Vector[(String, AnnotationValue)]]()
 
-  def annotationDefaults(annotationType: String, constructor: String = ""): Map[String, AnnotationValue] =
+  /** As name and value pairs in declaration order, each name once (1.1.0: a vector rather than a map, so that the first
+    * read of an annotation's values iterates over it without a closure, RR-V8).
+    */
+  def annotationDefaults(annotationType: String, constructor: String = ""): Vector[(String, AnnotationValue)] =
     val key    = if constructor.isEmpty then annotationType else constructor
     val cached = defaultsCache.get(key)
     if cached ne null then cached
     else
       val found = bySymbolId.get(annotationType) match
         case Some(slot) =>
-          var m = Map.empty[String, AnnotationValue]
-          descriptor(slot).state.spec.constructors.find(k => if constructor.isEmpty then k.primary else k.id == constructor).foreach { k =>
-            k.clauses.foreach(_.parameters.foreach(p => p.defaultValue.foreach(v => m = m.updated(p.name, v))))
-          }
-          m
-        case None => Map.empty[String, AnnotationValue]
+          val constructors = descriptor(slot).state.spec.constructors
+          var k            = 0
+          while k < constructors.length && !(if constructor.isEmpty then constructors(k).primary else constructors(k).id == constructor) do k += 1
+          if k == constructors.length then Vector.empty
+          else
+            val b       = Vector.newBuilder[(String, AnnotationValue)]
+            val clauses = constructors(k).clauses
+            var c       = 0
+            while c < clauses.length do
+              val ps = clauses(c).parameters
+              var i  = 0
+              while i < ps.length do
+                val p = ps(i)
+                if p.defaultValue.isDefined then b += ((p.name, p.defaultValue.get))
+                i += 1
+              c += 1
+            b.result()
+        case None => Vector.empty
       val previous = defaultsCache.putIfAbsent(key, found)
       if previous == null then found else previous
 

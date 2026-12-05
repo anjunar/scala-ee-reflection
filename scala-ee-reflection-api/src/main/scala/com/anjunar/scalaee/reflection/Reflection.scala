@@ -44,15 +44,19 @@ object Reflection:
     *  - a trait proxy gives `None`: its class extends `Object` only. Its shape is `ProxyFactory.proxyShapeOf`.
     */
   def ofInstance(value: AnyRef): Option[ClassDescriptor[?]] =
-    val cls = value.getClass
-    registry.forClass(cls).orElse {
+    val cls   = value.getClass
+    val found = registry.forClass(cls)
+    // No `orElse` or `filter`: their closures are call sites a cold JVM links on the first call (1.1.0, RR-V8).
+    if found.isDefined then found
+    else
       val parent = cls.getSuperclass
       if parent == null then None
       else
         value match
           case _: spi.GeneratedProxy => if parent eq classOf[Object] then None else registry.forClass(parent)
-          case _                     => registry.forClass(parent).filter(d => d.kind == ClassKind.Enum || d.kind == ClassKind.JavaEnum)
-    }
+          case _ =>
+            val p = registry.forClass(parent)
+            if p.isDefined && (p.get.kind == ClassKind.Enum || p.get.kind == ClassKind.JavaEnum) then p else None
 
   /** The canonical [[Type]] of `T`, as the compiler wrote it at the call site (6.3): `Reflection.typeOf[List[User]]`. */
   def typeOf[T](using token: TypeToken[T]): Type = token.tpe

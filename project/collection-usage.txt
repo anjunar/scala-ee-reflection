@@ -35,7 +35,6 @@ scala-ee-reflection-api call scala/collection/Iterator.hasNext
 scala-ee-reflection-api call scala/collection/Iterator.map
 scala-ee-reflection-api call scala/collection/Iterator.next
 scala-ee-reflection-api call scala/collection/Iterator.toMap
-scala-ee-reflection-api call scala/collection/Iterator.toVector
 scala-ee-reflection-api call scala/collection/Seq.apply
 scala-ee-reflection-api call scala/collection/Seq.length
 scala-ee-reflection-api call scala/collection/SeqOps.collect
@@ -68,7 +67,6 @@ scala-ee-reflection-api call scala/collection/immutable/Seq$.empty
 scala-ee-reflection-api call scala/collection/immutable/Seq.$colon$plus
 scala-ee-reflection-api call scala/collection/immutable/Seq.apply
 scala-ee-reflection-api call scala/collection/immutable/Seq.collect
-scala-ee-reflection-api call scala/collection/immutable/Seq.contains
 scala-ee-reflection-api call scala/collection/immutable/Seq.count
 scala-ee-reflection-api call scala/collection/immutable/Seq.distinct
 scala-ee-reflection-api call scala/collection/immutable/Seq.exists
@@ -103,7 +101,6 @@ scala-ee-reflection-api call scala/collection/mutable/ArrayBuffer$.empty
 scala-ee-reflection-api call scala/collection/mutable/ArrayBuffer.$plus$eq
 scala-ee-reflection-api call scala/collection/mutable/ArrayBuffer.<init>
 scala-ee-reflection-api call scala/collection/mutable/ArrayBuffer.apply
-scala-ee-reflection-api call scala/collection/mutable/ArrayBuffer.count
 scala-ee-reflection-api call scala/collection/mutable/ArrayBuffer.exists
 scala-ee-reflection-api call scala/collection/mutable/ArrayBuffer.isEmpty
 scala-ee-reflection-api call scala/collection/mutable/ArrayBuffer.last
@@ -163,12 +160,8 @@ scala-ee-reflection-runtime call scala/collection/IterableOnceOps.foreach
 scala-ee-reflection-runtime call scala/collection/IterableOnceOps.mkString
 scala-ee-reflection-runtime call scala/collection/IterableOnceOps.toVector
 scala-ee-reflection-runtime call scala/collection/IterableOps.collect
-scala-ee-reflection-runtime call scala/collection/Iterator$.empty
-scala-ee-reflection-runtime call scala/collection/Iterator$.single
-scala-ee-reflection-runtime call scala/collection/Iterator.drop
 scala-ee-reflection-runtime call scala/collection/Iterator.filter
 scala-ee-reflection-runtime call scala/collection/Iterator.flatMap
-scala-ee-reflection-runtime call scala/collection/Iterator.foreach
 scala-ee-reflection-runtime call scala/collection/Iterator.hasNext
 scala-ee-reflection-runtime call scala/collection/Iterator.map
 scala-ee-reflection-runtime call scala/collection/Iterator.next
@@ -190,7 +183,6 @@ scala-ee-reflection-runtime call scala/collection/concurrent/Map.replaceRefEq$
 scala-ee-reflection-runtime call scala/collection/concurrent/Map.updateWith$
 scala-ee-reflection-runtime call scala/collection/immutable/ArraySeq$.unsafeWrapArray
 scala-ee-reflection-runtime call scala/collection/immutable/ArraySeq$ofRef.unsafeArray
-scala-ee-reflection-runtime call scala/collection/immutable/IndexedSeq.toVector
 scala-ee-reflection-runtime call scala/collection/immutable/Map$.empty
 scala-ee-reflection-runtime call scala/collection/immutable/Map$.newBuilder
 scala-ee-reflection-runtime call scala/collection/immutable/Map.contains
@@ -199,7 +191,6 @@ scala-ee-reflection-runtime call scala/collection/immutable/Map.get
 scala-ee-reflection-runtime call scala/collection/immutable/Map.map
 scala-ee-reflection-runtime call scala/collection/immutable/Map.updated
 scala-ee-reflection-runtime call scala/collection/immutable/Range.forall
-scala-ee-reflection-runtime call scala/collection/immutable/Range.map
 scala-ee-reflection-runtime call scala/collection/immutable/Seq.apply
 scala-ee-reflection-runtime call scala/collection/immutable/Seq.collect
 scala-ee-reflection-runtime call scala/collection/immutable/Seq.contains
@@ -245,7 +236,6 @@ scala-ee-reflection-runtime call scala/collection/immutable/Vector.iterator
 scala-ee-reflection-runtime call scala/collection/immutable/Vector.length
 scala-ee-reflection-runtime call scala/collection/immutable/Vector.map
 scala-ee-reflection-runtime call scala/collection/immutable/Vector.mkString
-scala-ee-reflection-runtime call scala/collection/immutable/Vector.reverseIterator
 scala-ee-reflection-runtime call scala/collection/immutable/Vector.size
 scala-ee-reflection-runtime call scala/collection/immutable/Vector.slice
 scala-ee-reflection-runtime call scala/collection/immutable/Vector.sortBy

@@ -466,9 +466,17 @@ object SpecCodec:
     * constructor parameter (an annotation written there stays there, 8.4), else `Getter`.
     */
   private def derivedPropertySite(p: PropertySpec, position: Int): AnnotationSite =
-    if p.field.exists(_.annotations.contains(position)) then AnnotationSite.Field
+    // No `exists` or `contains` (whose implementation is `exists` with a closure): the runtime derives sites on a class's
+    // first read (1.1.0, RR-V8).
+    if p.field.isDefined && holds(p.field.get.annotations, position) then AnnotationSite.Field
     else if p.constructorParameter >= 0 then AnnotationSite.ConstructorParameter
     else AnnotationSite.Getter
+
+  /** Whether `positions` holds `n`. */
+  private def holds(positions: Seq[Int], n: Int): Boolean =
+    var i = 0
+    while i < positions.length && positions(i) != n do i += 1
+    i < positions.length
 
   /** `x t` (of the preceding element, or the class before its first member) or, with a clause, `x q` (of a parameter
     * of the preceding constructor or method): the declared targets of each annotation that has some (phase 2).
@@ -1241,7 +1249,8 @@ object SpecCodec:
     * @param source     names the specification in error messages, for example the module and slot
     */
   def decodeClass(chunks: Array[String], types: TypeFactory, classCount: Int, source: String): ClassSpec =
-    val r = new Reader(join(chunks), "class specification of " + source)
+    // `concat`, not `+`: a string `+` is an invokedynamic call site that a cold JVM links on first use (1.1.0, RR-V8).
+    val r = new Reader(join(chunks), "class specification of ".concat(source))
     val format = r.header(ClassHeader, LambdaClassHeader)
     if r.peek != 'c' then r.fail("the first record must be the class record 'c'")
     r.record()
@@ -1430,20 +1439,27 @@ object SpecCodec:
               val k        = constructors.last
               var flat     = 0
               var found    = false
-              val updated = k.clauses.map { cl =>
-                cl.copy(parameters = cl.parameters.map { p =>
-                  val here = flat == position
-                  flat += 1
-                  if here then
+              // Loops, not `map` with closures (1.1.0, RR-V8): the runtime decodes this on a class's first read.
+              val updated = Vector.newBuilder[ParameterClause]
+              var c       = 0
+              while c < k.clauses.length do
+                val cl = k.clauses(c)
+                val ps = Vector.newBuilder[ParameterSpec]
+                var j  = 0
+                while j < cl.parameters.length do
+                  val p = cl.parameters(j)
+                  if flat == position then
                     found = true
                     if !p.hasDefault then r.fail("a default value for parameter " + p.name + ", which has no default")
                     if p.defaultValue.isDefined then r.fail("a second default value for parameter " + p.name)
-                    p.copy(defaultValue = Some(v))
-                  else p
-                })
-              }
+                    ps += p.copy(defaultValue = Some(v))
+                  else ps += p
+                  flat += 1
+                  j += 1
+                updated += cl.copy(parameters = ps.result())
+                c += 1
               if !found then r.fail("default value for parameter " + position + " beyond the " + flat + " parameters")
-              constructors(constructors.length - 1) = k.copy(clauses = updated)
+              constructors(constructors.length - 1) = k.copy(clauses = updated.result())
               r.end()
             case "k" =>
               if last != ' ' then r.fail("a carried meta-annotation after a member")
@@ -1514,7 +1530,13 @@ object SpecCodec:
               val cls   = if r.more then Some(r.sym()) else None
               if index >= 0 && cls.isDefined then r.fail("an enum case with both a value index and a case class")
               if index < 0 && cls.isEmpty then r.fail("an enum case with neither a value index nor a case class")
-              if index >= 0 && index != enumCases.count(_.index >= 0) then r.fail("enum case index " + index + " out of order")
+              if index >= 0 then
+                var values = 0
+                var e      = 0
+                while e < enumCases.length do
+                  if enumCases(e).index >= 0 then values += 1
+                  e += 1
+                if index != values then r.fail("enum case index " + index + " out of order")
               enumCases += EnumCaseSpec(name, index, cls)
               r.end()
             case "y" =>
@@ -1597,11 +1619,11 @@ object SpecCodec:
                   if positions.isEmpty then r.fail("a null rejection record without a position")
                   if last == 'k' then
                     val k = constructors.last
-                    if k.parameters.exists(_.rejectsNull) then r.fail("a second null rejection record for " + k.id)
+                    if rejectsAnyNull(k.clauses) then r.fail("a second null rejection record for " + k.id)
                     constructors(constructors.length - 1) = k.copy(clauses = withNullRejected(r, k.clauses, positions))
                   else
                     val m = methods.last
-                    if m.parameters.exists(_.rejectsNull) then r.fail("a second null rejection record for " + m.id)
+                    if rejectsAnyNull(m.clauses) then r.fail("a second null rejection record for " + m.id)
                     methods(methods.length - 1) = m.copy(clauses = withNullRejected(r, m.clauses, positions))
                 case _ => r.fail("a null rejection without a preceding constructor, property or method")
               r.end()
@@ -1738,26 +1760,47 @@ object SpecCodec:
 
   /** `clauses` with `hasDefault` set on the parameters at the given flattened positions (ascending). */
   private def withDefaults(r: Reader, clauses: Seq[ParameterClause], positions: collection.Seq[Int]): Vector[ParameterClause] =
-    marked(r, clauses, positions, "default", _.copy(hasDefault = true))
+    marked(r, clauses, positions, "default", nullRejection = false)
 
   /** `clauses` with `rejectsNull` set on the parameters at the given flattened positions (ascending; `x N`, phase 6). */
   private def withNullRejected(r: Reader, clauses: Seq[ParameterClause], positions: collection.Seq[Int]): Vector[ParameterClause] =
-    marked(r, clauses, positions, "null rejection", _.copy(rejectsNull = true))
+    marked(r, clauses, positions, "null rejection", nullRejection = true)
 
-  private def marked(r: Reader, clauses: Seq[ParameterClause], positions: collection.Seq[Int], what: String, mark: ParameterSpec => ParameterSpec): Vector[ParameterClause] =
+  /** Loops and a flag rather than iterators and a function (1.1.0, RR-V8): the runtime runs this on a class's first read,
+    * in a cold JVM, where each closure's call site is linked on first use.
+    */
+  private def marked(r: Reader, clauses: Seq[ParameterClause], positions: collection.Seq[Int], what: String, nullRejection: Boolean): Vector[ParameterClause] =
     var flat = 0
     var next = 0
-    val out = clauses.iterator.map { cl =>
-      val ps = cl.parameters.iterator.map { p =>
+    val out  = Vector.newBuilder[ParameterClause]
+    var c    = 0
+    while c < clauses.length do
+      val cl = clauses(c)
+      val ps = Vector.newBuilder[ParameterSpec]
+      var j  = 0
+      while j < cl.parameters.length do
+        val p      = cl.parameters(j)
         val marked = next < positions.length && positions(next) == flat
         if marked then next += 1
         flat += 1
-        if marked then mark(p) else p
-      }.toVector
-      cl.copy(parameters = ps)
-    }.toVector
+        ps += (if !marked then p else if nullRejection then p.copy(rejectsNull = true) else p.copy(hasDefault = true))
+        j += 1
+      out += cl.copy(parameters = ps.result())
+      c += 1
     if next < positions.length then r.fail(what + " position " + positions(next) + " beyond the " + flat + " parameters")
-    out
+    out.result()
+
+  /** Whether a parameter of `clauses` rejects `null` already (`x N` read before). */
+  private def rejectsAnyNull(clauses: Seq[ParameterClause]): Boolean =
+    var c = 0
+    while c < clauses.length do
+      val ps = clauses(c).parameters
+      var j  = 0
+      while j < ps.length do
+        if ps(j).rejectsNull then return true
+        j += 1
+      c += 1
+    false
 
   /** The fields of a copied annotation after its sub-tag: `sym:source` and the annotation. */
   private def copiedAnnotation(r: Reader, table: TypeReader): AnnotationSpec =
@@ -2418,7 +2461,7 @@ object SpecCodec:
       val start = field()
       if chars(start) == '~' then
         if base.isEmpty then fail("relative symbol '~' outside a class specification")
-        if start + 1 == pos then base else base + unescape(start + 1, pos, tildeAtStart = true)
+        if start + 1 == pos then base else base.concat(unescape(start + 1, pos, tildeAtStart = true))
       else unescape(start, pos, tildeAtStart = false)
 
     def nat(): Int =
