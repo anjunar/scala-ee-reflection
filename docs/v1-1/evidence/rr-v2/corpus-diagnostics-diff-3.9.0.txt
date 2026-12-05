@@ -1,0 +1,2 @@
+1452d1451
+< warning R101 compiler/src/dotty/tools/dotc/transform/init/Objects.scala:65:14: constructor dotty/tools/dotc/transform/init/Objects#`<init>`(). is not invocable: parameter x$1: Context @constructorOnly is outside the renderable subset

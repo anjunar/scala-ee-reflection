@@ -7,8 +7,12 @@ import com.anjunar.scalaee.reflection.internal.TypeParameterSpec
   *
   * The renderable subset is explicit: a type renders when it consists of classes, objects, applied types, type
   * parameters with renderable upper bounds, wildcards, unions, intersections, constant types and opaque references.
-  * Path-dependent types, annotated types and `Unsupported` do not render; a member whose dispatch needs such a type is
-  * not invocable (4.4, 4.5). Type lambdas render only in the generic helpers of phase 6 ([[sourceWithLambdas]]).
+  * Path-dependent types and `Unsupported` do not render; a member whose dispatch needs such a type is not invocable
+  * (4.4, 4.5). Type lambdas render only in the generic helpers of phase 6 ([[sourceWithLambdas]]).
+  *
+  * Annotated types (`List[String @NotBlank]`) render as their underlying type since 1.1.0 (Scala EE Validation's
+  * RR-V2): an annotation on a type changes neither the run-time class nor what a cast or a type argument checks, so the
+  * generated code writes `List[String]`. The model keeps [[Type.Annotated]]: descriptors still show the annotations.
   */
 object Renderer:
 
@@ -128,7 +132,16 @@ object Renderer:
   def isContextFunction(t: Type): Boolean = t match
     case Type.Applied(Type.Class(s), _) => s.value.startsWith("scala/ContextFunction") && s.value.endsWith("#")
     case Type.ByName(u)                 => isContextFunction(u)
+    case Type.Annotated(u, _)           => isContextFunction(u)
     case _                              => false
+
+  /** `t` without the annotations written on it at the top (1.1.0, RR-V2): `Array[T] @A` is `Array[T]` for the forms the
+    * emitter tells apart by the outermost type (by-name parameters, generic arrays). Annotations inside type arguments
+    * stay; they render as their underlying types anyway.
+    */
+  def unannotated(t: Type): Type = t match
+    case Type.Annotated(u, _) => unannotated(u)
+    case other                => other
 
   /** The source type used in casts and type arguments. Type parameters are replaced by their upper bounds (10.5). */
   def source(t: Type, env: Env): Option[String] = sourceWith(t, (o, i) => env.bound(o, i).flatMap(b => source(b, Env.empty)))
@@ -231,6 +244,8 @@ object Renderer:
         path(s.value).flatMap(p => if args.isEmpty then Some(p) else all(args.map(source)).map(as => p + as.mkString("[", ", ", "]")))
       case Type.ByName(u)        => source(u)
       case Type.Repeated(e)      => source(e).map("_root_.scala.collection.immutable.Seq[" + _ + "]")
+      // 1.1.0 (RR-V2): `T @A` as `T`; the annotation is in the model, not in the generated code.
+      case Type.Annotated(u, _)  => source(u)
       case _                     => None
 
   /** The class literal argument for a run-time class (6.9): erased, with `?` for type arguments.
@@ -267,12 +282,15 @@ object Renderer:
       // 6.9, 10.3: the argument of a by-name parameter is the function the callee evaluates.
       case Type.ByName(_)              => Some("_root_.scala.Function0[?]")
       case Type.Repeated(_)            => Some("_root_.scala.collection.immutable.Seq[?]")
+      // 1.1.0 (RR-V2): an annotation does not change the run-time class.
+      case Type.Annotated(u, _)        => again(u)
       case _                           => None
 
   /** Element of an erased array class; `None` when the array itself erases to `Object` (generic arrays). */
   private def arrayElement(e: Type, env: Env): Option[String] = e match
     case Type.Class(s) if ErasedToObject(s.value) => Some(ObjectClass)
     case Type.Class(_) | Type.Applied(_, _)      => erasure(e, env)
+    case Type.Annotated(u, _)                    => arrayElement(u, env)
     case _                                       => None
 
   private def all(xs: Seq[Option[String]]): Option[Seq[String]] =

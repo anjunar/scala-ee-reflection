@@ -338,7 +338,8 @@ object Emitter:
             sb ++= "byName" ++= k.toString
             k += 1
           case _ =>
-            p.tpe match
+            // 1.1.0 (RR-V2): an annotation on the parameter type (`Array[T] @A`) does not change the form.
+            Renderer.unannotated(p.tpe) match
               // 10.5 (phase 5): an array whose element type is a type parameter erases to Object, and may be a primitive
               // array (`int[]`); a cast to `Array[Any]` would check `Object[]` and reject it. The generic helper
               // `genericArray` compiles to no cast at all. A wildcard element (`Array[?]`, `Array[? <: B]`) cannot be its

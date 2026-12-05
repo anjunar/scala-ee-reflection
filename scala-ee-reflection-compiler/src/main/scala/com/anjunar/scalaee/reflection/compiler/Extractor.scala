@@ -3190,7 +3190,8 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
                   name + ": => " + us
                 case other =>
                   arguments += name
-                  other match
+                  // 1.1.0 (RR-V2): `Array[T] @A` as `Array[T]`.
+                  Renderer.unannotated(other) match
                     // 10.5: an array of a type parameter erases to Object and may be a primitive array.
                     case Type.Applied(Type.Class(a), Seq(e @ Type.Param(_, _))) if a.value == "scala/Array#" =>
                       cast(e, s => "`$reflectionArray`[" + s + "](" + slot + ")")
@@ -4014,13 +4015,18 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
         cl.parameters.foreach { p =>
           val n   = "c" + j
           val arg = "args(" + j + ")"
+          // 10.5: an array of a type parameter erases to Object and may be a primitive array; since 1.1.0 (RR-V2) also
+          // where the array type is annotated (`Array[T] @A`).
+          val arrayElement = Renderer.unannotated(p.tpe) match
+            case Type.Applied(Type.Class(a), Seq(e @ Type.Param(_, _))) if a.value == "scala/Array#" => Some(e)
+            case _                                                                                   => None
           p.tpe match
             case Type.ByName(u) =>
               ds += n + ": => " + inside(u); ps += n; cs += "byName" + b; byNames += ((arg, outside(u))); b += 1
             case Type.Repeated(e) =>
               ds += n + ": " + inside(e) + "*"; ps += n + "*"; cs += arg + ".asInstanceOf[_root_.scala.collection.immutable.Seq[" + outside(e) + "]]*"
-            case t @ Type.Applied(Type.Class(a), Seq(e @ Type.Param(_, _))) if a.value == "scala/Array#" =>
-              ds += n + ": " + inside(t); ps += n; cs += "`$reflectionArray`[" + outside(e) + "](" + arg + ")"
+            case t if arrayElement.isDefined =>
+              ds += n + ": " + inside(t); ps += n; cs += "`$reflectionArray`[" + outside(arrayElement.get) + "](" + arg + ")"
             case t =>
               ds += n + ": " + inside(t); ps += n; cs += arg + ".asInstanceOf[" + outside(t) + "]"
           j += 1
