@@ -23,7 +23,7 @@ import jdk.jfr.consumer.RecordingFile;
  * (ap0/cold-access) in fresh JVMs and reports medians; profiles it with JFR and attributes the samples.
  *
  * <pre>
- *   java scripts/ColdAccessRun.java measure --out DIR --runs N [--aot] [--configs default,c2] --variant NAME=CPFILE ...
+ *   java scripts/ColdAccessRun.java measure --out DIR --runs N [--aot] [--pause] [--configs default,c2] --variant NAME=CPFILE ...
  *   java scripts/ColdAccessRun.java profile --out DIR --runs N [--config c2] --variant NAME=CPFILE
  *   java scripts/ColdAccessRun.java analyse --out DIR
  * </pre>
@@ -34,7 +34,9 @@ import jdk.jfr.consumer.RecordingFile;
  * with {@code --aot} {@code aot} (C2 with JDK 25's AOT cache, one training run per variant first; the AOT cache needs
  * {@code -XX:-EnableJVMCI}, see project/Startup.scala). Each round runs every configuration of every variant once, the
  * variants in turn forwards and backwards (ABBA), so that a drift of the machine falls on both. The processor affinity
- * is inherited from the shell that starts this program.
+ * is inherited from the shell that starts this program. With {@code --pause} the probe sleeps 300 ms between the walks,
+ * so that the JIT finishes what the first walk queued before the next walk starts; without it the next walk follows at
+ * once and its time includes running in the interpreter what is still being compiled.
  *
  * Profiles: JFR execution samples every 1 ms ({@code profile.jfc} written into DIR), the probe with {@code --pause}
  * and {@code -Dcold.jfr=true}, which marks each walk with a {@code cold.Walk} event; the samples of the main thread
@@ -58,6 +60,7 @@ public class ColdAccessRun {
         Path out = null;
         int runs = 21;
         boolean aot = false;
+        boolean pause = false;
         List<String> configs = new ArrayList<>(List.of("default", "c2"));
         List<Variant> variants = new ArrayList<>();
         for (int i = 1; i < args.length; i++) {
@@ -65,6 +68,7 @@ public class ColdAccessRun {
                 case "--out" -> out = Path.of(args[++i]).toAbsolutePath();
                 case "--runs" -> runs = Integer.parseInt(args[++i]);
                 case "--aot" -> aot = true;
+                case "--pause" -> pause = true;
                 case "--configs", "--config" -> configs = new ArrayList<>(List.of(args[++i].split(",")));
                 case "--variant" -> {
                     String v = args[++i];
@@ -79,7 +83,7 @@ public class ColdAccessRun {
         if (out == null) usage();
         Files.createDirectories(out);
         switch (mode) {
-            case "measure" -> measure(out, runs, aot, configs, variants);
+            case "measure" -> measure(out, runs, aot, pause, configs, variants);
             case "profile" -> { profile(out, runs, configs.get(configs.size() - 1), variants); analyse(out); }
             case "analyse" -> analyse(out);
             default -> usage();
@@ -87,7 +91,7 @@ public class ColdAccessRun {
     }
 
     private static void usage() {
-        System.err.println("usage: ColdAccessRun measure|profile|analyse --out DIR [--runs N] [--aot] [--configs default,c2] --variant NAME=CPFILE ...");
+        System.err.println("usage: ColdAccessRun measure|profile|analyse --out DIR [--runs N] [--aot] [--pause] [--configs default,c2] --variant NAME=CPFILE ...");
         System.exit(2);
     }
 
@@ -133,18 +137,19 @@ public class ColdAccessRun {
 
     // ---- measure ----------------------------------------------------------------------------------------------------
 
-    private static void measure(Path out, int runs, boolean aot, List<String> configs, List<Variant> variants) throws Exception {
+    private static void measure(Path out, int runs, boolean aot, boolean pause, List<String> configs, List<Variant> variants) throws Exception {
+        List<String> probe = pause ? List.of("--pause") : List.of();
         List<String> all = new ArrayList<>(configs);
         if (aot) all.add("aot");
         List<String> report = new ArrayList<>();
-        report.add("# cold access (1.1.0, RR-V8): " + runs + " rounds; configurations " + all + "; variants " + variants.stream().map(Variant::name).toList() + "; " + java.time.LocalDateTime.now());
+        report.add("# cold access (1.1.0, RR-V8): " + runs + " rounds" + (pause ? ", probe with --pause" : "") + "; configurations " + all + "; variants " + variants.stream().map(Variant::name).toList() + "; " + java.time.LocalDateTime.now());
         report.add("# java " + System.getProperty("java.version") + " (" + System.getProperty("java.vm.name") + ")");
         Map<String, Path> caches = new LinkedHashMap<>();
         if (aot) {
             for (Variant v : variants) {
                 Path cache = out.resolve(v.name() + ".aot");
                 Files.deleteIfExists(cache);
-                Result train = run(out, v, "aot", 0, List.of("-XX:AOTCacheOutput=" + cache), List.of(), v.name() + "-aot-train");
+                Result train = run(out, v, "aot", 0, List.of("-XX:AOTCacheOutput=" + cache), probe, v.name() + "-aot-train");
                 report.add("# AOT cache " + v.name() + ": training exit " + train.exit() + ", " + train.wallMillis() + " ms, " + (Files.exists(cache) ? Files.size(cache) + " bytes" : "not written"));
                 caches.put(v.name(), cache);
             }
@@ -156,7 +161,7 @@ public class ColdAccessRun {
                 if (r % 2 == 0) java.util.Collections.reverse(order);
                 for (Variant v : order) {
                     List<String> extra = config.equals("aot") ? List.of("-XX:AOTCache=" + caches.get(v.name())) : List.of();
-                    results.add(run(out, v, config, r, extra, List.of(), v.name() + "-" + config + "-" + r));
+                    results.add(run(out, v, config, r, extra, probe, v.name() + "-" + config + "-" + r));
                 }
             }
         }

@@ -1,0 +1,50 @@
+# cold.Main --phases (dd15c65), runtime new (dd1040c), C2 (-XX:-EnableJVMCI), affinity 0xFFFF, seven fresh JVMs
+## run 1
+# registry 48117 us
+# cold first BBooking 17890 us, 133 classes loaded
+# phases first BBooking: lookup 788 us, class 11806 us, property 141 us, values 3766 us, instance 996 us, meta 68 us, get 139 us
+# cold next Booking 5287 us, 46 classes loaded
+# phases next Booking: lookup 173 us, class 2622 us, property 73 us, values 1616 us, instance 452 us, meta 72 us, get 109 us
+counts: classes 18, properties 23, annotations 122, typed instances 122
+## run 2
+# registry 48024 us
+# cold first BBooking 20490 us, 133 classes loaded
+# phases first BBooking: lookup 844 us, class 14170 us, property 150 us, values 4010 us, instance 913 us, meta 60 us, get 149 us
+# cold next Booking 4978 us, 46 classes loaded
+# phases next Booking: lookup 145 us, class 2563 us, property 47 us, values 1455 us, instance 452 us, meta 60 us, get 91 us
+counts: classes 18, properties 23, annotations 122, typed instances 122
+## run 3
+# registry 51822 us
+# cold first BBooking 17923 us, 133 classes loaded
+# phases first BBooking: lookup 731 us, class 12597 us, property 138 us, values 3305 us, instance 799 us, meta 56 us, get 138 us
+# cold next Booking 5113 us, 46 classes loaded
+# phases next Booking: lookup 145 us, class 2652 us, property 48 us, values 1530 us, instance 446 us, meta 56 us, get 85 us
+counts: classes 18, properties 23, annotations 122, typed instances 122
+## run 4
+# registry 47708 us
+# cold first BBooking 19846 us, 133 classes loaded
+# phases first BBooking: lookup 1094 us, class 14044 us, property 149 us, values 3371 us, instance 832 us, meta 49 us, get 134 us
+# cold next Booking 5647 us, 46 classes loaded
+# phases next Booking: lookup 173 us, class 2572 us, property 99 us, values 1883 us, instance 539 us, meta 101 us, get 110 us
+counts: classes 18, properties 23, annotations 122, typed instances 122
+## run 5
+# registry 47802 us
+# cold first BBooking 16628 us, 133 classes loaded
+# phases first BBooking: lookup 691 us, class 11647 us, property 144 us, values 3103 us, instance 724 us, meta 53 us, get 118 us
+# cold next Booking 4477 us, 46 classes loaded
+# phases next Booking: lookup 137 us, class 2208 us, property 49 us, values 1389 us, instance 410 us, meta 59 us, get 85 us
+counts: classes 18, properties 23, annotations 122, typed instances 122
+## run 6
+# registry 51550 us
+# cold first BBooking 18197 us, 133 classes loaded
+# phases first BBooking: lookup 755 us, class 12507 us, property 146 us, values 3626 us, instance 811 us, meta 58 us, get 128 us
+# cold next Booking 4635 us, 46 classes loaded
+# phases next Booking: lookup 131 us, class 2445 us, property 53 us, values 1352 us, instance 375 us, meta 56 us, get 82 us
+counts: classes 18, properties 23, annotations 122, typed instances 122
+## run 7
+# registry 55763 us
+# cold first BBooking 18754 us, 133 classes loaded
+# phases first BBooking: lookup 815 us, class 12638 us, property 139 us, values 3920 us, instance 846 us, meta 80 us, get 138 us
+# cold next Booking 6226 us, 46 classes loaded
+# phases next Booking: lookup 254 us, class 2813 us, property 73 us, values 1999 us, instance 576 us, meta 99 us, get 133 us
+counts: classes 18, properties 23, annotations 122, typed instances 122

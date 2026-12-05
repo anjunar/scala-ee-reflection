@@ -1,0 +1,9 @@
+# cold access (1.1.0, RR-V8): 21 rounds, probe with --pause; configurations [c2, aot]; variants [base, new]; 2026-12-05T08:02:55.530822400
+# java 25.0.4.1 (Java HotSpot(TM) 64-Bit Server VM)
+# AOT cache base: training exit 0, 1380 ms, 21364736 bytes
+# AOT cache new: training exit 0, 1345 ms, 20905984 bytes
+c2       base       registry median 46.52 ms (IQR 46.12 to 47.38, min 45.27, max 50.55, n 21); first median 33.75 ms (IQR 32.97 to 34.58, min 31.87, max 39.08, n 21); next median 14.30 ms (IQR 10.21 to 20.53, min 8.36, max 25.47, n 21); process wall median 530.00 ms (IQR 524.00 to 536.00, min 518.00, max 546.00, n 21)
+c2       new        registry median 46.64 ms (IQR 46.38 to 47.09, min 44.08, max 49.02, n 21); first median 16.48 ms (IQR 16.24 to 17.05, min 15.89, max 20.50, n 21); next median 8.49 ms (IQR 6.54 to 11.13, min 4.55, max 17.74, n 21); process wall median 508.00 ms (IQR 504.00 to 512.00, min 500.00, max 516.00, n 21)
+aot      base       registry median 18.14 ms (IQR 17.58 to 18.29, min 17.26, max 21.01, n 21); first median 14.37 ms (IQR 14.00 to 14.88, min 13.66, max 16.80, n 21); next median 7.60 ms (IQR 5.93 to 17.40, min 4.94, max 23.98, n 21); process wall median 415.00 ms (IQR 407.00 to 421.00, min 403.00, max 437.00, n 21)
+aot      new        registry median 17.73 ms (IQR 17.38 to 18.19, min 16.88, max 27.96, n 21); first median 3.40 ms (IQR 3.18 to 3.60, min 2.80, max 4.59, n 21); next median 3.34 ms (IQR 2.35 to 7.20, min 1.94, max 11.42, n 21); process wall median 396.00 ms (IQR 392.00 to 406.00, min 388.00, max 416.00, n 21)
+# counts: classes 18, properties 23, annotations 122, typed instances 122

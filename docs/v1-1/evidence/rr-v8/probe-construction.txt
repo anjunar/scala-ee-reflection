@@ -1,0 +1,109 @@
+# Class loading during the walks with the probe before dd15c65, which built the values inside the timed walks
+# (-Xlog:class+load, C2). Sources stripped.
+
+## runtime new (dd1040c): the next walk
+# phases first BBooking: lookup 1507 us, class 26958 us, property 264 us, values 6017 us, instance 2009 us, meta 62 us, get 136 us
+[402139500ns] cold.Booking$
+[402340500ns] cold.Season$
+[402523800ns] cold.Season
+[402697900ns] cold.Address$
+[402873600ns] cold.Address
+[403143200ns] scala.Predef$ArrowAssoc$
+[403854700ns] scala.collection.SeqMap
+[404381400ns] scala.collection.immutable.SeqMap
+[404639100ns] scala.collection.immutable.ListMap
+[405163500ns] scala.collection.immutable.TreeSeqMap
+[405698700ns] scala.collection.immutable.VectorMap
+[406418300ns] scala.collection.immutable.SeqMap$SeqMap1
+[407035700ns] scala.collection.immutable.SeqMap$SeqMap2
+[407631100ns] scala.collection.immutable.SeqMap$SeqMap3
+[408223900ns] scala.collection.immutable.SeqMap$SeqMap4
+[408478500ns] cold.Named
+[408613200ns] cold.Booking
+[408926800ns] cold.Booking$$Reflection
+[409347400ns] com.anjunar.scalaee.reflection.AnnotationValue$Nested$
+[409542400ns] com.anjunar.scalaee.reflection.AnnotationData$
+[409732300ns] com.anjunar.scalaee.reflection.AnnotationData
+[409981100ns] com.anjunar.scalaee.reflection.AnnotationValue$ClassRef$
+[410598200ns] scala.reflect.package$
+[410861600ns] scala.reflect.ClassManifestFactory$
+[411199200ns] cold.Named$$Reflection
+[411762400ns] cold.Username$$Reflection
+[411979400ns] cold.Username
+[412419900ns] cold.Username$
+[412702300ns] cold.OverridesAttribute
+[413102300ns] cold.EndWithinSeason$
+[413389800ns] cold.Address$$Reflection
+[413816200ns] cold.Each$$Reflection
+[413982100ns] cold.Each
+[414382400ns] cold.EachKey$$Reflection
+[414547900ns] cold.EachKey
+[414885500ns] cold.EachValue$$Reflection
+[415040300ns] cold.EachValue
+[415345400ns] cold.Default
+[415449800ns] cold.Publication
+[415645300ns] cold.Slug$$Reflection
+[415821300ns] cold.Slug
+[416121300ns] cold.Basic
+[416271000ns] cold.Slug$
+[416523500ns] cold.Expensive
+# cold next Booking 14632 us, 63 classes loaded
+
+## runtime base (1.0.0): Scala's SeqMap family in the first walk, then the next walk
+[401606100ns] scala.collection.SeqMap
+[402138400ns] scala.collection.immutable.SeqMap
+[402390000ns] scala.collection.immutable.ListMap
+[402913300ns] scala.collection.immutable.TreeSeqMap
+[403399300ns] scala.collection.immutable.VectorMap
+[404061000ns] scala.collection.immutable.SeqMap$SeqMap1
+[404762700ns] scala.collection.immutable.SeqMap$SeqMap2
+[405446600ns] scala.collection.immutable.SeqMap$SeqMap3
+[406090500ns] scala.collection.immutable.SeqMap$SeqMap4
+[406671500ns] scala.Predef$ArrowAssoc$
+# cold first BBooking 84236 us, 226 classes loaded
+[444179400ns] cold.Booking$
+[444393900ns] cold.Season$
+[444593400ns] cold.Season
+[444853300ns] cold.Address$
+[445082300ns] cold.Address
+[445366000ns] cold.Named
+[445519900ns] cold.Booking
+[445841100ns] cold.Booking$$Reflection
+[446245300ns] com.anjunar.scalaee.reflection.AnnotationValue$Nested$
+[446483700ns] com.anjunar.scalaee.reflection.AnnotationData$
+[446704700ns] com.anjunar.scalaee.reflection.AnnotationData
+[446956600ns] com.anjunar.scalaee.reflection.AnnotationValue$ClassRef$
+[447649000ns] scala.reflect.package$
+[447992600ns] scala.reflect.ClassManifestFactory$
+[448476900ns] cold.Named$$Reflection
+[449156400ns] com.anjunar.scalaee.reflection.runtime.ClassDescriptorImpl$$Lambda/0x000000001012e630
+[449518500ns] scala.collection.Iterator$$anon$20
+[450054200ns] com.anjunar.scalaee.reflection.runtime.InheritedMembers$$$Lambda/0x000000001012f408
+[450632600ns] com.anjunar.scalaee.reflection.runtime.InheritedMembers$$$Lambda/0x000000001012f7e0
+[451107000ns] java.lang.invoke.LambdaForm$DMH/0x0000000010128800
+[451510700ns] com.anjunar.scalaee.reflection.runtime.InheritedMembers$$$Lambda/0x000000001012fbb8
+[451886800ns] java.lang.invoke.LambdaForm$DMH/0x0000000010128c00
+[452452900ns] com.anjunar.scalaee.reflection.runtime.InheritedMembers$$$Lambda/0x000000001012a000
+[452991900ns] com.anjunar.scalaee.reflection.runtime.InheritedMembers$$$Lambda/0x000000001012a410
+[453604000ns] com.anjunar.scalaee.reflection.runtime.Inheritance$$$Lambda/0x000000001012a820
+[454016800ns] com.anjunar.scalaee.reflection.runtime.Inheritance$$$Lambda/0x000000001012ac30
+[454427700ns] cold.Username$$Reflection
+[454640000ns] cold.Username
+[455234700ns] cold.Username$
+[455534700ns] cold.OverridesAttribute
+[456094100ns] cold.EndWithinSeason$
+[456385100ns] cold.Address$$Reflection
+[457078300ns] cold.Each$$Reflection
+[457282900ns] cold.Each
+[457954700ns] cold.EachKey$$Reflection
+[458184600ns] cold.EachKey
+[458780200ns] cold.EachValue$$Reflection
+[459002500ns] cold.EachValue
+[459420500ns] cold.Default
+[459543900ns] cold.Publication
+[459859300ns] cold.Slug$$Reflection
+[460041700ns] cold.Slug
+[460603200ns] cold.Basic
+[460805000ns] cold.Slug$
+[461121500ns] cold.Expensive
+# cold next Booking 17274 us, 47 classes loaded
