@@ -90,6 +90,52 @@ Because `Property` is a common name, a program that also has its own `Property` 
 import com.anjunar.scalaee.reflection.{Property as MemberProperty, *}
 ```
 
+**The order of properties** (a promise since 1.0.1; the order is the same in 1.0.0, which did not document it).
+`declared.properties` lists the properties a class declares, in this order:
+
+1. the primary constructor's `val` and `var` parameters, clause by clause, as written (every parameter of a case
+   class's first clause is a `val`; a parameter without `val` or `var` is no property);
+2. the members of its body as written: `val`, `var`, `lazy val` and parameterless `def`, whatever the kind, each in its
+   place (`def x_=(v)` next to `def x` makes `x` writable and adds nothing). With `derives PrivateAccess` its private
+   and protected properties are included, each in its place;
+3. the members flattened into it from ancestors without a descriptor (7.4: a library trait, a qualified-private trait):
+   ancestor by ancestor in linearisation order, each one's members as written, without those the class or a nearer
+   ancestor overrides.
+
+`properties` lists the same, then the properties of each described base class and trait in linearisation order,
+nearest first, so that `class C extends A, B` lists `C`'s, then `B`'s, then `A`'s. Each base contributes its own
+`declared.properties` in their order (an ancestor without a descriptor that a described base extends is flattened into
+that base, and its members come with it), without its private members and without a property that one listed before
+overrides or has the name of. A base reached twice (a diamond) contributes once, at its place in the linearisation.
+The members of `Any`, `AnyRef`, `Object` and `Product` are never listed.
+
+```scala
+open class Entity(val id: Long):
+  val createdBy: String = "system"
+  def label: String     = "entity " + id
+
+trait Timestamped:
+  val created: Long = 0L
+
+class Article(val title: String, val body: String, id: Long) extends Entity(id), Timestamped:
+  override def label: String = "article " + title
+
+Reflection.of[Article].declared.properties.map(_.name)   // title, body, label
+Reflection.of[Article].properties.map(_.name)            // title, body, label, created, id, createdBy
+```
+
+A Java class declares its record components first, in the order of the canonical constructor, then its bean
+properties (`getX()`, `isX()` for a `boolean`) in the order of the methods in its class file, then its public fields
+in the order of the fields there; javac writes both in declaration order. Its static fields are the properties of its
+companion, in the same order. Members of Java ancestors without a descriptor are not flattened.
+
+The order is decided by the generator from the module's TASTy and class files when it runs, and the runtime adds the
+inherited properties by the same rule on every platform, so it is the same on the JVM, in a native image, on Scala.js
+and on Scala Native, and from one build of the same sources to the next. `property(name)` is the first property of
+`properties` with that name. The phase-1 checks 52 and 53 and the phase-2 check 26 pin this order
+(`ap0/phase1/src/main/scala/p1/Order.scala`, `ap0/phase2/java/src/main/java/p2j/Reading.java`); a 1.x release does not
+change it ([compatibility.md](compatibility.md)).
+
 **Constructors and methods** take their arguments as `Any*` (`newInstance`, `invoke`) or as `Arguments`
 (`newInstanceWith`, `invokeWith`), which also passes arguments by name and leaves out those with defaults:
 

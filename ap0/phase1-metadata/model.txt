@@ -1,5 +1,5 @@
-# Decoded model of module com_anjunar_ap0_phase1 (ABI 4, format 2): 67 classes
-index (4975 bytes encoded)
+# Decoded model of module com_anjunar_ap0_phase1 (ABI 4, format 2): 83 classes
+index (6602 bytes encoded)
   metaAnnotations scala/annotation/static# carrier 17 [scala/annotation/meta/field#, scala/annotation/meta/getter#, scala/annotation/meta/beanGetter#, scala/annotation/meta/beanSetter#, scala/annotation/meta/param#, scala/annotation/meta/setter#]
   slot 0 p1/Account# Class p1.Account p1.Account
     annotations []
@@ -109,103 +109,156 @@ index (4975 bytes encoded)
   slot 34 p1/Num# Class p1.Num p1.Num
     annotations []
     baseClasses [java/io/Serializable#, scala/Product#, scala/Equals#, p1/Expr#, java/lang/Object#, scala/Matchable#, scala/Any#]
-  slot 35 p1/Overloads# Class p1.Overloads p1.Overloads
+  slot 35 p1/OrderedArticle# Class p1.OrderedArticle p1.OrderedArticle
+    annotations []
+    baseClasses [p1/OrderedEntity#, java/lang/Object#, scala/Matchable#, scala/Any#]
+  slot 36 p1/OrderedBase# Trait p1.OrderedBase p1.OrderedBase
     annotations []
     baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
-  slot 36 p1/Pair# Class p1.Pair p1.Pair
+    proxyable
+  slot 37 p1/OrderedBody# Class p1.OrderedBody p1.OrderedBody
+    annotations []
+    baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
+  slot 38 p1/OrderedCase# Class p1.OrderedCase p1.OrderedCase
     annotations []
     baseClasses [java/io/Serializable#, scala/Product#, scala/Equals#, java/lang/Object#, scala/Matchable#, scala/Any#]
-  slot 37 p1/Person# Class p1.Person p1.Person
+  slot 39 p1/OrderedDiamond# Class p1.OrderedDiamond p1.OrderedDiamond
+    annotations []
+    baseClasses [p1/OrderedRight#, p1/OrderedLeft#, p1/OrderedBase#, java/lang/Object#, scala/Matchable#, scala/Any#]
+  slot 40 p1/OrderedEntity# Class p1.OrderedEntity p1.OrderedEntity
     annotations []
     baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
-  slot 38 p1/Plain# Class p1.Plain p1.Plain
+  slot 41 p1/OrderedFeatured# Class p1.OrderedFeatured p1.OrderedFeatured
+    annotations []
+    baseClasses [p1/OrderedArticle#, p1/OrderedEntity#, java/lang/Object#, scala/Matchable#, scala/Any#]
+  slot 42 p1/OrderedLeft# Trait p1.OrderedLeft p1.OrderedLeft
+    annotations []
+    baseClasses [p1/OrderedBase#, java/lang/Object#, scala/Matchable#, scala/Any#]
+    proxyable
+  slot 43 p1/OrderedNamed# Trait p1.OrderedNamed p1.OrderedNamed
     annotations []
     baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
-  slot 39 p1/Planet# Enum p1.Planet p1.Planet
+    notProxyable its member p1.OrderedNamed.nickname is a val: a generated proxy cannot delegate a val per call; declare it as def (decision D3)
+  slot 44 p1/OrderedPerson# Class p1.OrderedPerson p1.OrderedPerson
+    annotations []
+    baseClasses [p1/OrderedTimestamped#, p1/OrderedNamed#, java/lang/Object#, scala/Matchable#, scala/Any#]
+  slot 45 p1/OrderedPost# Class p1.OrderedPost p1.OrderedPost
+    annotations []
+    baseClasses [p1/OrderedTimestamped#, p1/OrderedEntity#, java/lang/Object#, scala/Matchable#, scala/Any#]
+  slot 46 p1/OrderedPrivate# Class p1.OrderedPrivate p1.OrderedPrivate
+    annotations []
+    baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
+  slot 47 p1/OrderedRecord# Class p1.OrderedRecord p1.OrderedRecord
+    annotations []
+    baseClasses [p1/OrderedTimestamped#, p1/OrderedAudited#, java/lang/Object#, scala/Matchable#, scala/Any#]
+  slot 48 p1/OrderedRight# Trait p1.OrderedRight p1.OrderedRight
+    annotations []
+    baseClasses [p1/OrderedBase#, java/lang/Object#, scala/Matchable#, scala/Any#]
+    proxyable
+  slot 49 p1/OrderedSettings. Object p1.OrderedSettings p1.OrderedSettings$
+    annotations []
+    baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
+  slot 50 p1/OrderedTimestamped# Trait p1.OrderedTimestamped p1.OrderedTimestamped
+    annotations []
+    baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
+    notProxyable its member p1.OrderedTimestamped.created is a val: a generated proxy cannot delegate a val per call; declare it as def (decision D3)
+  slot 51 p1/Overloads# Class p1.Overloads p1.Overloads
+    annotations []
+    baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
+  slot 52 p1/Pair# Class p1.Pair p1.Pair
+    annotations []
+    baseClasses [java/io/Serializable#, scala/Product#, scala/Equals#, java/lang/Object#, scala/Matchable#, scala/Any#]
+  slot 53 p1/Person# Class p1.Person p1.Person
+    annotations []
+    baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
+  slot 54 p1/Plain# Class p1.Plain p1.Plain
+    annotations []
+    baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
+  slot 55 p1/Planet# Enum p1.Planet p1.Planet
     annotations []
     baseClasses [scala/reflect/Enum#, java/io/Serializable#, scala/Product#, scala/Equals#, java/lang/Object#, scala/Matchable#, scala/Any#]
-  slot 40 p1/Point# Class p1.Point p1.Point
+  slot 56 p1/Point# Class p1.Point p1.Point
     annotations [com/anjunar/scalaee/reflection/annotation/arrays#]
     baseClasses [java/io/Serializable#, scala/Product#, scala/Equals#, java/lang/Object#, scala/Matchable#, scala/Any#]
-  slot 41 p1/Probe# Class p1.Probe p1.Probe
+  slot 57 p1/Probe# Class p1.Probe p1.Probe
     annotations []
     baseClasses [p1/Probing#, java/lang/Object#, scala/Matchable#, scala/Any#]
-  slot 42 p1/Props# Class p1.Props p1.Props
+  slot 58 p1/Props# Class p1.Props p1.Props
     annotations []
     baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
-  slot 43 p1/Props. Object p1.Props p1.Props$
+  slot 59 p1/Props. Object p1.Props p1.Props$
     annotations []
     baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
-  slot 44 p1/Raised# Class p1.Raised p1.Raised
+  slot 60 p1/Raised# Class p1.Raised p1.Raised
     annotations []
     baseClasses [p1/Plain#, java/lang/Object#, scala/Matchable#, scala/Any#]
-  slot 45 p1/Savings# Class p1.Savings p1.Savings
+  slot 61 p1/Savings# Class p1.Savings p1.Savings
     annotations []
     baseClasses [p1/Account#, java/lang/Object#, scala/Matchable#, scala/Any#]
-  slot 46 p1/Sealed# Class p1.Sealed p1.Sealed
+  slot 62 p1/Sealed# Class p1.Sealed p1.Sealed
     annotations []
     baseClasses [java/io/Serializable#, scala/Product#, scala/Equals#, java/lang/Object#, scala/Matchable#, scala/Any#]
-  slot 47 p1/Sealed. Object p1.Sealed p1.Sealed$
+  slot 63 p1/Sealed. Object p1.Sealed p1.Sealed$
     annotations []
     baseClasses [scala/deriving/Mirror.Product#, scala/deriving/Mirror#, java/lang/Object#, scala/Matchable#, scala/Any#]
-  slot 48 p1/Shape# Class p1.Shape p1.Shape
+  slot 64 p1/Shape# Class p1.Shape p1.Shape
     annotations []
     baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
-  slot 49 p1/Shaped# Trait p1.Shaped p1.Shaped
+  slot 65 p1/Shaped# Trait p1.Shaped p1.Shaped
     annotations []
     baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
     notProxyable its member p1.Shaped.sides is a val: a generated proxy cannot delegate a val per call; declare it as def (decision D3)
-  slot 50 p1/Shelf# Class p1.Shelf p1.Shelf
+  slot 66 p1/Shelf# Class p1.Shelf p1.Shelf
     annotations []
     baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
-  slot 51 p1/Signal# Enum p1.Signal p1.Signal
+  slot 67 p1/Signal# Enum p1.Signal p1.Signal
     annotations []
     baseClasses [scala/reflect/Enum#, java/io/Serializable#, scala/Product#, scala/Equals#, java/lang/Object#, scala/Matchable#, scala/Any#]
-  slot 52 p1/Signal.Blink# EnumCase p1.Signal.Blink p1.Signal$Blink
+  slot 68 p1/Signal.Blink# EnumCase p1.Signal.Blink p1.Signal$Blink
     annotations []
     baseClasses [p1/Signal#, scala/reflect/Enum#, java/io/Serializable#, scala/Product#, scala/Equals#, java/lang/Object#, scala/Matchable#, scala/Any#]
-  slot 53 p1/Signal.Custom# EnumCase p1.Signal.Custom p1.Signal$Custom
+  slot 69 p1/Signal.Custom# EnumCase p1.Signal.Custom p1.Signal$Custom
     annotations []
     baseClasses [p1/Signal#, scala/reflect/Enum#, java/io/Serializable#, scala/Product#, scala/Equals#, java/lang/Object#, scala/Matchable#, scala/Any#]
-  slot 54 p1/Singletons# Class p1.Singletons p1.Singletons
+  slot 70 p1/Singletons# Class p1.Singletons p1.Singletons
     annotations []
     baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
-  slot 55 p1/Sink# Trait p1.Sink p1.Sink
+  slot 71 p1/Sink# Trait p1.Sink p1.Sink
     annotations []
     baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
     proxyable
-  slot 56 p1/Source# Trait p1.Source p1.Source
+  slot 72 p1/Source# Trait p1.Source p1.Source
     annotations []
     baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
     proxyable
-  slot 57 p1/Square# Class p1.Square p1.Square
+  slot 73 p1/Square# Class p1.Square p1.Square
     annotations []
     baseClasses [p1/Shaped#, java/lang/Object#, scala/Matchable#, scala/Any#]
-  slot 58 p1/Store# Class p1.Store p1.Store
+  slot 74 p1/Store# Class p1.Store p1.Store
     annotations []
     baseClasses [p1/Source#, java/lang/Object#, scala/Matchable#, scala/Any#]
-  slot 59 p1/Stored# Class p1.Stored p1.Stored
+  slot 75 p1/Stored# Class p1.Stored p1.Stored
     annotations []
     baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
-  slot 60 p1/Tagged# Class p1.Tagged p1.Tagged
+  slot 76 p1/Tagged# Class p1.Tagged p1.Tagged
     annotations []
     baseClasses [java/io/Serializable#, scala/Product#, scala/Equals#, java/lang/Object#, scala/Matchable#, scala/Any#]
-  slot 61 p1/Texts. Object p1.Texts p1.Texts$
+  slot 77 p1/Texts. Object p1.Texts p1.Texts$
     annotations []
     baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
-  slot 62 p1/Version# Class p1.Version p1.Version
+  slot 78 p1/Version# Class p1.Version p1.Version
     annotations []
     baseClasses [scala/math/Ordered#, java/lang/Comparable#, java/lang/Object#, scala/Matchable#, scala/Any#]
-  slot 63 p1/Window# Class p1.Window p1.Window
+  slot 79 p1/Window# Class p1.Window p1.Window
     annotations []
     baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
-  slot 64 p1/Zero. Object p1.Zero p1.Zero$
+  slot 80 p1/Zero. Object p1.Zero p1.Zero$
     annotations []
     baseClasses [scala/deriving/Mirror.Singleton#, scala/deriving/Mirror.Product#, scala/deriving/Mirror#, java/io/Serializable#, scala/Product#, scala/Equals#, p1/Expr#, java/lang/Object#, scala/Matchable#, scala/Any#]
-  slot 65 p1/hidden/Gate. Object p1.hidden.Gate p1.hidden.Gate$
+  slot 81 p1/hidden/Gate. Object p1.hidden.Gate p1.hidden.Gate$
     annotations []
     baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
-  slot 66 p1/hidden/Tokens. Object p1.hidden.Tokens p1.hidden.Tokens$
+  slot 82 p1/hidden/Tokens. Object p1.hidden.Tokens p1.hidden.Tokens$
     annotations []
     baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
 class p1/Account# (382 bytes encoded)
@@ -821,6 +874,291 @@ class p1/Num# (307 bytes encoded)
       parameter value: scala/Int# class #1
   property value. value Val: scala/Int# class #1 get 0 set - update 0
     field constructorParameter 0
+class p1/OrderedArticle# (386 bytes encoded)
+  fullName p1.OrderedArticle; binaryName p1.OrderedArticle; kind Class; runtimeClass #0
+  classes #0 _root_.p1.OrderedArticle, #1 _root_.java.lang.String, #2 _root_.scala.Long
+  parent p1/OrderedEntity#
+  base p1/OrderedArticle#
+  base p1/OrderedEntity#
+  base java/lang/Object#
+  base scala/Matchable#
+  base scala/Any#
+  constructor `<init>`(). index 0 primary
+    clause plain
+      parameter title: java/lang/String# class #1
+      parameter body: java/lang/String# class #1
+      parameter id: scala/Long# class #2
+  property title. title Val: java/lang/String# class #1 get 0 set -
+    field constructorParameter 0
+  property body. body Val: java/lang/String# class #1 get 1 set -
+    field constructorParameter 1
+  property label(). label Def: java/lang/String# class #1 get 2 set -
+    overrides [p1/OrderedEntity#label().]
+class p1/OrderedBase# (206 bytes encoded)
+  fullName p1.OrderedBase; binaryName p1.OrderedBase; kind Trait; runtimeClass #0
+  classes #0 _root_.p1.OrderedBase, #1 _root_.scala.Int
+  parent java/lang/Object#
+  base p1/OrderedBase#
+  base java/lang/Object#
+  base scala/Matchable#
+  base scala/Any#
+  modifiers abstract
+  property base(). base Def: scala/Int# class #1 get 0 set -
+class p1/OrderedBody# (568 bytes encoded)
+  fullName p1.OrderedBody; binaryName p1.OrderedBody; kind Class; runtimeClass #0
+  classes #0 _root_.p1.OrderedBody, #1 _root_.scala.Int, #2 _root_.java.lang.String, #3 _root_.scala.Long
+  parent java/lang/Object#
+  base p1/OrderedBody#
+  base java/lang/Object#
+  base scala/Matchable#
+  base scala/Any#
+  constructor `<init>`(). index 0 primary
+    clause plain
+      parameter zulu: scala/Int# class #1
+      parameter plain: scala/Int# class #1
+      parameter alpha: java/lang/String# class #2
+    clause plain
+      parameter mike: scala/Long# class #3
+  property zulu. zulu Val: scala/Int# class #1 get 0 set -
+    field constructorParameter 0
+  property alpha. alpha Var: java/lang/String# class #2 get 1 set 1
+    field constructorParameter 2
+  property mike. mike Val: scala/Long# class #3 get 2 set -
+    field constructorParameter 3
+  property yankee(). yankee Def: scala/Int# class #1 get 3 set -
+  property bravo. bravo Val: java/lang/String# class #2 get 4 set -
+    field
+  property xray. xray Var: scala/Int# class #1 get 5 set 5
+    field
+  property charlie. charlie LazyVal: scala/Int# class #1 get 6 set -
+    field
+  property whiskey(). whiskey Def: scala/Int# class #1 get 7 set 7
+  property echo. echo Val: scala/Int# class #1 get 8 set -
+    field
+  method delta(). delta index 0 returns scala/Int#
+    clause plain
+      parameter x: scala/Int# class #1
+class p1/OrderedCase# (499 bytes encoded)
+  fullName p1.OrderedCase; binaryName p1.OrderedCase; kind Class; runtimeClass #0
+  classes #0 _root_.p1.OrderedCase, #1 _root_.scala.Int, #2 _root_.java.lang.String, #3 _root_.scala.Boolean
+  parent java/lang/Object#
+  parent scala/Product#
+  parent java/io/Serializable#
+  base p1/OrderedCase#
+  base java/io/Serializable#
+  base scala/Product#
+  base scala/Equals#
+  base java/lang/Object#
+  base scala/Matchable#
+  base scala/Any#
+  modifiers final case
+  constructor `<init>`(). index 0 primary
+    clause plain
+      parameter zulu: scala/Int# class #1
+      parameter alpha: java/lang/String# class #2
+      parameter mike: scala/Boolean# class #3
+  property zulu. zulu Val: scala/Int# class #1 get 0 set - update 0
+    field constructorParameter 0
+  property alpha. alpha Val: java/lang/String# class #2 get 1 set - update 1
+    field constructorParameter 1
+  property mike. mike Val: scala/Boolean# class #3 get 2 set - update 2
+    field constructorParameter 2
+  property yankee(). yankee Def: scala/Int# class #1 get 3 set -
+  property bravo. bravo Val: java/lang/String# class #2 get 4 set -
+    field
+class p1/OrderedDiamond# (288 bytes encoded)
+  fullName p1.OrderedDiamond; binaryName p1.OrderedDiamond; kind Class; runtimeClass #0
+  classes #0 _root_.p1.OrderedDiamond, #1 _root_.scala.Int
+  parent java/lang/Object#
+  parent p1/OrderedLeft#
+  parent p1/OrderedRight#
+  base p1/OrderedDiamond#
+  base p1/OrderedRight#
+  base p1/OrderedLeft#
+  base p1/OrderedBase#
+  base java/lang/Object#
+  base scala/Matchable#
+  base scala/Any#
+  constructor `<init>`(). index 0 primary
+    clause plain
+  property own(). own Def: scala/Int# class #1 get 0 set -
+class p1/OrderedEntity# (321 bytes encoded)
+  fullName p1.OrderedEntity; binaryName p1.OrderedEntity; kind Class; runtimeClass #0
+  classes #0 _root_.p1.OrderedEntity, #1 _root_.scala.Long, #2 _root_.java.lang.String
+  parent java/lang/Object#
+  base p1/OrderedEntity#
+  base java/lang/Object#
+  base scala/Matchable#
+  base scala/Any#
+  modifiers open
+  constructor `<init>`(). index 0 primary
+    clause plain
+      parameter id: scala/Long# class #1
+  property id. id Val: scala/Long# class #1 get 0 set -
+    field constructorParameter 0
+  property createdBy. createdBy Val: java/lang/String# class #2 get 1 set -
+    field
+  property label(). label Def: java/lang/String# class #2 get 2 set -
+class p1/OrderedFeatured# (305 bytes encoded)
+  fullName p1.OrderedFeatured; binaryName p1.OrderedFeatured; kind Class; runtimeClass #0
+  classes #0 _root_.p1.OrderedFeatured, #1 _root_.java.lang.String, #2 _root_.scala.Int
+  parent p1/OrderedArticle#
+  base p1/OrderedFeatured#
+  base p1/OrderedArticle#
+  base p1/OrderedEntity#
+  base java/lang/Object#
+  base scala/Matchable#
+  base scala/Any#
+  constructor `<init>`(). index 0 primary
+    clause plain
+      parameter heading: java/lang/String# class #1
+  property rank. rank Val: scala/Int# class #2 get 0 set -
+    field
+class p1/OrderedLeft# (228 bytes encoded)
+  fullName p1.OrderedLeft; binaryName p1.OrderedLeft; kind Trait; runtimeClass #0
+  classes #0 _root_.p1.OrderedLeft, #1 _root_.scala.Int
+  parent java/lang/Object#
+  parent p1/OrderedBase#
+  base p1/OrderedLeft#
+  base p1/OrderedBase#
+  base java/lang/Object#
+  base scala/Matchable#
+  base scala/Any#
+  modifiers abstract
+  property left(). left Def: scala/Int# class #1 get 0 set -
+class p1/OrderedNamed# (250 bytes encoded)
+  fullName p1.OrderedNamed; binaryName p1.OrderedNamed; kind Trait; runtimeClass #0
+  classes #0 _root_.p1.OrderedNamed, #1 _root_.java.lang.String
+  parent java/lang/Object#
+  base p1/OrderedNamed#
+  base java/lang/Object#
+  base scala/Matchable#
+  base scala/Any#
+  modifiers abstract
+  property name(). name Def: java/lang/String# class #1 get 0 set -
+  property nickname. nickname Val: java/lang/String# class #1 get 1 set -
+    field
+class p1/OrderedPerson# (346 bytes encoded)
+  fullName p1.OrderedPerson; binaryName p1.OrderedPerson; kind Class; runtimeClass #0
+  classes #0 _root_.p1.OrderedPerson, #1 _root_.java.lang.String
+  parent java/lang/Object#
+  parent p1/OrderedNamed#
+  parent p1/OrderedTimestamped#
+  base p1/OrderedPerson#
+  base p1/OrderedTimestamped#
+  base p1/OrderedNamed#
+  base java/lang/Object#
+  base scala/Matchable#
+  base scala/Any#
+  constructor `<init>`(). index 0 primary
+    clause plain
+      parameter name: java/lang/String# class #1
+  property name. name Val: java/lang/String# class #1 get 0 set -
+    field constructorParameter 0
+    overrides [p1/OrderedNamed#name().]
+  property email. email Val: java/lang/String# class #1 get 1 set -
+    field
+class p1/OrderedPost# (406 bytes encoded)
+  fullName p1.OrderedPost; binaryName p1.OrderedPost; kind Class; runtimeClass #0
+  classes #0 _root_.p1.OrderedPost, #1 _root_.java.lang.String, #2 _root_.scala.Long
+  parent p1/OrderedEntity#
+  parent p1/OrderedTimestamped#
+  base p1/OrderedPost#
+  base p1/OrderedTimestamped#
+  base p1/OrderedEntity#
+  base java/lang/Object#
+  base scala/Matchable#
+  base scala/Any#
+  constructor `<init>`(). index 0 primary
+    clause plain
+      parameter title: java/lang/String# class #1
+      parameter body: java/lang/String# class #1
+      parameter id: scala/Long# class #2
+  property title. title Val: java/lang/String# class #1 get 0 set -
+    field constructorParameter 0
+  property body. body Val: java/lang/String# class #1 get 1 set -
+    field constructorParameter 1
+  property label(). label Def: java/lang/String# class #1 get 2 set -
+    overrides [p1/OrderedEntity#label().]
+class p1/OrderedPrivate# (467 bytes encoded)
+  fullName p1.OrderedPrivate; binaryName p1.OrderedPrivate; kind Class; runtimeClass #0
+  classes #0 _root_.p1.OrderedPrivate, #1 _root_.scala.Int
+  parent java/lang/Object#
+  base p1/OrderedPrivate#
+  base java/lang/Object#
+  base scala/Matchable#
+  base scala/Any#
+  privateAccess p0 private zulu: scala.Int r; p1 private bravo: scala.Int rw
+  constructor `<init>`(). index 0 primary
+    clause plain
+      parameter zulu: scala/Int# class #1
+      parameter alpha: scala/Int# class #1
+  property zulu. zulu Val: scala/Int# class #1 get 0 set - private
+    field constructorParameter 0
+  property alpha. alpha Val: scala/Int# class #1 get 1 set -
+    field constructorParameter 1
+  property mike. mike Val: scala/Int# class #1 get 2 set -
+    field
+  property bravo. bravo Var: scala/Int# class #1 get 3 set 3 private
+    field
+  property yankee(). yankee Def: scala/Int# class #1 get 4 set -
+class p1/OrderedRecord# (452 bytes encoded)
+  fullName p1.OrderedRecord; binaryName p1.OrderedRecord; kind Class; runtimeClass #0
+  classes #0 _root_.p1.OrderedRecord, #1 _root_.java.lang.String, #2 _root_.scala.Int
+  parent java/lang/Object#
+  parent p1/OrderedAudited#
+  parent p1/OrderedTimestamped#
+  base p1/OrderedRecord#
+  base p1/OrderedTimestamped#
+  base p1/OrderedAudited#
+  base java/lang/Object#
+  base scala/Matchable#
+  base scala/Any#
+  constructor `<init>`(). index 0 primary
+    clause plain
+  property payload. payload Val: java/lang/String# class #1 get 0 set -
+    field
+  property p1/OrderedAudited#auditor(). auditor Def: java/lang/String# class #1 get 1 set - flattened from p1/OrderedAudited#
+  property p1/OrderedAudited#revisionNo. revisionNo Val: scala/Int# class #2 get 2 set - flattened from p1/OrderedAudited#
+    field
+class p1/OrderedRight# (233 bytes encoded)
+  fullName p1.OrderedRight; binaryName p1.OrderedRight; kind Trait; runtimeClass #0
+  classes #0 _root_.p1.OrderedRight, #1 _root_.scala.Int
+  parent java/lang/Object#
+  parent p1/OrderedBase#
+  base p1/OrderedRight#
+  base p1/OrderedBase#
+  base java/lang/Object#
+  base scala/Matchable#
+  base scala/Any#
+  modifiers abstract
+  property right(). right Def: scala/Int# class #1 get 0 set -
+class p1/OrderedSettings. (271 bytes encoded)
+  fullName p1.OrderedSettings; binaryName p1.OrderedSettings$; kind Object; runtimeClass #0
+  classes #0 _root_.p1.OrderedSettings.type, #1 _root_.scala.Int
+  parent java/lang/Object#
+  base p1/OrderedSettings.type
+  base java/lang/Object#
+  base scala/Matchable#
+  base scala/Any#
+  modifiers final
+  property zulu. zulu Val: scala/Int# class #1 get 0 set -
+    field
+  property alpha(). alpha Def: scala/Int# class #1 get 1 set -
+  property mike. mike Var: scala/Int# class #1 get 2 set 2
+    field
+class p1/OrderedTimestamped# (258 bytes encoded)
+  fullName p1.OrderedTimestamped; binaryName p1.OrderedTimestamped; kind Trait; runtimeClass #0
+  classes #0 _root_.p1.OrderedTimestamped, #1 _root_.scala.Long
+  parent java/lang/Object#
+  base p1/OrderedTimestamped#
+  base java/lang/Object#
+  base scala/Matchable#
+  base scala/Any#
+  modifiers abstract
+  property created. created Val: scala/Long# class #1 get 0 set -
+    field
+  property age(). age Def: scala/Long# class #1 get 1 set -
 class p1/Overloads# (539 bytes encoded)
   fullName p1.Overloads; binaryName p1.Overloads; kind Class; runtimeClass #0
   classes #0 _root_.p1.Overloads, #1 _root_.scala.Int, #2 _root_.java.lang.String, #3 _root_.java.lang.CharSequence, #4 _root_.java.lang.Object
@@ -1419,7 +1757,7 @@ class p1/hidden/Tokens. (220 bytes encoded)
   modifiers final
   property shared. shared Val: p1/hidden/Secret# class #1 get 0 set -
     field
-types (65 declarations, 13604 bytes encoded)
+types (66 declarations, 13675 bytes encoded)
   skeleton java/io/Serializable# JavaInterface abstract
     bases java/io/Serializable#, scala/Any#
   skeleton java/lang/CharSequence# JavaInterface abstract
@@ -1442,6 +1780,8 @@ types (65 declarations, 13604 bytes encoded)
     bases p1/Layer0#, java/lang/Object#, scala/Matchable#, scala/Any#
   skeleton p1/Layer1# Trait abstract
     bases p1/Layer1#, p1/Layer0#, java/lang/Object#, scala/Matchable#, scala/Any#
+  skeleton p1/OrderedAudited# Trait abstract
+    bases p1/OrderedAudited#, java/lang/Object#, scala/Matchable#, scala/Any#
   skeleton p1/Probing# Trait abstract
     bases p1/Probing#, java/lang/Object#, scala/Matchable#, scala/Any#
   alias p1/Sealed.MirroredMonoType# = p1/Sealed#
