@@ -68,6 +68,6 @@ every check, on Linux and Windows.
 
 ## Status and licence
 
-1.0.0 will be the first release: the API is frozen and follows semantic versioning from here
-([compatibility.md](docs/guide/compatibility.md)). The build is `1.0.0-SNAPSHOT` until the release commit
-([release.md](docs/guide/release.md)). Scala EE Reflection is licensed under the MIT licence ([LICENSE](LICENSE)).
+1.0.0 is the first release, tagged `v1.0.0`: the API is frozen and follows semantic versioning from here
+([compatibility.md](docs/guide/compatibility.md)). Its artifacts go to Maven Central by the steps of
+[release.md](docs/guide/release.md). Scala EE Reflection is licensed under the MIT licence ([LICENSE](LICENSE)).

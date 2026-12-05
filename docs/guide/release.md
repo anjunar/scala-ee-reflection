@@ -1,8 +1,8 @@
 # Releasing Scala EE Reflection
 
-For the owner: the steps that publish a release to Maven Central. The build is prepared (1.0 freeze,
-[docs/phase6/freeze.md](../phase6/freeze.md), work item 8); nothing in it publishes by itself, and nothing here runs
-without the owner's credentials. Publishing to Maven Central works as in the owner's other repositories under
+For the owner: the steps that publish a release to Maven Central. The build was prepared in the 1.0 freeze
+([docs/phase6/freeze.md](../phase6/freeze.md), work item 8), and 1.0.0 is released as the tag `v1.0.0` (section 3);
+nothing in the build publishes by itself, and nothing here runs without the owner's credentials. Publishing to Maven Central works as in the owner's other repositories under
 `com.anjunar` (json-mapper, scalajs-ui): `publishSigned` stages a signed bundle, `scripts/publish-central.ps1` uploads
 it through the Central Portal API. No session of the project has published or uploaded anything.
 
@@ -10,7 +10,7 @@ it through the Central Portal API. No session of the project has published or up
 
 | Item | Where |
 |---|---|
-| Version `1.0.0-SNAPSHOT`, one version for every artifact, until the release commit sets `1.0.0` (section 3; review finding F10 of docs/phase6/freeze.md) | `version.sbt` |
+| One version for every artifact: a snapshot between releases; a release commit sets the release version and is tagged `v<version>`, and the commit after it sets the next snapshot (section 3; review finding F10 of docs/phase6/freeze.md) | `version.sbt` |
 | POM metadata: description, home page, SCM (`https://github.com/anjunar/scala-ee-reflection`), developer (`anjunar`, the repository's `git config user.name`, no e-mail address), `versionScheme := "early-semver"` | `build.sbt`, `ThisBuild / ...` |
 | Signing: `sbt-pgp` 2.4.0 (`publishSigned`) with the GnuPG of `GPG_COMMAND`, else `C:/Program Files/GnuPG/bin/gpg.exe`, else `gpg` on the path (`Global / gpgCommand`, as in json-mapper) | `project/plugins.sbt`, `build.sbt` |
 | Central Portal: `publishTo` is sbt's `localStaging` (`target/sona-staging`) for releases and Central's snapshot repository for snapshots; POMs without repositories (`pomIncludeRepository`) | `build.sbt` |
@@ -35,6 +35,10 @@ it through the Central Portal API. No session of the project has published or up
    uses the local GnuPG and its agent, which asks for the passphrase.
 
 ## 3. Releasing 1.0.0
+
+Done on 2026-12-05 by the main session: the commit "Release 1.0.0" on `master`, tagged `v1.0.0` once CI had passed
+on it, and the snapshot `1.0.1-SNAPSHOT` after it. Publishing it to Maven Central is the owner's step below. The steps
+stay the model for later releases (section 4).
 
 **The release commit** (made by the main session of the project, not by the owner's tools; review finding F10): on
 `master`, after the freeze is merged and the licence of section 2 is in, with CI green (including the job

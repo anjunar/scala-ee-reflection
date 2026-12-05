@@ -2,7 +2,7 @@
 
 Scala EE Reflection follows semantic versioning from 1.0.0 ([docs/guide/compatibility.md](docs/guide/compatibility.md)).
 
-## 1.0.0 (not yet published)
+## 1.0.0 (2026-12-05)
 
 The first release. Everything below is new; the notes for users of the unpublished development builds
 (`0.1.0-SNAPSHOT`) are at the end.
