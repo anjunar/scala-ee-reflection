@@ -25,7 +25,10 @@ object GitRevision {
   /** The value where git cannot name the commit. */
   val Unknown = "unknown"
 
-  @transient val gitRevision      = taskKey[String]("The commit the build is made from (git rev-parse HEAD), or \"unknown\" without git: the Git-Revision attribute of the published JARs (RR-V6)")
+  // Not @transient: sbt 2 leaves a transient key out of the cache input of every task that reads it, and the
+  // packageOptions appended below are cached tasks, so a new commit would replay the previous attribute, and with it the
+  // previous JAR (found by gitRevisionCheck). As a cache input, the revision's value is part of their key.
+  val gitRevision                 = taskKey[String]("The commit the build is made from (git rev-parse HEAD), or \"unknown\" without git: the Git-Revision attribute of the published JARs (RR-V6)")
   @transient val gitRevisionCheck = taskKey[Unit]("RR-V6: every published project's main, sources and Scaladoc JAR records the build's commit as Git-Revision; without git the value is \"unknown\"")
 
   private val CommitId = "[0-9a-f]{40}|[0-9a-f]{64}".r
@@ -51,8 +54,9 @@ object GitRevision {
   lazy val buildSetting: Setting[?] = ThisBuild / gitRevision := Def.uncached(of((ThisBuild / baseDirectory).value))
 
   /** For every published project (ReflectionBuild.publishedProjects): the attribute in its main, sources and Scaladoc
-    * JARs. sbt's packaging task is cached by its configuration, which includes the manifest attributes, so a new commit
-    * packages a new JAR and an old one is not replayed.
+    * JARs. Each append is a cached task whose key includes the revision's value (gitRevision is not transient), and
+    * sbt's packaging task is cached by its configuration, which includes the manifest attributes, so a new commit
+    * packages a new JAR and an old one is not replayed; gitRevisionCheck fails on a JAR with another revision.
     */
   lazy val manifestSettings: Seq[Setting[?]] = Seq(
     Compile / packageBin / packageOptions += Pkg.ManifestAttributes(Attribute -> gitRevision.value),
@@ -76,7 +80,7 @@ object GitRevision {
       val expected  = gitRevision.value
       val log       = streams.value.log
       val base      = (ThisBuild / baseDirectory).value
-      val out       = target.value / "git-revision" / "git-revision-check.txt"
+      val out       = base / "target" / "git-revision" / "git-revision-check.txt"
       val packaged = projects.flatMap { id =>
         Seq(
           Def.task(id + " main" -> (LocalProject(id) / Compile / packageBin).value),
