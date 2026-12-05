@@ -1,0 +1,42 @@
+# Validation's acceptance cases for RR-V1 and RR-V2: its scripted test validation/diagnostics (scala-ee-validation,
+# sbt-scala-ee-validation/src/sbt-test/validation/diagnostics), run from a scratch copy of Validation against Reflection
+# 1.0.0 (v10, tag v1.0.0) and 1.1 (v11, 17ac19c), each published into its own scratch Ivy home (tools/setup.sh, tools/acc.sh).
+# 1.0: the test as Validation has it. 1.1: the scratch copy's two v201a lines inverted (v201a/validationCheck must
+# pass, 'expect v201a error V201' must fail), because RR-V1 describes Plain; every other line as Validation has it.
+# Counts are lines of the scripted log that name the code (a diagnostic is printed once by the check and once by 'expect').
+
+## 1.0.0: exit 0
+V201 lines: 4
+R101 lines: 2
+R110 lines: 2
+[info] [warn] [reflection] warning R101 v112/src/main/scala/app/V112.scala:11:22: constructor app/Tags#`<init>`(). is not invocable: parameter tags: List[String @NotBlank] is outside the renderable subset
+[info] [warn] [reflection] warning R110 v112/src/main/scala/app/V112.scala:11:23: property app/Tags#tags. is not updatable: its type List[String @NotBlank] or a bound of the class is outside the renderable subset
+[info] [error] error V201 v201/src/main/scala/app/V201.scala:12:32 app.Holder.hidden: @Valid cascades into app.Hidden, which Scala EE Reflection does not describe (13.3)
+[info] [error] error V201 v201a/src/main/scala/app/V201a.scala:11:1 app.Plain: carries @NotBlank but is not described: the module's reflectionScope is Annotated, which describes only classes marked with @reflect (13.3). Mark the class with @reflect, or set reflectionScope := ReflectionScope.All
+[info] [warn] [reflection] warning R101 v206/src/main/scala/app/V206.scala:11:22: constructor app/Both#`<init>`(). is not invocable: parameter tags: List[String @NotBlank] is outside the renderable subset
+[info] [warn] [reflection] warning R110 v206/src/main/scala/app/V206.scala:11:52: property app/Both#tags. is not updatable: its type List[String @NotBlank] or a bound of the class is outside the renderable subset
+
+## 1.1: exit 0 (second run; the first stopped at the inverted check, which succeeded: 'Command succeeded but failure was expected')
+V201 lines: 2
+R101 lines: 0
+R110 lines: 0
+[info] [error] error V201 v201/src/main/scala/app/V201.scala:12:32 app.Holder.hidden: @Valid cascades into app.Hidden, which Scala EE Reflection does not describe (13.3)
+### v201a on 1.1
+[info] [info] info V301 - summary: 2 classes described, 2 with constraints; 2 constraints, 0 cross-property, 0 dependencies; 0 errors, 0 warnings, 0 infos, 0 hints; 1048 ms
+[info] [info] validationCheck[v201a]: no errors, in 1177 ms (forked JVM); <scripted-tmp>/target/out/jvm/scala-3.9.0/v201a/validation-check/com_example_v201a.txt
+### v112 and v206 on 1.1: Validation's own V112 and V206 (unchanged), no R101 or R110
+[info] [error] error V112 v112/src/main/scala/app/V112.scala:11:23 app.Tags.tags: @NotBlank on a type argument of List[String @NotBlank]: not validated while Scala EE Reflection does not render annotated types (RR-V2); write @Each(Array(new �())) on the property instead (6.4)
+[info] [error] error V112 v206/src/main/scala/app/V206.scala:11:52 app.Both.tags: @NotBlank on a type argument of List[String @NotBlank]: not validated while Scala EE Reflection does not render annotated types (RR-V2); write @Each(Array(new �())) on the property instead (6.4)
+[info] [warn] warning V206 v206/src/main/scala/app/V206.scala:11:52 app.Both.tags: both container element syntaxes: @Each, @EachKey or @EachValue, and @NotBlank on a type argument (6.4)
+### the same modules on 1.0
+[info] [error] error V112 v112/src/main/scala/app/V112.scala:11:23 app.Tags.tags: @NotBlank on a type argument of List[String @NotBlank]: not validated while Scala EE Reflection does not render annotated types (RR-V2); write @Each(Array(new �())) on the property instead (6.4)
+[info] [error] error V112 v206/src/main/scala/app/V206.scala:11:52 app.Both.tags: @NotBlank on a type argument of List[String @NotBlank]: not validated while Scala EE Reflection does not render annotated types (RR-V2); write @Each(Array(new �())) on the property instead (6.4)
+[info] [warn] warning V206 v206/src/main/scala/app/V206.scala:11:52 app.Both.tags: both container element syntaxes: @Each, @EachKey or @EachValue, and @NotBlank on a type argument (6.4)
+
+## the end of each log
+### 1.0
+[info] [success] elapsed time: 0 s
+[success] elapsed time: 75 s (0:01:15.0), cache 72%, 34 disk cache hits, 13 onsite tasks
+### 1.1
+[info] [success] elapsed time: 0 s
+[success] elapsed time: 61 s (0:01:01.0), cache 97%, 46 disk cache hits, 1 onsite task

@@ -5,17 +5,17 @@
 | Date | 2026-12-05 |
 | Scope | The minor release 1.1.0 for Scala EE Validation: RR-V1, RR-V2 and RR-V8 built, RR-V7 a design spike (`plan.md`) |
 | Branch | `claude/loving-faraday-6fc495`, cut from `master` at `5d983a9` (api, runtime, generator and plugin identical to `v1.0.0`); pushed, not merged, no tag, `version.sbt` unchanged (`1.0.1-SNAPSHOT`) |
-| Commits | `9fbd224` plan; `95fa55f` M1 (RR-V2); `bde1d5f`, `3318f70`, `4d0e0ca` M2 (RR-V1); `0d062dc`, `dd1040c`, `dd15c65`, `60f9613` M3 (RR-V8); `33d85c0` M4 (RR-V7); `f69e7f4` M5 (CHANGELOG, guides, native evidence); merges of `master` for its sample-script fixes, `49e949f` (`737d1f3`) and `d4b4402` (`29dfec8`); this report and the check evidence in the commit after them |
-| CI | Run 47493076426 on `49e949f`: the two Windows sample steps failed on `master`'s `737d1f3` (fixed by `29dfec8`, merged), every finished job else green; the run on the head in the hand-over (section 6) |
+| Commits | `9fbd224` plan; `95fa55f` M1 (RR-V2); `bde1d5f`, `3318f70`, `4d0e0ca` M2 (RR-V1); `0d062dc`, `dd1040c`, `dd15c65`, `60f9613` M3 (RR-V8); `33d85c0` M4 (RR-V7); `f69e7f4` M5 (CHANGELOG, guides, native evidence); merges of `master` for its sample-script fixes, `49e949f` (`737d1f3`) and `d4b4402` (`29dfec8`); this report and the check evidence in `17ac19c`; Validation's cold measurement (3.6) and its acceptance cases in the commit after it |
+| CI | Run 47499741183 on `17ac19c`: 17 of 17 jobs green. Earlier, run 47493076426 on `49e949f`: the two Windows sample steps failed on `master`'s `737d1f3` (fixed by `29dfec8`, merged). The run on the commit that adds 3.6 in the hand-over (section 6) |
 | Evidence | `docs/v1-1/evidence/` (rr-v1, rr-v2, rr-v8, checks) |
 
 ## 0. Summary
 
 | Request | Result |
 |---|---|
-| **RR-V1** member annotations make a class a root of `Annotated` | Built (rule 5 of the selection). `case class Person(@NotBlank name: String)` is described when `NotBlank` reaches `@reflect`; constructor parameters, `val`/`var`/`def` members, method parameters and annotated types inside their types (`List[String @NotBlank]`) count, inherited members as class annotations do. Scripted test `scope-annotated`: eight new roots, three negative cases. Realistic module with the member annotations marked instead of `Entity`: the same 90 packages described, 546 instead of 542 classes, native metadata +249,856 B (+1.4 %). |
-| **RR-V2** `Type.Annotated` rendered as its underlying type | Built. Members with `List[String @A]` or `Array[Int] @A` are invocable, case-class properties with them updatable; the model keeps `Type.Annotated`. Corpus with 3.9.0 and 3.10.1: scala-library R101 unchanged (103 and 104; none of them is an annotated type), scala3-compiler one R101 fewer, every generated source compiles. |
-| **RR-V8** cold first access on the JVM | Built, internal only. In a fresh JVM with a model shaped like Validation's (`ap0/cold-access`), medians of 31 rounds: first class 38.4 → 19.0 ms on C2, 46.3 → 20.7 ms on the Graal JIT, 18.4 → 3.9 ms with the JDK 25 AOT cache; next class 9.1 → 5.1, 11.4 → 6.4 and 5.5 → 1.9 ms; registry bootstrap unchanged. Cause: linking lambda and string-concatenation call sites, 64 % of the first walk's samples before, 6 % after. |
+| **RR-V1** member annotations make a class a root of `Annotated` | Built (rule 5 of the selection). `case class Person(@NotBlank name: String)` is described when `NotBlank` reaches `@reflect`; constructor parameters, `val`/`var`/`def` members, method parameters and annotated types inside their types (`List[String @NotBlank]`) count, inherited members as class annotations do. Scripted test `scope-annotated`: eight new roots, three negative cases. Realistic module with the member annotations marked instead of `Entity`: the same 90 packages described, 546 instead of 542 classes, native metadata +249,856 B (+1.4 %). Validation's acceptance case: its `diagnostics` scripted test no longer reports V201 for v201a's `Plain(@NotBlank name: String)` (3.6). |
+| **RR-V2** `Type.Annotated` rendered as its underlying type | Built. Members with `List[String @A]` or `Array[Int] @A` are invocable, case-class properties with them updatable; the model keeps `Type.Annotated`. Corpus with 3.9.0 and 3.10.1: scala-library R101 unchanged (103 and 104; none of them is an annotated type), scala3-compiler one R101 fewer, every generated source compiles. Validation's acceptance case: 2 R101 and 2 R110 for `List[String @NotBlank]` on 1.0.0, none on 1.1 (3.6). |
+| **RR-V8** cold first access on the JVM | Built, internal only. In a fresh JVM with a model shaped like Validation's (`ap0/cold-access`), medians of 31 rounds: first class 38.4 → 19.0 ms on C2, 46.3 → 20.7 ms on the Graal JIT, 18.4 → 3.9 ms with the JDK 25 AOT cache; next class 9.1 → 5.1, 11.4 → 6.4 and 5.5 → 1.9 ms; registry bootstrap unchanged. Cause: linking lambda and string-concatenation call sites, 64 % of the first walk's samples before, 6 % after. In Validation's own `bench.Cold` (3.6): `BBooking` 48.2 → 29.4 ms, `Booking` 8.6 → 4.8 to 5.2 ms, with the AOT cache 5.7 → 2.7 ms. **`Booking` under 5 ms without the AOT cache is not reached**: at the limit on this machine, about 6 ms on Validation's; the rest is mostly decoding, unchanged since 1.0 (decision D12). `GroupTerms`' step from revision 13 to 1.0 is 6c's F2: six Scala `Set` classes that Reflection's decoder loaded in the first class are now loaded by Validation's own `Set("name", "email")` in `GroupTerms` (proved by loading them first: 4.76 → 3.73 ms); no change in Reflection (D11). |
 | **RR-V7** per-class reach on Scala.js | Design note `rr-v7-reach.md`, **not built**: the only path that gains anything (referenced linking per library module, about −26 % of Validation's gzipped growth) fits ABI 4 formally but is not small and needs two owner decisions; proposed for 1.2.0. |
 
 Compatibility with 1.0: MiMa and TASTy-MiMa against 1.0.0 pass; ABI 4 unchanged, `verify-abi-compat.ps1` passes (the archived 1.0.0 modules
@@ -240,6 +240,137 @@ runs with the same script fitted. The generator's own time is 0.14 s longer on t
 rule 5 runs only under `Annotated` and RR-V2's renderer change adds one case, so it is not explained beyond the spread
 of the runs (3.33 to 5.33 s on the head, 3.36 to 3.64 s on the base). Every first edit took longer on both sides.
 
+### 3.6 Validation's cold measurement: GroupTerms and Booking (`evidence/rr-v8/validation/`)
+
+**Input.** Validation measured 1.0 in its own cold benchmark (`scala-ee-validation/docs/reflection-1.0/report.md` §5,
+cold triplets): `GroupTerms` got 1.2 to 1.7 ms slower from revision 13 to 1.0, above Validation's budget of 5 ms per
+class, and `Booking` stayed at about 10 ms. The orchestration session asked for the cause of the first (a bisection
+over the merges between `0edbb13` and `v1.0.0`) and for `Booking` under 5 ms without the AOT cache if achievable, said
+plainly if not.
+
+**Method.** Validation's own `bench.Cold`: the registry, the factory, then Validation's metadata build of `BBooking`
+(first class), `Booking`, `ScheduleEvent`, `GroupTerms` and `RequirementDraft`, each timed. For each candidate, Reflection
+at that commit was published into a scratch Ivy home and a scratch copy of Validation (read-only sibling) was built
+against it (`tools/setup.sh`); the generated classes of `Booking` and `GroupTerms` are identical on revision 13,
+`e771680`, 1.0.0 and 1.1 (the same `javap -c -p -constants` output). One fresh JVM
+per candidate and round, `-Xms1g -Xmx1g`, processor affinity `0xFFFF`, the candidates' order rotating and reversed
+every other round, 31 rounds, medians with interquartile ranges (`tools/cold-n.ps1`). Configurations: `default`
+(GraalVM 25's default JIT, as Validation ran it), `c2` (`-XX:-EnableJVMCI`), `aot` (JDK 25's AOT cache, trained once
+per candidate with the measured command) and `aot-c2`. This machine is faster than Validation's: 1.0's `Booking` is 8.6 ms here
+against Validation's about 10 ms, a factor of about 1.2.
+
+**The range.** On `master`'s first-parent line, `0edbb13` (revision 13) already contains 6a-X (`fc08cd7`), 6a-T
+(`a5ecf08`) and 6a-P (`df95dec`); between it and `v1.0.0` lie the merges of 6b (`8de344c`) and 6c (`2254b13`) and two
+document merges. Medians in ms, `default` (`bisect-default.txt`, `bisect-6c-default.txt`):
+
+| Candidate | BBooking | Booking | GroupTerms | RequirementDraft |
+|---|---:|---:|---:|---:|
+| revision 13, `0edbb13` | 51.04 | 8.24 | **3.61** | 3.80 |
+| 6b merged, `8de344c` | 52.01 | 8.73 | **3.82** | 3.78 |
+| 6c merged, `2254b13` | 47.78 | 8.56 | **4.68** | 4.37 |
+| `v1.0.0` | 48.18 | 8.57 | **4.68** | 4.47 |
+| 1.1 (`17ac19c`) | 29.36 | 4.82 | **4.43** | 4.02 |
+
+Inside 6c (second run, 31 rounds): revision 13 3.76, 6b 3.75; 6c's section A with its review applied (`e771680`, on
+revision 13, before 6b came in) 4.67; 6c after merging 6b (`1430c11`) 4.58; `b68ae90` 4.67, `c3671d7` 4.90, `8eac9ef`
+4.71, the merge `2254b13` 4.75. 6b leaves `GroupTerms` where it was; the step is 6c's section A, and of its two commits `e771680`
+(the review applied): `f88b1ee` still has the decoder's `Set` below, `e771680` drops it.
+
+**The cause.** In `GroupTerms`'s window of `-Xlog:class+load`, `e771680` and 1.1 load six classes of the Scala library
+that revision 13 does not load there: `ListSet`, `Set$Set3`, `Set$Set4`, `MapOps$LazyImmutableKeySet`,
+`HashMap$HashKeySet`, `SetBuilderImpl` (`groupterms-loads-*.txt`). Their loading stack
+(`-XX:LogClassLoadingCauseFor`, `cause-listset-*.txt`) is Validation's own initialiser: `Set$.apply` in
+`AnswerableFields$.<clinit>` (`Set("name", "email")`), which runs when `GroupTerms`'s generated `annotationInstance`
+constructs `@Satisfies(AnswerableFields)`. On revision 13 the same classes were loaded earlier, in the first class, by
+Reflection's decoder: its modifiers record checked every word against `Set("abstract", "final", "sealed", "case", "open",
+"value")`. 6c's review finding F2 (`e771680`) dropped that check (an unknown modifier is one of a later release,
+ignored), so Reflection no longer touches these classes and Validation's initialiser pays for loading them.
+
+**The proof.** A harness that loads the six classes before `bench.Cold` (`tools/Preload.java`), against a control
+that loads nothing through the same harness (`tools/Direct.java`), 31 rounds (`preload-default.txt`):
+
+| GroupTerms, ms | control | the six classes loaded first |
+|---|---:|---:|
+| revision 13 (no harness) | 3.86 | — |
+| 1.0.0 | 4.76 | **3.73** |
+| 1.1 | 4.60 | **3.82** |
+
+`RequirementDraft` has the same mechanism with one more class (`HashCollisionSetNode`, `requirementdraft-loads-*.txt`)
+and recovers in part (1.0.0 4.57 → 4.22 ms). With the AOT cache, which loads classes from its archive, `GroupTerms` is
+not slower on 1.0 than on revision 13 (2.57 against 2.73 ms; `configs-aot.txt`).
+
+So the 1.2 to 1.7 ms are Scala library classes that were loaded in the first class on revision 13 and are now loaded in
+`GroupTerms` by Validation's code: a shift, not new work. The first class got cheaper in the same step (51.0 → 47.8 ms
+from revision 13 to 6c). Reflection does not take them back (decision D11). Validation can keep `GroupTerms` under its
+budget on its side: a `Reserved` that does not build a 2-element `Set` in a rule's initialiser, or loading such classes
+in its own warm-up. With 1.1 `GroupTerms` is 4.43 to 4.60 ms here (three sets of runs), about 5.3 to 5.5 ms on
+Validation's machine; with the six classes loaded first 3.82 ms.
+
+**Booking.** Medians in ms, 31 rounds per configuration (`configs-*.txt`, `bisect-default.txt`):
+
+| Configuration | revision 13 | 1.0.0 | 1.1 |
+|---|---:|---:|---:|
+| `default` (Graal JIT) | 8.24 | 8.57 | **4.82** (4.68 to 5.21) |
+| `c2` | 8.32 | 8.60 | **5.20** (4.71 to 5.77) |
+| `aot` (AOT cache, default JIT) | 5.43 | 5.66 | **2.70** (2.61 to 2.95) |
+| `aot-c2` (AOT cache, `-XX:-EnableJVMCI` in training and run) | 5.13 | 5.27 | **2.64** (2.38 to 2.81) |
+
+1.1's `Booking` in `default` across the four sets of runs: 4.82, 5.06, 5.13 and 5.13 ms (`bisect-default.txt`,
+`diag-verify.txt`, the controls of `preload-default.txt`).
+
+**Said plainly: under 5 ms without the AOT cache is not reached.** 1.1 cuts `Booking` from 8.6 to 4.8 to 5.2 ms on this
+machine, at the limit, not under it with margin; on Validation's machine that is about 6 ms. With the AOT cache it is
+2.6 to 2.7 ms. The first class, `BBooking`, goes from 48 to 29 ms (`default`) and from 22.5 to 9.6 ms (`aot`).
+
+**What remains in Booking** (JFR, 60 recordings per side of `Profile cold BBooking Booking` with 1 ms sampling, the
+main thread's samples in `Booking`'s metadata build; `tools/Analyse.java`, `jfr-booking-*.txt`):
+
+| | 1.0.0 | 1.1 |
+|---|---:|---:|
+| Samples | 202 | 101 |
+| Effective annotations, inherited members (closure linking; `dd1040c`) | 70 (35 %) | 4 (4 %) |
+| Decoding, `SpecCodec` | 55 (27 %) | 56 (55 %) |
+| Validation's own code | 33 (16 %) | 20 (20 %) |
+| Class loading | 20 (10 %) | 9 (9 %) |
+| Descriptor building, registry, generated code | 24 | 12 |
+
+Decoding costs the same on both sides and is spread over the decoder: no line holds more than 4 of its 56 samples (the
+record loop of `decodeClass`, the type table, reading numbers, the checksum). `Booking`'s walk decodes five classes
+(`Booking`, `Named`, `Username`, `Slug`, `ReportAsSingleViolation`; `Booking` is 94 records, 3.8 KB) and loads 26
+classes (`booking-loads-v11.txt`). Two diagnostics, 21 rounds (`diag-verify.txt`): without bytecode verification of
+application classes (`-XX:-BytecodeVerificationRemote`), `Booking` is 4.73 against 5.06 ms; without the JDK's CDS
+archive 5.02 ms. Verification is 0.3 ms of it, the JDK's classes nothing.
+
+The remaining lever is the decoder: a pass shaped for the interpreter (one `PropertySpec` per property instead of a copy
+per extension record, the derived-rule pass folded into the record loop) or member blocks decoded lazily. Both change the
+code that reads every ABI 4 module of every release, for an estimate of 0.5 to 1.3 ms (decoding is about half of the
+samples, and samples miss time spent in the VM). Not in this release (decision D12); proposed for 1.2.0 with
+Validation's `bench.Cold` as its measure (section 9).
+
+**The AOT cache on GraalVM.** With the default JIT both the cache's assembly and every run with it log "Mismatched
+values for property jdk.module.addmods: jdk.internal.vm.ci" and "Disabling optimized module handling": GraalVM's JIT
+adds its JVMCI module to one side only. With `-XX:-EnableJVMCI` in training and run (`aot-c2`)
+the factory takes 0.51 instead of 1.70 ms and `BBooking` 7.17 instead of 9.61 ms; `Booking` 2.64 against 2.70 ms.
+Validation's measurement with the AOT cache can use it.
+
+**Validation's acceptance cases** (`acceptance-diagnostics.txt`). Validation's scripted test `validation/diagnostics`,
+run from a scratch copy of Validation against 1.0.0 and against 1.1, each in its own scratch Ivy home (`tools/acc.sh`):
+
+| In the scripted log | 1.0.0 | 1.1 |
+|---|---:|---:|
+| Lines with `V201` (each diagnostic printed by the check and by `expect`) | 4: v201 and v201a | **2: v201 only** |
+| `R101` | 2: `Tags`, `Both` (`List[String @NotBlank]`) | **0** |
+| `R110` | 2: the same | **0** |
+| Exit | 0 | 0 |
+
+1.0.0 reproduces Validation's counts ("4× V201 in scope Annotated", "2× R101 and 2× R110"). On 1.1, v201a's
+`final case class Plain(@NotBlank name: String)` in the `Annotated` scope is described ("2 classes described, 2 with
+constraints; … 0 errors"; RR-V1), v201's `@Valid` into an `@unreflected` class keeps its V201, and `List[String
+@NotBlank]` raises neither R101 nor R110 (RR-V2). Validation's test as it stands expects v201a's V201, so the 1.1 run
+inverted its two v201a lines in the scratch copy; every other step ran as Validation has it and passed. Validation's own
+V112 and V206 for `List[String @NotBlank]` are reported on both sides: their text ("not validated while Scala EE
+Reflection does not render annotated types (RR-V2)") is Validation's to revise with 1.1.
+
 ## 4. RR-V7: per-class reach on Scala.js (M4, `33d85c0`)
 
 `docs/v1-1/rr-v7-reach.md`. On Scala.js (and in native images and Scala Native) every described class's metadata is
@@ -299,8 +430,10 @@ their tests (scripted 12 of 12, the Scala.js conformance) and failed in the samp
 `-Dplugin.version` of `master`'s `737d1f3` did not reach the sample's build, which resolved the samples' fallback 1.0.0,
 not on Maven Central (`sample-js-sbt.txt` of the job's artifact). `master`'s own run on `737d1f3` (47492695456) failed
 the same way; `master` fixed it in `29dfec8` (the scripts write the version into the copied sample), merged here as
-`d4b4402`. The run on the head, the commit that adds this report, cannot be named in it: its id and result are in the
-hand-over to the orchestration session (`1.1.0-handover.md` in the shared notes) and in the session's final message.
+`d4b4402`. Run 47499741183 on `17ac19c`, the commit that added this report: 17 of 17 jobs green, both Windows sample
+jobs included. Section 3.6 and its evidence came in the commit after it (documents and evidence only); the run on that
+commit cannot be named in it: its id and result are in the hand-over to the orchestration session
+(`1.1.0-handover.md` in the shared notes) and in the session's final message.
 
 ## 7. Decisions
 
@@ -325,6 +458,9 @@ Taken by recommendation, under the task's instruction to decide and list.
 | D8 | The reported measurement | Without a pause between the walks; the pause run reported apart | With `--pause`: the idle processor after it dominates the next walk |
 | D9 | `x r` for modules of the 1.1.0 generator | None: nothing in them needs a 1.1 runtime | `x r 1.1` "to be safe": it would make 1.0 runtimes reject compatible modules |
 | D10 | CHANGELOG | A section "## 1.1.0 (not yet published)" above 1.0.0; the 1.0.1 branch adds its own section at the same place, so the merge of both needs the two sections in order (1.1.0 above 1.0.1) | — |
+| D11 | `GroupTerms`' step from revision 13 to 1.0 (3.6) | No change in Reflection: the six Scala `Set` classes are now loaded by Validation's own initialiser instead of Reflection's decoder; the first class got cheaper by as much. Reported to Validation with the proof and two ways to avoid it on its side | Loading those classes in the runtime again (a `Set` in the decoder or a warm-up): work for Validation's code in Reflection, paid by every program |
+| D12 | `Booking` under 5 ms without the AOT cache (3.6) | Not reached in 1.1.0 and said so: 4.8 to 5.2 ms here, about 6 ms on Validation's machine; 2.6 to 2.7 ms with the AOT cache. The remaining lever, the ABI 4 decoder, is proposed for 1.2.0 with Validation's `bench.Cold` as its measure | Rewriting the decoder's record loop in this minor release: the code every module of every release goes through, for an estimated 0.5 to 1.3 ms |
+| D13 | How 3.6 measures | Validation's own `bench.Cold` against Reflection built at each candidate, published into scratch Ivy homes, a scratch copy of Validation per candidate, 31 interleaved rounds per set; the cause proved by loading the classes first against a control through the same harness | Reflection's `ap0/cold-access` model: it does not have Validation's initialisers, which carry the cause |
 
 ## 8. Proposed changes to `docs/ARCHITECTURE.md` (for the doc session)
 
@@ -354,7 +490,7 @@ with the figures of 3.5:
 
 And, reported without a budget, a row or paragraph:
 
-> **Cold first access (1.1.0, Validation's RR-V8; E-NEXT).** A fresh JVM reading the metadata of a model of Validation's shape (`ap0/cold-access`, 18 classes, 122 annotations) as Validation's metadata build does: the first class 38.4 → 19.0 ms on C2, 46.3 → 20.7 ms on the Graal JIT and 18.4 → 3.9 ms with the JDK 25 AOT cache; the next class 9.1 → 5.1, 11.4 → 6.4 and 5.5 → 1.9 ms (medians of 31 interleaved rounds against the 1.0.0 runtime). The first-read path links no lambda or string-concatenation call sites any more; what remains is loading and decoding the metadata classes.
+> **Cold first access (1.1.0, Validation's RR-V8; E-NEXT).** A fresh JVM reading the metadata of a model of Validation's shape (`ap0/cold-access`, 18 classes, 122 annotations) as Validation's metadata build does: the first class 38.4 → 19.0 ms on C2, 46.3 → 20.7 ms on the Graal JIT and 18.4 → 3.9 ms with the JDK 25 AOT cache; the next class 9.1 → 5.1, 11.4 → 6.4 and 5.5 → 1.9 ms (medians of 31 interleaved rounds against the 1.0.0 runtime). The first-read path links no lambda or string-concatenation call sites any more; what remains is loading and decoding the metadata classes. In Validation's own cold benchmark (its metadata build, GraalVM's default JIT, 31 rounds against the 1.0.0 runtime) the first class takes 48.2 → 29.4 ms and the next, `Booking`, 8.6 → 4.8 ms, with the AOT cache 5.7 → 2.7 ms.
 
 **13.7** or 16 (open points), from RR-V7: per-class reach on the closed-world platforms is not built; the design (referenced linking per library module) and its two owner decisions are in `docs/v1-1/rr-v7-reach.md`, proposed for 1.2.0.
 
@@ -363,6 +499,13 @@ And, reported without a budget, a row or paragraph:
 ## 9. Open points and follow-ups
 
 * RR-V7 for 1.2.0: the owner's decisions (i) and (ii) of section 4.
-* The remaining first-access cost is decoding (`SpecCodec.decodeClass`) and class loading; a smaller encoding or lazy
-  decoding per member would be a separate measurement, not needed for Validation's request.
+* RR-V8, second step, for 1.2.0 (D12): the remaining first-access cost is decoding (`SpecCodec.decodeClass`, 55 % of
+  `Booking`'s samples, unchanged since 1.0) and class loading. A decoding pass shaped for the interpreter or lazily
+  decoded member blocks, measured with Validation's `bench.Cold` (`evidence/rr-v8/validation/tools/`), would be needed
+  for `Booking` under 5 ms on Validation's machine without the AOT cache.
+* For Validation (3.6, D11): `GroupTerms` pays for loading six Scala `Set` classes in `AnswerableFields$.<clinit>`
+  (`Set("name", "email")`); about 0.8 to 0.9 ms of its 4.4 to 4.8 ms here. With the AOT cache on GraalVM, training
+  and running with `-XX:-EnableJVMCI` keeps the module handling optimised (factory 1.70 → 0.51 ms, `BBooking` 9.6 →
+  7.2 ms). Its scripted test `validation/diagnostics` expects v201a's V201, which 1.1 no longer raises, and its V112
+  names RR-V2 as missing.
 * `CHANGELOG.md` and the 1.0.1 branch: see D10 when both are merged.

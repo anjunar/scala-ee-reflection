@@ -1,0 +1,1 @@
+sample1ms.jfc: jfr configure --input profile 'jdk.ExecutionSample#period=1 ms' --output sample1ms.jfc

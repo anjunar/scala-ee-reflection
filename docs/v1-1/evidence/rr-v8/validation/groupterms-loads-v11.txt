@@ -1,0 +1,23 @@
+[0.285s] com.anjunar.scalaee.validation.tests.GroupTerms$$Reflection source: <bisect>/v11/val/target/out/jvm/scala-3.9.0/scala-ee-validation-tests/scala-ee-validation-tests_3-0.1.0-SNAPSHOT.jar
+[0.286s] com.anjunar.scalaee.validation.tests.AnswerableFields$ source: <bisect>/v11/val/target/out/jvm/scala-3.9.0/scala-ee-validation-tests/scala-ee-validation-tests_3-0.1.0-SNAPSHOT.jar
+[0.286s] com.anjunar.scalaee.validation.tests.SafeConsents$ source: <bisect>/v11/val/target/out/jvm/scala-3.9.0/scala-ee-validation-tests/scala-ee-validation-tests_3-0.1.0-SNAPSHOT.jar
+[0.286s] com.anjunar.scalaee.validation.constraints.Max source: <bisect>/v11/val/target/out/jvm/scala-3.9.0/scala-ee-validation/scala-ee-validation_3-0.1.0-SNAPSHOT.jar
+[0.286s] com.anjunar.scalaee.validation.constraints.Max$ source: <bisect>/v11/val/target/out/jvm/scala-3.9.0/scala-ee-validation/scala-ee-validation_3-0.1.0-SNAPSHOT.jar
+[0.287s] com.anjunar.scalaee.validation.constraints.Max$$Reflection source: <bisect>/v11/val/target/out/jvm/scala-3.9.0/scala-ee-validation/scala-ee-validation_3-0.1.0-SNAPSHOT.jar
+[0.287s] com.anjunar.scalaee.validation.internal.validators.MaxValidator$ source: <bisect>/v11/val/target/out/jvm/scala-3.9.0/scala-ee-validation/scala-ee-validation_3-0.1.0-SNAPSHOT.jar
+[0.287s] com.anjunar.scalaee.validation.constraints.LessThan source: <bisect>/v11/val/target/out/jvm/scala-3.9.0/scala-ee-validation/scala-ee-validation_3-0.1.0-SNAPSHOT.jar
+[0.287s] com.anjunar.scalaee.validation.constraints.LessThan$ source: <bisect>/v11/val/target/out/jvm/scala-3.9.0/scala-ee-validation/scala-ee-validation_3-0.1.0-SNAPSHOT.jar
+[0.287s] com.anjunar.scalaee.validation.constraints.LessThan$$Reflection source: <bisect>/v11/val/target/out/jvm/scala-3.9.0/scala-ee-validation/scala-ee-validation_3-0.1.0-SNAPSHOT.jar
+[0.288s] com.anjunar.scalaee.validation.internal.validators.LessThanValidator$ source: <bisect>/v11/val/target/out/jvm/scala-3.9.0/scala-ee-validation/scala-ee-validation_3-0.1.0-SNAPSHOT.jar
+[0.288s] java.util.regex.CharPredicates source: shared objects file
+[0.288s] java.util.regex.CharPredicates$$Lambda/0x800000025 source: shared objects file
+[0.288s] java.util.regex.Pattern$$Lambda/0x80000002f source: shared objects file
+[0.288s] java.util.regex.Pattern$Dollar source: shared objects file
+[0.289s] scala.collection.immutable.ListSet source: <sbt-boot>/scala-3.9.0/lib/scala-library.jar
+[0.289s] scala.collection.immutable.Set$Set3 source: <sbt-boot>/scala-3.9.0/lib/scala-library.jar
+[0.289s] scala.collection.immutable.Set$Set4 source: <sbt-boot>/scala-3.9.0/lib/scala-library.jar
+[0.289s] scala.collection.immutable.MapOps$LazyImmutableKeySet source: <sbt-boot>/scala-3.9.0/lib/scala-library.jar
+[0.289s] scala.collection.immutable.HashMap$HashKeySet source: <sbt-boot>/scala-3.9.0/lib/scala-library.jar
+[0.289s] scala.collection.immutable.SetBuilderImpl source: <sbt-boot>/scala-3.9.0/lib/scala-library.jar
+[0.290s] scala.util.matching.Regex source: <sbt-boot>/scala-3.9.0/lib/scala-library.jar
+[0.290s] scala.util.matching.UnanchoredRegex source: <sbt-boot>/scala-3.9.0/lib/scala-library.jar
