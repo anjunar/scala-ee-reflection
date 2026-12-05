@@ -100,6 +100,13 @@ trait ClassDescriptor[T] extends AnnotatedElement:
   /** Properties declared by the class (including those of ancestors without descriptor, flattened into it), then those
     * inherited from described base classes in linearisation order, with types as seen from this class; members that
     * are overridden are left out (7.4, ADR-012). Members of `Any`, `AnyRef`, `Object` and `Product` are excluded.
+    *
+    * The order is a promise (since 1.0.1; docs/guide/user-guide.md, section 3, "The order of properties"), the same on
+    * every platform:
+    *   - first [[declared]]`.properties`, in their order;
+    *   - then, for each described base class or trait in linearisation order, nearest first (`class C extends A, B`:
+    *     `B`, then `A`), that base's declared properties in their order, without its private members and without a
+    *     property that one listed before overrides or has the name of; a base reached twice contributes once.
     */
   def properties: Seq[Property[T, ?]]
 
@@ -618,7 +625,19 @@ trait DeclaredMembers[T]:
   /** The declared constructors, as [[ClassDescriptor.constructors]]. */
   def constructors: Seq[Constructor[T]]
 
-  /** The declared properties, in declaration order. */
+  /** The declared properties, in declaration order. The order is a promise (since 1.0.1; docs/guide/user-guide.md,
+    * section 3, "The order of properties"), the same on every platform:
+    *   - the primary constructor's `val` and `var` parameters, clause by clause, as written (every parameter of a case
+    *     class's first clause is a `val`; a plain parameter is no property);
+    *   - the members of the body as written: `val`, `var`, `lazy val` and parameterless `def`, whatever the kind, each
+    *     in its place; with `derives PrivateAccess` private and protected ones too, each in its place;
+    *   - the members flattened from ancestors without descriptor, ancestor by ancestor in linearisation order, each
+    *     one's members as written, without those the class or a nearer ancestor overrides.
+    *
+    * A Java class declares its record components in the order of the canonical constructor, then its bean properties
+    * in the order of its class file's methods, then its public fields in the order of its class file's fields (javac
+    * writes both in declaration order).
+    */
   def properties: Seq[Property[T, ?]]
 
   /** The declared property with that name. */

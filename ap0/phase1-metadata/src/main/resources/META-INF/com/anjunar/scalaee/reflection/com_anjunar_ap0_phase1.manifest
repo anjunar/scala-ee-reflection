@@ -35,6 +35,22 @@ d p1.Meter
 d p1.Names
 d p1.Note
 d p1.Num
+d p1.OrderedArticle
+d p1.OrderedBase
+d p1.OrderedBody
+d p1.OrderedCase
+d p1.OrderedDiamond
+d p1.OrderedEntity
+d p1.OrderedFeatured
+d p1.OrderedLeft
+d p1.OrderedNamed
+d p1.OrderedPerson
+d p1.OrderedPost
+d p1.OrderedPrivate
+d p1.OrderedRecord
+d p1.OrderedRight
+d p1.OrderedSettings$
+d p1.OrderedTimestamped
 d p1.Overloads
 d p1.Pair
 d p1.Person
@@ -68,12 +84,22 @@ d p1.Zero$
 d p1.hidden.Gate$
 d p1.hidden.Tokens$
 p p1.Catalog$Visitor
+p p1.OrderedBase
+p p1.OrderedLeft
+p p1.OrderedRight
 p p1.Sink
 p p1.Source
 q p1.Animal it%20is%20a%20sealed%20trait:%20the%20generated%20proxy%20class,%20in%20another%20file,%20cannot%20extend%20it
 q p1.Expr it%20is%20a%20sealed%20trait:%20the%20generated%20proxy%20class,%20in%20another%20file,%20cannot%20extend%20it
+q p1.OrderedNamed its%20member%20p1.OrderedNamed.nickname%20is%20a%20val:%20a%20generated%20proxy%20cannot%20delegate%20a%20val%20per%20call;%20declare%20it%20as%20def%20(decision%20D3)
+q p1.OrderedTimestamped its%20member%20p1.OrderedTimestamped.created%20is%20a%20val:%20a%20generated%20proxy%20cannot%20delegate%20a%20val%20per%20call;%20declare%20it%20as%20def%20(decision%20D3)
 q p1.Shaped its%20member%20p1.Shaped.sides%20is%20a%20val:%20a%20generated%20proxy%20cannot%20delegate%20a%20val%20per%20call;%20declare%20it%20as%20def%20(decision%20D3)
 r p1.Catalog$Visitor p1/Catalog.Visitor# 0 p1/Catalog.Visitor#visit(). p1/Catalog.Visitor#visit().
+r p1.OrderedBase p1/OrderedBase# 1 p1/OrderedBase#base(). p1/OrderedBase#base().
+r p1.OrderedLeft p1/OrderedLeft# 1 p1/OrderedLeft#left(). p1/OrderedLeft#left().
+r p1.OrderedLeft p1/OrderedBase# 1 p1/OrderedBase#base(). p1/OrderedBase#base().
+r p1.OrderedRight p1/OrderedRight# 1 p1/OrderedRight#right(). p1/OrderedRight#right().
+r p1.OrderedRight p1/OrderedBase# 1 p1/OrderedBase#base(). p1/OrderedBase#base().
 r p1.Sink p1/Sink# 0 p1/Sink#put(). p1/Sink#put().
 r p1.Source p1/Source# 1 p1/Source#next(). p1/Source#next().
 c p1.Account p1/Account# 1 p1/Account#balance. = -
@@ -123,6 +149,40 @@ c p1.Measures p1/Measures# 0 p1/Measures#longer(). = -
 c p1.Names p1/Names# 1 p1/Names#last. = -
 c p1.Names p1/Names# 2 p1/Names#last. p1/Names#`last_=`(). -
 c p1.Names p1/Names# 0 p1/Names#put(). = -
+c p1.OrderedArticle p1/OrderedArticle# 1 p1/OrderedArticle#title. = -
+c p1.OrderedArticle p1/OrderedArticle# 1 p1/OrderedArticle#body. = -
+c p1.OrderedArticle p1/OrderedArticle# 1 p1/OrderedArticle#label(). = -
+c p1.OrderedBody p1/OrderedBody# 1 p1/OrderedBody#zulu. = -
+c p1.OrderedBody p1/OrderedBody# 1 p1/OrderedBody#alpha. = -
+c p1.OrderedBody p1/OrderedBody# 2 p1/OrderedBody#alpha. p1/OrderedBody#`alpha_=`(). -
+c p1.OrderedBody p1/OrderedBody# 1 p1/OrderedBody#mike. = -
+c p1.OrderedBody p1/OrderedBody# 1 p1/OrderedBody#yankee(). = -
+c p1.OrderedBody p1/OrderedBody# 1 p1/OrderedBody#bravo. = -
+c p1.OrderedBody p1/OrderedBody# 1 p1/OrderedBody#xray. = -
+c p1.OrderedBody p1/OrderedBody# 2 p1/OrderedBody#xray. p1/OrderedBody#`xray_=`(). -
+c p1.OrderedBody p1/OrderedBody# 1 p1/OrderedBody#charlie. = -
+c p1.OrderedBody p1/OrderedBody# 1 p1/OrderedBody#whiskey(). = -
+c p1.OrderedBody p1/OrderedBody# 2 p1/OrderedBody#whiskey(). p1/OrderedBody#`whiskey_=`(). -
+c p1.OrderedBody p1/OrderedBody# 1 p1/OrderedBody#echo. = -
+c p1.OrderedBody p1/OrderedBody# 0 p1/OrderedBody#delta(). = -
+c p1.OrderedDiamond p1/OrderedDiamond# 1 p1/OrderedDiamond#own(). = -
+c p1.OrderedEntity p1/OrderedEntity# 1 p1/OrderedEntity#id. = -
+c p1.OrderedEntity p1/OrderedEntity# 1 p1/OrderedEntity#createdBy. = -
+c p1.OrderedEntity p1/OrderedEntity# 1 p1/OrderedEntity#label(). = -
+c p1.OrderedFeatured p1/OrderedFeatured# 1 p1/OrderedFeatured#rank. = -
+c p1.OrderedPerson p1/OrderedPerson# 1 p1/OrderedPerson#name. = -
+c p1.OrderedPerson p1/OrderedPerson# 1 p1/OrderedPerson#email. = -
+c p1.OrderedPost p1/OrderedPost# 1 p1/OrderedPost#title. = -
+c p1.OrderedPost p1/OrderedPost# 1 p1/OrderedPost#body. = -
+c p1.OrderedPost p1/OrderedPost# 1 p1/OrderedPost#label(). = -
+c p1.OrderedPrivate p1/OrderedPrivate# 1 p1/OrderedPrivate#zulu. = -
+c p1.OrderedPrivate p1/OrderedPrivate# 1 p1/OrderedPrivate#alpha. = -
+c p1.OrderedPrivate p1/OrderedPrivate# 1 p1/OrderedPrivate#mike. = -
+c p1.OrderedPrivate p1/OrderedPrivate# 1 p1/OrderedPrivate#bravo. = -
+c p1.OrderedPrivate p1/OrderedPrivate# 1 p1/OrderedPrivate#yankee(). = -
+c p1.OrderedRecord p1/OrderedRecord# 1 p1/OrderedRecord#payload. = -
+c p1.OrderedRecord p1/OrderedRecord# 1 p1/OrderedAudited#auditor(). = -
+c p1.OrderedRecord p1/OrderedRecord# 1 p1/OrderedAudited#revisionNo. = -
 c p1.Overloads p1/Overloads# 1 p1/Overloads#constant. = -
 c p1.Overloads p1/Overloads# 0 p1/Overloads#pick(). = -
 c p1.Overloads p1/Overloads# 0 p1/Overloads#pick(+1). = -
@@ -168,4 +228,4 @@ c p1.Stored p1/Stored# 1 p1/Stored#computed(). = -
 c p1.Window p1/Window# 1 p1/Window#width. = -
 c p1.Window p1/Window# 1 p1/Window#height. = -
 c p1.Window p1/Window# 1 p1/Window#area(). = -
-z 2EA602A7
+z 975D9A37

@@ -82,6 +82,9 @@ What counts as public: everything in [api-1.0.md](api-1.0.md). In particular:
   and by the runtime and generator of the same release), the plugin's package `com.anjunar.scalaee.reflection.sbt.internal`
   and its measurement task `reflectionBench` (review finding F11), the text of messages, the sizes and timings of 14.4
   (budgets, not promises), and build-time initialisation in a native image (a verified configuration, F9).
+- **The order of `properties` and `declared.properties`** ([user-guide.md](user-guide.md#3-reading-the-registry),
+  "The order of properties"; documented in 1.0.1 for Scala EE Validation's RR-V4, unchanged since 1.0.0) is documented
+  behaviour: every 1.x release lists the properties of the same sources in the same order, on every platform.
 - **Deprecation:** an API element is deprecated for at least one minor release before a major release removes it.
 
 ## 3. How it is checked
@@ -94,6 +97,7 @@ What counts as public: everything in [api-1.0.md](api-1.0.md). In particular:
 | ABI across builds | this runtime rejects modules of ABI 3 and earlier package names with the ABI message; modules of the archived ABI 4 build (the tag `v1.0.0` once it exists, before that `0d22ece`) load on this runtime with the member counts their own runtime gave, and their generated code runs on it: constructors, methods, properties, and target-less, delegating, class and intercepted proxies, without a `LinkageError` (E3, review finding F8) | `scripts/verify-abi-compat.ps1`, CI job `scenarios` (and with Scala 3.10.1 in `scala-next-scenarios`) |
 | Forward reading | a 1.0 reader skips unknown records and modifier words; `x r` of a later release is rejected with both releases named | unit tests (`ForwardCompatibilityCodecSuite`, `SpecCodecSuite`, `EntryPointCodecSuite`) |
 | One release | the runtime refuses an api of another release; the plugin fails the build on a resolved api or runtime of another release | `RegistryAssemblySuite`; the plugin's update check |
+| Order of properties (1.0.1) | the order of the user guide for constructor, body, private, flattened and inherited properties of Scala classes, traits and objects, and for Java classes and records | phase-1 checks 52 and 53 (JVM, native image, Scala.js, Scala Native: CI jobs `checks`, `scalajs-core`, `scala-native`), phase-2 check 26 (Java: JVM and native image) |
 | Collections on the runtime path, sizes | no new Scala collection type on the runtime path; native metadata ≤ 450 bytes per member, ≤ 4.5 KB class file per generated class | `collectionUsageCheck`, `size-and-corpus` |
 
 The baselines are a set of published versions, one per line in `project/compatibility-baselines.txt` (1.0.0 today);

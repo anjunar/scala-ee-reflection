@@ -26,6 +26,7 @@ object Phase1Checks:
     enumCases()
     categories()
     phase1b()
+    propertyOrder()
     println(s"Summary: $passed passed, $failed failed")
     // A failed check ends the main with an exception: exit code 1 on the JVM, in a native image and on Node.js
     // (System.exit does not exist on Scala.js; docs/platforms/scalajs-core.md, milestone 3).
@@ -653,6 +654,57 @@ object Phase1Checks:
         result
       )
       result
+    }
+
+  // ---------------------------------------------------------------------------------------------------------------
+  // 1.0.1, RR-V4 (docs/guide/user-guide.md, section 3, "The order of properties"): the order of `properties` and
+  // `declared.properties` that the guide promises. Fixture: p1/Order.scala. Each line names a class, its properties in
+  // order and, after `|`, its declared ones; `<C` marks a property inherited from the described class C, `<=` one
+  // flattened into the class from an ancestor without descriptor.
+
+  private def propertyOrder(): Unit =
+    def order(d: ClassDescriptor[?]): String =
+      val all = d.properties.map(p => p.name + (if !p.isInherited then "" else if p.declaringClass eq d then "<=" else "<" + p.declaringClass.name))
+      d.name + ": " + all.mkString(" ") + " | " + d.declared.properties.map(_.name).mkString(" ")
+    check(52, "order of properties: constructor vals and vars of every clause, then the body in declaration order, private members in their place, objects") {
+      val body = Reflection.of[OrderedBody]
+      val kinds = body.properties.map(p => p.name + ":" + p.kind + (if p.isWritable then "/w" else "")).mkString(" ")
+      val priv  = Reflection.of[OrderedPrivate].properties.map(p => p.name + (if p.visibility == Visibility.Private then "/private" else "")).mkString(" ")
+      val lines = Seq(order(Reflection.of[OrderedCase]), order(body), order(Reflection.of[OrderedPrivate]), order(Reflection.of[OrderedSettings.type]))
+      expect(
+        lines == Seq(
+          "OrderedCase: zulu alpha mike yankee bravo | zulu alpha mike yankee bravo",
+          "OrderedBody: zulu alpha mike yankee bravo xray charlie whiskey echo | zulu alpha mike yankee bravo xray charlie whiskey echo",
+          "OrderedPrivate: zulu alpha mike bravo yankee | zulu alpha mike bravo yankee",
+          "OrderedSettings: zulu alpha mike | zulu alpha mike"
+        ) && kinds == "zulu:Val alpha:Var/w mike:Val yankee:Def bravo:Val xray:Var/w charlie:LazyVal whiskey:Def/w echo:Val" &&
+          priv == "zulu/private alpha mike bravo/private yankee",
+        lines.mkString("; ") + " / " + kinds + " / " + priv
+      )
+      lines.mkString("; ") + "; kinds " + kinds + "; visibility " + priv
+    }
+    check(53, "order of properties: own, then flattened from ancestors without descriptor, then described base classes in linearisation order, each once") {
+      val lines = Seq(
+        order(Reflection.of[OrderedArticle]),
+        order(Reflection.of[OrderedFeatured]),
+        order(Reflection.of[OrderedPerson]),
+        order(Reflection.of[OrderedPost]),
+        order(Reflection.of[OrderedDiamond]),
+        order(Reflection.of[OrderedRecord])
+      )
+      val ids = Reflection.of[OrderedFeatured].properties.map(_.id.value).mkString(" ")
+      expect(
+        lines == Seq(
+          "OrderedArticle: title body label id<OrderedEntity createdBy<OrderedEntity | title body label",
+          "OrderedFeatured: rank title<OrderedArticle body<OrderedArticle label<OrderedArticle id<OrderedEntity createdBy<OrderedEntity | rank",
+          "OrderedPerson: name email created<OrderedTimestamped age<OrderedTimestamped nickname<OrderedNamed | name email",
+          "OrderedPost: title body label created<OrderedTimestamped age<OrderedTimestamped id<OrderedEntity createdBy<OrderedEntity | title body label",
+          "OrderedDiamond: own right<OrderedRight left<OrderedLeft base<OrderedBase | own",
+          "OrderedRecord: payload auditor<= revisionNo<= created<OrderedTimestamped age<OrderedTimestamped | payload auditor revisionNo"
+        ),
+        lines.mkString("; ") + " / " + ids
+      )
+      lines.mkString("; ") + "; OrderedFeatured ids " + ids
     }
 
   // ---------------------------------------------------------------------------------------------------------------

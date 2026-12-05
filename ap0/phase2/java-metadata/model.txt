@@ -1,5 +1,5 @@
-# Decoded model of module com_anjunar_ap0_phase2_java (ABI 4, format 2): 14 classes
-index (1012 bytes encoded)
+# Decoded model of module com_anjunar_ap0_phase2_java (ABI 4, format 2): 15 classes
+index (1078 bytes encoded)
   slot 0 p2j/Bean# JavaClass p2j.Bean p2j.Bean
     annotations []
     baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
@@ -24,23 +24,26 @@ index (1012 bytes encoded)
   slot 7 p2j/Point. Object p2j.Point p2j.Point$
     annotations []
     baseClasses []
-  slot 8 p2j/ScalaBean# Class p2j.ScalaBean p2j.ScalaBean
+  slot 8 p2j/Reading# JavaRecord p2j.Reading p2j.Reading
+    annotations []
+    baseClasses [java/lang/Record#, java/lang/Object#, scala/Matchable#, scala/Any#]
+  slot 9 p2j/ScalaBean# Class p2j.ScalaBean p2j.ScalaBean
     annotations []
     baseClasses [p2j/Bean#, java/lang/Object#, scala/Matchable#, scala/Any#]
-  slot 9 p2j/Shape# JavaInterface p2j.Shape p2j.Shape
+  slot 10 p2j/Shape# JavaInterface p2j.Shape p2j.Shape
     annotations []
     baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
     proxyable
-  slot 10 p2j/Shape. Object p2j.Shape p2j.Shape$
+  slot 11 p2j/Shape. Object p2j.Shape p2j.Shape$
     annotations []
     baseClasses []
-  slot 11 p2j/Shapes. Object p2j.Shapes p2j.Shapes$
+  slot 12 p2j/Shapes. Object p2j.Shapes p2j.Shapes$
     annotations []
     baseClasses [java/lang/Object#, scala/Matchable#, scala/Any#]
-  slot 12 p2j/SpecialBean# JavaClass p2j.SpecialBean p2j.SpecialBean
+  slot 13 p2j/SpecialBean# JavaClass p2j.SpecialBean p2j.SpecialBean
     annotations []
     baseClasses [p2j/Bean#, java/lang/Object#, scala/Matchable#, scala/Any#]
-  slot 13 p2j/Square# JavaClass p2j.Square p2j.Square
+  slot 14 p2j/Square# JavaClass p2j.Square p2j.Square
     annotations []
     baseClasses [p2j/Shape#, java/lang/Object#, scala/Matchable#, scala/Any#]
 class p2j/Bean# (899 bytes encoded)
@@ -192,6 +195,25 @@ class p2j/Point. (118 bytes encoded)
   javaStatics
   method origin(). origin index 0 returns p2j/Point#
     clause plain
+class p2j/Reading# (402 bytes encoded)
+  fullName p2j.Reading; binaryName p2j.Reading; kind JavaRecord; runtimeClass #0
+  classes #0 _root_.p2j.Reading, #1 _root_.java.lang.String, #2 _root_.scala.Double
+  parent java/lang/Record#
+  base p2j/Reading#
+  base java/lang/Record#
+  base java/lang/Object#
+  base scala/Matchable#
+  base scala/Any#
+  modifiers final
+  constructor `<init>`(). index 0 primary
+    clause plain
+      parameter unit: java/lang/String# class #1
+      parameter value: scala/Double# class #2
+  property unit(). unit JavaRecordComponent: java/lang/String# class #1 get 0 set -
+    constructorParameter 0
+  property value(). value JavaRecordComponent: scala/Double# class #2 get 1 set -
+    constructorParameter 1
+  property getLabel(). label JavaBean: java/lang/String# class #1 get 2 set -
 class p2j/ScalaBean# (247 bytes encoded)
   fullName p2j.ScalaBean; binaryName p2j.ScalaBean; kind Class; runtimeClass #0
   classes #0 _root_.p2j.ScalaBean, #1 _root_.java.lang.String
