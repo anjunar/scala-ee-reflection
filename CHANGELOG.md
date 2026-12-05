@@ -2,6 +2,29 @@
 
 Scala EE Reflection follows semantic versioning from 1.0.0 ([docs/guide/compatibility.md](docs/guide/compatibility.md)).
 
+## 1.0.1 (not yet published)
+
+A patch release for two requests of Scala EE Validation. The API, the ABI of generated code (4) and the behaviour are
+those of 1.0.0; MiMa and TASTy-MiMa compare it with 1.0.0.
+
+- **The order of properties is documented and pinned** (RR-V4). `ClassDescriptor.properties` and
+  `declared.properties` list properties in an order that 1.0.0 already had and that is now part of the 1.x promise
+  ([user guide, section 3, "The order of properties"](docs/guide/user-guide.md#3-reading-the-registry);
+  [compatibility.md](docs/guide/compatibility.md)):
+  - the constructor's `val` and `var` parameters, clause by clause;
+  - then the body as written, including private members of a class that `derives PrivateAccess`;
+  - then members flattened from ancestors without descriptor;
+  - then each described base class or trait in linearisation order, nearest first, once;
+  - Java: record components in canonical order, then bean properties, then public fields.
+
+  The order is the same on the JVM, in a native image, on Scala.js and on Scala Native. The Scaladoc of both
+  `properties` states it. New checks pin it: phase-1 checks 52 and 53 (JVM, native image, Scala.js, Scala Native) and
+  phase-2 check 26 (Java classes and records).
+- **Every published JAR names its commit** (RR-V6): the manifest attribute `Git-Revision` in the main, sources and
+  Scaladoc JAR of every published artifact carries the full commit id the release was built from, or `unknown` when
+  it was built without Git ([release.md, section 1](docs/guide/release.md#1-what-the-build-already-has)). Class
+  files, TASTy and generated files are unchanged, so the build stays reproducible; `gitRevisionCheck` checks it in CI.
+
 ## 1.0.0 (2026-12-05)
 
 The first release. Everything below is new; the notes for users of the unpublished development builds
