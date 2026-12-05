@@ -29,12 +29,6 @@ if ($IvyHome) {
 # docs/phase6/platforms.md, work item 3). The publish step keeps the arguments without it.
 $runArgs = @($sbtArgs)
 if ($ScalaVersion) { $runArgs += "-Dscala.version=$ScalaVersion" }
-# The sample resolves the plugin of this build, the version of version.sbt, through the system property plugin.version:
-# its project/plugins.sbt falls back to the latest release, which a snapshot build has not published (CI run
-# 47482750332 on 82e99fb, the first commit after the release).
-$pluginVersion = [regex]::Match((Get-Content -Raw (Join-Path $Root 'version.sbt')), 'version\s*:=\s*"([^"]+)"').Groups[1].Value
-if (-not $pluginVersion) { throw 'Could not read the version from version.sbt' }
-$runArgs += "-Dplugin.version=$pluginVersion"
 Set-Location $Root
 if (-not $SkipPublish) {
   $null = Invoke-SbtCommands -Batch -TimeoutMinutes 25 -LogFile (Join-Path $Ev 'sample-js-publish.txt') -SbtArgs $sbtArgs -Commands `
@@ -45,6 +39,8 @@ if (-not $SkipPublish) {
 
 $work = Join-Path ([IO.Path]::GetTempPath()) ('scala-ee-sample-js-' + [Guid]::NewGuid().ToString('N').Substring(0, 8))
 Copy-Item -Recurse (Join-Path $Root 'samples/hello-js') $work
+# The copy resolves the plugin of this build, not the latest release its fallback names (SbtClient.ps1).
+Set-SamplePluginVersion $work (Get-BuildVersion $Root)
 $saved = $env:SBT_LOCAL_CACHE
 $env:SBT_LOCAL_CACHE = Join-Path $work '.action-cache'
 try {

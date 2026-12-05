@@ -76,3 +76,23 @@ function Stop-SbtServer([string]$LogFile) {
     $null = Invoke-SbtCommands -Commands 'shutdown' -LogFile $LogFile -TimeoutMinutes 5 -NoThrow
   }
 }
+
+# The version of the build in $Root (its version.sbt).
+function Get-BuildVersion([string]$Root) {
+  $v = [regex]::Match((Get-Content -Raw (Join-Path $Root 'version.sbt')), 'version\s*:=\s*"([^"]+)"').Groups[1].Value
+  if (-not $v) { throw "Could not read the version from $(Join-Path $Root 'version.sbt')" }
+  return $v
+}
+
+# Writes $Version into the fallback of a copied sample's project/plugins.sbt (`sys.props.getOrElse("plugin.version",
+# ...)`), so that the copy resolves the plugin of this build. The samples fall back to the latest release, which a
+# snapshot build has not published. A system property -Dplugin.version is no substitute: on GitHub's Windows runner it
+# did not reach the sample's build definition (CI run 47492695456 on 737d1f3), and the BSP server that verify-bsp.ps1
+# starts from the connection file gets none at all. Used by verify-sample*.ps1 and verify-bsp.ps1.
+function Set-SamplePluginVersion([string]$SampleDir, [string]$Version) {
+  $file = Join-Path $SampleDir 'project/plugins.sbt'
+  $pattern = 'getOrElse\("plugin\.version", "[^"]*"\)'
+  $text = Get-Content -Raw $file
+  if ([regex]::Matches($text, $pattern).Count -ne 1) { throw "Expected one plugin.version fallback in $file" }
+  [IO.File]::WriteAllText($file, ($text -replace $pattern, "getOrElse(`"plugin.version`", `"$Version`")"))
+}
