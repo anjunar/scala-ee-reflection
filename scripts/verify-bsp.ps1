@@ -25,14 +25,8 @@ if (-not $SkipPublish) {
 
 $work = Join-Path ([IO.Path]::GetTempPath()) ('scala-ee-bsp-' + [Guid]::NewGuid().ToString('N').Substring(0, 8))
 Copy-Item -Recurse (Join-Path $Root 'samples/hello') $work
-# The copy resolves the plugin of this build, the version of version.sbt. The sample's project/plugins.sbt falls back to
-# the latest release, which a snapshot build has not published, and the BSP server that the probe starts from the
-# connection file gets no system property plugin.version: so the copy's fallback is set to this build's version.
-$pluginVersion = [regex]::Match((Get-Content -Raw (Join-Path $Root 'version.sbt')), 'version\s*:=\s*"([^"]+)"').Groups[1].Value
-if (-not $pluginVersion) { throw 'Could not read the version from version.sbt' }
-$pluginsSbt = Join-Path $work 'project/plugins.sbt'
-$pluginsText = (Get-Content -Raw $pluginsSbt) -replace 'getOrElse\("plugin\.version", "[^"]*"\)', "getOrElse(`"plugin.version`", `"$pluginVersion`")"
-[IO.File]::WriteAllText($pluginsSbt, $pluginsText)
+# The copy resolves the plugin of this build, not the latest release its fallback names (SbtClient.ps1).
+Set-SamplePluginVersion $work (Get-BuildVersion $Root)
 $saved = $env:SBT_LOCAL_CACHE
 $env:SBT_LOCAL_CACHE = Join-Path $work '.action-cache'
 try {
