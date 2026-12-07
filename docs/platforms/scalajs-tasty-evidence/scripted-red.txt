@@ -1,0 +1,76 @@
+# sbt --server "sbtScalaEeReflection/scripted reflection/scalajs" with the new regression in the test (app.Main calls
+# js.JSON.stringify) and the generator WITHOUT the fix (Generator.scala of 29dfec8). 2026-12-07, Windows 11, Scala 3.9.0,
+# Scala.js 1.23.0. Lines of the scripted run from the generator's error on; ANSI colours removed.
+
+[info] [info] [app] done compiling
+[error] -- Error: app\src\main\scala\app\Main.scala:25:23 ------------------------------
+[error] 25 |    println("json: " + js.JSON.stringify(js.Array(area.toInt, scaled.radius.toInt)))
+[error]    |                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+[error]    |undefined: scala.scalajs.js.JSON.stringify # -1: TermRef(TermRef(TermRef(ThisType(TypeRef(NoPrefix,module class scalajs)),object js),object JSON),stringify) at readTasty
+[error] 1 error found
+[info] [info] reflectionGenerate[com_example_app]: error: 1 TASTy file(s) of the module cannot be read, so their classes are not described; a clean build of the module repairs a file that incremental compilation left stale (R20). classes=0 written=0 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=31 generator-ms=519 type-infos=0 type-bytes=0 in 520 ms (class loader, cached, layout ${OUT}/sjs1/scala-3.9.0/app/src_managed/reflect;${OUT}/sjs1/scala-3.9.0/app/resource_managed/reflect;${OUT}/sjs1/scala-3.9.0/app/reflect-diagnostics/reflect;${OUT}/sjs1/scala-3.9.0/app/reflect-archive/com_example_app.zip)
+[info] [error] error R111 app/Main.tasty: the classes of this TASTy file of the module are not described: the TASTy inspector cannot read it (its errors are printed above). If an annotation class it uses changed, incremental compilation left it stale (R20): a clean build of the module repairs it (sbt: clean, then compile).
+[info] [error] java.lang.RuntimeException: reflection generator failed for com_example_app: error: 1 TASTy file(s) of the module cannot be read, so their classes are not described; a clean build of the module repairs a file that incremental compilation left stale (R20). classes=0 written=0 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=31 generator-ms=519 type-infos=0 type-bytes=0
+[info] [error] 	at scala.sys.package$.error(package.scala:29)
+[info] [error] 	at com.anjunar.scalaee.reflection.sbt.ScalaEeReflectionPlugin$.passSettings$$anonfun$18$$anonfun$1(ScalaEeReflectionPlugin.scala:445)
+[info] [error] 	at sbt.util.ActionCache$.organicTask$1(ActionCache.scala:135)
+[info] [error] 	at sbt.util.ActionCache$.cache(ActionCache.scala:235)
+[info] [error] 	at com.anjunar.scalaee.reflection.sbt.ScalaEeReflectionPlugin$.passSettings$$anonfun$18(ScalaEeReflectionPlugin.scala:462)
+[info] [error] 	at scala.Function1.$anonfun$compose$1(Function1.scala:79)
+[info] [error] 	at scala.Function1.$anonfun$compose$1(Function1.scala:79)
+[info] [error] 	at sbt.std.Transform$$anon$3.work(Transform.scala:76)
+[info] [error] 	at sbt.std.Transform$$anon$3.work(Transform.scala:76)
+[info] [error] 	at sbt.Execute.submit$$anonfun$1$$anonfun$1(Execute.scala:282)
+[info] [error] 	at sbt.internal.util.ErrorHandling$.wideConvert(ErrorHandling.scala:21)
+[info] [error] 	at sbt.Execute.work(Execute.scala:292)
+[info] [error] 	at sbt.Execute.submit$$anonfun$1(Execute.scala:282)
+[info] [error] 	at sbt.ConcurrentRestrictions$$anon$4.$anonfun$2(ConcurrentRestrictions.scala:276)
+[info] [error] 	at sbt.CompletionService$$anon$2.call(CompletionService.scala:81)
+[info] [error] 	at sbt.CompletionService$$anon$2.call(CompletionService.scala:80)
+[info] [error] 	at java.base/java.util.concurrent.FutureTask.run(FutureTask.java:328)
+[info] [error] 	at java.base/java.util.concurrent.Executors$RunnableAdapter.call(Executors.java:545)
+[info] [error] 	at java.base/java.util.concurrent.FutureTask.run(FutureTask.java:328)
+[info] [error] 	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1090)
+[info] [error] 	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:614)
+[info] [error] 	at java.base/java.lang.Thread.run(Thread.java:1474)
+[info] [error] (app / Reflect / reflectionGenerate) reflection generator failed for com_example_app: error: 1 TASTy file(s) of the module cannot be read, so their classes are not described; a clean build of the module repairs a file that incremental compilation left stale (R20). classes=0 written=0 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=31 generator-ms=519 type-infos=0 type-bytes=0
+[info] [error] elapsed time: 9 s, cache 46%, 7 disk cache hits, 8 onsite tasks, 1 error
+[error] x reflection/scalajs 
+[error]  Cause of test exception: {line 2}  Command failed: compile failed
+[error] java.lang.RuntimeException: Failed tests:
+[error] 	reflection/scalajs
+[error] 
+[error] 	at scala.sys.package$.error(package.scala:29)
+[error] 	at sbt.scriptedtest.ScriptedRunner.reportErrors(ScriptedTests.scala:807)
+[error] 	at sbt.scriptedtest.ScriptedRunner.runAll(ScriptedTests.scala:810)
+[error] 	at sbt.scriptedtest.ScriptedRunner.run(ScriptedTests.scala:780)
+[error] 	at sbt.scriptedtest.ScriptedRunner.run(ScriptedTests.scala:526)
+[error] 	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:104)
+[error] 	at java.base/java.lang.reflect.Method.invoke(Method.java:565)
+[error] 	at sbt.ScriptedRun$RunV4.invoke(ScriptedRun.scala:450)
+[error] 	at sbt.ScriptedRun.run(ScriptedRun.scala:92)
+[error] 	at sbt.ScriptedRun.run$(ScriptedRun.scala:17)
+[error] 	at sbt.ScriptedRun$RunV4.run(ScriptedRun.scala:400)
+[error] 	at sbt.ScriptedPlugin$.scriptedTask$$anonfun$1$$anonfun$1$$anonfun$1(ScriptedPlugin.scala:172)
+[error] 	at scala.runtime.function.JProcedure1.apply(JProcedure1.java:15)
+[error] 	at scala.runtime.function.JProcedure1.apply(JProcedure1.java:10)
+[error] 	at scala.Function1.$anonfun$compose$1(Function1.scala:79)
+[error] 	at scala.Function1.$anonfun$compose$1(Function1.scala:79)
+[error] 	at sbt.std.Transform$$anon$3.work(Transform.scala:76)
+[error] 	at sbt.std.Transform$$anon$3.work(Transform.scala:76)
+[error] 	at sbt.Execute.submit$$anonfun$1$$anonfun$1(Execute.scala:282)
+[error] 	at sbt.internal.util.ErrorHandling$.wideConvert(ErrorHandling.scala:21)
+[error] 	at sbt.Execute.work(Execute.scala:292)
+[error] 	at sbt.Execute.submit$$anonfun$1(Execute.scala:282)
+[error] 	at sbt.ConcurrentRestrictions$$anon$4.$anonfun$2(ConcurrentRestrictions.scala:276)
+[error] 	at sbt.CompletionService$$anon$2.call(CompletionService.scala:81)
+[error] 	at sbt.CompletionService$$anon$2.call(CompletionService.scala:80)
+[error] 	at java.base/java.util.concurrent.FutureTask.run(FutureTask.java:328)
+[error] 	at java.base/java.util.concurrent.Executors$RunnableAdapter.call(Executors.java:545)
+[error] 	at java.base/java.util.concurrent.FutureTask.run(FutureTask.java:328)
+[error] 	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1090)
+[error] 	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:614)
+[error] 	at java.base/java.lang.Thread.run(Thread.java:1474)
+[error] (sbtScalaEeReflection / scripted) Failed tests:
+[error] 	reflection/scalajs
+[error] elapsed time: 64 s (0:01:04.0), cache 83%, 75 disk cache hits, 15 onsite tasks, 3 errors

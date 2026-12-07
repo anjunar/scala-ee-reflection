@@ -5,7 +5,6 @@ import java.nio.file.{Files, Path}
 
 import scala.collection.mutable
 import scala.jdk.CollectionConverters.*
-import scala.tasty.inspector.TastyInspector
 import scala.util.Using
 
 import com.anjunar.scalaee.reflection.Type
@@ -45,9 +44,10 @@ final case class Options(
     // Phase 5 (11.4, 12.2): reflectionProxyShapes, each a list of trait names (or one class name). The generated proxies
     // are the same on every platform (generated proxies, milestone 4).
     requestedShapes: List[List[String]] = Nil,
-    // The platform the module is compiled for: jvm, js or native. It changes one validation only: a `@static` field is
-    // not readable on Scala.js (R112; docs/platforms/scalajs-core.md, milestone 3). The generated code does not depend
-    // on it.
+    // The platform the module is compiled for: jvm, js or native. It changes how the TASTy is read and one validation:
+    // a Scala.js module is read under -scalajs, as its compiler wrote it (ADR-030, [[Inspection]]), and a `@static`
+    // field is not readable on Scala.js (R112; docs/platforms/scalajs-core.md, milestone 3). The generated code does
+    // not depend on it.
     platform: String = "jvm",
     // Q-7: the module's type information also holds the skeletons of the classes its signatures use, not only of the
     // ancestors without descriptor (6.5). On by default since phase 6 (decision P1 of phase 4, CDI RR-8); `false` gives
@@ -172,7 +172,8 @@ object Generator:
     // isolated inside the run (Extractor.describeAll).
     def inspect(files: List[Path]): (Boolean, Extractor, Option[String]) =
       val ex = new Extractor(classDir, opts.classpath, javaClasses, opts.selection, adoptRoot, opts.ownUnreadableIsError, opts.requestedShapes, opts.signatureSkeletons, adoptedJava)
-      try (TastyInspector.inspectAllTastyFiles(files.map(_.toString), Nil, classDir.toString :: opts.classpath)(ex), ex, None)
+      // Read as the module's compiler wrote it: a Scala.js module under -scalajs (ADR-030, Inspection).
+      try (Inspection.inspect(files.map(_.toString), classDir.toString :: opts.classpath, Inspection.options(opts.platform))(ex), ex, None)
       catch
         case e: VirtualMachineError => throw e
         case e: Throwable           => (false, ex, Some(e.getClass.getName + ": " + String.valueOf(e.getMessage).linesIterator.take(2).mkString(" ")))

@@ -1,0 +1,13 @@
+# The compiler of Scala 3.9.0 (dotty.tools.dotc.Main from sbt's boot directory, with compiler-interface 1.12.1) reads
+# Scala EE UI's site file app/AppHead.tasty with -from-tasty -Yretain-trees -Ystop-after:readTasty and the site's
+# dependency class path (its own class directory first, then the 27 entries of siteJS/Compile/dependencyClasspath,
+# scalajs-library_2.13-1.23.0 among them). Date: 2026-12-07.
+
+== without -scalajs
+-- Error: site\src\main\scala\app\AppHead.scala:144:4 --------------------------
+undefined: scala.scalajs.js.JSON.stringify # -1: TermRef(TermRef(TermRef(ThisType(TypeRef(NoPrefix,module class scalajs)),object js),object JSON),stringify) at readTasty
+1 error found
+exit 1
+
+== with -scalajs
+exit 0

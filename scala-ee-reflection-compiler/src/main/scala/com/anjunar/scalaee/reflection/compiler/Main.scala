@@ -27,8 +27,8 @@ import java.nio.file.Paths
   *       [--own-unreadable error|warning]  an unreadable TASTy file of --classes: an error (default, Q-17) or a warning (library classes, corpus run)
   *       [--proxy-shapes <shapes>]  proxy shapes known at assembly (12.2 reflectionProxyShapes; phase 5): shapes separated by
   *                                `;`, the trait names of one shape by `,` (a single class name: that class's shape)
-  *       [--platform jvm|js|native]   the platform the module is compiled for (default jvm); it changes one validation
-  *                                only: a `@static` field is not readable on Scala.js (R112)
+  *       [--platform jvm|js|native]   the platform the module is compiled for (default jvm): a Scala.js
+  *                                module is read under -scalajs (ADR-030), and a `@static` field is not readable on Scala.js (R112)
   *       [--signature-skeletons true|false]  Q-7: the type information also holds the skeletons of the classes the
   *                                signatures use (default true since phase 6, decision P1 of phase 4; false: only of
   *                                ancestors without descriptor, the smaller output of before)
@@ -40,7 +40,8 @@ import java.nio.file.Paths
   *
   * The generated code is the same for every platform: the proxy classes are Scala source. Of phase 5's options that
   * told JVM from Scala.js and Scala Native, `--native-image-dir` is gone (generated proxies, milestone 4), and
-  * `--platform` serves R112 alone (docs/platforms/scalajs-core.md, milestone 3).
+  * `--platform` serves the reading of Scala.js TASTy (ADR-030, docs/platforms/scalajs-tasty.md) and R112
+  * (docs/platforms/scalajs-core.md, milestone 3).
   *
   * A second mode writes the module list of a linked program (9.3, [[ModuleListGenerator]]) from the build manifests of
   * its class path:

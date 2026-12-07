@@ -362,7 +362,7 @@ object ScalaEeReflectionPlugin extends AutoPlugin:
         // Phase 5 (11.4): shapes declared at assembly. The generated proxies are the same on every platform and need no
         // native-image registration (generated proxies, milestone 4).
         (if reflectionProxyShapes.value.nonEmpty then Seq("--proxy-shapes", reflectionProxyShapes.value.map(_.mkString(",")).mkString(";")) else Nil) ++
-        // The platform, for one validation only: a `@static` field is not readable on Scala.js (R112).
+        // The platform: a Scala.js module is read under -scalajs (ADR-030), and a `@static` field is not readable on Scala.js (R112).
         (if platform.value == Platform.jvm then Nil else Seq("--platform", if platform.value.startsWith("sjs") then "js" else "native")),
     reflectionReport := Def.uncached {
       val s        = streams.value

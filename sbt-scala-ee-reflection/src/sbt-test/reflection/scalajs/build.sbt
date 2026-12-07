@@ -64,7 +64,8 @@ def checks = Seq(
       "modules: com_example_app, com_example_lib",
       "classes: app.Main, lib.Circle, lib.Shape",
       "area: 12, scaled radius: 4",
-      "lookup: lib.Circle, subtypesOf[Shape]: lib.Circle"
+      "lookup: lib.Circle, subtypesOf[Shape]: lib.Circle",
+      "json: [12,4]"
     )
     Seq(fast, full).foreach { js =>
       val out   = new StringBuilder

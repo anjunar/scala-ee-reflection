@@ -1,0 +1,99 @@
+# sbt --server "sbtScalaEeReflection/scripted" with the fix (Inspection, ADR-030) and the regression in reflection/scalajs
+# (app.Main calls js.JSON.stringify). 2026-12-07, Windows 11, Scala 3.9.0, Scala.js 1.23.0, Scala Native 0.5.13, JDK 25.
+# ANSI colours removed, the scripted directory written as ${SCRIPTED}, the home directory as ${HOME}.
+#
+# 1. The full run: every test passes but reflection/scalanative, which failed before the generator ran, because the
+#    shell had no clang ("clang not found in PATH or via LLVM_BIN"). The [error] lines of adopt and scope-annotated
+#    are those tests' expected failures (strict mode, R20).
+
+[info] + reflection/adopt 
+[info] + reflection/annotation-hash 
+[info] + reflection/basic 
+[info] + reflection/cache 
+[info] + reflection/export-jars-false 
+[info] + reflection/proxy-shapes 
+[info] + reflection/publish 
+[info] + reflection/scalajs 
+[error] x reflection/scalanative 
+[info] + reflection/scope-annotated 
+[info] + reflection/stale-tasty 
+[info] + reflection/three-levels 
+[info] [error] 'clang' not found in PATH or via 'LLVM_BIN' environment variable.
+[error]  Cause of test exception: {line 8}  Command failed: app/nativeLink failed
+
+# 2. reflection/scalajs from the run above: the app module, which calls js.JSON.stringify, is described and runs.
+
+[info] Running reflection/scalajs
+[info] [info] Updated file ${SCRIPTED}\project\build.properties: set sbt.version to 2.1.2
+[info] [info] welcome to sbt 2.1.2 (Oracle Corporation Java 25.0.4.1)
+[info] [info] loading project definition from ${SCRIPTED}\project
+[info] [info] set current project to root (in build file:/${SCRIPTED}/)
+[info] [info] [lib] compiling 1 Scala source to ${SCRIPTED}\target\out\sjs1\scala-3.9.0\lib\classes ...
+[info] [info] [lib] done compiling
+[info] [info] reflectionGenerate[com_example_lib]: classes=2 written=6 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=728 generator-ms=1091 type-infos=0 type-bytes=0 in 1240 ms (class loader, new, layout ${OUT}/sjs1/scala-3.9.0/lib/src_managed/reflect;${OUT}/sjs1/scala-3.9.0/lib/resource_managed/reflect;${OUT}/sjs1/scala-3.9.0/lib/reflect-diagnostics/reflect;${OUT}/sjs1/scala-3.9.0/lib/reflect-archive/com_example_lib.zip)
+[info] [info] reflectionGenerate[com_example_lib]: first read of 6 written files (4518 bytes) in 17 ms
+[info] [info] reflectionGenerate[com_example_lib]: declared the output archive (3397 bytes) in 3 ms; body 1267 ms
+[info] [info] [lib] compiling 3 Scala sources to ${SCRIPTED}\target\out\sjs1\scala-3.9.0\lib\reflect-classes ...
+[info] [info] [lib] done compiling
+[info] [info] [app] compiling 1 Scala source to ${SCRIPTED}\target\out\sjs1\scala-3.9.0\app\classes ...
+[info] [info] [app] done compiling
+[info] [info] reflectionGenerate[com_example_app]: classes=1 written=5 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=369 generator-ms=503 type-infos=8 type-bytes=860 in 504 ms (class loader, cached, layout ${OUT}/sjs1/scala-3.9.0/app/src_managed/reflect;${OUT}/sjs1/scala-3.9.0/app/resource_managed/reflect;${OUT}/sjs1/scala-3.9.0/app/reflect-diagnostics/reflect;${OUT}/sjs1/scala-3.9.0/app/reflect-archive/com_example_app.zip)
+[info] [info] reflectionGenerate[com_example_app]: first read of 5 written files (3501 bytes) in 13 ms
+[info] [info] reflectionGenerate[com_example_app]: declared the output archive (2807 bytes) in 7 ms; body 528 ms
+[info] [info] [app] compiling 2 Scala sources to ${SCRIPTED}\target\out\sjs1\scala-3.9.0\app\reflect-classes ...
+[info] [info] [app] done compiling
+[info] [success] elapsed time: 9 s, cache 43%, 7 disk cache hits, 9 onsite tasks
+[info] [info] reflectionModuleList[app/compile]: modules=2 written=1 problems=0 ids=com_example_app,com_example_lib
+[info] [info] [app] compiling 1 Scala source to ${SCRIPTED}\target\out\sjs1\scala-3.9.0\app\reflect-link-classes ...
+[info] [info] [app] done compiling
+[info] [success] elapsed time: 3 s, cache 70%, 12 disk cache hits, 5 onsite tasks, 1 error
+[info] [success] elapsed time: 0 s, cache 77%, 7 disk cache hits, 2 onsite tasks
+[info] [info] reflectionModuleList[app/compile]: modules=2 written=0 problems=0 ids=com_example_app,com_example_lib
+[info] [info] Fast optimizing ${SCRIPTED}\target\out\sjs1\scala-3.9.0\app\app-fastopt
+[info] [success] elapsed time: 8 s, cache 77%, 14 disk cache hits, 4 onsite tasks, 2 errors
+[info] [info] reflectionModuleList[app/compile]: modules=2 written=0 problems=0 ids=com_example_app,com_example_lib
+[info] [info] Full optimizing ${SCRIPTED}\target\out\sjs1\scala-3.9.0\app\app-opt
+[info] [success] elapsed time: 7 s, cache 72%, 13 disk cache hits, 5 onsite tasks, 2 errors
+[info] [success] elapsed time: 0 s, cache 0%, 1 onsite task
+[info] [info] reflectionModuleList[app/compile]: modules=2 written=0 problems=0 ids=com_example_app,com_example_lib
+[info] [info] Fast optimizing ${SCRIPTED}\target\out\sjs1\scala-3.9.0\app\app-fastopt
+[info] [info] Running app.Main.
+[info] modules: com_example_app, com_example_lib
+[info] classes: app.Main, lib.Circle, lib.Shape
+[info] area: 12, scaled radius: 4
+[info] lookup: lib.Circle, subtypesOf[Shape]: lib.Circle
+[info] json: [12,4]
+[info] [success] elapsed time: 6 s, cache 77%, 14 disk cache hits, 4 onsite tasks, 2 errors
+[info] [success] elapsed time: 3 s, cache 88%, 15 disk cache hits, 1 onsite task, 1 error
+[info] + reflection/scalajs 
+
+# 3. sbt --server "sbtScalaEeReflection/scripted reflection/scalanative" again with LLVM_BIN=C:/Program Files/LLVM/bin:
+#    the Native platform reads TASTy through the public TastyInspector as before (Inspection.options is empty there).
+
+[info] [info] reflectionGenerate[com_example_lib]: classes=2 written=6 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=728 generator-ms=12646 type-infos=0 type-bytes=0 in 13462 ms (class loader, new, layout ${OUT}/native0.5/scala-3.9.0/lib/src_managed/reflect;${OUT}/native0.5/scala-3.9.0/lib/resource_managed/reflect;${OUT}/native0.5/scala-3.9.0/lib/reflect-diagnostics/reflect;${OUT}/native0.5/scala-3.9.0/lib/reflect-archive/com_example_lib.zip)
+[info] [info] reflectionGenerate[com_example_app]: classes=1 written=5 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=369 generator-ms=437 type-infos=8 type-bytes=860 in 438 ms (class loader, cached, layout ${OUT}/native0.5/scala-3.9.0/app/src_managed/reflect;${OUT}/native0.5/scala-3.9.0/app/resource_managed/reflect;${OUT}/native0.5/scala-3.9.0/app/reflect-diagnostics/reflect;${OUT}/native0.5/scala-3.9.0/app/reflect-archive/com_example_app.zip)
+[info] [success] elapsed time: 10 s, cache 68%, 13 disk cache hits, 6 onsite tasks, 2 errors
+[info] [info] reflectionModuleList[app/compile]: modules=2 written=0 problems=0 ids=com_example_app,com_example_lib
+[info] [info] Linking (multithreadingEnabled=detect) (642 ms)
+[info] [info] Discovered 1496 classes and 9887 methods after classloading
+[info] [info] Checking intermediate code (quick) (12 ms)
+[info] [info] Multithreading was not explicitly enabled - initial class loading has not detected any usage of system threads. Multithreading support will be disabled to improve performance.
+[info] [info] Linking (multithreadingEnabled=false) (671 ms)
+[info] [info] Discovered 1560 classes and 10785 methods after classloading
+[info] [info] Checking intermediate code (quick) (10 ms)
+[info] [info] Discovered 1535 classes and 8169 methods after optimization
+[info] [info] Optimizing (debug mode) (702 ms)
+[info] [info] Produced 67 LLVM IR files
+[info] [info] Generating intermediate code (355 ms)
+[info] [info] Compiling to native code (291 ms)
+[info] [info] Linking with [dbghelp, kernel32, advapi32, userenv]
+[info] [info] Linking native code (immix gc, none lto) (417 ms)
+[info] [info] Postprocessing (0 ms)
+[info] [info] Total (3206 ms)
+[info] modules: com_example_app, com_example_lib
+[info] classes: app.Main, lib.Circle, lib.Shape
+[info] area: 12, scaled radius: 4
+[info] lookup: lib.Circle, subtypesOf[Shape]: lib.Circle
+[info] [success] elapsed time: 9 s, cache 63%, 12 disk cache hits, 7 onsite tasks, 3 errors
+[info] [success] elapsed time: 3 s, cache 86%, 13 disk cache hits, 1 onsite task, 1 error
+[info] + reflection/scalanative 
