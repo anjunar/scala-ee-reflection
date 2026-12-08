@@ -1,0 +1,52 @@
+# sbt --server -batch "sbtScalaEeReflection/scripted reflection/scalajs" with SBT_OPTS=-Xmx4g, 2026-12-08, Windows 11,
+# Scala 3.9.0, Scala.js 1.23.0, the generator of a0b22fe (with ADR-030), app.Main with the regression of F-B1 (two calls
+# of js.Promise#then); checkLinked expects "then: 8" as the last line of both linker outputs. The run from the scripted
+# test on; launcher warnings left out; user paths replaced by <home>, <temp>.
+
+[info] Running 1 / 1 (100,00%) scripted tests with LauncherBased(<home>/coursier-cache\v1\https\repo1.maven.org\maven2\org\scala-sbt\sbt-launch\2.1.2\sbt-launch-2.1.2.jar)
+[info] Running reflection/scalajs
+[info] [info] Updated file <temp>/sbt\project\build.properties: set sbt.version to 2.1.2
+[info] [info] welcome to sbt 2.1.2 (Oracle Corporation Java 25.0.4.1)
+[info] [info] loading project definition from <temp>/sbt\project
+[info] [info] set current project to root (in build file:/<temp>/sbt/)
+[info] [info] [lib] compiling 1 Scala source to <temp>/sbt\target\out\sjs1\scala-3.9.0\lib\classes ...
+[info] [info] [lib] done compiling
+[info] [info] reflectionGenerate[com_example_lib]: classes=2 written=6 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=728 generator-ms=629 type-infos=0 type-bytes=0 in 710 ms (class loader, new, layout ${OUT}/sjs1/scala-3.9.0/lib/src_managed/reflect;${OUT}/sjs1/scala-3.9.0/lib/resource_managed/reflect;${OUT}/sjs1/scala-3.9.0/lib/reflect-diagnostics/reflect;${OUT}/sjs1/scala-3.9.0/lib/reflect-archive/com_example_lib.zip)
+[info] [info] reflectionGenerate[com_example_lib]: first read of 6 written files (4518 bytes) in 11 ms
+[info] [info] reflectionGenerate[com_example_lib]: declared the output archive (3397 bytes) in 5 ms; body 730 ms
+[info] [info] [lib] compiling 3 Scala sources to <temp>/sbt\target\out\sjs1\scala-3.9.0\lib\reflect-classes ...
+[info] [info] [lib] done compiling
+[info] [info] [app] compiling 1 Scala source to <temp>/sbt\target\out\sjs1\scala-3.9.0\app\classes ...
+[info] [info] [app] done compiling
+[info] [info] reflectionGenerate[com_example_app]: classes=1 written=5 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=369 generator-ms=300 type-infos=8 type-bytes=860 in 301 ms (class loader, cached, layout ${OUT}/sjs1/scala-3.9.0/app/src_managed/reflect;${OUT}/sjs1/scala-3.9.0/app/resource_managed/reflect;${OUT}/sjs1/scala-3.9.0/app/reflect-diagnostics/reflect;${OUT}/sjs1/scala-3.9.0/app/reflect-archive/com_example_app.zip)
+[info] [info] reflectionGenerate[com_example_app]: first read of 5 written files (3501 bytes) in 11 ms
+[info] [info] reflectionGenerate[com_example_app]: declared the output archive (2807 bytes) in 6 ms; body 320 ms
+[info] [info] [app] compiling 2 Scala sources to <temp>/sbt\target\out\sjs1\scala-3.9.0\app\reflect-classes ...
+[info] [info] [app] done compiling
+[info] [success] elapsed time: 5 s, cache 31%, 5 disk cache hits, 11 onsite tasks
+[info] [info] reflectionModuleList[app/compile]: modules=2 written=1 problems=0 ids=com_example_app,com_example_lib
+[info] [info] [app] compiling 1 Scala source to <temp>/sbt\target\out\sjs1\scala-3.9.0\app\reflect-link-classes ...
+[info] [info] [app] done compiling
+[info] [success] elapsed time: 3 s, cache 70%, 12 disk cache hits, 5 onsite tasks, 1 error
+[info] [success] elapsed time: 0 s, cache 66%, 6 disk cache hits, 3 onsite tasks
+[info] [info] reflectionModuleList[app/compile]: modules=2 written=0 problems=0 ids=com_example_app,com_example_lib
+[info] [info] Fast optimizing <temp>/sbt\target\out\sjs1\scala-3.9.0\app\app-fastopt
+[info] [success] elapsed time: 6 s, cache 77%, 14 disk cache hits, 4 onsite tasks, 2 errors
+[info] [info] reflectionModuleList[app/compile]: modules=2 written=0 problems=0 ids=com_example_app,com_example_lib
+[info] [info] Full optimizing <temp>/sbt\target\out\sjs1\scala-3.9.0\app\app-opt
+[info] [success] elapsed time: 5 s, cache 77%, 14 disk cache hits, 4 onsite tasks, 2 errors
+[info] [success] elapsed time: 0 s, cache 0%, 1 onsite task
+[info] [info] reflectionModuleList[app/compile]: modules=2 written=0 problems=0 ids=com_example_app,com_example_lib
+[info] [info] Fast optimizing <temp>/sbt\target\out\sjs1\scala-3.9.0\app\app-fastopt
+[info] [info] Running app.Main.
+[info] modules: com_example_app, com_example_lib
+[info] classes: app.Main, lib.Circle, lib.Shape
+[info] area: 12, scaled radius: 4
+[info] lookup: lib.Circle, subtypesOf[Shape]: lib.Circle
+[info] json: [12,4]
+[info] then: 8
+[info] [success] elapsed time: 5 s, cache 77%, 14 disk cache hits, 4 onsite tasks, 2 errors
+[info] [success] elapsed time: 2 s, cache 82%, 14 disk cache hits, 3 onsite tasks, 1 error
+[info] + reflection/scalajs 
+[success] elapsed time: 49 s, cache 96%, 84 disk cache hits, 3 onsite tasks
+exit 0

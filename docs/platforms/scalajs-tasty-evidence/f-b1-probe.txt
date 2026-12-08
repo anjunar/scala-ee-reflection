@@ -1,0 +1,47 @@
+# F-B1 (Scala EE ORM, docs/browser/report.md there): a Scala.js module with the plugin that calls js.Promise#then.
+# A probe project in a scratch directory (<temp>/fb1), Scala 3.9.0, Scala.js 1.23.0, sbt 2.1.2, nothing configured but
+# enablePlugins(ScalaJSPlugin, ScalaEeReflectionPlugin) and scalaJSUseMainModuleInitializer, the plugin's version from
+# -Dreflection.version (project/plugins.sbt). 2026-12-08, Windows 11, JDK 25.0.4.1. ANSI colours removed, the scratch
+# directory replaced by <temp>.
+#
+# src/main/scala/probe/Main.scala:
+#
+#   package probe
+#
+#   import scala.scalajs.js
+#
+#   object Main:
+#     def main(args: Array[String]): Unit =
+#       val opened: js.Promise[String] = js.Promise.resolve[String]("source")
+#       opened.`then`[Unit]((s: String) => println("then: " + s))
+
+== plugin 1.0.0 (the release, as Scala EE ORM uses it): sbt --server -batch compile
+[info] [probe] compiling 1 Scala source to <temp>\fb1\target\out\sjs1\scala-3.9.0\probe\classes ...
+[info] [probe] done compiling
+-- Error: src\main\scala\probe\Main.scala:8:4 ----------------------------------
+8 |    opened.`then`[Unit]((s: String) => println("then: " + s))
+  |    ^^^^^^^^^^^^^^^^^^
+  |undefined: opened.then # -1: TermRef(TermRef(NoPrefix,val opened),then) at readTasty
+1 error found
+[info] reflectionGenerate[com_example_probe]: error: 1 TASTy file(s) of the module cannot be read, so their classes are not described; a clean build of the module repairs a file that incremental compilation left stale (R20). classes=0 written=0 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=31 generator-ms=1600 type-infos=0 type-bytes=0 in 2039 ms (class loader, new, layout ${OUT}/sjs1/scala-3.9.0/probe/src_managed/reflect;${OUT}/sjs1/scala-3.9.0/probe/resource_managed/reflect;${OUT}/sjs1/scala-3.9.0/probe/reflect-diagnostics/reflect;${OUT}/sjs1/scala-3.9.0/probe/reflect-archive/com_example_probe.zip)
+[error] error R111 probe/Main.tasty: the classes of this TASTy file of the module are not described: the TASTy inspector cannot read it (its errors are printed above). If an annotation class it uses changed, incremental compilation left it stale (R20): a clean build of the module repairs it (sbt: clean, then compile).
+[error] java.lang.RuntimeException: reflection generator failed for com_example_probe: error: 1 TASTy file(s) of the module cannot be read, so their classes are not described; a clean build of the module repairs a file that incremental compilation left stale (R20). classes=0 written=0 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=31 generator-ms=1600 type-infos=0 type-bytes=0
+exit 1
+
+== plugin 1.0.1-SNAPSHOT from ~/.ivy2/local, after a clean: sbt --server -batch -Dreflection.version=1.0.1-SNAPSHOT "compile; run"
+[info] [probe] compiling 1 Scala source to <temp>\fb1\target\out\sjs1\scala-3.9.0\probe\classes ...
+[info] [probe] done compiling
+[info] reflectionGenerate[com_example_probe]: classes=1 written=5 unchanged=0 deleted=0 warnings=0 infos=0 encoded-bytes=381 generator-ms=1652 type-infos=8 type-bytes=860 in 2051 ms (class loader, new, layout ${OUT}/sjs1/scala-3.9.0/probe/src_managed/reflect;${OUT}/sjs1/scala-3.9.0/probe/resource_managed/reflect;${OUT}/sjs1/scala-3.9.0/probe/reflect-diagnostics/reflect;${OUT}/sjs1/scala-3.9.0/probe/reflect-archive/com_example_probe.zip)
+[info] reflectionGenerate[com_example_probe]: first read of 5 written files (3537 bytes) in 31 ms
+[info] reflectionGenerate[com_example_probe]: declared the output archive (2836 bytes) in 12 ms; body 2100 ms
+[info] [probe] compiling 2 Scala sources to <temp>\fb1\target\out\sjs1\scala-3.9.0\probe\reflect-classes ...
+[info] [probe] done compiling
+[success] elapsed time: 9 s, cache 50%, 3 disk cache hits, 3 onsite tasks
+[info] reflectionModuleList[probe/compile]: modules=1 written=1 problems=0 ids=com_example_probe
+[info] [probe] compiling 1 Scala source to <temp>\fb1\target\out\sjs1\scala-3.9.0\probe\reflect-link-classes ...
+[info] [probe] done compiling
+[info] Fast optimizing <temp>\fb1\target\out\sjs1\scala-3.9.0\probe\probe-fastopt
+[info] Running probe.Main.
+then: source
+[success] elapsed time: 3 s, cache 75%, 6 disk cache hits, 2 onsite tasks
+exit 0

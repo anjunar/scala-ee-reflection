@@ -30,8 +30,9 @@ pseudo-union, so the reference to it in the module's TASTy carries the signature
 `-scalajs`: `js.|` stays a class, the overload's signature differs, and the reference cannot be resolved **[V]**.
 
 Every TASTy file of a Scala.js module that references a Scala 2 member whose signature holds a pseudo-union is
-affected; in `scalajs-library` that is `JSON.stringify` and the other facades with `|` parameters **[A]** for the
-others. JVM and Scala Native modules are not: their compiler runs without the option.
+affected; in `scalajs-library` that is `JSON.stringify`, `Promise#then` (section 7) and the other facades with `|`
+or `js.UndefOr` parameters **[A]** for the others. JVM and Scala Native modules are not: their compiler runs without
+the option.
 
 Proof (`scalajs-tasty-evidence/from-tasty.txt`) **[V]**: the compiler of Scala 3.9.0 reads the site's `AppHead.tasty`
 with `-from-tasty` and the site's class path, stopping after `readTasty`: one error without `-scalajs`, none with it.
@@ -102,3 +103,27 @@ the error and returns `false`. `dotc -from-tasty -scalajs` with the same class p
 Proposal: an overload `inspectAllTastyFiles(tastyFiles, jars, dependenciesClasspath, compilerOptions: List[String])`,
 or a parameter with a default, whose options are added to the arguments. Tools that read TASTy of other platforms
 (Scala.js today) could then read it as it was written, without copying the inspector's driver.
+
+## 7. F-B1: `js.Promise#then` (2026-12-08)
+
+Found by Scala EE ORM's browser module (its `docs/browser/report.md`, finding F-B1): with the plugin 1.0.0, a Scala.js
+module that calls `js.Promise#then` stops in `reflectionGenerate` with "undefined: opened.then" and R111. The ORM
+called `toFuture` instead; the owner asked for the fix before the family's release, with 1.0.1.
+
+**The cause is section 2's** **[V]**. `then` is declared by Scala 2 in `scalajs-library`, overloaded, and its
+parameters hold pseudo-unions: `onFulfilled: js.Function1[A, B | js.Thenable[B]]` and
+`onRejected: js.UndefOr[js.Function1[scala.Any, B | js.Thenable[B]]]`, where `js.UndefOr[A]` is `A | Unit`. The
+reference in the module's TASTy carries the overload's signature as computed under `-scalajs`, so it resolves only
+when the file is read under that option. ADR-030's fix covers it: nothing in the generator changes.
+
+Evidence:
+
+| Check | Result |
+|---|---|
+| A probe project (`<temp>/fb1`): one Scala.js module with the plugin, whose `main` calls `opened.then(...)` on a `js.Promise[String]`, as the ORM did; the plugin 1.0.0, the release | fails as in the ORM: `undefined: opened.then # -1: TermRef(TermRef(NoPrefix,val opened),then) at readTasty`, R111 (`scalajs-tasty-evidence/f-b1-probe.txt`) |
+| The same probe with the plugin 1.0.1-SNAPSHOT, after a clean | reads the file, links, and prints `then: source` (same file) |
+| The scripted test `reflection/scalajs` with the regression of F-B1: `app.Main` calls `then` twice, once leaving `onRejected` to its default and once passing it; both linker outputs must print `then: 8` last | passes (`scalajs-tasty-evidence/scripted-then-green.txt`) |
+| `sbtScalaEeReflection/scripted`, all twelve tests, with `LLVM_BIN` set | all twelve pass, `reflection/scalanative` included |
+
+What changes for users: a Scala.js module that calls `then`, or any other member of `scalajs-library` whose
+parameters are pseudo-unions, is read with 1.0.1; with 1.0.0 it is not, and `toFuture` is the way around it there.

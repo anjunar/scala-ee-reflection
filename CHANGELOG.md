@@ -11,12 +11,14 @@ TASTy-MiMa pass against 1.0.0 for the api, the test kit and the plugin, on the J
 
 ### Fixed
 
-- **A Scala.js module that calls `js.JSON.stringify` could not be described** (ADR-030; found by Scala EE UI, XR-UI10).
-  The generator read a Scala.js module's TASTy without the compiler option `-scalajs`, under which Scala 3 reads Scala
-  2's pseudo-union `js.|[A, B]` as a union. A reference to a member of `scalajs-library` with such a parameter, as
-  `js.JSON.stringify` has, then failed to resolve, and the generator stopped with R111 for the file, although the file
-  was not stale. The generator now reads TASTy with `-scalajs` for `--platform js`; JVM and Scala Native modules are
-  read as before. Details and the evidence: [docs/platforms/scalajs-tasty.md](docs/platforms/scalajs-tasty.md).
+- **A Scala.js module that calls `js.JSON.stringify` or `js.Promise#then` could not be described** (ADR-030; found
+  by Scala EE UI, XR-UI10, and by Scala EE ORM's browser module, its F-B1). The generator read a Scala.js module's
+  TASTy without the compiler option `-scalajs`, under which Scala 3 reads Scala 2's pseudo-union `js.|[A, B]` as a
+  union. A reference to a member of `scalajs-library` with such a parameter, as `js.JSON.stringify` and the overloads
+  of `then` have (`B | js.Thenable[B]`, `js.UndefOr`), then failed to resolve, and the generator stopped with R111
+  for the file, although the file was not stale. The generator now reads TASTy with `-scalajs` for `--platform js`;
+  JVM and Scala Native modules are read as before. The scripted test `reflection/scalajs` calls both. Details and the
+  evidence: [docs/platforms/scalajs-tasty.md](docs/platforms/scalajs-tasty.md).
 
 ## 1.0.0 (2026-12-05)
 
