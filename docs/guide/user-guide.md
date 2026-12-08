@@ -90,7 +90,7 @@ Because `Property` is a common name, a program that also has its own `Property` 
 import com.anjunar.scalaee.reflection.{Property as MemberProperty, *}
 ```
 
-**The order of properties** (a promise since 1.0.1; the order is the same in 1.0.0, which did not document it).
+**The order of properties** (a promise since 1.0.2; the order is the same in 1.0.0 and 1.0.1, which did not document it).
 `declared.properties` lists the properties a class declares, in this order:
 
 1. the primary constructor's `val` and `var` parameters, clause by clause, as written (every parameter of a case

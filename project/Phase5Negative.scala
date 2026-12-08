@@ -133,10 +133,14 @@ object Phase5Negative {
         // Phase 6a, CDI RR-28: the constructor the class proxies call.
         ("warning R130", "neg.TwoInjected carries @p5.lib.RequestScoped, which requests a proxy, but it implements no proxyable trait or Java interface: a generated trait proxy needs one (11.5). It has no delegating class proxy (S5): its constructors this(s), this(b) all carry @proxiedConstructor: a generated class calls one constructor"),
         ("info R138", "neg.InjectedCode carries @p5.lib.RequestScoped, which requests a proxy, but it has no delegating class proxy (S5): its constructor neg/InjectedCode#`<init>`(+1)., which @proxiedConstructor chose, runs code (line 559)"),
-        ("warning R130", "neg.ProtectedCtor carries @p5.lib.RequestScoped, which requests a proxy, but it implements no proxyable trait or Java interface: a generated trait proxy needs one (11.5). It has no delegating class proxy (S5): its primary constructor is not public: a generated class is constructed through a constructor its descriptor lists; a public constructor that carries @proxiedConstructor can be chosen instead (phase 6a)")
+        ("warning R130", "neg.ProtectedCtor carries @p5.lib.RequestScoped, which requests a proxy, but it implements no proxyable trait or Java interface: a generated trait proxy needs one (11.5). It has no delegating class proxy (S5): its primary constructor is not public: a generated class is constructed through a constructor its descriptor lists; a public constructor that carries @proxiedConstructor can be chosen instead (phase 6a)"),
+        // 1.0.2 (the stack audit's F-AS23): private or protected members with a framework annotation and no PrivateAccess.
+        ("warning R117", "of neg.HiddenWired is private and carries @neg.Wired, a framework annotation (it reaches @reflect), but the member is not described, so no framework sees it: add `derives PrivateAccess` to neg.HiddenWired (ADR-027) or make the member public"),
+        ("warning R117", "of neg.HiddenWired is protected and carries @neg.Wired"),
+        ("warning R117", "of neg.HiddenObject is private and carries @neg.Wired, a framework annotation (it reaches @reflect), but the member is not described, so no framework sees it: make the member public: an object has no PrivateAccess")
       )
       val found      = expected.map { case (prefix, fragment) => (prefix, fragment, diagnostics.find(d => d.startsWith(prefix) && d.contains(fragment))) }
-      val proxyLines = diagnostics.filter(d => Seq("R130", "R131", "R132", "R133", "R134", "R135", "R136", "R137", "R138", "R139", "R150", "R151", "R152", "R153").exists(code => d.contains(" " + code + " ")))
+      val proxyLines = diagnostics.filter(d => Seq("R117", "R130", "R131", "R132", "R133", "R134", "R135", "R136", "R137", "R138", "R139", "R150", "R151", "R152", "R153").exists(code => d.contains(" " + code + " ")))
       val unexpected = proxyLines.filterNot(d => found.exists(_._3.contains(d)))
       val nativeImage = out / "resources" / "META-INF" / "native-image"
       val proxies     = out / "scala" / "com" / "anjunar" / "scalaee" / "reflection" / "generated" / "com_anjunar_ap0_phase5_negative" / "Proxies.scala"
@@ -147,11 +151,11 @@ object Phase5Negative {
       // parameter types (docs/phase6/types.md); ap0Phase5NegativeGenerated compiles its proxy class.
       // Milestone 3: the delegating class proxy of neg.OpenAbstract among the shapes, and the intercepted subclasses of
       // the classes R138 names.
-      val registered  = Seq("java.sql.Connection", "neg.ClassExtension", "neg.Counter", "neg.Fine", "neg.InertAll", "neg.IntBox", "neg.Io", "neg.NameBox", "neg.Named", "neg.OpenAbstract",
+      val registered  = Seq("java.sql.Connection", "neg.ClassExtension", "neg.Counter", "neg.Fine", "neg.InertAll", "neg.IntBox", "neg.Io", "neg.NameBox", "neg.Named", "neg.OpenAbstract", "neg.PrivateWired",
         "neg.SelfAbstract", "neg.SelfAliased", "neg.Svc", "neg.Thermo", "neg.Ticket", "neg.UsesCm", "neg.Visit", "neg.WithConcreteExtension", "neg.WithExtension", "neg.WithGiven",
         "neg.WithInert")
       val subclassed  = Seq("neg.CaseNamed", "neg.ClassExtension", "neg.ClassGiven", "neg.CompanionPeek", "neg.InjectedCode", "neg.OpenFinalLogged", "neg.OpenFinalMember", "neg.OpenInit", "neg.OpenInline", "neg.OpenJavaSuper", "neg.OpenLazy",
-        "neg.OpenPackagePrivate", "neg.OpenSuperArg", "neg.OpenVal", "neg.OpenVar", "neg.PeerState", "neg.SelfAliased", "neg.TracedOpen", "neg.Visit")
+        "neg.OpenPackagePrivate", "neg.OpenSuperArg", "neg.OpenVal", "neg.OpenVar", "neg.PeerState", "neg.PrivateWired", "neg.SelfAliased", "neg.TracedOpen", "neg.Visit")
       val proxyText   = if (proxies.exists) IO.read(proxies) else ""
       val shapes      = "// Proxy shape \\d+: \\[([^\\]]*)\\]".r.findAllMatchIn(proxyText).map(_.group(1)).toSeq
       val subclasses  = "// Intercepted class \\d+: (\\S+)".r.findAllMatchIn(proxyText).map(_.group(1)).toSeq

@@ -101,7 +101,7 @@ trait ClassDescriptor[T] extends AnnotatedElement:
     * inherited from described base classes in linearisation order, with types as seen from this class; members that
     * are overridden are left out (7.4, ADR-012). Members of `Any`, `AnyRef`, `Object` and `Product` are excluded.
     *
-    * The order is a promise (since 1.0.1; docs/guide/user-guide.md, section 3, "The order of properties"), the same on
+    * The order is a promise (since 1.0.2; docs/guide/user-guide.md, section 3, "The order of properties"), the same on
     * every platform:
     *   - first [[declared]]`.properties`, in their order;
     *   - then, for each described base class or trait in linearisation order, nearest first (`class C extends A, B`:
@@ -625,7 +625,7 @@ trait DeclaredMembers[T]:
   /** The declared constructors, as [[ClassDescriptor.constructors]]. */
   def constructors: Seq[Constructor[T]]
 
-  /** The declared properties, in declaration order. The order is a promise (since 1.0.1; docs/guide/user-guide.md,
+  /** The declared properties, in declaration order. The order is a promise (since 1.0.2; docs/guide/user-guide.md,
     * section 3, "The order of properties"), the same on every platform:
     *   - the primary constructor's `val` and `var` parameters, clause by clause, as written (every parameter of a case
     *     class's first clause is a `val`; a plain parameter is no property);

@@ -266,6 +266,7 @@ Severity as the generator reports it; the code and its meaning are stable, the m
 | R114 | experimental class: not described |
 | R115 | `@reflect` annotation class is not a `StaticAnnotation` or has a parameter that is not a public `val` (error) |
 | R116 | member of a Java class outside the Java support |
+| R117 | private or protected member with a framework annotation in a class without `PrivateAccess`: not described, so no framework sees it (since 1.0.2) |
 | R120 | annotations of an ancestor copied from another version of it than on this class path (or no hash) |
 | R121 | build manifest on the class path unreadable |
 | R122 | classes or members outside the selection (scope, include, exclude, `@unreflected`) |
@@ -285,5 +286,5 @@ Severity as the generator reports it; the code and its meaning are stable, the m
 | R152 | Java interface adopted with a class `reflectionAdopt` names |
 | R153 | `reflectionAdopt` names a class that does not exist |
 
-R106 and R107 belonged to the removed dynamic backend (ADR-026) and are not reused; R117 to R119, R124 to R129, R140
+R106 and R107 belonged to the removed dynamic backend (ADR-026) and are not reused; R118, R119, R124 to R129, R140
 to R149 and R154 onwards are free for later minor releases.

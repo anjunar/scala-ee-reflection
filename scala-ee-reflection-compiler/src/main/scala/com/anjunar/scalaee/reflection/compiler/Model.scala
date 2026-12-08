@@ -162,6 +162,12 @@ object Diagnostic:
     */
   val JavaMemberSkipped = "R116"
 
+  /** A private or protected member carries a framework annotation (one whose class reaches `@reflect`, 8.2), but its
+    * class has no `PrivateAccess` (ADR-027), so the member is not described and no framework sees the annotation: a
+    * container leaves a private `@Inject var` unset. A warning that names the fix (1.0.2; the stack audit's F-AS23).
+    */
+  val HiddenAnnotatedMember = "R117"
+
   // Phase 3 (build integration) uses R120 to R129.
 
   /** An upstream module copied the annotations of an ancestor without descriptor from another version of it than the
