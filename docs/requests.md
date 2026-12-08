@@ -8,8 +8,8 @@ architecture document, 11.9.
 Read on 2026-12-08: CDI `master` (`docs/ARCHITECTURE.md`, section 14), the JSON mapper `master` `777ac67`
 (`docs/ARCHITECTURE.md`, 8.3 and 20.4; `docs/j0/report.md`), JAX-RS `master` `846fd5b` (`docs/ARCHITECTURE.md`, 9.4 and
 17.4; `docs/rs0/report.md`, `docs/rs1/report.md`), Servlet `1.0.x` `15349d1` (`docs/ARCHITECTURE.md`, 17.4;
-`docs/s5/report.md`), the ORM `master` `2785633` (`docs/ARCHITECTURE.md`, 10.4), Validation `master` `afa06ba`
-(`docs/ARCHITECTURE.md`, 9.2). The ids are the requesters' own.
+`docs/s5/report.md`), the ORM `master` `2785633` (`docs/ARCHITECTURE.md`, 10.4) and `f1a18b0` (WP13), Validation `master` `afa06ba`
+(`docs/ARCHITECTURE.md`, 9.2), Scala EE UI `master` `64a3a4f` (`docs/evidence/E-UI18-ember-and-stack-editor.md`). The ids are the requesters' own.
 
 States: **met** (in a release or on a branch named), **planned** (an item of the stack plan, with its line), **open**
 (recorded, not planned), **not needed** (the requester withdrew it or found another way).
@@ -50,6 +50,13 @@ States: **met** (in a release or on a branch named), **planned** (an item of the
 | Id | Request | Why | State |
 |---|---|---|---|
 | (positions) | `ormValidate`'s findings name class and member, "not yet a source position" (ORM 10.4, E-O25, E-O26) | Diagnostics placed in the source and in an IDE, as CDI's are | Nothing to build: Reflection 1.0 records positions (the side file `<module>.positions` and `SourcePositions`, 9.2, CDI's RR-12), which `cdiValidate` uses; parameters have none (16.6). The ORM's to take up |
+| (secondary constructors) | A typed instance for an annotation written through a secondary constructor with arguments: `@Column("x")` calls the 1.0 shape `this(name)` kept beside a widened primary constructor `(name, length = 255, ...)` | Each such occurrence had no instance (R102), so `annotation[Column]` missed it and every `@Column("x")` would have vanished; the ORM's WP13 added `@Length`, `@Precision` and `@UniqueAcrossTenants` instead (`f1a18b0`), reported through the coordinator on 2026-12-08 | Met for 1.1.0 on `master` (plan M6): an instance through any public secondary constructor that generated code selects; one with a repeated parameter still has none |
+
+## Scala EE UI
+
+| Id | Request | Why | State |
+|---|---|---|---|
+| F-UI18-2 | A class marked `@reflect` and declared `private[pkg]` is described, or the build says why not | It compiled without a word and had no descriptor at run time; the Anjunar stack's editor code made three such classes public (UI's E-UI18, the stack plan's A-U4) | Met for 1.1.0 on `master` (plan M7): warning R118 names such a class, and any other root of the `Annotated` scope that is not public, with the fix; non-public classes stay undescribed (7.4) |
 
 ## Validation
 

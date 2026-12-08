@@ -5,7 +5,7 @@ package p2
 final class `Overloads$$Reflection` extends _root_.com.anjunar.scalaee.reflection.spi.ClassMetadata:
 
   override def encoded: _root_.scala.Array[_root_.java.lang.String] =
-    _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc p2/Overloads# p2.Overloads p2.Overloads Class 0\nC scala/Nothing#\nC scala/Any#\nC java/lang/Object#\nC ~\nP ~ 0\nA 3 4\nC scala/Matchable#\nC scala/Int#\nP ~m(). 0\nP ~n(). 0\ng A = 0 1\np 2\nb 5 2 6 1\nx g 0 scala/specialized# - types r 2 e scala/Int. Int e scala/Long. Long\nx g 0 p2/Over# - parts r 2 i 1 i 2\nk ~`<init>`(). 0 1\nl p\nv ~o1(). o1 Def 7 1 0 -\na p2/Over# 0 group s g\nv ~o2(). o2 Def 7 1 1 -\na p2/Over# - parts r 2 i 1 i 2\nv ~o3(). o3 Def 7 1 2 -\na p2/Over# 1\nv ~o4(). o4 Def 7 1 3 -\na p2/Twin# 2 n i 3\nv ~o5(). o5 Def 7 1 4 -\na p2/Twin# - n s abc\nv ~o6(). o6 Def 7 1 5 -\na p2/Wide# - x s w\nv ~o7(). o7 Def 7 1 6 -\na p2/Curried# - a i 1 b i 2\nv ~o8(). o8 Def 7 1 7 -\na p2/Holds# - inner n p2/Over# 1 parts r 2 i 1 i 2\nv ~o9(). o9 Def 7 1 8 -\na p2/Holds# 3 inner n p2/Over# 1 group s h\nm ~m(). m 0 8\ng T = 0 1\nl p\nq x 8 2\nx g 0 scala/specialized# - types r 1 e scala/Int. Int\nm ~n(). n 1 9\ng U = 0 1\nl p\nq x 9 2\nx g 0 scala/specialized# 4\nx K 1 p2/Over#`<init>`(+1). 2 p2/Over#`<init>`(+2). 4 p2/Twin#`<init>`(+1). 9 scala/specialized#`<init>`(+1). 10 p2/Over#`<init>`(+1). 11 scala/specialized#`<init>`(+1). 12 scala/specialized#`<init>`(+2).\nz 71EAC183\n")
+    _root_.scala.Array[_root_.java.lang.String]("anjunar-spec 2\nc p2/Overloads# p2.Overloads p2.Overloads Class 0\nC scala/Nothing#\nC scala/Any#\nC java/lang/Object#\nC ~\nP ~ 0\nA 3 4\nC scala/Matchable#\nC scala/Int#\nP ~m(). 0\nP ~n(). 0\ng A = 0 1\np 2\nb 5 2 6 1\nx g 0 scala/specialized# - types r 2 e scala/Int. Int e scala/Long. Long\nx g 0 p2/Over# - parts r 2 i 1 i 2\nk ~`<init>`(). 0 1\nl p\nv ~o1(). o1 Def 7 1 0 -\na p2/Over# 0 group s g\nv ~o2(). o2 Def 7 1 1 -\na p2/Over# - parts r 2 i 1 i 2\nv ~o3(). o3 Def 7 1 2 -\na p2/Over# 1\nv ~o4(). o4 Def 7 1 3 -\na p2/Twin# 2 n i 3\nv ~o5(). o5 Def 7 1 4 -\na p2/Twin# 3 n s abc\nv ~o6(). o6 Def 7 1 5 -\na p2/Wide# - x s w\nv ~o7(). o7 Def 7 1 6 -\na p2/Curried# - a i 1 b i 2\nv ~o8(). o8 Def 7 1 7 -\na p2/Holds# - inner n p2/Over# 1 parts r 2 i 1 i 2\nv ~o9(). o9 Def 7 1 8 -\na p2/Holds# 4 inner n p2/Over# 1 group s h\nv ~o10(). o10 Def 7 1 9 -\na p2/Widened# 5 name s x\nv ~o11(). o11 Def 7 1 10 -\na p2/Widened# 6 name s y length i 10\nv ~o12(). o12 Def 7 1 11 -\na p2/Measured# 7 size i 5\nv ~o13(). o13 Def 7 1 12 -\na p2/Measured# 8 label s l\nm ~m(). m 0 8\ng T = 0 1\nl p\nq x 8 2\nx g 0 scala/specialized# - types r 1 e scala/Int. Int\nm ~n(). n 1 9\ng U = 0 1\nl p\nq x 9 2\nx g 0 scala/specialized# 9\nx K 1 p2/Over#`<init>`(+1). 2 p2/Over#`<init>`(+2). 4 p2/Twin#`<init>`(+1). 9 p2/Widened#`<init>`(+1). 11 p2/Measured#`<init>`(+1). 13 scala/specialized#`<init>`(+1). 14 p2/Over#`<init>`(+1). 15 scala/specialized#`<init>`(+1). 16 scala/specialized#`<init>`(+2).\nz 42089AA5\n")
 
   override def classes: _root_.scala.Array[_root_.java.lang.Class[?]] =
     _root_.scala.Array[_root_.java.lang.Class[?]](_root_.scala.Predef.classOf[_root_.p2.Overloads[?]], _root_.scala.Predef.classOf[_root_.scala.Int], _root_.scala.Predef.classOf[_root_.java.lang.Object])
@@ -27,6 +27,10 @@ final class `Overloads$$Reflection` extends _root_.com.anjunar.scalaee.reflectio
       case 6 => t.o7
       case 7 => t.o8
       case 8 => t.o9
+      case 9 => t.o10
+      case 10 => t.o11
+      case 11 => t.o12
+      case 12 => t.o13
       case _ => noSuchMember(index)
     ): _root_.scala.Any
 
@@ -43,6 +47,11 @@ final class `Overloads$$Reflection` extends _root_.com.anjunar.scalaee.reflectio
       case 0 => new _root_.p2.Over(group = "g")
       case 1 => new _root_.p2.Over()
       case 2 => new _root_.p2.Twin(n = 3)
-      case 3 => new _root_.p2.Holds(inner = new _root_.p2.Over(group = "h"))
-      case 4 => new _root_.scala.specialized()
+      case 3 => new _root_.p2.Twin(n = "abc")
+      case 4 => new _root_.p2.Holds(inner = new _root_.p2.Over(group = "h"))
+      case 5 => new _root_.p2.Widened(name = "x")
+      case 6 => new _root_.p2.Widened(name = "y", length = 10)
+      case 7 => new _root_.p2.Measured(size = 5)
+      case 8 => new _root_.p2.Measured(label = "l")
+      case 9 => new _root_.scala.specialized()
       case _ => noSuchMember(index)

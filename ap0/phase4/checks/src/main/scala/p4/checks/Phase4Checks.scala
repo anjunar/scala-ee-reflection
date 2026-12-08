@@ -450,6 +450,12 @@ object Phase4Checks:
     check(s"P8: @Span(length = 3) gets the secondary constructor's default: $d", d == Map("length" -> Integral(3, int), "label" -> Str("span")))
     val spec = Reflection.of[Weighed].methodsNamed("secondaryDefaults").head.annotations.head
     check("P8: the default is not explicit", spec.isExplicit("length") && !spec.isExplicit("label"))
+    // 1.1.0 (the ORM's finding): an occurrence written through a secondary constructor that generated code selects has
+    // its typed instance, built by that constructor.
+    val w = Reflection.of[Weighed].methodsNamed("secondary").head.annotation[Weight].map(x => s"${x.grams} ${x.unit}")
+    check(s"1.1.0: @Weight(kilos = 2.5) has its typed instance through the secondary constructor: $w", w == Some("2500 kg"))
+    val sp = Reflection.of[Weighed].methodsNamed("secondaryDefaults").head.annotation[Span].map(x => s"${x.from} ${x.to}")
+    check(s"1.1.0: @Span(length = 3) has its typed instance through the secondary constructor: $sp", sp == Some("0 3"))
 
   // R113 lifted (phase 6): a trait whose higher-kinded parameter is bounded by the trait itself has a metadata class;
   // its members are invoked on an instance of a class that is not described through it.

@@ -55,3 +55,10 @@ final class Wide(val x: Any) extends StaticAnnotation:
   def this(x: String) = this(("s:" + x): Any)
 final class Curried(val a: Int)(val b: Int) extends StaticAnnotation
 final class Holds(val inner: Over) extends StaticAnnotation
+// 1.1.0 (the ORM's finding): an annotation widened after 1.0 keeps its 1.0 shape as a secondary constructor, so
+// `@Widened("x")` calls `this(name)`, the alternative without defaults; `-1` shows which constructor built the instance.
+final class Widened(val name: String, val length: Int = 255) extends StaticAnnotation:
+  def this(name: String) = this(name, -1)
+// The same where neither alternative is more specific: Scala drops the one with defaults.
+final class Measured(val label: String = "", val size: Int = 0) extends StaticAnnotation:
+  def this(size: Int) = this("measured", size)

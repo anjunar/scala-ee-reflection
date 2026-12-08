@@ -927,7 +927,9 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
       // Milestone 3d: the compiler-generated companion of an enum is not described; its cases with parameters (case
       // classes flagged `Enum`) are, as classes nested in it.
       cd.body.collect { case c: ClassDef if isEnumCaseClass(c.symbol) && isPublic(c.symbol) => Found(c, tasty, stem) }
-    else if skip then Nil
+    else if skip then
+      if !f.is(Flags.Synthetic) && !f.is(Flags.Invisible) then reportHiddenRoot(s, tasty)
+      Nil
     else
       val inner = cd.body.flatMap {
         case nested: ClassDef if isPublic(nested.symbol) && !nested.symbol.flags.is(Flags.Synthetic) =>
@@ -936,9 +938,31 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
             report(Diagnostic.NestedClass, "info", nested.symbol, tasty,
               "class " + fullNameOf(nested.symbol) + " is not described: an inner class of instances of " + fullNameOf(s) + " (7.4)")
             Nil
+        // R118 for a class nested in an object that is not public (topLevel's `skip` reports it and describes nothing).
+        case nested: ClassDef if f.is(Flags.Module) && !nested.symbol.flags.is(Flags.Synthetic) => topLevel(nested, tasty, stem)
         case _ => Nil
       }
       Found(cd, tasty, stem) :: inner
+
+  /** R118 (1.1.0; Scala EE UI's F-UI18-2): a class that is not public is not described (7.4), and where it carries
+    * `@reflect`, or is otherwise a root of the `Annotated` scope ([[isRoot]], rules 1 to 3 and 5 of [[select]]: a
+    * framework annotation on it, on a base class or on a member), a framework expects it and finds no descriptor, with
+    * no word from the build. A warning that names the fix; a class that `@unreflected` or the include and exclude globs
+    * leave out is not reported.
+    */
+  private def reportHiddenRoot(s: Symbol, tasty: String): Unit =
+    if !silent && (s.isClassDef || s.flags.is(Flags.Module)) && !carries(s, UnreflectedClass) && out.selection.admits(fullNameOf(s)) then
+      val marked = carries(s, ReflectClass)
+      val root   = marked || (try isRoot(s) catch { case e: VirtualMachineError => throw e; case _: Throwable => false })
+      if root then
+        val f = s.flags
+        val visibility =
+          if f.is(Flags.Protected) || s.protectedWithin.isDefined then "protected"
+          else s.privateWithin.map(w => "private[" + w.typeSymbol.name + "]").getOrElse("private")
+        val why = if marked then "carries @reflect" else "is a root of the Annotated scope (a framework annotation on it, a base class or a member reaches @reflect, 9.1)"
+        report(Diagnostic.HiddenReflectedClass, "warning", s, tasty,
+          "class " + fullNameOf(s) + " " + why + ", but it is " + visibility + ": only public classes are described (7.4), so a framework " +
+            "that looks it up finds no descriptor; make it public")
 
   /** The module class of the wrapper the compiler writes around a file's top-level definitions, `<file>$package$`. */
   private def isTopLevelWrapper(s: Symbol): Boolean =
@@ -2039,9 +2063,12 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
 
   /** Why the typed instance `new C(name = value, ...)` that generated code would write (Renderer.instance: one list of
     * named arguments, the explicit ones) would not call `ctor`, the constructor the use site called, or would not
-    * compile; `None` if it selects `ctor` and no other constructor. Overload resolution is the compiler's: the generator
-    * decides by parameter names and, for literal values, by the types a literal can take, and gives up otherwise. A call
-    * with arguments is generated through the primary constructor only; a call without arguments through any.
+    * compile; `None` if it selects `ctor`. Overload resolution is the compiler's: the generator decides by parameter
+    * names and, for literal values, by the types a literal can take, and gives up otherwise. A call without arguments is
+    * generated through any public constructor; a call with arguments through one that no other constructor accepts, or,
+    * since 1.1.0, through one without default parameters whose every rival has them and more parameters (below). A
+    * secondary constructor with a repeated parameter is not used: the varargs of the typed instance are the primary
+    * constructor's ([[noteVarargs]]).
     */
   private def renderingObstacle(cls: Symbol, ctor: Option[Symbol], named: List[(String, AnnotationValue)]): Option[String] =
     val primary = cls.primaryConstructor
@@ -2052,13 +2079,35 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
       // Without explicit arguments `new A()` is what the use site wrote, so it selects the same constructor
       // (`@specialized`, `@unused`: their `this()` is secondary).
       case Some(c) if named.isEmpty => if isPublic(c) then None else Some(which(c) + " cannot be called from generated code")
-      case Some(c) if c != primary =>
+      case Some(c) if !isPublic(c) => Some(which(c) + " cannot be called from generated code")
+      case Some(c) if c != primary && hasRepeated(cls, c) =>
         Some("written through a secondary constructor " + constructorShape(c) +
-          " (typed instances are generated for calls of the primary constructor and calls without arguments)")
+          " with a repeated parameter (typed instances are generated for calls of a secondary constructor without one)")
       case Some(c) =>
-        cls.declarations.find(o => o.isClassConstructor && o != c && accepts(cls, o, named)).map(o =>
-          "another constructor " + constructorShape(o) + " accepts the same named arguments, so generated code could not select " +
+        val rivals = cls.declarations.filter(o => o.isClassConstructor && o != c && accepts(cls, o, named))
+        // 1.1.0 (the ORM's finding): `@Column("x")` with a primary `(name: String, length: Int = 255)` kept beside the
+        // 1.0 shape `this(name: String)` calls the secondary constructor. Scala keeps, among the applicable alternatives,
+        // the one without default parameters when the others have them (Scala 3's `resolveOverloaded`, as SLS 6.26.3);
+        // a rival with more parameters is not applicable to `c`'s parameter types, so it is never more specific than
+        // `c`. Then `new C(name = "x")` selects `c` as the use site did, and only then.
+        def preferred = !hasDefaults(c) && !hasRepeated(cls, c) &&
+          rivals.forall(o => hasDefaults(o) && termParamss(o).flatten.size > termParamss(c).flatten.size)
+        if rivals.isEmpty || preferred then None
+        else
+          Some("another constructor " + constructorShape(rivals.head) + " accepts the same named arguments, so generated code could not select " +
             constructorShape(c) + " unambiguously")
+
+  /** A parameter of constructor `c` of `cls` has a default. */
+  private def hasDefaults(c: Symbol): Boolean = termParamss(c).flatten.exists(_.flags.is(Flags.HasDefault))
+
+  /** A parameter of constructor `c` of `cls` is repeated (`parts: Int*`). */
+  private def hasRepeated(cls: Symbol, c: Symbol): Boolean =
+    val tpe = cls.typeRef.memberType(c) match
+      case pt: PolyType => pt.resType
+      case t            => t
+    tpe match
+      case mt: MethodType => mt.paramTypes.exists(_.typeSymbol == defn.RepeatedParamClass)
+      case _              => false
 
   /** `(a)(b, c)`: the parameter names of a constructor by clause, for a diagnostic. */
   private def constructorShape(c: Symbol): String =

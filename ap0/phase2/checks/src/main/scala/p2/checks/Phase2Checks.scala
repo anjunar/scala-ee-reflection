@@ -255,18 +255,22 @@ object Phase2Checks:
           case Some(i: Over)  => " instance " + i.group
           case Some(i: Twin)  => " instance " + i.n
           case Some(i: Holds) => " instance " + i.inner.group
+          case Some(i: Widened)  => " instance " + i.name + "/" + i.length
+          case Some(i: Measured) => " instance " + i.label + "/" + i.size
           case Some(_: scala.specialized) => " instance"
           case Some(i)        => " instance " + i
           case None           => " none")
-      def props = (1 to 9).map(i => "o" + i).map(m => m + " " + o.property(m).getOrElse(throw new AssertionError("no " + m)).declaredAnnotations.map(described).mkString(", "))
+      def props = (1 to 13).map(i => "o" + i).map(m => m + " " + o.property(m).getOrElse(throw new AssertionError("no " + m)).declaredAnnotations.map(described).mkString(", "))
       val classTp  = o.typeParameters.head.declaredAnnotations.map(described).mkString(", ")
       val methodTp = o.methodsNamed("m").head.typeParameters.head.declaredAnnotations.map(described).mkString(", ")
       val noArgs   = o.methodsNamed("n").head.typeParameters.head.declaredAnnotations.map(described).mkString(", ")
       val got = props.mkString("; ") + "; A " + classTp + "; T " + methodTp + "; U " + noArgs
       same(got,
         "o1 Over#(group=\"g\") instance g; o2 Over#(parts=Arr(1:Int,2:Int)) none; o3 Over#() instance none; o4 Twin#(n=3:Int) instance 3; " +
-          "o5 Twin#(n=\"abc\") none; o6 Wide#(x=\"w\") none; o7 Curried#(a=1:Int,b=2:Int) none; " +
+          "o5 Twin#(n=\"abc\") instance 3; o6 Wide#(x=\"w\") none; o7 Curried#(a=1:Int,b=2:Int) none; " +
           "o8 Holds#(inner=@Over#(parts=Arr(1:Int,2:Int))) none; o9 Holds#(inner=@Over#(group=\"h\")) instance h; " +
+          "o10 Widened#(name=\"x\") instance x/-1; o11 Widened#(length=10:Int,name=\"y\") instance y/10; " +
+          "o12 Measured#(size=5:Int) instance measured/5; o13 Measured#(label=\"l\",~size=0:Int) instance l/0; " +
           "A specialized#(types=Arr(enum(scala/Int.,Int),enum(scala/Long.,Long))) none, Over#(parts=Arr(1:Int,2:Int)) none; " +
           "T specialized#(types=Arr(enum(scala/Int.,Int))) none; U specialized#() instance")
       got + "; " + fails[AnnotationInstanceUnavailable](o.property("o2").get.annotation[Over])

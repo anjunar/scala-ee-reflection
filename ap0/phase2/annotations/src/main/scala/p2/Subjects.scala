@@ -66,6 +66,10 @@ class Overloads[@specialized(Int, Long) @Over(1, 2) A]:
   @Curried(1)(2) def o7: Int = 0
   @Holds(new Over(1, 2)) def o8: Int = 0
   @Holds(new Over("h")) def o9: Int = 0
+  @Widened("x") def o10: Int = 0
+  @Widened("y", 10) def o11: Int = 0
+  @Measured(size = 5) def o12: Int = 0
+  @Measured(label = "l") def o13: Int = 0
   def m[@specialized(Int) T](x: T): T = x
   def n[@specialized U](x: U): U = x
 

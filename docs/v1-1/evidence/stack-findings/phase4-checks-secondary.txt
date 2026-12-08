@@ -1,0 +1,9 @@
+[phase4-checks-jvm] ok   P8: @Weight through the primary constructor gets its defaults: Map(grams -> Integral(5,Int), unit -> Str(g))
+[phase4-checks-jvm] ok   P8: @Weight(kilos = 2.5) gets no default of the primary constructor: Map(kilos -> Floating(2.5,false))
+[phase4-checks-jvm] ok   P8: @Span(1, 2) has the explicit arguments only: Map(from -> Integral(1,Int), to -> Integral(2,Int))
+[phase4-checks-jvm] ok   P8: @Span(length = 3) gets the secondary constructor's default: Map(length -> Integral(3,Int), label -> Str(span))
+[phase4-checks-jvm] ok   P8: the default is not explicit
+[phase4-checks-jvm] ok   1.1.0: @Weight(kilos = 2.5) has its typed instance through the secondary constructor: Some(2500 kg)
+[phase4-checks-jvm] ok   1.1.0: @Span(length = 3) has its typed instance through the secondary constructor: Some(0 3)
+[phase4-checks-jvm] result: PASS
+phase-4 checks: 152 lines, result: PASS

@@ -268,6 +268,7 @@ Severity as the generator reports it; the code and its meaning are stable, the m
 | R115 | `@reflect` annotation class is not a `StaticAnnotation` or has a parameter that is not a public `val` (error) |
 | R116 | member of a Java class outside the Java support |
 | R117 | private or protected member with a framework annotation in a class without `PrivateAccess`: not described, so no framework sees it (since 1.0.2) |
+| R118 | class that carries `@reflect`, or is otherwise a root of the `Annotated` scope, but is not public: not described, so no framework finds it; make it public (since 1.1.0) |
 | R120 | annotations of an ancestor copied from another version of it than on this class path (or no hash) |
 | R121 | build manifest on the class path unreadable |
 | R122 | classes or members outside the selection (scope, include, exclude, `@unreflected`) |

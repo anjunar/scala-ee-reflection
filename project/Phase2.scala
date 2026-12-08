@@ -95,24 +95,28 @@ object Phase2 {
       val ovDiagnostics = if ((overloads / "diagnostics.txt").exists) IO.readLines(overloads / "diagnostics.txt") else Nil
       val throughSecondary = "written through a secondary constructor "
       val secondary        = "no typed instance, " + throughSecondary
+      // 1.1.0 (the ORM's finding): a secondary constructor without a repeated parameter that generated code selects gets
+      // its typed instance (o5, o10, o12); one with a repeated parameter still does not.
       val ovExpected = Seq(
-        "@scala.specialized on p2.Overloads.A: " + secondary + "(types)",
-        "@p2.Over on p2.Overloads.A: " + secondary + "(parts)",
-        "@p2.Over on p2.Overloads.o2: " + secondary + "(parts)",
-        "@p2.Twin on p2.Overloads.o5: " + secondary + "(n)",
+        "@scala.specialized on p2.Overloads.A: " + secondary + "(types) with a repeated parameter",
+        "@p2.Over on p2.Overloads.A: " + secondary + "(parts) with a repeated parameter",
+        "@p2.Over on p2.Overloads.o2: " + secondary + "(parts) with a repeated parameter",
         "@p2.Wide on p2.Overloads.o6: no typed instance, another constructor (x) accepts the same named arguments",
         "@p2.Curried on p2.Overloads.o7: no typed instance, the primary constructor (a)(b) has more than one parameter list",
         "@p2.Holds on p2.Overloads.o8: no typed instance, nested @p2.Over: " + throughSecondary + "(parts)",
         "@scala.specialized on p2.Overloads.m.T: " + secondary + "(types)"
       )
       val ovFound      = ovExpected.map(f => (f, ovDiagnostics.find(d => d.startsWith("warning R102") && d.contains(f))))
-      val ovUnexpected = ovDiagnostics.filter(d => Seq("Overloads.o1:", "Overloads.o3:", "Overloads.o4:", "Overloads.o9:").exists(d.contains))
+      val ovUnexpected = ovDiagnostics.filter(d => Seq("Overloads.o1:", "Overloads.o3:", "Overloads.o4:", "Overloads.o5:", "Overloads.o9:",
+        "Overloads.o10:", "Overloads.o11:", "Overloads.o12:", "Overloads.o13:").exists(d.contains))
       val ovSource     = overloads / "scala" / "p2" / "Overloads$$Reflection.scala"
       val ovText       = if (ovSource.exists) IO.read(ovSource) else ""
       val ovInstances  = Seq("new _root_.p2.Over(group = \"g\")", "new _root_.p2.Over()", "new _root_.p2.Twin(n = 3)",
-        "new _root_.p2.Holds(inner = new _root_.p2.Over(group = \"h\"))", "new _root_.scala.specialized()")
+        "new _root_.p2.Holds(inner = new _root_.p2.Over(group = \"h\"))", "new _root_.scala.specialized()", "new _root_.p2.Twin(n = \"abc\")",
+        "new _root_.p2.Widened(name = \"x\")", "new _root_.p2.Widened(name = \"y\", length = 10)", "new _root_.p2.Measured(size = 5)",
+        "new _root_.p2.Measured(label = \"l\")")
       val ovWritten    = ovInstances.map(i => (i, ovText.contains(i)))
-      val ovForbidden  = Seq("specialized(group", "specialized(types", "new _root_.p2.Wide", "new _root_.p2.Curried", "parts = ").filter(ovText.contains)
+      val ovForbidden  = Seq("specialized(group", "specialized(types", "new _root_.p2.Wide(", "new _root_.p2.Curried", "parts = ").filter(ovText.contains)
       val ovOk = !ovOutput.startsWith("error") && ovFound.forall(_._2.isDefined) && ovUnexpected.isEmpty && ovWritten.forall(_._2) && ovForbidden.isEmpty
       val ok = failed && noOutput && found.forall(_._3.isDefined) && !diagnostics.exists(d => d.startsWith("error") && d.contains("Uses.good")) &&
         !javaOutput.startsWith("error") && javaDescribed && ovOk

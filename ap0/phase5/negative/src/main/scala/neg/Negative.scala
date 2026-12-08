@@ -595,3 +595,24 @@ class HiddenWired:
 object HiddenObject:
   @Wired private def make(): Int = 1
   def made(): Int = make()
+
+/** 1.1.0, R118 (Scala EE UI's F-UI18-2): a class that carries `@reflect` but is qualified private is not described, and
+  * reported; so is one that a framework annotation on a member makes a root, and one nested in an object.
+  */
+@com.anjunar.scalaee.reflection.annotation.reflect
+private[neg] final class HiddenReflected(val name: String)
+
+private[neg] final class HiddenMemberRoot:
+  @Wired var dep: String = ""
+
+object HiddenHolder:
+  @com.anjunar.scalaee.reflection.annotation.reflect
+  protected[neg] final class NestedHidden
+
+/** Not a root: not public, and not reported. */
+private[neg] final class PlainHidden(val name: String)
+
+/** Left out by `@unreflected`: not reported. */
+@com.anjunar.scalaee.reflection.annotation.reflect
+@com.anjunar.scalaee.reflection.annotation.unreflected
+private[neg] final class HiddenUnreflected

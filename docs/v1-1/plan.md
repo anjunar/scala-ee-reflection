@@ -119,3 +119,47 @@ in this repository. Built only if clearly within ABI 4 and small; otherwise the 
 | P5 | RR-V8 fixture | Our own model of Validation's shape in `ap0/cold-access` | Depending on Validation's artifacts: read-only sibling, and a cycle of builds |
 | P6 | RR-V7 | Design note first; built only if within ABI 4 and small | Building it in 1.1.0 regardless |
 | P7 | Order | M1 (small, corpus impact) before M2, M3 (largest uncertainty), M4 | — |
+
+## 4. Added on `master`: two findings of the Anjunar stack move (2026-12-08)
+
+Reported through the coordinator on 2026-12-08, both of low priority, to be built for 1.1.0 if small (they were). The
+requests are in `docs/requests.md` (the ORM's, Scala EE UI's); evidence in `docs/v1-1/evidence/stack-findings/`.
+
+### M6. Typed instances through a secondary constructor (the ORM's WP13)
+
+An annotation widened after 1.0 keeps its 1.0 shape as a secondary constructor for binary compatibility:
+`final class Column(val name: String, val length: Int = 255)` with `def this(name: String)`. Scala resolves
+`@Column("x")` to the secondary constructor, and the generator wrote typed instances for calls of the primary
+constructor only (R102, "written through a secondary constructor"), so `annotation[Column]` found nothing. The ORM
+added `@Length`, `@Precision` and `@UniqueAcrossTenants` instead (`f1a18b0`).
+
+* `Extractor.renderingObstacle`: generated code writes `new A(name = value, ...)` through any public constructor with
+  one parameter list that it selects, primary or secondary: one that no other constructor accepts (as before for the
+  primary), or one without default parameters whose every accepting rival has default parameters and more parameters.
+  The second is Scala's rule (among the most specific applicable alternatives, those with default parameters are
+  dropped when one without remains; a rival with more parameters is never more specific).
+* Not used: a secondary constructor with a repeated parameter (`@specialized(Int, Long)`, `this(parts: Int*)`), whose
+  varargs the typed instance would render by the primary constructor's names (`noteVarargs`); R102 says so.
+* Tests: the phase-2 fixture (`p2.Widened` in the ORM's shape, `p2.Measured` where neither alternative is more
+  specific, `@Twin("abc")`), check 25 on the JVM, the negative check's R102 list and written instances, the phase-4
+  check of `Weighed` (the instance built by the secondary constructor), the golden oracle.
+
+### M7. R118: a class that a framework expects but that is not public (Scala EE UI's F-UI18-2)
+
+A class marked `@reflect` and declared `private[frontend]` compiled without a word and had no descriptor at run time
+(UI's E-UI18): only public classes are described (7.4).
+
+* `Extractor.topLevel`: a class that is not public, top-level or nested in an object, that carries `@reflect` or is a
+  root of the `Annotated` scope (`isRoot`, rules 1 to 3 and 5), is reported as warning R118 with the fix (make it
+  public); `@unreflected` and the include and exclude globs keep it quiet.
+* Tests: the phase-5 negative fixture (`HiddenReflected`, `HiddenMemberRoot`, `HiddenHolder.NestedHidden`; not
+  `PlainHidden`, not `HiddenUnreflected`), its check requires the three warnings and no other R118.
+
+### Decisions
+
+| # | Question | Decision | Rejected |
+|---|---|---|---|
+| P8 | Which secondary constructors get typed instances (M6) | Those that `new A(name = value)` selects by the rule above | Positional arguments in generated code: the same overload resolution, and the named form is what keeps defaults working (8.2); every secondary constructor: the generator cannot resolve overloads by arbitrary types |
+| P9 | Secondary constructors with a repeated parameter (M6) | Left out, R102 as before | Their varargs keyed per constructor: a second key in the instance renderer for a case the finding does not need, and every `@specialized(...)` of the standard library would gain an instance in the corpus run |
+| P10 | F-UI18-2: describe a non-public class or report it (M7) | Report it, R118, a warning | Describing qualified-private classes: 7.4 changes, a proxy of such a class in the module package could not name it, nor could signatures of other packages; larger than the finding asks, and the fix in the source is one word |
+| P11 | A new diagnostic code against section 1's "no new code" | R118 is new: the compatibility guide allows new codes in a minor release (section 2, the table's row Minor), and R117 of 1.0.2 is its member-level sibling. No code changes its meaning; R102 occurs less often | Reusing R104 or R122: their meanings are fixed (inner classes; the selection), and the reader would not find the fix there |

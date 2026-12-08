@@ -137,10 +137,14 @@ object Phase5Negative {
         // 1.0.2 (the stack audit's F-AS23): private or protected members with a framework annotation and no PrivateAccess.
         ("warning R117", "of neg.HiddenWired is private and carries @neg.Wired, a framework annotation (it reaches @reflect), but the member is not described, so no framework sees it: add `derives PrivateAccess` to neg.HiddenWired (ADR-027) or make the member public"),
         ("warning R117", "of neg.HiddenWired is protected and carries @neg.Wired"),
-        ("warning R117", "of neg.HiddenObject is private and carries @neg.Wired, a framework annotation (it reaches @reflect), but the member is not described, so no framework sees it: make the member public: an object has no PrivateAccess")
+        ("warning R117", "of neg.HiddenObject is private and carries @neg.Wired, a framework annotation (it reaches @reflect), but the member is not described, so no framework sees it: make the member public: an object has no PrivateAccess"),
+        // 1.1.0 (Scala EE UI's F-UI18-2): classes that are not public but carry @reflect or are roots otherwise.
+        ("warning R118", "class neg.HiddenReflected carries @reflect, but it is private[neg]: only public classes are described (7.4), so a framework that looks it up finds no descriptor; make it public"),
+        ("warning R118", "class neg.HiddenMemberRoot is a root of the Annotated scope (a framework annotation on it, a base class or a member reaches @reflect, 9.1), but it is private[neg]"),
+        ("warning R118", "class neg.HiddenHolder.NestedHidden carries @reflect, but it is protected")
       )
       val found      = expected.map { case (prefix, fragment) => (prefix, fragment, diagnostics.find(d => d.startsWith(prefix) && d.contains(fragment))) }
-      val proxyLines = diagnostics.filter(d => Seq("R117", "R130", "R131", "R132", "R133", "R134", "R135", "R136", "R137", "R138", "R139", "R150", "R151", "R152", "R153").exists(code => d.contains(" " + code + " ")))
+      val proxyLines = diagnostics.filter(d => Seq("R117", "R118", "R130", "R131", "R132", "R133", "R134", "R135", "R136", "R137", "R138", "R139", "R150", "R151", "R152", "R153").exists(code => d.contains(" " + code + " ")))
       val unexpected = proxyLines.filterNot(d => found.exists(_._3.contains(d)))
       val nativeImage = out / "resources" / "META-INF" / "native-image"
       val proxies     = out / "scala" / "com" / "anjunar" / "scalaee" / "reflection" / "generated" / "com_anjunar_ap0_phase5_negative" / "Proxies.scala"

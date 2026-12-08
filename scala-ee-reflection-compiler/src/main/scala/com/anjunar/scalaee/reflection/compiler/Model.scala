@@ -168,6 +168,12 @@ object Diagnostic:
     */
   val HiddenAnnotatedMember = "R117"
 
+  /** A class that is not public (private, protected or qualified private, top-level or nested in an object) carries
+    * `@reflect`, or is otherwise a root of the `Annotated` scope (9.1): it is not described (7.4), so a framework that
+    * looks it up finds no descriptor. A warning that names the fix, making it public (1.1.0; Scala EE UI's F-UI18-2).
+    */
+  val HiddenReflectedClass = "R118"
+
   // Phase 3 (build integration) uses R120 to R129.
 
   /** An upstream module copied the annotations of an ancestor without descriptor from another version of it than the
