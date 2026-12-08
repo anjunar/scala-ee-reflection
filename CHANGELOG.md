@@ -2,7 +2,7 @@
 
 Scala EE Reflection follows semantic versioning from 1.0.0 ([docs/guide/compatibility.md](docs/guide/compatibility.md)).
 
-## 1.0.1 (unreleased)
+## 1.0.1 (2026-12-08)
 
 A patch release: no change of the api, the runtime, the test kit or the generated-code ABI (still 4). MiMa and
 TASTy-MiMa pass against 1.0.0 for the api, the test kit and the plugin, on the JVM and on Scala.js, and the runtime of

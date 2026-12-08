@@ -88,9 +88,10 @@ of ADR-030 (`0f3c37d`, a Scala.js module that calls `js.JSON.stringify`) is not 
 1.0.1, and the owner uploads 1.0.0 and 1.0.1 together. Its checks passed on 2026-12-08 against the tag `v1.0.0`:
 `scripts/verify-compatibility.ps1` and `scripts/verify-abi-compat.ps1 -Abi4Commit v1.0.0`
 ([../platforms/scalajs-tasty.md](../platforms/scalajs-tasty.md), section 5; the ABI check needs `SBT_OPTS=-Xmx4g`).
-`CHANGELOG.md` has its section. What remains is the owner's, as in section 3: the release commit (`version.sbt` and the
-samples' fallback version `1.0.1`, the CHANGELOG's date), the tag `v1.0.1`, the snapshot `1.0.2-SNAPSHOT` after it,
-publishing from the tag, and then `1.0.1` in `project/compatibility-baselines.txt`. The family's other members move
+`CHANGELOG.md` has its section. Released on 2026-12-08 from the branch `1.0.x` (the family's rule: `master` goes on as
+`1.1.0-SNAPSHOT`): the release commit (`version.sbt` and the samples' fallback version `1.0.1`, the CHANGELOG's date),
+the tag `v1.0.1`, the snapshot `1.0.2-SNAPSHOT` after it on `1.0.x`, publishing from the tag; `1.0.1` joins
+`project/compatibility-baselines.txt` once it is on Maven Central. The family's other members move
 from 1.0.0 to 1.0.1 together, just before they are published, so that no application mixes the two (Reflection's
 check that the api and the runtime come from one release).
 

@@ -12,7 +12,7 @@ concepts with Scala ergonomics, Scala annotations only.
 
 ```scala
 // project/plugins.sbt
-addSbtPlugin("com.anjunar" % "sbt-scala-ee-reflection" % "1.0.0")
+addSbtPlugin("com.anjunar" % "sbt-scala-ee-reflection" % "1.0.1")
 
 // build.sbt
 lazy val app = project.enablePlugins(ScalaEeReflectionPlugin)
@@ -68,6 +68,7 @@ every check, on Linux and Windows.
 
 ## Status and licence
 
-1.0.0 is the first release, tagged `v1.0.0`: the API is frozen and follows semantic versioning from here
+1.0.0 is the first release, tagged `v1.0.0`; 1.0.1, tagged `v1.0.1` on the branch `1.0.x`, is its patch release. The API
+is frozen and follows semantic versioning from here
 ([compatibility.md](docs/guide/compatibility.md)). Its artifacts go to Maven Central by the steps of
 [release.md](docs/guide/release.md). Scala EE Reflection is licensed under the MIT licence ([LICENSE](LICENSE)).
