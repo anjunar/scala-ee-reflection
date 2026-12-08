@@ -8,6 +8,7 @@ d p2j.Color
 d p2j.Color$
 d p2j.Point
 d p2j.Point$
+d p2j.Reading
 d p2j.ScalaBean
 d p2j.Shape
 d p2j.Shape$
@@ -38,4 +39,4 @@ c p2j.Box p2j/Box# 0 p2j/Box#map(). = -
 c p2j.ScalaBean p2j/ScalaBean# 1 p2j/ScalaBean#shout(). = -
 c p2j.SpecialBean p2j/SpecialBean# 0 p2j/SpecialBean#greet(). = -
 c p2j.SpecialBean p2j/SpecialBean# 0 p2j/SpecialBean#extra(). = -
-z 227949C1
+z 0B636A84

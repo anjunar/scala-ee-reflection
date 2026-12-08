@@ -2,6 +2,50 @@
 
 Scala EE Reflection follows semantic versioning from 1.0.0 ([docs/guide/compatibility.md](docs/guide/compatibility.md)).
 
+## 1.0.2 (not yet released)
+
+A patch release for requests of Scala EE Validation and for three findings of the family's move into the Anjunar
+stack. The API and the ABI of generated code (4) are those of 1.0.1; MiMa and TASTy-MiMa compare it with 1.0.0.
+
+### Fixed
+
+- **A module with a Scala 3 `@main` method did not compile** (the stack audit's F-AS21). The generator described the
+  class the compiler writes for `@main def demo()`, which carries the flag `Invisible` and which source cannot name, so
+  the generated `demo$$Reflection.scala` did not compile. That class is no longer described; the file's wrapper object
+  that declares the method still is. The scripted test `reflection/main-method` runs one.
+- **The delegating class proxy of a class that `derives PrivateAccess` did not compile** (F-AS22). It overrode the
+  private and protected properties that `PrivateAccess` describes (`override def dep`, "overrides nothing"), so
+  `@ApplicationScoped class V derives PrivateAccess { @Inject private var dep: Dep = uninitialized }`, CDI's documented
+  way to inject a private field, broke the module. It now overrides only the members a caller can reach, as the
+  intercepted subclass always did; the class's own code runs on the instance it delegates to. The phase-5 negative
+  module holds the case (`neg.PrivateWired`), whose generated proxies `ap0Phase5NegativeGenerated` compiles.
+
+### Added
+
+- **R117, a framework annotation on a member nobody sees** (F-AS23). A private or protected member that carries a
+  framework annotation (one whose class reaches `@reflect`, such as CDI's `@Inject`) in a class without
+  `PrivateAccess` is not described, so no framework sees the annotation: a container left such an `@Inject var` unset
+  without a word. The generator now warns and names the fix (`derives PrivateAccess`, or a public member; an object or
+  trait has no `PrivateAccess`). The member stays undescribed, so the registry of every module is the one of 1.0.1.
+  `reflectionFatalWarnings := true` makes the warning fail the build.
+- **The order of properties is documented and pinned** (RR-V4). `ClassDescriptor.properties` and
+  `declared.properties` list properties in an order that 1.0.0 already had and that is now part of the 1.x promise
+  ([user guide, section 3, "The order of properties"](docs/guide/user-guide.md#3-reading-the-registry);
+  [compatibility.md](docs/guide/compatibility.md)):
+  - the constructor's `val` and `var` parameters, clause by clause;
+  - then the body as written, including private members of a class that `derives PrivateAccess`;
+  - then members flattened from ancestors without descriptor;
+  - then each described base class or trait in linearisation order, nearest first, once;
+  - Java: record components in canonical order, then bean properties, then public fields.
+
+  The order is the same on the JVM, in a native image, on Scala.js and on Scala Native. The Scaladoc of both
+  `properties` states it. New checks pin it: phase-1 checks 52 and 53 (JVM, native image, Scala.js, Scala Native) and
+  phase-2 check 26 (Java classes and records).
+- **Every published JAR names its commit** (RR-V6): the manifest attribute `Git-Revision` in the main, sources and
+  Scaladoc JAR of every published artifact carries the full commit id the release was built from, or `unknown` when
+  it was built without Git ([release.md, section 1](docs/guide/release.md#1-what-the-build-already-has)). Class
+  files, TASTy and generated files are unchanged, so the build stays reproducible; `gitRevisionCheck` checks it in CI.
+
 ## 1.0.1 (2026-12-08)
 
 A patch release: no change of the api, the runtime, the test kit or the generated-code ABI (still 4). MiMa and

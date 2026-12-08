@@ -19,7 +19,8 @@ import com.anjunar.scalaee.reflection.internal.quoted.{PrivateLayout, TypeConver
   *
   * Discovery is tree traversal over the compilation units: package clauses are entered, class definitions are taken,
   * method and value bodies are never entered, so local and anonymous classes are never seen. Skipped: compiler
-  * synthesised companions (`Synthetic | Module`), non-public classes. The wrapper of a file's top-level definitions
+  * synthesised companions (`Synthetic | Module`), the class the compiler writes for a `@main` method (`Invisible`,
+  * which source cannot name; 1.0.2, F-AS21), non-public classes. The wrapper of a file's top-level definitions
   * (`<file>$package`) is described as an object since phase 6, where it declares a public term.
   * Classes nested in objects are described (milestone 3c); inner classes of classes and traits are reported (R104).
   *
@@ -914,6 +915,7 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
     val f = s.flags
     val skip =
       f.is(Flags.Synthetic) || // includes synthesised companions (Synthetic | Module)
+        f.is(Flags.Invisible) || // the class of a `@main` method (F-AS21): source cannot name it
         !isPublic(s)
     if isTopLevelWrapper(s) then
       // Phase 6 (milestone 6 of phase 4, docs/phase6/types.md): the wrapper of a file's top-level definitions is
@@ -1087,6 +1089,28 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
       case _                                                                                                                            => ()
     }
     leftOut.foreach(m => report(Diagnostic.OutOfScope, "info", m, tasty, "member " + id(m) + " of " + fullNameOf(s) + " is not described: @unreflected (9.1)"))
+    // 1.0.2 (F-AS23, R117): a private or protected member that carries a framework annotation (one whose class reaches
+    // `@reflect`) is not described without the class's PrivateAccess, so no framework sees the annotation, and a
+    // container would leave an `@Inject` member unset without a word. Reported; still not described.
+    if accessor.isEmpty then
+      (cd.constructor :: cd.body).foreach {
+        case d @ (_: ValDef | _: DefDef) =>
+          val m = d.symbol
+          if !isPublic(m) && !unreflectedMember(m) && !m.flags.is(Flags.Synthetic) && !m.flags.is(Flags.Module) && !m.name.contains("$") then
+            val framework = m.annotations.map(_.tpe.typeSymbol)
+              .filter(a => !isInternalAnnotation(a) && !a.flags.is(Flags.JavaDefined) && reachesReflect(a))
+              .map(fullNameOf).distinct
+            if framework.nonEmpty then
+              val what = if m.flags.is(Flags.Protected) then "protected" else "private"
+              val fix =
+                if kind != ClassKind.Object && kind != ClassKind.Trait then
+                  "add `derives PrivateAccess` to " + fullNameOf(s) + " (ADR-027) or make the member public"
+                else "make the member public: " + (if kind == ClassKind.Object then "an object" else "a trait") + " has no PrivateAccess"
+              report(Diagnostic.HiddenAnnotatedMember, "warning", m, tasty,
+                "member " + id(m) + " of " + fullNameOf(s) + " is " + what + " and carries " + framework.map("@" + _).mkString(", ") +
+                  ", a framework annotation (it reaches @reflect), but the member is not described, so no framework sees it: " + fix)
+        case _ => ()
+      }
     val leftOutNames = leftOut.iterator.filterNot(_.isClassConstructor).map(_.name).toSet
     def kept(m: Symbol): Boolean = !leftOut(m) && !(m.name.endsWith("_=") && leftOutNames(m.name.stripSuffix("_=")))
 
@@ -3919,7 +3943,10 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
       }.mkString match
         case "" => "()"
         case s  => s
-      val viewed = entries.map((e, _) => Viewed(c, e))
+      // 1.0.2 (F-AS22): only what a caller can reach. The private and protected members `PrivateAccess` describes are
+      // called by the class's own code, which runs on the instance the proxy delegates to; a generated override of
+      // one would override nothing and fail to compile.
+      val viewed = entries.filter((e, _) => isPublic(e.sym)).map((e, _) => Viewed(c, e))
       merged(viewed, Map(id(c) -> 0)) match
         case Left(r) => Left(r)
         case Right(list) =>

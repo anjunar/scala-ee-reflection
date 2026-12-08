@@ -1,0 +1,7 @@
+# F-AS21: generation and the second pass succeed in a module with a `@main` method.
+> app/compile
+$ exists target/out/jvm/scala-3*/app/src_managed/reflect/app/Greeter$$Reflection.scala
+# The class the compiler writes for `@main def hello` is not described: source cannot name it.
+-$ exists target/out/jvm/scala-3*/app/src_managed/reflect/app/hello$$Reflection.scala
+# The method runs as the program's entry point and reads the registry.
+> app/runMain app.hello

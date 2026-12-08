@@ -570,3 +570,28 @@ class ProtectedCtor protected (a: Int):
   */
 object Connections:
   @p5.lib.Produced def connection: java.sql.Connection = null
+
+// ---- 1.0.2, the stack audit's F-AS22 and F-AS23: private members that carry a framework annotation ----------------
+
+/** A framework annotation (it carries `@reflect`), as CDI's `@Inject` is one. */
+@com.anjunar.scalaee.reflection.annotation.reflect
+final class Wired extends scala.annotation.StaticAnnotation
+
+/** F-AS22: a private annotated `var` that `PrivateAccess` describes, in a class with both class proxies. They override
+  * only what a caller can reach, so their generated source compiles (ap0Phase5NegativeGenerated); no R117.
+  */
+@RequestScoped
+class PrivateWired derives com.anjunar.scalaee.reflection.PrivateAccess:
+  @Wired private var dep: String = scala.compiletime.uninitialized
+  def dependency(): String = dep
+
+/** F-AS23: the same members without `PrivateAccess` are not described, and each is reported (R117). */
+class HiddenWired:
+  @Wired private var dep: String = scala.compiletime.uninitialized
+  @Wired protected def init(): Unit = ()
+  def dependency(): String = dep
+
+/** R117 in an object, which has no `PrivateAccess`. */
+object HiddenObject:
+  @Wired private def make(): Int = 1
+  def made(): Int = make()

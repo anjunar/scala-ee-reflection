@@ -3,6 +3,7 @@ f p2j/Bean.class
 f p2j/Box.class
 f p2j/Color.class
 f p2j/Point.class
+f p2j/Reading.class
 f ap0/phase2/java/src/main/scala/p2j/ScalaSide.scala
 f p2j/Shape.class
 f p2j/SpecialBean.class
@@ -50,25 +51,30 @@ p p2j/Point#x(). 3 0 0
 p p2j/Point#y(). 3 0 0
 p p2j/Point. 3 0 0
 p p2j/Point.origin(). 3 0 0
-p p2j/ScalaBean# 4 7 7
-p p2j/ScalaBean#`<init>`(). 4 7 16
-p p2j/ScalaBean#shout(). 4 8 7
-p p2j/Shape# 5 0 0
-p p2j/Shape#area(). 5 0 0
-p p2j/Shape#describe(). 5 0 0
-p p2j/Shape. 5 0 0
-p p2j/Shape.KIND. 5 0 0
-p p2j/Shape.square(). 5 0 0
-p p2j/Shapes. 4 10 8
-p p2j/Shapes.at(). 4 13 7
-p p2j/Shapes.favourite(). 4 12 7
-p p2j/Shapes.total(). 4 11 7
-p p2j/SpecialBean# 6 0 0
-p p2j/SpecialBean#`<init>`(). 6 0 0
-p p2j/SpecialBean#extra(). 6 0 0
-p p2j/SpecialBean#greet(). 6 0 0
-p p2j/Square# 7 0 0
-p p2j/Square#`<init>`(). 7 0 0
-p p2j/Square#area(). 7 0 0
-p p2j/Square#getSide(). 7 0 0
-z 59184D48
+p p2j/Reading# 4 0 0
+p p2j/Reading#`<init>`(). 4 0 0
+p p2j/Reading#getLabel(). 4 0 0
+p p2j/Reading#unit(). 4 0 0
+p p2j/Reading#value(). 4 0 0
+p p2j/ScalaBean# 5 7 7
+p p2j/ScalaBean#`<init>`(). 5 7 16
+p p2j/ScalaBean#shout(). 5 8 7
+p p2j/Shape# 6 0 0
+p p2j/Shape#area(). 6 0 0
+p p2j/Shape#describe(). 6 0 0
+p p2j/Shape. 6 0 0
+p p2j/Shape.KIND. 6 0 0
+p p2j/Shape.square(). 6 0 0
+p p2j/Shapes. 5 10 8
+p p2j/Shapes.at(). 5 13 7
+p p2j/Shapes.favourite(). 5 12 7
+p p2j/Shapes.total(). 5 11 7
+p p2j/SpecialBean# 7 0 0
+p p2j/SpecialBean#`<init>`(). 7 0 0
+p p2j/SpecialBean#extra(). 7 0 0
+p p2j/SpecialBean#greet(). 7 0 0
+p p2j/Square# 8 0 0
+p p2j/Square#`<init>`(). 8 0 0
+p p2j/Square#area(). 8 0 0
+p p2j/Square#getSide(). 8 0 0
+z E22D6185

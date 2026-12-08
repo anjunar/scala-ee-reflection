@@ -4,7 +4,8 @@ import com.anjunar.scalaee.reflection.*
 
 import Phase2Checks.{check, expect, fails, same}
 
-/** Milestone 5 of phase 2: Java classes as described types (7.4), checks 16 to 24 of [[Phase2Checks]]. A file of its
+/** Milestone 5 of phase 2: Java classes as described types (7.4), checks 16 to 24 of [[Phase2Checks]], and 26 (1.0.1,
+  * RR-V4: the order of a Java class's properties). A file of its
   * own since the Scala.js conformance (docs/platforms/scalajs-core.md, milestone 3): Scala.js compiles no Java sources,
   * so its build of the phase-2 checks replaces this file with one that reports these checks as not run there.
   */
@@ -20,7 +21,7 @@ private[checks] object JavaClassChecks:
     check(16, "discovery: Java classes, interfaces, enums, records, statics companions and nested static classes; not package-private ones, annotation interfaces or inner classes") {
       val got = names(r.packageOf("p2j"))
       same(got,
-        "Bean:JavaClass,Bean:Object,Nested:JavaClass,Box:JavaClass,Color:JavaEnum,Color:Object,Point:JavaRecord,Point:Object,ScalaBean:Class,Shape:JavaInterface,Shape:Object," +
+        "Bean:JavaClass,Bean:Object,Nested:JavaClass,Box:JavaClass,Color:JavaEnum,Color:Object,Point:JavaRecord,Point:Object,Reading:JavaRecord,ScalaBean:Class,Shape:JavaInterface,Shape:Object," +
           "Shapes:Object,SpecialBean:JavaClass,Square:JavaClass")
       same(Reflection.of[Bean].nested.map(_.name).mkString(",") + "|" + r.find("p2j.Bean.Nested").map(_.fullName).mkString + "|" + r.find("p2j.Others").isDefined + "|" + r.find("p2j.Marker").isDefined,
         "|p2j.Bean.Nested|false|false")
@@ -136,5 +137,17 @@ private[checks] object JavaClassChecks:
       val got = "Bean " + Reflection.of[Bean].declaredAnnotations.size + " greet " + Reflection.of[Bean].methodsNamed("greet").map(_.declaredAnnotations.size).mkString(",") +
         " SpecialBean " + Reflection.of[SpecialBean].annotations.size
       same(got, "Bean 0 greet 0,0 SpecialBean 0")
+      got
+    }
+    // 1.0.1, RR-V4 (docs/guide/user-guide.md, section 3, "The order of properties"); 25 is the last check of Phase2Checks.
+    check(26, "order of properties (1.0.1, RR-V4): record components in canonical order, bean properties in method order, then public fields; inherited after own") {
+      def order(d: ClassDescriptor[?]) = d.name + ": " + d.properties.map(p => p.name + (if p.isInherited then "<" + p.declaringClass.name else "")).mkString(" ")
+      val got = Seq(
+        order(Reflection.of[Reading]), order(Reflection.of[Bean]), order(Reflection.of[SpecialBean]), order(Reflection.of[ScalaBean]),
+        "Bean statics: " + Reflection.of[Bean].companion.get.properties.map(_.name).mkString(" ")
+      ).mkString("; ")
+      same(got,
+        "Reading: unit value label; Bean: name active length URL label fixed; SpecialBean: name<Bean active<Bean length<Bean URL<Bean label<Bean fixed<Bean; " +
+          "ScalaBean: shout name<Bean active<Bean length<Bean URL<Bean label<Bean fixed<Bean; Bean statics: CONSTANT counter")
       got
     }
