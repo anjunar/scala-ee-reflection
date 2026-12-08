@@ -95,9 +95,14 @@ the tag `v1.0.1`, the snapshot `1.0.2-SNAPSHOT` after it on `1.0.x`, publishing 
 from 1.0.0 to 1.0.1 together, just before they are published, so that no application mixes the two (Reflection's
 check that the api and the runtime come from one release).
 
-## 5. What the sessions did not do
+## 5. What the sessions did and did not do
 
-No upload, no `publishSigned` with a real key, no change to the Central namespace or to other repositories (json-mapper
-and scalajs-ui were only read, as the model for the upload). The one tag a session sets is the release tag of
-section 3.
-`publishLocal` ran only into scratch Ivy homes (scripts take `-IvyHome`), never into `~/.ivy2/local`.
+Until 1.0.0 was tagged: no upload, no `publishSigned` with a real key, no change to the Central namespace or to other
+repositories (json-mapper and scalajs-ui were only read, as the model for the upload), and `publishLocal` only into
+scratch Ivy homes (scripts take `-IvyHome`). The one tag a session sets is a release tag (section 3).
+
+Since then two things are done otherwise, each at the owner's word. The family's sessions publish Reflection's
+snapshots into the local Ivy repository `~/.ivy2/local`, where its other members resolve them (1.0.0-SNAPSHOT from
+2026-12-05, 1.0.2-SNAPSHOT from the branch `1.0.x` on 2026-12-08). And on 2026-12-08 the family's release thread
+staged 1.0.0 and 1.0.1 from clean clones of their tags and uploaded them to Maven Central by the steps of sections 3
+and 4 (`-SkipPublishSigned -PublishingType USER_MANAGED`), then published both through the Portal.

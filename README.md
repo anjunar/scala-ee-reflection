@@ -7,8 +7,9 @@ with conformance, and generated proxies with interception for frameworks. Nothin
 time, so the same program runs on the JVM, in a GraalVM native image without reflection configuration, on Scala.js and
 on Scala Native.
 
-It is the reflection layer of the Scala EE projects (dependency injection, validation, property binding): Jakarta
-concepts with Scala ergonomics, Scala annotations only.
+It is the reflection layer of the Scala EE family, Jakarta concepts with Scala ergonomics and Scala annotations only:
+Scala EE CDI, Validation, the Property Framework, the JSON mapper, the ORM, Servlet, JAX-RS, WebSocket, Security and
+UI build on it.
 
 ```scala
 // project/plugins.sbt
@@ -70,5 +71,5 @@ every check, on Linux and Windows.
 
 1.0.0 is the first release, tagged `v1.0.0`; 1.0.1, tagged `v1.0.1` on the branch `1.0.x`, is its patch release. The API
 is frozen and follows semantic versioning from here
-([compatibility.md](docs/guide/compatibility.md)). Its artifacts go to Maven Central by the steps of
+([compatibility.md](docs/guide/compatibility.md)). Both are on Maven Central since 2026-12-08, published by the steps of
 [release.md](docs/guide/release.md). Scala EE Reflection is licensed under the MIT licence ([LICENSE](LICENSE)).

@@ -30,7 +30,7 @@ sbt 2.1 and Scala 3.9 (LTS) or 3.10 ([compatibility.md](compatibility.md)).
 
 ```scala
 // project/plugins.sbt
-addSbtPlugin("com.anjunar" % "sbt-scala-ee-reflection" % "1.0.0")
+addSbtPlugin("com.anjunar" % "sbt-scala-ee-reflection" % "1.0.1")
 
 // build.sbt
 lazy val domain = project.enablePlugins(ScalaEeReflectionPlugin)
@@ -262,7 +262,7 @@ rejected with `MetadataAbiException`, whose message names the module and the sup
 `scala-ee-reflection-testkit` has test doubles for code that uses interceptors and proxies:
 
 ```scala
-libraryDependencies += "com.anjunar" %% "scala-ee-reflection-testkit" % "1.0.0" % Test
+libraryDependencies += "com.anjunar" %% "scala-ee-reflection-testkit" % "1.0.1" % Test
 ```
 
 See [framework-authors.md](framework-authors.md#testing-interceptors-and-proxies).
