@@ -2,6 +2,22 @@
 
 Scala EE Reflection follows semantic versioning from 1.0.0 ([docs/guide/compatibility.md](docs/guide/compatibility.md)).
 
+## 1.0.1 (unreleased)
+
+A patch release: no change of the api, the runtime, the test kit or the generated-code ABI (still 4). MiMa and
+TASTy-MiMa pass against 1.0.0 for the api, the test kit and the plugin, on the JVM and on Scala.js, and the runtime of
+1.0.1 accepts, decodes and runs the modules of 1.0.0 (`scripts/verify-compatibility.ps1`,
+`scripts/verify-abi-compat.ps1`, 2026-12-08).
+
+### Fixed
+
+- **A Scala.js module that calls `js.JSON.stringify` could not be described** (ADR-030; found by Scala EE UI, XR-UI10).
+  The generator read a Scala.js module's TASTy without the compiler option `-scalajs`, under which Scala 3 reads Scala
+  2's pseudo-union `js.|[A, B]` as a union. A reference to a member of `scalajs-library` with such a parameter, as
+  `js.JSON.stringify` has, then failed to resolve, and the generator stopped with R111 for the file, although the file
+  was not stale. The generator now reads TASTy with `-scalajs` for `--platform js`; JVM and Scala Native modules are
+  read as before. Details and the evidence: [docs/platforms/scalajs-tasty.md](docs/platforms/scalajs-tasty.md).
+
 ## 1.0.0 (2026-12-05)
 
 The first release. Everything below is new; the notes for users of the unpublished development builds

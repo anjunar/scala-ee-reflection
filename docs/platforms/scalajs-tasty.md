@@ -80,6 +80,8 @@ for the owner to file, is section 6. Once a Scala version has it, `Inspection` c
 | `reflection/scalanative` again with `LLVM_BIN` set | passes: the Native platform reads TASTy through the public `TastyInspector` as before (part 3) |
 | From-tasty check of the cause: `dotc -from-tasty` on the site's `AppHead.tasty`, without and with `-scalajs` | without: the same `undefined: ... at readTasty`; with: no error (`scalajs-tasty-evidence/from-tasty.txt`) |
 | Scala EE UI's site against the `1.0.1-SNAPSHOT` in `~/.ivy2/local` | `reflectionGenerate` reads every file, the site links, and its server answers every route with 200 (scala-ee-ui, `docs/ui8/report.md`) |
+| `scripts/verify-compatibility.ps1`, 1.0.1-SNAPSHOT against the tag v1.0.0 (2026-12-08) | MiMa and TASTy-MiMa pass for the api, the test kit and the plugin, on the JVM and on Scala.js: the fix changes no API (`scalajs-tasty-evidence/compatibility-1.0.1.txt`) |
+| `scripts/verify-abi-compat.ps1` with `-Abi4Commit v1.0.0` (2026-12-08) | every check passes: the runtime of 1.0.1 accepts, decodes (1274 of 1274 classes) and runs the generated code of 1.0.0's modules, the ABI is still 4, and ABI 3 modules are still rejected (`scalajs-tasty-evidence/abi-1.0.1.txt`) |
 
 ## 6. Upstream issue draft (for the owner to file at scala/scala3)
 
