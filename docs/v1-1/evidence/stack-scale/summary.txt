@@ -1,0 +1,316 @@
+# Run 1, 20:12 to 20:36: three trees, two rounds (measure.ps1 -Rounds 2)
+
+## run.txt (wall: the sbt client's command, server start and build loading included)
+processors: 28, affinity 0xFFFF, java: java version "25.0.4.1" 2026-08-18 LTS | Java(TM) SE Runtime Environment Oracle GraalVM 25.3.4.1+1.1 (build 25.0.4.1+1-LTS-jvmci-25.3-b22) | Java HotSpot(TM) 64-Bit Server VM Oracle GraalVM 25.3.4.1+1.1 (build 25.0.4.1+1-LTS-jvmci-25.3-b22, mixed mode, sharing)
+round 1 plugins 1 clean clean; compile: exit 0, wall 90,0 s, 2026-12-08T20:14:07.8774121+01:00
+round 1 plugins 2 body change in platform-jvm compile: exit 0, wall 38,8 s, 2026-12-08T20:14:46.6974434+01:00
+round 1 plugins 3 public member in user-domain compile: exit 0, wall 42,7 s, 2026-12-08T20:15:29.4472199+01:00
+round 1 plugins 4 both undone compile: exit 0, wall 24,1 s, 2026-12-08T20:15:53.5545568+01:00
+round 1 plugins 5 run stack-server/run: exit 0, wall 26,6 s, 2026-12-08T20:16:20.1260460+01:00
+round 1 plain 1 clean clean; compile: exit 0, wall 66,0 s, 2026-12-08T20:17:36.2774136+01:00
+round 1 plain 2 body change in platform-jvm compile: exit 0, wall 18,8 s, 2026-12-08T20:17:55.1466490+01:00
+round 1 plain 3 public member in user-domain compile: exit 0, wall 14,3 s, 2026-12-08T20:18:09.4809003+01:00
+round 1 plain 4 both undone compile: exit 0, wall 10,4 s, 2026-12-08T20:18:19.9319372+01:00
+round 1 fork 1 clean clean; compile: exit 0, wall 135,2 s, 2026-12-08T20:20:41.7525683+01:00
+round 1 fork 2 body change in platform-jvm compile: exit 0, wall 75,5 s, 2026-12-08T20:21:57.3322899+01:00
+round 1 fork 3 public member in user-domain compile: exit 0, wall 77,9 s, 2026-12-08T20:23:15.2431491+01:00
+round 1 fork 4 both undone compile: exit 0, wall 59,4 s, 2026-12-08T20:24:14.6623498+01:00
+round 1 fork 5 run stack-server/run: exit 0, wall 30,7 s, 2026-12-08T20:24:45.4463231+01:00
+round 2 plugins 1 clean clean; compile: exit 0, wall 87,3 s, 2026-12-08T20:26:20.6772338+01:00
+round 2 plugins 2 body change in platform-jvm compile: exit 0, wall 34,2 s, 2026-12-08T20:26:54.8532466+01:00
+round 2 plugins 3 public member in user-domain compile: exit 0, wall 31,1 s, 2026-12-08T20:27:25.9093511+01:00
+round 2 plugins 4 both undone compile: exit 0, wall 16,9 s, 2026-12-08T20:27:42.8272139+01:00
+round 2 plugins 5 run stack-server/run: exit 0, wall 21,6 s, 2026-12-08T20:28:04.4487384+01:00
+round 2 plain 1 clean clean; compile: exit 0, wall 38,7 s, 2026-12-08T20:28:50.7759516+01:00
+round 2 plain 2 body change in platform-jvm compile: exit 0, wall 11,4 s, 2026-12-08T20:29:02.1492112+01:00
+round 2 plain 3 public member in user-domain compile: exit 0, wall 13,4 s, 2026-12-08T20:29:15.5217846+01:00
+round 2 plain 4 both undone compile: exit 0, wall 11,8 s, 2026-12-08T20:29:27.2777988+01:00
+round 2 fork 1 clean clean; compile: exit 0, wall 120,8 s, 2026-12-08T20:31:33.3811787+01:00
+round 2 fork 2 body change in platform-jvm compile: exit 0, wall 95,1 s, 2026-12-08T20:33:08.5043007+01:00
+round 2 fork 3 public member in user-domain compile: exit 0, wall 119,1 s, 2026-12-08T20:35:07.6597379+01:00
+round 2 fork 4 both undone compile: exit 0, wall 34,9 s, 2026-12-08T20:35:42.6126543+01:00
+round 2 fork 5 run stack-server/run: exit 0, wall 25,9 s, 2026-12-08T20:36:08.5045134+01:00
+lock released 2026-12-08T20:36:18.1500327+01:00
+
+## node summarize.mjs (elapsed: sbt's own time of the command)
+fork-1-1-clean.log: elapsed 120 s; first pass 58 modules 1603 sources, second pass 58 modules 1406 sources; generator 58 modules, classes 1290, generator-ms 240136, in-ms 269370, body-ms 276269
+fork-1-2-body.log: elapsed 66 s; first pass 1 modules 1 sources, second pass 0 modules 0 sources; generator 58 modules, classes 1290, generator-ms 375433, in-ms 411446, body-ms 412057
+fork-1-3-member.log: elapsed 68 s; first pass 1 modules 1 sources, second pass 1 modules 1 sources; generator 51 modules, classes 1135, generator-ms 321272, in-ms 349284, body-ms 349782
+fork-1-4-undo.log: elapsed 45 s; first pass 0 modules 0 sources, second pass 0 modules 0 sources
+fork-1-5-run.log: elapsed 17 s; first pass 0 modules 0 sources, second pass 0 modules 0 sources; cdiValidate forked JVM 2488 ms, beans 534, bootstrap-ms 437; initialize 516.6 / 18.6 / 14.2 / 13.9 / 14.5 ms, beans 534, calls 56.9 / 7.2 / 5.6 / 3.3 / 2.8 ms
+fork-2-1-clean.log: elapsed 106 s; first pass 58 modules 1603 sources, second pass 58 modules 1406 sources; generator 58 modules, classes 1290, generator-ms 290466, in-ms 333934, body-ms 341315
+fork-2-2-body.log: elapsed 86 s; first pass 1 modules 1 sources, second pass 0 modules 0 sources; generator 58 modules, classes 1290, generator-ms 383367, in-ms 425360, body-ms 425710
+fork-2-3-member.log: elapsed 110 s; first pass 1 modules 1 sources, second pass 1 modules 1 sources; generator 51 modules, classes 1135, generator-ms 359107, in-ms 399916, body-ms 400326
+fork-2-4-undo.log: elapsed 25 s; first pass 0 modules 0 sources, second pass 0 modules 0 sources
+fork-2-5-run.log: elapsed 18 s; first pass 0 modules 0 sources, second pass 0 modules 0 sources; cdiValidate forked JVM 3158 ms, beans 534, bootstrap-ms 453; initialize 569.8 / 21.2 / 14.7 / 15.1 / 15.7 ms, beans 534, calls 60.2 / 7.7 / 4.8 / 3.6 / 2.9 ms
+plain-1-1-clean.log: elapsed 53 s; first pass 58 modules 1603 sources, second pass 0 modules 0 sources
+plain-1-2-body.log: elapsed 9 s; first pass 1 modules 1 sources, second pass 0 modules 0 sources
+plain-1-3-member.log: elapsed 9 s; first pass 1 modules 1 sources, second pass 0 modules 0 sources
+plain-1-4-undo.log: elapsed 5 s; first pass 0 modules 0 sources, second pass 0 modules 0 sources
+plain-2-1-clean.log: elapsed 28 s; first pass 58 modules 1603 sources, second pass 0 modules 0 sources
+plain-2-2-body.log: elapsed 7 s; first pass 1 modules 1 sources, second pass 0 modules 0 sources
+plain-2-3-member.log: elapsed 9 s; first pass 1 modules 1 sources, second pass 0 modules 0 sources
+plain-2-4-undo.log: elapsed 7 s; first pass 0 modules 0 sources, second pass 0 modules 0 sources
+plugins-1-1-clean.log: elapsed 74 s; first pass 58 modules 1603 sources, second pass 58 modules 1406 sources; generator 58 modules, classes 1290, generator-ms 18320, in-ms 72260, body-ms 74984
+plugins-1-2-body.log: elapsed 25 s; first pass 1 modules 1 sources, second pass 0 modules 0 sources; generator 58 modules, classes 1290, generator-ms 12653, in-ms 91966, body-ms 92259
+plugins-1-3-member.log: elapsed 34 s; first pass 1 modules 1 sources, second pass 1 modules 1 sources; generator 51 modules, classes 1135, generator-ms 11026, in-ms 93463, body-ms 93865
+plugins-1-4-undo.log: elapsed 11 s; first pass 0 modules 0 sources, second pass 0 modules 0 sources
+plugins-1-5-run.log: elapsed 19 s; first pass 0 modules 0 sources, second pass 0 modules 0 sources; cdiValidate forked JVM 3272 ms, beans 534, bootstrap-ms 407; initialize 548.6 / 20.9 / 17 / 14.1 / 14.6 ms, beans 534, calls 61.7 / 7.3 / 4.8 / 3.4 / 3.3 ms
+plugins-2-1-clean.log: elapsed 69 s; first pass 58 modules 1603 sources, second pass 58 modules 1406 sources; generator 58 modules, classes 1290, generator-ms 18282, in-ms 60449, body-ms 63591
+plugins-2-2-body.log: elapsed 26 s; first pass 1 modules 1 sources, second pass 0 modules 0 sources; generator 58 modules, classes 1290, generator-ms 11947, in-ms 95351, body-ms 95637
+plugins-2-3-member.log: elapsed 22 s; first pass 1 modules 1 sources, second pass 1 modules 1 sources; generator 51 modules, classes 1135, generator-ms 9346, in-ms 84531, body-ms 84769
+plugins-2-4-undo.log: elapsed 9 s; first pass 0 modules 0 sources, second pass 0 modules 0 sources
+plugins-2-5-run.log: elapsed 14 s; first pass 0 modules 0 sources, second pass 0 modules 0 sources; cdiValidate forked JVM 2447 ms, beans 534, bootstrap-ms 430; initialize 494.1 / 19.3 / 16.8 / 18.3 / 12.8 ms, beans 534, calls 56 / 7.3 / 6.5 / 3 / 2.4 ms
+
+# Run 2, 20:39 to 20:49: clean compiles only, plain and plugins, three rounds (-Only plain,plugins -CleanOnly -Rounds 3)
+
+## run.txt
+processors: 28, affinity 0xFFFF, java: java version "25.0.4.1" 2026-08-18 LTS | Java(TM) SE Runtime Environment Oracle GraalVM 25.3.4.1+1.1 (build 25.0.4.1+1-LTS-jvmci-25.3-b22) | Java HotSpot(TM) 64-Bit Server VM Oracle GraalVM 25.3.4.1+1.1 (build 25.0.4.1+1-LTS-jvmci-25.3-b22, mixed mode, sharing)
+round 1 plain 1 clean clean; compile: exit 0, wall 62,6 s, 2026-12-08T20:41:41.6091203+01:00
+round 1 plugins 1 clean clean; compile: exit 0, wall 101,9 s, 2026-12-08T20:43:29.9118169+01:00
+round 2 plain 1 clean clean; compile: exit 0, wall 66,9 s, 2026-12-08T20:44:52.5271895+01:00
+round 2 plugins 1 clean clean; compile: exit 0, wall 83,1 s, 2026-12-08T20:46:21.2590169+01:00
+round 3 plain 1 clean clean; compile: exit 0, wall 46,0 s, 2026-12-08T20:47:14.7331596+01:00
+round 3 plugins 1 clean clean; compile: exit 0, wall 88,2 s, 2026-12-08T20:48:52.4135218+01:00
+lock released 2026-12-08T20:49:01.3005547+01:00
+
+## node summarize.mjs
+plain-1-1-clean.log: elapsed 45 s; first pass 58 modules 1603 sources, second pass 0 modules 0 sources
+plain-2-1-clean.log: elapsed 41 s; first pass 58 modules 1603 sources, second pass 0 modules 0 sources
+plain-3-1-clean.log: elapsed 34 s; first pass 58 modules 1603 sources, second pass 0 modules 0 sources
+plugins-1-1-clean.log: elapsed 84 s; first pass 58 modules 1603 sources, second pass 58 modules 1406 sources; generator 58 modules, classes 1290, generator-ms 20615, in-ms 59958, body-ms 65120
+plugins-2-1-clean.log: elapsed 65 s; first pass 58 modules 1603 sources, second pass 58 modules 1406 sources; generator 58 modules, classes 1290, generator-ms 17881, in-ms 70143, body-ms 72752
+plugins-3-1-clean.log: elapsed 68 s; first pass 58 modules 1603 sources, second pass 58 modules 1406 sources; generator 58 modules, classes 1290, generator-ms 16784, in-ms 55904, body-ms 59387
+
+# Per module: run 1, round 1, plugins, clean (generator-ms: the generator's own time; in: with the wait for the loader)
+  stack_scale_platform_jvm: classes 100 written 105 unchanged 0 generator 2153 in 2271 body 2502
+  stack_scale_adventure_narrative_domain: classes 4 written 9 unchanged 0 generator 536 in 538 body 569
+  stack_scale_platform_lexical: classes 6 written 11 unchanged 0 generator 310 in 810 body 846
+  stack_scale_media_domain: classes 14 written 19 unchanged 0 generator 319 in 722 body 779
+  stack_scale_mail_domain: classes 23 written 28 unchanged 0 generator 390 in 660 body 700
+  stack_scale_media_rest: classes 2 written 7 unchanged 0 generator 134 in 135 body 157
+  stack_scale_mail_rest: classes 6 written 11 unchanged 0 generator 191 in 191 body 223
+  stack_scale_user_domain: classes 92 written 97 unchanged 0 generator 949 in 950 body 1032
+  stack_scale_dashboard_domain: classes 7 written 12 unchanged 0 generator 265 in 265 body 292
+  stack_scale_mcp_domain: classes 15 written 20 unchanged 0 generator 320 in 326 body 360
+  stack_scale_payments_domain: classes 18 written 23 unchanged 0 generator 293 in 515 body 549
+  stack_scale_monitoring_domain: classes 30 written 35 unchanged 0 generator 541 in 615 body 667
+  stack_scale_support_domain: classes 28 written 33 unchanged 0 generator 398 in 888 body 935
+  stack_scale_dashboard_rest: classes 4 written 9 unchanged 0 generator 164 in 405 body 440
+  stack_scale_user_rest: classes 54 written 59 unchanged 0 generator 445 in 651 body 712
+  stack_scale_content_domain: classes 62 written 67 unchanged 0 generator 464 in 905 body 977
+  stack_scale_payments_rest: classes 8 written 13 unchanged 0 generator 231 in 552 body 580
+  stack_scale_mcp_rest: classes 24 written 29 unchanged 0 generator 264 in 726 body 785
+  stack_scale_monitoring_rest: classes 10 written 15 unchanged 0 generator 191 in 192 body 225
+  stack_scale_support_rest: classes 8 written 13 unchanged 0 generator 201 in 202 body 225
+  stack_scale_adventure_domain: classes 128 written 133 unchanged 0 generator 590 in 590 body 709
+  stack_scale_ebook_domain: classes 9 written 14 unchanged 0 generator 198 in 199 body 226
+  stack_scale_inquiry_domain: classes 10 written 15 unchanged 0 generator 191 in 303 body 334
+  stack_scale_audio_domain: classes 12 written 17 unchanged 0 generator 198 in 475 body 510
+  stack_scale_gallery_domain: classes 15 written 20 unchanged 0 generator 209 in 622 body 655
+  stack_scale_video_domain: classes 17 written 22 unchanged 0 generator 213 in 741 body 770
+  stack_scale_offerings_domain: classes 17 written 22 unchanged 0 generator 201 in 940 body 972
+  stack_scale_profile_domain: classes 20 written 25 unchanged 0 generator 232 in 1139 body 1181
+  stack_scale_content_rest: classes 20 written 25 unchanged 0 generator 284 in 1403 body 1433
+  stack_scale_google_domain: classes 22 written 27 unchanged 0 generator 225 in 1592 body 1642
+  stack_scale_calendar_domain: classes 27 written 32 unchanged 0 generator 289 in 1780 body 1822
+  stack_scale_shop_domain: classes 26 written 31 unchanged 0 generator 372 in 2057 body 2102
+  stack_scale_schedule_domain: classes 32 written 37 unchanged 0 generator 300 in 2252 body 2300
+  stack_scale_blog_domain: classes 41 written 46 unchanged 0 generator 495 in 2525 body 2592
+  stack_scale_newsletter_domain: classes 43 written 48 unchanged 0 generator 475 in 2889 body 2955
+  stack_scale_ebook_rest: classes 6 written 11 unchanged 0 generator 193 in 2897 body 2933
+  stack_scale_inquiry_rest: classes 4 written 9 unchanged 0 generator 204 in 2872 body 2901
+  stack_scale_audio_rest: classes 6 written 11 unchanged 0 generator 186 in 2767 body 2805
+  stack_scale_gallery_rest: classes 6 written 11 unchanged 0 generator 202 in 2598 body 2624
+  stack_scale_video_rest: classes 8 written 13 unchanged 0 generator 197 in 2390 body 2418
+  stack_scale_music_domain: classes 30 written 35 unchanged 0 generator 260 in 2592 body 2649
+  stack_scale_offerings_rest: classes 6 written 11 unchanged 0 generator 237 in 2634 body 2667
+  stack_scale_profile_rest: classes 8 written 13 unchanged 0 generator 160 in 2345 body 2374
+  stack_scale_courses_domain: classes 25 written 30 unchanged 0 generator 302 in 2485 body 2530
+  stack_scale_calendar_rest: classes 10 written 15 unchanged 0 generator 163 in 1436 body 1460
+  stack_scale_google_rest: classes 30 written 35 unchanged 0 generator 275 in 1639 body 1689
+  stack_scale_shop_rest: classes 10 written 15 unchanged 0 generator 188 in 1644 body 1677
+  stack_scale_adventure_rest: classes 20 written 25 unchanged 0 generator 303 in 1873 body 2029
+  stack_scale_commission_domain: classes 17 written 22 unchanged 0 generator 186 in 1733 body 1766
+  stack_scale_group_domain: classes 33 written 38 unchanged 0 generator 313 in 1829 body 1931
+  stack_scale_schedule_rest: classes 16 written 21 unchanged 0 generator 205 in 1655 body 1690
+  stack_scale_blog_rest: classes 12 written 17 unchanged 0 generator 213 in 1619 body 1656
+  stack_scale_newsletter_rest: classes 12 written 17 unchanged 0 generator 195 in 1365 body 1396
+  stack_scale_music_rest: classes 18 written 23 unchanged 0 generator 260 in 610 body 650
+  stack_scale_courses_rest: classes 10 written 15 unchanged 0 generator 184 in 587 body 614
+  stack_scale_commission_rest: classes 6 written 11 unchanged 0 generator 159 in 159 body 185
+  stack_scale_group_rest: classes 8 written 13 unchanged 0 generator 90 in 91 body 115
+  stack_scale_stack_server: classes 35 written 40 unchanged 0 generator 414 in 414 body 467
+
+# Per module: run 1, round 2, plugins, the body change in platform-jvm
+  stack_scale_platform_jvm: classes 100 written 0 unchanged 105 generator 1726 in 1827 body 1844
+  stack_scale_platform_lexical: classes 6 written 0 unchanged 11 generator 258 in 259 body 263
+  stack_scale_adventure_narrative_domain: classes 4 written 0 unchanged 9 generator 216 in 476 body 480
+  stack_scale_media_domain: classes 14 written 0 unchanged 19 generator 241 in 714 body 719
+  stack_scale_mail_domain: classes 23 written 0 unchanged 28 generator 285 in 994 body 999
+  stack_scale_media_rest: classes 2 written 0 unchanged 7 generator 155 in 225 body 230
+  stack_scale_mail_rest: classes 6 written 0 unchanged 11 generator 131 in 132 body 137
+  stack_scale_user_domain: classes 92 written 0 unchanged 97 generator 407 in 468 body 475
+  stack_scale_dashboard_domain: classes 7 written 0 unchanged 12 generator 177 in 177 body 181
+  stack_scale_payments_domain: classes 18 written 0 unchanged 23 generator 210 in 379 body 383
+  stack_scale_mcp_domain: classes 15 written 0 unchanged 20 generator 167 in 547 body 550
+  stack_scale_monitoring_domain: classes 30 written 0 unchanged 35 generator 253 in 782 body 786
+  stack_scale_content_domain: classes 62 written 0 unchanged 67 generator 287 in 1028 body 1033
+  stack_scale_user_rest: classes 54 written 0 unchanged 59 generator 431 in 1458 body 1465
+  stack_scale_support_domain: classes 28 written 0 unchanged 33 generator 183 in 1533 body 1536
+  stack_scale_adventure_domain: classes 128 written 0 unchanged 133 generator 387 in 1840 body 1848
+  stack_scale_dashboard_rest: classes 4 written 0 unchanged 9 generator 74 in 1816 body 1819
+  stack_scale_payments_rest: classes 8 written 0 unchanged 13 generator 113 in 1681 body 1683
+  stack_scale_mcp_rest: classes 24 written 0 unchanged 29 generator 180 in 1683 body 1691
+  stack_scale_monitoring_rest: classes 10 written 0 unchanged 15 generator 173 in 1607 body 1611
+  stack_scale_ebook_domain: classes 9 written 0 unchanged 14 generator 147 in 1305 body 1309
+  stack_scale_inquiry_domain: classes 10 written 0 unchanged 15 generator 115 in 1419 body 1422
+  stack_scale_audio_domain: classes 12 written 0 unchanged 17 generator 120 in 1533 body 1537
+  stack_scale_gallery_domain: classes 15 written 0 unchanged 20 generator 132 in 1665 body 1669
+  stack_scale_offerings_domain: classes 17 written 0 unchanged 22 generator 139 in 1802 body 1806
+  stack_scale_content_rest: classes 20 written 0 unchanged 25 generator 136 in 1927 body 1930
+  stack_scale_shop_domain: classes 26 written 0 unchanged 31 generator 154 in 2070 body 2074
+  stack_scale_calendar_domain: classes 27 written 0 unchanged 32 generator 197 in 2244 body 2248
+  stack_scale_blog_domain: classes 41 written 0 unchanged 46 generator 236 in 2424 body 2433
+  stack_scale_profile_domain: classes 20 written 0 unchanged 25 generator 176 in 2597 body 2601
+  stack_scale_video_domain: classes 17 written 0 unchanged 22 generator 170 in 2621 body 2625
+  stack_scale_newsletter_domain: classes 43 written 0 unchanged 48 generator 219 in 2407 body 2411
+  stack_scale_schedule_domain: classes 32 written 0 unchanged 37 generator 168 in 2052 body 2056
+  stack_scale_support_rest: classes 8 written 0 unchanged 13 generator 105 in 2152 body 2156
+  stack_scale_google_domain: classes 22 written 0 unchanged 27 generator 134 in 2272 body 2275
+  stack_scale_adventure_rest: classes 20 written 0 unchanged 25 generator 136 in 2280 body 2284
+  stack_scale_ebook_rest: classes 6 written 0 unchanged 11 generator 78 in 2232 body 2235
+  stack_scale_inquiry_rest: classes 4 written 0 unchanged 9 generator 118 in 2242 body 2246
+  stack_scale_audio_rest: classes 6 written 0 unchanged 11 generator 101 in 2188 body 2192
+  stack_scale_music_domain: classes 30 written 0 unchanged 35 generator 159 in 2304 body 2309
+  stack_scale_gallery_rest: classes 6 written 0 unchanged 11 generator 130 in 2185 body 2195
+  stack_scale_offerings_rest: classes 6 written 0 unchanged 11 generator 149 in 2261 body 2265
+  stack_scale_commission_domain: classes 17 written 0 unchanged 22 generator 164 in 2128 body 2133
+  stack_scale_group_domain: classes 33 written 0 unchanged 38 generator 187 in 2303 body 2308
+  stack_scale_shop_rest: classes 10 written 0 unchanged 15 generator 137 in 2218 body 2224
+  stack_scale_calendar_rest: classes 10 written 0 unchanged 15 generator 119 in 1886 body 1889
+  stack_scale_blog_rest: classes 12 written 0 unchanged 17 generator 131 in 1912 body 1916
+  stack_scale_profile_rest: classes 8 written 0 unchanged 13 generator 174 in 2023 body 2041
+  stack_scale_video_rest: classes 8 written 0 unchanged 13 generator 239 in 2201 body 2204
+  stack_scale_courses_domain: classes 25 written 0 unchanged 30 generator 253 in 2335 body 2338
+  stack_scale_newsletter_rest: classes 12 written 0 unchanged 17 generator 110 in 2015 body 2019
+  stack_scale_schedule_rest: classes 16 written 0 unchanged 21 generator 144 in 2125 body 2128
+  stack_scale_google_rest: classes 30 written 0 unchanged 35 generator 169 in 2245 body 2253
+  stack_scale_music_rest: classes 18 written 0 unchanged 23 generator 220 in 2081 body 2085
+  stack_scale_commission_rest: classes 6 written 0 unchanged 11 generator 95 in 1593 body 1597
+  stack_scale_group_rest: classes 8 written 0 unchanged 13 generator 76 in 1465 body 1469
+  stack_scale_courses_rest: classes 10 written 0 unchanged 15 generator 97 in 654 body 657
+  stack_scale_stack_server: classes 35 written 0 unchanged 40 generator 359 in 359 body 365
+
+# Per module: run 1, round 2, plugins, the public member in user-domain
+  stack_scale_user_domain: classes 92 written 2 unchanged 95 generator 1608 in 1692 body 1733
+  stack_scale_dashboard_domain: classes 7 written 0 unchanged 12 generator 283 in 284 body 287
+  stack_scale_mcp_domain: classes 15 written 0 unchanged 20 generator 219 in 479 body 482
+  stack_scale_payments_domain: classes 18 written 0 unchanged 23 generator 203 in 678 body 681
+  stack_scale_monitoring_domain: classes 30 written 0 unchanged 35 generator 254 in 923 body 929
+  stack_scale_content_domain: classes 62 written 0 unchanged 67 generator 369 in 1282 body 1287
+  stack_scale_user_rest: classes 54 written 0 unchanged 59 generator 464 in 1746 body 1752
+  stack_scale_support_domain: classes 28 written 0 unchanged 33 generator 184 in 1903 body 1906
+  stack_scale_adventure_domain: classes 128 written 0 unchanged 133 generator 448 in 2195 body 2203
+  stack_scale_dashboard_rest: classes 4 written 0 unchanged 9 generator 107 in 2070 body 2072
+  stack_scale_mcp_rest: classes 24 written 0 unchanged 29 generator 193 in 2032 body 2036
+  stack_scale_payments_rest: classes 8 written 0 unchanged 13 generator 123 in 1933 body 1936
+  stack_scale_monitoring_rest: classes 10 written 0 unchanged 15 generator 142 in 1798 body 1801
+  stack_scale_inquiry_domain: classes 10 written 0 unchanged 15 generator 131 in 1410 body 1414
+  stack_scale_ebook_domain: classes 9 written 0 unchanged 14 generator 103 in 1514 body 1517
+  stack_scale_audio_domain: classes 12 written 0 unchanged 17 generator 107 in 1622 body 1625
+  stack_scale_video_domain: classes 17 written 0 unchanged 22 generator 124 in 1739 body 1742
+  stack_scale_offerings_domain: classes 17 written 0 unchanged 22 generator 117 in 1855 body 1859
+  stack_scale_gallery_domain: classes 15 written 0 unchanged 20 generator 118 in 1971 body 1975
+  stack_scale_content_rest: classes 20 written 0 unchanged 25 generator 184 in 2140 body 2148
+  stack_scale_shop_domain: classes 26 written 0 unchanged 31 generator 160 in 2248 body 2252
+  stack_scale_blog_domain: classes 41 written 0 unchanged 46 generator 196 in 2432 body 2437
+  stack_scale_profile_domain: classes 20 written 0 unchanged 25 generator 127 in 2523 body 2527
+  stack_scale_calendar_domain: classes 27 written 0 unchanged 32 generator 154 in 2483 body 2487
+  stack_scale_newsletter_domain: classes 43 written 0 unchanged 48 generator 163 in 2159 body 2164
+  stack_scale_support_rest: classes 8 written 0 unchanged 13 generator 102 in 1703 body 1705
+  stack_scale_google_domain: classes 22 written 0 unchanged 27 generator 130 in 1824 body 1827
+  stack_scale_schedule_domain: classes 32 written 0 unchanged 37 generator 161 in 1952 body 1958
+  stack_scale_adventure_rest: classes 20 written 0 unchanged 25 generator 131 in 2037 body 2041
+  stack_scale_inquiry_rest: classes 4 written 0 unchanged 9 generator 90 in 2001 body 2003
+  stack_scale_ebook_rest: classes 6 written 0 unchanged 11 generator 74 in 1982 body 1989
+  stack_scale_audio_rest: classes 6 written 0 unchanged 11 generator 102 in 1945 body 1949
+  stack_scale_music_domain: classes 30 written 0 unchanged 35 generator 160 in 2101 body 2105
+  stack_scale_video_rest: classes 8 written 0 unchanged 13 generator 93 in 1806 body 1810
+  stack_scale_offerings_rest: classes 6 written 0 unchanged 11 generator 93 in 1895 body 1898
+  stack_scale_courses_domain: classes 25 written 0 unchanged 30 generator 122 in 1926 body 1929
+  stack_scale_gallery_rest: classes 6 written 0 unchanged 11 generator 81 in 1784 body 1787
+  stack_scale_shop_rest: classes 10 written 0 unchanged 15 generator 97 in 1600 body 1603
+  stack_scale_group_domain: classes 33 written 0 unchanged 38 generator 134 in 1704 body 1708
+  stack_scale_commission_domain: classes 17 written 0 unchanged 22 generator 117 in 1805 body 1809
+  stack_scale_blog_rest: classes 12 written 0 unchanged 17 generator 102 in 1550 body 1553
+  stack_scale_profile_rest: classes 8 written 0 unchanged 13 generator 69 in 1438 body 1441
+  stack_scale_calendar_rest: classes 10 written 0 unchanged 15 generator 91 in 1474 body 1477
+  stack_scale_newsletter_rest: classes 12 written 0 unchanged 17 generator 93 in 1478 body 1481
+  stack_scale_google_rest: classes 30 written 0 unchanged 35 generator 136 in 1530 body 1539
+  stack_scale_schedule_rest: classes 16 written 0 unchanged 21 generator 123 in 1481 body 1485
+  stack_scale_music_rest: classes 18 written 0 unchanged 23 generator 121 in 1272 body 1275
+  stack_scale_courses_rest: classes 10 written 0 unchanged 15 generator 94 in 1088 body 1091
+  stack_scale_group_rest: classes 8 written 0 unchanged 13 generator 77 in 833 body 836
+  stack_scale_commission_rest: classes 6 written 0 unchanged 11 generator 64 in 802 body 805
+  stack_scale_stack_server: classes 35 written 0 unchanged 40 generator 408 in 409 body 413
+
+# Per module: run 1, round 1, fork, clean
+  stack_scale_platform_jvm: classes 100 written 105 unchanged 0 generator 2221 in 2455 body 2589
+  stack_scale_adventure_narrative_domain: classes 4 written 9 unchanged 0 generator 2550 in 3003 body 3037
+  stack_scale_platform_lexical: classes 6 written 11 unchanged 0 generator 2512 in 2986 body 3015
+  stack_scale_media_domain: classes 14 written 19 unchanged 0 generator 2510 in 2954 body 2995
+  stack_scale_mail_domain: classes 23 written 28 unchanged 0 generator 2450 in 2858 body 2905
+  stack_scale_media_rest: classes 2 written 7 unchanged 0 generator 1565 in 1781 body 1809
+  stack_scale_mail_rest: classes 6 written 11 unchanged 0 generator 1461 in 1760 body 1782
+  stack_scale_user_domain: classes 92 written 97 unchanged 0 generator 2035 in 2247 body 2541
+  stack_scale_dashboard_domain: classes 7 written 12 unchanged 0 generator 2226 in 2522 body 2636
+  stack_scale_mcp_domain: classes 15 written 20 unchanged 0 generator 2940 in 3240 body 3321
+  stack_scale_payments_domain: classes 18 written 23 unchanged 0 generator 3177 in 3519 body 3569
+  stack_scale_support_domain: classes 28 written 33 unchanged 0 generator 3439 in 3940 body 4011
+  stack_scale_monitoring_domain: classes 30 written 35 unchanged 0 generator 3497 in 4020 body 4255
+  stack_scale_user_rest: classes 54 written 59 unchanged 0 generator 3948 in 4426 body 4532
+  stack_scale_dashboard_rest: classes 4 written 9 unchanged 0 generator 2465 in 2887 body 2985
+  stack_scale_content_domain: classes 62 written 67 unchanged 0 generator 4005 in 4568 body 4677
+  stack_scale_payments_rest: classes 8 written 13 unchanged 0 generator 2531 in 2933 body 3015
+  stack_scale_mcp_rest: classes 24 written 29 unchanged 0 generator 2937 in 3344 body 3454
+  stack_scale_adventure_domain: classes 128 written 133 unchanged 0 generator 4369 in 4794 body 5010
+  stack_scale_support_rest: classes 8 written 13 unchanged 0 generator 2255 in 2632 body 2664
+  stack_scale_monitoring_rest: classes 10 written 15 unchanged 0 generator 2248 in 2968 body 3011
+  stack_scale_audio_domain: classes 12 written 17 unchanged 0 generator 6813 in 7143 body 7212
+  stack_scale_inquiry_domain: classes 10 written 15 unchanged 0 generator 6961 in 7438 body 7644
+  stack_scale_ebook_domain: classes 9 written 14 unchanged 0 generator 7716 in 8085 body 8137
+  stack_scale_content_rest: classes 20 written 25 unchanged 0 generator 8091 in 8404 body 8462
+  stack_scale_gallery_domain: classes 15 written 20 unchanged 0 generator 8592 in 9065 body 9132
+  stack_scale_profile_domain: classes 20 written 25 unchanged 0 generator 8833 in 9275 body 9333
+  stack_scale_video_domain: classes 17 written 22 unchanged 0 generator 8737 in 9234 body 9300
+  stack_scale_offerings_domain: classes 17 written 22 unchanged 0 generator 8791 in 9280 body 9387
+  stack_scale_google_domain: classes 22 written 27 unchanged 0 generator 8431 in 9144 body 9203
+  stack_scale_calendar_domain: classes 27 written 32 unchanged 0 generator 8862 in 9687 body 9788
+  stack_scale_shop_domain: classes 26 written 31 unchanged 0 generator 8188 in 9341 body 9418
+  stack_scale_schedule_domain: classes 32 written 37 unchanged 0 generator 8174 in 9301 body 9425
+  stack_scale_blog_domain: classes 41 written 46 unchanged 0 generator 8072 in 9218 body 9621
+  stack_scale_newsletter_domain: classes 43 written 48 unchanged 0 generator 8859 in 9877 body 10087
+  stack_scale_audio_rest: classes 6 written 11 unchanged 0 generator 2900 in 3454 body 3662
+  stack_scale_inquiry_rest: classes 4 written 9 unchanged 0 generator 2887 in 3503 body 3663
+  stack_scale_ebook_rest: classes 6 written 11 unchanged 0 generator 2786 in 3418 body 3649
+  stack_scale_adventure_rest: classes 20 written 25 unchanged 0 generator 3187 in 3718 body 3967
+  stack_scale_music_domain: classes 30 written 35 unchanged 0 generator 2325 in 2829 body 3303
+  stack_scale_gallery_rest: classes 6 written 11 unchanged 0 generator 2503 in 3097 body 3187
+  stack_scale_profile_rest: classes 8 written 13 unchanged 0 generator 2732 in 3118 body 3297
+  stack_scale_video_rest: classes 8 written 13 unchanged 0 generator 2733 in 3224 body 3303
+  stack_scale_offerings_rest: classes 6 written 11 unchanged 0 generator 2277 in 2877 body 3051
+  stack_scale_shop_rest: classes 10 written 15 unchanged 0 generator 2665 in 3008 body 3117
+  stack_scale_courses_domain: classes 25 written 30 unchanged 0 generator 4197 in 4697 body 4853
+  stack_scale_calendar_rest: classes 10 written 15 unchanged 0 generator 4047 in 4535 body 4714
+  stack_scale_google_rest: classes 30 written 35 unchanged 0 generator 4568 in 5154 body 5329
+  stack_scale_commission_domain: classes 17 written 22 unchanged 0 generator 4341 in 4908 body 5023
+  stack_scale_schedule_rest: classes 16 written 21 unchanged 0 generator 4268 in 4829 body 4898
+  stack_scale_blog_rest: classes 12 written 17 unchanged 0 generator 3812 in 4493 body 4555
+  stack_scale_newsletter_rest: classes 12 written 17 unchanged 0 generator 3414 in 4098 body 4227
+  stack_scale_group_domain: classes 33 written 38 unchanged 0 generator 3516 in 4141 body 4285
+  stack_scale_music_rest: classes 18 written 23 unchanged 0 generator 1810 in 2171 body 2220
+  stack_scale_commission_rest: classes 6 written 11 unchanged 0 generator 1546 in 1788 body 1865
+  stack_scale_courses_rest: classes 10 written 15 unchanged 0 generator 1657 in 1960 body 2020
+  stack_scale_group_rest: classes 8 written 13 unchanged 0 generator 1431 in 1693 body 1724
+  stack_scale_stack_server: classes 35 written 40 unchanged 0 generator 2073 in 2328 body 2395
