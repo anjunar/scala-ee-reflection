@@ -21,7 +21,7 @@ States: **met** (in a release or on a branch named), **planned** (an item of the
 | RR-31 | Type information for the wrapper classes of primitives (`java.lang.Integer` and the others, with `Number` and `Comparable`) without a signature that names them | `Int` and `java.lang.Integer` are one bean type (CDI S §2.2.1); a Java bound of a required wildcard (`? <: Number`) must be checked against the wrapper, which Scala signatures never name (CDI E-C30 F6) | Open |
 | RR-33 | The proxy shape of a type argument: a parameter of type `InterceptionFactory[T]` requests the shape of `T` as `@proxiedResult` does for a result type, and for a class `T` its S5 | Today only another request registers that shape (a normal-scoped producer of `T`, a `@Delegate` of `T`, a scope or binding on `T`'s class, `cdiProxyShapes`); otherwise CDI reports C207 (CDI E-C33) | Open |
 | RR-34 | The per-class metadata classes (`<Class>$$Reflection`) initialisable at image build time without the application's packages: named for the image builder, for example by a generated `native-image.properties` with `--initialize-at-build-time` for exactly those classes, or placed in a package of Reflection's | Under CDI's ADR-C18 the image builder refuses the descriptors the container's definitions hold unless their packages are initialised at build time, so an application must initialise its own packages at build time (CDI E-C44) | Open |
-| RR-35 | A JAR of a described module that MiMa can read: generated class files without the TASTy attribute where the plugin leaves their TASTy files out (Q-18), or a setting that keeps those files for a module whose compatibility is checked | MiMa reads the TASTy file a class file names and fails without it (`NoSuchFileException: …$$Reflection.tasty`); every member keeps the files with a setting of its own in its `apiCheck` (CDI E-C52) | Planned: A-R2, 1.1 (a setting to keep `$$Reflection.tasty`) |
+| RR-35 | A JAR of a described module that MiMa can read: generated class files without the TASTy attribute where the plugin leaves their TASTy files out (Q-18), or a setting that keeps those files for a module whose compatibility is checked | MiMa reads the TASTy file a class file names and fails without it (`NoSuchFileException: …$$Reflection.tasty`); every member keeps the files with a setting of its own in its `apiCheck` (CDI E-C52) | Met for 1.1.0 on `master` (A-R2): the plugin's setting `reflectionKeepGeneratedTasty` keeps the generated classes' TASTy files in the JAR (`reflection/basic`) |
 
 ## The JSON mapper
 
@@ -43,7 +43,7 @@ States: **met** (in a release or on a branch named), **planned** (an item of the
 
 | Id | Request | Why | State |
 |---|---|---|---|
-| RR-S1 | A property whose setter takes another type than its getter returns (`def characterEncoding: Option[String]` with `def characterEncoding_=(encoding: String)`) gets a descriptor that does not compile: the generated setter call casts to the getter's type | Servlet's request uses `setCharacterEncoding` instead until then; `ServletResponse`'s `contentType_=` and `contentLength_=` keep the shape under `@unreflected` (Servlet S5, E-S15). Setters are paired with getters by name only (`Extractor.scala`, `pairedSetters`) **[I]** | Planned: A-R2, 1.1 |
+| RR-S1 | A property whose setter takes another type than its getter returns (`def characterEncoding: Option[String]` with `def characterEncoding_=(encoding: String)`) gets a descriptor that does not compile: the generated setter call casts to the getter's type | Servlet's request uses `setCharacterEncoding` instead until then; `ServletResponse`'s `contentType_=` and `contentLength_=` keep the shape under `@unreflected` (Servlet S5, E-S15). Setters are paired with getters by name only (`Extractor.scala`, `pairedSetters`) **[I]** | Met for 1.1.0 on `master` (A-R2): a setter is paired only when the getter's type conforms to its parameter type; otherwise the property is read-only and the setter a method of its own, also in proxies (`reflection/setter-types`) |
 
 ## The ORM
 
@@ -55,13 +55,13 @@ States: **met** (in a release or on a branch named), **planned** (an item of the
 
 | Id | Request | State |
 |---|---|---|
-| RR-V1 | In `reflectionScope := Annotated`, a class is a root also when one of its members or constructor parameters carries an annotation whose class carries `@reflect` | Built on `claude/loving-faraday-6fc495` (M2); planned: A-R2, 1.1 |
-| RR-V2 | `Type.Annotated` for annotated type arguments, with a renderer, so that `List[String @NotBlank]` is invocable and updatable | Built on the same branch (M1: annotated types render as their underlying type); planned: A-R2, 1.1 |
+| RR-V1 | In `reflectionScope := Annotated`, a class is a root also when one of its members or constructor parameters carries an annotation whose class carries `@reflect` | Met for 1.1.0 on `master` (built on `claude/loving-faraday-6fc495`, M2; merged in `16a38ec`, A-R2) |
+| RR-V2 | `Type.Annotated` for annotated type arguments, with a renderer, so that `List[String @NotBlank]` is invocable and updatable | Met for 1.1.0 on `master` (M1: annotated types render as their underlying type; merged in `16a38ec`) |
 | RR-V3 | Annotations on the constructor parameters of annotation classes | Met in 1.0 |
 | RR-V4 | `properties` in declaration order, inherited members by a documented rule | Met for 1.0.2 on `1.0.x` (`c3d1f5d`), documented and pinned on every platform |
 | RR-V5 | Static conformance of a declared `Type` to a validator's value class | The algebra exists since phase 4 (`Type.conformsTo`, 6.8); Validation's build check does not use it yet, which is Validation's to take up |
 | RR-V6 | Published artifacts record the git revision they were built from | Met for 1.0.2 on `1.0.x` (`346dd4c`, `46aa96f`): `Git-Revision` in every JAR's manifest |
 | RR-V7 | On Scala.js, a described class's metadata is linked only where the program reaches the class (per-class reach) | Open: a design note on `claude/loving-faraday-6fc495` (M4), not built |
-| RR-V8 | A class's first `runtimeClass`, `properties` and effective `annotations`, cold on the JVM, within a small part of Validation's 5 ms per class | Built on `claude/loving-faraday-6fc495` (M3: no closures on the first-read path, measured); planned: A-R2, 1.1 |
+| RR-V8 | A class's first `runtimeClass`, `properties` and effective `annotations`, cold on the JVM, within a small part of Validation's 5 ms per class | Met for 1.1.0 on `master` (M3: no closures on the first-read path, measured; merged in `16a38ec`) |
 
-The changes on `1.0.x` reach `master` when that branch is merged into it; A-R2 merges `claude/loving-faraday-6fc495`.
+The changes on `1.0.x` reached `master` with the merge `1f46b03`, those of `claude/loving-faraday-6fc495` with `16a38ec` (A-R2).

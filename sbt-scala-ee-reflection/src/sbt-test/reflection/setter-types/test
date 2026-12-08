@@ -1,0 +1,4 @@
+# RR-S1: the module with a setter of another type than its getter compiles, and the proxy of its trait too.
+> compile
+# The property is read-only, its setter a method; the other pairs are writable; the proxy intercepts both.
+> app/run

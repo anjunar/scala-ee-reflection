@@ -1,0 +1,18 @@
+# sbt --server -batch -Dsbt.ivy.home=<scratch Ivy home> sbtScalaEeReflection/scripted, 2026-12-08, master at 16a38ec with RR-S1 and RR-35 (the working tree of the commit that adds this file), Scala 3.9.0, on the E-cores of a shared machine
+# verdict lines only (+ passed, x failed); stale-tasty's compile error in the full log is the error that test expects
+[info] Running 14 / 14 (100,00%) scripted tests with LauncherBased(...)
+[info] + reflection/adopt 
+[info] + reflection/annotation-hash 
+[info] + reflection/basic 
+[info] + reflection/cache 
+[info] + reflection/export-jars-false 
+[info] + reflection/main-method 
+[info] + reflection/proxy-shapes 
+[info] + reflection/publish 
+[info] + reflection/scalajs 
+[info] + reflection/scalanative 
+[info] + reflection/scope-annotated 
+[info] + reflection/setter-types 
+[info] + reflection/stale-tasty 
+[info] + reflection/three-levels 
+[success] elapsed time: 713 s (0:11:53.0), cache 97%, 108 disk cache hits, 3 onsite tasks

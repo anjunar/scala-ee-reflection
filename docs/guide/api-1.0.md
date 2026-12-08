@@ -193,6 +193,7 @@ discovery), `private[reflection]` members, the runtime's classes, the generator'
 | `reflectionAdopt` | `SettingKey[Seq[String]]` | `Nil` |
 | `reflectionProxyShapes` | `SettingKey[Seq[Seq[String]]]` | `Nil` |
 | `reflectionStrict` | `SettingKey[Boolean]` | `false` |
+| `reflectionKeepGeneratedTasty` (since 1.1.0, RR-35) | `SettingKey[Boolean]` | `false` |
 | `reflectionModuleList` | `SettingKey[Boolean]` | `true` where `platform` is not `jvm` |
 | `reflectionReport` | `TaskKey[File]` | |
 | `reflectionGenerate` | `TaskKey[HashedVirtualFileRef]` (the archive) | |

@@ -51,6 +51,14 @@ lazy val cli = project.enablePlugins(ScalaNativePlugin, ScalaEeReflectionPlugin)
 The samples [samples/hello](../../samples/hello), [samples/hello-js](../../samples/hello-js) and
 [samples/hello-native](../../samples/hello-native) are complete builds of this kind.
 
+The plugin leaves the TASTy files of the generated `$$Reflection` classes out of the project's JAR: nothing at run time
+reads them. MiMa and TASTy-MiMa do, and fail on such a JAR (`NoSuchFileException: ...$$Reflection.tasty`). A project
+whose JAR they check sets, since 1.1.0:
+
+```scala
+lazy val domain = project.enablePlugins(ScalaEeReflectionPlugin).settings(reflectionKeepGeneratedTasty := true)
+```
+
 ## 3. Reading the registry
 
 ```scala

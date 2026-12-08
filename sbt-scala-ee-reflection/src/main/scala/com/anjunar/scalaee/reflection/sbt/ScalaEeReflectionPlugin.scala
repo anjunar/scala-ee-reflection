@@ -80,6 +80,13 @@ object ScalaEeReflectionPlugin extends AutoPlugin:
     // 12.2: the plugin surface for application developers.
     val reflectionStrict = settingKey[Boolean]("Generator warnings fail the build (12.2). Default false.")
 
+    /** Keep the TASTy files of the generated `$$Reflection` classes in the module's JAR (since 1.1.0, CDI's RR-35). Q-18
+      * leaves them out, since nothing reads them; but MiMa reads the TASTy file a class file names, and fails on a JAR
+      * without it. A library whose JAR MiMa or TASTy-MiMa checks sets this to `true`. Default false.
+      */
+    val reflectionKeepGeneratedTasty =
+      settingKey[Boolean]("Keep the TASTy files of the generated $$Reflection classes in the JAR, for MiMa (RR-35). Default false (Q-18).")
+
     /** Discovery scope (9.1): every public class of the module, or only the roots marked with `@reflect` (on the class,
       * on a base class or trait, or on the class of one of its annotations, also through a chain of meta-annotations),
       * the annotation classes that carry a meta-annotation, and the classes of the module their signatures and their
@@ -161,6 +168,7 @@ object ScalaEeReflectionPlugin extends AutoPlugin:
       linkPass(Compile, ReflectLink) ++ linkPass(Test, ReflectLinkTest) ++ Seq(
         reflectionFork       := sys.env.get("SCALA_EE_REFLECTION_FORK").contains("true"),
         reflectionStrict     := false,
+        reflectionKeepGeneratedTasty := false,
         reflectionScope      := ReflectionScope.All,
         reflectionInclude    := Nil,
         reflectionExclude    := Nil,
@@ -288,8 +296,11 @@ object ScalaEeReflectionPlugin extends AutoPlugin:
       // (packageBin, and packageInternal, which takes these mappings). Nothing reads them: no code refers to generated
       // classes, and downstream generators read build manifests (9.2). `Module.tasty` stays: the module list of a
       // Scala.js or Scala Native program refers to the module class (9.3). With exportJars := false the class directory
-      // keeps them.
-      base / packageBin / mappings := Def.uncached((base / packageBin / mappings).value.filterNot((_, path) => isGeneratedTasty(path)))
+      // keeps them. `reflectionKeepGeneratedTasty := true` keeps them in the JAR too, for MiMa (RR-35, 1.1.0).
+      base / packageBin / mappings := Def.uncached {
+        val all = (base / packageBin / mappings).value
+        if reflectionKeepGeneratedTasty.value then all else all.filterNot((_, path) => isGeneratedTasty(path))
+      }
     )
 
   /** Review finding F1 of the 1.0 freeze: the message for a build whose resolved `scala-ee-reflection-api` or

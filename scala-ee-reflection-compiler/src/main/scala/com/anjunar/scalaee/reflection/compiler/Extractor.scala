@@ -1167,6 +1167,7 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
     val methods    = ArrayBuffer.empty[DefDef]
     val setters    = ArrayBuffer.empty[DefDef]
     val varSetters = mutable.HashMap.empty[String, Symbol]
+    val getterTypes = mutable.HashMap.empty[String, TypeRepr]
     cd.body.foreach {
       case d: ValDef if !kept(d.symbol) => ()
       case d: DefDef if !kept(d.symbol) => ()
@@ -1188,14 +1189,19 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
           else varSetters(d.name.stripSuffix("_=")) = d.symbol
         else if d.paramss.isEmpty then
           properties += RawProperty(d.symbol, d.name, PropertyKind.Def, toType(d.returnTpt.tpe), false, tokenType(d.returnTpt.tpe), isExperimental(d.symbol) || mentionsExperimental(d.returnTpt.tpe), rejectsNull(d.returnTpt.tpe))
+          getterTypes(d.name) = d.returnTpt.tpe
         else methods += d
       case _ => ()
     }
     // A public `def x_=(v: T)` next to a parameterless `def x: T` makes `x` writable (7.4); other setters are methods.
+    // Since 1.1.0 (Servlet's RR-S1) only a setter that accepts the getter's type: the property is written with a value
+    // of that type, so a setter of another type (`def x: Option[String]` with `def x_=(v: String)`) gave a descriptor
+    // that did not compile. Such a setter is a method, and `x` is read-only; every pair that compiled before still pairs.
     val pairedSetters = setters.filter { d =>
       val base   = d.name.stripSuffix("_=")
       val single = d.termParamss.size == 1 && d.termParamss.head.params.size == 1 && d.paramss.size == 1
-      single && properties.exists(p => p.name == base && p.kind == PropertyKind.Def)
+      single && properties.exists(p => p.name == base && p.kind == PropertyKind.Def) &&
+      getterTypes.get(base).exists(_ <:< d.termParamss.head.params.head.tpt.tpe)
     }
     val writableDefs = pairedSetters.map(_.name.stripSuffix("_=")).toSet
     // 8.4: a constructor `val` or `var` keeps its annotations on the constructor parameter (E-2).
@@ -3014,7 +3020,8 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
       if !isObjectMethod(getter) then
         own += ProxyEntry(tid, ProxyMemberSpec.Get, p.id, getter)
         val javaSetter = d.javaMembers.get(p.id).flatMap(_.set).filter(_.endsWith("(")).map(_.stripSuffix("("))
-        val setter     = if java then javaSetter.flatMap(javaSetterOf(s, owner, _, getter)) else named(owner, p.name + "_=")
+        // A setter that does not accept the getter's type is a method of its own (RR-S1, 1.1.0), proxied as one.
+        val setter     = if java then javaSetter.flatMap(javaSetterOf(s, owner, _, getter)) else named(owner, p.name + "_=").filterNot(st => spec.methods.exists(_.id == id(st)))
         if p.setter >= 0 && setter.isEmpty then fail("its property " + p.name + " is writable, but its setter is not found")
         setter.foreach { st =>
           if p.setter < 0 then fail("its property " + p.name + " has a setter that generated code cannot call")
@@ -3936,7 +3943,8 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
         member(owner, p.id).filterNot(isObjectMethod).foreach { getter =>
           entries += ((ProxyEntry(bid, ProxyMemberSpec.Get, p.id, getter), p.notReadable))
           val javaSetter = d.javaMembers.get(p.id).flatMap(_.set).filter(_.endsWith("(")).map(_.stripSuffix("("))
-          val setter     = if java then javaSetter.flatMap(javaSetterOf(b, owner, _, getter)) else named(owner, p.name + "_=")
+          // A setter that does not accept the getter's type is a method of its own (RR-S1, 1.1.0), proxied as one.
+          val setter     = if java then javaSetter.flatMap(javaSetterOf(b, owner, _, getter)) else named(owner, p.name + "_=").filterNot(st => spec.methods.exists(_.id == id(st)))
           setter.foreach { st =>
             entries += ((ProxyEntry(bid, ProxyMemberSpec.Set, p.id, st), if p.setter < 0 then Some("its setter cannot be called by generated code") else None))
           }

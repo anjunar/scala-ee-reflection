@@ -38,3 +38,13 @@ TaskKey[Unit]("checkJar") := {
   val classDir = (lib / Reflect / classDirectory).value
   if !(classDir / "lib" / "Circle$$Reflection.tasty").exists then sys.error("Circle$$Reflection.tasty missing in " + classDir)
 }
+
+// RR-35 (1.1.0): with reflectionKeepGeneratedTasty the JAR keeps the generated classes' TASTy, which MiMa reads.
+TaskKey[Unit]("checkJarKept") := {
+  val jar     = (lib / Compile / packageBin).value
+  val zip     = new java.util.zip.ZipFile(fileConverter.value.toPath(jar).toFile)
+  val entries = try { import scala.jdk.CollectionConverters.*; zip.entries.asScala.map(_.getName).toVector } finally zip.close()
+  val kept    = Seq("lib/Circle$$Reflection.tasty", "lib/Shape$$Reflection.tasty")
+  val missing = kept.filterNot(entries.contains)
+  if missing.nonEmpty then sys.error("reflectionKeepGeneratedTasty := true, but missing in " + jar + ": " + missing.mkString(", "))
+}
