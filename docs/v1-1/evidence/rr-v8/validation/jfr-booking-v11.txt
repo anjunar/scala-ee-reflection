@@ -1,0 +1,76 @@
+files 60, samples in the second build 101
+inclusive: under a Reflection frame 84 (83 %); under class loading 9 (9 %)
+top frame by origin:
+  JDK                       22 (22 %)
+  Reflection api/runtime    46 (46 %)
+  Scala library             25 (25 %)
+  Validation                 8 (8 %)
+inclusive bucket (innermost match):
+   56 (55 %) SpecCodec (decoding)
+   20 (20 %) Validation
+    9 ( 9 %) class loading
+    4 ( 4 %) effective annotations, inherited members
+    3 ( 3 %) descriptor build (Loaded.<init>)
+    2 ( 2 %) descriptor build (PropertyImpl.<init>)
+    2 ( 2 %) Registry (forClass)
+    1 ( 1 %) descriptor build (ClassDescriptorImpl.load)
+    1 ( 1 %) Registry (descriptor)
+    1 ( 1 %) descriptor build (ParameterImpl.<init>)
+    1 ( 1 %) descriptor build (ClassDescriptorImpl.build)
+    1 ( 1 %) descriptor build (AnnotationImpl.<init>)
+decoding: innermost SpecCodec frame (method:line):
+    4 SpecCodec$TypeReader.read:2274
+    3 SpecCodec$.decodeClass:1637
+    3 SpecCodec$TypeReader.read:2279
+    2 SpecCodec$.decodeClass:1712
+    2 SpecCodec$Reader.long:2494
+    2 SpecCodec$.decodeClass:1352
+    2 SpecCodec$.decodeClass:1709
+    2 SpecCodec$Reader.<init>:2346
+    2 SpecCodec$.decodeClass:1700
+    2 SpecCodec$.com$anjunar$scalaee$reflection$internal$SpecCodec$$$checksum:1238
+    1 SpecCodec$.annotationValue:2179
+    1 SpecCodec$.decodeClass:1635
+    1 SpecCodec$.decodeClass:1710
+    1 SpecCodec$.primaryNames:561
+decoding: top frame:
+   16 com.anjunar.scalaee.reflection.internal.SpecCodec$.decodeClass
+    3 com.anjunar.scalaee.reflection.internal.SpecCodec$.annotationValue
+    2 java.lang.Character.digit
+    2 com.anjunar.scalaee.reflection.internal.SpecCodec$.com$anjunar$scalaee$reflection$internal$SpecCodec$$$checksum
+    2 java.lang.String.toCharArray
+    1 scala.util.hashing.MurmurHash3$.caseClassHash
+    1 com.anjunar.scalaee.reflection.internal.AnnotationSpec.source
+    1 scala.collection.immutable.Vector.length
+    1 scala.collection.AbstractIterable.toVector
+    1 java.util.concurrent.ConcurrentHashMap.transfer
+    1 com.anjunar.scalaee.reflection.internal.PropertySpec.field
+    1 com.anjunar.scalaee.reflection.internal.SpecCodec$.propertyKind
+    1 scala.collection.mutable.LinkedHashSet.<init>
+    1 scala.collection.mutable.ArrayBuffer.length
+outermost Reflection frame of the samples under Reflection (where Validation calls in):
+   53 com.anjunar.scalaee.reflection.runtime.ClassDescriptorImpl.runtimeClass
+   13 com.anjunar.scalaee.reflection.runtime.ClassDescriptorImpl.isAnnotated
+    6 com.anjunar.scalaee.reflection.runtime.ClassDescriptorImpl.annotations
+    3 com.anjunar.scalaee.reflection.runtime.AnnotationImpl.instance
+    3 com.anjunar.scalaee.reflection.runtime.ClassDescriptorImpl.properties
+    2 com.anjunar.scalaee.reflection.runtime.Registry.forClass
+    2 com.anjunar.scalaee.reflection.Reflection$.registry
+    1 com.anjunar.scalaee.reflection.runtime.ClassDescriptorImpl.name
+    1 com.anjunar.scalaee.reflection.runtime.PropertyImpl.annotation
+top frames:
+   16 com.anjunar.scalaee.reflection.internal.SpecCodec$.decodeClass
+    3 com.anjunar.scalaee.validation.internal.MetadataBuilder.describe
+    3 com.anjunar.scalaee.reflection.internal.SpecCodec$.annotationValue
+    2 com.anjunar.scalaee.reflection.internal.SpecCodec$.com$anjunar$scalaee$reflection$internal$SpecCodec$$$checksum
+    2 java.util.Arrays.copyOf
+    2 com.anjunar.scalaee.reflection.runtime.AnnotationSupport.matching
+    2 sun.net.www.ParseUtil.firstEncodeIndex
+    2 java.lang.Character.digit
+    2 java.util.concurrent.ConcurrentHashMap.transfer
+    2 com.anjunar.scalaee.reflection.Reflection$.registry
+    2 scala.collection.immutable.AbstractMap.<init>
+    2 java.lang.String.toCharArray
+    1 com.anjunar.scalaee.reflection.internal.AnnotationSpec.source
+    1 scala.collection.AbstractIterable.toVector
+    1 com.anjunar.scalaee.reflection.runtime.Descriptors$package$.targetClass

@@ -1,0 +1,14 @@
+[0.266s] com.anjunar.scalaee.validation.tests.RequirementDraft$$Reflection
+[0.266s] com.anjunar.scalaee.validation.tests.TextWithinLimit$
+[0.266s] com.anjunar.scalaee.validation.tests.ReadyForReview$
+[0.266s] com.anjunar.scalaee.validation.tests.DistinctCapabilities$
+[0.266s] com.anjunar.scalaee.validation.tests.DistinctKnowledge$
+[0.266s] com.anjunar.scalaee.validation.tests.DistinctRelated$
+[0.266s] java.util.UUID
+[0.268s] scala.collection.immutable.HashSet$
+[0.268s] scala.collection.immutable.SetNode$
+[0.269s] scala.collection.immutable.HashCollisionSetNode
+[0.269s] com.anjunar.scalaee.validation.tests.Entries
+[0.269s] com.anjunar.scalaee.validation.tests.Entries$
+[0.269s] com.anjunar.scalaee.validation.tests.Entries$$Reflection
+[0.270s] com.anjunar.scalaee.validation.tests.EntriesValidator$

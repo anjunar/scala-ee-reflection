@@ -1,0 +1,16 @@
+# sbt --server -batch -Dsbt.ivy.home=<scratch Ivy home> sbtScalaEeReflection/scripted, 2026-12-05, worktree at 49e949f (code identical to d4b4402 but the sample scripts), Scala 3.9.0
+# verdict lines only (+ passed, x failed); stale-tasty's compile error in the full log is the error that test expects
+[info] Running 12 / 12 (100,00%) scripted tests with LauncherBased(...)
+[info] + reflection/adopt 
+[info] + reflection/annotation-hash 
+[info] + reflection/basic 
+[info] + reflection/cache 
+[info] + reflection/export-jars-false 
+[info] + reflection/proxy-shapes 
+[info] + reflection/publish 
+[info] + reflection/scalajs 
+[info] + reflection/scalanative 
+[info] + reflection/scope-annotated 
+[info] + reflection/stale-tasty 
+[info] + reflection/three-levels 
+[success] elapsed time: 345 s (0:05:45.0), cache 80%, 70 disk cache hits, 17 onsite tasks

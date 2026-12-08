@@ -47,3 +47,32 @@ class RendererSuite extends munit.FunSuite:
     assertEquals(Renderer.describedClass(seqish, false, Seq("?", "[L0_0] =>> _root_.scala.Nothing")), "_root_.p4.Seqish[?, [L0_0] =>> _root_.scala.Nothing]")
     assertEquals(Renderer.describedClass(seqish, false, 2), "_root_.p4.Seqish[?, ?]")
     assertEquals(Renderer.describedClass("p4/Seqish.", true, 0), "_root_.p4.Seqish.type")
+
+  // 1.1.0, Scala EE Validation's RR-V2 (docs/v1-1/report.md): annotated types render as their underlying type.
+
+  private val string   = Type.Class(SymbolId("java/lang/String#"))
+  private val list     = Type.Class(SymbolId("scala/collection/immutable/List#"))
+  private val array    = Type.Class(SymbolId("scala/Array#"))
+  private def notBlank = com.anjunar.scalaee.reflection.AnnotationData(SymbolId("v/NotBlank#"), Nil, Nil)
+
+  test("an annotated type argument renders as its underlying type"):
+    val t = Type.Applied(list, Seq(Type.Annotated(string, Seq(notBlank))))
+    assertEquals(Renderer.source(t, Renderer.Env.empty), Some("_root_.scala.collection.immutable.List[_root_.java.lang.String]"))
+    assertEquals(Renderer.erasure(t, Renderer.Env.empty), Some("_root_.scala.collection.immutable.List[?]"))
+
+  test("an annotated type at the top renders and erases as its underlying type, several annotations too"):
+    val t = Type.Annotated(Type.Annotated(string, Seq(notBlank)), Seq(notBlank, notBlank))
+    assertEquals(Renderer.source(t, Renderer.Env.empty), Some("_root_.java.lang.String"))
+    assertEquals(Renderer.erasure(t, Renderer.Env.empty), Some("_root_.java.lang.String"))
+    assertEquals(Renderer.unannotated(t), string)
+
+  test("an annotated array of a type parameter keeps the generic array's erasure"):
+    val env = Renderer.Env.empty.withOwner("p/C#", List(Type.Class(Type.AnySymbol)))
+    val t   = Type.Annotated(Type.Applied(array, Seq(Type.Annotated(Type.Param(SymbolId("p/C#"), 0), Seq(notBlank)))), Seq(notBlank))
+    assertEquals(Renderer.erasure(t, env), Some(Renderer.ObjectClass))
+    assertEquals(Renderer.erasure(Type.Applied(array, Seq(Type.Annotated(string, Seq(notBlank)))), env), Some("_root_.scala.Array[_root_.java.lang.String]"))
+
+  test("an annotated context function type is still recognised"):
+    val cf = Type.Applied(Type.Class(SymbolId("scala/ContextFunction1#")), Seq(string, string))
+    assert(Renderer.isContextFunction(Type.Annotated(cf, Seq(notBlank))))
+    assertEquals(Renderer.source(Type.Annotated(cf, Seq(notBlank)), Renderer.Env.empty), None)

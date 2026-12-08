@@ -1,0 +1,151 @@
+ok   token cls: String
+ok   token applied: Map[String, List[Int]]
+ok   token param: param()#0
+ok   token wildcard: List[? <: Number]
+ok   token wildcardLower: Comparable[? >: Integer]
+ok   token union: String | Int
+ok   token intersection: Named & Pet
+ok   token singleton: Forms.type
+ok   token constant: 1
+ok   token stringConstant: "a"
+ok   token opaque: UserId
+ok   token opaqueApplied: Tagged[String]
+ok   token projection: Outer#T
+ok   token path: outer.type#T
+ok   token lambda: Box[[+X] =>> Either[String, X]]
+ok   token lambdaNested: Box[[X] =>> Map[X, Box[[+Y] =>> Either[X, Y]]]]
+ok   token lambdaCovariant: CoBox[[+X] =>> Either[Int, X]]
+ok   token lambdaBounded: PetBox[[X <: Pet] =>> Map[X, X]]
+ok   token byName: => Int
+ok   token repeated: Int*
+ok   token annotated: String @note
+ok   token annotatedTwice: Int @mark @note
+ok   token annotatedArgument: List[String @mark]
+ok   token annotatedClass: Int @note
+ok   token annotatedNested: Int @outerNote
+ok   implicit search drops a top-level annotation before the macro runs (typeOf[String @note] is String)
+ok   a written lambda carries the inferred variance: [X] =>> Iterable[?] has a covariant X
+ok   token bounded (upper bound): [_$4] =>> Iterable[?]
+ok   token refined: <unsupported: refinement p4.Pet {   def name: scala.Predef.String }>
+ok   nested lambda: the inner body refers to the outer parameter as Bound(1, 0)
+ok   alpha-equivalent lambdas are equal, with equal hash codes
+ok   annotation data on a type: explicit arguments only, by name
+ok   every form of 6.3 occurs among the compared types (16)
+ok   typeInfo answers for every declaration of the module's type information (89: AliasInfo 2, ClassInfo 80, OpaqueInfo 5, ValueInfo 2)
+ok   typeInfo of every described class is Full and agrees with its descriptor (55)
+ok   every base class of a described class has type information (descriptor or skeleton)
+ok   skeleton of an ancestor without descriptor (@unreflected): HiddenRepository[T] with Repository[T] among its base types
+ok   skeleton of a library ancestor: scala.math.PartialOrdering[T] with Equiv[T] among its base types
+ok   opaque type declared in a described object: Aliases.Code <: Any = Int
+ok   generic opaque type with an upper bound: Ids.Tagged[+A] <: A = A
+ok   transparent alias declared in a described object: Aliases.Name = String
+ok   generic alias: Aliases.Pair[A] = (A, A), with the inferred covariant A
+ok   stable value of a singleton type in a signature: Level.Low is a Level
+ok   stable value on a path: Paths.outer is an Outer
+ok   type parameter of a described method through the registry: Forms.param's A
+ok   conformance through a skeleton: PartialOrdering[User] <: Equiv[User] is Yes with the registry, Unknown without
+ok   conformance through a skeleton: PartialOrdering[User] <: Equiv[Admin] is No (invariant)
+ok   a singleton type through its value: Level.Low.type <: Level is Yes
+ok   Q-7: a class only in a signature has a skeleton: ArrayBuffer[String] <: collection.Seq[String] is Yes (the compiler: true)
+ok   Q-7: ArrayBuffer[String] <: Seq[String] (immutable) is No (the compiler: false)
+ok   subtypesOf[Repository[User]] filters by conformance: UserRepository, ViaHidden
+ok   subtypeCandidates(Repository[User]) reports Unknown, not a guess: RefinedRepository Unknown(unsupported type), UserRepository Yes, ViaHidden Yes
+ok   subtypesOf[Repository[?]] gives every class with the base class: AdminRepository, BoundedRepository, GenericRepository, OpaqueRepository, RefinedRepository, StringRepository, UserRepository, ViaHidden
+ok   subtypesOf[Source[User]] by declared variance: AdminSource
+ok   unify(Repository[T] of GenericRepository, Repository[User]): Matched(GenericRepository#0 -> User)
+ok   unify(Repository[T <: User] of BoundedRepository, Repository[Admin]): Matched(BoundedRepository#0 -> Admin)
+ok   unify(Repository[T <: User], Repository[Pet]) violates the bound: Mismatched
+ok   Q-7: unify(Repository[T <: User], Repository[String]) is Mismatched with the skeleton of String
+ok   unify(Repository[T <: User], Repository[Pet { def name: String }]) cannot check the bound: Undecided(bounds of BoundedRepository#0)
+ok   unify(Repository[T], Source[User]): another class: Mismatched
+ok   every member of Generics is invocable: yes
+ok   F-bound: max[T <: Ordered[T]](List(1, 3, 2)) is Version(3)
+ok   F-bound: least[T <: Comparable[T]]("b", "a") is a
+ok   F-bound: the run-time class of least's parameter is its bound's erasure: java.lang.Comparable
+ok   higher-kinded with a bound: sizeOf[F[_] <: Iterable[?]](List(1, 2, 3)) is 3
+ok   higher-kinded: sizeOf rejects a value outside its bound's erasure
+ok   higher-kinded without a bound: show[F[_]](Vector(a)) is Vector(a)
+ok   lower and upper bound: orString[B >: String <: AnyRef](s) is s
+ok   bound that is another type parameter: widen[A <: AnyRef, B <: A](x) is x
+ok   opaque parameter (RR-20): warmer(Celsius(20.0), 1.5) is 21.5
+ok   opaque parameter: its run-time class is the underlying type's erasure: double
+ok   opaque parameter: null is rejected like for a Double
+ok   opaque parameter: a String is rejected
+ok   applied opaque parameter: codeLength(Code(a, b)) is 2
+ok   applied opaque parameter: a Vector is not a List
+ok   Forms.bounded[F[_] <: Iterable[?]] is invocable now
+ok   a refinement in a parameter stays outside the subset (decided): NotInvocable(parameter p: <unsupported: refinement p4.Pet {   def name: scala.Predef.String }> is outside the renderable subset)
+ok   F-bounded class: the constructor of Ranked[T <: Ordered[T]] is invocable
+ok   F-bounded class: offer(Version(5)) is true
+ok   F-bounded class: best is writable
+ok   F-bounded class: best set to Version(7)
+ok   F-bounded class: the setter rejects a String
+ok   higher-kinded class: the constructor of Wrap[F[_], A] is invocable
+ok   higher-kinded class: the property value is readable
+ok   higher-kinded class: describe is readable
+ok   higher-kinded class: same(List(1, 2)) is true
+ok   F-bounded case class: left is updatable
+ok   F-bounded case class: updated(left = z)
+ok   top level: p4.TopLevel$package is described: p4.TopLevel$package$
+ok   top level: its instance is the wrapper object
+ok   top level: val topAnswer is read
+ok   top level: var topCounter is writable
+ok   top level: topCounter set to 5 through the descriptor
+ok   top level: twice(4) is 8
+ok   top level, F-bounded: firstOf("b", "a") is a
+ok   top level, a default: greet("Ada") is Hello, Ada
+ok   top level, an extension method: shout("hi") is HI!
+ok   top level: a private definition is not described
+ok   top level: one wrapper per file of the package: p4.TopLevel$package, p4.TopLevelMore$package
+ok   top level: thrice(3) through the second wrapper is 9
+ok   value class: heavier(Grams(1), Grams(2)) is Grams(2.0)
+ok   value class: null for a Grams parameter is rejected
+ok   value class over a String: null for a Label parameter is rejected
+ok   value class: tag(Label(x)) is [x]
+ok   value class bound: null for G <: Grams is rejected
+ok   value class bound: weigh(Grams(3)) is 3.0
+ok   an Option of a value class accepts null
+ok   value-class property: setAny(null) is rejected
+ok   value-class property: set to Grams(4.0)
+ok   value class: the message names the value class: p4.Scales.heavier(a: Grams, b: Grams): parameter 'a' of value class p4.Grams does not accept null
+ok   @unreflected: the class is described with its other members
+ok   @unreflected on a constructor val: no property secret
+ok   @unreflected on a var: no property hidden, no setter method
+ok   @unreflected on a method: no method internal
+ok   @unreflected on a getter: no property level, its setter not a method either
+ok   @unreflected on a secondary constructor: one constructor left: 1
+ok   @unreflected: the primary constructor keeps the parameter
+ok   @unreflected on the primary constructor: no constructor: 0
+ok   @unreflected on the primary constructor: property n is read, with no constructor parameter
+ok   RR-23: Closer.close (an override of AutoCloseable.close) is invocable
+ok   RR-23: Closer.close has no annotation copied from AutoCloseable.close: Vector()
+ok   RR-23: a @throws written in source stays declared: Vector(scala/throws#)
+ok   P8: @Weight through the primary constructor gets its defaults: Map(grams -> Integral(5,Int), unit -> Str(g))
+ok   P8: @Weight(kilos = 2.5) gets no default of the primary constructor: Map(kilos -> Floating(2.5,false))
+ok   P8: @Span(1, 2) has the explicit arguments only: Map(from -> Integral(1,Int), to -> Integral(2,Int))
+ok   P8: @Span(length = 3) gets the secondary constructor's default: Map(length -> Integral(3,Int), label -> Str(span))
+ok   P8: the default is not explicit
+ok   R113 lifted: Seqish is described, runtime class p4.Seqish
+ok   R113 lifted: Seqish.size is read
+ok   R113 lifted: Seqish.again (of the higher-kinded parameter's type) is read: Box1(5)
+ok   R113 lifted: Seqish.sameSize (parameter of the higher-kinded parameter) is invoked
+ok   R113 lifted: Seqish.first is read
+ok   RR-V2: Tagged's constructor with annotated type arguments is invocable
+ok   RR-V2: Tagged constructed through its descriptor: Tagged(List(a, b),Map(x -> 1),l)
+ok   RR-V2: Tagged.names is updatable (R110 before)
+ok   RR-V2: Tagged.names updated
+ok   RR-V2: Tagged.label updated through an annotated String
+ok   RR-V2: the model keeps the annotation on the type argument: java/lang/String# @p4/elementCheck# text
+ok   RR-V2: the constructor parameter's type keeps it too
+ok   RR-V2: every method with annotated parameter types is invocable: not List()
+ok   RR-V2: join(List(a, b), -) is a-b
+ok   RR-V2: count(x, y, z) through a repeated annotated parameter is 3
+ok   RR-V2: lazily(=> 41) through an annotated by-name parameter is 42
+ok   RR-V2: first(Array(7, 8)) of an annotated generic array takes a primitive array
+ok   RR-V2: first(Array(s)) of an annotated generic array takes a reference array
+ok   RR-V2: firstOf(Array(5)) with an annotated element type
+ok   RR-V2: nested annotations deep in a parameter type
+ok   RR-V2: the var items of an annotated type is writable
+ok   RR-V2: items set through its descriptor
+result: PASS
+exit code 0, process wall time 689 ms

@@ -42,7 +42,8 @@ import com.anjunar.scalaee.reflection.annotation.*
 
 `@reflect` does three things (8.2, 9.1): the annotation's occurrences get typed instances; under
 `reflectionScope := Annotated` every class carrying it (on itself, a base class or trait, or through a
-meta-annotation) is a root that is described with what its signatures reach; and the generator checks the class
+meta-annotation), and since 1.1.0 every class with a member carrying it, is a root that is described with what its
+signatures reach; and the generator checks the class
 (`StaticAnnotation`, only public `val` parameters, R115, an error). Meta-annotations work as in Jakarta: an annotation
 class annotated with a framework annotation (a stereotype) counts as that annotation transitively, and
 `registry.metaAnnotatedWith[A]` and `memberMetaAnnotatedWith[A]` find its users.
@@ -53,7 +54,13 @@ does, can recommend `reflectionScope := Annotated` to its users' builds (CDI set
 `Annotated` follow a container's discovery (CDI RR-5): classes carrying `@reflect` or an annotation whose class
 reaches `@reflect` through a chain of meta-annotations (a stereotype), classes inheriting `@reflect` from a base class
 or trait of any module, annotation classes that carry a meta-annotation (qualifiers, interceptor bindings, scopes),
-and the classes and traits of the proxy shapes a selected class requests, each with what its signatures reach. On the
+and the classes and traits of the proxy shapes a selected class requests, each with what its signatures reach. Since
+1.1.0 (Scala EE Validation's RR-V1) a class is also a root when one of its members carries such an annotation, as Bean
+Validation's constraints are written: a constructor parameter (`case class Person(@NotBlank name: String)`), a `val`,
+`var` or `def` of any visibility, a method parameter, or a type inside their declared types (`List[String @NotBlank]`).
+Members inherited from base classes and traits count as class annotations do (non-private ones; `@notInherited`
+annotation classes only on the class's own members); `@unreflected` members do not count. A validation framework marks
+its constraint classes with `@reflect` once and can recommend `Annotated` without its users marking their classes. On the
 realistic module of 6b's measurements, two root concepts took 37 % off what the metadata adds to a native image
 (docs/phase6/performance.md, sections 7.1 and 7.2); a class that no root reaches has no descriptor, which the program
 learns only at run time.

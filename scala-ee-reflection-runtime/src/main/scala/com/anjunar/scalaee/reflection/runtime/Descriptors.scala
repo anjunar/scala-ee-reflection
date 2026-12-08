@@ -21,13 +21,33 @@ private[runtime] final class Loaded[T](
     val properties: Vector[Property[T, ?]],
     val methods: Vector[Method[T]]
 ):
-  val propertyByName: Map[String, Property[T, ?]] = properties.iterator.map(p => p.name -> p).toMap
+  // 1.1.0 (RR-V8, docs/v1-1/report.md): the first read of a class builds this, so its code creates no closures: in a cold
+  // JVM every lambda call site is linked on its first execution (LambdaMetafactory spins a class), which cost more than
+  // the decoding itself. The same rule holds for the rest of the first-read path below and in `SpecCodec`.
+  val propertyByName: Map[String, Property[T, ?]] =
+    val b = Map.newBuilder[String, Property[T, ?]]
+    var i = 0
+    while i < properties.length do
+      val p = properties(i)
+      b += ((p.name, p))
+      i += 1
+    b.result()
 
   /** Properties and methods by `SymbolId`: the targets of override references (8.7). */
   val memberById: Map[String, InheritingMember] =
     val b = Map.newBuilder[String, InheritingMember]
-    properties.foreach { case p: InheritingMember => b += p.id.value -> p; case _ => () }
-    methods.foreach { case m: InheritingMember => b += m.id.value -> m; case _ => () }
+    var i = 0
+    while i < properties.length do
+      properties(i) match
+        case p: InheritingMember => b += ((p.id.value, p))
+        case _                   => ()
+      i += 1
+    i = 0
+    while i < methods.length do
+      methods(i) match
+        case m: InheritingMember => b += ((m.id.value, m))
+        case _                   => ()
+      i += 1
     b.result()
 
 /** The class a target of a member must be an instance of: the described class; `Object` for the members of the
@@ -58,33 +78,58 @@ private[runtime] class ClassDescriptorImpl[T](val registry: Registry, val slot: 
     if loaded eq null then
       val metadata = slot.module.load(slot.local).asInstanceOf[ClassMetadata]
       val classes  = metadata.classes
-      val source   = "module '" + slot.module.id + "', slot " + slot.local + " (" + slot.entry.id + ")"
-      val spec     = SpecCodec.decodeClass(metadata.encoded, registry.types, classes.length, source)
+      // Built with `concat`, not `+`: Scala 3 compiles `+` on strings to an invokedynamic call site, which a cold JVM
+      // links on first use (RR-V8).
+      val source =
+        "module '".concat(slot.module.id).concat("', slot ").concat(Integer.toString(slot.local)).concat(" (").concat(slot.entry.id).concat(")")
+      val spec = SpecCodec.decodeClass(metadata.encoded, registry.types, classes.length, source)
       if spec.id != slot.entry.id then
         throw new MetadataAbiException(
           s"Metadata module '${slot.module.id}', slot ${slot.local}: index names ${slot.entry.id}, metadata class describes ${spec.id}"
         )
       // ADR-027: the generated class delegates private members to the class author's accessor, which is compiled with
       // the class; both must have been made for the same layout, compared once per class before anything dispatches.
-      spec.accessorLayout.foreach { expected =>
-        val actual = metadata.accessorLayout
+      if spec.accessorLayout.isDefined then
+        val expected = spec.accessorLayout.get
+        val actual   = metadata.accessorLayout
         if actual != expected then
           throw new MetadataAbiException(
             "stale private accessor for " + slot.entry.fullName + " (module '" + slot.module.id + "'): the generated metadata expects the layout [" +
               expected + "], the accessor in the companion was expanded for [" + actual + "]; compile the module again"
           )
-      }
       loaded = build(metadata, spec, classes)
     loaded
   }
 
   private def build(metadata: ClassMetadata, spec: ClassSpec, classes: Array[Class[?]]): Loaded[T] =
     val types   = registry.types
-    val tparams = Vector.tabulate(spec.typeParameters.length)(i => new TypeParameterImpl(id, i, spec.typeParameters(i), metadata, registry))
+    val tparams = typeParametersOf(id, spec.typeParameters, metadata, registry)
     val self =
       if kind == ClassKind.Object then types.singleton(id.value)
       else if tparams.isEmpty then types.cls(id.value)
-      else types.applied(types.cls(id.value), tparams.map(_.ref)*)
+      else
+        val refs = Vector.newBuilder[Type]
+        var i    = 0
+        while i < tparams.length do
+          refs += tparams(i).asInstanceOf[TypeParameterImpl].ref
+          i += 1
+        types.applied(types.cls(id.value), refs.result()*)
+    val target       = targetClass(spec, classes)
+    val constructors = Vector.newBuilder[Constructor[T]]
+    var i            = 0
+    while i < spec.constructors.length do
+      constructors += new ConstructorImpl[T](this, spec.constructors(i), metadata, classes)
+      i += 1
+    val properties = Vector.newBuilder[Property[T, ?]]
+    i = 0
+    while i < spec.properties.length do
+      properties += new PropertyImpl[T](this, spec.properties(i), metadata, classes, target)
+      i += 1
+    val methods = Vector.newBuilder[Method[T]]
+    i = 0
+    while i < spec.methods.length do
+      methods += new MethodImpl[T](this, spec.methods(i), metadata, classes, target)
+      i += 1
     new Loaded[T](
       metadata,
       spec,
@@ -95,9 +140,9 @@ private[runtime] class ClassDescriptorImpl[T](val registry: Registry, val slot: 
       spec.baseTypes.toVector,
       AnnotationImpl.declared(spec.annotations, metadata, id, registry),
       AnnotationImpl.copied(spec.copiedAnnotations, metadata, registry),
-      spec.constructors.iterator.map(c => new ConstructorImpl[T](this, c, metadata, classes)).toVector,
-      spec.properties.iterator.map(p => new PropertyImpl[T](this, p, metadata, classes, targetClass(spec, classes))).toVector,
-      spec.methods.iterator.map(m => new MethodImpl[T](this, m, metadata, classes, targetClass(spec, classes))).toVector
+      constructors.result(),
+      properties.result(),
+      methods.result()
     )
 
   final val id: SymbolId           = SymbolId(slot.entry.id)
@@ -160,16 +205,31 @@ private[runtime] class ClassDescriptorImpl[T](val registry: Registry, val slot: 
     * it has one, otherwise the copies the generator made of it.
     */
   private def assembleEffective(): Vector[Annotation] =
-    val s = state
-    val b = Vector.newBuilder[Annotation]
+    val s     = state
+    val b     = Vector.newBuilder[Annotation]
     b ++= s.annotations
-    s.baseTypes.iterator.drop(1).foreach { t =>
-      t.classSymbol.foreach { base =>
+    val bases = s.baseTypes
+    var k     = 1
+    while k < bases.length do
+      val symbol = bases(k).classSymbol
+      if symbol.isDefined then
+        val base = symbol.get
         registry.bySymbol(base) match
-          case Some(d: ClassDescriptorImpl[?]) => d.state.annotations.foreach(a => if registry.inheritable(a) then b += a.inherited)
-          case _                               => s.copiedAnnotations.foreach(a => if a.source == base then b += a)
-      }
-    }
+          case Some(d: ClassDescriptorImpl[?]) =>
+            val as = d.state.annotations
+            var i  = 0
+            while i < as.length do
+              val a = as(i)
+              if registry.inheritable(a) then b += a.inherited
+              i += 1
+          case _ =>
+            val cs = s.copiedAnnotations
+            var i  = 0
+            while i < cs.length do
+              val a = cs(i)
+              if a.source == base then b += a
+              i += 1
+      k += 1
     b.result()
 
   final def typeParameters: Seq[TypeParameter] = state.typeParameters
@@ -178,18 +238,36 @@ private[runtime] class ClassDescriptorImpl[T](val registry: Registry, val slot: 
   final def baseTypes: Seq[Type]               = state.baseTypes
 
   final def typeArgumentsOf[B](using token: TypeToken[B]): Option[Seq[Type]] =
-    token.tpe.classSymbol.flatMap(symbol => state.baseTypes.find(_.classSymbol.contains(symbol)).map(_.typeArguments))
+    val symbol = token.tpe.classSymbol
+    if symbol.isEmpty then None
+    else
+      val b = baseOf(symbol.get)
+      if b.isDefined then Some(b.get.typeArguments) else None
 
-  final def isSubclassOf(other: ClassDescriptor[?]): Boolean = state.baseTypes.exists(_.classSymbol.contains(other.id))
+  final def isSubclassOf(other: ClassDescriptor[?]): Boolean = baseOf(other.id).isDefined
 
-  final def baseType(base: ClassDescriptor[?]): Option[Type] = state.baseTypes.find(_.classSymbol.contains(base.id))
+  final def baseType(base: ClassDescriptor[?]): Option[Type] = baseOf(base.id)
+
+  /** The base type whose class is `symbol` (loops rather than closures on the first-read path, 1.1.0, RR-V8). */
+  private def baseOf(symbol: SymbolId): Option[Type] =
+    val bases = state.baseTypes
+    var i     = 0
+    while i < bases.length do
+      val s = bases(i).classSymbol
+      if s.isDefined && s.get == symbol then return Some(bases(i))
+      i += 1
+    None
 
   final def constructors: Seq[Constructor[T]]         = state.constructors
-  final def primaryConstructor: Option[Constructor[T]] = state.constructors.find(_.isPrimary)
+  final def primaryConstructor: Option[Constructor[T]] =
+    val cs = state.constructors
+    var i  = 0
+    while i < cs.length && !cs(i).isPrimary do i += 1
+    if i < cs.length then Some(cs(i)) else None
   final def properties: Seq[Property[T, ?]]            = members.properties
   final def property(name: String): Option[Property[T, ?]] = members.propertyByName.get(name)
   final def methods: Seq[Method[T]]                    = members.methods
-  final def methodsNamed(name: String): Seq[Method[T]] = members.methods.filter(_.name == name)
+  final def methodsNamed(name: String): Seq[Method[T]] = ClassDescriptorImpl.named(members.methods, name)
 
   final def method(name: String, parameterTypes: Type*): Option[Method[T]] =
     members.methods.find(m => m.name == name && m.parameters.map(_.tpe) == parameterTypes)
@@ -203,7 +281,7 @@ private[runtime] class ClassDescriptorImpl[T](val registry: Registry, val slot: 
     def properties: Seq[Property[T, ?]]               = state.properties
     def property(name: String): Option[Property[T, ?]] = state.propertyByName.get(name)
     def methods: Seq[Method[T]]                       = state.methods
-    def methodsNamed(name: String): Seq[Method[T]]    = state.methods.filter(_.name == name)
+    def methodsNamed(name: String): Seq[Method[T]]    = ClassDescriptorImpl.named(state.methods, name)
     def fields: Seq[Field[T, ?]]                      = declaredFields
     override def toString: String                     = s"DeclaredMembers($fullName)"
 
@@ -278,6 +356,17 @@ private[runtime] class ClassDescriptorImpl[T](val registry: Registry, val slot: 
     s.metadata.newArray(length).asInstanceOf[Array[T]]
 
   override def toString: String = s"ClassDescriptor($fullName)"
+
+private[runtime] object ClassDescriptorImpl:
+
+  /** The methods of `ms` named `name`, in order (a loop rather than `filter` with a closure, 1.1.0, RR-V8). */
+  def named[T](ms: Vector[Method[T]], name: String): Vector[Method[T]] =
+    val b = Vector.newBuilder[Method[T]]
+    var i = 0
+    while i < ms.length do
+      if ms(i).name == name then b += ms(i)
+      i += 1
+    b.result()
 
 /** A trait (phase 1b): the descriptor of a class of kind `Trait`. */
 private[runtime] final class TraitDescriptorImpl[T](registry: Registry, slot: Slot)
@@ -367,7 +456,11 @@ private[runtime] final class AnnotationImpl(val spec: AnnotationSpec, metadata: 
     else
       val defaults = registry.annotationDefaults(spec.annotationType, spec.constructor)
       var m        = explicit
-      defaults.foreach((n, d) => if !m.contains(n) then m = m.updated(n, d))
+      var i        = 0
+      while i < defaults.length do
+        val n = defaults(i)._1
+        if !m.contains(n) then m = m.updated(n, defaults(i)._2)
+        i += 1
       withDefaults = m
       m
 
@@ -386,26 +479,59 @@ private[runtime] object AnnotationImpl:
 
   /** Annotations written on the element `owner` (for a parameter, its executable). */
   def declared(specs: Seq[AnnotationSpec], metadata: ClassMetadata, owner: SymbolId, registry: Registry): Vector[AnnotationImpl] =
-    if specs.isEmpty then Vector.empty else specs.iterator.map(a => new AnnotationImpl(a, metadata, owner, false, registry)).toVector
+    if specs.isEmpty then Vector.empty
+    else
+      val b = Vector.newBuilder[AnnotationImpl]
+      var i = 0
+      while i < specs.length do
+        b += new AnnotationImpl(specs(i), metadata, owner, false, registry)
+        i += 1
+      b.result()
 
   /** Annotations the generator copied from ancestors without descriptor; each carries its source. */
   def copied(specs: Seq[AnnotationSpec], metadata: ClassMetadata, registry: Registry): Vector[AnnotationImpl] =
-    if specs.isEmpty then Vector.empty else specs.iterator.map(a => new AnnotationImpl(a, metadata, SymbolId(a.source), true, registry)).toVector
+    if specs.isEmpty then Vector.empty
+    else
+      val b = Vector.newBuilder[AnnotationImpl]
+      var i = 0
+      while i < specs.length do
+        val a = specs(i)
+        b += new AnnotationImpl(a, metadata, SymbolId(a.source), true, registry)
+        i += 1
+      b.result()
 
 private[runtime] trait AnnotationSupport extends AnnotatedElement:
 
   private def matching(token: TypeToken[?]): Seq[Annotation] = token.tpe.classSymbol match
-    case Some(symbol) => annotations.filter(_.annotationType == symbol)
-    case None         => Vector.empty
+    case Some(symbol) =>
+      val as = annotations
+      val b  = Vector.newBuilder[Annotation]
+      var i  = 0
+      while i < as.length do
+        val a = as(i)
+        if a.annotationType == symbol then b += a
+        i += 1
+      b.result()
+    case None => Vector.empty
 
-  private def instanceOf(a: Annotation): Any = a.instance.getOrElse(
-    throw new AnnotationInstanceUnavailable(s"No typed instance was generated for @${a.annotationType.value} on $this")
-  )
+  // No `getOrElse`, `map` or `headOption.map`: their closures are call sites a cold JVM links on first use (RR-V8).
+  private def instanceOf(a: Annotation): Any =
+    val i = a.instance
+    if i.isDefined then i.get
+    else throw new AnnotationInstanceUnavailable(s"No typed instance was generated for @${a.annotationType.value} on $this")
 
   final def annotation[A](using token: TypeToken[A]): Option[A] =
-    matching(token).headOption.map(a => instanceOf(a).asInstanceOf[A])
+    val as = matching(token)
+    if as.isEmpty then None else Some(instanceOf(as(0)).asInstanceOf[A])
 
-  final def annotationsOf[A](using token: TypeToken[A]): Seq[A] = matching(token).map(a => instanceOf(a).asInstanceOf[A])
+  final def annotationsOf[A](using token: TypeToken[A]): Seq[A] =
+    val as = matching(token)
+    val b  = Vector.newBuilder[A]
+    var i  = 0
+    while i < as.length do
+      b += instanceOf(as(i)).asInstanceOf[A]
+      i += 1
+    b.result()
 
   final def findAnnotation[A](using token: TypeToken[A]): Option[Annotation] = matching(token).headOption
 
@@ -437,11 +563,13 @@ private[runtime] object Inheritance:
     else
       val b = Vector.newBuilder[Annotation]
       b ++= declared
-      overrides.foreach { ref =>
+      var o = 0
+      while o < overrides.length do
+        val ref = overrides(o)
         member(registry, ref) match
-          case Some(m) => m.declaredAnnotationImpls.foreach(a => if registry.inheritable(a) then b += a.inherited)
-          case None    => copies.foreach(a => if a.source.value == ref then b += a)
-      }
+          case Some(m) => inheritedFrom(registry, m.declaredAnnotationImpls, b)
+          case None    => copiesOf(copies, ref, b)
+        o += 1
       b.result()
 
   def ofParameter(registry: Registry, declared: Vector[AnnotationImpl], overrides: Seq[String], clause: Int, index: Int, copies: Vector[AnnotationImpl]): Vector[Annotation] =
@@ -449,13 +577,32 @@ private[runtime] object Inheritance:
     else
       val b = Vector.newBuilder[Annotation]
       b ++= declared
-      overrides.foreach { ref =>
+      var o = 0
+      while o < overrides.length do
+        val ref = overrides(o)
         member(registry, ref) match
           case Some(m) =>
-            m.parameterAt(clause, index).foreach(p => p.declaredImpls.foreach(a => if registry.inheritable(a) then b += a.inherited))
-          case None => copies.foreach(a => if a.source.value == ref then b += a)
-      }
+            val p = m.parameterAt(clause, index)
+            if p.isDefined then inheritedFrom(registry, p.get.declaredImpls, b)
+          case None => copiesOf(copies, ref, b)
+        o += 1
       b.result()
+
+  /** The inheritable ones of `as`, as seen from a subclass or an overriding member, into `b`. */
+  private def inheritedFrom(registry: Registry, as: Vector[AnnotationImpl], b: scala.collection.mutable.ReusableBuilder[Annotation, Vector[Annotation]]): Unit =
+    var i = 0
+    while i < as.length do
+      val a = as(i)
+      if registry.inheritable(a) then b += a.inherited
+      i += 1
+
+  /** The copies the generator made of the overridden member `ref`, into `b`. */
+  private def copiesOf(copies: Vector[AnnotationImpl], ref: String, b: scala.collection.mutable.ReusableBuilder[Annotation, Vector[Annotation]]): Unit =
+    var i = 0
+    while i < copies.length do
+      val a = copies(i)
+      if a.source.value == ref then b += a
+      i += 1
 
 /** `SymbolId` helpers of the runtime (SemanticDB syntax, ADR-010). */
 private[runtime] object SymbolIds:
@@ -508,13 +655,32 @@ private[runtime] final class ParameterImpl(
   */
 /** The parameter lists of an executable (7.3), the flattened parameters grouped by clause. */
 private def parameterListsOf(clauses: Seq[ParameterClause], params: Vector[ParameterImpl]): Seq[ParameterList] =
-  clauses.indices.map { c =>
+  val lists = Vector.newBuilder[ParameterList]
+  var c     = 0
+  while c < clauses.length do
     val kind = clauses(c).kind match
       case ClauseKind.Plain    => ParameterListKind.Regular
       case ClauseKind.Using    => ParameterListKind.Using
       case ClauseKind.Implicit => ParameterListKind.Implicit
-    new ParameterList(kind, params.filter(_.clause == c))
-  }.toVector
+    val ps = Vector.newBuilder[ParameterImpl]
+    var i  = 0
+    while i < params.length do
+      if params(i).clause == c then ps += params(i)
+      i += 1
+    lists += new ParameterList(kind, ps.result())
+    c += 1
+  lists.result()
+
+/** The type parameters of a class or method (built without a closure, RR-V8). */
+private def typeParametersOf(owner: SymbolId, specs: Seq[TypeParameterSpec], metadata: ClassMetadata, registry: Registry): Vector[TypeParameter] =
+  if specs.isEmpty then Vector.empty
+  else
+    val b = Vector.newBuilder[TypeParameter]
+    var i = 0
+    while i < specs.length do
+      b += new TypeParameterImpl(owner, i, specs(i), metadata, registry)
+      i += 1
+    b.result()
 
 private def invocabilityOf(index: Int, reason: Option[String]): Invocability =
   if index >= 0 then Invocability.Invocable else Invocability.NotInvocable(reason.getOrElse("no reason recorded"))
@@ -923,7 +1089,7 @@ private[runtime] final class MethodImpl[T](owner: ClassDescriptorImpl[T], spec: 
   private val params                     = parametersOf(spec.clauses, metadata, classes, id, owner.registry, spec.overrides)
   def parameters: Seq[Parameter]         = params
   def parameterLists: Seq[ParameterList] = parameterListsOf(spec.clauses, params)
-  val typeParameters: Seq[TypeParameter] = Vector.tabulate(spec.typeParameters.length)(i => new TypeParameterImpl(id, i, spec.typeParameters(i), metadata, owner.registry))
+  val typeParameters: Seq[TypeParameter] = typeParametersOf(id, spec.typeParameters, metadata, owner.registry)
   def invocability: Invocability         = invocabilityOf(spec.index, spec.notInvocable)
   def modifiers: MethodModifiers         = spec.modifiers
   def overridden: Seq[Method[?]]         = spec.overrides.flatMap(ref => Inheritance.member(owner.registry, ref).toList).collect { case m: Method[?] => m }
@@ -938,7 +1104,10 @@ private[runtime] final class MethodImpl[T](owner: ClassDescriptorImpl[T], spec: 
       val assembled = Inheritance.ofMember(owner.registry, declaredAnnotationImpls, spec.overrides, copies)
       effective = assembled
       assembled
-  def parameterAt(clause: Int, index: Int): Option[ParameterImpl] = params.find(p => p.clause == clause && p.position == index)
+  def parameterAt(clause: Int, index: Int): Option[ParameterImpl] =
+    var i = 0
+    while i < params.length && !(params(i).clause == clause && params(i).position == index) do i += 1
+    if i < params.length then Some(params(i)) else None
 
   private val index: Int = spec.index
   private val checks     = new ArgumentChecks(params)
@@ -985,52 +1154,115 @@ private[runtime] final class MethodImpl[T](owner: ClassDescriptorImpl[T], spec: 
 private[runtime] object InheritedMembers:
 
   final class All[T](val properties: Vector[Property[T, ?]], val methods: Vector[Method[T]]):
-    val propertyByName: Map[String, Property[T, ?]] = properties.reverseIterator.map(p => p.name -> p).toMap
+    // The first property of a name wins, as `reverseIterator.toMap` gave before (loops rather than closures, RR-V8).
+    val propertyByName: Map[String, Property[T, ?]] =
+      val b = Map.newBuilder[String, Property[T, ?]]
+      var i = properties.length - 1
+      while i >= 0 do
+        val p = properties(i)
+        b += ((p.name, p))
+        i -= 1
+      b.result()
 
+  /** Loops rather than collection operations with closures: the first read of a class with described bases runs this
+    * once, in a cold JVM, where every closure's call site is linked on first use (1.1.0, RR-V8).
+    */
   def assemble[T](c: ClassDescriptorImpl[T]): All[T] =
-    val s = c.state
-    val described = s.baseTypes.iterator.drop(1).flatMap { bt =>
-      bt.classSymbol.flatMap(c.registry.bySymbol) match
-        case Some(d: ClassDescriptorImpl[?]) => Iterator.single((bt, d))
-        case _                               => Iterator.empty
-    }.toVector
-    if described.isEmpty then new All(s.properties, s.methods)
+    val s      = c.state
+    val bases  = s.baseTypes
+    val dbs    = Vector.newBuilder[Type]
+    val ds     = Vector.newBuilder[ClassDescriptorImpl[?]]
+    var any    = false
+    var k      = 1
+    while k < bases.length do
+      val bt     = bases(k)
+      val symbol = bt.classSymbol
+      if symbol.isDefined then
+        c.registry.bySymbol(symbol.get) match
+          case Some(d: ClassDescriptorImpl[?]) =>
+            dbs += bt
+            ds += d
+            any = true
+          case _ => ()
+      k += 1
+    if !any then new All(s.properties, s.methods)
     else
-      val hidden     = scala.collection.mutable.HashSet.empty[String]
-      val names      = scala.collection.mutable.HashSet.empty[String]
-      val signatures = scala.collection.mutable.HashSet.empty[(String, Seq[Type])]
+      val baseTypes   = dbs.result()
+      val described   = ds.result()
+      val hidden      = scala.collection.mutable.HashSet.empty[String]
+      val names       = scala.collection.mutable.HashSet.empty[String]
+      val signatures  = scala.collection.mutable.HashSet.empty[(String, Seq[Type])]
       def note(m: Member): Unit =
         hidden += m.id.value
         m match
           case i: InheritingMember => hidden ++= i.overrideRefs
           case _                   => ()
-      s.properties.foreach { p => note(p); names += p.name }
-      s.methods.foreach { m => note(m); signatures += (m.name -> m.parameters.map(_.tpe)) }
+      val ownProps = s.properties
+      var i        = 0
+      while i < ownProps.length do
+        val p = ownProps(i)
+        note(p)
+        names += p.name
+        i += 1
+      val ownMethods = s.methods
+      i = 0
+      while i < ownMethods.length do
+        val m = ownMethods(i)
+        note(m)
+        signatures += ((m.name, parameterTypes(m.parameters)))
+        i += 1
       val props = Vector.newBuilder[Property[T, ?]]
       val meths = Vector.newBuilder[Method[T]]
-      props ++= s.properties
-      meths ++= s.methods
-      described.foreach { (bt, d) =>
-        val args                = bt.typeArguments
-        def seen(t: Type): Type = if args.isEmpty then t else t.substitute(d.id, args)
-        d.state.properties.foreach { p0 =>
-          val p = p0.asInstanceOf[PropertyImpl[Any]]
+      props ++= ownProps
+      meths ++= ownMethods
+      var b = 0
+      while b < described.length do
+        val d    = described(b)
+        val args = baseTypes(b).typeArguments
+        val dps  = d.state.properties
+        i = 0
+        while i < dps.length do
+          val p = dps(i).asInstanceOf[PropertyImpl[Any]]
           if p.visibility != Visibility.Private && !hidden(p.id.value) && !names(p.name) then
             note(p)
             names += p.name
-            props += new InheritedProperty[T](c, p, seen(p.tpe))
-        }
-        d.state.methods.foreach { m0 =>
-          val m      = m0.asInstanceOf[MethodImpl[Any]]
-          val params = if args.isEmpty then m.parameters.toVector else m.parameters.iterator.map(p => new InheritedParameter(p, seen(p.tpe))).toVector
-          val key    = m.name -> params.map(_.tpe)
+            props += new InheritedProperty[T](c, p, seen(p.tpe, d, args))
+          i += 1
+        val dms = d.state.methods
+        i = 0
+        while i < dms.length do
+          val m = dms(i).asInstanceOf[MethodImpl[Any]]
+          val params =
+            if args.isEmpty then m.parameters.toVector
+            else
+              val ps = m.parameters
+              val pb = Vector.newBuilder[Parameter]
+              var j  = 0
+              while j < ps.length do
+                val p = ps(j)
+                pb += new InheritedParameter(p, seen(p.tpe, d, args))
+                j += 1
+              pb.result()
+          val key = (m.name, parameterTypes(params))
           if m.visibility != Visibility.Private && !hidden(m.id.value) && !signatures(key) then
             note(m)
             signatures += key
-            meths += new InheritedMethod[T](c, m, params, seen(m.returnType))
-        }
-      }
+            meths += new InheritedMethod[T](c, m, params, seen(m.returnType, d, args))
+          i += 1
+        b += 1
       new All(props.result(), meths.result())
+
+  /** `t` as seen from a class whose base type of `d` has the arguments `args`. */
+  private def seen(t: Type, d: ClassDescriptorImpl[?], args: Seq[Type]): Type = if args.isEmpty then t else t.substitute(d.id, args)
+
+  /** The types of `ps`, for the signature a method is compared by. */
+  private def parameterTypes(ps: Seq[Parameter]): Vector[Type] =
+    val b = Vector.newBuilder[Type]
+    var i = 0
+    while i < ps.length do
+      b += ps(i).tpe
+      i += 1
+    b.result()
 
   /** The target check of an inherited member: an instance of the class asked, with its message. */
   def target(owner: ClassDescriptorImpl[?], where: => String, target: Any): Unit =

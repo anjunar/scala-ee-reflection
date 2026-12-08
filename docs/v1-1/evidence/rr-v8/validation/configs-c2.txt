@@ -1,0 +1,667 @@
+# Validation bench.Cold, 31 rounds, config c2, -Xms1g -Xmx1g, affinity 0xFFFF, order rotating; 2026-12-05T14:31:24
+# r013: 0edbb13 (0edbb13 Merge architecture draft 0.9, revision 13: phase 6a-P folded in (E-55)), version 0.1.0-SNAPSHOT
+# v10: v1.0.0 (12364f9 Release 1.0.0), version 1.0.0
+# v11: 17ac19c (17ac19c 1.1.0: report and local check evidence), version 1.0.1-SNAPSHOT
+
+| Median ms (IQR) | r013 | v10 | v11 |
+|---|---:|---:|---:|
+| registry | 58,49 (57,36 to 66,14) | 58,43 (56,63 to 61,95) | 57,35 (56,69 to 63,97) |
+| factory | 5,99 (5,74 to 6,63) | 5,75 (5,60 to 6,55) | 6,13 (5,74 to 6,89) |
+| BBooking | 50,22 (49,56 to 56,66) | 47,15 (46,20 to 51,84) | 29,23 (27,97 to 32,41) |
+| Booking | 8,32 (7,88 to 9,98) | 8,60 (8,00 to 9,49) | 5,20 (4,71 to 5,77) |
+| ScheduleEvent | 3,06 (2,56 to 3,29) | 2,74 (2,49 to 3,18) | 2,39 (2,28 to 2,85) |
+| GroupTerms | 3,95 (3,52 to 4,47) | 4,51 (4,33 to 5,00) | 4,74 (4,22 to 5,09) |
+| RequirementDraft | 4,06 (3,70 to 4,54) | 4,67 (4,40 to 5,27) | 4,16 (3,95 to 4,33) |
+| wall | 288,78 (281,11 to 318,15) | 282,89 (274,37 to 312,91) | 257,84 (252,77 to 288,07) |
+
+r013 r1 cold ours start registry 72.42 factory 7.61 ms
+r013 r1 cold ours first BBooking 58.13 ms (descriptor 1.09, metadata 57.04)
+r013 r1 cold ours next Booking 10.01 ms (descriptor 0.01, metadata 9.99)
+r013 r1 cold ours next ScheduleEvent 3.74 ms (descriptor 0.03, metadata 3.71)
+r013 r1 cold ours next GroupTerms 4.47 ms (descriptor 0.01, metadata 4.46)
+r013 r1 cold ours next RequirementDraft 4.79 ms (descriptor 0.02, metadata 4.77)
+r013 r1 wall 338 ms exit 0
+v10 r1 cold ours start registry 59.90 factory 5.68 ms
+v10 r1 cold ours first BBooking 49.78 ms (descriptor 0.97, metadata 48.81)
+v10 r1 cold ours next Booking 8.99 ms (descriptor 0.03, metadata 8.96)
+v10 r1 cold ours next ScheduleEvent 2.77 ms (descriptor 0.02, metadata 2.75)
+v10 r1 cold ours next GroupTerms 4.67 ms (descriptor 0.02, metadata 4.64)
+v10 r1 cold ours next RequirementDraft 4.82 ms (descriptor 0.02, metadata 4.80)
+v10 r1 wall 300 ms exit 0
+v11 r1 cold ours start registry 59.16 factory 5.54 ms
+v11 r1 cold ours first BBooking 30.80 ms (descriptor 0.72, metadata 30.09)
+v11 r1 cold ours next Booking 5.50 ms (descriptor 0.02, metadata 5.48)
+v11 r1 cold ours next ScheduleEvent 3.05 ms (descriptor 0.03, metadata 3.02)
+v11 r1 cold ours next GroupTerms 4.74 ms (descriptor 0.01, metadata 4.72)
+v11 r1 cold ours next RequirementDraft 4.31 ms (descriptor 0.02, metadata 4.28)
+v11 r1 wall 269 ms exit 0
+r013 r2 cold ours start registry 59.50 factory 5.50 ms
+r013 r2 cold ours first BBooking 50.91 ms (descriptor 0.95, metadata 49.96)
+r013 r2 cold ours next Booking 8.87 ms (descriptor 0.01, metadata 8.86)
+r013 r2 cold ours next ScheduleEvent 2.56 ms (descriptor 0.01, metadata 2.54)
+r013 r2 cold ours next GroupTerms 4.64 ms (descriptor 0.01, metadata 4.63)
+r013 r2 cold ours next RequirementDraft 3.74 ms (descriptor 0.01, metadata 3.73)
+r013 r2 wall 294 ms exit 0
+v11 r2 cold ours start registry 71.41 factory 8.53 ms
+v11 r2 cold ours first BBooking 32.17 ms (descriptor 0.81, metadata 31.36)
+v11 r2 cold ours next Booking 6.88 ms (descriptor 0.04, metadata 6.84)
+v11 r2 cold ours next ScheduleEvent 3.64 ms (descriptor 0.03, metadata 3.61)
+v11 r2 cold ours next GroupTerms 5.11 ms (descriptor 0.03, metadata 5.08)
+v11 r2 cold ours next RequirementDraft 4.33 ms (descriptor 0.01, metadata 4.31)
+v11 r2 wall 292 ms exit 0
+v10 r2 cold ours start registry 55.50 factory 5.64 ms
+v10 r2 cold ours first BBooking 45.39 ms (descriptor 0.84, metadata 44.55)
+v10 r2 cold ours next Booking 8.17 ms (descriptor 0.01, metadata 8.16)
+v10 r2 cold ours next ScheduleEvent 2.57 ms (descriptor 0.01, metadata 2.55)
+v10 r2 cold ours next GroupTerms 4.35 ms (descriptor 0.01, metadata 4.33)
+v10 r2 cold ours next RequirementDraft 4.21 ms (descriptor 0.01, metadata 4.20)
+v10 r2 wall 274 ms exit 0
+v11 r3 cold ours start registry 57.16 factory 5.87 ms
+v11 r3 cold ours first BBooking 27.98 ms (descriptor 0.71, metadata 27.28)
+v11 r3 cold ours next Booking 4.83 ms (descriptor 0.01, metadata 4.83)
+v11 r3 cold ours next ScheduleEvent 2.30 ms (descriptor 0.01, metadata 2.29)
+v11 r3 cold ours next GroupTerms 4.22 ms (descriptor 0.02, metadata 4.20)
+v11 r3 cold ours next RequirementDraft 3.84 ms (descriptor 0.01, metadata 3.83)
+v11 r3 wall 253 ms exit 0
+r013 r3 cold ours start registry 57.74 factory 5.71 ms
+r013 r3 cold ours first BBooking 49.45 ms (descriptor 0.90, metadata 48.55)
+r013 r3 cold ours next Booking 8.90 ms (descriptor 0.01, metadata 8.89)
+r013 r3 cold ours next ScheduleEvent 2.82 ms (descriptor 0.01, metadata 2.81)
+r013 r3 cold ours next GroupTerms 3.95 ms (descriptor 0.02, metadata 3.93)
+r013 r3 cold ours next RequirementDraft 3.70 ms (descriptor 0.01, metadata 3.69)
+r013 r3 wall 279 ms exit 0
+v10 r3 cold ours start registry 61.79 factory 7.45 ms
+v10 r3 cold ours first BBooking 54.61 ms (descriptor 1.25, metadata 53.36)
+v10 r3 cold ours next Booking 9.49 ms (descriptor 0.03, metadata 9.46)
+v10 r3 cold ours next ScheduleEvent 3.26 ms (descriptor 0.03, metadata 3.23)
+v10 r3 cold ours next GroupTerms 4.51 ms (descriptor 0.02, metadata 4.48)
+v10 r3 cold ours next RequirementDraft 5.15 ms (descriptor 0.03, metadata 5.13)
+v10 r3 wall 301 ms exit 0
+v11 r4 cold ours start registry 56.75 factory 6.29 ms
+v11 r4 cold ours first BBooking 28.19 ms (descriptor 0.83, metadata 27.36)
+v11 r4 cold ours next Booking 4.58 ms (descriptor 0.01, metadata 4.57)
+v11 r4 cold ours next ScheduleEvent 2.28 ms (descriptor 0.02, metadata 2.27)
+v11 r4 cold ours next GroupTerms 4.55 ms (descriptor 0.01, metadata 4.54)
+v11 r4 cold ours next RequirementDraft 4.17 ms (descriptor 0.01, metadata 4.15)
+v11 r4 wall 254 ms exit 0
+v10 r4 cold ours start registry 57.38 factory 5.82 ms
+v10 r4 cold ours first BBooking 49.14 ms (descriptor 0.92, metadata 48.21)
+v10 r4 cold ours next Booking 9.13 ms (descriptor 0.01, metadata 9.11)
+v10 r4 cold ours next ScheduleEvent 3.11 ms (descriptor 0.01, metadata 3.10)
+v10 r4 cold ours next GroupTerms 4.86 ms (descriptor 0.02, metadata 4.84)
+v10 r4 cold ours next RequirementDraft 5.35 ms (descriptor 0.02, metadata 5.33)
+v10 r4 wall 282 ms exit 0
+r013 r4 cold ours start registry 58.15 factory 5.93 ms
+r013 r4 cold ours first BBooking 50.86 ms (descriptor 1.01, metadata 49.85)
+r013 r4 cold ours next Booking 7.69 ms (descriptor 0.01, metadata 7.68)
+r013 r4 cold ours next ScheduleEvent 3.10 ms (descriptor 0.02, metadata 3.07)
+r013 r4 cold ours next GroupTerms 3.66 ms (descriptor 0.01, metadata 3.65)
+r013 r4 cold ours next RequirementDraft 4.68 ms (descriptor 0.01, metadata 4.67)
+r013 r4 wall 283 ms exit 0
+v10 r5 cold ours start registry 64.89 factory 5.70 ms
+v10 r5 cold ours first BBooking 52.27 ms (descriptor 0.93, metadata 51.34)
+v10 r5 cold ours next Booking 10.80 ms (descriptor 0.03, metadata 10.77)
+v10 r5 cold ours next ScheduleEvent 3.79 ms (descriptor 0.03, metadata 3.76)
+v10 r5 cold ours next GroupTerms 6.33 ms (descriptor 0.05, metadata 6.28)
+v10 r5 cold ours next RequirementDraft 6.05 ms (descriptor 0.03, metadata 6.02)
+v10 r5 wall 305 ms exit 0
+v11 r5 cold ours start registry 87.23 factory 6.67 ms
+v11 r5 cold ours first BBooking 31.25 ms (descriptor 0.79, metadata 30.45)
+v11 r5 cold ours next Booking 5.39 ms (descriptor 0.03, metadata 5.37)
+v11 r5 cold ours next ScheduleEvent 2.72 ms (descriptor 0.02, metadata 2.70)
+v11 r5 cold ours next GroupTerms 5.86 ms (descriptor 0.02, metadata 5.84)
+v11 r5 cold ours next RequirementDraft 5.05 ms (descriptor 0.04, metadata 5.01)
+v11 r5 wall 378 ms exit 0
+r013 r5 cold ours start registry 69.36 factory 6.49 ms
+r013 r5 cold ours first BBooking 56.66 ms (descriptor 1.02, metadata 55.63)
+r013 r5 cold ours next Booking 9.36 ms (descriptor 0.03, metadata 9.33)
+r013 r5 cold ours next ScheduleEvent 3.59 ms (descriptor 0.02, metadata 3.57)
+r013 r5 cold ours next GroupTerms 5.12 ms (descriptor 0.09, metadata 5.03)
+r013 r5 cold ours next RequirementDraft 4.59 ms (descriptor 0.03, metadata 4.56)
+r013 r5 wall 316 ms exit 0
+v10 r6 cold ours start registry 73.58 factory 6.95 ms
+v10 r6 cold ours first BBooking 61.14 ms (descriptor 1.33, metadata 59.81)
+v10 r6 cold ours next Booking 11.07 ms (descriptor 0.03, metadata 11.03)
+v10 r6 cold ours next ScheduleEvent 3.16 ms (descriptor 0.03, metadata 3.13)
+v10 r6 cold ours next GroupTerms 6.22 ms (descriptor 0.04, metadata 6.19)
+v10 r6 cold ours next RequirementDraft 7.26 ms (descriptor 0.03, metadata 7.23)
+v10 r6 wall 389 ms exit 0
+r013 r6 cold ours start registry 65.71 factory 7.64 ms
+r013 r6 cold ours first BBooking 69.14 ms (descriptor 1.52, metadata 67.62)
+r013 r6 cold ours next Booking 11.79 ms (descriptor 0.03, metadata 11.76)
+r013 r6 cold ours next ScheduleEvent 4.49 ms (descriptor 0.03, metadata 4.46)
+r013 r6 cold ours next GroupTerms 5.68 ms (descriptor 0.04, metadata 5.63)
+r013 r6 cold ours next RequirementDraft 5.45 ms (descriptor 0.04, metadata 5.41)
+r013 r6 wall 338 ms exit 0
+v11 r6 cold ours start registry 82.30 factory 8.44 ms
+v11 r6 cold ours first BBooking 40.65 ms (descriptor 0.95, metadata 39.70)
+v11 r6 cold ours next Booking 8.81 ms (descriptor 0.05, metadata 8.76)
+v11 r6 cold ours next ScheduleEvent 3.03 ms (descriptor 0.03, metadata 3.00)
+v11 r6 cold ours next GroupTerms 5.96 ms (descriptor 0.03, metadata 5.92)
+v11 r6 cold ours next RequirementDraft 6.46 ms (descriptor 0.04, metadata 6.42)
+v11 r6 wall 349 ms exit 0
+r013 r7 cold ours start registry 82.65 factory 7.90 ms
+r013 r7 cold ours first BBooking 74.54 ms (descriptor 1.40, metadata 73.13)
+r013 r7 cold ours next Booking 10.75 ms (descriptor 0.03, metadata 10.71)
+r013 r7 cold ours next ScheduleEvent 3.78 ms (descriptor 0.04, metadata 3.74)
+r013 r7 cold ours next GroupTerms 4.37 ms (descriptor 0.04, metadata 4.32)
+r013 r7 cold ours next RequirementDraft 4.44 ms (descriptor 0.03, metadata 4.40)
+r013 r7 wall 390 ms exit 0
+v10 r7 cold ours start registry 77.11 factory 9.84 ms
+v10 r7 cold ours first BBooking 54.94 ms (descriptor 1.32, metadata 53.62)
+v10 r7 cold ours next Booking 8.93 ms (descriptor 0.01, metadata 8.92)
+v10 r7 cold ours next ScheduleEvent 2.48 ms (descriptor 0.01, metadata 2.47)
+v10 r7 cold ours next GroupTerms 5.02 ms (descriptor 0.02, metadata 5.00)
+v10 r7 cold ours next RequirementDraft 4.56 ms (descriptor 0.02, metadata 4.54)
+v10 r7 wall 342 ms exit 0
+v11 r7 cold ours start registry 72.98 factory 6.89 ms
+v11 r7 cold ours first BBooking 34.48 ms (descriptor 0.96, metadata 33.52)
+v11 r7 cold ours next Booking 5.77 ms (descriptor 0.02, metadata 5.75)
+v11 r7 cold ours next ScheduleEvent 2.99 ms (descriptor 0.03, metadata 2.96)
+v11 r7 cold ours next GroupTerms 4.98 ms (descriptor 0.01, metadata 4.96)
+v11 r7 cold ours next RequirementDraft 4.91 ms (descriptor 0.02, metadata 4.89)
+v11 r7 wall 303 ms exit 0
+r013 r8 cold ours start registry 75.50 factory 7.39 ms
+r013 r8 cold ours first BBooking 56.83 ms (descriptor 1.62, metadata 55.21)
+r013 r8 cold ours next Booking 9.98 ms (descriptor 0.02, metadata 9.96)
+r013 r8 cold ours next ScheduleEvent 3.06 ms (descriptor 0.01, metadata 3.04)
+r013 r8 cold ours next GroupTerms 4.42 ms (descriptor 0.02, metadata 4.40)
+r013 r8 cold ours next RequirementDraft 3.66 ms (descriptor 0.02, metadata 3.65)
+r013 r8 wall 328 ms exit 0
+v11 r8 cold ours start registry 70.59 factory 7.02 ms
+v11 r8 cold ours first BBooking 33.71 ms (descriptor 0.81, metadata 32.91)
+v11 r8 cold ours next Booking 5.73 ms (descriptor 0.02, metadata 5.71)
+v11 r8 cold ours next ScheduleEvent 2.77 ms (descriptor 0.02, metadata 2.75)
+v11 r8 cold ours next GroupTerms 4.87 ms (descriptor 0.02, metadata 4.85)
+v11 r8 cold ours next RequirementDraft 4.03 ms (descriptor 0.02, metadata 4.01)
+v11 r8 wall 304 ms exit 0
+v10 r8 cold ours start registry 69.98 factory 7.66 ms
+v10 r8 cold ours first BBooking 51.45 ms (descriptor 1.17, metadata 50.28)
+v10 r8 cold ours next Booking 11.55 ms (descriptor 0.03, metadata 11.52)
+v10 r8 cold ours next ScheduleEvent 4.25 ms (descriptor 0.03, metadata 4.22)
+v10 r8 cold ours next GroupTerms 6.62 ms (descriptor 0.04, metadata 6.57)
+v10 r8 cold ours next RequirementDraft 5.31 ms (descriptor 0.03, metadata 5.28)
+v10 r8 wall 315 ms exit 0
+v11 r9 cold ours start registry 65.41 factory 7.01 ms
+v11 r9 cold ours first BBooking 35.59 ms (descriptor 0.83, metadata 34.76)
+v11 r9 cold ours next Booking 5.20 ms (descriptor 0.03, metadata 5.18)
+v11 r9 cold ours next ScheduleEvent 2.85 ms (descriptor 0.02, metadata 2.84)
+v11 r9 cold ours next GroupTerms 5.86 ms (descriptor 0.03, metadata 5.83)
+v11 r9 cold ours next RequirementDraft 5.27 ms (descriptor 0.03, metadata 5.23)
+v11 r9 wall 288 ms exit 0
+r013 r9 cold ours start registry 93.45 factory 7.80 ms
+r013 r9 cold ours first BBooking 68.19 ms (descriptor 1.47, metadata 66.72)
+r013 r9 cold ours next Booking 10.38 ms (descriptor 0.04, metadata 10.35)
+r013 r9 cold ours next ScheduleEvent 4.69 ms (descriptor 0.04, metadata 4.65)
+r013 r9 cold ours next GroupTerms 4.64 ms (descriptor 0.05, metadata 4.60)
+r013 r9 cold ours next RequirementDraft 5.75 ms (descriptor 0.04, metadata 5.71)
+r013 r9 wall 381 ms exit 0
+v10 r9 cold ours start registry 77.48 factory 7.50 ms
+v10 r9 cold ours first BBooking 65.94 ms (descriptor 1.37, metadata 64.58)
+v10 r9 cold ours next Booking 11.20 ms (descriptor 0.03, metadata 11.16)
+v10 r9 cold ours next ScheduleEvent 4.27 ms (descriptor 0.03, metadata 4.23)
+v10 r9 cold ours next GroupTerms 5.70 ms (descriptor 0.03, metadata 5.66)
+v10 r9 cold ours next RequirementDraft 6.14 ms (descriptor 0.03, metadata 6.11)
+v10 r9 wall 371 ms exit 0
+v11 r10 cold ours start registry 66.23 factory 7.22 ms
+v11 r10 cold ours first BBooking 32.79 ms (descriptor 0.72, metadata 32.07)
+v11 r10 cold ours next Booking 7.80 ms (descriptor 0.02, metadata 7.78)
+v11 r10 cold ours next ScheduleEvent 3.45 ms (descriptor 0.02, metadata 3.43)
+v11 r10 cold ours next GroupTerms 5.31 ms (descriptor 0.01, metadata 5.30)
+v11 r10 cold ours next RequirementDraft 4.94 ms (descriptor 0.02, metadata 4.92)
+v11 r10 wall 325 ms exit 0
+v10 r10 cold ours start registry 67.05 factory 7.17 ms
+v10 r10 cold ours first BBooking 51.84 ms (descriptor 1.12, metadata 50.72)
+v10 r10 cold ours next Booking 11.61 ms (descriptor 0.03, metadata 11.59)
+v10 r10 cold ours next ScheduleEvent 3.45 ms (descriptor 0.02, metadata 3.43)
+v10 r10 cold ours next GroupTerms 5.01 ms (descriptor 0.02, metadata 4.99)
+v10 r10 cold ours next RequirementDraft 4.50 ms (descriptor 0.02, metadata 4.48)
+v10 r10 wall 321 ms exit 0
+r013 r10 cold ours start registry 66.50 factory 6.63 ms
+r013 r10 cold ours first BBooking 52.66 ms (descriptor 1.19, metadata 51.47)
+r013 r10 cold ours next Booking 9.38 ms (descriptor 0.01, metadata 9.37)
+r013 r10 cold ours next ScheduleEvent 4.08 ms (descriptor 0.02, metadata 4.06)
+r013 r10 cold ours next GroupTerms 4.93 ms (descriptor 0.04, metadata 4.89)
+r013 r10 cold ours next RequirementDraft 5.03 ms (descriptor 0.02, metadata 5.01)
+r013 r10 wall 314 ms exit 0
+v10 r11 cold ours start registry 67.93 factory 8.81 ms
+v10 r11 cold ours first BBooking 68.52 ms (descriptor 1.41, metadata 67.12)
+v10 r11 cold ours next Booking 10.19 ms (descriptor 0.03, metadata 10.16)
+v10 r11 cold ours next ScheduleEvent 3.41 ms (descriptor 0.02, metadata 3.39)
+v10 r11 cold ours next GroupTerms 5.00 ms (descriptor 0.02, metadata 4.98)
+v10 r11 cold ours next RequirementDraft 5.71 ms (descriptor 0.02, metadata 5.68)
+v10 r11 wall 332 ms exit 0
+v11 r11 cold ours start registry 63.97 factory 8.40 ms
+v11 r11 cold ours first BBooking 38.15 ms (descriptor 0.83, metadata 37.33)
+v11 r11 cold ours next Booking 6.22 ms (descriptor 0.02, metadata 6.19)
+v11 r11 cold ours next ScheduleEvent 3.05 ms (descriptor 0.02, metadata 3.03)
+v11 r11 cold ours next GroupTerms 5.09 ms (descriptor 0.02, metadata 5.08)
+v11 r11 cold ours next RequirementDraft 4.29 ms (descriptor 0.01, metadata 4.28)
+v11 r11 wall 295 ms exit 0
+r013 r11 cold ours start registry 66.14 factory 6.39 ms
+r013 r11 cold ours first BBooking 62.48 ms (descriptor 1.07, metadata 61.41)
+r013 r11 cold ours next Booking 10.49 ms (descriptor 0.03, metadata 10.46)
+r013 r11 cold ours next ScheduleEvent 4.59 ms (descriptor 0.03, metadata 4.56)
+r013 r11 cold ours next GroupTerms 6.21 ms (descriptor 0.04, metadata 6.17)
+r013 r11 cold ours next RequirementDraft 4.24 ms (descriptor 0.02, metadata 4.21)
+r013 r11 wall 325 ms exit 0
+v10 r12 cold ours start registry 64.04 factory 6.29 ms
+v10 r12 cold ours first BBooking 62.14 ms (descriptor 1.57, metadata 60.57)
+v10 r12 cold ours next Booking 12.74 ms (descriptor 0.03, metadata 12.71)
+v10 r12 cold ours next ScheduleEvent 4.93 ms (descriptor 0.03, metadata 4.90)
+v10 r12 cold ours next GroupTerms 7.64 ms (descriptor 0.03, metadata 7.60)
+v10 r12 cold ours next RequirementDraft 5.92 ms (descriptor 0.03, metadata 5.89)
+v10 r12 wall 327 ms exit 0
+r013 r12 cold ours start registry 77.67 factory 7.81 ms
+r013 r12 cold ours first BBooking 57.24 ms (descriptor 1.28, metadata 55.95)
+r013 r12 cold ours next Booking 10.08 ms (descriptor 0.02, metadata 10.05)
+r013 r12 cold ours next ScheduleEvent 3.16 ms (descriptor 0.02, metadata 3.13)
+r013 r12 cold ours next GroupTerms 4.44 ms (descriptor 0.04, metadata 4.40)
+r013 r12 cold ours next RequirementDraft 4.43 ms (descriptor 0.01, metadata 4.42)
+r013 r12 wall 336 ms exit 0
+v11 r12 cold ours start registry 78.71 factory 7.00 ms
+v11 r12 cold ours first BBooking 41.68 ms (descriptor 1.24, metadata 40.44)
+v11 r12 cold ours next Booking 6.89 ms (descriptor 0.02, metadata 6.87)
+v11 r12 cold ours next ScheduleEvent 2.93 ms (descriptor 0.02, metadata 2.90)
+v11 r12 cold ours next GroupTerms 4.73 ms (descriptor 0.01, metadata 4.72)
+v11 r12 cold ours next RequirementDraft 4.53 ms (descriptor 0.03, metadata 4.50)
+v11 r12 wall 317 ms exit 0
+r013 r13 cold ours start registry 66.86 factory 7.22 ms
+r013 r13 cold ours first BBooking 58.99 ms (descriptor 1.13, metadata 57.87)
+r013 r13 cold ours next Booking 10.35 ms (descriptor 0.02, metadata 10.32)
+r013 r13 cold ours next ScheduleEvent 3.29 ms (descriptor 0.02, metadata 3.27)
+r013 r13 cold ours next GroupTerms 4.47 ms (descriptor 0.03, metadata 4.44)
+r013 r13 cold ours next RequirementDraft 4.63 ms (descriptor 0.02, metadata 4.60)
+r013 r13 wall 325 ms exit 0
+v10 r13 cold ours start registry 59.10 factory 6.04 ms
+v10 r13 cold ours first BBooking 52.31 ms (descriptor 1.12, metadata 51.19)
+v10 r13 cold ours next Booking 10.33 ms (descriptor 0.03, metadata 10.30)
+v10 r13 cold ours next ScheduleEvent 3.31 ms (descriptor 0.02, metadata 3.29)
+v10 r13 cold ours next GroupTerms 5.60 ms (descriptor 0.02, metadata 5.57)
+v10 r13 cold ours next RequirementDraft 5.27 ms (descriptor 0.03, metadata 5.24)
+v10 r13 wall 313 ms exit 0
+v11 r13 cold ours start registry 62.48 factory 7.04 ms
+v11 r13 cold ours first BBooking 30.42 ms (descriptor 0.89, metadata 29.53)
+v11 r13 cold ours next Booking 6.20 ms (descriptor 0.02, metadata 6.18)
+v11 r13 cold ours next ScheduleEvent 2.45 ms (descriptor 0.01, metadata 2.44)
+v11 r13 cold ours next GroupTerms 5.41 ms (descriptor 0.01, metadata 5.40)
+v11 r13 cold ours next RequirementDraft 4.20 ms (descriptor 0.02, metadata 4.19)
+v11 r13 wall 273 ms exit 0
+r013 r14 cold ours start registry 59.14 factory 5.66 ms
+r013 r14 cold ours first BBooking 50.17 ms (descriptor 0.93, metadata 49.24)
+r013 r14 cold ours next Booking 7.85 ms (descriptor 0.01, metadata 7.84)
+r013 r14 cold ours next ScheduleEvent 2.84 ms (descriptor 0.02, metadata 2.82)
+r013 r14 cold ours next GroupTerms 3.50 ms (descriptor 0.02, metadata 3.48)
+r013 r14 cold ours next RequirementDraft 4.47 ms (descriptor 0.01, metadata 4.46)
+r013 r14 wall 280 ms exit 0
+v11 r14 cold ours start registry 58.66 factory 5.39 ms
+v11 r14 cold ours first BBooking 27.87 ms (descriptor 0.65, metadata 27.22)
+v11 r14 cold ours next Booking 4.41 ms (descriptor 0.01, metadata 4.40)
+v11 r14 cold ours next ScheduleEvent 2.33 ms (descriptor 0.01, metadata 2.32)
+v11 r14 cold ours next GroupTerms 4.18 ms (descriptor 0.01, metadata 4.17)
+v11 r14 cold ours next RequirementDraft 3.96 ms (descriptor 0.01, metadata 3.95)
+v11 r14 wall 253 ms exit 0
+v10 r14 cold ours start registry 58.43 factory 5.53 ms
+v10 r14 cold ours first BBooking 44.90 ms (descriptor 1.07, metadata 43.82)
+v10 r14 cold ours next Booking 8.18 ms (descriptor 0.01, metadata 8.16)
+v10 r14 cold ours next ScheduleEvent 2.36 ms (descriptor 0.01, metadata 2.35)
+v10 r14 cold ours next GroupTerms 4.44 ms (descriptor 0.01, metadata 4.42)
+v10 r14 cold ours next RequirementDraft 4.38 ms (descriptor 0.01, metadata 4.37)
+v10 r14 wall 274 ms exit 0
+v11 r15 cold ours start registry 57.35 factory 6.22 ms
+v11 r15 cold ours first BBooking 32.41 ms (descriptor 0.72, metadata 31.69)
+v11 r15 cold ours next Booking 4.99 ms (descriptor 0.01, metadata 4.98)
+v11 r15 cold ours next ScheduleEvent 2.28 ms (descriptor 0.01, metadata 2.26)
+v11 r15 cold ours next GroupTerms 4.98 ms (descriptor 0.01, metadata 4.97)
+v11 r15 cold ours next RequirementDraft 3.84 ms (descriptor 0.01, metadata 3.83)
+v11 r15 wall 258 ms exit 0
+r013 r15 cold ours start registry 58.49 factory 5.86 ms
+r013 r15 cold ours first BBooking 52.05 ms (descriptor 1.14, metadata 50.91)
+r013 r15 cold ours next Booking 7.78 ms (descriptor 0.02, metadata 7.76)
+r013 r15 cold ours next ScheduleEvent 2.85 ms (descriptor 0.02, metadata 2.83)
+r013 r15 cold ours next GroupTerms 3.35 ms (descriptor 0.02, metadata 3.33)
+r013 r15 cold ours next RequirementDraft 3.85 ms (descriptor 0.01, metadata 3.84)
+r013 r15 wall 283 ms exit 0
+v10 r15 cold ours start registry 59.46 factory 7.20 ms
+v10 r15 cold ours first BBooking 46.64 ms (descriptor 0.94, metadata 45.70)
+v10 r15 cold ours next Booking 8.87 ms (descriptor 0.01, metadata 8.86)
+v10 r15 cold ours next ScheduleEvent 2.74 ms (descriptor 0.01, metadata 2.73)
+v10 r15 cold ours next GroupTerms 4.75 ms (descriptor 0.02, metadata 4.73)
+v10 r15 cold ours next RequirementDraft 4.40 ms (descriptor 0.02, metadata 4.38)
+v10 r15 wall 283 ms exit 0
+v11 r16 cold ours start registry 54.94 factory 5.74 ms
+v11 r16 cold ours first BBooking 27.54 ms (descriptor 0.66, metadata 26.89)
+v11 r16 cold ours next Booking 4.56 ms (descriptor 0.01, metadata 4.55)
+v11 r16 cold ours next ScheduleEvent 2.74 ms (descriptor 0.01, metadata 2.73)
+v11 r16 cold ours next GroupTerms 4.25 ms (descriptor 0.01, metadata 4.24)
+v11 r16 cold ours next RequirementDraft 3.90 ms (descriptor 0.01, metadata 3.89)
+v11 r16 wall 281 ms exit 0
+v10 r16 cold ours start registry 56.89 factory 6.07 ms
+v10 r16 cold ours first BBooking 47.11 ms (descriptor 0.91, metadata 46.20)
+v10 r16 cold ours next Booking 8.72 ms (descriptor 0.01, metadata 8.71)
+v10 r16 cold ours next ScheduleEvent 2.42 ms (descriptor 0.01, metadata 2.40)
+v10 r16 cold ours next GroupTerms 4.31 ms (descriptor 0.01, metadata 4.30)
+v10 r16 cold ours next RequirementDraft 5.38 ms (descriptor 0.02, metadata 5.35)
+v10 r16 wall 282 ms exit 0
+r013 r16 cold ours start registry 55.68 factory 5.98 ms
+r013 r16 cold ours first BBooking 49.31 ms (descriptor 0.96, metadata 48.35)
+r013 r16 cold ours next Booking 8.44 ms (descriptor 0.01, metadata 8.42)
+r013 r16 cold ours next ScheduleEvent 2.52 ms (descriptor 0.01, metadata 2.51)
+r013 r16 cold ours next GroupTerms 3.96 ms (descriptor 0.02, metadata 3.95)
+r013 r16 cold ours next RequirementDraft 3.46 ms (descriptor 0.01, metadata 3.44)
+r013 r16 wall 276 ms exit 0
+v10 r17 cold ours start registry 61.95 factory 5.61 ms
+v10 r17 cold ours first BBooking 50.03 ms (descriptor 0.90, metadata 49.14)
+v10 r17 cold ours next Booking 8.47 ms (descriptor 0.01, metadata 8.46)
+v10 r17 cold ours next ScheduleEvent 2.45 ms (descriptor 0.01, metadata 2.44)
+v10 r17 cold ours next GroupTerms 4.33 ms (descriptor 0.02, metadata 4.31)
+v10 r17 cold ours next RequirementDraft 4.21 ms (descriptor 0.01, metadata 4.20)
+v10 r17 wall 324 ms exit 0
+v11 r17 cold ours start registry 56.70 factory 5.84 ms
+v11 r17 cold ours first BBooking 29.09 ms (descriptor 0.59, metadata 28.50)
+v11 r17 cold ours next Booking 5.43 ms (descriptor 0.02, metadata 5.41)
+v11 r17 cold ours next ScheduleEvent 2.35 ms (descriptor 0.02, metadata 2.34)
+v11 r17 cold ours next GroupTerms 4.50 ms (descriptor 0.01, metadata 4.49)
+v11 r17 cold ours next RequirementDraft 4.07 ms (descriptor 0.02, metadata 4.04)
+v11 r17 wall 253 ms exit 0
+r013 r17 cold ours start registry 58.71 factory 7.04 ms
+r013 r17 cold ours first BBooking 49.62 ms (descriptor 1.14, metadata 48.48)
+r013 r17 cold ours next Booking 8.09 ms (descriptor 0.02, metadata 8.07)
+r013 r17 cold ours next ScheduleEvent 3.13 ms (descriptor 0.01, metadata 3.12)
+r013 r17 cold ours next GroupTerms 3.64 ms (descriptor 0.02, metadata 3.62)
+r013 r17 cold ours next RequirementDraft 3.58 ms (descriptor 0.01, metadata 3.57)
+r013 r17 wall 284 ms exit 0
+v10 r18 cold ours start registry 56.45 factory 5.55 ms
+v10 r18 cold ours first BBooking 46.82 ms (descriptor 0.93, metadata 45.89)
+v10 r18 cold ours next Booking 8.17 ms (descriptor 0.02, metadata 8.15)
+v10 r18 cold ours next ScheduleEvent 2.67 ms (descriptor 0.01, metadata 2.66)
+v10 r18 cold ours next GroupTerms 4.59 ms (descriptor 0.01, metadata 4.57)
+v10 r18 cold ours next RequirementDraft 4.14 ms (descriptor 0.01, metadata 4.13)
+v10 r18 wall 274 ms exit 0
+r013 r18 cold ours start registry 56.01 factory 5.60 ms
+r013 r18 cold ours first BBooking 49.28 ms (descriptor 0.89, metadata 48.40)
+r013 r18 cold ours next Booking 7.88 ms (descriptor 0.02, metadata 7.87)
+r013 r18 cold ours next ScheduleEvent 3.00 ms (descriptor 0.01, metadata 2.99)
+r013 r18 cold ours next GroupTerms 3.51 ms (descriptor 0.02, metadata 3.48)
+r013 r18 cold ours next RequirementDraft 3.50 ms (descriptor 0.01, metadata 3.49)
+r013 r18 wall 274 ms exit 0
+v11 r18 cold ours start registry 56.69 factory 5.92 ms
+v11 r18 cold ours first BBooking 28.61 ms (descriptor 0.69, metadata 27.92)
+v11 r18 cold ours next Booking 5.03 ms (descriptor 0.01, metadata 5.02)
+v11 r18 cold ours next ScheduleEvent 2.18 ms (descriptor 0.01, metadata 2.17)
+v11 r18 cold ours next GroupTerms 3.93 ms (descriptor 0.01, metadata 3.92)
+v11 r18 cold ours next RequirementDraft 3.96 ms (descriptor 0.02, metadata 3.94)
+v11 r18 wall 251 ms exit 0
+r013 r19 cold ours start registry 57.22 factory 5.99 ms
+r013 r19 cold ours first BBooking 49.49 ms (descriptor 1.00, metadata 48.49)
+r013 r19 cold ours next Booking 8.08 ms (descriptor 0.02, metadata 8.05)
+r013 r19 cold ours next ScheduleEvent 2.84 ms (descriptor 0.01, metadata 2.83)
+r013 r19 cold ours next GroupTerms 3.52 ms (descriptor 0.02, metadata 3.50)
+r013 r19 cold ours next RequirementDraft 3.88 ms (descriptor 0.01, metadata 3.87)
+r013 r19 wall 281 ms exit 0
+v10 r19 cold ours start registry 61.22 factory 6.55 ms
+v10 r19 cold ours first BBooking 47.15 ms (descriptor 0.91, metadata 46.25)
+v10 r19 cold ours next Booking 8.16 ms (descriptor 0.01, metadata 8.15)
+v10 r19 cold ours next ScheduleEvent 2.63 ms (descriptor 0.02, metadata 2.61)
+v10 r19 cold ours next GroupTerms 4.33 ms (descriptor 0.02, metadata 4.31)
+v10 r19 cold ours next RequirementDraft 4.49 ms (descriptor 0.02, metadata 4.47)
+v10 r19 wall 284 ms exit 0
+v11 r19 cold ours start registry 55.87 factory 6.13 ms
+v11 r19 cold ours first BBooking 29.23 ms (descriptor 0.60, metadata 28.64)
+v11 r19 cold ours next Booking 4.82 ms (descriptor 0.01, metadata 4.81)
+v11 r19 cold ours next ScheduleEvent 2.27 ms (descriptor 0.01, metadata 2.26)
+v11 r19 cold ours next GroupTerms 4.08 ms (descriptor 0.01, metadata 4.07)
+v11 r19 cold ours next RequirementDraft 4.07 ms (descriptor 0.01, metadata 4.06)
+v11 r19 wall 255 ms exit 0
+r013 r20 cold ours start registry 56.62 factory 5.60 ms
+r013 r20 cold ours first BBooking 48.79 ms (descriptor 0.86, metadata 47.93)
+r013 r20 cold ours next Booking 7.73 ms (descriptor 0.01, metadata 7.72)
+r013 r20 cold ours next ScheduleEvent 2.71 ms (descriptor 0.01, metadata 2.70)
+r013 r20 cold ours next GroupTerms 3.61 ms (descriptor 0.01, metadata 3.60)
+r013 r20 cold ours next RequirementDraft 3.81 ms (descriptor 0.01, metadata 3.80)
+r013 r20 wall 281 ms exit 0
+v11 r20 cold ours start registry 57.14 factory 5.70 ms
+v11 r20 cold ours first BBooking 27.83 ms (descriptor 0.59, metadata 27.24)
+v11 r20 cold ours next Booking 4.45 ms (descriptor 0.01, metadata 4.44)
+v11 r20 cold ours next ScheduleEvent 2.39 ms (descriptor 0.01, metadata 2.38)
+v11 r20 cold ours next GroupTerms 4.02 ms (descriptor 0.01, metadata 4.01)
+v11 r20 cold ours next RequirementDraft 3.93 ms (descriptor 0.01, metadata 3.92)
+v11 r20 wall 252 ms exit 0
+v10 r20 cold ours start registry 56.04 factory 5.66 ms
+v10 r20 cold ours first BBooking 45.00 ms (descriptor 0.94, metadata 44.06)
+v10 r20 cold ours next Booking 7.92 ms (descriptor 0.02, metadata 7.91)
+v10 r20 cold ours next ScheduleEvent 2.36 ms (descriptor 0.01, metadata 2.35)
+v10 r20 cold ours next GroupTerms 4.39 ms (descriptor 0.03, metadata 4.36)
+v10 r20 cold ours next RequirementDraft 4.16 ms (descriptor 0.01, metadata 4.15)
+v10 r20 wall 270 ms exit 0
+v11 r21 cold ours start registry 62.22 factory 6.52 ms
+v11 r21 cold ours first BBooking 29.34 ms (descriptor 0.66, metadata 28.68)
+v11 r21 cold ours next Booking 5.34 ms (descriptor 0.01, metadata 5.33)
+v11 r21 cold ours next ScheduleEvent 2.61 ms (descriptor 0.01, metadata 2.60)
+v11 r21 cold ours next GroupTerms 4.89 ms (descriptor 0.01, metadata 4.88)
+v11 r21 cold ours next RequirementDraft 4.87 ms (descriptor 0.03, metadata 4.84)
+v11 r21 wall 268 ms exit 0
+r013 r21 cold ours start registry 57.61 factory 6.14 ms
+r013 r21 cold ours first BBooking 50.41 ms (descriptor 0.89, metadata 49.52)
+r013 r21 cold ours next Booking 7.98 ms (descriptor 0.01, metadata 7.97)
+r013 r21 cold ours next ScheduleEvent 2.52 ms (descriptor 0.01, metadata 2.50)
+r013 r21 cold ours next GroupTerms 3.62 ms (descriptor 0.03, metadata 3.59)
+r013 r21 cold ours next RequirementDraft 3.44 ms (descriptor 0.01, metadata 3.42)
+r013 r21 wall 314 ms exit 0
+v10 r21 cold ours start registry 55.56 factory 5.45 ms
+v10 r21 cold ours first BBooking 46.01 ms (descriptor 0.91, metadata 45.10)
+v10 r21 cold ours next Booking 7.60 ms (descriptor 0.01, metadata 7.59)
+v10 r21 cold ours next ScheduleEvent 2.82 ms (descriptor 0.02, metadata 2.80)
+v10 r21 cold ours next GroupTerms 4.16 ms (descriptor 0.02, metadata 4.14)
+v10 r21 cold ours next RequirementDraft 4.70 ms (descriptor 0.01, metadata 4.69)
+v10 r21 wall 301 ms exit 0
+v11 r22 cold ours start registry 56.37 factory 5.75 ms
+v11 r22 cold ours first BBooking 27.30 ms (descriptor 0.62, metadata 26.68)
+v11 r22 cold ours next Booking 5.08 ms (descriptor 0.01, metadata 5.07)
+v11 r22 cold ours next ScheduleEvent 2.15 ms (descriptor 0.01, metadata 2.15)
+v11 r22 cold ours next GroupTerms 4.74 ms (descriptor 0.01, metadata 4.72)
+v11 r22 cold ours next RequirementDraft 4.16 ms (descriptor 0.01, metadata 4.15)
+v11 r22 wall 252 ms exit 0
+v10 r22 cold ours start registry 57.98 factory 5.73 ms
+v10 r22 cold ours first BBooking 47.52 ms (descriptor 0.94, metadata 46.57)
+v10 r22 cold ours next Booking 8.60 ms (descriptor 0.02, metadata 8.58)
+v10 r22 cold ours next ScheduleEvent 2.49 ms (descriptor 0.01, metadata 2.47)
+v10 r22 cold ours next GroupTerms 4.35 ms (descriptor 0.02, metadata 4.34)
+v10 r22 cold ours next RequirementDraft 4.37 ms (descriptor 0.02, metadata 4.35)
+v10 r22 wall 283 ms exit 0
+r013 r22 cold ours start registry 57.68 factory 6.53 ms
+r013 r22 cold ours first BBooking 50.14 ms (descriptor 0.87, metadata 49.26)
+r013 r22 cold ours next Booking 15.68 ms (descriptor 0.07, metadata 15.62)
+r013 r22 cold ours next ScheduleEvent 3.23 ms (descriptor 0.01, metadata 3.22)
+r013 r22 cold ours next GroupTerms 4.43 ms (descriptor 0.02, metadata 4.41)
+r013 r22 cold ours next RequirementDraft 4.54 ms (descriptor 0.01, metadata 4.52)
+r013 r22 wall 318 ms exit 0
+v10 r23 cold ours start registry 57.00 factory 5.62 ms
+v10 r23 cold ours first BBooking 46.78 ms (descriptor 0.91, metadata 45.88)
+v10 r23 cold ours next Booking 8.45 ms (descriptor 0.01, metadata 8.44)
+v10 r23 cold ours next ScheduleEvent 2.50 ms (descriptor 0.01, metadata 2.49)
+v10 r23 cold ours next GroupTerms 4.25 ms (descriptor 0.01, metadata 4.24)
+v10 r23 cold ours next RequirementDraft 4.71 ms (descriptor 0.02, metadata 4.69)
+v10 r23 wall 286 ms exit 0
+v11 r23 cold ours start registry 56.01 factory 5.57 ms
+v11 r23 cold ours first BBooking 28.27 ms (descriptor 0.65, metadata 27.62)
+v11 r23 cold ours next Booking 4.76 ms (descriptor 0.01, metadata 4.75)
+v11 r23 cold ours next ScheduleEvent 2.57 ms (descriptor 0.02, metadata 2.55)
+v11 r23 cold ours next GroupTerms 4.12 ms (descriptor 0.01, metadata 4.11)
+v11 r23 cold ours next RequirementDraft 4.01 ms (descriptor 0.01, metadata 4.00)
+v11 r23 wall 250 ms exit 0
+r013 r23 cold ours start registry 57.36 factory 5.52 ms
+r013 r23 cold ours first BBooking 50.01 ms (descriptor 0.90, metadata 49.11)
+r013 r23 cold ours next Booking 7.50 ms (descriptor 0.01, metadata 7.49)
+r013 r23 cold ours next ScheduleEvent 2.53 ms (descriptor 0.02, metadata 2.52)
+r013 r23 cold ours next GroupTerms 3.33 ms (descriptor 0.01, metadata 3.32)
+r013 r23 cold ours next RequirementDraft 4.43 ms (descriptor 0.01, metadata 4.42)
+r013 r23 wall 308 ms exit 0
+v10 r24 cold ours start registry 57.96 factory 5.82 ms
+v10 r24 cold ours first BBooking 47.16 ms (descriptor 0.95, metadata 46.21)
+v10 r24 cold ours next Booking 8.46 ms (descriptor 0.15, metadata 8.31)
+v10 r24 cold ours next ScheduleEvent 2.63 ms (descriptor 0.02, metadata 2.61)
+v10 r24 cold ours next GroupTerms 4.36 ms (descriptor 0.02, metadata 4.35)
+v10 r24 cold ours next RequirementDraft 4.63 ms (descriptor 0.01, metadata 4.61)
+v10 r24 wall 277 ms exit 0
+r013 r24 cold ours start registry 57.76 factory 5.95 ms
+r013 r24 cold ours first BBooking 49.69 ms (descriptor 0.89, metadata 48.80)
+r013 r24 cold ours next Booking 8.29 ms (descriptor 0.01, metadata 8.28)
+r013 r24 cold ours next ScheduleEvent 3.63 ms (descriptor 0.02, metadata 3.60)
+r013 r24 cold ours next GroupTerms 5.02 ms (descriptor 0.03, metadata 5.00)
+r013 r24 cold ours next RequirementDraft 6.39 ms (descriptor 0.02, metadata 6.37)
+r013 r24 wall 288 ms exit 0
+v11 r24 cold ours start registry 55.50 factory 5.83 ms
+v11 r24 cold ours first BBooking 26.88 ms (descriptor 0.71, metadata 26.16)
+v11 r24 cold ours next Booking 4.71 ms (descriptor 0.01, metadata 4.70)
+v11 r24 cold ours next ScheduleEvent 2.20 ms (descriptor 0.01, metadata 2.19)
+v11 r24 cold ours next GroupTerms 4.30 ms (descriptor 0.01, metadata 4.29)
+v11 r24 cold ours next RequirementDraft 3.81 ms (descriptor 0.02, metadata 3.79)
+v11 r24 wall 249 ms exit 0
+r013 r25 cold ours start registry 60.88 factory 5.74 ms
+r013 r25 cold ours first BBooking 50.95 ms (descriptor 0.90, metadata 50.05)
+r013 r25 cold ours next Booking 7.99 ms (descriptor 0.01, metadata 7.97)
+r013 r25 cold ours next ScheduleEvent 2.49 ms (descriptor 0.01, metadata 2.48)
+r013 r25 cold ours next GroupTerms 3.60 ms (descriptor 0.01, metadata 3.59)
+r013 r25 cold ours next RequirementDraft 3.78 ms (descriptor 0.01, metadata 3.77)
+r013 r25 wall 282 ms exit 0
+v10 r25 cold ours start registry 56.92 factory 5.38 ms
+v10 r25 cold ours first BBooking 46.20 ms (descriptor 0.90, metadata 45.30)
+v10 r25 cold ours next Booking 7.79 ms (descriptor 0.01, metadata 7.78)
+v10 r25 cold ours next ScheduleEvent 2.88 ms (descriptor 0.01, metadata 2.88)
+v10 r25 cold ours next GroupTerms 4.25 ms (descriptor 0.02, metadata 4.23)
+v10 r25 cold ours next RequirementDraft 4.63 ms (descriptor 0.02, metadata 4.62)
+v10 r25 wall 273 ms exit 0
+v11 r25 cold ours start registry 57.22 factory 5.64 ms
+v11 r25 cold ours first BBooking 28.50 ms (descriptor 0.61, metadata 27.89)
+v11 r25 cold ours next Booking 4.47 ms (descriptor 0.01, metadata 4.46)
+v11 r25 cold ours next ScheduleEvent 2.28 ms (descriptor 0.01, metadata 2.27)
+v11 r25 cold ours next GroupTerms 4.17 ms (descriptor 0.01, metadata 4.16)
+v11 r25 cold ours next RequirementDraft 3.86 ms (descriptor 0.01, metadata 3.85)
+v11 r25 wall 254 ms exit 0
+r013 r26 cold ours start registry 57.35 factory 6.22 ms
+r013 r26 cold ours first BBooking 49.89 ms (descriptor 0.89, metadata 49.00)
+r013 r26 cold ours next Booking 8.48 ms (descriptor 0.01, metadata 8.47)
+r013 r26 cold ours next ScheduleEvent 3.15 ms (descriptor 0.02, metadata 3.13)
+r013 r26 cold ours next GroupTerms 4.24 ms (descriptor 0.02, metadata 4.22)
+r013 r26 cold ours next RequirementDraft 3.85 ms (descriptor 0.02, metadata 3.84)
+r013 r26 wall 289 ms exit 0
+v11 r26 cold ours start registry 56.79 factory 5.80 ms
+v11 r26 cold ours first BBooking 27.82 ms (descriptor 0.73, metadata 27.09)
+v11 r26 cold ours next Booking 6.12 ms (descriptor 0.01, metadata 6.11)
+v11 r26 cold ours next ScheduleEvent 2.32 ms (descriptor 0.01, metadata 2.30)
+v11 r26 cold ours next GroupTerms 4.50 ms (descriptor 0.01, metadata 4.49)
+v11 r26 cold ours next RequirementDraft 3.86 ms (descriptor 0.02, metadata 3.84)
+v11 r26 wall 254 ms exit 0
+v10 r26 cold ours start registry 56.65 factory 6.04 ms
+v10 r26 cold ours first BBooking 46.86 ms (descriptor 0.85, metadata 46.02)
+v10 r26 cold ours next Booking 8.73 ms (descriptor 0.01, metadata 8.71)
+v10 r26 cold ours next ScheduleEvent 2.40 ms (descriptor 0.01, metadata 2.39)
+v10 r26 cold ours next GroupTerms 4.85 ms (descriptor 0.02, metadata 4.83)
+v10 r26 cold ours next RequirementDraft 4.67 ms (descriptor 0.02, metadata 4.65)
+v10 r26 wall 276 ms exit 0
+v11 r27 cold ours start registry 59.14 factory 6.22 ms
+v11 r27 cold ours first BBooking 33.36 ms (descriptor 0.85, metadata 32.51)
+v11 r27 cold ours next Booking 8.56 ms (descriptor 0.03, metadata 8.53)
+v11 r27 cold ours next ScheduleEvent 4.20 ms (descriptor 0.03, metadata 4.16)
+v11 r27 cold ours next GroupTerms 5.89 ms (descriptor 0.03, metadata 5.86)
+v11 r27 cold ours next RequirementDraft 5.61 ms (descriptor 0.04, metadata 5.57)
+v11 r27 wall 282 ms exit 0
+r013 r27 cold ours start registry 57.74 factory 5.64 ms
+r013 r27 cold ours first BBooking 50.22 ms (descriptor 1.00, metadata 49.22)
+r013 r27 cold ours next Booking 8.04 ms (descriptor 0.02, metadata 8.03)
+r013 r27 cold ours next ScheduleEvent 3.13 ms (descriptor 0.01, metadata 3.12)
+r013 r27 cold ours next GroupTerms 3.44 ms (descriptor 0.02, metadata 3.42)
+r013 r27 cold ours next RequirementDraft 3.40 ms (descriptor 0.01, metadata 3.39)
+r013 r27 wall 296 ms exit 0
+v10 r27 cold ours start registry 60.94 factory 5.47 ms
+v10 r27 cold ours first BBooking 45.01 ms (descriptor 0.87, metadata 44.15)
+v10 r27 cold ours next Booking 7.78 ms (descriptor 0.01, metadata 7.77)
+v10 r27 cold ours next ScheduleEvent 3.18 ms (descriptor 0.01, metadata 3.17)
+v10 r27 cold ours next GroupTerms 4.46 ms (descriptor 0.02, metadata 4.44)
+v10 r27 cold ours next RequirementDraft 4.88 ms (descriptor 0.01, metadata 4.88)
+v10 r27 wall 280 ms exit 0
+v11 r28 cold ours start registry 56.01 factory 5.71 ms
+v11 r28 cold ours first BBooking 27.97 ms (descriptor 0.64, metadata 27.32)
+v11 r28 cold ours next Booking 4.57 ms (descriptor 0.01, metadata 4.56)
+v11 r28 cold ours next ScheduleEvent 2.26 ms (descriptor 0.01, metadata 2.24)
+v11 r28 cold ours next GroupTerms 4.01 ms (descriptor 0.01, metadata 4.00)
+v11 r28 cold ours next RequirementDraft 3.95 ms (descriptor 0.02, metadata 3.93)
+v11 r28 wall 258 ms exit 0
+v10 r28 cold ours start registry 55.55 factory 5.48 ms
+v10 r28 cold ours first BBooking 46.08 ms (descriptor 0.97, metadata 45.12)
+v10 r28 cold ours next Booking 7.90 ms (descriptor 0.01, metadata 7.89)
+v10 r28 cold ours next ScheduleEvent 2.70 ms (descriptor 0.02, metadata 2.68)
+v10 r28 cold ours next GroupTerms 4.22 ms (descriptor 0.02, metadata 4.20)
+v10 r28 cold ours next RequirementDraft 4.27 ms (descriptor 0.01, metadata 4.26)
+v10 r28 wall 273 ms exit 0
+r013 r28 cold ours start registry 57.28 factory 5.74 ms
+r013 r28 cold ours first BBooking 48.46 ms (descriptor 0.90, metadata 47.56)
+r013 r28 cold ours next Booking 7.44 ms (descriptor 0.01, metadata 7.43)
+r013 r28 cold ours next ScheduleEvent 3.04 ms (descriptor 0.02, metadata 3.02)
+r013 r28 cold ours next GroupTerms 3.31 ms (descriptor 0.02, metadata 3.29)
+r013 r28 cold ours next RequirementDraft 4.06 ms (descriptor 0.01, metadata 4.05)
+r013 r28 wall 274 ms exit 0
+v10 r29 cold ours start registry 56.63 factory 5.75 ms
+v10 r29 cold ours first BBooking 46.52 ms (descriptor 0.91, metadata 45.60)
+v10 r29 cold ours next Booking 8.00 ms (descriptor 0.01, metadata 7.99)
+v10 r29 cold ours next ScheduleEvent 2.91 ms (descriptor 0.02, metadata 2.89)
+v10 r29 cold ours next GroupTerms 4.52 ms (descriptor 0.02, metadata 4.51)
+v10 r29 cold ours next RequirementDraft 4.72 ms (descriptor 0.01, metadata 4.71)
+v10 r29 wall 274 ms exit 0
+v11 r29 cold ours start registry 56.03 factory 5.43 ms
+v11 r29 cold ours first BBooking 27.95 ms (descriptor 0.68, metadata 27.27)
+v11 r29 cold ours next Booking 5.13 ms (descriptor 0.02, metadata 5.12)
+v11 r29 cold ours next ScheduleEvent 2.36 ms (descriptor 0.02, metadata 2.35)
+v11 r29 cold ours next GroupTerms 5.23 ms (descriptor 0.03, metadata 5.20)
+v11 r29 cold ours next RequirementDraft 4.20 ms (descriptor 0.02, metadata 4.17)
+v11 r29 wall 251 ms exit 0
+r013 r29 cold ours start registry 59.70 factory 5.97 ms
+r013 r29 cold ours first BBooking 50.07 ms (descriptor 0.92, metadata 49.15)
+r013 r29 cold ours next Booking 7.89 ms (descriptor 0.01, metadata 7.88)
+r013 r29 cold ours next ScheduleEvent 2.50 ms (descriptor 0.01, metadata 2.48)
+r013 r29 cold ours next GroupTerms 3.38 ms (descriptor 0.01, metadata 3.36)
+r013 r29 cold ours next RequirementDraft 3.87 ms (descriptor 0.02, metadata 3.85)
+r013 r29 wall 289 ms exit 0
+v10 r30 cold ours start registry 55.73 factory 5.60 ms
+v10 r30 cold ours first BBooking 46.66 ms (descriptor 0.86, metadata 45.79)
+v10 r30 cold ours next Booking 7.46 ms (descriptor 0.01, metadata 7.45)
+v10 r30 cold ours next ScheduleEvent 2.49 ms (descriptor 0.01, metadata 2.48)
+v10 r30 cold ours next GroupTerms 4.11 ms (descriptor 0.01, metadata 4.10)
+v10 r30 cold ours next RequirementDraft 4.65 ms (descriptor 0.01, metadata 4.64)
+v10 r30 wall 280 ms exit 0
+r013 r30 cold ours start registry 56.77 factory 6.13 ms
+r013 r30 cold ours first BBooking 49.56 ms (descriptor 1.09, metadata 48.48)
+r013 r30 cold ours next Booking 7.69 ms (descriptor 0.02, metadata 7.67)
+r013 r30 cold ours next ScheduleEvent 2.52 ms (descriptor 0.01, metadata 2.52)
+r013 r30 cold ours next GroupTerms 3.53 ms (descriptor 0.02, metadata 3.51)
+r013 r30 cold ours next RequirementDraft 3.54 ms (descriptor 0.01, metadata 3.52)
+r013 r30 wall 280 ms exit 0
+v11 r30 cold ours start registry 57.02 factory 5.90 ms
+v11 r30 cold ours first BBooking 28.19 ms (descriptor 0.60, metadata 27.58)
+v11 r30 cold ours next Booking 4.57 ms (descriptor 0.01, metadata 4.56)
+v11 r30 cold ours next ScheduleEvent 2.37 ms (descriptor 0.02, metadata 2.36)
+v11 r30 cold ours next GroupTerms 4.25 ms (descriptor 0.01, metadata 4.24)
+v11 r30 cold ours next RequirementDraft 4.12 ms (descriptor 0.01, metadata 4.11)
+v11 r30 wall 252 ms exit 0
+r013 r31 cold ours start registry 57.99 factory 5.95 ms
+r013 r31 cold ours first BBooking 49.20 ms (descriptor 1.00, metadata 48.20)
+r013 r31 cold ours next Booking 8.32 ms (descriptor 0.01, metadata 8.30)
+r013 r31 cold ours next ScheduleEvent 2.51 ms (descriptor 0.01, metadata 2.50)
+r013 r31 cold ours next GroupTerms 3.64 ms (descriptor 0.01, metadata 3.63)
+r013 r31 cold ours next RequirementDraft 4.34 ms (descriptor 0.01, metadata 4.32)
+r013 r31 wall 281 ms exit 0
+v10 r31 cold ours start registry 54.97 factory 5.28 ms
+v10 r31 cold ours first BBooking 46.12 ms (descriptor 0.85, metadata 45.28)
+v10 r31 cold ours next Booking 7.81 ms (descriptor 0.01, metadata 7.80)
+v10 r31 cold ours next ScheduleEvent 2.54 ms (descriptor 0.02, metadata 2.52)
+v10 r31 cold ours next GroupTerms 4.17 ms (descriptor 0.01, metadata 4.15)
+v10 r31 cold ours next RequirementDraft 4.64 ms (descriptor 0.02, metadata 4.63)
+v10 r31 wall 271 ms exit 0
+v11 r31 cold ours start registry 58.65 factory 6.34 ms
+v11 r31 cold ours first BBooking 30.44 ms (descriptor 0.91, metadata 29.53)
+v11 r31 cold ours next Booking 5.25 ms (descriptor 0.02, metadata 5.22)
+v11 r31 cold ours next ScheduleEvent 2.26 ms (descriptor 0.01, metadata 2.25)
+v11 r31 cold ours next GroupTerms 4.98 ms (descriptor 0.01, metadata 4.97)
+v11 r31 cold ours next RequirementDraft 4.17 ms (descriptor 0.02, metadata 4.15)
+v11 r31 wall 263 ms exit 0

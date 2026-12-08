@@ -351,6 +351,25 @@ lazy val ap0RealisticAnnotated = project
     Ap0Checks.realisticAnnotated
   )
 
+// 1.1.0, RR-V1 (docs/v1-1/report.md): the realistic module with the scope Annotated, the member annotation classes
+// `Column`, `NotNull`, `Id` and `Indexed` marked @reflect (scripts/GenerateRealistic.java --members) and `Entity` and
+// `Repository` not, the same main: the roots are the classes whose members carry them (rule 5). `measureNative`
+// measures it as ap0RealisticAnnotated is measured. Not aggregated by root.
+lazy val ap0RealisticMembers = project
+  .in(file("ap0/realistic-members"))
+  .enablePlugins(ScalaEeReflectionPlugin)
+  .dependsOn(scalaEeReflectionApi, scalaEeReflectionRuntime % "runtime->compile", ap0RegistryDump)
+  .settings(
+    name := "ap0-realistic-members",
+    reflected,
+    reflectionScope := ReflectionScope.Annotated,
+    Compile / unmanagedSourceDirectories += (ThisBuild / baseDirectory).value / "ap0" / "realistic" / "src" / "main" / "scala",
+    scriptSources("GenerateRealistic.java", "--module", realisticPackages, "real", Seq("--members")),
+    Compile / mainClass := Some("real.Main"),
+    run / fork := true,
+    Ap0Checks.realisticMembers
+  )
+
 // Calls over every member of the synthetic module and the memory of its registry (first written for the AP0-R prototype):
 // programs outside the module, so that they are not described themselves. No plugin.
 lazy val ap0SyntheticDiff = project
@@ -503,6 +522,22 @@ lazy val ap0PerfJmh = project
 lazy val ap0Startup100   = Startup.module(100)
 lazy val ap0Startup1000  = Startup.module(1000)
 lazy val ap0Startup10000 = Startup.module(10000).settings(Startup.measureSettings)
+
+// 1.1.0, Scala EE Validation's RR-V8 (docs/v1-1/report.md): the cold first access to a class on the JVM. Constraint-like
+// annotation classes and the two models of Validation's cold measurement (ap0/cold-access), the probe cold.Main, and
+// `coldAccessMeasure` / `coldAccessClasspath` for scripts/ColdAccessRun.java (project/ColdAccess.scala). Not aggregated.
+lazy val ap0ColdAccess = project
+  .in(file("ap0/cold-access"))
+  .enablePlugins(ScalaEeReflectionPlugin)
+  .dependsOn(scalaEeReflectionApi, scalaEeReflectionRuntime % "runtime->compile")
+  .settings(
+    name := "ap0-cold-access",
+    reflected,
+    // The probe and its JFR event are not part of the model.
+    reflectionExclude := Seq("cold.Main", "cold.Marks", "cold.Walk", "cold.WalkEvent"),
+    Compile / mainClass := Some("cold.Main"),
+    ColdAccess.settings
+  )
 
 // Size limits of 10.7 (docs/phase1/abi2.md): a class with 1,000 members and a module with 10,000 classes. Their sources
 // are written at build time by scripts/GenerateSynthetic.java (not kept in git); `largeCheck` runs the main on the

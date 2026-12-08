@@ -1,0 +1,79 @@
+files 60, samples in the second build 202
+inclusive: under a Reflection frame 195 (97 %); under class loading 20 (10 %)
+top frame by origin:
+  JDK                      118 (58 %)
+  Reflection api/runtime    42 (21 %)
+  Scala library             38 (19 %)
+  Validation                 3 (1 %)
+  generated $$Reflection     1 (0 %)
+inclusive bucket (innermost match):
+   70 (35 %) effective annotations, inherited members
+   55 (27 %) SpecCodec (decoding)
+   33 (16 %) Validation
+   20 (10 %) class loading
+    7 ( 3 %) descriptor build (Loaded.<init>)
+    6 ( 3 %) descriptor build (ParameterImpl.<init>)
+    4 ( 2 %) descriptor build (ClassDescriptorImpl.build)
+    1 ( 0 %) generated metadata class (encoded)
+    1 ( 0 %) descriptor build (PropertyImpl.<init>)
+    1 ( 0 %) descriptor build (0x0000000028153cf0.<init>)
+    1 ( 0 %) Registry (descriptor)
+    1 ( 0 %) descriptor build (ClassDescriptorImpl.load)
+    1 ( 0 %) descriptor build (ConstructorImpl.<init>)
+    1 ( 0 %) Registry (bySymbol)
+decoding: innermost SpecCodec frame (method:line):
+    5 SpecCodec$TypeReader.read:2231
+    4 SpecCodec$.decodeClass:1690
+    2 SpecCodec$Reader.long:2451
+    2 SpecCodec$.derivedPropertySite$$anonfun$1:469
+    2 SpecCodec$Reader.field:2402
+    2 SpecCodec$.clauses:2099
+    2 SpecCodec$.annotationValue:2142
+    2 SpecCodec$.decodeClass:1687
+    2 SpecCodec$.decodeClass:1684
+    2 SpecCodec$.decodeClass:1343
+    2 SpecCodec$.storageKind:530
+    1 SpecCodec$Reader.base:2311
+    1 SpecCodec$.decodeClass:1613
+    1 SpecCodec$.annotationValue:2136
+decoding: top frame:
+   10 com.anjunar.scalaee.reflection.internal.SpecCodec$.decodeClass
+    2 scala.collection.AbstractSeq.size
+    2 scala.collection.immutable.Vector$.from
+    2 java.util.Objects.equals
+    2 com.anjunar.scalaee.reflection.internal.SpecCodec$Reader.field
+    2 com.anjunar.scalaee.reflection.internal.ParameterClause$.apply
+    2 com.anjunar.scalaee.reflection.AnnotationValue$Nested$.apply
+    2 java.lang.Long.parseLong
+    1 scala.collection.StringOps$.toInt$extension
+    1 java.util.concurrent.ConcurrentHashMap.transfer
+    1 java.util.concurrent.ConcurrentHashMap.putIfAbsent
+    1 com.anjunar.scalaee.reflection.internal.SpecCodec$.annotationFields
+    1 java.lang.invoke.Invokers$Holder.linkToTargetMethod
+    1 java.util.Arrays.copyOf
+outermost Reflection frame of the samples under Reflection (where Validation calls in):
+   68 com.anjunar.scalaee.reflection.runtime.ClassDescriptorImpl.runtimeClass
+   58 com.anjunar.scalaee.reflection.runtime.ClassDescriptorImpl.properties
+   35 com.anjunar.scalaee.reflection.runtime.ClassDescriptorImpl.annotations
+   13 com.anjunar.scalaee.reflection.runtime.ClassDescriptorImpl.isAnnotated
+   11 com.anjunar.scalaee.reflection.runtime.PropertyImpl.annotations
+    7 com.anjunar.scalaee.reflection.runtime.ConstructorImpl.invocability
+    1 com.anjunar.scalaee.reflection.runtime.ClassDescriptorImpl.name
+    1 com.anjunar.scalaee.reflection.runtime.AnnotationImpl.instance
+    1 com.anjunar.scalaee.reflection.runtime.PropertyImpl.get
+top frames:
+   20 java.util.concurrent.ConcurrentHashMap.transfer
+   10 com.anjunar.scalaee.reflection.internal.SpecCodec$.decodeClass
+    3 java.util.Arrays.copyOf
+    3 java.util.Objects.equals
+    3 java.lang.invoke.InnerClassLambdaMetafactory.generateInnerClass
+    2 scala.collection.immutable.Vector$.from
+    2 java.lang.StringConcatHelper.newArray
+    2 com.anjunar.scalaee.reflection.internal.SpecCodec$Reader.field
+    2 scala.collection.AbstractIterator.copyToArray
+    2 com.anjunar.scalaee.reflection.internal.ParameterClause$.apply
+    2 jdk.internal.classfile.impl.DirectClassBuilder.build
+    2 java.lang.invoke.InvokerBytecodeGenerator.emitImplicitConversion
+    2 com.anjunar.scalaee.reflection.AnnotationValue$Nested$.apply
+    2 java.util.zip.InflaterInputStream.<init>
+    2 com.anjunar.scalaee.validation.internal.MetadataBuilder.describe

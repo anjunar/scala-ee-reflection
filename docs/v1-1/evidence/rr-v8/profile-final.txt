@@ -1,0 +1,201 @@
+# JFR attribution of the cold-access walks (60 recordings); shares of the main thread's execution samples inside each walk
+
+== base, first BBooking: 30 walks, mean 35733 us, 105 samples
+  Reflection nearest the leaf                                    104   99.0 %
+  probe nearest the leaf                                           1    1.0 %
+  neither (JDK only)                                               0    0.0 %
+  linking a call site (java.lang.invoke on the stack)             67   63.8 %
+    of which Reflection nearest the leaf                          67   63.8 %
+  class loading (a class loader on the stack)                      8    7.6 %
+  inclusive: ClassDescriptorImpl.load/build (first load of a descriptor's state)    74   70.5 %
+  inclusive: SpecCodec.decode*                                    47   44.8 %
+  inclusive: InheritedMembers (inherited members)                 10    9.5 %
+  inclusive: effective annotations (assembleEffective, Inheritance)     9    8.6 %
+  inclusive: Registry.bySymbol/forClass/metaAnnotationsOf          3    2.9 %
+  Reflection frames nearest the leaf (self), top 30:
+       12  com.anjunar.scalaee.reflection.internal.SpecCodec$.decodeClass
+       12  com.anjunar.scalaee.reflection.runtime.ClassDescriptorImpl.build
+        6  com.anjunar.scalaee.reflection.runtime.ClassDescriptorImpl.load
+        5  com.anjunar.scalaee.reflection.internal.SpecCodec$.withDefaults
+        4  com.anjunar.scalaee.reflection.internal.SpecCodec$.$anonfun$22
+        4  com.anjunar.scalaee.reflection.runtime.InheritedMembers$All.<init>
+        3  com.anjunar.scalaee.reflection.internal.SpecCodec$.derivedPropertySite$$anonfun$1
+        3  com.anjunar.scalaee.reflection.internal.SpecCodec$.marked
+        3  com.anjunar.scalaee.reflection.internal.SpecCodec$Reader.sym
+        3  com.anjunar.scalaee.reflection.runtime.ClassDescriptorImpl.assembleEffective
+        3  com.anjunar.scalaee.reflection.runtime.ClassDescriptorImpl.assembleEffective$$anonfun$1
+        3  com.anjunar.scalaee.reflection.runtime.InheritedMembers$.assemble
+        3  com.anjunar.scalaee.reflection.runtime.Loaded.<init>
+        3  com.anjunar.scalaee.reflection.runtime.Registry.$anonfun$8$$anonfun$1$$anonfun$1
+        2  com.anjunar.scalaee.reflection.internal.SpecCodec$.clauses
+        2  com.anjunar.scalaee.reflection.internal.SpecCodec$.com$anjunar$scalaee$reflection$internal$SpecCodec$$$checksum
+        2  com.anjunar.scalaee.reflection.internal.SpecCodec$Reader.<init>
+        2  com.anjunar.scalaee.reflection.internal.SpecCodec$TypeReader.read
+        2  com.anjunar.scalaee.reflection.runtime.AnnotationImpl.<init>
+        2  com.anjunar.scalaee.reflection.runtime.ClassDescriptorImpl.assembleEffective$$anonfun$1$$anonfun$1
+        2  com.anjunar.scalaee.reflection.runtime.InheritedMembers$.$anonfun$8
+        2  com.anjunar.scalaee.reflection.runtime.Registry.$anonfun$8
+        1  com.anjunar.scalaee.reflection.Modifiers$.<clinit>
+        1  com.anjunar.scalaee.reflection.Type.classSymbol
+        1  com.anjunar.scalaee.reflection.Type.equals
+        1  com.anjunar.scalaee.reflection.Type.hashCode
+        1  com.anjunar.scalaee.reflection.generated.com_anjunar_ap0_cold_access.Module.load
+        1  com.anjunar.scalaee.reflection.internal.ParameterSpec.name
+        1  com.anjunar.scalaee.reflection.internal.SpecCodec$.$anonfun$19
+        1  com.anjunar.scalaee.reflection.internal.SpecCodec$.annotationFields
+  call sites being linked (the first frame outside the JDK), top 30:
+        6  com.anjunar.scalaee.reflection.internal.SpecCodec$.decodeClass:1433
+        5  com.anjunar.scalaee.reflection.internal.SpecCodec$.withDefaults:1741
+        5  com.anjunar.scalaee.reflection.runtime.ClassDescriptorImpl.build:98
+        4  com.anjunar.scalaee.reflection.internal.SpecCodec$.$anonfun$22:1751
+        4  com.anjunar.scalaee.reflection.runtime.ClassDescriptorImpl.load:61
+        3  com.anjunar.scalaee.reflection.internal.SpecCodec$.marked:1750
+        3  com.anjunar.scalaee.reflection.runtime.ClassDescriptorImpl.assembleEffective$$anonfun$1:167
+        3  com.anjunar.scalaee.reflection.runtime.ClassDescriptorImpl.build:100
+        3  com.anjunar.scalaee.reflection.runtime.ClassDescriptorImpl.build:83
+        3  com.anjunar.scalaee.reflection.runtime.InheritedMembers$.assemble:992
+        3  com.anjunar.scalaee.reflection.runtime.Registry.$anonfun$8$$anonfun$1$$anonfun$1:303
+        3  scala.collection.SeqOps.contains:530
+        2  com.anjunar.scalaee.reflection.internal.SpecCodec$Reader.sym:2421
+        2  com.anjunar.scalaee.reflection.runtime.ClassDescriptorImpl.assembleEffective$$anonfun$1$$anonfun$1:170
+        2  com.anjunar.scalaee.reflection.runtime.InheritedMembers$.$anonfun$8:993
+        2  com.anjunar.scalaee.reflection.runtime.InheritedMembers$All.<init>:988
+        2  com.anjunar.scalaee.reflection.runtime.Loaded.<init>:30
+        2  com.anjunar.scalaee.reflection.runtime.Registry.$anonfun$8:303
+        1  com.anjunar.scalaee.reflection.internal.SpecCodec$.$anonfun$19:1434
+        1  com.anjunar.scalaee.reflection.internal.SpecCodec$.derivedPropertySite:469
+        1  com.anjunar.scalaee.reflection.runtime.AnnotationImpl$.declared:389
+        1  com.anjunar.scalaee.reflection.runtime.ClassDescriptorImpl.assembleEffective:166
+        1  com.anjunar.scalaee.reflection.runtime.ClassDescriptorImpl.build:99
+        1  com.anjunar.scalaee.reflection.runtime.ClassDescriptorImpl.load:69
+        1  com.anjunar.scalaee.reflection.runtime.Registry.annotationDefaults:302
+        1  com.anjunar.scalaee.reflection.runtime.Registry.bySymbol:91
+        1  com.anjunar.scalaee.reflection.runtime.Registry.forClass:115
+        1  com.anjunar.scalaee.reflection.runtime.Registry.metaAnnotationsOf:272
+  classes being loaded from (the first frame outside the JDK), top 20:
+        1  com.anjunar.scalaee.reflection.Modifiers$.<clinit>:251
+        1  com.anjunar.scalaee.reflection.Type.equals:94
+        1  com.anjunar.scalaee.reflection.generated.com_anjunar_ap0_cold_access.Module.load:39
+        1  com.anjunar.scalaee.reflection.internal.SpecCodec$.annotationFields:2119
+        1  com.anjunar.scalaee.reflection.internal.SpecCodec$.clauses:2084
+        1  com.anjunar.scalaee.reflection.internal.SpecCodec$.decodeClass:1432
+        1  com.anjunar.scalaee.reflection.internal.SpecCodec$.state$1:1297
+        1  com.anjunar.scalaee.reflection.internal.TypeFactory.wildcard:28
+
+== base, next Booking: 30 walks, mean 9761 us, 50 samples
+  Reflection nearest the leaf                                     46   92.0 %
+  probe nearest the leaf                                           4    8.0 %
+  neither (JDK only)                                               0    0.0 %
+  linking a call site (java.lang.invoke on the stack)             25   50.0 %
+    of which Reflection nearest the leaf                          25   50.0 %
+  class loading (a class loader on the stack)                      2    4.0 %
+  inclusive: ClassDescriptorImpl.load/build (first load of a descriptor's state)    18   36.0 %
+  inclusive: InheritedMembers (inherited members)                 12   24.0 %
+  inclusive: effective annotations (assembleEffective, Inheritance)    12   24.0 %
+  inclusive: SpecCodec.decode*                                    11   22.0 %
+  inclusive: Registry.bySymbol/forClass/metaAnnotationsOf          3    6.0 %
+  Reflection frames nearest the leaf (self), top 30:
+        6  com.anjunar.scalaee.reflection.runtime.ClassDescriptorImpl.assembleEffective$$anonfun$1$$anonfun$1
+        6  com.anjunar.scalaee.reflection.runtime.InheritedMembers$.assemble
+        6  com.anjunar.scalaee.reflection.runtime.InheritedMembers$.assemble$$anonfun$3
+        5  com.anjunar.scalaee.reflection.internal.SpecCodec$.decodeClass
+        3  com.anjunar.scalaee.reflection.runtime.Inheritance$.ofMember$$anonfun$1
+        2  com.anjunar.scalaee.reflection.generated.com_anjunar_ap0_cold_access.Module.load
+        2  com.anjunar.scalaee.reflection.runtime.ClassDescriptorImpl.build
+        2  com.anjunar.scalaee.reflection.runtime.InterningTypeFactory.intern
+        2  com.anjunar.scalaee.reflection.runtime.Loaded.$init$$$anonfun$2
+        2  com.anjunar.scalaee.reflection.runtime.Registry.annotationDefaults
+        2  com.anjunar.scalaee.reflection.runtime.Registry.descriptor
+        1  com.anjunar.scalaee.reflection.Type.hashCode
+        1  com.anjunar.scalaee.reflection.internal.SpecCodec$.annotationValue
+        1  com.anjunar.scalaee.reflection.internal.SpecCodec$Reader.field
+        1  com.anjunar.scalaee.reflection.internal.SpecCodec$Reader.header
+        1  com.anjunar.scalaee.reflection.runtime.AnnotationImpl.<init>
+        1  com.anjunar.scalaee.reflection.runtime.AnnotationImpl.values
+        1  com.anjunar.scalaee.reflection.runtime.Inheritance$.ofMember
+        1  com.anjunar.scalaee.reflection.runtime.Registry.metaAnnotationsOf
+  call sites being linked (the first frame outside the JDK), top 30:
+        6  com.anjunar.scalaee.reflection.runtime.ClassDescriptorImpl.assembleEffective$$anonfun$1$$anonfun$1:169
+        5  com.anjunar.scalaee.reflection.runtime.InheritedMembers$.assemble:1013
+        3  com.anjunar.scalaee.reflection.runtime.Inheritance$.ofMember$$anonfun$1:442
+        3  com.anjunar.scalaee.reflection.runtime.InheritedMembers$.assemble$$anonfun$3:1016
+        3  com.anjunar.scalaee.reflection.runtime.InheritedMembers$.assemble$$anonfun$3:1023
+        2  com.anjunar.scalaee.reflection.runtime.Registry.descriptor:64
+        1  com.anjunar.scalaee.reflection.runtime.Inheritance$.ofMember:440
+        1  com.anjunar.scalaee.reflection.runtime.InheritedMembers$.assemble:1007
+        1  scala.runtime.Statics.releaseFence:143
+  classes being loaded from (the first frame outside the JDK), top 20:
+        1  com.anjunar.scalaee.reflection.generated.com_anjunar_ap0_cold_access.Module.load:31
+        1  com.anjunar.scalaee.reflection.generated.com_anjunar_ap0_cold_access.Module.load:32
+
+== new, first BBooking: 30 walks, mean 19729 us, 35 samples
+  Reflection nearest the leaf                                     34   97.1 %
+  probe nearest the leaf                                           1    2.9 %
+  neither (JDK only)                                               0    0.0 %
+  linking a call site (java.lang.invoke on the stack)              2    5.7 %
+    of which Reflection nearest the leaf                           2    5.7 %
+  class loading (a class loader on the stack)                      3    8.6 %
+  inclusive: Registry.bySymbol/forClass/metaAnnotationsOf          4   11.4 %
+  inclusive: SpecCodec.decode*                                    23   65.7 %
+  inclusive: ClassDescriptorImpl.load/build (first load of a descriptor's state)    27   77.1 %
+  inclusive: effective annotations (assembleEffective, Inheritance)     2    5.7 %
+  inclusive: InheritedMembers (inherited members)                  1    2.9 %
+  Reflection frames nearest the leaf (self), top 30:
+       11  com.anjunar.scalaee.reflection.internal.SpecCodec$.decodeClass
+        4  com.anjunar.scalaee.reflection.runtime.Registry.descriptor
+        2  com.anjunar.scalaee.reflection.Type.hashCode
+        2  com.anjunar.scalaee.reflection.internal.SpecCodec$Reader.field
+        2  com.anjunar.scalaee.reflection.runtime.ClassDescriptorImpl.build
+        1  com.anjunar.scalaee.reflection.internal.ConstructorSpec$.apply
+        1  com.anjunar.scalaee.reflection.internal.PropertySpec.<init>
+        1  com.anjunar.scalaee.reflection.internal.SpecCodec$.annotationFields
+        1  com.anjunar.scalaee.reflection.internal.SpecCodec$.clauses
+        1  com.anjunar.scalaee.reflection.internal.SpecCodec$.primaryNames
+        1  com.anjunar.scalaee.reflection.internal.SpecCodec$Reader.atEnd
+        1  com.anjunar.scalaee.reflection.internal.SpecCodec$Reader.unescape
+        1  com.anjunar.scalaee.reflection.internal.SpecCodec$Reader.word
+        1  com.anjunar.scalaee.reflection.internal.SpecCodec$TypeReader.ref
+        1  com.anjunar.scalaee.reflection.runtime.ClassDescriptorImpl.assembleEffective
+        1  com.anjunar.scalaee.reflection.runtime.InheritedMembers$All.<init>
+        1  com.anjunar.scalaee.reflection.runtime.Loaded.<init>
+        1  com.anjunar.scalaee.reflection.runtime.Registry.bySymbol
+  call sites being linked (the first frame outside the JDK), top 30:
+        1  com.anjunar.scalaee.reflection.runtime.Registry.descriptor:73
+        1  scala.collection.mutable.ArrayBuffer.view:129
+  classes being loaded from (the first frame outside the JDK), top 20:
+        2  com.anjunar.scalaee.reflection.runtime.Registry.descriptor:72
+        1  com.anjunar.scalaee.reflection.Type.hashCode:84
+
+== new, next Booking: 30 walks, mean 5540 us, 22 samples
+  Reflection nearest the leaf                                     22  100.0 %
+  probe nearest the leaf                                           0    0.0 %
+  neither (JDK only)                                               0    0.0 %
+  linking a call site (java.lang.invoke on the stack)              1    4.5 %
+    of which Reflection nearest the leaf                           1    4.5 %
+  class loading (a class loader on the stack)                      1    4.5 %
+  inclusive: SpecCodec.decode*                                    12   54.5 %
+  inclusive: ClassDescriptorImpl.load/build (first load of a descriptor's state)    16   72.7 %
+  inclusive: effective annotations (assembleEffective, Inheritance)     5   22.7 %
+  inclusive: InheritedMembers (inherited members)                  1    4.5 %
+  inclusive: Registry.bySymbol/forClass/metaAnnotationsOf          2    9.1 %
+  Reflection frames nearest the leaf (self), top 30:
+        6  com.anjunar.scalaee.reflection.internal.SpecCodec$.decodeClass
+        2  com.anjunar.scalaee.reflection.runtime.Registry.descriptor
+        1  com.anjunar.scalaee.reflection.generated.com_anjunar_ap0_cold_access.Module.load
+        1  com.anjunar.scalaee.reflection.internal.PropertySpec.<init>
+        1  com.anjunar.scalaee.reflection.internal.SpecCodec$.clauses
+        1  com.anjunar.scalaee.reflection.internal.SpecCodec$.com$anjunar$scalaee$reflection$internal$SpecCodec$$$checksum
+        1  com.anjunar.scalaee.reflection.internal.SpecCodec$Reader.<init>
+        1  com.anjunar.scalaee.reflection.internal.SpecCodec$Reader.long
+        1  com.anjunar.scalaee.reflection.internal.SpecCodec$TypeReader.<init>
+        1  com.anjunar.scalaee.reflection.runtime.AnnotationImpl.<init>
+        1  com.anjunar.scalaee.reflection.runtime.AnnotationImpl.instance
+        1  com.anjunar.scalaee.reflection.runtime.ClassDescriptorImpl.build
+        1  com.anjunar.scalaee.reflection.runtime.ClassDescriptorImpl.fullName
+        1  com.anjunar.scalaee.reflection.runtime.Descriptors$package$.targetClass
+        1  com.anjunar.scalaee.reflection.runtime.InheritedMembers$All.<init>
+        1  com.anjunar.scalaee.reflection.runtime.Registry.forClass
+  call sites being linked (the first frame outside the JDK), top 30:
+        1  com.anjunar.scalaee.reflection.runtime.Registry.descriptor:64
+  classes being loaded from (the first frame outside the JDK), top 20:
+        1  com.anjunar.scalaee.reflection.generated.com_anjunar_ap0_cold_access.Module.load:19

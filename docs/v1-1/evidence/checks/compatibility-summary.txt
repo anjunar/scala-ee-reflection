@@ -1,0 +1,20 @@
+# verify-compatibility.ps1, 2026-12-05T08:10:16: this checkout 33d85c0 (C:\Users\Patrick\IdeaProjects\scala-ee-reflection\.claude\worktrees\loving-faraday-6fc495), version 1.0.1-SNAPSHOT, Scala 3.9.0
+# baselines (project/compatibility-baselines.txt): 1.0.0
+# scratch Ivy home: C:\Users\Patrick\AppData\Local\Temp\claude\s\368695823774\scratchpad\ivy-compat
+# baseline 1.0.0 built from v1.0.0 = 12364f9 (Release 1.0.0)
+# published baseline 1.0.0 JARs: sbt-scala-ee-reflection_sbt2_3.jar, scala-ee-reflection-api_3.jar, scala-ee-reflection-api_sjs1_3.jar, scala-ee-reflection-testkit_3.jar, scala-ee-reflection-testkit_sjs1_3.jar
+PASS the baseline 1.0.0 is in the scratch repository (5 JARs)
+PASS MiMa: scala-ee-reflection-api is binary compatible with 1.0.0 (mima-api; sbt --server -batch "-Dsbt.ivy.home=C:/Users/Patrick/AppData/Local/Temp/claude/s/368695823774/scratchpad/ivy-compat" exit code: 0)
+PASS MiMa: scala-ee-reflection-testkit is binary compatible with 1.0.0 (mima-testkit; sbt --server -batch "-Dsbt.ivy.home=C:/Users/Patrick/AppData/Local/Temp/claude/s/368695823774/scratchpad/ivy-compat" exit code: 0)
+PASS MiMa: sbt-scala-ee-reflection is binary compatible with 1.0.0 (mima-plugin; sbt --server -batch "-Dsbt.ivy.home=C:/Users/Patrick/AppData/Local/Temp/claude/s/368695823774/scratchpad/ivy-compat" exit code: 0)
+PASS TASTy-MiMa: scala-ee-reflection-api is TASTy compatible with 1.0.0 (tasty-api; sbt --server -batch "-Dsbt.ivy.home=C:/Users/Patrick/AppData/Local/Temp/claude/s/368695823774/scratchpad/ivy-compat" exit code: 0)
+    [info] tastyMiMaReportIssues[scalaEeReflectionApi]: TASTy compatible with com.anjunar:scala-ee-reflection-api_3:1.0.0
+PASS TASTy-MiMa: scala-ee-reflection-testkit is TASTy compatible with 1.0.0 (tasty-testkit; sbt --server -batch "-Dsbt.ivy.home=C:/Users/Patrick/AppData/Local/Temp/claude/s/368695823774/scratchpad/ivy-compat" exit code: 0)
+    [info] tastyMiMaReportIssues[scalaEeReflectionTestkit]: TASTy compatible with com.anjunar:scala-ee-reflection-testkit_3:1.0.0
+PASS TASTy-MiMa: scala-ee-reflection-api (Scala.js) is TASTy compatible with 1.0.0 (tasty-api-js; sbt --server -batch "-Dsbt.ivy.home=C:/Users/Patrick/AppData/Local/Temp/claude/s/368695823774/scratchpad/ivy-compat" exit code: 0)
+    [info] tastyMiMaReportIssues[scalaEeReflectionApiJS]: TASTy compatible with com.anjunar:scala-ee-reflection-api_sjs1_3:1.0.0
+PASS TASTy-MiMa: scala-ee-reflection-testkit (Scala.js) is TASTy compatible with 1.0.0 (tasty-testkit-js; sbt --server -batch "-Dsbt.ivy.home=C:/Users/Patrick/AppData/Local/Temp/claude/s/368695823774/scratchpad/ivy-compat" exit code: 0)
+    [info] tastyMiMaReportIssues[scalaEeReflectionTestkitJS]: TASTy compatible with com.anjunar:scala-ee-reflection-testkit_sjs1_3:1.0.0
+PASS TASTy-MiMa: sbt-scala-ee-reflection is TASTy compatible with 1.0.0 (tasty-plugin; sbt --server -batch "-Dsbt.ivy.home=C:/Users/Patrick/AppData/Local/Temp/claude/s/368695823774/scratchpad/ivy-compat" exit code: 0)
+    [info] tastyMiMaReportIssues[sbtScalaEeReflection]: TASTy compatible with com.anjunar:sbt-scala-ee-reflection_sbt2_3:1.0.0
+# all checks passed

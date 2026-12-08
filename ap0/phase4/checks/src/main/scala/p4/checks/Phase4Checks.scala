@@ -37,6 +37,7 @@ object Phase4Checks:
     compilerThrows()
     secondaryConstructorDefaults()
     selfBoundedHigherKinded()
+    annotatedTypes()
     out += (if failures == 0 then "result: PASS" else s"result: FAIL ($failures)")
     out.result().foreach(println)
 
@@ -465,3 +466,41 @@ object Phase4Checks:
     check(s"R113 lifted: Seqish.again (of the higher-kinded parameter's type) is read: $shown", shown == "Box1(5)")
     check("R113 lifted: Seqish.sameSize (parameter of the higher-kinded parameter) is invoked", d.methodsNamed("sameSize").head.invoke(box, new Box1(7)) == true)
     check("R113 lifted: Seqish.first is read", d.properties.find(_.name == "first").exists(_.get(box) == 5))
+
+  // 1.1.0, Scala EE Validation's RR-V2 (docs/v1-1/report.md): annotated types render as their underlying type, so members
+  // with `List[String @A]` are invocable (R101 before) and case-class properties with them updatable (R110 before); the
+  // descriptors keep the annotations.
+  private def annotatedTypes(): Unit =
+    def invocable(e: Executable): Boolean = e.invocability == Invocability.Invocable
+    val t     = Reflection.of[Tagged]
+    val ctor  = t.primaryConstructor.get
+    check("RR-V2: Tagged's constructor with annotated type arguments is invocable", invocable(ctor))
+    val tagged = ctor.newInstance(List("a", "b"), Map("x" -> 1), "l")
+    check(s"RR-V2: Tagged constructed through its descriptor: $tagged", tagged == Tagged(List("a", "b"), Map("x" -> 1), "l"))
+    val names = t.property("names").get
+    check("RR-V2: Tagged.names is updatable (R110 before)", names.isUpdatable && t.property("scores").get.isUpdatable && t.property("label").get.isUpdatable)
+    check("RR-V2: Tagged.names updated", names.updatedAny(tagged, List("c")) == tagged.copy(names = List("c")))
+    check("RR-V2: Tagged.label updated through an annotated String", t.property("label").get.updatedAny(tagged, "m").label == "m")
+    val stored = names.tpe match
+      case Type.Applied(_, Seq(Type.Annotated(Type.Class(s), Seq(d)))) => s.value + " @" + d.annotationType.value + " " + d.names.mkString(",")
+      case other                                                        => other.toString
+    check(s"RR-V2: the model keeps the annotation on the type argument: $stored", stored == "java/lang/String# @p4/elementCheck# text")
+    check(s"RR-V2: the constructor parameter's type keeps it too", ctor.parameters.head.tpe == names.tpe)
+
+    val a      = Reflection.of[Annotations]
+    val target = new Annotations
+    def method(name: String): Method[Annotations] = a.methodsNamed(name).head
+    val all = Seq("join", "count", "lazily", "first", "firstOf", "nested")
+    val notInvocable = all.filterNot(n => invocable(method(n)))
+    check(s"RR-V2: every method with annotated parameter types is invocable: not $notInvocable", notInvocable.isEmpty)
+    check("RR-V2: join(List(a, b), -) is a-b", method("join").invoke(target, List("a", "b"), "-") == "a-b")
+    check("RR-V2: count(x, y, z) through a repeated annotated parameter is 3", method("count").invoke(target, Seq("x", "y", "z")) == 3)
+    check("RR-V2: lazily(=> 41) through an annotated by-name parameter is 42", method("lazily").invoke(target, () => 41) == 42)
+    check("RR-V2: first(Array(7, 8)) of an annotated generic array takes a primitive array", method("first").invoke(target, Array(7, 8)) == 7)
+    check("RR-V2: first(Array(s)) of an annotated generic array takes a reference array", method("first").invoke(target, Array("s")) == "s")
+    check("RR-V2: firstOf(Array(5)) with an annotated element type", method("firstOf").invoke(target, Array(5)) == 5)
+    check("RR-V2: nested annotations deep in a parameter type", method("nested").invoke(target, Map("k" -> List(Some(2), None, Some(3)))) == 5)
+    val items = a.property("items").get
+    check("RR-V2: the var items of an annotated type is writable", items.isWritable)
+    items.setAny(target, List("i"))
+    check("RR-V2: items set through its descriptor", target.items == List("i"))

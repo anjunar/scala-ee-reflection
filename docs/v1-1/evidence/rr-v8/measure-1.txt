@@ -1,0 +1,11 @@
+# cold access (1.1.0, RR-V8): 21 rounds; configurations [default, c2, aot]; variants [base, new]; 2026-12-05T07:51:54.756304400
+# java 25.0.4.1 (Java HotSpot(TM) 64-Bit Server VM)
+# AOT cache base: training exit 0, 1148 ms, 21299200 bytes
+# AOT cache new: training exit 0, 1049 ms, 20905984 bytes
+default  base       registry median 48.42 ms (IQR 47.91 to 49.28, min 46.11, max 50.00, n 21); first median 45.89 ms (IQR 43.03 to 47.00, min 41.71, max 52.03, n 21); next median 9.69 ms (IQR 8.98 to 10.52, min 8.52, max 11.81, n 21); process wall median 239.00 ms (IQR 236.00 to 243.00, min 234.00, max 254.00, n 21)
+default  new        registry median 48.20 ms (IQR 47.09 to 48.59, min 45.93, max 56.18, n 21); first median 21.93 ms (IQR 21.26 to 22.31, min 19.01, max 23.60, n 21); next median 9.51 ms (IQR 8.90 to 9.94, min 8.25, max 10.30, n 21); process wall median 217.00 ms (IQR 214.00 to 222.00, min 206.00, max 231.00, n 21)
+c2       base       registry median 47.17 ms (IQR 46.63 to 47.87, min 44.77, max 53.81, n 21); first median 40.57 ms (IQR 39.16 to 41.55, min 38.11, max 47.03, n 21); next median 8.35 ms (IQR 8.16 to 8.58, min 7.75, max 12.75, n 21); process wall median 220.00 ms (IQR 217.00 to 222.00, min 212.00, max 239.00, n 21)
+c2       new        registry median 46.13 ms (IQR 45.45 to 47.04, min 44.03, max 51.30, n 21); first median 19.72 ms (IQR 19.33 to 20.14, min 18.59, max 21.00, n 21); next median 8.38 ms (IQR 8.27 to 8.75, min 8.12, max 8.98, n 21); process wall median 198.00 ms (IQR 196.00 to 201.00, min 191.00, max 208.00, n 21)
+aot      base       registry median 18.61 ms (IQR 18.00 to 18.89, min 17.20, max 22.88, n 21); first median 14.35 ms (IQR 14.02 to 14.73, min 13.41, max 16.37, n 21); next median 4.42 ms (IQR 4.15 to 4.71, min 3.89, max 5.28, n 21); process wall median 104.00 ms (IQR 103.00 to 105.00, min 100.00, max 116.00, n 21)
+aot      new        registry median 18.59 ms (IQR 18.23 to 19.45, min 17.21, max 23.94, n 21); first median 3.71 ms (IQR 3.33 to 3.92, min 2.88, max 4.48, n 21); next median 1.75 ms (IQR 1.66 to 1.89, min 1.49, max 2.31, n 21); process wall median 90.00 ms (IQR 89.00 to 92.00, min 86.00, max 100.00, n 21)
+# counts: classes 18, properties 23, annotations 122, typed instances 122
