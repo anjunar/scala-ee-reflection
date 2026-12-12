@@ -53,7 +53,7 @@ generator one diagnostic code (R118).
   the `Annotated` scope is now reported as warning R118, with the fix: make it public. `@unreflected` and the include
   and exclude globs keep it quiet.
 
-## 1.0.2 (not yet released)
+## 1.0.2 (not released on its own; part of 1.1.0)
 
 A patch release for requests of Scala EE Validation and for three findings of the family's move into the Anjunar
 stack. The API and the ABI of generated code (4) are those of 1.0.1; MiMa and TASTy-MiMa compare it with 1.0.0.

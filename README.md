@@ -15,7 +15,7 @@ in Scala 3: every other member finds an application's classes through it.
 
 ```scala
 // project/plugins.sbt
-addSbtPlugin("com.anjunar" % "sbt-scala-ee-reflection" % "1.0.1")
+addSbtPlugin("com.anjunar" % "sbt-scala-ee-reflection" % "1.1.0")
 
 // build.sbt
 lazy val app = project.enablePlugins(ScalaEeReflectionPlugin)
@@ -24,8 +24,8 @@ lazy val app = project.enablePlugins(ScalaEeReflectionPlugin)
 The plug-in adds `scala-ee-reflection-api` and `scala-ee-reflection-runtime` and describes the module's classes with
 every `compile`. It needs sbt 2.1 and Scala 3.9.0 or later; the family is built and checked on JDK 25.
 
-1.0.1 is the current release, on Maven Central under `com.anjunar`. The branch `master` builds 1.1.0-SNAPSHOT, which
-is not published: `sbt publishAllLocal` puts it into the local Ivy repository.
+1.1.0 is the current release, on Maven Central under `com.anjunar`. The branch `master` builds the next version's
+snapshot, which is not published: `sbt publishAllLocal` puts it into the local Ivy repository.
 
 ## A first example
 

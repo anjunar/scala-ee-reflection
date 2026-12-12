@@ -27,7 +27,7 @@ Reflection builds on no other member of the family.
 
 ## Pull requests
 
-- Branch from `master`, which is the next minor release (1.1). The branch `1.0.x` takes only fixes for 1.0, and a fix
+- Branch from `master`, which is the next minor release (1.2). The branch `1.1.x` takes only fixes for 1.1, and a fix
   goes to `master` first.
 - A fix brings a test that fails without it. A new feature brings tests for every platform its module is built for.
 - What 1.0 published stays binary and TASTy compatible: `scripts/verify-compatibility.ps1` (MiMa and TASTy-MiMa,

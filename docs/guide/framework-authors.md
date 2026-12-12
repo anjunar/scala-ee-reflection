@@ -10,8 +10,8 @@ change after 1.0 is [compatibility.md](compatibility.md).
 A framework library depends on the API only:
 
 ```scala
-libraryDependencies += "com.anjunar" %% "scala-ee-reflection-api" % "1.0.1"
-libraryDependencies += "com.anjunar" %% "scala-ee-reflection-testkit" % "1.0.1" % Test
+libraryDependencies += "com.anjunar" %% "scala-ee-reflection-api" % "1.1.0"
+libraryDependencies += "com.anjunar" %% "scala-ee-reflection-testkit" % "1.1.0" % Test
 ```
 
 The application's build enables the plugin, which adds the runtime and runs the generator in the plugin's version. The
