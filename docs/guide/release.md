@@ -125,3 +125,10 @@ snapshots into the local Ivy repository `~/.ivy2/local`, where its other members
 2026-12-05, 1.0.2-SNAPSHOT from the branch `1.0.x` on 2026-12-08). And on 2026-12-08 the family's release thread
 staged 1.0.0 and 1.0.1 from clean clones of their tags and uploaded them to Maven Central by the steps of sections 3
 and 4 (`-SkipPublishSigned -PublishingType USER_MANAGED`), then published both through the Portal.
+
+## 1.1.0, released on 2026-12-13
+
+The twelve members of the family were published together, on the owner's word: in a release clone the branch `1.1.x`,
+the release commit and the tag `v1.1.0`, the signed bundle from that tag, the upload as `USER_MANAGED`, and the Portal's
+release of each member after the ones it depends on. Every sibling and plug-in is named at 1.1.0. `1.1.x` goes on as
+1.1.1-SNAPSHOT and `master` as 1.2.0-SNAPSHOT, both on the siblings' releases from Maven Central; `project/compatibility-baselines.txt` lists 1.1.0 from here on.

@@ -4,3 +4,4 @@
 # it is published (docs/guide/release.md); a major release replaces the list with its own first release.
 1.0.0
 1.0.1
+1.1.0
