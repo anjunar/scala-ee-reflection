@@ -176,6 +176,18 @@ jobs:
         shell: pwsh
         run: scripts/verify-annotations-incremental.ps1 -Batch -Evidence target/evidence/annotations-incremental
 
+      # scala-cli-setup calls `unzip -j <archive> <entry> -d <directory>` too, from Node.js, which finds only a file with an
+      # extension of PATHEXT: the same stand-in as above, as unzip.cmd.
+      - name: unzip for scala-cli-setup (Windows)
+        if: ${{ !cancelled() && runner.os == 'Windows' }}
+        shell: pwsh
+        run: |
+          if (Get-Command unzip.exe -ErrorAction SilentlyContinue) { exit 0 }
+          New-Item -ItemType Directory -Force "$env:RUNNER_TEMP\unzip" | Out-Null
+          Set-Content "$env:RUNNER_TEMP\unzip\unzip.cmd" -Encoding ascii -Value @(
+            '@if not exist "%~5" mkdir "%~5"'
+            '@"%SystemRoot%\System32\tar.exe" -xf "%~2" -C "%~5" "%~3"')
+
       # ADR-027: a private member changes (rename, insert); then a stale pair of metadata class and accessor must fail
       # with the layout message at run time and at compile time, never return a value. Needs scala-cli for the second.
       # These steps also run when the annotation scenarios failed, so that one run reports both.
