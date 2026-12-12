@@ -2,7 +2,7 @@
 
 Scala EE Reflection follows semantic versioning from 1.0.0 ([docs/guide/compatibility.md](docs/guide/compatibility.md)).
 
-## 1.1.0 (not yet published)
+## 1.1.0 (2026-12-13)
 
 A minor release for Scala EE Validation (its requests RR-V1, RR-V2 and RR-V8; report `docs/v1-1/report.md`), Scala EE
 CDI (RR-35), Scala EE Servlet (RR-S1), and two findings of the Anjunar stack move (the ORM's, Scala EE UI's); the
