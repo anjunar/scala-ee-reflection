@@ -23,8 +23,10 @@ jobs:
         os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
     # About 30 minutes before the scenario steps, which have 40 minutes each, and about 10 more for the phase-1 checks
-    # (three native images). The incremental scenarios and the ABI run are a job of their own (scenarios).
-    timeout-minutes: 130
+    # (three native images). The incremental scenarios and the ABI run are a job of their own (scenarios). Since the 1.1
+    # checks the whole job takes about 100 minutes on Linux and more than 130 on the slower Windows runner (runs
+    # 48058877061 and 48073209724 were cut off at 130 in the middle of passing steps).
+    timeout-minutes: 210
     env:
       # The synthetic module (1,005 sources) and the in-process generator run inside sbt.
       SBT_OPTS: -Xmx4g -Xss4M
@@ -42,6 +44,19 @@ jobs:
           distribution: 'graalvm'
           github-token: ${{ secrets.GITHUB_TOKEN }}
           cache: 'sbt'
+
+      # The runner image's Git for Windows (2.56.1.windows.2) no longer brings unzip, which setup-sbt calls on Windows
+      # (sbt/setup-sbt#170, 2026-12-10). Windows' own tar, which reads zip archives, stands in for it; remove the step once
+      # setup-sbt does without unzip (its pull request 171).
+      - name: unzip for setup-sbt (Windows)
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          if command -v unzip > /dev/null; then exit 0; fi
+          mkdir -p "$RUNNER_TEMP/unzip"
+          printf '%s\n' '#!/usr/bin/env bash' '# unzip -o <archive> -d <directory>' '"$SYSTEMROOT/System32/tar.exe" -xf "$2" -C "$4"' > "$RUNNER_TEMP/unzip/unzip"
+          chmod +x "$RUNNER_TEMP/unzip/unzip"
+          echo "$RUNNER_TEMP\\unzip" >> "$GITHUB_PATH"
 
       - name: sbt launcher
         uses: sbt/setup-sbt@v1
@@ -342,7 +357,7 @@ jobs:
       matrix:
         os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 150
+    timeout-minutes: 220
     env:
       SBT_OPTS: -Xmx4g -Xss4M
     steps:
@@ -360,6 +375,19 @@ jobs:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           cache: 'sbt'
 
+      # The runner image's Git for Windows (2.56.1.windows.2) no longer brings unzip, which setup-sbt calls on Windows
+      # (sbt/setup-sbt#170, 2026-12-10). Windows' own tar, which reads zip archives, stands in for it; remove the step once
+      # setup-sbt does without unzip (its pull request 171).
+      - name: unzip for setup-sbt (Windows)
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          if command -v unzip > /dev/null; then exit 0; fi
+          mkdir -p "$RUNNER_TEMP/unzip"
+          printf '%s\n' '#!/usr/bin/env bash' '# unzip -o <archive> -d <directory>' '"$SYSTEMROOT/System32/tar.exe" -xf "$2" -C "$4"' > "$RUNNER_TEMP/unzip/unzip"
+          chmod +x "$RUNNER_TEMP/unzip/unzip"
+          echo "$RUNNER_TEMP\\unzip" >> "$GITHUB_PATH"
+
       - name: sbt launcher
         uses: sbt/setup-sbt@v1
         with:
@@ -370,7 +398,8 @@ jobs:
       # passes when it shows its defined behaviour: R111 for the stale TASTy with the repair, clean repairs it (Q-17).
       - name: Incremental scenarios (14.3)
         id: incremental
-        timeout-minutes: 60
+        # 53 minutes on Linux (run 48073209724); the Windows runner did not finish within 60.
+        timeout-minutes: 130
         shell: pwsh
         run: scripts/verify-incremental.ps1 -FreshCache -Batch -Evidence target/evidence/incremental
 
@@ -600,6 +629,19 @@ jobs:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           cache: 'sbt'
 
+      # The runner image's Git for Windows (2.56.1.windows.2) no longer brings unzip, which setup-sbt calls on Windows
+      # (sbt/setup-sbt#170, 2026-12-10). Windows' own tar, which reads zip archives, stands in for it; remove the step once
+      # setup-sbt does without unzip (its pull request 171).
+      - name: unzip for setup-sbt (Windows)
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          if command -v unzip > /dev/null; then exit 0; fi
+          mkdir -p "$RUNNER_TEMP/unzip"
+          printf '%s\n' '#!/usr/bin/env bash' '# unzip -o <archive> -d <directory>' '"$SYSTEMROOT/System32/tar.exe" -xf "$2" -C "$4"' > "$RUNNER_TEMP/unzip/unzip"
+          chmod +x "$RUNNER_TEMP/unzip/unzip"
+          echo "$RUNNER_TEMP\\unzip" >> "$GITHUB_PATH"
+
       - name: sbt launcher
         uses: sbt/setup-sbt@v1
         with:
@@ -726,6 +768,19 @@ jobs:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           cache: 'sbt'
 
+      # The runner image's Git for Windows (2.56.1.windows.2) no longer brings unzip, which setup-sbt calls on Windows
+      # (sbt/setup-sbt#170, 2026-12-10). Windows' own tar, which reads zip archives, stands in for it; remove the step once
+      # setup-sbt does without unzip (its pull request 171).
+      - name: unzip for setup-sbt (Windows)
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          if command -v unzip > /dev/null; then exit 0; fi
+          mkdir -p "$RUNNER_TEMP/unzip"
+          printf '%s\n' '#!/usr/bin/env bash' '# unzip -o <archive> -d <directory>' '"$SYSTEMROOT/System32/tar.exe" -xf "$2" -C "$4"' > "$RUNNER_TEMP/unzip/unzip"
+          chmod +x "$RUNNER_TEMP/unzip/unzip"
+          echo "$RUNNER_TEMP\\unzip" >> "$GITHUB_PATH"
+
       - name: sbt launcher
         uses: sbt/setup-sbt@v1
         with:
@@ -805,6 +860,19 @@ jobs:
           distribution: 'graalvm'
           github-token: ${{ secrets.GITHUB_TOKEN }}
           cache: 'sbt'
+
+      # The runner image's Git for Windows (2.56.1.windows.2) no longer brings unzip, which setup-sbt calls on Windows
+      # (sbt/setup-sbt#170, 2026-12-10). Windows' own tar, which reads zip archives, stands in for it; remove the step once
+      # setup-sbt does without unzip (its pull request 171).
+      - name: unzip for setup-sbt (Windows)
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          if command -v unzip > /dev/null; then exit 0; fi
+          mkdir -p "$RUNNER_TEMP/unzip"
+          printf '%s\n' '#!/usr/bin/env bash' '# unzip -o <archive> -d <directory>' '"$SYSTEMROOT/System32/tar.exe" -xf "$2" -C "$4"' > "$RUNNER_TEMP/unzip/unzip"
+          chmod +x "$RUNNER_TEMP/unzip/unzip"
+          echo "$RUNNER_TEMP\\unzip" >> "$GITHUB_PATH"
 
       - name: sbt launcher
         uses: sbt/setup-sbt@v1
@@ -1009,7 +1077,7 @@ jobs:
   scala-next-scenarios:
     name: Scala Next 3.10.1, scenarios, scripted tests and samples (ubuntu-latest)
     runs-on: ubuntu-latest
-    timeout-minutes: 165
+    timeout-minutes: 200
     env:
       SBT_OPTS: -Xmx4g -Xss4M
       SCALA_EE_SCALA_VERSION: '3.10.1'
@@ -1045,7 +1113,7 @@ jobs:
 
       - name: Incremental scenarios (14.3) with Scala 3.10.1
         id: incremental
-        timeout-minutes: 60
+        timeout-minutes: 90
         shell: pwsh
         run: scripts/verify-incremental.ps1 -FreshCache -Batch -Evidence target/evidence/incremental
 
