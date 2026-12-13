@@ -8,11 +8,18 @@ name: CI
 
 on:
   push:
+    # Branches only: a release's tag names a commit that its branch has checked already.
+    branches: ['**']
   pull_request:
   workflow_dispatch:
 
 permissions:
   contents: read
+
+# A newer push to the same branch ends the older run.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   checks:
@@ -43,7 +50,6 @@ jobs:
           java-version: '25'
           distribution: 'graalvm'
           github-token: ${{ secrets.GITHUB_TOKEN }}
-          cache: 'sbt'
 
       # The runner image's Git for Windows (2.56.1.windows.2) no longer brings unzip, which setup-sbt calls on Windows
       # (sbt/setup-sbt#170, 2026-12-10). Windows' own tar, which reads zip archives, stands in for it; remove the step once
@@ -64,6 +70,9 @@ jobs:
           sbt-runner-version: 2.1.2
           # Dependencies are cached by setup-graalvm; one cache mechanism only.
           disk-cache: false
+
+      - name: sbt's downloads
+        uses: ./.github/actions/sbt-downloads
 
       - name: Native toolchain (Linux)
         if: runner.os == 'Linux'
@@ -385,7 +394,6 @@ jobs:
           java-version: '25'
           distribution: 'graalvm'
           github-token: ${{ secrets.GITHUB_TOKEN }}
-          cache: 'sbt'
 
       # The runner image's Git for Windows (2.56.1.windows.2) no longer brings unzip, which setup-sbt calls on Windows
       # (sbt/setup-sbt#170, 2026-12-10). Windows' own tar, which reads zip archives, stands in for it; remove the step once
@@ -405,6 +413,9 @@ jobs:
         with:
           sbt-runner-version: 2.1.2
           disk-cache: false
+
+      - name: sbt's downloads
+        uses: ./.github/actions/sbt-downloads
 
       # 14.3: the incremental scenarios of the fixture, scenario 4 across modules since phase 3; s4b (scenario 9, R20)
       # passes when it shows its defined behaviour: R111 for the stale TASTy with the repair, clean repairs it (Q-17).
@@ -457,13 +468,15 @@ jobs:
           java-version: '25'
           distribution: 'graalvm'
           github-token: ${{ secrets.GITHUB_TOKEN }}
-          cache: 'sbt'
 
       - name: sbt launcher
         uses: sbt/setup-sbt@v1
         with:
           sbt-runner-version: 2.1.2
           disk-cache: false
+
+      - name: sbt's downloads
+        uses: ./.github/actions/sbt-downloads
 
       - name: Size limits - a module with 10,000 classes (index chunks, loader ranges), JVM
         run: sbt --server -batch ap0LargeModule/largeCheck
@@ -522,13 +535,15 @@ jobs:
           java-version: '25'
           distribution: 'graalvm'
           github-token: ${{ secrets.GITHUB_TOKEN }}
-          cache: 'sbt'
 
       - name: sbt launcher
         uses: sbt/setup-sbt@v1
         with:
           sbt-runner-version: 2.1.2
           disk-cache: false
+
+      - name: sbt's downloads
+        uses: ./.github/actions/sbt-downloads
 
       - name: Native toolchain
         run: sudo apt-get update && sudo apt-get install -y build-essential zlib1g-dev
@@ -639,7 +654,6 @@ jobs:
           java-version: '25'
           distribution: 'graalvm'
           github-token: ${{ secrets.GITHUB_TOKEN }}
-          cache: 'sbt'
 
       # The runner image's Git for Windows (2.56.1.windows.2) no longer brings unzip, which setup-sbt calls on Windows
       # (sbt/setup-sbt#170, 2026-12-10). Windows' own tar, which reads zip archives, stands in for it; remove the step once
@@ -659,6 +673,9 @@ jobs:
         with:
           sbt-runner-version: 2.1.2
           disk-cache: false
+
+      - name: sbt's downloads
+        uses: ./.github/actions/sbt-downloads
 
       # Phase 6 (docs/phase6/platforms.md): Scala Native compiles its C++ runtime with clang against the C++ headers of
       # Visual Studio on Windows. The runner's Visual Studio 2026 headers refuse its older LLVM ("Unexpected compiler
@@ -728,13 +745,15 @@ jobs:
           java-version: '25'
           distribution: 'graalvm'
           github-token: ${{ secrets.GITHUB_TOKEN }}
-          cache: 'sbt'
 
       - name: sbt launcher
         uses: sbt/setup-sbt@v1
         with:
           sbt-runner-version: 2.1.2
           disk-cache: false
+
+      - name: sbt's downloads
+        uses: ./.github/actions/sbt-downloads
 
       - name: MiMa and TASTy-MiMa against 1.0.0
         timeout-minutes: 35
@@ -778,7 +797,6 @@ jobs:
           java-version: '25'
           distribution: 'graalvm'
           github-token: ${{ secrets.GITHUB_TOKEN }}
-          cache: 'sbt'
 
       # The runner image's Git for Windows (2.56.1.windows.2) no longer brings unzip, which setup-sbt calls on Windows
       # (sbt/setup-sbt#170, 2026-12-10). Windows' own tar, which reads zip archives, stands in for it; remove the step once
@@ -798,6 +816,9 @@ jobs:
         with:
           sbt-runner-version: 2.1.2
           disk-cache: false
+
+      - name: sbt's downloads
+        uses: ./.github/actions/sbt-downloads
 
       # Phase 6 (docs/phase6/platforms.md): Scala Native compiles its C++ runtime with clang against the C++ headers of
       # Visual Studio on Windows. The runner's Visual Studio 2026 headers refuse its older LLVM ("Unexpected compiler
@@ -871,7 +892,6 @@ jobs:
           java-version: '25'
           distribution: 'graalvm'
           github-token: ${{ secrets.GITHUB_TOKEN }}
-          cache: 'sbt'
 
       # The runner image's Git for Windows (2.56.1.windows.2) no longer brings unzip, which setup-sbt calls on Windows
       # (sbt/setup-sbt#170, 2026-12-10). Windows' own tar, which reads zip archives, stands in for it; remove the step once
@@ -891,6 +911,9 @@ jobs:
         with:
           sbt-runner-version: 2.1.2
           disk-cache: false
+
+      - name: sbt's downloads
+        uses: ./.github/actions/sbt-downloads
 
       - name: Toolchain versions
         run: node --version
@@ -974,13 +997,15 @@ jobs:
           java-version: '25'
           distribution: 'graalvm'
           github-token: ${{ secrets.GITHUB_TOKEN }}
-          cache: 'sbt'
 
       - name: sbt launcher
         uses: sbt/setup-sbt@v1
         with:
           sbt-runner-version: 2.1.2
           disk-cache: false
+
+      - name: sbt's downloads
+        uses: ./.github/actions/sbt-downloads
 
       - name: Toolchain versions
         run: clang --version
@@ -1032,13 +1057,15 @@ jobs:
           java-version: '25'
           distribution: 'graalvm'
           github-token: ${{ secrets.GITHUB_TOKEN }}
-          cache: 'sbt'
 
       - name: sbt launcher
         uses: sbt/setup-sbt@v1
         with:
           sbt-runner-version: 2.1.2
           disk-cache: false
+
+      - name: sbt's downloads
+        uses: ./.github/actions/sbt-downloads
 
       - name: Toolchain versions
         run: |
@@ -1106,13 +1133,15 @@ jobs:
           java-version: '25'
           distribution: 'graalvm'
           github-token: ${{ secrets.GITHUB_TOKEN }}
-          cache: 'sbt'
 
       - name: sbt launcher
         uses: sbt/setup-sbt@v1
         with:
           sbt-runner-version: 2.1.2
           disk-cache: false
+
+      - name: sbt's downloads
+        uses: ./.github/actions/sbt-downloads
 
       - name: scala-cli (compiles a stale generated source in the private-access scenarios)
         uses: VirtusLab/scala-cli-setup@v1
