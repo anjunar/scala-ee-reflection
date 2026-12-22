@@ -55,7 +55,8 @@ greeting.methodsNamed("greet").head.invoke(hello, "world")   // "Hello, world!"
 
 ## Documentation
 
-The family's documentation is one site, [docs.anjunar.com](https://docs.anjunar.com/en). It describes the 1.1 line.
+The family's documentation is one site, [docs.anjunar.com](https://docs.anjunar.com/en). It describes the 1.1 line and
+[marks what comes with 1.2](https://github.com/anjunar/scala-ee-docs/blob/master/content/en/start/next.md).
 
 * [Reflection guide](https://docs.anjunar.com/en/guides/reflection): the build, reading a class, properties,
   annotations, what is described, types, recipes.
