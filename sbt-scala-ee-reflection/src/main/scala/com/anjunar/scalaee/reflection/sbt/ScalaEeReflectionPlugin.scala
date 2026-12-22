@@ -9,7 +9,7 @@ import _root_.sbt.util.CacheImplicits.given
 import xsbti.HashedVirtualFileRef
 
 // Explicit: `_root_.sbt.*` brings sbt's own package `internal` into scope, which a bare `internal.X` would name.
-import com.anjunar.scalaee.reflection.sbt.internal.{FirstRead, GeneratorRunner, OutputArchive, PluginInfo, ReflectionReport}
+import com.anjunar.scalaee.reflection.sbt.internal.{ClassDirectoryRef, FirstRead, GeneratorRunner, OutputArchive, PluginInfo, ReflectionReport}
 
 /** The sbt plugin of Scala EE Reflection (architecture document 12.1, 12.2): `sbt-scala-ee-reflection`.
   *
@@ -419,8 +419,7 @@ object ScalaEeReflectionPlugin extends AutoPlugin:
     },
     reflectionClassDirectory := Def.uncached {
       val _ = (base / reflectionBaseCompile).value
-      val c = fileConverter.value
-      (c.toVirtualFile((base / classDirectory).value.toPath): HashedVirtualFileRef)
+      ClassDirectoryRef.of((base / classDirectory).value.toPath, fileConverter.value)
     },
     reflectionDependencyClasspath := Def.uncached((base / dependencyClasspath).value.map(_.data).toVector),
     reflectionGenerate := {

@@ -2,6 +2,15 @@
 
 Scala EE Reflection follows semantic versioning from 1.0.0 ([docs/guide/compatibility.md](docs/guide/compatibility.md)).
 
+## 1.2.0 (not released)
+
+- **The metadata of the class as it is, after an edit, its undo and the edit again.** The class files of an edit such
+  as `@Size(max = 60)` to `@Size(max = 61)` have the same length, and sbt gives every file it restores from its action
+  cache the same time. sbt 2.1 takes a file in a directory with the same time and length for the same file, so the
+  second time an edit came from the cache, `reflectionGenerate` got the hash of the state before it and restored that
+  state's metadata: the program checked with 60, until the class changed again. The plugin now hashes the content of
+  the class files itself (12 ms for 871 files). Architecture document 12.1, E-62; scripted test `reflection/cache`.
+
 ## 1.1.0 (2026-12-13)
 
 A minor release for Scala EE Validation (its requests RR-V1, RR-V2 and RR-V8; report `docs/v1-1/report.md`), Scala EE

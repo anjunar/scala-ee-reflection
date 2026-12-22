@@ -30,3 +30,9 @@ InputKey[Unit]("expectOutputs") := {
   if how != expected then sys.error(s"outputs are '$how', expected '$expected' ($marker)")
 }
 
+// The generated metadata of lib.Side names this member.
+InputKey[Unit]("expectMember") := {
+  val name      = complete.DefaultParsers.spaceDelimited("<member>").parsed.head
+  val generated = (Reflect / reflectionSourceOutput).value / "lib" / "Side$$Reflection.scala"
+  if !sbt.io.IO.read(generated).split("\\W+").contains(name) then sys.error(s"$generated does not name '$name'")
+}

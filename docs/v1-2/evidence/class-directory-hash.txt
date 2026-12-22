@@ -1,0 +1,28 @@
+E-62: the metadata of the state before, after an edit, its undo and the edit again
+2026-12-22, Linux container, JDK 25, sbt 2.1.2, Scala 3.9.0
+
+Found
+  A project of scala-ee.g8 with Scala EE 1.1.0. In shared/.../Task.scala:
+    @Size(max = 61) -> compile -> 62 -> compile -> 61 -> compile -> 62 -> compile
+  After the last compile:
+    classes/com/example/trial/Task.tasty                         max = 62  (right)
+    src_managed/reflect/.../Task$$Reflection.scala               Size(max = 61)
+    reflect-archive/com_example_shared.zip and its marker        the archive of 61
+  The server refuses a title of 62 characters. The wrong products are then cached under the source with 62.
+
+Cause (sources of org.scala-sbt:zinc-core_3 2.1.1 and util-cache_3 2.1.2)
+  MappedFileConverter.toItem keeps the VirtualFile of a file in a directory, whose content hash is lazy and kept, by
+  (last modified time, size). Its comment: "Keying by (lastModified, size) keeps a memoized content hash from being
+  served across a content change".
+  DiskActionCacheStore restores a class directory from its dirzip. The files come from the zip with one fixed time:
+    stat -L Task.class Task.tasty   2010-01-01 00:00:00, 1240 and 1125 bytes, in both states
+  So the first restore (61) puts its hash under (2010-01-01, 1125), and the second restore (62) is given it.
+  reflectionClassDirectory was fileConverter.toVirtualFile(classDirectory): the key of reflectionGenerate for 62 was
+  that for 61. develop of sbt/zinc has the same code on 2026-12-22.
+
+Checked
+  sbt-test reflection/cache, extended by two states of a class whose member names have the same length:
+    plugin before the change   fails at the second return, "Side$$Reflection.scala does not name 'next'"
+    plugin with the change     passes
+  Cost: reading and hashing the largest class directory at hand, 871 files, 2,239,868 bytes: 12 ms, 165 ms the first
+  time in a new JVM.

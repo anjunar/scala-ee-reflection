@@ -17,6 +17,25 @@ $ delete src/main/scala/lib/Circle.scala
 $ absent target/out/jvm/scala-3*/lib/src_managed/reflect/lib/Circle$$Reflection.scala
 > runMain lib.Check lib.Square
 
+# An edit, its undo and the edit again, with class files of the same length: the metadata is that of the class each
+# time, also when sbt restores both states from its cache, with the same file times (ClassDirectoryRef).
+$ copy-file changes/Side-left.scala src/main/scala/lib/Side.scala
+> compile
+> expectMember left
+$ copy-file changes/Side-next.scala src/main/scala/lib/Side.scala
+> compile
+> expectMember next
+$ copy-file changes/Side-left.scala src/main/scala/lib/Side.scala
+> compile
+> expectOutputs restored
+> expectMember left
+$ copy-file changes/Side-next.scala src/main/scala/lib/Side.scala
+> compile
+> expectOutputs restored
+> expectMember next
+$ delete src/main/scala/lib/Side.scala
+> compile
+
 # Another machine: no class or generated directory, an empty local store, only the shared store has the entries.
 $ delete target/out/jvm/scala-3*/lib/classes target/out/jvm/scala-3*/lib/reflect-classes target/out/jvm/scala-3*/lib/src_managed target/out/jvm/scala-3*/lib/resource_managed target/out/jvm/scala-3*/lib/reflect-archive target/out/jvm/scala-3*/lib/reflect-diagnostics
 > set Global / localCacheDirectory := file("other-machine-cache").getAbsoluteFile
