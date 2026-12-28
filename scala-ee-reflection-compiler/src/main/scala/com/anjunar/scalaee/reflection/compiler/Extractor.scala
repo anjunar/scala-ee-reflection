@@ -2541,11 +2541,81 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
       val typed = safely(requestedTypes(c).flatMap(classesOfType))
       (own ++ typed).distinct.flatMap(s => safely(This(s).tpe.baseClasses))
 
+  /** Aconcrete type argument supplied for a type parameter that carries `@proxied` or `@proxiedResult` (or an annotation
+    * reaching either): `(argumentType, typeParameterSymbol, optional)`. Abstract type parameters of generic library
+    * helpers (`def scoped[A]: ScopedBean[A]`) are skipped until instantiated at a concrete definition site.
+    */
+  private def concreteTypeTarget(t: TypeRepr): Boolean = t.dealias match
+    case AndType(a, b) => concreteTypeTarget(a) && concreteTypeTarget(b)
+    case _: ParamRef   => false
+    case other =>
+      val s = other.typeSymbol
+      s.isClassDef && !s.isTypeParam && !s.isAbstractType
+
+  private def typeArgumentRequests(t: TypeRepr, depth: Int = 0): List[(TypeRepr, Symbol, Boolean)] =
+    if depth >= 40 then Nil
+    else
+      t.dealias match
+        case AppliedType(tycon, args) =>
+          val owner = tycon.typeSymbol
+          val own =
+            if owner.isClassDef && !owner.flags.is(Flags.JavaDefined) then
+              val declaredTps = owner.declaredTypes.filter(_.isTypeParam)
+              val ctorTps =
+                if owner.primaryConstructor.exists then
+                  owner.primaryConstructor.paramSymss.headOption.toList.flatten.filter(_.isTypeParam)
+                else Nil
+              declaredTps.zip(args).zipWithIndex.flatMap { case ((tp, arg), idx) =>
+                if !concreteTypeTarget(arg) then Nil
+                else
+                  val anns = tp.annotations ++ ctorTps.lift(idx).toList.flatMap(_.annotations)
+                  val routes = anns.flatMap { term =>
+                    val a = term.tpe.typeSymbol
+                    if a.fullName == ProxiedClass || a.fullName == ProxiedResultClass then
+                      List(requestArguments(term).getOrElse("optional", false))
+                    else if requesting(a) then List(optionalRequest(a))
+                    else if requestingResult(a) then List(optionalVia(ProxiedResultClass, a))
+                    else Nil
+                  }
+                  if routes.nonEmpty then List((arg, tp, routes.forall(identity))) else Nil
+              }
+            else Nil
+          own ++ args.flatMap(typeArgumentRequests(_, depth + 1))
+        case AndType(a, b)       => typeArgumentRequests(a, depth + 1) ++ typeArgumentRequests(b, depth + 1)
+        case OrType(a, b)        => typeArgumentRequests(a, depth + 1) ++ typeArgumentRequests(b, depth + 1)
+        case AnnotatedType(u, _) => typeArgumentRequests(u, depth + 1)
+        case ByNameType(u)       => typeArgumentRequests(u, depth + 1)
+        case MethodType(_, ps, r) => ps.flatMap(typeArgumentRequests(_, depth + 1)) ++ typeArgumentRequests(r, depth + 1)
+        case PolyType(_, _, r)   => typeArgumentRequests(r, depth + 1)
+        case _                   => Nil
+
+  /** Type-parameter proxy requests from `c`'s applied base types and its own members' signatures. */
+  private def classTypeArgumentRequests(c: Symbol): List[(TypeRepr, Symbol, Symbol, Boolean)] =
+    val self = This(c).tpe
+    val fromBases = self.baseClasses.drop(1).flatMap { base =>
+      try typeArgumentRequests(self.baseType(base)).map { case (arg, tp, opt) => (arg, tp, c, opt) }
+      catch
+        case e: VirtualMachineError => throw e
+        case _: Throwable           => Nil
+    }
+    val fromMembers = c.declarations.flatMap { m =>
+      if !m.isTerm || m.flags.is(Flags.Module) || m.isClassConstructor then Nil
+      else
+        try
+          val (params, res) = signatureTypes(m)
+          val all = (if m.isDefDef then params else Nil) :+ res
+          all.flatMap(typeArgumentRequests(_)).map { case (arg, tp, opt) => (arg, tp, m, opt) }
+        catch
+          case e: VirtualMachineError => throw e
+          case _: Throwable           => Nil
+    }
+    (fromBases ++ fromMembers).distinctBy { case (arg, tp, on, _) => (arg.dealias.show, tp, on) }
+
   /** The result types and parameter types that the members of class `c` request the proxy shapes of, as [[typeRequests]]
-    * reads them.
+    * reads them, together with type arguments supplied for `@proxied` type parameters.
     */
   private def requestedTypes(c: Symbol): List[TypeRepr] =
-    c.declarations.flatMap { m =>
+    val direct = c.declarations.flatMap { m =>
       if !m.isTerm || m.flags.is(Flags.Module) then Nil
       else
         val result =
@@ -2562,6 +2632,7 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
               if params.size != types.size then Nil else types.zip(requests).collect { case (t, true) => t }
         result ++ parameters
     }
+    direct ++ classTypeArgumentRequests(c).map(_._1)
 
   /** The classes and traits a requested type stands for, as [[shapeOfType]] reads it: its class, or those of the parts
     * of an intersection; none for a type parameter or abstract type.
@@ -2574,7 +2645,10 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
         val s = other.typeSymbol
         if s.isClassDef then List(s) else Nil
 
-  /** The classes named in the signatures of the public constructors, properties and methods `cls` declares. */
+  /** The classes named in the signatures of the public constructors, properties and methods `cls` declares, and
+    * the type arguments of its applied base types. Definitions such as `object TaskRules extends Rules[Task]`
+    * name their model in a parent type without declaring any member that mentions it.
+    */
   private def signatureClasses(cls: Symbol): Set[Symbol] =
     val acc  = mutable.LinkedHashSet.empty[Symbol]
     val self = This(cls).tpe
@@ -2601,6 +2675,15 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
     val members = (cls.declaredMethods ++ cls.declaredFields).filter(isPublic)
     members.foreach { m =>
       try visit(self.memberType(m), 0)
+      catch
+        case e: VirtualMachineError => throw e
+        case _: Throwable           => ()
+    }
+    self.baseClasses.drop(1).foreach { base =>
+      try
+        self.baseType(base) match
+          case AppliedType(_, args) => args.foreach(visit(_, 0))
+          case _                    => ()
       catch
         case e: VirtualMachineError => throw e
         case _: Throwable           => ()
@@ -4460,6 +4543,13 @@ private final class ExtractionRun[Q <: Quotes](val q: Q, classDirectory: Path, l
                   "parameter " + p.name + " of " + owner + " carries " + names(own) + ", which requests the proxy shape of its type " + tpe.show,
                   "requested by parameter " + p.name + " of " + owner, own.forall(optionalVia(ProxiedParameterClass, _)), classProxy = false)
             }
+    }
+    classTypeArgumentRequests(c).foreach { case (arg, tp, on, optional) =>
+      val whereName = if on == c then fullNameOf(c) else fullNameOf(c) + "." + on.name
+      val ownerName = fullNameOf(tp.owner) + "[" + tp.name + "]"
+      requestType(arg, on, tasty, Diagnostic.ResultNotProxyable,
+        whereName + " instantiates " + ownerName + " with " + arg.show + ", which requests its proxy shape",
+        "requested by type argument " + ownerName + " in " + whereName, optional, classProxy = true)
     }
 
   /** Registers the shape of a requested type (R132 if no proxy class can implement it), or reports why it has none: a

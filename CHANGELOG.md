@@ -2,7 +2,9 @@
 
 Scala EE Reflection follows semantic versioning from 1.0.0 ([docs/guide/compatibility.md](docs/guide/compatibility.md)).
 
-## 1.2.0 (not released)
+## 2.0.0 (2026-12-28)
+
+- Discover the generic signature arguments of definition objects in Annotated scope so annotation-free model classes receive generated descriptors.
 
 - **The metadata of the class as it is, after an edit, its undo and the edit again.** The class files of an edit such
   as `@Size(max = 60)` to `@Size(max = 61)` have the same length, and sbt gives every file it restores from its action

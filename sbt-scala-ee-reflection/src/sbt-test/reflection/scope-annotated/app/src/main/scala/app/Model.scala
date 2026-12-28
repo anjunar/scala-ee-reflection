@@ -27,3 +27,7 @@ enum Mode:
 class Unrelated(val x: Int)
 @unreflected
 class Hidden(val secret: String)
+
+// The model is named only by the applied parent type of a definition object.
+case class DefinitionModel(name: String)
+object DefinitionObject extends framework.Definition[DefinitionModel]
