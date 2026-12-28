@@ -17,7 +17,7 @@ The family's entry on GitHub, with a link to every library: [anjunar/scala-ee](h
 
 ```scala
 // project/plugins.sbt
-addSbtPlugin("com.anjunar" % "sbt-scala-ee-reflection" % "1.1.0")
+addSbtPlugin("com.anjunar" % "sbt-scala-ee-reflection" % "2.0.0")
 
 // build.sbt
 lazy val app = project.enablePlugins(ScalaEeReflectionPlugin)
